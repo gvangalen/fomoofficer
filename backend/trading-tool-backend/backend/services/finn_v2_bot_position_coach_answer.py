@@ -111,8 +111,8 @@ def render_bot_position_coaching(
         lines.append(f"Er zijn meer {asset}-bots; open het botdetail voor het volledige overzicht.")
     lines.append(
         "Mijn concrete stap: plaats nu geen extra koop alleen vanwege de genoemde koersbeweging en verruim "
-        "je plan niet om alsnog een koop af te dwingen. Controleer voor de actieve bot "
-        "eerst de opgeslagen koopvoorwaarden, het exacte handelspaar en een actuele, "
+        "je plan niet om alsnog een koop af te dwingen. Controleer per betrokken bot "
+        "eerst de actuele status, opgeslagen koopvoorwaarden, het exacte handelspaar en een actuele, "
         "volledige benchmark. Beoordeel daarna de bestaande positie en je risicogrens "
         "apart. Zonder die controle kan ik bijkopen of een planwijziging niet onderbouwen."
     )

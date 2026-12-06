@@ -88,6 +88,21 @@ def test_btc_coach_never_borrows_a_reason_from_another_bot():
     assert "Andere bot geblokkeerd" not in answer
 
 
+def test_paused_btc_bot_is_not_called_active_in_next_step():
+    answer = render_bot_position_coaching(
+        portfolio([{"bot_id": 129, "name": "BTC Paper", "symbol": "BTC",
+                    "is_live": False, "is_active": False,
+                    "operational_status": "paused", "position_qty": 0,
+                    "position_value_eur": 0}]),
+        history([{"bot_id": 129, "symbol": "BTC", "is_live": False,
+                  "action": "hold", "safety_reason": "Benchmarkgegevens ontbreken."}]),
+        asset="BTC",
+    )
+    assert "BTC Paper (bot 129): gepauzeerd" in answer
+    assert "Controleer per betrokken bot eerst de actuele status" in answer
+    assert "voor de actieve bot" not in answer
+
+
 def test_btc_coach_fails_safe_on_missing_portfolio():
     answer = render_bot_position_coaching({"status": "unavailable", "results": []},
                                           history([]), asset="BTC")
