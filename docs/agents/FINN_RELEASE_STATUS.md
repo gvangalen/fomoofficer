@@ -23,11 +23,15 @@ assets; een niet bewezen handelspaar of score wordt niet ingevuld. Er is
 geen nieuw order-, botmutatie- of actiecontract.
 
 De exacte BTC-vraag en een ETH-tegenproef slaagden lokaal; de betrokken
-FINN-regressies hadden **1.185 geslaagd**. De volledige backendset op de
-bijgewerkte `main` had **6.412 geslaagd, 10 overgeslagen**. `git diff --check`
-was schoon. De eerdere PR-head had groene CI, maar de bijgewerkte kandidaat
-moet opnieuw door PR-CI. Provider-, deploy- en ingelogde live-QA-claims
-blijven open totdat die controles werkelijk zijn uitgevoerd.
+FINN-regressies hadden op de nieuwste basis **1.186 geslaagd**. De volledige
+backendset op de bijgewerkte `main` had **6.414 geslaagd, 10 overgeslagen**.
+`git diff --check` was schoon. De vorige PR-head had groene CI en de
+handmatige CI [47697173051](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47697173051)
+had vijf groene jobs, inclusief echte Responses-provider- en selectorcontrole.
+Na een gelijktijdige FINN-merge is deze branch opnieuw op `main` gebaseerd;
+de nieuwe head moet opnieuw door PR-CI en de handmatige providerproef.
+Deploy- en ingelogde live-QA-claims blijven open totdat die controles
+werkelijk zijn uitgevoerd.
 
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
