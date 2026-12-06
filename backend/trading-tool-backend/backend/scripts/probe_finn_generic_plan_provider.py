@@ -67,6 +67,38 @@ def _exact_personal_plan_bundle(selected_calls, trace) -> bool:
     return plan_requested and plan_completed
 
 
+def _bundle_failure_categories(selected_calls, trace) -> dict[str, bool]:
+    """Report only fixed gate categories, never provider text or tool arguments."""
+    known_reads = set(FinnResponsesToolCatalog().read_tools)
+    required = {
+        "read_active_asset", "read_active_setup", "read_linked_strategy",
+        "read_asset_scores", "read_market_snapshot", "read_profile",
+        "read_portfolio", "read_confirmed_lessons",
+    }
+    return {
+        "read_names_known": all(call.name in known_reads for call in selected_calls),
+        "operations_absent": all(call.operation_id is None for call in selected_calls),
+        "assets_exact": all(call.inputs.get("asset") in {None, "SPY"} for call in selected_calls),
+        "quotes_exact": all(call.inputs.get("quote_currency") in {None, "USD"} for call in selected_calls),
+        "plan_requested": any(
+            call.name == "get_active_plan_and_strategy"
+            and call.inputs.get("asset") == "SPY"
+            and call.inputs.get("quote_currency") in {None, "USD"}
+            and required <= set(call.read_tools)
+            for call in selected_calls
+        ),
+        "plan_completed": any(
+            isinstance(row, dict) and row.get("name") == "get_active_plan_and_strategy"
+            and row.get("status") == "completed"
+            and required <= {
+                item.get("scope") for item in (row.get("result") or {}).get("results") or []
+                if isinstance(item, dict) and item.get("status") == "completed"
+            }
+            for row in trace
+        ),
+    }
+
+
 async def run() -> dict[str, bool]:
     if not os.getenv("OPENAI_API_KEY"):
         raise RuntimeError("provider_secret_missing")
@@ -154,11 +186,13 @@ async def run() -> dict[str, bool]:
             )
         result = outcome.response
         answer = result.text.casefold()
+        bundle_categories = _bundle_failure_categories(selected_calls, result.tool_trace)
         return {
             "provider_answer_completed": result.answer_kind == "free_text" and bool(answer.strip()),
             "exact_personal_plan_bundle": _exact_personal_plan_bundle(
                 selected_calls, result.tool_trace,
             ),
+            **bundle_categories,
             "saved_plan_named": "rustig spy plan" in answer,
             "asset_bound": "spy" in answer and "btc" not in answer,
             "score_number_present": bool(re.search(r"\b55\b", answer)),

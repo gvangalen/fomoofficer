@@ -128,6 +128,7 @@ class FinnV2RequestPreprocessorService:
         ),
         "plan": (
             "plan",
+            "tradeplan",
             "plaatje",
             "voorwaarde",
             "zwakste",
@@ -272,7 +273,7 @@ class FinnV2RequestPreprocessorService:
         ))
         explicit_plan = bool(re.search(
             r"\b(?:(?:mijn|my|mein(?:e[nsr]?)?)\s+)?(?:actieve\s+|active\s+|aktiven?\s+)?"
-            r"(?:plan|handelsplan|handelsaanpak|tradingaanpak|aanpak|handelswijze|"
+            r"(?:plan|tradeplan|handelsplan|handelsaanpak|tradingaanpak|aanpak|handelswijze|"
             r"trading\s+(?:plan|approach)|handelsansatz)\b",
             normalized,
         ))

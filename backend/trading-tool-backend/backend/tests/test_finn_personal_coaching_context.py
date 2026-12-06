@@ -10,6 +10,7 @@ from backend.domain.finn_v2_tools import ToolExecutionResult
 from backend.services.finn_v2_responses_front_door import (
     FinnResponsesFrontDoor, _personal_coaching_context_request,
     _personal_context_preflight_request, _personal_context_supplemental_reads,
+    _coaching_plan_for_question,
 )
 from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
@@ -45,6 +46,46 @@ def test_asset_outlook_keeps_its_exact_market_route():
         "Wat heb je uit mijn BTC- en ETH-trades geleerd?", read_only=True,
     )
     assert "read_confirmed_lessons" in FinnResponsesToolCatalog().read_tools["get_personal_asset_outlook"]
+
+
+@pytest.mark.parametrize("message,required_tool", [
+    ("Hoe staat mijn portefeuille ervoor en wat zegt dat voor mijn tradeplan?",
+     "get_personal_coaching_context"),
+    ("Hoe staat mijn portfolio ervoor en wat zegt dat voor mijn trade plan?",
+     "get_personal_coaching_context"),
+    ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor mijn BTC/USDT-tradeplan?",
+     "get_active_plan_and_strategy"),
+    ("Hoe staat mijn AAPL-portefeuille ervoor en wat zegt dat voor mijn AAPL-tradeplan?",
+     "get_active_plan_and_strategy"),
+])
+def test_portfolio_tradeplan_wording_uses_existing_personal_read_bundle(message, required_tool):
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    assert {"portfolio", "plan"} <= set(facts.explicit_entities)
+    assert facts.action_polarity == "read"
+    front = FinnResponsesFrontDoor(
+        client=object(), session=object(), user_id=7,
+        run_id="portfolio-plan-wording", model_led_coach=True,
+    )
+    loop_run = AsyncMock(return_value=FinnResponsesResult(
+        text="Voorbeeldantwoord", response_id="wording-read", tool_trace=(),
+        answer_kind="free_text", model_led_coach=True,
+    ))
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
+        asyncio.run(front.run(
+            message=message, instructions="", conversation_context={},
+            verified_asset=None, previous_response=None,
+        ))
+    assert loop_run.await_args.kwargs["required_read_tool_name"] == required_tool
+    reads = FinnResponsesToolCatalog().read_tools[required_tool]
+    if required_tool == "get_personal_coaching_context":
+        assert {"read_profile", "read_portfolio", "read_saved_setup_inventory"} <= set(reads)
+    else:
+        assert "read_active_setup" in reads
+        plan = _coaching_plan_for_question(
+            message, None, named_asset_count=1, read_only=True,
+        )
+        assert plan is not None and plan.personal_plan_advice
+        assert {"read_portfolio", "read_asset_scores", "read_market_snapshot"} <= set(plan.read_tools)
 
 
 @pytest.mark.parametrize("message,expected", [
