@@ -4,6 +4,31 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## FINN botbesluit en bestaande Paper-positie (6 december 2026)
+
+Phase: `LOCAL_VERIFIED_PR_CI_PENDING`. De vraag uit de Paper-gebruikersproef
+over een niet kopende BTC-bot, een kleine bestaande BTC-positie en eventueel
+bijkopen of het plan aanpassen eindigde met een algemene bronfout. De bestaande
+coachcontrole kon een generieke botverwijzing niet aan één van twee BTC-bots
+koppelen. De positie van een gepauzeerde bot mocht niet als koop van de andere,
+actieve bot worden uitgelegd.
+
+[PR #1571](https://github.com/gvangalen/antigravity-trading-tool/pull/1571)
+leest voor deze combinatie van botbesluit en bestaande positie de volledige
+eigenaargebonden Paper-botportefeuille en de recentste opgeslagen besluiten.
+Het antwoord scheidt bots op bot-ID, noemt alleen geverifieerde beslissingen,
+redenen en positiewaarden en geeft een concrete controle vóór een nieuwe
+aankoop of planwijziging. Dezelfde bronlogica werkt voor andere benoemde
+assets; een niet bewezen handelspaar of score wordt niet ingevuld. Er is
+geen nieuw order-, botmutatie- of actiecontract.
+
+De exacte BTC-vraag en een ETH-tegenproef slaagden lokaal; de betrokken
+FINN-regressies hadden **1.185 geslaagd**. De volledige backendset op de
+bijgewerkte `main` had **6.412 geslaagd, 10 overgeslagen**. `git diff --check`
+was schoon. De eerdere PR-head had groene CI, maar de bijgewerkte kandidaat
+moet opnieuw door PR-CI. Provider-, deploy- en ingelogde live-QA-claims
+blijven open totdat die controles werkelijk zijn uitgevoerd.
+
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
 Phase: `LIVE_QA_PENDING`. De persoonlijke plan- en portfolioroute bestond al.

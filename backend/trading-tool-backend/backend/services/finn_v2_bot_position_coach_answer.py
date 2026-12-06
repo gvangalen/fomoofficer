@@ -1,4 +1,4 @@
-"""Owner-bound answer for a BTC bot hold plus an existing Paper position."""
+"""Owner-bound answer for a bot hold plus an existing Paper position."""
 
 from __future__ import annotations
 
@@ -6,20 +6,27 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from backend.services.asset_catalog_service import mentioned_catalog_symbols
 from backend.services.finn_v2_tool_adapters.display_source_moment import amsterdam_source_moment
 
 
-def asks_btc_bot_position_coaching(message: str) -> bool:
-    """Keep this route to one explicit, read-only personal BTC question."""
-    return bool(
-        re.search(r"\b(?:BTC|bitcoin)\b", message, re.I)
-        and re.search(r"\b(?:mijn|ik|me)\b", message, re.I)
+def bot_position_coaching_asset(message: str) -> str | None:
+    """Resolve one explicit personal asset without borrowing workspace context."""
+    assets = mentioned_catalog_symbols(message)
+    if len(assets) != 1 or not (
+        re.search(r"\b(?:mijn|ik|me)\b", message, re.I)
         and re.search(r"\bbot\b", message, re.I)
         and re.search(r"\b(?:kocht\s+niet|niet\s+gekocht|geen\s+koop|geen\s+order)\b", message, re.I)
         and re.search(r"\b(?:positie|bedrag|portefeuille|heb\s+nog)\b", message, re.I)
         and re.search(r"\b(?:bijkopen|bij\s+kopen|plan\s+aanpassen|moet\s+ik)\b", message, re.I)
         and not re.search(r"\b(?:koop\s+nu|plaats\s+(?:een\s+)?order|activeer|wijzig\s+(?:mijn|de)\s+(?:bot|plan))\b", message, re.I)
-    )
+    ):
+        return None
+    # A named pair is not interchangeable with another bot's pair. The
+    # compact portfolio projection does not prove a bot's trading pair.
+    if re.search(r"\b[A-Z][A-Z0-9]*/[A-Z0-9]+\b", message, re.I):
+        return None
+    return next(iter(assets))
 
 
 def _read(result: dict[str, Any], scope: str) -> dict[str, Any] | None:
@@ -41,10 +48,10 @@ def _euro(value: Any) -> str | None:
     return f"€{number:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
 
 
-def render_btc_bot_position_coaching(
-    portfolio_result: dict[str, Any], history_result: dict[str, Any],
+def render_bot_position_coaching(
+    portfolio_result: dict[str, Any], history_result: dict[str, Any], *, asset: str,
 ) -> str:
-    """Keep each decision bound to its bot ID; never borrow a BTC pair or score."""
+    """Keep each decision bound to its bot ID; never borrow a pair or score."""
     portfolio = _read(portfolio_result, "read_portfolio")
     history = _read(history_result, "read_review_history")
     if portfolio is None or portfolio.get("environment") != "paper" \
@@ -53,38 +60,38 @@ def render_btc_bot_position_coaching(
                 "alleen de koersbeweging; open eerst je portefeuille en het botbesluit.")
     bots = [row for row in portfolio["bots"] if isinstance(row, dict)
             and row.get("is_live") is False
-            and str(row.get("symbol") or "").upper().split("/", 1)[0] == "BTC"
+            and str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
             and isinstance(row.get("bot_id"), int)]
     if not bots:
-        return ("In de uitgelezen Paper-botportefeuille kan ik geen BTC-bot of "
-                "BTC-positie bevestigen. Controleer eerst de juiste rekening en bot.")
+        return (f"In de uitgelezen Paper-botportefeuille kan ik geen {asset}-bot of "
+                f"{asset}-positie bevestigen. Controleer eerst de juiste rekening en bot.")
     moment = amsterdam_source_moment(portfolio.get("read_at") or portfolio.get("read_at_utc"))
     lines = ["Ik zie in je Paper-botportefeuille " + (
         f"(uitgelezen op {moment}) " if moment else "") +
-        f"{len(bots)} BTC-bot{'s' if len(bots) != 1 else ''}. "
+        f"{len(bots)} {asset}-bot{'s' if len(bots) != 1 else ''}. "
         "Die houd ik apart: een positie bij de ene bot bewijst geen koop door een andere."]
     decisions = (history or {}).get("latest_bot_decisions")
     decision_rows = decisions if isinstance(decisions, list) else []
     for bot in bots[:8]:
         bot_id = bot["bot_id"]
-        label = f"{str(bot.get('name') or 'BTC-bot').strip()} (bot {bot_id})"
+        label = f"{str(bot.get('name') or asset + '-bot').strip()} (bot {bot_id})"
         value = _euro(bot.get("position_value_eur"))
         quantity = bot.get("position_qty")
         try:
             held = Decimal(str(quantity)) > 0
         except (InvalidOperation, TypeError, ValueError):
             held = None
-        position = (f"open BTC-positie {value}" if held and value is not None else
-                    "BTC-positie aanwezig; waarde niet verifieerbaar" if held else
-                    "geen open BTC-positie" if held is False else
-                    "BTC-positie niet verifieerbaar")
+        position = (f"open {asset}-positie {value}" if held and value is not None else
+                    f"{asset}-positie aanwezig; waarde niet verifieerbaar" if held else
+                    f"geen open {asset}-positie" if held is False else
+                    f"{asset}-positie niet verifieerbaar")
         state = str(bot.get("operational_status") or "").lower()
         state_text = "actief" if bot.get("is_active") is True else (
             "gepauzeerd" if state in {"paused", "stopped", "inactive"} or bot.get("is_active") is False
             else "status niet bevestigd")
         matching = [row for row in decision_rows if isinstance(row, dict)
                     and row.get("bot_id") == bot_id and row.get("is_live") is False
-                    and str(row.get("symbol") or "").upper().split("/", 1)[0] == "BTC"]
+                    and str(row.get("symbol") or "").upper().split("/", 1)[0] == asset]
         decision = "laatste besluit niet verifieerbaar"
         if len(matching) == 1:
             row = matching[0]
@@ -101,9 +108,9 @@ def render_btc_bot_position_coaching(
                 decision += f"; opgeslagen reden: {reason}"
         lines.append(f"{label}: {state_text}; {position}; {decision}.")
     if len(bots) > 8:
-        lines.append("Er zijn meer BTC-bots; open het botdetail voor het volledige overzicht.")
+        lines.append(f"Er zijn meer {asset}-bots; open het botdetail voor het volledige overzicht.")
     lines.append(
-        "Mijn concrete stap: plaats nu geen extra koop alleen omdat BTC steeg en verruim "
+        "Mijn concrete stap: plaats nu geen extra koop alleen vanwege de genoemde koersbeweging en verruim "
         "je plan niet om alsnog een koop af te dwingen. Controleer voor de actieve bot "
         "eerst de opgeslagen koopvoorwaarden, het exacte handelspaar en een actuele, "
         "volledige benchmark. Beoordeel daarna de bestaande positie en je risicogrens "
