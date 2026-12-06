@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
-Phase: `LIVE_QA_PENDING`. De persoonlijke plan- en portfolioroute bestond al.
+Phase: `REPAIR_CANDIDATE_LOCAL`. De persoonlijke plan- en portfolioroute bestond al.
 Een lokale reproductie liet één taalkloof zien: `Hoe staat mijn portfolio
 ervoor en wat zegt dat voor mijn trade plan?` koos de gedeelde persoonlijke
 context, terwijl `... voor mijn tradeplan?` alleen de portfolioread koos.
@@ -39,10 +39,32 @@ slaagde 5/5 en Auto Deploy
 [47692387099](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47692387099)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarop HTTP 200 en exact deze product-SHA.
-De ingelogde antwoordkwaliteit voor de twee taalvarianten en benoemde plannen
-is nog niet onafhankelijk live geaccepteerd. Deze statusregistratie verandert
-alleen documentatie; de finale publieke SHA wordt na de laatste statusdeploy
-opnieuw geverifieerd voordat QA begint.
+De statusregistratie ging via finale main-CI
+[47693407357](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47693407357)
+en Auto Deploy
+[47694095438](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47694095438)
+live. GitHub main, backend en frontend toonden daarop HTTP 200 en exact
+`0df7436171c9e2c98e55e18df5c2c06425acdf06`.
+
+Onafhankelijke ingelogde QA op deze finale SHA is **NOT_ACCEPTED** voor de
+afgesproken viercasematrix. In het Gerrit-account werkten de onbenoemde
+`tradeplan`- en `trade plan`-vragen en de AAPL-controle. Bij de exact benoemde
+`BTC/USDT-portefeuille` + `BTC/USDT-tradeplan`-vraag koos FINN een van meerdere
+opgeslagen BTC/USDT-setups en noemde daarna de Paper-bot van een anders genoemd
+plan zonder bewezen koppeling. De totale Paper-kas, inleg en positiewaarde
+ontbraken in dat antwoord. De fout herhaalde na refresh in een nieuw gesprek.
+Geen voorstel, order of accountconfiguratiewijziging is uitgevoerd. Het
+browserverdict bewijst een zichtbare inhoudsfout; de tooltrace was in de UI
+niet beschikbaar.
+
+Herstelkandidaat `codex/finn-mixed-plan-portfolio-live-repair-20261206` vraagt
+bij meerdere exact aan één paar gekoppelde setups eerst welke setup de
+gebruiker bedoelt. Een complete accountbrede Paper-waardering wordt apart
+weergegeven; een bot van een ander plan wordt niet als bewijs gebruikt.
+Lokale gerichte backendtests **128 geslaagd**, volledige backendset
+**6.410 geslaagd, 10 overgeslagen**; frontend command-tests **128 geslaagd**
+en typecheck groen. Onafhankelijke QA- en Security-codereviews vonden geen
+blocker. Deze reparatie is nog niet live of opnieuw door browser-QA beoordeeld.
 
 ## FINN algemeen planadvies: totale Paper-portefeuille (6 december 2026)
 

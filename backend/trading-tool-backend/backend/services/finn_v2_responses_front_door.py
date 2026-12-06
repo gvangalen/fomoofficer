@@ -54,7 +54,8 @@ from backend.services.finn_v2_turn_contract import (
 )
 from backend.services.finn_v2_coach_evidence_plan import (
     CoachEvidencePlan, coach_evidence_plan, complete_verified_plan_check,
-    personal_plan_advice_request, verified_missing_plan_answer,
+    personal_plan_advice_request, verified_ambiguous_plan_answer,
+    verified_missing_plan_answer,
 )
 from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage
 from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
@@ -8123,11 +8124,14 @@ class FinnResponsesFrontDoor:
                     **({"benchmark_score": next(iter(source_scores))} if len(source_scores) == 1 else {}),
                 }}
             if coach_plan and coach_plan.personal_plan_advice and result.answer_kind == "free_text":
+                verified_ambiguity = verified_ambiguous_plan_answer(
+                    coach_plan, message, tool_trace=contract_trace, locale=locale,
+                )
                 verified_absence = verified_missing_plan_answer(
                     coach_plan, message, tool_trace=contract_trace, locale=locale,
                     user_time_zone=workspace_hints.get("time_zone"),
-                )
-                result = replace(result, text=verified_absence or complete_verified_plan_check(
+                ) if verified_ambiguity is None else None
+                result = replace(result, text=verified_ambiguity or verified_absence or complete_verified_plan_check(
                     coach_plan, result.text, contract=contract,
                     tool_trace=contract_trace, locale=locale,
                 ))
