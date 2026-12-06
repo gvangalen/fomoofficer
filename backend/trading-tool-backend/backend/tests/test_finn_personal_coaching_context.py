@@ -88,6 +88,54 @@ def test_portfolio_tradeplan_wording_uses_existing_personal_read_bundle(message,
         assert {"read_portfolio", "read_asset_scores", "read_market_snapshot"} <= set(plan.read_tools)
 
 
+def test_frontdoor_mixed_pair_portfolio_question_replaces_unverified_bot_plan_mix():
+    message = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor "
+               "mijn BTC/USDT-tradeplan? Lees alleen.")
+    trace = ({"name": "get_active_plan_and_strategy", "status": "completed",
+              "arguments": {"asset": "BTC", "quote_currency": "USDT"},
+              "result": {"status": "completed", "results": [
+                  {"scope": "read_active_asset", "status": "completed", "data": {
+                      "symbol": "BTC", "asset_class": "crypto", "pair": "BTC/USDT",
+                      "quote_currency": "USDT", "market_id": 10}},
+                  {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+                      "asset_filter": "BTC", "timeframe_filter": None, "complete": True,
+                      "setups": [
+                          {"setup_id": 1, "name": "Long term DCA BTC", "symbol": "BTC",
+                           "quote_currency": "USDT", "market_id": 10},
+                          {"setup_id": 2, "name": "QA Smart DCA Grens", "symbol": "BTC",
+                           "quote_currency": "USDT", "market_id": 10}]}},
+                  {"scope": "read_active_setup", "status": "completed", "data": {
+                      "setup_id": 2, "name": "QA Smart DCA Grens", "symbol": "BTC",
+                      "quote_currency": "USDT", "market_id": 10}},
+                  {"scope": "read_portfolio", "status": "completed", "asset": None,
+                   "data": {"bots": [{"symbol": "BTC", "is_live": False,
+                                      "setup_id": 1, "strategy_name": "Andere strategie"}],
+                            "valuation_status": "available",
+                            "covered_scopes": ["paper_bot_portfolio_valuation"],
+                            "global": {"currency": "EUR", "cash_balance": 10000,
+                                       "invested_value": 0, "current_position_value": 0}}},
+              ]}},)
+    front = FinnResponsesFrontDoor(
+        client=object(), session=object(), user_id=7,
+        run_id="mixed-portfolio-plan", model_led_coach=True,
+    )
+    loop_run = AsyncMock(return_value=FinnResponsesResult(
+        text="QA Smart DCA Grens hoort bij bot Andere strategie.",
+        response_id="mixed-answer", tool_trace=trace,
+        answer_kind="free_text", model_led_coach=True,
+    ))
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
+        outcome = asyncio.run(front.run(
+            message=message, instructions="", conversation_context={},
+            verified_asset=None, previous_response=None,
+        ))
+    answer = outcome.response.text
+    assert "€10.000,00 kas" in answer
+    assert "Long term DCA BTC" in answer and "QA Smart DCA Grens" in answer
+    assert "Andere strategie" not in answer
+    assert answer.endswith("dan controleer ik de voorwaarden ervan.")
+
+
 @pytest.mark.parametrize("message,expected", [
     ("Past mijn BTC-bot nog bij mijn profiel en mijn portefeuille?", True),
     ("Hoe zou jij mijn portefeuille verbeteren?", True),

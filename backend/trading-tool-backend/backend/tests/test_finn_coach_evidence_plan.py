@@ -1,6 +1,7 @@
 from backend.services.finn_v2_coach_evidence_plan import (
     coach_answer_gap, coach_evidence_plan, complete_verified_plan_check,
-    personal_plan_advice_request, verified_missing_plan_answer,
+    personal_plan_advice_request, verified_ambiguous_plan_answer,
+    verified_missing_plan_answer,
 )
 import pytest
 from backend.services.finn_v2_turn_contract import turn_contract_gap
@@ -10,6 +11,69 @@ from backend.services.finn_v2_coach_source_fallback import (
 from backend.services.finn_v2_run_service import _minimal_read_answer
 from types import SimpleNamespace
 from copy import deepcopy
+
+
+def test_mixed_portfolio_plan_question_asks_which_exact_pair_setup_without_borrowing_bot():
+    question = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor "
+                "mijn BTC/USDT-tradeplan? Lees alleen.")
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan is not None and plan.personal_plan_advice
+    primary = {"name": "get_active_plan_and_strategy",
+               "arguments": {"asset": "BTC", "quote_currency": "USDT"},
+               "result": {"results": [
+                   {"scope": "read_active_asset", "status": "completed", "data": {
+                       "symbol": "BTC", "asset_class": "crypto", "pair": "BTC/USDT",
+                       "quote_currency": "USDT", "market_id": 10}},
+                   {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+                       "asset_filter": "BTC", "timeframe_filter": None, "complete": True,
+                       "setups": [
+                           {"setup_id": 1, "name": "Long term DCA BTC", "symbol": "BTC",
+                            "quote_currency": "USDT", "market_id": 10},
+                           {"setup_id": 2, "name": "QA Smart DCA Grens", "symbol": "BTC",
+                            "quote_currency": "USDT", "market_id": 10},
+                           {"setup_id": 3, "name": "Andere BTC/EUR", "symbol": "BTC",
+                            "quote_currency": "EUR", "market_id": 11},
+                       ]}},
+                   {"scope": "read_active_setup", "status": "completed", "data": {
+                       "setup_id": 2, "name": "QA Smart DCA Grens", "symbol": "BTC"}},
+                   {"scope": "read_portfolio", "status": "completed", "asset": None,
+                    "data": {"bots": [{"symbol": "BTC", "is_live": False,
+                                       "setup_id": 1, "strategy_name": "Andere strategie"}],
+                             "valuation_status": "available",
+                             "covered_scopes": ["paper_bot_portfolio_valuation"],
+                             "global": {"currency": "EUR", "cash_balance": 10000,
+                                        "invested_value": 0, "current_position_value": 0}}},
+               ]}}
+    answer = verified_ambiguous_plan_answer(
+        plan, question, tool_trace=(primary,), locale="nl",
+    )
+    assert answer is not None
+    assert "€10.000,00 kas" in answer and "€0,00 ingelegd" in answer
+    assert "Long term DCA BTC" in answer and "QA Smart DCA Grens" in answer
+    assert "Andere BTC/EUR" not in answer and "Andere strategie" not in answer
+    assert answer.endswith("dan controleer ik de voorwaarden ervan.")
+    assert coach_answer_gap(plan, answer) is None
+    named = question.replace("BTC/USDT-tradeplan", "QA Smart DCA Grens")
+    assert verified_ambiguous_plan_answer(plan, named, tool_trace=(primary,), locale="nl") is None
+    lowercase_quote = deepcopy(primary)
+    lowercase_quote["arguments"]["quote_currency"] = "usdt"
+    assert verified_ambiguous_plan_answer(
+        plan, question, tool_trace=(lowercase_quote,), locale="nl",
+    ) == answer
+    wrong_market = deepcopy(primary)
+    wrong_market["result"]["results"][1]["data"]["setups"][1]["market_id"] = 11
+    assert verified_ambiguous_plan_answer(plan, question, tool_trace=(wrong_market,), locale="nl") is None
+    for selector in ({"quote_currency": "EUR"}, {"timeframe": "1D"},
+                     {"setup_id": 2}, {"setup_ids": [1, 2]}):
+        scoped = deepcopy(primary)
+        scoped["arguments"].update(selector)
+        assert verified_ambiguous_plan_answer(
+            plan, question, tool_trace=(scoped,), locale="nl",
+        ) is None
+    incomplete = deepcopy(primary)
+    incomplete["result"]["results"][3]["data"]["valuation_status"] = "partial"
+    answer = verified_ambiguous_plan_answer(plan, question, tool_trace=(incomplete,), locale="nl")
+    assert answer is not None and "€" not in answer
 
 
 def test_missing_plan_check_uses_one_verified_score_band_without_a_trade_instruction():

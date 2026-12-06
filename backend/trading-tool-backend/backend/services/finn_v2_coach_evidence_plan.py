@@ -95,6 +95,31 @@ def _saved_score_bound(value: Any) -> Decimal | None:
     return score if score.is_finite() else None
 
 
+def _verified_paper_portfolio_total(portfolio: Mapping[str, Any]) -> str | None:
+    """Render account-wide Paper totals only from a complete owner valuation."""
+    bots = portfolio.get("bots")
+    global_data = portfolio.get("global")
+    if not isinstance(bots, list) or not isinstance(global_data, dict):
+        return None
+    amounts = [global_data.get(key) for key in (
+        "cash_balance", "invested_value", "current_position_value",
+    )]
+    if (portfolio.get("valuation_status") != "available"
+            or "paper_bot_portfolio_valuation" not in (portfolio.get("covered_scopes") or [])
+            or global_data.get("currency") != "EUR" or not bots
+            or not all(isinstance(bot, dict) and bot.get("is_live") is False for bot in bots)
+            or not all(isinstance(value, (int, float)) and not isinstance(value, bool)
+                       and math.isfinite(value) and value >= 0 for value in amounts)):
+        return None
+
+    def euros(value: float) -> str:
+        return "€" + f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    cash, invested, position_value = amounts
+    return (f"Je Paper-botportefeuille als geheel heeft {euros(cash)} kas, "
+            f"{euros(invested)} ingelegd en {euros(position_value)} aan huidige posities.")
+
+
 def personal_plan_advice_request(message: str, *, named_asset_count: int, read_only: bool) -> bool:
     """One read-only personal plan route, independent of the asset class."""
     return bool(
@@ -195,6 +220,109 @@ def coach_answer_gap(plan: CoachEvidencePlan, answer: str) -> str | None:
     ) is None:
         return "coach_plan_check_missing"
     return None
+
+
+def verified_ambiguous_plan_answer(
+    plan: CoachEvidencePlan, message: str, *, tool_trace: tuple[dict[str, Any], ...],
+    locale: str,
+) -> str | None:
+    """Ask which saved plan is meant when a portfolio question names only its asset."""
+    if (not plan.personal_plan_advice or "portfolio" not in plan.topics
+            or str(locale).split("-", 1)[0].lower() != "nl"):
+        return None
+    symbols = {symbol.upper() for symbol in mentioned_catalog_symbols(message)}
+    if len(symbols) != 1:
+        return None
+    symbol = next(iter(symbols))
+    named_pairs = {match.upper() for match in re.findall(
+        r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", message, re.I,
+    )}
+    if len(named_pairs) > 1:
+        return None
+    pair = next(iter(named_pairs)) if named_pairs else None
+    primary = [call for call in tool_trace
+               if call.get("name") == "get_active_plan_and_strategy"
+               and str((call.get("arguments") or call.get("inputs") or {}).get("asset")
+                       or symbol).upper().split("/", 1)[0] == symbol
+               and (call.get("arguments") or call.get("inputs") or {}).get("timeframe") in (None, "")
+               and not {"setup_id", "setup_ids", "setup_name"}.intersection(
+                   (call.get("arguments") or call.get("inputs") or {}).keys())
+               and (not pair or str((call.get("arguments") or call.get("inputs") or {}).get(
+                   "quote_currency") or pair.split("/", 1)[1]).upper() == pair.split("/", 1)[1])]
+    assets = _distinct_equal_evidence([
+        item["data"] for call in primary
+        for item in (call.get("result") or {}).get("results") or []
+        if isinstance(item, dict) and item.get("scope") == "read_active_asset"
+        and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+    ])
+    inventories = _distinct_equal_evidence([
+        item["data"] for call in primary
+        for item in (call.get("result") or {}).get("results") or []
+        if isinstance(item, dict) and item.get("scope") == "read_saved_setup_inventory"
+        and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+    ])
+    if len(assets) != 1 or len(inventories) != 1:
+        return None
+    asset, inventory = assets[0], inventories[0]
+    asset_class = str(asset.get("asset_class") or "").lower()
+    quote = str(asset.get("quote_currency") or "").upper()
+    if any(str((call.get("arguments") or call.get("inputs") or {}).get("quote_currency")
+               or quote).upper() != quote for call in primary):
+        return None
+    if (str(asset.get("symbol") or "").upper() != symbol
+            or asset_class not in {"crypto", "stock", "etf"}
+            or not quote or inventory.get("complete") is not True
+            or inventory.get("asset_filter") != symbol
+            or inventory.get("timeframe_filter") is not None
+            or not isinstance(inventory.get("setups"), list)):
+        return None
+    if asset_class == "crypto" and (
+            pair != f"{symbol}/{quote}" or type(asset.get("market_id")) is not int
+            or str(asset.get("pair") or "").upper() != pair):
+        return None
+    matches = []
+    for row in inventory["setups"]:
+        if not isinstance(row, dict) or type(row.get("setup_id")) is not int:
+            return None
+        if str(row.get("symbol") or "").upper() != symbol:
+            continue
+        if str(row.get("quote_currency") or "").upper() != quote:
+            continue
+        if asset_class == "crypto" and row.get("market_id") != asset.get("market_id"):
+            continue
+        matches.append(row)
+    if len({row["setup_id"] for row in matches}) < 2:
+        return None
+    names = []
+    for row in matches:
+        name = row.get("name")
+        if not isinstance(name, str) or not name.strip():
+            return None
+        safe_name = re.sub(r"[\x00-\x1f\x7f]+", " ", name).strip()[:100]
+        if safe_name.casefold() in message.casefold():
+            # A user-selected setup takes precedence over asset-level ambiguity.
+            return None
+        if safe_name not in names:
+            names.append(safe_name)
+    if len(names) < 2:
+        return None
+    portfolio_totals = _distinct_equal_evidence([
+        _verified_paper_portfolio_total(item["data"])
+        for call in primary for item in (call.get("result") or {}).get("results") or []
+        if isinstance(item, dict) and item.get("scope") == "read_portfolio"
+        and item.get("status") == "completed" and item.get("asset") is None
+        and isinstance(item.get("data"), dict)
+    ])
+    portfolio_sentence = (portfolio_totals[0] if len(portfolio_totals) == 1
+                          and portfolio_totals[0] else
+                          "Ik kan je totale Paper-kas en posities hier niet betrouwbaar vaststellen.")
+    instrument = pair or symbol
+    choices = ", ".join(names[:3])
+    if len(names) > 3:
+        choices += f" en {len(names) - 3} andere"
+    return (f"{portfolio_sentence} Voor {instrument} heb je meerdere opgeslagen setups: "
+            f"{choices}. Kies welke setup je met je portefeuille wilt vergelijken; "
+            "dan controleer ik de voorwaarden ervan.")
 
 
 def verified_missing_plan_answer(
@@ -363,28 +491,9 @@ def verified_missing_plan_answer(
         bots = [bot for bot in portfolio["bots"] if isinstance(bot, dict)
                 and bot.get("is_live") is False
                 and str(bot.get("symbol") or "").upper().split("/", 1)[0] == symbol]
-        global_data = portfolio.get("global")
-        global_data = global_data if isinstance(global_data, dict) else {}
-        amounts = [global_data.get(key) for key in (
-            "cash_balance", "invested_value", "current_position_value")]
-        complete_paper = (
-            portfolio.get("valuation_status") == "available"
-            and "paper_bot_portfolio_valuation" in (portfolio.get("covered_scopes") or [])
-            and global_data.get("currency") == "EUR"
-            and bool(portfolio["bots"])
-            and all(isinstance(bot, dict) and bot.get("is_live") is False
-                    for bot in portfolio["bots"])
-            and all(isinstance(value, (int, float)) and not isinstance(value, bool)
-                    and math.isfinite(value) and value >= 0 for value in amounts)
-        )
-        if complete_paper:
-            cash, invested, position_value = amounts
-            def euros(value: float) -> str:
-                return "€" + f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-            facts.append(
-                f"Je Paper-botportefeuille heeft {euros(cash)} kas, "
-                f"{euros(invested)} ingelegd en {euros(position_value)} aan huidige posities."
-            )
+        summary = _verified_paper_portfolio_total(portfolio)
+        if summary:
+            facts.append(summary)
         else:
             facts.append("De gelezen botgegevens geven geen betrouwbare totale kas en positiewaarde voor je portefeuille.")
         if bots:
