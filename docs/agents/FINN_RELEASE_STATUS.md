@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
-Phase: `REPAIR_LIVE_QA_PENDING`. De vraag uit de Paper-gebruikersproef
+Phase: `LIVE_QA_ACCEPTED_SCOPED`. De vraag uit de Paper-gebruikersproef
 over een niet kopende BTC-bot, een kleine bestaande BTC-positie en eventueel
 bijkopen of het plan aanpassen eindigde met een algemene bronfout. De bestaande
 coachcontrole kon een generieke botverwijzing niet aan één van twee BTC-bots
@@ -65,8 +65,23 @@ De reparatie is gemerged als `27c3679ff8871609b2a9b9044a2eeb0fd90691db`.
 en [Auto Deploy 47707607388](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47707607388)
 slaagden. Publieke backend en frontend gaven HTTP 200 en exact deze SHA met
 buildtijd `2026-12-06T22:03:01Z`. De finale status-SHA moet na deze
-registratie nog door main-CI en Auto Deploy; pas daarna volgt de onafhankelijke
-ingelogde hertest. Die hertest is nog niet uitgevoerd.
+registratie slaagde via finale
+[main-CI 47708699430](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47708699430)
+en [Auto Deploy 47709423764](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47709423764).
+GitHub main, backend en frontend toonden daarop HTTP 200 en exact
+`41fb048492ce681f357cdbb435182148f82456b6`.
+
+De onafhankelijke ingelogde browserhertest op deze finale SHA gaf
+**ACCEPTED voor de geteste scope**. In een nieuw FINN-gesprek noemde FINN
+bot 56 gepauzeerd, zonder open BTC-positie, en het opgeslagen besluit
+van 27 november: wachten, geen koop wegens onbevestigde valuta van de
+koersniveaus. De vervolgstap zegt “per betrokken bot” en noemt de bot niet
+actief. De ETH-tegenvraag leende geen BTC-gegevens. Na verversen bleef de
+Paper-bot gepauzeerd; er was geen koop, planwijziging of botactie. Een
+werkelijk kleine open BTC-positie, meerdere BTC-bots, protected trace en
+backend-orderstatus blijven buiten deze browserhertest. Deze verdictregistratie
+is alleen documentatie en creëert weer een nieuwe main-SHA; de CI,
+Auto Deploy en publieke SHA daarvan worden als laatste releasecheck gevolgd.
 
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
