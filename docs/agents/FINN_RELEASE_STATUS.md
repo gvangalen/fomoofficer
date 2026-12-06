@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
-Phase: `LOCAL_VERIFIED_PR_CI_PENDING`. De vraag uit de Paper-gebruikersproef
+Phase: `LIVE_QA_PENDING`. De vraag uit de Paper-gebruikersproef
 over een niet kopende BTC-bot, een kleine bestaande BTC-positie en eventueel
 bijkopen of het plan aanpassen eindigde met een algemene bronfout. De bestaande
 coachcontrole kon een generieke botverwijzing niet aan één van twee BTC-bots
@@ -25,13 +25,20 @@ geen nieuw order-, botmutatie- of actiecontract.
 De exacte BTC-vraag en een ETH-tegenproef slaagden lokaal; de betrokken
 FINN-regressies hadden op de nieuwste basis **1.186 geslaagd**. De volledige
 backendset op de bijgewerkte `main` had **6.414 geslaagd, 10 overgeslagen**.
-`git diff --check` was schoon. De vorige PR-head had groene CI en de
-handmatige CI [47697173051](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47697173051)
-had vijf groene jobs, inclusief echte Responses-provider- en selectorcontrole.
-Na een gelijktijdige FINN-merge is deze branch opnieuw op `main` gebaseerd;
-de nieuwe head moet opnieuw door PR-CI en de handmatige providerproef.
-Deploy- en ingelogde live-QA-claims blijven open totdat die controles
-werkelijk zijn uitgevoerd.
+`git diff --check` was schoon. Op de finale PR-head `6914404e5fb53e5985f3dd80c0b4e5cd921c386f`
+slaagden [PR-CI 47700142579](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47700142579)
+en [handmatige CI 47700226860](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47700226860)
+elk 5/5, inclusief echte Responses-provider- en selectorcontrole.
+
+De productwijziging is gemerged als `7dc77afd974466707dc1f90ca9405e03ea6e4494`.
+[Main-CI 47701740999](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47701740999)
+slaagde 5/5 en [Auto Deploy 47702468361](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47702468361)
+slaagde. De publieke backend `/api/health` en frontend `/build-info.json`
+gaven beide HTTP 200 en exact deze product-SHA met buildtijd
+`2026-12-06T21:13:07Z`. Deze statusregistratie veroorzaakt zelf een nieuwe
+main-SHA; de finale CI, Auto Deploy en publieke SHA daarvan worden apart
+gecontroleerd voordat de onafhankelijke ingelogde QA begint. Die QA is nog
+niet uitgevoerd.
 
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
