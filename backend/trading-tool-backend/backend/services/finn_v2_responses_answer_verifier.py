@@ -3374,6 +3374,35 @@ class FinnResponsesAnswerVerifier:
             return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
+            if result.response_id.startswith("bot-position-"):
+                from backend.services.finn_v2_bot_position_coach_answer import (
+                    bot_position_coaching_asset, render_bot_position_coaching,
+                )
+                asset = bot_position_coaching_asset(message)
+                valid_calls = (
+                    len(calls) == 2
+                    and asset is not None
+                    and calls[0].get("name") == "get_portfolio_and_exposure"
+                    and (calls[0].get("arguments") or {}) == {"environment": "paper"}
+                    and calls[1].get("name") == "get_decision_history"
+                    and (calls[1].get("arguments") or {}) == {
+                        "asset": asset, "_latest_bot_decisions_only": True,
+                    }
+                    and isinstance(calls[0].get("result"), dict)
+                    and isinstance(calls[1].get("result"), dict)
+                )
+                expected = (render_bot_position_coaching(
+                    calls[0]["result"], calls[1]["result"], asset=asset,
+                ) if valid_calls else None)
+                if expected is None or expected != result.text:
+                    return FinnResponsesVerifiedAnswer(
+                        "unavailable", self._fallback_copy(
+                            "responses_evidence_not_verified", message=message, locale=locale,
+                        ), "factual_source_mismatch", evidence,
+                    )
+                return FinnResponsesVerifiedAnswer(
+                    "completed", expected, "factual_source_verified", evidence,
+                )
             if any(isinstance(call, dict) and call.get("name") == "get_personal_asset_outlook"
                    for call in calls):
                 from backend.services.finn_v2_personal_asset_outlook_answer import render_personal_asset_outlook_answer
