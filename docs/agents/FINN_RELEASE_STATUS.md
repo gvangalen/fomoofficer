@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
-Phase: `REPAIR_CANDIDATE_LOCAL`. De vraag uit de Paper-gebruikersproef
+Phase: `REPAIR_LIVE_QA_PENDING`. De vraag uit de Paper-gebruikersproef
 over een niet kopende BTC-bot, een kleine bestaande BTC-positie en eventueel
 bijkopen of het plan aanpassen eindigde met een algemene bronfout. De bestaande
 coachcontrole kon een generieke botverwijzing niet aan één van twee BTC-bots
@@ -53,8 +53,20 @@ posities. De reparatie vervangt de onvoorwaardelijke verwijzing naar een
 actieve bot door een statuscontrole per betrokken bot en voegt een gerichte
 regressie voor een gepauzeerde bot toe. De gerichte test had **5 geslaagd**;
 de volledige lokale backendset **6.415 geslaagd, 10 overgeslagen**.
-`git diff --check` was schoon. Nieuwe PR-CI-, provider-, deploy- en
-ingelogde QA-evidence volgt.
+`git diff --check` was schoon.
+
+Herstel-[PR #1576](https://github.com/gvangalen/antigravity-trading-tool/pull/1576)
+had op head `7d4590026738382decdc2eef8f5243207a3e5450` groene
+[PR-CI 47705429506](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47705429506)
+en [handmatige CI 47705440800](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47705440800):
+beide 5/5, inclusief echte Responses-provider- en selectorcontrole.
+De reparatie is gemerged als `27c3679ff8871609b2a9b9044a2eeb0fd90691db`.
+[Main-CI 47706929813](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47706929813)
+en [Auto Deploy 47707607388](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47707607388)
+slaagden. Publieke backend en frontend gaven HTTP 200 en exact deze SHA met
+buildtijd `2026-12-06T22:03:01Z`. De finale status-SHA moet na deze
+registratie nog door main-CI en Auto Deploy; pas daarna volgt de onafhankelijke
+ingelogde hertest. Die hertest is nog niet uitgevoerd.
 
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
