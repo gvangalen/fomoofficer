@@ -28,7 +28,7 @@ class CoachEvidencePlan:
 
 
 _TOPICS = (
-    ("setup", r"\b(?:setup|plan|strategie|strategy|weging|voorwaarden|scoreband)\b",
+    ("setup", r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|weging|voorwaarden|scoreband)\b",
      ("read_active_setup", "read_linked_strategy")),
     ("score", r"\b(?:score\w*|benchmark\w*|indicator\w*)\b",
      ("read_asset_scores",)),
@@ -43,7 +43,7 @@ _TOPICS = (
 )
 
 _ANSWER_CUES = {
-    "setup": r"\b(?:setup|plan|strategie|band|weging|voorwaard\w*)\b",
+    "setup": r"\b(?:setup|plan|tradeplan|handelsplan|strategie|band|weging|voorwaard\w*)\b",
     "score": r"\b(?:\w*score\w*|benchmark\w*|indicator\w*)\b",
     "bot": r"\b(?:bot\w*|automatisering|voorstel|besluit|beslissing)\b",
     "report": r"\b(?:rapport|momentopname)\b",
@@ -55,6 +55,7 @@ _ANSWER_CUES = {
 _PERSONAL_PLAN_ADVICE = re.compile(
     r"\b(?:wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
     r"wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
+    r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+voor|"
     r"hoe\s+(?:kan|zou)\s+ik|hoe\s+kijk\s+je|"
     r"past\s+(?:dit|mijn)|verstandig|raadzaam|"
     r"beoordeel\w*|verbeter\w*|adviseer\w*|advies|"
@@ -99,7 +100,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
     return bool(
         read_only and named_asset_count == 1
         and re.search(r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I)
-        and re.search(r"\b(?:setup|plan|strategie|strategy)\b", message, re.I)
+        and re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy)\b", message, re.I)
         and _PERSONAL_PLAN_ADVICE.search(message)
         and len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", message, re.I))) <= 1
     )

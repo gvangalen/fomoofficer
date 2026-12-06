@@ -684,11 +684,25 @@ def test_personal_plan_advice_requires_a_specific_next_check():
     ("Wat vind je van mijn BTC- en AAPL-plan?", 2, True),
     ("Toon mijn AAPL-plan", 1, True),
     ("Maak mijn AAPL-plan aan", 1, False),
+    ("Maak mijn AAPL-tradeplan aan", 1, False),
+    ("Wijzig mijn AAPL-tradeplan", 1, False),
+    ("Wat is een tradeplan?", 1, True),
 ])
 def test_personal_plan_advice_does_not_cross_pairs_or_actions(message, asset_count, read_only):
     assert not personal_plan_advice_request(
         message, named_asset_count=asset_count, read_only=read_only,
     )
+
+
+def test_tradeplan_wording_counts_as_plan_in_answer_coverage():
+    question = ("Hoe staat mijn AAPL-portefeuille ervoor en wat zegt dat "
+                "voor mijn AAPL-tradeplan?")
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan is not None and plan.topics == ("setup", "portfolio")
+    assert plan.personal_plan_advice
+    answer = ("Je portefeuille heeft €100 kas. Je tradeplan voor AAPL vraagt een "
+              "gedisciplineerde instap. Controleer de scoregrens bij de volgende meting.")
+    assert coach_answer_gap(plan, answer) is None
 
 
 def test_bot_decision_plus_score_reads_bot_identity_even_without_cash_question():
