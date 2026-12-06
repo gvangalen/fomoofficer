@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
-Phase: `LIVE_QA_PENDING`. De vraag uit de Paper-gebruikersproef
+Phase: `REPAIR_CANDIDATE_LOCAL`. De vraag uit de Paper-gebruikersproef
 over een niet kopende BTC-bot, een kleine bestaande BTC-positie en eventueel
 bijkopen of het plan aanpassen eindigde met een algemene bronfout. De bestaande
 coachcontrole kon een generieke botverwijzing niet aan één van twee BTC-bots
@@ -38,7 +38,23 @@ gaven beide HTTP 200 en exact deze product-SHA met buildtijd
 `2026-12-06T21:13:07Z`. Deze statusregistratie veroorzaakt zelf een nieuwe
 main-SHA; de finale CI, Auto Deploy en publieke SHA daarvan worden apart
 gecontroleerd voordat de onafhankelijke ingelogde QA begint. Die QA is nog
-niet uitgevoerd.
+niet uitgevoerd op het moment van deze eerste release.
+
+De onafhankelijke ingelogde QA op finale productie-SHA
+`47ae97a7c3338da25ea5630006de9930199a98b8` gaf **NOT_ACCEPTED**.
+FINN las in het Gerrit-account de enige BTC-Paper-bot als gepauzeerd,
+het geblokkeerde besluit van 27 november en het ontbreken van een open
+BTC-positie correct. De afsluitende stap zei toch “voor de actieve bot”.
+Dat is in strijd met de geverifieerde status. De ETH-tegenvraag bleef
+gescheiden en leidde tot geen bot- of orderactie. Een daadwerkelijk kleine
+BTC-positie, meerdere BTC-bots, protected trace en backend-orderstatus
+waren in deze ingelogde sessie niet toetsbaar: er was één bot en €0 in
+posities. De reparatie vervangt de onvoorwaardelijke verwijzing naar een
+actieve bot door een statuscontrole per betrokken bot en voegt een gerichte
+regressie voor een gepauzeerde bot toe. De gerichte test had **5 geslaagd**;
+de volledige lokale backendset **6.415 geslaagd, 10 overgeslagen**.
+`git diff --check` was schoon. Nieuwe PR-CI-, provider-, deploy- en
+ingelogde QA-evidence volgt.
 
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
