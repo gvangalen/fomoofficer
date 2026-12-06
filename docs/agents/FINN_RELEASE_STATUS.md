@@ -4,6 +4,46 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
+
+Phase: `LIVE_QA_PENDING`. De persoonlijke plan- en portfolioroute bestond al.
+Een lokale reproductie liet één taalkloof zien: `Hoe staat mijn portfolio
+ervoor en wat zegt dat voor mijn trade plan?` koos de gedeelde persoonlijke
+context, terwijl `... voor mijn tradeplan?` alleen de portfolioread koos.
+Bij een benoemd asset miste `tradeplan` ook de bestaande exacte planbundel.
+
+[PR #1570](https://github.com/gvangalen/antigravity-trading-tool/pull/1570)
+hergebruikt de bestaande route en herkent `tradeplan` en `handelsplan` als
+planwoorden. De regressies dekken de onbenoemde portefeuille+planvraag en
+benoemde BTC/USDT- en AAPL-planvragen. Er is geen nieuw actiecontract,
+asset-specifieke coachroute of mutatiepad toegevoegd. De lokale betrokken
+backendtests waren **245 geslaagd**; de volledige lokale backendset
+**6.408 geslaagd, 10 overgeslagen**. Frontend command-tests **128 geslaagd**
+en typecheck groen. Onafhankelijke QA- en Security-codebeoordelingen vonden
+geen blocker in de productwijziging.
+
+PR-CI [47690068766](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47690068766)
+en handmatige CI met echte Responses-provider- en selectorcontrole
+[47690116664](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47690116664)
+slaagden elk 5/5. Een eerdere handmatige providerproef
+[47689027377](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47689027377)
+faalde op de strikte `exact_personal_plan_bundle`-gate: de provider koos na
+een voltooide exacte planread nog een extra gedeeltelijke persoonlijke read.
+De daaropvolgende geslaagde proef rapporteerde ook alle allowlisted
+toolselectie- en planbundelchecks groen. De eerdere rode uitkomst is niet
+als productoorzaak vastgesteld en blijft een provider-variatiepunt voor QA.
+
+Squash merge product-SHA `898ae9f8701ce9bf2613955dfe414177b3970e3f`.
+Main-CI [47691610180](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47691610180)
+slaagde 5/5 en Auto Deploy
+[47692387099](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47692387099)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` rapporteerden daarop HTTP 200 en exact deze product-SHA.
+De ingelogde antwoordkwaliteit voor de twee taalvarianten en benoemde plannen
+is nog niet onafhankelijk live geaccepteerd. Deze statusregistratie verandert
+alleen documentatie; de finale publieke SHA wordt na de laatste statusdeploy
+opnieuw geverifieerd voordat QA begint.
+
 ## FINN algemeen planadvies: totale Paper-portefeuille (6 december 2026)
 
 Phase: `ACCEPTED_FOR_FIVE_CASE_MATRIX`. De onafhankelijke ingelogde browserproef op publieke
