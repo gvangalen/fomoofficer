@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN gedeelde plan- en portfoliocoaching: `tradeplan` (6 december 2026)
 
-Phase: `REPAIR_CANDIDATE_LOCAL`. De persoonlijke plan- en portfolioroute bestond al.
+Phase: `LIVE_QA_PENDING`. De persoonlijke plan- en portfolioroute bestond al.
 Een lokale reproductie liet één taalkloof zien: `Hoe staat mijn portfolio
 ervoor en wat zegt dat voor mijn trade plan?` koos de gedeelde persoonlijke
 context, terwijl `... voor mijn tradeplan?` alleen de portfolioread koos.
@@ -57,14 +57,27 @@ Geen voorstel, order of accountconfiguratiewijziging is uitgevoerd. Het
 browserverdict bewijst een zichtbare inhoudsfout; de tooltrace was in de UI
 niet beschikbaar.
 
-Herstelkandidaat `codex/finn-mixed-plan-portfolio-live-repair-20261206` vraagt
+Herstel-[PR #1573](https://github.com/gvangalen/antigravity-trading-tool/pull/1573) vraagt
 bij meerdere exact aan één paar gekoppelde setups eerst welke setup de
 gebruiker bedoelt. Een complete accountbrede Paper-waardering wordt apart
 weergegeven; een bot van een ander plan wordt niet als bewijs gebruikt.
 Lokale gerichte backendtests **128 geslaagd**, volledige backendset
 **6.410 geslaagd, 10 overgeslagen**; frontend command-tests **128 geslaagd**
 en typecheck groen. Onafhankelijke QA- en Security-codereviews vonden geen
-blocker. Deze reparatie is nog niet live of opnieuw door browser-QA beoordeeld.
+blocker. PR-CI
+[47696313662](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47696313662)
+en handmatige CI met echte Responses-provider- en selectorcontrole
+[47696323364](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47696323364)
+slaagden elk 5/5. De squash-merge gaf product-SHA
+`092f8356431f3f77965c58b4019e113646a495e2`.
+Main-CI [47697897740](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47697897740)
+slaagde 5/5 en Auto Deploy
+[47698652206](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47698652206)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` rapporteerden daarop HTTP 200 en exact deze product-SHA.
+Deze nieuwe reparatie is nog niet ingelogd door onafhankelijke QA beoordeeld.
+Deze statusregistratie verandert alleen documentatie; de finale publieke SHA
+wordt na de laatste statusdeploy opnieuw geverifieerd voordat QA begint.
 
 ## FINN algemeen planadvies: totale Paper-portefeuille (6 december 2026)
 
