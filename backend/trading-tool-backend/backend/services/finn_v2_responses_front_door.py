@@ -77,6 +77,9 @@ from backend.services.finn_v2_smart_dca_coach_answer import (
     smart_dca_identity_question, smart_dca_source_unavailable_text,
 )
 from backend.services.finn_v2_fomo_plan_answer import render_fomo_plan_answer
+from backend.services.finn_v2_btc_bot_coach_answer import (
+    asks_btc_bot_position_coaching, render_btc_bot_position_coaching,
+)
 from backend.services.finn_v2_two_plan_checks_answer import (
     render_two_plan_checks, select_named_plans, is_preparation_followup,
 )
@@ -3113,6 +3116,38 @@ class FinnResponsesFrontDoor:
                         response_id_reusable=False,
                     ), None, previous_response, locale=locale,
                 )
+        if (getattr(self, "model_led_coach", False)
+                and locale.lower().startswith("nl")
+                and not resuming_clarification
+                and not conversation_context.get("active_guided_operation")
+                and asks_btc_bot_position_coaching(message)):
+            portfolio_call = replace(
+                catalog.validate("get_portfolio_and_exposure", {"environment": "paper"}),
+                read_tools=("read_portfolio",),
+            )
+            history_call = replace(
+                catalog.validate("get_decision_history", {"asset": "BTC"}),
+                inputs={"asset": "BTC", "_latest_bot_decisions_only": True},
+                read_tools=("read_review_history",),
+            )
+            trace = []
+            for call in (portfolio_call, history_call):
+                try:
+                    result = await self.reads(call)
+                except Exception:
+                    logger.exception("FINN BTC bot position coach read failed")
+                    result = {"status": "unavailable", "results": []}
+                trace.append({"name": call.name, "status": result.get("status", "unavailable"),
+                              "arguments": call.inputs, "result": result})
+            return FinnResponsesFrontDoorResult(
+                FinnResponsesResult(
+                    text=render_btc_bot_position_coaching(
+                        trace[0]["result"], trace[1]["result"]),
+                    response_id=f"btc-bot-position-{self.run_id}",
+                    tool_trace=tuple(trace), answer_kind="factual_source",
+                    model_led_coach=True, response_id_reusable=False,
+                ), None, previous_response, locale=locale,
+            )
         # An explicit, read-only impulse-buy question asks for the owner's
         # saved plan and current evidence. Do not let a model answer from chat
         # text alone or reinterpret a saved trade setup as a DCA proposal.
