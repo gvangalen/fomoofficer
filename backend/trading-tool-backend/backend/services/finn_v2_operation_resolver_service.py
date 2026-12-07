@@ -88,8 +88,7 @@ class FinnV2OperationResolverService:
             if isinstance(item, str) and item.strip()
         }
         if (
-            selection.operation_id == "off_topic"
-            and str((request_facts or {}).get("domain_hint") or "") == "financial"
+            str((request_facts or {}).get("domain_hint") or "") == "financial"
             and str((request_facts or {}).get("discourse_act") or "") == "operation_request"
             and str((request_facts or {}).get("action_polarity") or "") in {"create", "update"}
             and has_explicit_trading_context((request_facts or {}).get("normalized_text"))
@@ -98,9 +97,9 @@ class FinnV2OperationResolverService:
             and not self._has_pending_operation(conversation_context)
             and any(contract.operation_id == "clarify_request" for contract in candidates)
         ):
-            # A provider's off-topic label or extra extracted entities cannot
-            # erase a typed, objectless trading improvement request. The
-            # request itself names no target, so ask what should change.
+            # A provider's selected operation, semantic frame or extra
+            # extracted entities cannot turn this typed, objectless trading
+            # improvement request into a guessed action or off-topic answer.
             return self._with_resolved_operation(
                 selection, operation_id="clarify_request", conversation_reference=None,
                 clear_unverified_targets=True,

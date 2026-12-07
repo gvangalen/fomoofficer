@@ -20,21 +20,23 @@ from backend.domain.market_indicator_catalog import get_active_market_indicator_
 
 
 def has_explicit_trading_context(text: str) -> bool:
-    """Require the requested subject itself to be a trading/finance noun."""
+    """Require the requested change's direct object to be trading-related."""
     normalized = str(text or "").casefold().strip()
     explicit = re.search(
-        r"\b(?:mijn|onze|my|our|meine|unser\w*)\s+"
-        r"(?:(?:manier|wijze|stijl|aanpak)\s+van\s+)?"
+        r"^(?:maak|verbeter|optimaliseer|improve|optimize)\s+"
+        r"(?:mijn|onze|my|our|meine|unser\w*)\s+"
         r"(?:handels(?:aanpak|stijl|werkwijze|plan|gedrag|strategie)|"
-        r"trading|trader|trades?|tradeplan|beleg\w*|"
-        r"investeren|investering\w*|investing|investor|portefeuille|portfolio)\b",
+        r"trading(?:\s+(?:plan|strategie|aanpak|stijl))?|"
+        r"tradeplan|beleggen|beleggings(?:plan|strategie)|"
+        r"investeren|investering|investing|portefeuille|portfolio)"
+        r"(?:\s+beter)?(?:\s+zonder\s+dat\b[^.!?]*)?[.!?]?\s*$",
         normalized,
     )
     # Bare Dutch "handelen" also means everyday conduct. Only the complete
     # objectless improvement phrasing is safe to clarify without overriding
     # an off-topic provider decision about family, work or relationships.
     bare_approach = re.search(
-        r"\b(?:mijn|onze)\s+manier\s+van\s+handelen\s+beter[.!?]?\s*$",
+        r"^maak\s+(?:mijn|onze)\s+manier\s+van\s+handelen\s+beter[.!?]?\s*$",
         normalized,
     )
     return bool(explicit or bare_approach)

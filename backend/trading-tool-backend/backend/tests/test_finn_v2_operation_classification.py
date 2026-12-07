@@ -1484,20 +1484,21 @@ def test_provider_off_topic_cannot_erase_objectless_financial_improvement_reques
     assert result.selected_missing_inputs == ("requested_change",)
 
 
-@pytest.mark.parametrize("provider_entities,provider_target,conversation_context", (
-    ({"asset": "BTC"}, "BTC", {}),
-    ({"bot_id": "129"}, None, {}),
-    ({"asset": "BTC"}, "BTC", {
+@pytest.mark.parametrize("provider_operation,provider_entities,provider_target,conversation_context", (
+    ("off_topic", {"asset": "BTC"}, "BTC", {}),
+    ("create_setup", {"bot_id": "129"}, None, {}),
+    ("read_active_plan", {"asset": "BTC"}, "BTC", {}),
+    ("off_topic", {"asset": "BTC"}, "BTC", {
         "last_verified_context": {"target_asset": "ETH", "resolved_entities": {"asset": "ETH"}},
     }),
 ))
-def test_provider_off_topic_extra_entity_cannot_erase_objectless_trading_request(
-    provider_entities, provider_target, conversation_context,
+def test_provider_choice_and_extra_entity_cannot_erase_objectless_trading_request(
+    provider_operation, provider_entities, provider_target, conversation_context,
 ):
     class Selector:
         def select(self, **_kwargs):
             return FinnV2StructuredOperationSelection(
-                operation_id="off_topic", confidence=0.99,
+                operation_id=provider_operation, confidence=0.99,
                 entities=provider_entities, target_asset=provider_target,
                 conversation_reference="previous_verified_response", missing_inputs=(),
                 ambiguity_reason=None,
@@ -1524,6 +1525,10 @@ def test_provider_off_topic_extra_entity_cannot_erase_objectless_trading_request
     "Maak mijn manier van lopen beter.",
     "Improve my trademark.",
     "Maak mijn presentatie over trading beter.",
+    "Maak mijn presentatie over mijn trading beter.",
+    "Verbeter mijn uitleg over mijn investering.",
+    "Maak mijn trading presentatie beter.",
+    "Maak mijn trading blog beter.",
     "Verbeter mijn slaap na het handelen.",
     "Maak mijn manier van handelen met mijn kinderen beter.",
     "Verbeter mijn handelen in relaties.",
