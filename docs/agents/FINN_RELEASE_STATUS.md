@@ -6,7 +6,45 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Accountbreed Paper-portefeuilleadvies en traderprofiel
 
-Phase: `LOCAL_VALIDATION`. De voorgaande AAPL/USD-, SPY/USD- en BTC/USDT-
+Phase: `LIVE_QA_PENDING`. De accountbrede Paper-portefeuille- en
+traderprofielcorrectie is via [PR #1593](https://github.com/gvangalen/antigravity-trading-tool/pull/1593)
+gemerged als productcommit `0966484af3fe8f817c801c095c83cf857771dded`.
+FINN vult in brede profiel-/portefeuilleantwoorden alleen bij een volledige,
+eigenaargebonden EUR-Paper-bron de relatie tussen botkas en totale kas en de
+botbudgetlimiet aan; tegenstrijdige bedragen geven geen antwoord. De
+assetloze vraag om een handelsaanpak te verbeteren vraagt nu om verduidelijking
+zonder een provider-, gespreks- of workspace-asset over te nemen.
+
+Gemeten Build-evidence op implementatie-head `b91dccb39ed16543f2329ff53c3360d324bdca51`:
+lokale backendset **6.489 geslaagd, 9 overgeslagen**; gerichte
+classificatie-/resolver-/request-analyse-/evaluatieset **405/405**;
+frontend command-tests **128/128** en typecheck groen op ongewijzigde frontend;
+lokale worker-actiematrix **18/18** met nul brokerorders, Live-aanroepen of
+productieverbindingen (artifact SHA-256
+`3f878234cd8425408ac5022a609f70283c80984351063b8aee5cf1c72e79002a`).
+Onafhankelijke QA- en Security-codeherbeoordelingen vonden geen blocker.
+[PR-CI 47890056540](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47890056540)
+was **5/5 groen**. De afzonderlijke
+[echte-provider-CI 47890077843](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47890077843)
+was **5/5 groen**: algemene persoonlijke-planproviderproef PASS,
+selector development **20/20** en regression **109/109**. De eerdere rode
+108/109-proeven hieronder blijven als diagnose geregistreerd.
+
+[Main-CI 47893168633](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47893168633)
+was **5/5 groen** en
+[Auto Deploy 47894461964](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47894461964)
+slaagde voor de productcommit. Publieke backend `/api/health` en frontend
+`/build-info.json` gaven beide HTTP 200 en exact die SHA met buildtijd
+`2026-12-07T18:46:02Z`. Deze statusupdate krijgt een eigen commit en deploy;
+Build controleert eerst de uiteindelijke GitHub main/backend/frontend-SHA-pariteit
+en afwezigheid van een nieuwere pending deploy; QA herhaalt de preflight. Daarna test QA in de
+ingelogde browser de twee oorspronkelijke assetloze Paper-portefeuillevragen
+read-only, de tweede na refresh in een nieuw gesprek. Build claimt hiervoor
+nog geen browseracceptatie.
+
+### Voorafgaande diagnose en herstel
+
+De voorgaande AAPL/USD-, SPY/USD- en BTC/USDT-
 planadviesrelease is op publieke SHA `4352af7077685ed838e6729d475c0f01bb3a796f`
 door onafhankelijke ingelogde QA geaccepteerd voor die drie leesgevallen.
 
