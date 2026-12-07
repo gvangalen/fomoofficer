@@ -65,5 +65,5 @@ export async function pollFinnRun(
       });
     }
   }
-  throw new Error('FINN kon dit antwoord niet afronden. Probeer het opnieuw.');
+  throw new Error('CFO kon dit antwoord niet afronden. Probeer het opnieuw.');
 }

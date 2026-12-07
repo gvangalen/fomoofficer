@@ -29,7 +29,7 @@ export default function TopBar() {
 
   /* ======== Breadcrumb Label (Localized) ======== */
   const labels = {
-    "/": "FINN",
+    "/": "CFO",
     "/dashboard": t?.nav?.dashboard || t?.assetWorkspace?.overview?.eyebrow,
     "/asset": t?.nav?.dashboard || t?.assetWorkspace?.overview?.eyebrow,
     "/market": t.nav.market,

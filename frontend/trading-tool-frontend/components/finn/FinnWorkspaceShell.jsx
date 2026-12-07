@@ -256,7 +256,7 @@ export default function FinnWorkspaceShell({ children }) {
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h1 className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">FINN</h1>
+                          <h1 className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">CFO</h1>
                           <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                             {shellStatus}
                           </span>
@@ -294,7 +294,7 @@ export default function FinnWorkspaceShell({ children }) {
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h1 className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">FINN</h1>
+                          <h1 className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">CFO</h1>
                           <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                             {shellStatus}
                           </span>

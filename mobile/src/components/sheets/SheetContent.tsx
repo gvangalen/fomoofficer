@@ -40,10 +40,10 @@ export function ConfirmActionSheetContent({ onDone }: { onDone: () => void }) {
       <StatusChip compact label="Read-only review" tone="warning" />
       <Text style={styles.title}>Controleer eerst context, impact en risico.</Text>
       <Text style={styles.body}>
-        Finn gebruikt deze sheet om gevoelige acties eerst expliciet te laten reviewen. De daadwerkelijke bevestiging blijft gekoppeld aan de concrete flow waarin je werkt.
+        CFO gebruikt deze sheet om gevoelige acties eerst expliciet te laten reviewen. De daadwerkelijke bevestiging blijft gekoppeld aan de concrete flow waarin je werkt.
       </Text>
       <AppButton
-        label="Terug naar Finn"
+        label="Terug naar CFO"
         onPress={async () => {
           await triggerHaptic('success');
           onDone();
@@ -208,7 +208,7 @@ export function DraftReviewSheetContent({
           await triggerHaptic('success');
           await onConfirm();
         }}
-      /> : <Text style={styles.body}>Dit oudere concept kan niet meer worden bevestigd. Vraag FINN om een nieuw voorstel.</Text>}
+      /> : <Text style={styles.body}>Dit oudere concept kan niet meer worden bevestigd. Vraag CFO om een nieuw voorstel.</Text>}
       {saving ? <ActivityIndicator color={theme.colors.accent} /> : null}
     </View>
   );

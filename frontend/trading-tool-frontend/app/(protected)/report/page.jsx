@@ -217,13 +217,13 @@ function pluralSuffix(count, singular = '', plural = 's') {
 
 function buildFinnDigestCopy(digestT = {}) {
   const fallback = {
-    reportTitle: 'Daily reflection with Finn',
-    headlineDefault: 'Finn found no clear plan violations in this period.',
-    headlineCautious: 'Finn saw only a limited amount of evidence in this period.',
+    reportTitle: 'Daily reflection with CFO',
+    headlineDefault: 'CFO found no clear plan violations in this period.',
+    headlineCautious: 'CFO saw only a limited amount of evidence in this period.',
     headlineLimited: 'There is not enough real activity yet for a firm reflection.',
-    headlineOpen: 'Finn saw no clear plan violations, but {count} open decision{s} still need follow-up.',
-    headlineBlocked: 'Finn flagged {count} moment{s} that need review before you continue.',
-    headlineDeviation: 'Finn saw signs that your process drifted away from your plan.',
+    headlineOpen: 'CFO saw no clear plan violations, but {count} open decision{s} still need follow-up.',
+    headlineBlocked: 'CFO flagged {count} moment{s} that need review before you continue.',
+    headlineDeviation: 'CFO saw signs that your process drifted away from your plan.',
     reviewed: 'Reviewed',
     blocked: 'Blocked',
     open: 'Open',
@@ -241,8 +241,8 @@ function buildFinnDigestCopy(digestT = {}) {
     activityTitle: 'What happened today?',
     activitySummaryReviewed: '{reviewed} decision{s} were reviewed. {open} remain open.',
     activitySummaryOpen: '{open} decision{s} are still open and waiting for follow-up.',
-    blockedSummaryActive: 'Finn stopped {count} moment{s} before you continued.',
-    blockedSummaryQuiet: 'Finn did not have to stop you today.',
+    blockedSummaryActive: 'CFO stopped {count} moment{s} before you continued.',
+    blockedSummaryQuiet: 'CFO did not have to stop you today.',
     deviationSummaryActive: 'Review the blocked moments first to see where your process drifted.',
     deviationSummaryQuiet: 'No clear plan deviations were found in this period.',
     goodDefault: 'No clear plan deviations or impulsive execution signals were found.',
@@ -250,7 +250,7 @@ function buildFinnDigestCopy(digestT = {}) {
     goodKeepCloser: 'No hard break was needed, but your process still stayed reasonably controlled.',
     goodLimited: 'The available evidence is still too limited for a stronger positive conclusion.',
     attentionDefault: 'There is not enough strong evidence yet to make a heavier coaching claim.',
-    attentionLimited: 'Keep logging decisions clearly so Finn can judge patterns with more confidence.',
+    attentionLimited: 'Keep logging decisions clearly so CFO can judge patterns with more confidence.',
     attentionDeviation: 'A few signals suggest your process may have drifted away from plan-first execution.',
     nextDefault: 'Review open items first before starting a new decision flow.',
     nextLimited: 'Keep decisions explicit and let the next few actions build a clearer reflection.',
@@ -1388,7 +1388,7 @@ function FinnReportsPanel({ report }) {
   const loadFinnReport = async (option = activeOption, force = false) => {
     if (!option?.key || !option?.prompt) {
       setFinnReport(null);
-      setFinnError(finnT?.loadError || 'Finn report could not be loaded.');
+      setFinnError(finnT?.loadError || 'CFO report could not be loaded.');
       setFinnLoading(false);
       return;
     }
@@ -1432,8 +1432,8 @@ function FinnReportsPanel({ report }) {
       setFinnReport(data || null);
       setExpanded(false);
     } catch (err) {
-      console.error('Finn report load failed:', err);
-      setFinnError(finnT?.loadError || 'Finn report could not be loaded.');
+      console.error('CFO report load failed:', err);
+      setFinnError(finnT?.loadError || 'CFO report could not be loaded.');
     } finally {
       setFinnLoading(false);
     }
@@ -1455,7 +1455,7 @@ function FinnReportsPanel({ report }) {
     }
     if (!activeOption?.key) {
       setFinnLoading(false);
-      setFinnError(finnT?.loadError || 'Finn report could not be loaded.');
+      setFinnError(finnT?.loadError || 'CFO report could not be loaded.');
       return;
     }
     loadFinnReport(activeOption);
@@ -1538,7 +1538,7 @@ function FinnReportsPanel({ report }) {
                 {reflectionPanel.title || 'Reflection'}
               </h2>
               <p className="mt-2 text-base font-medium text-slate-500 dark:text-slate-400 max-w-2xl">
-                {reflectionPanel.description || 'FINN reviews how closely you followed your plan and what to improve next.'}
+                {reflectionPanel.description || 'CFO reviews how closely you followed your plan and what to improve next.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -1617,7 +1617,7 @@ function FinnReportsPanel({ report }) {
                 <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(240px,0.8fr)]">
                   <div className="min-w-0">
                     <div className="text-[11px] font-black uppercase tracking-[0.22em] text-blue-600 dark:text-blue-300">
-                      {reflectionPanel.eyebrow || "FINN'S REFLECTION"}
+                      {reflectionPanel.eyebrow || "CFO'S REFLECTION"}
                     </div>
                     <p className="mt-4 max-w-3xl text-2xl md:text-3xl font-black tracking-tight text-slate-950 dark:text-slate-100">
                       {reflectionSummary.headline}
@@ -1667,7 +1667,7 @@ function FinnReportsPanel({ report }) {
                       {reflectionPanel.whenVisibleTitle || 'WHEN REFLECTION APPEARS'}
                     </div>
                     <p className="mt-4 text-base font-medium leading-relaxed">
-                      {reflectionPanel.whenVisibleBody || 'FINN will show patterns here once enough existing activity and reviews have been recorded.'}
+                      {reflectionPanel.whenVisibleBody || 'CFO will show patterns here once enough existing activity and reviews have been recorded.'}
                     </p>
                   </div>
                 </div>
@@ -1955,7 +1955,7 @@ GENERATE
 
       attempts++;
       if (attempts === POLL_SLOW_ATTEMPTS) {
-        setGenerationNotice(`Dit ${fallbackLabel.toLowerCase()} duurt langer dan gebruikelijk. FINN werkt op de achtergrond verder; het huidige rapport blijft zichtbaar.`);
+        setGenerationNotice(`Dit ${fallbackLabel.toLowerCase()} duurt langer dan gebruikelijk. CFO werkt op de achtergrond verder; het huidige rapport blijft zichtbaar.`);
       }
     }
 
@@ -2009,9 +2009,9 @@ GENERATE
     } catch (err) {
       console.error(err);
       const rateLimitMessage = {
-        nl: 'FINN heeft tijdelijk te veel rapportaanvragen ontvangen. Probeer het later opnieuw.',
-        en: 'FINN has received too many report requests for now. Please try again later.',
-        de: 'FINN hat vorübergehend zu viele Berichtsanfragen erhalten. Bitte versuche es später erneut.',
+        nl: 'CFO heeft tijdelijk te veel rapportaanvragen ontvangen. Probeer het later opnieuw.',
+        en: 'CFO has received too many report requests for now. Please try again later.',
+        de: 'CFO hat vorübergehend zu viele Berichtsanfragen erhalten. Bitte versuche es später erneut.',
       };
       const failureMessage = {
         nl: 'Genereren van het rapport mislukt. Probeer het zo opnieuw.',

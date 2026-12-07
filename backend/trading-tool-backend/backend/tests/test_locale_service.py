@@ -112,7 +112,7 @@ def test_localize_finn_payload_uses_single_bundled_ai_call_for_unsupported_local
                 "reasoning_effort": reasoning_effort,
             }
         )
-        assert "Translate the following Tradamind/Finn JSON payload" in prompt
+        assert "Translate the following Fomo Officer/CFO JSON payload" in prompt
         payload_json = prompt.split("\n\n", 1)[1]
         payload = json.loads(payload_json)
         payload["response"] = "FR: reponse"

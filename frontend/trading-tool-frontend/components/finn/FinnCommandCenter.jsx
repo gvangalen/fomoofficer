@@ -83,7 +83,7 @@ function commandCopy(locale) {
       backToAssets: "Back to assets",
       indicators: "Indicators",
       pages: "Workspaces",
-      askFinn: "Ask FINN",
+      askFinn: "Ask CFO",
       askDescription: "Use AI for explanation and context",
       searchAsset: "Search asset",
       addIndicator: "Add indicator",
@@ -96,7 +96,7 @@ function commandCopy(locale) {
       addMarket: "Configure for Market",
       loading: "Loading indicators...",
       noResults: "No direct actions found",
-      noResultsHint: "Ask FINN or try another search term.",
+      noResultsHint: "Ask CFO or try another search term.",
       added: "added",
       saved: "saved",
       failed: "Could not open this action.",
@@ -112,7 +112,7 @@ function commandCopy(locale) {
       backToAssets: "Zurück zu Assets",
       indicators: "Indikatoren",
       pages: "Arbeitsbereiche",
-      askFinn: "FINN fragen",
+      askFinn: "CFO fragen",
       askDescription: "KI für Erklärung und Kontext verwenden",
       searchAsset: "Asset suchen",
       addIndicator: "Indikator hinzufügen",
@@ -125,7 +125,7 @@ function commandCopy(locale) {
       addMarket: "Für Markt konfigurieren",
       loading: "Indikatoren werden geladen...",
       noResults: "Keine direkte Aktion gefunden",
-      noResultsHint: "Frage FINN oder versuche einen anderen Suchbegriff.",
+      noResultsHint: "Frage CFO oder versuche einen anderen Suchbegriff.",
       added: "hinzugefügt",
       saved: "gespeichert",
       failed: "Diese Aktion konnte nicht geöffnet werden.",
@@ -140,7 +140,7 @@ function commandCopy(locale) {
     backToAssets: "Terug naar assets",
     indicators: "Indicatoren",
     pages: "Werkruimtes",
-    askFinn: "Vraag FINN",
+    askFinn: "Vraag CFO",
     askDescription: "Gebruik AI voor uitleg en context",
     searchAsset: "Asset zoeken",
     addIndicator: "Indicator toevoegen",
@@ -153,7 +153,7 @@ function commandCopy(locale) {
     addMarket: "Configureren voor Markt",
     loading: "Indicatoren laden...",
     noResults: "Geen directe actie gevonden",
-    noResultsHint: "Vraag FINN of probeer een andere zoekterm.",
+    noResultsHint: "Vraag CFO of probeer een andere zoekterm.",
     added: "toegevoegd",
     saved: "opgeslagen",
     failed: "Deze actie kon niet worden geopend.",
@@ -207,7 +207,7 @@ const FinnCommandCenter = forwardRef(function FinnCommandCenter(
     setCatalogLoading(true);
     loadIndicatorCatalog()
       .then(setCatalog)
-      .catch((error) => console.error("Failed to load FINN command indicators:", error))
+      .catch((error) => console.error("Failed to load CFO command indicators:", error))
       .finally(() => setCatalogLoading(false));
   }, [isOpen]);
 

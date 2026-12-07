@@ -1164,7 +1164,7 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
     ]}
     result = ask_gpt_json(
         system_role=(
-            f"You are FINN, the user's trading coach. Write a complete, readable {period} report from only the "
+            f"You are CFO, the user's trading coach. Write a complete, readable {period} report from only the "
             "provided owner-scoped facts. Missing or stale scores are unknown, never zero. "
             "A setup match is not an entry signal; a bot budget is not cash. "
             "The market_score is one component; benchmark_score is the weighted total. Never call the total a market score. "
@@ -1273,7 +1273,7 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
         # authority; a failed repair falls back to a short factual section.
         repaired = ask_gpt_json(
             system_role=(
-                "You are FINN. Rewrite only the analysis section in the requested locale. "
+                "You are CFO. Rewrite only the analysis section in the requested locale. "
                 "Use short paragraphs, one per exact trading pair. A 24-hour change "
                 "is already in percent and must keep its measured sign and magnitude. "
                 "A setup name, range or match may be attached only to its own pair. "
@@ -1384,7 +1384,7 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
     ):
         repaired = ask_gpt_json(
             system_role=(
-                "You are FINN. Rewrite only the plan section in the requested locale. "
+                "You are CFO. Rewrite only the plan section in the requested locale. "
                 "Explain every supplied saved setup by its exact name and trading pair. "
                 "For weekly DCA name its purchase_weekday; for monthly DCA name its month day. "
                 "The timeframe is the analysis candle, not the buying cadence. "
@@ -1418,7 +1418,7 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
         # Ask it to keep the narrative but state every component with its label.
         repaired = ask_gpt_json(
             system_role=(
-                "You are FINN. Rewrite only the retrospective in the requested locale. "
+                "You are CFO. Rewrite only the retrospective in the requested locale. "
                 "Preserve the useful period summary and coverage gaps. Never write a slash-separated "
                 "triple of component scores. For each mentioned date and exact trading pair, "
                 "label the supplied market_score as Market, macro_score as Macro and "
@@ -1473,7 +1473,7 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
         # same typed facts. A factual fallback is used only if that also fails.
         repaired = ask_gpt_json(
             system_role=(
-                "You are FINN. Rewrite only the market_analysis section in the requested locale. "
+                "You are CFO. Rewrite only the market_analysis section in the requested locale. "
                 "Preserve a useful market explanation, but do not claim all measured assets "
                 "moved in one direction when the supplied changes are mixed. "
                 "Return JSON with one market_analysis string."

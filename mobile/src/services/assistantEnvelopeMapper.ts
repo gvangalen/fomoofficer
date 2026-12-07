@@ -71,7 +71,7 @@ export function mapAssistantEnvelopeToFeedItems(envelope: AssistantEnvelope, lan
 function describeAction(action: AssistantAction) {
   if (action.type === 'v2_proposal') {
     return {
-      title: 'Voorstel van FINN',
+      title: 'Voorstel van CFO',
       reason: 'Controleer de wijzigingen.',
       impact: 'Bevestiging blijft verplicht.',
       primaryAction: 'Bekijk voorstel',

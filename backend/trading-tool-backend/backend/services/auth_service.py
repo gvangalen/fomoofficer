@@ -25,10 +25,12 @@ from backend.schemas.auth_schema import (
 
 logger = logging.getLogger(__name__)
 PASSWORD_RESET_EXPIRE_MINUTES = int(os.getenv("PASSWORD_RESET_EXPIRE_MINUTES", "60"))
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+PASSWORD_RESET_BASE_URL = os.getenv("PASSWORD_RESET_BASE_URL") or os.getenv(
+    "FRONTEND_URL", "http://localhost:3000"
+).split(",")[0].strip().rstrip("/")
 PASSWORD_RESET_COPY = {
     "nl": {
-        "subject": "Reset je Tradamind-wachtwoord",
+        "subject": "Reset je Fomo Officer-wachtwoord",
         "body": (
             "Je hebt een verzoek gedaan om je wachtwoord te resetten.\n\n"
             "Open deze link om een nieuw wachtwoord in te stellen:\n{reset_url}\n\n"
@@ -37,7 +39,7 @@ PASSWORD_RESET_COPY = {
         ),
     },
     "en": {
-        "subject": "Reset your Tradamind password",
+        "subject": "Reset your Fomo Officer password",
         "body": (
             "You requested a password reset.\n\n"
             "Open this link to set a new password:\n{reset_url}\n\n"
@@ -46,7 +48,7 @@ PASSWORD_RESET_COPY = {
         ),
     },
     "de": {
-        "subject": "Setze dein Tradamind-Passwort zurück",
+        "subject": "Setze dein Fomo-Officer-Passwort zurück",
         "body": (
             "Du hast ein Zurücksetzen deines Passworts angefordert.\n\n"
             "Öffne diesen Link, um ein neues Passwort festzulegen:\n{reset_url}\n\n"
@@ -179,7 +181,7 @@ class AuthService:
             locale=locale,
         )
 
-        reset_url = f"{FRONTEND_URL}/reset-password?token={raw_token}"
+        reset_url = f"{PASSWORD_RESET_BASE_URL}/reset-password?token={raw_token}"
         copy = self._password_reset_copy(locale)
         body = copy["body"].format(
             reset_url=reset_url,

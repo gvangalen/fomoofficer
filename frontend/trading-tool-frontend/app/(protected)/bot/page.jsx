@@ -570,7 +570,7 @@ function BotPageInner() {
           requestedPlanName ||
           (matchingStrategy?.name
             ? `${matchingStrategy.name} Bot`
-            : `Finn Bot ${symbol} ${mode === "paper" ? copy.modePaper : copy.modeLive}`),
+            : `CFO Bot ${symbol} ${mode === "paper" ? copy.modePaper : copy.modeLive}`),
         symbol: symbol,
         strategy_id: matchingStrategy?.id ?? null,
         is_live: mode === "live",

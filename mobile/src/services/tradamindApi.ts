@@ -382,9 +382,9 @@ export const assistantApi = {
     ), signal);
     const content = run.response?.content?.trim();
     if (['failed', 'unavailable', 'canceled'].includes(run.status)) {
-      throw new Error('FINN kon dit antwoord niet afronden. Probeer het opnieuw.');
+      throw new Error('CFO kon dit antwoord niet afronden. Probeer het opnieuw.');
     }
-    if (!content) throw new Error('FINN gaf geen afgerond antwoord terug. Probeer het opnieuw.');
+    if (!content) throw new Error('CFO gaf geen afgerond antwoord terug. Probeer het opnieuw.');
     const proposalAction = proposalActionFromRun(run);
     return {
       ...initial,

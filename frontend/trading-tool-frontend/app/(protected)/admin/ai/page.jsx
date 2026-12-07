@@ -68,7 +68,7 @@ function getEntryPointLabel(entryPoint, copy) {
   if (value === "unclassified") return copy?.entryPointLabels?.unclassified || humanizeKey(value);
   if (value === "scheduled_job") return copy?.entryPointLabels?.scheduledJob || humanizeKey(value);
   return value
-    .replaceAll("assistant_service:", copy?.entryPointPrefixes?.assistantService || "Finn / ")
+    .replaceAll("assistant_service:", copy?.entryPointPrefixes?.assistantService || "CFO / ")
     .replaceAll("report_service:", copy?.entryPointPrefixes?.reportService || "Reports / ")
     .replaceAll("_task", copy?.entryPointLabels?.taskSuffix || " task")
     .replaceAll("_", " ");
@@ -202,7 +202,7 @@ export default function AdminAiDashboard() {
       <div className="mb-8 rounded-[28px] border border-blue-100 bg-blue-50/60 p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-black text-slate-900">{copy.finnV2?.title || "FINN 2.0"}</h2>
+            <h2 className="text-lg font-black text-slate-900">{copy.finnV2?.title || "CFO"}</h2>
             <p className="text-sm text-slate-600">{copy.finnV2?.subtitle || "Runtime activity in the last 24 hours"}</p>
           </div>
           {finnV2 && <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-blue-700">{finnV2.runtime_mode}</span>}
@@ -221,7 +221,7 @@ export default function AdminAiDashboard() {
               </div>
             ))}
           </div>
-        ) : <p className="text-sm text-slate-600">{copy.finnV2?.unavailableMessage || "FINN 2.0 metrics are temporarily unavailable."}</p>}
+        ) : <p className="text-sm text-slate-600">{copy.finnV2?.unavailableMessage || "CFO metrics are temporarily unavailable."}</p>}
       </div>
 
       {/* 📊 SUMMARY RIBBON */}

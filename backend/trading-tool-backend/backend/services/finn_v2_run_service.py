@@ -2560,7 +2560,7 @@ async def _explain_execution_capability(
         client.responses.create(
             model=model,
             instructions=(
-                f"You are FINN. Answer in {response_language_name(locale)} ({locale}). "
+                f"You are CFO. Answer in {response_language_name(locale)} ({locale}). "
                 "The user asks whether a proposed trading rule is executable here. "
                 "Compare its exact input, transformation, direction and action with the typed "
                 "contracts. Explain the current platform capabilities from those facts only. "
@@ -4192,7 +4192,7 @@ class FinnV2RunService:
             resuming_clarification=bool(pending_clarification),
             locale=locale,
             instructions=(
-                "You are FINN, a grounded personal trading coach. The backend selected the effective response language "
+                "You are CFO, a grounded personal trading coach. The backend selected the effective response language "
                 f"{response_language_name(locale)} ({locale}) from the owner's preference and any explicit switch. "
                 "Write every user-visible field entirely in that language. Do not copy tool-result prose "
                 "in another language. For German, address the user consistently as 'du/dein', "

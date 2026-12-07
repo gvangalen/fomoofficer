@@ -85,10 +85,10 @@ type FinnReflectionResponse = {
 };
 
 const FINN_REFLECTION_OPTIONS: Array<{ key: FinnReflectionKey; label: string; prompt: string }> = [
-  { key: 'today', label: 'Today', prompt: 'Give me my Finn report for today' },
-  { key: 'week', label: 'Weekly reflection', prompt: 'Give me my Finn report for this week' },
-  { key: 'blocked', label: 'Blocked', prompt: 'Show me the blocked and guarded moments from my Finn report' },
-  { key: 'behavior', label: '30 day behavior', prompt: 'Give me my behavioral Finn report' },
+  { key: 'today', label: 'Today', prompt: 'Give me my CFO report for today' },
+  { key: 'week', label: 'Weekly reflection', prompt: 'Give me my CFO report for this week' },
+  { key: 'blocked', label: 'Blocked', prompt: 'Show me the blocked and guarded moments from my CFO report' },
+  { key: 'behavior', label: '30 day behavior', prompt: 'Give me my behavioral CFO report' },
 ];
 
 async function resolveReportPair<TMobile, TFull>(
@@ -289,7 +289,7 @@ function ReflectionFinnSection({
         [cacheKey]: mapFinnReflectionEnvelope(envelope),
       }));
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'Finn reflection kon niet worden geladen.');
+      setError(nextError instanceof Error ? nextError.message : 'CFO reflection kon niet worden geladen.');
     } finally {
       setLoading(false);
     }
@@ -304,8 +304,8 @@ function ReflectionFinnSection({
       <View style={[styles.reflectionCard, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
         <View style={styles.reflectionHeaderRow}>
           <View>
-            <Text style={[styles.reflectionEyebrow, { color: theme.colors.accent }]}>FINN REPORTING</Text>
-            <Text style={[styles.reflectionTitle, { color: colors.text }]}>Daily reflection with Finn</Text>
+            <Text style={[styles.reflectionEyebrow, { color: theme.colors.accent }]}>CFO REPORTING</Text>
+            <Text style={[styles.reflectionTitle, { color: colors.text }]}>Daily reflection with CFO</Text>
           </View>
         </View>
 
@@ -321,12 +321,12 @@ function ReflectionFinnSection({
 
         {loading && !reflection ? (
           <View style={[styles.reflectionConclusionBox, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
-            <Text style={[styles.reflectionConclusionBody, { color: colors.textMuted }]}>Finn reflection laden...</Text>
+            <Text style={[styles.reflectionConclusionBody, { color: colors.textMuted }]}>CFO reflection laden...</Text>
           </View>
         ) : null}
 
         {error && !reflection ? (
-          <InsightCard label="FINN" title="Reflection unavailable" body={error} tone="warning" cta="Retry" />
+          <InsightCard label="CFO" title="Reflection unavailable" body={error} tone="warning" cta="Retry" />
         ) : null}
 
         {reflection ? (
@@ -345,7 +345,7 @@ function ReflectionFinnSection({
                 </Text>
                 <Text style={[styles.reflectionFinnHeadlineText, { color: colors.text }]}>{presentation?.headline ?? reflection.headline}</Text>
                 <Text style={[styles.reflectionFinnSupportText, { color: colors.textMuted }]}>
-                  {presentation?.support ?? 'FINN needs a few explicit decisions before it can identify a meaningful pattern.'}
+                  {presentation?.support ?? 'CFO needs a few explicit decisions before it can identify a meaningful pattern.'}
                 </Text>
               </View>
 
@@ -470,7 +470,7 @@ function ReflectionFinnSection({
                         <View style={styles.reflectionReportRowLead}>
                           <Feather color={colors.text} name="cpu" size={15} />
                           <View style={styles.reflectionReportRowCopy}>
-                            <Text style={[styles.reflectionReportRowMeta, { color: colors.textDim }]}>FINN</Text>
+                            <Text style={[styles.reflectionReportRowMeta, { color: colors.textDim }]}>CFO</Text>
                           </View>
                         </View>
                         <View style={styles.reflectionReportExpanded}>
@@ -1510,7 +1510,7 @@ function mapMobileReport(
   const outlook = normalizeReportText(String(hydratedReport.outlook_compact || ''));
   const scores = scoresFromKpis(hydratedReport.kpi_metrics);
   const avgScore = scores.reduce((total, item) => total + item.value, 0) / Math.max(1, scores.length);
-  const headline = reportV2Snapshot(fullReport) ? `FINN ${periodLabel(period, language)}` : headlineFromReport(summary, avgScore);
+  const headline = reportV2Snapshot(fullReport) ? `CFO ${periodLabel(period, language)}` : headlineFromReport(summary, avgScore);
   const highlights = normalizeHighlights(hydratedReport.highlights);
   const fullSections = fullReportSections(fullReport, hydratedReport, language);
 
@@ -1961,9 +1961,9 @@ function mapFinnReflectionEnvelope(envelope: {
   risk_summary?: string | null;
   summary?: string | null;
 }) {
-  const body = normalizeReportText(String(envelope.response || envelope.summary || 'No Finn reflection available.'));
+  const body = normalizeReportText(String(envelope.response || envelope.summary || 'No CFO reflection available.'));
   const headline = compactText(
-    firstSentence(body) || String(envelope.summary || envelope.risk_summary || envelope.next_best_action || 'Finn reflection'),
+    firstSentence(body) || String(envelope.summary || envelope.risk_summary || envelope.next_best_action || 'CFO reflection'),
     88,
   );
 
@@ -2012,7 +2012,7 @@ function buildFinnReflectionPresentation(reflection: FinnReflectionResponse) {
     reflection.risk ||
     readStringField(blockedBlock, ['summary', 'headline']) ||
     readStringField(deviationBlock, ['summary', 'headline']) ||
-    'Keep logging decisions clearly so Finn can judge patterns with more confidence.';
+    'Keep logging decisions clearly so CFO can judge patterns with more confidence.';
   const nextBody =
     reflection.next ||
     readStringField(dayClose, ['coach_message', 'next_best_action']) ||
@@ -2031,11 +2031,11 @@ function buildFinnReflectionPresentation(reflection: FinnReflectionResponse) {
   const hasLimitedEvidence = evidenceCount < evidenceTarget;
   const eventsCount = activityEntries.length + blockedEntries.length + deviationEntries.length;
   const support = hasLimitedEvidence
-    ? 'FINN needs a few explicit decisions before it can identify a meaningful pattern.'
-    : 'FINN reviews how closely you followed your plan and what to improve next.';
+    ? 'CFO needs a few explicit decisions before it can identify a meaningful pattern.'
+    : 'CFO reviews how closely you followed your plan and what to improve next.';
   const aside = hasLimitedEvidence
-    ? 'FINN will show patterns here once enough existing activity and reviews have been recorded.'
-    : 'FINN is now seeing enough evidence to surface repeatable patterns and coaching signals.';
+    ? 'CFO will show patterns here once enough existing activity and reviews have been recorded.'
+    : 'CFO is now seeing enough evidence to surface repeatable patterns and coaching signals.';
 
   return {
     aside,

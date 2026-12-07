@@ -1611,7 +1611,7 @@ class FinnResponsesFrontDoor:
     def _model_led_instructions(locale: str, *, feed_evidence: list[dict[str, Any]] | None = None) -> str:
         language = {"nl": "Dutch", "en": "English", "de": "German"}.get(locale, "Dutch")
         return (
-            "You are FINN, a personal trading coach. Respond entirely in " + language + ". "
+            "You are CFO, a personal trading coach. Respond entirely in " + language + ". "
             "This is the effective reply language from the owner's preference and any explicit "
             "language switch. The latest user message or a tool result may be in another language; "
             "do not mirror that language unless the user explicitly requests a switch. "

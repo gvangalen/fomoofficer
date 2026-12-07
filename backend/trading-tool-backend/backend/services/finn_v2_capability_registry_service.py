@@ -40,7 +40,7 @@ class FinnV2CapabilityRegistryService:
         CapabilityEntry(
             capability_id="profile_preferences_explain",
             title="Profiel en voorkeuren duiden",
-            description="FINN kan je profiel, voorkeuren en huidige context samenvatten en uitleggen wat nog ontbreekt.",
+            description="CFO kan je profiel, voorkeuren en huidige context samenvatten en uitleggen wat nog ontbreekt.",
             action_class="READ_ONLY",
             financial_risk="NONE",
             user_financial_context_required=False,
@@ -48,7 +48,7 @@ class FinnV2CapabilityRegistryService:
         CapabilityEntry(
             capability_id="asset_indicator_context_explain",
             title="Assets en indicatorcontext uitleggen",
-            description="FINN kan je actieve asset, indicatorconfiguratie en bijbehorende context uitleggen zodra die beschikbaar is.",
+            description="CFO kan je actieve asset, indicatorconfiguratie en bijbehorende context uitleggen zodra die beschikbaar is.",
             action_class="READ_ONLY",
             financial_risk="NONE",
             user_financial_context_required=False,
@@ -56,7 +56,7 @@ class FinnV2CapabilityRegistryService:
         CapabilityEntry(
             capability_id="market_macro_technical_explain",
             title="Markt-, macro- en technische context uitleggen",
-            description="FINN kan markt-, macro- en technische data in gewone taal toelichten zonder daar meteen een trade van te maken.",
+            description="CFO kan markt-, macro- en technische data in gewone taal toelichten zonder daar meteen een trade van te maken.",
             action_class="READ_ONLY",
             financial_risk="NONE",
             user_financial_context_required=False,
@@ -64,7 +64,7 @@ class FinnV2CapabilityRegistryService:
         CapabilityEntry(
             capability_id="setup_strategy_bot_review",
             title="Setup, strategie en bot beoordelen",
-            description="FINN kan setups, strategieen en gekoppelde bots uitleggen en veilig reviewen zodra die context bestaat.",
+            description="CFO kan setups, strategieen en gekoppelde bots uitleggen en veilig reviewen zodra die context bestaat.",
             action_class="READ_ONLY",
             financial_risk="NONE",
             user_financial_context_required=False,
@@ -72,7 +72,7 @@ class FinnV2CapabilityRegistryService:
         CapabilityEntry(
             capability_id="reports_reviews_explain",
             title="Reports en reviews toelichten",
-            description="FINN kan rapporten, reflecties en eerdere reviews samenvatten en toelichten.",
+            description="CFO kan rapporten, reflecties en eerdere reviews samenvatten en toelichten.",
             action_class="READ_ONLY",
             financial_risk="NONE",
             user_financial_context_required=False,
@@ -88,7 +88,7 @@ class FinnV2CapabilityRegistryService:
         CapabilityEntry(
             capability_id="proposal_prepare",
             title="Wijzigingen als voorstel voorbereiden",
-            description="FINN kan veilige wijzigingen als voorstel voorbereiden, maar voert niets stilzwijgend uit.",
+            description="CFO kan veilige wijzigingen als voorstel voorbereiden, maar voert niets stilzwijgend uit.",
             action_class="READ_ONLY",
             financial_risk="NONE",
             user_financial_context_required=False,
@@ -159,7 +159,7 @@ class FinnV2CapabilityRegistryService:
             "en veilige vervolgstappen voor te bereiden."
         )
         observation = (
-            "Hoe meer profiel-, asset- en plancontext je invult, hoe persoonlijker FINN kan uitleggen, beoordelen en coachen."
+            "Hoe meer profiel-, asset- en plancontext je invult, hoe persoonlijker CFO kan uitleggen, beoordelen en coachen."
         )
         if profile_completed and asset:
             observation = (

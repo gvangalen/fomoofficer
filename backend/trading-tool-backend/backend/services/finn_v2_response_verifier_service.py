@@ -692,7 +692,7 @@ class FinnV2ResponseVerifierService:
                 title="Leg toetsbare plan-evidence vast",
                 instruction=(
                     "Leg één concrete beslisregel en de uitkomst van een beoordeling vast; "
-                    "FINN kan daarna beoordelen hoe sterk die regel wordt onderbouwd."
+                    "CFO kan daarna beoordelen hoe sterk die regel wordt onderbouwd."
                 ),
                 requires_confirmation=False,
             )

@@ -17,8 +17,8 @@ def test_auth_api_issues_and_clears_csrf_cookie_for_web_sessions():
     assert "CSRF_COOKIE_SETTINGS = dict(" in source
     assert "httponly=False" in source
     assert "def _issue_csrf_cookie" in source
-    assert "_issue_csrf_cookie(response)" in source
-    assert "_issue_csrf_cookie(resp)" in source
+    assert "_issue_csrf_cookie(response, request)" in source
+    assert "_issue_csrf_cookie(resp, request)" in source
     assert 'for cookie_name in ["access_token", "refresh_token", CSRF_COOKIE_NAME]' in source
     assert "if not csrf_token:" in source
 

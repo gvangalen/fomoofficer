@@ -42,7 +42,7 @@ is_localhost = "localhost" in frontend_url or "127.0.0.1" in frontend_url
 is_prod_https = is_https and not is_localhost
 
 samesite_val = "none" if is_prod_https else "lax"
-cookie_domain = ".tradamind.com" if is_prod_https and "tradamind.com" in frontend_url else None
+cookie_domain = None
 
 COOKIE_SETTINGS = dict(
     httponly=True,
@@ -59,6 +59,18 @@ CSRF_COOKIE_SETTINGS = dict(
     domain=cookie_domain,
     path="/",
 )
+
+
+def _cookie_settings_for(request: Request, *, csrf: bool = False) -> dict:
+    settings = dict(CSRF_COOKIE_SETTINGS if csrf else COOKIE_SETTINGS)
+    if not is_prod_https:
+        return settings
+    hostname = (request.url.hostname or "").lower()
+    for domain in ("tradamind.com", "fomoofficer.com"):
+        if hostname == domain or hostname.endswith(f".{domain}"):
+            settings["domain"] = f".{domain}"
+            break
+    return settings
 
 auth_rate_limiter = SharedRateLimiter(requests_limit=10, window_seconds=300, namespace="auth")
 AUTH_LOGIN_EMAIL_LIMIT = 6
@@ -140,13 +152,13 @@ def _safe_auth_error(message: str, status_code: int) -> HTTPException:
     return HTTPException(status_code=status_code, detail=message)
 
 
-def _issue_csrf_cookie(response: Response) -> str:
+def _issue_csrf_cookie(response: Response, request: Optional[Request] = None) -> str:
     token = secrets.token_urlsafe(32)
     response.set_cookie(
         CSRF_COOKIE_NAME,
         token,
         max_age=60 * 60 * 24 * 7,
-        **CSRF_COOKIE_SETTINGS,
+        **(_cookie_settings_for(request, csrf=True) if request else CSRF_COOKIE_SETTINGS),
     )
     return token
 
@@ -258,15 +270,15 @@ async def login(
             "access_token",
             result["access_token"],
             max_age=60 * 60,
-            **COOKIE_SETTINGS,
+            **_cookie_settings_for(request),
         )
         response.set_cookie(
             "refresh_token",
             result["refresh_token"],
             max_age=60 * 60 * 24 * 7,
-            **COOKIE_SETTINGS,
+            **_cookie_settings_for(request),
         )
-        _issue_csrf_cookie(response)
+        _issue_csrf_cookie(response, request)
 
         sys_logger.log_info(f"User logged in: {body.email}", source="auth", endpoint="/auth/login", user_id=result["user"].id)
 
@@ -315,15 +327,15 @@ async def refresh_token(
             "access_token",
             tokens["access_token"],
             max_age=60 * 60,
-            **COOKIE_SETTINGS,
+            **_cookie_settings_for(request),
         )
         resp.set_cookie(
             "refresh_token",
             tokens["refresh_token"],
             max_age=60 * 60 * 24 * 7,
-            **COOKIE_SETTINGS,
+            **_cookie_settings_for(request),
         )
-        _issue_csrf_cookie(resp)
+        _issue_csrf_cookie(resp, request)
         return resp
         
     except ValueError as e:
@@ -339,6 +351,7 @@ async def refresh_token(
 
 @router.post("/auth/logout")
 async def logout(
+    request: Request,
     refresh_token: Optional[str] = Cookie(default=None),
     body: Optional[RefreshRequest] = Body(default=None),
     service: AuthService = Depends(get_auth_service),
@@ -352,26 +365,12 @@ async def logout(
     # We proberen de cookies op meerdere manieren te wissen om 'sticky sessions'
     # op verschillende (sub)domeinen te voorkomen.
     
-    # 1. Voor het geconfigureerde domein (.tradamind.com)
+    current_domain = _cookie_settings_for(request).get("domain")
     for cookie_name in ["access_token", "refresh_token", CSRF_COOKIE_NAME]:
-        resp.delete_cookie(
-            cookie_name, 
-            path="/",
-            domain=COOKIE_SETTINGS.get("domain")
-        )
-        
-        # 2. Voor het naked domain (zonder punt) als extra backup
-        resp.delete_cookie(
-            cookie_name, 
-            path="/",
-            domain="tradamind.com"
-        )
-
-        # 3. Zonder specifiek domein (host-only)
-        resp.delete_cookie(
-            cookie_name, 
-            path="/"
-        )
+        if current_domain:
+            resp.delete_cookie(cookie_name, path="/", domain=current_domain)
+            resp.delete_cookie(cookie_name, path="/", domain=current_domain.lstrip("."))
+        resp.delete_cookie(cookie_name, path="/")
         
     return resp
 
@@ -382,6 +381,7 @@ async def logout(
 
 @router.get("/auth/me", response_model=UserOut)
 async def get_me(
+    request: Request,
     response: Response,
     csrf_token: Optional[str] = Cookie(default=None),
     current_user: dict = Depends(get_current_user),
@@ -390,7 +390,7 @@ async def get_me(
     try:
         user_id = current_user["id"]
         if not csrf_token:
-            _issue_csrf_cookie(response)
+            _issue_csrf_cookie(response, request)
         return await service.get_me(user_id)
     except ValueError as e:
         raise _safe_auth_error("Gebruiker niet gevonden.", 404)

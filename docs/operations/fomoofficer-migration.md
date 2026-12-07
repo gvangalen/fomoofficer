@@ -1,0 +1,51 @@
+# Fomo Officer / CFO migration inventory
+
+Status: in progress, 7 December 2026. This is a migration inventory, not a live release verdict.
+
+## Target and compatibility boundary
+
+- Public product: Fomo Officer, assistant: CFO, canonical web origin: `https://fomoofficer.com`.
+- `tradamind.com` must keep serving existing web sessions and older mobile builds through the cutover. Cookies cannot move between these two registrable domains; users will sign in again on the new origin.
+- Preserve existing `finn_*` Python/database identifiers, API payload keys, migrations, stored client keys, mobile `X-Tradamind-Client` header, and native bundle IDs until there is an explicit versioned migration. These are compatibility contracts rather than display names.
+- `Tradamind BV` is the currently recorded legal company name. Product branding does not establish a legal-entity name change.
+
+## Release order and measured gates
+
+1. Finish independent QA of the currently open FINN Paper bot-cash repair (#1595) on its own SHA. Do not mix that code into the rebrand branch without its release verdict.
+2. Verify registered `fomoofficer.com` DNS records, point the intended web host to the production edge, and issue a valid TLS certificate. The user showed the domain in MijnDomein; public A/NS resolution was absent at the start of this work. Keep old-domain TLS and routes active.
+3. Release dual-domain backend auth, origin/CSRF, canonical reset-link and frontend API routing, then test login, refresh, logout, reset and owner isolation on each origin. Set `PASSWORD_RESET_BASE_URL=https://fomoofficer.com` in the effective backend `.env` and PM2 process environment and inspect an actual reset email before announcing the new origin. The backend currently loads `.env` with override enabled. Keep the existing mobile header and old API URL working.
+   The protected workflow can select the new origin for `auth_preflight` only. Other profiles still contain old-origin reads and must not be reported as new-domain acceptance.
+4. Release display branding on web, mobile and generated frontend export. Validate NL/EN/DE text, install manifest, mail and reports. Replace old artwork only after an approved new asset exists.
+5. Update GitHub Actions repository guards and environment values before renaming the GitHub repository. Keep `/home/ubuntu/antigravity-trading-tool` as the stable server checkout path during the first domain release; deploy, rollback, PM2, QA and fixture operations all reference it. Move that path only in a separate atomic release that updates and tests every caller. Set `EXTERNAL_BASE_URL=https://fomoofficer.com` for the new-domain smoke; the current deploy default probes the old origin. Verify CI, Auto Deploy and protected QA on the final repository name and SHA. The protected report records `base_url` so an old-origin run cannot be mistaken for new-origin evidence.
+6. Move the local project folder only after linked worktrees and the dirty original checkout have a safe `git worktree repair` or standalone-clone migration. Never move or delete the dirty checkout as cleanup.
+
+## Open GitHub branches and pull requests
+
+At inventory time the repository was `gvangalen/antigravity-trading-tool`, with eight open PRs and no open issues. Classify them by current main and release status before closing or rebasing:
+
+| PR | Subject | Disposition to verify |
+| --- | --- | --- |
+| #1595 | Paper bot-cash completion | Active repair; preserve and finish QA separately. |
+| #1512 | Retained plan-review QA evidence | Determine whether its exact-run evidence is still needed. |
+| #1477 | Personal plan/bot evidence | Compare with current shared-context release. |
+| #1408 | Ledger BTC watch-only portfolio | Dependent on #1407; review product need and branch dependency. |
+| #1407 | One-off Paper order/owner reserve | Review execution boundary and release status. |
+| #1326 | Selected feed evidence QA | Compare with current merged feed journey. |
+| #1234 | AAPL release evidence | Check whether protected release evidence is archived elsewhere. |
+| #1193 | Smart DCA exact-pair guidance | Compare with current Smart DCA behavior and tests. |
+
+## Cleanup classification
+
+- **Retain:** tracked `frontend/out` is a required generated deployment artifact; rebuild it from source after visual changes. Historical migrations, `finn_*` storage schemas and old mobile protocol identifiers remain active compatibility data.
+- **Candidate only:** old logo/image files with no source reference may still be linked from installed PWAs, native packages or external pages. Inventory URL and app references before removal.
+- **Candidate only:** files containing `legacy`, `deprecated`, `TODO` or `FIXME` are not dead-code evidence. Removal requires route/import/task reachability plus behavior tests.
+- **Known operational debt:** the original working tree is far behind main and contains local changes; the new isolated worktree must not be used to overwrite it.
+
+## Remaining acceptance gaps
+
+- DNS, certificate and HTTPS response for both `fomoofficer.com` and the old origin.
+- Real dual-domain auth and reset-flow QA; old and new browser sessions are distinct.
+- Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
+- Public-facing report/PDF/email/push copy and artwork review for all locales.
+- GitHub repo rename and local folder migration after release and worktree safety checks.
+- Active runtime and dependency evidence for each proposed code deletion.

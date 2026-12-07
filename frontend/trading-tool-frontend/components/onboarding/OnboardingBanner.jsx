@@ -37,15 +37,15 @@ const STEP_LABELS = {
 
 const STEP_BODIES = {
   profile:
-    "Start by storing the profile details FINN actually uses: experience, style, risk and goals.",
+    "Start by storing the profile details CFO actually uses: experience, style, risk and goals.",
   asset:
     "You are inside Analysis. Add one real asset first so everything else on this workspace stays anchored to the same symbol.",
   market:
-    "You are inside Analysis. Open the configuration block and attach one market indicator so FINN gets the first live market evidence for this asset.",
+    "You are inside Analysis. Open the configuration block and attach one market indicator so CFO gets the first live market evidence for this asset.",
   macro:
-    "You are still inside Analysis. Add one macro indicator, such as DXY, so FINN can place the same asset inside the right regime.",
+    "You are still inside Analysis. Add one macro indicator, such as DXY, so CFO can place the same asset inside the right regime.",
   technical:
-    "You are still inside Analysis. Add one technical indicator, such as RSI or MA 200, so FINN can explain trend, momentum, and timing.",
+    "You are still inside Analysis. Add one technical indicator, such as RSI or MA 200, so CFO can explain trend, momentum, and timing.",
   setup:
     "You are inside My Plan. Create one simple setup for the same asset so your analysis turns into explicit trading conditions.",
   strategy:
@@ -109,12 +109,12 @@ export default function OnboardingBanner({ step, phaseStatusOverrides = {}, phas
   const body = (() => {
     if (stepPhase === "profile") {
       return isPhaseComplete
-        ? bannerCopy?.profileComplete || "Your profile is saved. FINN can now guide the rest of the product flow around your preferences."
+        ? bannerCopy?.profileComplete || "Your profile is saved. CFO can now guide the rest of the product flow around your preferences."
         : stepBodies?.profile || STEP_BODIES.profile;
     }
     if (stepPhase === "analysis") {
       return isPhaseComplete
-        ? bannerCopy?.analysisComplete || "The first analysis basis is configured. FINN can now combine your asset and indicators into live context."
+        ? bannerCopy?.analysisComplete || "The first analysis basis is configured. CFO can now combine your asset and indicators into live context."
         : stepBodies?.[step] || STEP_BODIES[step] || `${bannerCopy?.finishPrefix || "Finish the current sub-step for"} ${STEP_LABELS[step] || "analysis"}.`;
     }
     if (stepPhase === "plan") {

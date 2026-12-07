@@ -292,7 +292,7 @@ def test_password_reset_request_creates_single_use_token_and_sends_localized_ema
     assert stored.user_id == user.id
     assert stored.locale == "en"
     assert sent["receiver"] == user.email
-    assert "Reset your Tradamind password" == sent["subject"]
+    assert "Reset your Fomo Officer password" == sent["subject"]
     assert "/reset-password?token=reset-token" in sent["body"]
 
 

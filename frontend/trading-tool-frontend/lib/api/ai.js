@@ -323,7 +323,7 @@ export const assistantChatStream = async (
       }
 
       if (!receivedEnvelope) {
-        throw new Error(`FINN stream ended without a response (trace ${traceId})`);
+        throw new Error(`CFO stream ended without a response (trace ${traceId})`);
       }
 
       // If we finished successfully, clear abort controller reference and break

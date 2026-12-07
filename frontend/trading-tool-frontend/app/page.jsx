@@ -49,8 +49,8 @@ export default function LandingPage() {
       <header className="relative z-20 border-b border-slate-200/80 bg-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8">
           <Link href="/" className="flex items-center gap-3" aria-label={c.brandHome}>
-            <Image src="/tradamind_icon_v2.png" alt="" width={38} height={38} className="rounded-md" />
-            <span className="text-lg font-bold">Tradamind</span>
+            <Image src="/fomoofficer-icon.svg" alt="" width={38} height={38} className="rounded-md" />
+            <span className="text-lg font-bold">Fomo Officer</span>
           </Link>
           <nav className="hidden items-center gap-8 md:flex" aria-label={c.siteNavigation}>
             <a href="#hoe-het-werkt" className="text-sm font-medium text-slate-600 hover:text-blue-700">{c.seeHow}</a>
@@ -133,7 +133,7 @@ export default function LandingPage() {
               <p className="mt-6 text-xs leading-relaxed text-slate-500">{c.exampleDisclaimer}</p>
             </div>
             <div className="border-l-2 border-blue-600 pl-6 sm:pl-9">
-              <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 font-bold text-white">F</span><span className="font-semibold">Finn</span><span className="ml-auto text-xs text-slate-500">{c.exampleLabel}</span></div>
+              <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 font-bold text-white">C</span><span className="font-semibold">CFO</span><span className="ml-auto text-xs text-slate-500">{c.exampleLabel}</span></div>
               <p className="mt-8 text-sm text-slate-600">{c.examplePrompt}</p>
               <blockquote className="mt-5 text-2xl font-medium leading-snug text-slate-950 sm:text-3xl">“{c.exampleResponse}”</blockquote>
               <p className="mt-5 leading-relaxed text-slate-700">{c.exampleDetail}</p>

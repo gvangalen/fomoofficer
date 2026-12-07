@@ -15,7 +15,7 @@ def request_policy(*, base_url: str, request_url: str) -> str:
     """Classify a browser request before it can leave the isolated context."""
     base = urlsplit(base_url)
     request = urlsplit(request_url)
-    if base_url.rstrip("/") != "https://tradamind.com":
+    if base_url.rstrip("/") not in {"https://tradamind.com", "https://fomoofficer.com"}:
         raise ValueError("qa_browser_origin_invalid")
     if request.scheme != base.scheme or request.netloc != base.netloc:
         return "block"

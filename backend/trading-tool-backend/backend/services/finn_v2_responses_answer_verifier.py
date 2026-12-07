@@ -809,7 +809,7 @@ class FinnResponsesAnswerVerifier:
     def _model_led_repair_instructions(locale: str | None) -> str:
         language = {"nl": "Dutch", "en": "English", "de": "German"}.get(locale or "", "Dutch")
         return (
-            f"You are FINN. Answer entirely in {language}. Rewrite the rejected answer using "
+            f"You are CFO. Answer entirely in {language}. Rewrite the rejected answer using "
             "only the current question, typed FINN evidence, registry operations and previous "
             "verified answer. Answer the current question rather than repeating the previous "
             "visible answer; that answer is context, not a template. The rejected draft is "
@@ -6009,7 +6009,7 @@ class FinnResponsesAnswerVerifier:
                         self.client.responses.create(
                             **finn_responses_model_options(), store=False, tool_choice="none",
                             instructions=(self._model_led_repair_instructions(locale) if result.model_led_coach else (
-                                "You are FINN repairing a rejected coaching answer. Write every "
+                                "You are CFO repairing a rejected coaching answer. Write every "
                                 "user-facing field in the requested language. The question determines "
                                 "response_focus: review, calculation, priorities or general. "
                                 "FINN already attempted this evaluation; do not offer to run "
@@ -6117,7 +6117,7 @@ class FinnResponsesAnswerVerifier:
                             **({"reasoning": {"effort": os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none")}}
                                if repair_model.startswith("gpt-6-") else {}),
                             instructions=(self._model_led_repair_instructions(locale) if result.model_led_coach else (
-                                "You are FINN. Rewrite every user-facing field entirely in "
+                                "You are CFO. Rewrite every user-facing field entirely in "
                                 + ({"nl": "Dutch", "en": "English", "de": "German"}.get(locale or "", "the user's language"))
                                 + (". In German, use 'du/dein' consistently, never 'Sie/Ihr'" if locale == "de" else "")
                                 + " using ONLY the "

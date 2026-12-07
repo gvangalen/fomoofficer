@@ -65,10 +65,10 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
   const copy = language === 'nl'
-    ? { placeholder: 'Vraag FINN wat dit betekent voor jouw plan...', addAsset: 'Asset toevoegen', addIndicator: 'Indicator toevoegen', addAssetPrompt: 'Help me een asset toe te voegen.', addIndicatorPrompt: 'Help me een indicator toe te voegen.', newConversation: 'Nieuw gesprek', savedPlans: 'Tradeplannen', emptyPlans: 'Nog geen opgeslagen tradeplannen.', noOrder: 'Alleen een plan; geen order.', error: 'FINN kon je vraag niet beantwoorden', retry: 'Opnieuw', working: 'FINN verwerkt je vraag...', stopped: 'Antwoord gestopt.', starters: ['Controleer mijn plan', 'Wat vraagt mijn aandacht?', 'Leg mijn score uit'], prompts: ['Controleer mijn huidige plan.', 'Wat vraagt nu mijn aandacht op basis van mijn plannen?', 'Leg de huidige score voor deze asset uit.'] }
+    ? { placeholder: 'Vraag CFO wat dit betekent voor jouw plan...', addAsset: 'Asset toevoegen', addIndicator: 'Indicator toevoegen', addAssetPrompt: 'Help me een asset toe te voegen.', addIndicatorPrompt: 'Help me een indicator toe te voegen.', newConversation: 'Nieuw gesprek', savedPlans: 'Tradeplannen', emptyPlans: 'Nog geen opgeslagen tradeplannen.', noOrder: 'Alleen een plan; geen order.', error: 'CFO kon je vraag niet beantwoorden', retry: 'Opnieuw', working: 'CFO verwerkt je vraag...', stopped: 'Antwoord gestopt.', starters: ['Controleer mijn plan', 'Wat vraagt mijn aandacht?', 'Leg mijn score uit'], prompts: ['Controleer mijn huidige plan.', 'Wat vraagt nu mijn aandacht op basis van mijn plannen?', 'Leg de huidige score voor deze asset uit.'] }
     : language === 'de'
-      ? { placeholder: 'Frag FINN, was das für deinen Plan bedeutet...', addAsset: 'Asset hinzufügen', addIndicator: 'Indikator hinzufügen', addAssetPrompt: 'Hilf mir, ein Asset hinzuzufügen.', addIndicatorPrompt: 'Hilf mir, einen Indikator hinzuzufügen.', newConversation: 'Neues Gespräch', savedPlans: 'Handelspläne', emptyPlans: 'Noch keine gespeicherten Handelspläne.', noOrder: 'Nur ein Plan; keine Order.', error: 'FINN konnte deine Frage nicht beantworten', retry: 'Erneut versuchen', working: 'FINN verarbeitet deine Frage...', stopped: 'Antwort gestoppt.', starters: ['Meinen Plan prüfen', 'Was braucht Aufmerksamkeit?', 'Meinen Score erklären'], prompts: ['Prüfe meinen aktuellen Plan.', 'Was braucht jetzt meine Aufmerksamkeit in meinen Plänen?', 'Erkläre den aktuellen Score für dieses Asset.'] }
-      : { placeholder: 'Ask FINN what this means for your plan...', addAsset: 'Add asset', addIndicator: 'Add indicator', addAssetPrompt: 'Help me add an asset.', addIndicatorPrompt: 'Help me add an indicator.', newConversation: 'New conversation', savedPlans: 'Trade plans', emptyPlans: 'No saved trade plans yet.', noOrder: 'Plan only; no order.', error: 'FINN could not answer your question', retry: 'Retry', working: 'FINN is working on your question...', stopped: 'Response stopped.', starters: ['Review my plan', 'What needs my attention?', 'Explain my score'], prompts: ['Review my current plan.', 'What needs my attention in my plans now?', 'Explain the current score for this asset.'] };
+      ? { placeholder: 'Frag CFO, was das für deinen Plan bedeutet...', addAsset: 'Asset hinzufügen', addIndicator: 'Indikator hinzufügen', addAssetPrompt: 'Hilf mir, ein Asset hinzuzufügen.', addIndicatorPrompt: 'Hilf mir, einen Indikator hinzuzufügen.', newConversation: 'Neues Gespräch', savedPlans: 'Handelspläne', emptyPlans: 'Noch keine gespeicherten Handelspläne.', noOrder: 'Nur ein Plan; keine Order.', error: 'CFO konnte deine Frage nicht beantworten', retry: 'Erneut versuchen', working: 'CFO verarbeitet deine Frage...', stopped: 'Antwort gestoppt.', starters: ['Meinen Plan prüfen', 'Was braucht Aufmerksamkeit?', 'Meinen Score erklären'], prompts: ['Prüfe meinen aktuellen Plan.', 'Was braucht jetzt meine Aufmerksamkeit in meinen Plänen?', 'Erkläre den aktuellen Score für dieses Asset.'] }
+      : { placeholder: 'Ask CFO what this means for your plan...', addAsset: 'Add asset', addIndicator: 'Add indicator', addAssetPrompt: 'Help me add an asset.', addIndicatorPrompt: 'Help me add an indicator.', newConversation: 'New conversation', savedPlans: 'Trade plans', emptyPlans: 'No saved trade plans yet.', noOrder: 'Plan only; no order.', error: 'CFO could not answer your question', retry: 'Retry', working: 'CFO is working on your question...', stopped: 'Response stopped.', starters: ['Review my plan', 'What needs my attention?', 'Explain my score'], prompts: ['Review my current plan.', 'What needs my attention in my plans now?', 'Explain the current score for this asset.'] };
 
   useEffect(() => {
     if (!showSavedPlans) return;
@@ -179,7 +179,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
       setPendingFeedItemId(undefined);
     } catch (error) {
       if (requestId !== requestSequence.current) return;
-      setChatError(error instanceof Error ? error.message : 'FINN chat request failed');
+      setChatError(error instanceof Error ? error.message : 'CFO chat request failed');
     } finally {
       if (activeRequest.current === controller) activeRequest.current = null;
       if (requestId === requestSequence.current) setSending(false);
@@ -242,7 +242,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                   <Text style={styles.logoText}>F</Text>
                 </View>
                 <View style={styles.headerCopy}>
-                  <Text style={[styles.headerTitle, { color: colors.text }]}>FINN</Text>
+                  <Text style={[styles.headerTitle, { color: colors.text }]}>CFO</Text>
                   <Text style={[styles.headerContext, { color: colors.textMuted }]}>{contextLine}</Text>
                 </View>
               </View>

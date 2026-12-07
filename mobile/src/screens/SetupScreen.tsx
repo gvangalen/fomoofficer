@@ -316,7 +316,7 @@ export function SetupScreen() {
         bot_id: botMeta.botId,
         report_date: botMeta.reportDate,
       });
-      setActionStatus('Botactie is overgeslagen. De backend-status is bijgewerkt en Finn helpt je nu bepalen wat je moet blijven volgen.');
+      setActionStatus('Botactie is overgeslagen. De backend-status is bijgewerkt en CFO helpt je nu bepalen wat je moet blijven volgen.');
       await botResource.refresh();
       openFinn({
         prefill: `Ik heb de botactie voor ${activeAsset} overgeslagen. Leg kort uit wat ik nu moet blijven monitoren.`,
@@ -338,7 +338,7 @@ export function SetupScreen() {
         bot_id: botMeta.botId,
         decision_id: botMeta.decisionId,
       });
-      setActionStatus('Botactie is gemarkeerd als uitgevoerd. Finn vat nu kort samen wat dit betekent voor je volgende review.');
+      setActionStatus('Botactie is gemarkeerd als uitgevoerd. CFO vat nu kort samen wat dit betekent voor je volgende review.');
       await botResource.refresh();
       openFinn({
         prefill: `Ik heb de botactie voor ${activeAsset} gemarkeerd als uitgevoerd. Vat de impact samen voor mijn volgende rapport.`,
@@ -745,7 +745,7 @@ function AllPlansListCard({
           <Text style={[styles.planCountText, { color: colors.textDim }]}>{translate(language, 'myPlan.plansCount', { count: plans.length })}</Text>
         </View>
         <Pressable onPress={onCreatePlan} style={styles.newPlanLink}>
-          <Text style={styles.newPlanLinkText}>{translate(language, 'myPlan.newPlan')} via FINN</Text>
+          <Text style={styles.newPlanLinkText}>{translate(language, 'myPlan.newPlan')} via CFO</Text>
         </Pressable>
       </View>
 
@@ -1058,7 +1058,7 @@ function WhyFinnSelectedCard({
 
   return (
     <View style={[styles.plainCard, { borderColor: colors.border }]}>
-      <Text style={styles.kicker}>WHY FINN SELECTED THIS</Text>
+      <Text style={styles.kicker}>WHY CFO SELECTED THIS</Text>
       <Text style={[styles.plainCardTitle, { color: colors.text }]}>De match komt uit drie signalen</Text>
       <Text style={[styles.plainCardSubtitle, { color: colors.textMuted }]}>Berekend via dynamische overlap.</Text>
       <View style={styles.driverList}>
@@ -1435,7 +1435,7 @@ function PlanDetailSheet({
         }}
         style={[styles.planDetailFinnButton, { backgroundColor: colors.accent }]}
       >
-        <Text style={styles.planDetailFinnButtonText}>Vraag FINN om extra planuitleg</Text>
+        <Text style={styles.planDetailFinnButtonText}>Vraag CFO om extra planuitleg</Text>
       </Pressable>
     </View>
   );
@@ -1572,7 +1572,7 @@ function PlanEditSheet({
       <View style={[styles.planDetailSection, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
         <Text style={styles.kicker}>Handmatig bewerken</Text>
         <Text style={[styles.bodyText, { color: colors.textMuted }]}>
-          Pas hier direct setup- en strategyvelden aan. FINN blijft beschikbaar voor extra uitleg, maar is niet meer de enige edit-route.
+          Pas hier direct setup- en strategyvelden aan. CFO blijft beschikbaar voor extra uitleg, maar is niet meer de enige edit-route.
         </Text>
       </View>
 
@@ -1703,7 +1703,7 @@ function PlanEditSheet({
         }}
         style={[styles.planDetailSecondaryButton, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}
       >
-        <Text style={[styles.planDetailSecondaryButtonText, { color: colors.text }]}>Vraag FINN om extra planuitleg</Text>
+        <Text style={[styles.planDetailSecondaryButtonText, { color: colors.text }]}>Vraag CFO om extra planuitleg</Text>
       </Pressable>
 
       <Pressable
@@ -1798,7 +1798,7 @@ function ConfirmBotSheet({
       </View>
       <Text style={styles.warningCopy}>Veiligheid: {botDecision.guardrail}</Text>
       <Text style={[styles.bodyText, { color: colors.textMuted }]}>
-        Daarna verversen we de backend-status en laat Finn kort weten wat je nu moet monitoren.
+        Daarna verversen we de backend-status en laat CFO kort weten wat je nu moet monitoren.
       </Text>
       <View style={styles.sheetActions}>
         <ActionButton disabled={!canSkip || actionLoading} label="Sla botactie over" tone="warning" onPress={onSkip} />
@@ -2049,7 +2049,7 @@ function mapDecisionState(
     nextStep:
       action.includes('buy') || action.includes('sell')
         ? 'Open de bot review sheet en bevestig pas na risk check.'
-        : 'Wacht op betere bevestiging of vraag FINN om de blokkade uit te leggen.',
+        : 'Wacht op betere bevestiging of vraag CFO om de blokkade uit te leggen.',
     reason: `${asset?.symbol ?? setup.symbol}: benchmark ${benchmarkAvailable ? score : 'niet beschikbaar'}, ${setupConditionLabel(setup.status, 'nl').toLowerCase()}, nabijheid ${setupScore ?? 'niet beschikbaar'}. Botactie: ${botAction}.`,
     score,
     benchmarkAvailable,
@@ -2146,7 +2146,7 @@ function riskLabelForScore(score: number) {
 function driverCopy(type: 'macro' | 'technical' | 'market', score?: number | null) {
   const value = clampScore(score ?? 0);
   if (type === 'macro') {
-    if (value >= 70) return 'Macro ondersteunt risk-on, maar FINN blijft selectief.';
+    if (value >= 70) return 'Macro ondersteunt risk-on, maar CFO blijft selectief.';
     if (value >= 45) return 'Macro is gemengd en vraagt om bevestiging.';
     return 'Macro blokkeert agressieve setup-keuzes.';
   }

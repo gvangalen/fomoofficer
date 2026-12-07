@@ -106,7 +106,7 @@ export default function NavBar() {
             <Menu size={24} />
           </button>
           <Link href={analysisHref} className="flex items-center gap-3 group">
-            <img src="/tradamind_icon_v2.png" alt="TM" className="h-10 w-10 object-contain rounded-xl group-hover:scale-105 transition-transform" />
+            <img src="/fomoofficer-icon.svg" alt="CFO" className="h-10 w-10 object-contain rounded-xl group-hover:scale-105 transition-transform" />
             <div className="flex flex-col justify-center">
               <div className="text-sm font-black text-slate-900 dark:text-white tracking-tight leading-none mb-0.5 group-hover:text-blue-600 transition-colors">
                 {BRANDING.APP_NAME}
@@ -160,7 +160,7 @@ export default function NavBar() {
             >
               <div className="p-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <img src="/tradamind_icon_v2.png" alt="TM" className="h-12 w-12 object-contain rounded-xl" />
+                  <img src="/fomoofficer-icon.svg" alt="CFO" className="h-12 w-12 object-contain rounded-xl" />
                   <div className="flex flex-col justify-center">
                     <div className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1">
                       {BRANDING.APP_NAME}
@@ -208,8 +208,8 @@ function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref
         <div className="flex items-center gap-4 transition-transform duration-500 group-hover:scale-[1.03]">
           <div className="relative">
             <img 
-              src="/tradamind_icon_v2.png" 
-              alt="TM" 
+              src="/fomoofficer-icon.svg"
+              alt="CFO"
               className="h-16 w-16 object-contain rounded-2xl transition-all duration-500" 
             />
           </div>

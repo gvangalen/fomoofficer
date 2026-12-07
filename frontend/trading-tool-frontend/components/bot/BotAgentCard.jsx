@@ -36,7 +36,7 @@ export default function BotAgentCard({
   onOpenSettings,
   onBacktest,
   onAskFinn,
-  finnActionLabel = "Ask FINN",
+  finnActionLabel = "Ask CFO",
   onTrade,
   tradeActionLabel = "Trade",
   tradeActive = false,

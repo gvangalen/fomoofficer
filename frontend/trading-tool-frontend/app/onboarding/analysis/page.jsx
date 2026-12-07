@@ -680,7 +680,7 @@ export default function OnboardingAnalysisPage() {
           <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold leading-relaxed text-slate-700">
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-blue-600">
               <Sparkles size={14} />
-              {copy.finnSaysLabel || "Finn says"}
+              {copy.finnSaysLabel || "CFO says"}
             </div>
             <p className="mt-2 max-w-sm">
               {(copy.finnSaysBody || "Choose market, macro, and technical indicators for your benchmark.").replace("{symbol}", symbol)}
