@@ -587,8 +587,8 @@ export function WatchlistScreen() {
                   },
                   {
                     key: 'finn',
-                    label: 'Vraag FINN',
-                    description: `Laat FINN ${indicatorActionRow.row.label} kort uitleggen.`,
+                    label: 'Vraag CFO',
+                    description: `Laat CFO ${indicatorActionRow.row.label} kort uitleggen.`,
                     icon: 'message-circle',
                     tone: 'accent',
                     onPress: () => askFinnAboutIndicator(indicatorActionRow),
@@ -1448,7 +1448,7 @@ function IndicatorDetailSheet({
         }}
         style={[styles.indicatorFinnButton, { backgroundColor: colors.accent }]}
       >
-        <Text style={styles.indicatorFinnButtonText}>Vraag FINN om extra uitleg</Text>
+        <Text style={styles.indicatorFinnButtonText}>Vraag CFO om extra uitleg</Text>
       </Pressable>
     </View>
   );

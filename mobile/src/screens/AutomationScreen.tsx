@@ -474,7 +474,7 @@ function AutomationBotDetailSheet({
           }}
         >
           <Text style={{ color: theme.colors.white, fontSize: 13, fontWeight: '800', letterSpacing: 0.3 }}>
-            Vraag FINN om extra botuitleg
+            Vraag CFO om extra botuitleg
           </Text>
         </Pressable>
       </View>
@@ -585,7 +585,7 @@ function AutomationBotEditSheet({
       >
         <Text style={[typography.eyebrow, { color: colors.textDim }]}>Handmatig bewerken</Text>
         <Text style={[typography.body, { color: colors.textMuted, marginTop: theme.spacing.xs }]}>
-          Pas hier direct de basisinstellingen van deze bot aan. FINN blijft beschikbaar voor extra uitleg, maar niet meer als verplichte edit-route.
+          Pas hier direct de basisinstellingen van deze bot aan. CFO blijft beschikbaar voor extra uitleg, maar niet meer als verplichte edit-route.
         </Text>
       </View>
 
@@ -762,7 +762,7 @@ function AutomationBotEditSheet({
             },
           ]}
         >
-          <Text style={[typography.actionStrong, { color: colors.text }]}>Vraag FINN om extra botuitleg</Text>
+          <Text style={[typography.actionStrong, { color: colors.text }]}>Vraag CFO om extra botuitleg</Text>
         </Pressable>
         <Pressable
           onPress={async () => {

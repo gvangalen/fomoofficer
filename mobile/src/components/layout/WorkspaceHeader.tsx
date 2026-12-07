@@ -64,10 +64,10 @@ export function WorkspaceHeader({ routeName }: WorkspaceHeaderProps) {
       <View style={styles.topRow}>
         <View style={styles.identityBlock}>
           <View style={styles.logo}>
-            <Text style={styles.logoText}>F</Text>
+            <Text style={styles.logoText}>C</Text>
           </View>
           <View style={styles.copyBlock}>
-            <Text style={[styles.brand, { color: colors.text }]}>FINN</Text>
+            <Text style={[styles.brand, { color: colors.text }]}>CFO</Text>
             <Text style={[styles.contextLine, { color: colors.textDim }]}>
               {label.toUpperCase()} · {context.asset}
             </Text>
