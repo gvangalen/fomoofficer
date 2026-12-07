@@ -209,17 +209,17 @@ export function watchlistNextStepAfterConfirmedAdd(operationId, confirmed, local
   const nextStepCopy = {
     nl: {
       question: `${name} staat in je watchlist. Een logische volgende stap is je indicatoren en benchmark voor deze notering bekijken. Wil je dat ik een voorstel doe?`,
-      label: 'Bespreek indicatoren met FINN',
+      label: 'Bespreek indicatoren met CFO',
       reply: `Bekijk de huidige indicatoren en benchmark voor ${name}. Adviseer welke markt-, macro- en technische indicatoren voor deze notering logisch zijn en waarom. Doe alleen een voorstel; wijzig of sla niets op.`,
     },
     en: {
       question: `${name} is on your watchlist. A logical next step is to review its indicators and benchmark. Would you like a suggestion?`,
-      label: 'Discuss indicators with FINN',
+      label: 'Discuss indicators with CFO',
       reply: `Review the current indicators and benchmark for ${name}. Suggest which market, macro, and technical indicators make sense for this listing and why. Only advise; do not change or save anything.`,
     },
     de: {
       question: `${name} steht auf deiner Watchlist. Als Nächstes kannst du die Indikatoren und den Benchmark für diese Notierung prüfen. Möchtest du einen Vorschlag?`,
-      label: 'Indikatoren mit FINN besprechen',
+      label: 'Indikatoren mit CFO besprechen',
       reply: `Prüfe die aktuellen Indikatoren und den Benchmark für ${name}. Schlage vor, welche Markt-, Makro- und technischen Indikatoren für diese Notierung sinnvoll sind und warum. Berate nur; ändere oder speichere nichts.`,
     },
   };
