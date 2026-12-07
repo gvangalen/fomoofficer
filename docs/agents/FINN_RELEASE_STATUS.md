@@ -6,7 +6,30 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Accountbreed Paper-portefeuilleadvies en traderprofiel
 
-Phase: `LIVE_QA_PENDING`. De accountbrede Paper-portefeuille- en
+Phase: `NOT_ACCEPTED`; reparatiekandidaat in PR #1595, nog niet live.
+De onafhankelijke ingelogde browserproef op publieke SHA
+`de75347543d268bcc2ceb0a6a6e8ff21207d1992` gaf tweemaal een voltooid,
+persoonlijk antwoord met totale Paper-kas €10.000, €0 belegd en de
+botbudgetlimiet €1.000, maar liet de botkas van €10.000 en haar insluiting in
+de totale kas weg. De tweede vraag volgde na refresh in een nieuw gesprek.
+Er was geen foutbanner, order of accountwijziging. De UI bood geen run-ID of
+tooltrace; de exacte oorzaak in die twee beurten is daarom niet bewezen.
+
+[PR #1595](https://github.com/gvangalen/antigravity-trading-tool/pull/1595)
+repareert de aantoonbare regel dat twee voltooide, eigenaargebonden
+Paper-portefeuillelezingen de botkasaanvulling stilzwijgend uitschakelden.
+FINN accepteert herhaalde lezingen alleen als globale kas/belegde waarde en
+per-bot kas en limiet overeenkomen; bij verschil blijft de aanvulling uit.
+Gericht lokaal 8/8, volledige backendset 6.490 geslaagd/9 overgeslagen,
+frontend commands 128/128 en typecheck groen; onafhankelijke QA- en
+Security-codechecks vonden geen blocker. GitHub Actions stopte de eerste
+PR- en provider-CI-runs vóór hun jobs met `startup_failure` en een generieke
+interne foutmelding. De workflow is lokaal met actionlint gevalideerd; ook de
+nieuwste run op compacte, exact begrensde branchvoorwaarden faalde vóór de
+jobs. Dit is geen groen CI- of providerresultaat. Er is geen nieuwe deploy of
+live QA voor deze kandidaat uitgevoerd.
+
+De eerdere accountbrede Paper-portefeuille- en
 traderprofielcorrectie is via [PR #1593](https://github.com/gvangalen/antigravity-trading-tool/pull/1593)
 gemerged als productcommit `0966484af3fe8f817c801c095c83cf857771dded`.
 FINN vult in brede profiel-/portefeuilleantwoorden alleen bij een volledige,
@@ -35,12 +58,13 @@ was **5/5 groen** en
 [Auto Deploy 47894461964](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47894461964)
 slaagde voor de productcommit. Publieke backend `/api/health` en frontend
 `/build-info.json` gaven beide HTTP 200 en exact die SHA met buildtijd
-`2026-12-07T18:46:02Z`. Deze statusupdate krijgt een eigen commit en deploy;
-Build controleert eerst de uiteindelijke GitHub main/backend/frontend-SHA-pariteit
-en afwezigheid van een nieuwere pending deploy; QA herhaalt de preflight. Daarna test QA in de
-ingelogde browser de twee oorspronkelijke assetloze Paper-portefeuillevragen
-read-only, de tweede na refresh in een nieuw gesprek. Build claimt hiervoor
-nog geen browseracceptatie.
+`2026-12-07T18:46:02Z`. De daaropvolgende statusupdate is als
+`de75347543d268bcc2ceb0a6a6e8ff21207d1992` gedeployed: main-CI
+[47896450215](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47896450215)
+en Auto Deploy
+[47897865057](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47897865057)
+slaagden; backend en frontend gaven HTTP 200 en exact deze SHA. De daarna
+uitgevoerde browserproef staat bovenaan als `NOT_ACCEPTED`.
 
 ### Voorafgaande diagnose en herstel
 
