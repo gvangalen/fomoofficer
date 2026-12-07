@@ -15,6 +15,7 @@ from backend.services.finn_v2_responses_front_door import (
 from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+from backend.services.finn_v2_run_service import _minimal_read_answer
 from backend.services.finn_v2_factual_source_answer import render_portfolio_read_time
 from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
 from backend.services.finn_v2_personal_asset_outlook_answer import _confirmed_asset_lesson
@@ -316,6 +317,81 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
     assert result.response.answer_kind == "free_text"
     assert "Kies welke setup" not in result.response.text
     assert result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == 2
+    assert result.response.verification_message == original
+
+
+@pytest.mark.parametrize("chosen_name,setup_id", [
+    ("Test Smart BTC", 1),
+    ("QA Smart DCA Grens 25 nov", 2),
+])
+def test_short_portfolio_plan_choice_reaches_source_bound_answer(chosen_name, setup_id):
+    original = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
+                "voor mijn BTC/USDT-tradeplan? Lees alleen.")
+    names = {1: "Test Smart BTC", 2: "QA Smart DCA Grens 25 nov"}
+    portfolio = {"scope": "read_portfolio", "status": "completed", "asset": None,
+                 "data": {"environment": "paper", "valuation_status": "available",
+                          "covered_scopes": ["paper_bot_portfolio_valuation"],
+                          "global": {"currency": "EUR", "cash_balance": 10000,
+                                     "invested_value": 0, "current_position_value": 0},
+                          "bots": [{"bot_id": 9, "setup_id": 3,
+                                    "name": "Strategie long term dca btc Bot",
+                                    "symbol": "BTC", "is_live": False,
+                                    "paper_cash_eur": 10000, "position_qty": 0}]}}
+    inventory = {"scope": "read_saved_setup_inventory", "status": "completed",
+                 "data": {"asset_filter": "BTC", "complete": True,
+                          "setups": [{"setup_id": key, "name": name,
+                                      "symbol": "BTC", "pair": "BTC/USDT",
+                                      "quote_currency": "USDT", "market_id": 10}
+                                     for key, name in names.items()]}}
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="choice-full-answer", model_led_coach=True)
+
+    async def read(call):
+        if call.inputs.get("setup_id") == setup_id:
+            return {"status": "completed", "results": [
+                {"scope": "read_active_setup", "status": "completed", "data": {
+                    "setup_id": setup_id, "name": chosen_name, "symbol": "BTC",
+                    "pair": "BTC/USDT", "quote_currency": "USDT", "market_id": 10}},
+                portfolio,
+            ]}
+        return {"status": "completed", "results": [
+            {"scope": "read_active_asset", "status": "completed", "data": {
+                "symbol": "BTC", "pair": "BTC/USDT", "quote_currency": "USDT",
+                "market_id": 10}},
+            inventory, portfolio,
+        ]}
+
+    front.reads = AsyncMock(side_effect=read)
+    front.reads.session_factory = None
+
+    async def loop_run(loop, **_kwargs):
+        call = FinnResponsesToolCatalog().validate(
+            "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "USDT"},
+        )
+        result = await loop.executor(call)
+        selected_call = front.reads.await_args.args[0]
+        return FinnResponsesResult(
+            text="Ik controleer je plan.", response_id="choice-answer",
+            tool_trace=({"name": selected_call.name, "status": "completed",
+                         "arguments": selected_call.inputs, "result": result},),
+            answer_kind="free_text", model_led_coach=True,
+        )
+
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
+        result = asyncio.run(front.run(
+            message=chosen_name, instructions="", verified_asset=None,
+            conversation_context={"responses_clarification": {
+                "reason": "portfolio_plan_choice", "original_message": original,
+                "choices": list(names.values()),
+            }}, resuming_clarification=True,
+        ))
+    assert result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == setup_id
+    prepared = SimpleNamespace(response=result.response, previous_response=None, locale="nl")
+    answer = _minimal_read_answer(message=chosen_name, prepared=prepared)
+    assert answer.status == "completed", answer
+    assert chosen_name in answer.text
+    assert "Paper-portefeuille als geheel: kas €10000,00" in answer.text
+    assert "Strategie long term dca btc Bot" not in answer.text
 
 
 def test_portfolio_plan_choice_rejects_unlisted_reply_without_model_or_read():

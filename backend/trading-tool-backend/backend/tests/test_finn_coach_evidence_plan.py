@@ -1139,6 +1139,26 @@ def test_selected_setup_portfolio_answer_does_not_borrow_another_btc_bot():
     assert "geen gekoppelde Paper-bot geverifieerd" in answer.text
     assert "Long term DCA BTC Bot" not in answer.text
 
+    # The runtime receives the short choice as its message. The front door
+    # retains the revalidated pair question for the source-bound answer.
+    prepared.response.verification_message = (
+        "Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor "
+        "mijn BTC/USDT-tradeplan? Lees alleen."
+    )
+    chosen_answer = _minimal_read_answer(message="QA Smart DCA Grens", prepared=prepared)
+    assert chosen_answer.status == "completed"
+    assert "QA Smart DCA Grens" in chosen_answer.text
+    assert "Paper-portefeuille als geheel: kas €10000,00" in chosen_answer.text
+    assert "Long term DCA BTC Bot" not in chosen_answer.text
+    prepared.response.verification_message = (
+        "Hoe staat mijn BTC/EUR-portefeuille ervoor en wat zegt dat voor "
+        "mijn BTC/EUR-tradeplan? Lees alleen."
+    )
+    assert _minimal_read_answer(
+        message="QA Smart DCA Grens", prepared=prepared,
+    ).status == "unavailable"
+    prepared.response.verification_message = None
+
     partial_portfolio = deepcopy(portfolio)
     partial_portfolio["data"]["valuation_status"] = "partially_unfunded"
     prepared.response.tool_trace = ({"result": {"results": [setup, strategy, partial_portfolio]}},)

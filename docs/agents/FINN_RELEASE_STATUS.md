@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
 
-Phase: `LIVE_QA_PENDING`. De eerdere post-antwoordcorrectie voor de gemengde
+Phase: `LOCAL_REPAIR_AFTER_LIVE_QA_NOT_ACCEPTED`. De eerdere post-antwoordcorrectie voor de gemengde
 BTC/USDT-portefeuille- en planvraag op `4ee197159` was in de ingelogde
 browserhertest **NOT_ACCEPTED**: FINN koos één van meerdere setups en noemde
 botgegevens zonder bewezen koppeling; één antwoord liet ook de totale
@@ -91,6 +91,25 @@ met buildtijd `2026-12-07T07:38:39Z`. Deze statusupdate krijgt een eigen
 main-SHA. Na diens CI, Auto Deploy en publieke SHA-pariteit volgt de
 onafhankelijke ingelogde hertest. Er is nog geen live gebruikersacceptatie
 voor deze reparatie.
+
+De finale status-SHA `09dbc7e7179979d070ea97d8ccdb3614e900cae5`
+had groene [main-CI 47774877088](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47774877088),
+geslaagde [Auto Deploy 47775815724](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47775815724)
+en gelijke GitHub main-, backend- en frontend-SHA met HTTP 200. Onafhankelijke
+ingelogde browser-QA gaf **NOT_ACCEPTED**: de eerste BTC/USDT-portefeuille-
+en tradeplanvraag toonde de totale Paper-kas en vroeg correct welke van twee
+setups bedoeld werd. Na keuze van zowel `Test Smart BTC` als
+`QA Smart DCA Grens 25 nov`, ook na refresh, gaf FINN alleen dat hij de
+setup en Paper-portefeuille niet samen kon controleren. De ongerelateerde
+botkas verscheen niet meer. Een SPY-vraag zonder setup bleef correct. Er
+was geen voorstel, order of accountwijziging.
+
+De vervolgreparatie bewaart de oorspronkelijke BTC/USDT-vraag in de
+herbevestigde keuze-uitkomst. De brongebonden eindcontrole gebruikt die
+vraag uitsluitend als in dezelfde beurt een eigenaargebonden setup-ID is
+vastgesteld; de korte naam alleen bevat soms geen asset of handelspaar.
+De setup-, pair-, score- en Paper-bronnen blijven afzonderlijk gecontroleerd.
+Deze reparatie is lokaal; zij heeft nog geen nieuwe live QA-acceptatie.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
