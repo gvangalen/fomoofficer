@@ -12,7 +12,7 @@ Status: in progress, 7 December 2026. This is a migration inventory, not a live 
 ## Release order and measured gates
 
 1. Finish independent QA of the currently open FINN Paper bot-cash repair (#1595) on its own SHA. Do not mix that code into the rebrand branch without its release verdict.
-2. Verify registered `fomoofficer.com` DNS records, point the intended web host to the production edge, and issue a valid TLS certificate. The user showed the domain in MijnDomein; public A/NS resolution was absent at the start of this work. Keep old-domain TLS and routes active.
+2. Verify `fomoofficer.com` registration and delegation, point the intended web host to the production edge, and issue a valid TLS certificate. On 7 December the domain was visible in the user's MijnDomein product list and its authoritative zone contained default MijnDomein A/AAAA records. However, the `.com` parent returned `NXDOMAIN` for `fomoofficer.com` while `chieffomoofficer.com` was delegated to MijnDomein. Public resolvers therefore cannot reach the new zone yet. Check the registrar's registration status before editing A/AAAA records or attempting HTTP-01 certificate issuance. Keep old-domain TLS and routes active.
 3. Release dual-domain backend auth, origin/CSRF, canonical reset-link and frontend API routing, then test login, refresh, logout, reset and owner isolation on each origin. Set `PASSWORD_RESET_BASE_URL=https://fomoofficer.com` in the effective backend `.env` and PM2 process environment and inspect an actual reset email before announcing the new origin. The backend currently loads `.env` with override enabled. Keep the existing mobile header and old API URL working.
    The protected workflow can select the new origin for `auth_preflight` only. Other profiles still contain old-origin reads and must not be reported as new-domain acceptance.
 4. Release display branding on web, mobile and generated frontend export. Validate NL/EN/DE text, install manifest, mail and reports. Replace old artwork only after an approved new asset exists.
@@ -43,7 +43,7 @@ At inventory time the repository was `gvangalen/antigravity-trading-tool`, with 
 
 ## Remaining acceptance gaps
 
-- DNS, certificate and HTTPS response for both `fomoofficer.com` and the old origin.
+- `.com` registry delegation, DNS, certificate and HTTPS response for `fomoofficer.com`; the existing old-origin HTTPS response remains active.
 - Real dual-domain auth and reset-flow QA; old and new browser sessions are distinct.
 - Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
 - Public-facing report/PDF/email/push copy and artwork review for all locales.
