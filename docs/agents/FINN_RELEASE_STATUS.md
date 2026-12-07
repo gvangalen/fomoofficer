@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Persoonlijke stijl + gekozen plan + totale Paper-portefeuille (7 december 2026)
 
-Phase: `BUILD_VALIDATED`. De eerdere exacte BTC/USDT-portefeuille-/tradeplanvraag
+Phase: `LIVE_QA_PENDING`. De eerdere exacte BTC/USDT-portefeuille-/tradeplanvraag
 is op live SHA `4955aaa5b7f1fb017bae8f2a554b8a031f08bfe6` onafhankelijk in de
 ingelogde browser geaccepteerd: beide opgeslagen BTC/USDT-plannen gaven vóór
 en na refresh een correct gekozen vervolgantwoord (4/4), accountbrede
@@ -33,8 +33,20 @@ Lokale validatie van de definitieve code: gerichte FINN-runtimeproeven
 **1.289 geslaagd**; volledige backendset **6.446 geslaagd, 9 overgeslagen**;
 frontend command-tests **128/128** en typecheck groen; `git diff --check`
 schoon. Onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker.
-De echte providerproeven, PR-/main-CI, deploymentidentiteit en ingelogde live
-hertest volgen na push en zijn hier nog niet als groen gemarkeerd.
+De echte Responses-providerproeven en PR-CI op de exacte kandidaat
+`49c6bbcffc34f4a9c60ff8b7bcbd3694f5ed87d2` slaagden in
+[PR #1587](https://github.com/gvangalen/antigravity-trading-tool/pull/1587):
+[PR-CI 47815389801](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47815389801)
+was **5/5** groen. De productmerge is
+`19d6dd02054a92f833010121d5433ed5019a6559`;
+[main-CI 47816632803](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47816632803)
+was **5/5** groen en
+[Auto Deploy 47817904776](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47817904776)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` gaven exact de product-SHA met HTTP 200 en buildtijd
+`2026-12-07T12:14:06Z`. Deze statusupdate krijgt een eigen SHA; na diens
+main-CI, Auto Deploy en publieke SHA-pariteit volgt de onafhankelijke
+ingelogde hertest. Er is nog geen live acceptatie voor de nieuwe profielvraag.
 
 ## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
 
