@@ -144,6 +144,13 @@ jobs:
                                and all(row['actual']['selector_source'] != 'provider_unavailable' for row in rows))
               print(f'{dataset}: {passed}/{len(rows)} operation matches; '
                     f'{len(provider_rows)} verified provider rows; parse/validation clean={clean}')
+              for row in rows:
+                  if not row['matches']['operation']:
+                      print('selector_mismatch: '
+                            f"eval_id={row['eval_id']} "
+                            f"expected={row['expected']['expected_operation_id']} "
+                            f"actual={row['actual']['operation_id']} "
+                            f"source={row['actual']['selector_source']}")
               if (report['dataset'] != dataset or len(rows) != expected or passed != expected
                       or not clean or not provider_used):
                   raise SystemExit(1)

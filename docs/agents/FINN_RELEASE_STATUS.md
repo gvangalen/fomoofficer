@@ -22,11 +22,19 @@ bevestigd profiel. Zij controleert bedragen per bot of gezamenlijk en wijst
 omgewisselde claims af; bij ontbrekende, gemengde of tegenstrijdige bron volgt
 geen aanvulling. De actie-, bot- en ordercontracten wijzigen niet.
 
-Gemeten vóór de laatste meervoudige-botcorrectie: backendset **6.465 geslaagd,
-9 overgeslagen**, frontend command-tests **128/128** en typecheck groen.
-De gerichte definitieve regressies zijn **7/7** groen. De volledige backendset
-en lokale worker-gedreven actiematrix lopen opnieuw op de finale code;
-provider-, PR-CI, deploy en onafhankelijke live QA zijn nog niet voltooid.
+Definitieve lokale backendset **6.468 geslaagd, 9 overgeslagen**, frontend
+command-tests **128/128** en typecheck groen. De gerichte regressies zijn
+**7/7** groen; de herstartte lokale worker-gedreven actiematrix is **18/18**
+(artifact SHA-256 `a3560ed5ed427281971e23e692322ad7058d2b11f38cbe1d609260a59ad004c5`).
+Onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker.
+
+[PR #1593](https://github.com/gvangalen/antigravity-trading-tool/pull/1593)
+had op de eerste head `a493941532091ae97bdf92ca88e6b74fe9dbce21`
+groene PR-CI 5/5, maar de aparte echte-provider-CI was rood: de algemene
+persoonlijke-planproef slaagde, selector development 20/20 en regression
+108/109. De ontbrekende gevalidentiteit wordt nu gesaniteerd in CI getoond;
+de assertion blijft intact. Geen merge/deploy of live QA vóór diagnose en
+groene nieuwe kandidaat.
 
 ## AAPL/USD-planlezing en SPY/USD zonder opgeslagen plan (7 december 2026)
 
