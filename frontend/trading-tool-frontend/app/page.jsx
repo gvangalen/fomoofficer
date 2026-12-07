@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
+import { BRANDING } from "@/lib/branding";
 
 function ActionLink({ href, children, light = false }) {
   return (
@@ -50,7 +51,7 @@ export default function LandingPage() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:h-20 sm:px-8">
           <Link href="/" className="flex items-center gap-3" aria-label={c.brandHome}>
             <Image src="/fomoofficer-icon.svg" alt="" width={38} height={38} className="rounded-md" />
-            <span className="text-lg font-bold">Fomo Officer</span>
+            <span className="text-lg font-bold">{BRANDING.APP_NAME}</span>
           </Link>
           <nav className="hidden items-center gap-8 md:flex" aria-label={c.siteNavigation}>
             <a href="#hoe-het-werkt" className="text-sm font-medium text-slate-600 hover:text-blue-700">{c.seeHow}</a>

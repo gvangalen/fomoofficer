@@ -8,6 +8,7 @@ import { useModal } from "@/components/modal/ModalProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import Link from "next/link";
 import { clearOnboardingStatusCache, getOnboardingStatus } from "@/lib/api/onboarding";
+import { BRANDING } from "@/lib/branding";
 
 function normalizeAssetSymbolFromPath(path) {
   if (!path || !path.startsWith("/asset")) return "";
@@ -124,7 +125,7 @@ function LoginPageContent() {
             </div>
             <div className="flex flex-col items-start justify-center text-left">
               <div className="text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1.5 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                Fomo Officer
+                {BRANDING.APP_NAME}
               </div>
               <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-500 mb-2">
                 <div className="animate-pulse-soft">

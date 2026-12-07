@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogIn, LineChart, Shield, Bot } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider"; // komt straks
 import { useTranslation } from "@/app/providers/I18nProvider";
+import { BRANDING } from "@/lib/branding";
 
 export default function LandingPage() {
   const router = useRouter();
@@ -31,7 +32,7 @@ export default function LandingPage() {
       <div className="flex items-center gap-3 mb-6">
         <LineChart size={40} className="text-[var(--primary)]" />
         <h1 className="text-4xl font-extrabold tracking-tight">
-          Fomo Officer
+          {BRANDING.APP_NAME}
         </h1>
       </div>
 

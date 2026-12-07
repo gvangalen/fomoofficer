@@ -7,6 +7,7 @@ import { Mail, ShieldCheck } from "lucide-react";
 import { useModal } from "@/components/modal/ModalProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { apiForgotPassword } from "@/lib/api/auth";
+import { BRANDING } from "@/lib/branding";
 
 export default function ForgotPasswordPage() {
   const { showSnackbar } = useModal();
@@ -43,7 +44,7 @@ export default function ForgotPasswordPage() {
             </div>
             <div className="flex flex-col items-start justify-center text-left">
               <div className="text-3xl font-black text-slate-900 tracking-tight leading-none mb-1.5">
-                Fomo Officer
+                {BRANDING.APP_NAME}
               </div>
               <div className="flex items-center gap-1.5 text-blue-600 mb-2">
                 <div className="animate-pulse-soft">
