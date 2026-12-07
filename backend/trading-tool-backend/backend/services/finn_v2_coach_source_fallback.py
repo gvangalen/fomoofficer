@@ -169,7 +169,8 @@ def _selected_setup_sources_match(
             row = item.get("data")
             if (not isinstance(row, dict) or row.get("market_id") != market_id
                     or str(row.get("symbol") or "").upper() != asset
-                    or str(row.get("pair") or "").upper() != pair
+                    or (asset_class == "crypto" and str(row.get("pair") or "").upper() != pair)
+                    or (asset_class in {"stock", "etf"} and row.get("pair") is not None)
                     or str(row.get("quote_currency") or "").upper() != pair.split("/", 1)[1]):
                 return False
     if "portfolio" in topics:

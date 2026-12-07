@@ -16,6 +16,7 @@ from backend.services.asset_catalog_service import mentioned_catalog_symbols
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage, asks_about_bot_status
 from backend.services.finn_v2_coach_source_fallback import _source_moment
+from backend.services.finn_v2_profile_readback import _NL_VALUES
 
 
 @dataclass(frozen=True)
@@ -364,7 +365,7 @@ def verified_missing_plan_answer(
     A failed active-setup lookup does not prove absence: another setup for the
     same asset or another crypto quote may still exist.
     """
-    if not plan.personal_plan_advice or set(plan.topics) - {"setup", "score", "quote", "portfolio"}:
+    if not plan.personal_plan_advice or set(plan.topics) - {"profile", "setup", "score", "quote", "portfolio"}:
         return None
     pairs = set(re.findall(r"\b([A-Z]{2,10})/(EUR|USDT)\b", message, re.I))
     if len(pairs) > 1:
@@ -437,11 +438,12 @@ def verified_missing_plan_answer(
                     and str(setup.get("quote_currency") or "").upper() == quote):
                 return None
         else:
-            if not setup.get("quote_currency"):
-                return None
-            if str(setup.get("quote_currency") or "").upper() == quote:
-                return None
-    instrument = f"{symbol}/{quote}" if asset_class == "crypto" else symbol
+            # A catalog stock/ETF has one quote. Any saved row for that
+            # symbol, even a malformed legacy row, disproves safe absence.
+            return None
+    instrument = (f"{symbol}/{quote}" if asset_class == "crypto" or
+                  re.search(rf"\b{re.escape(symbol)}/{re.escape(quote)}\b", message, re.I)
+                  else symbol)
     language = str(locale or "nl").split("-", 1)[0].lower()
     opening = {
         "nl": (f"Er is een opgeslagen {symbol}-setup zonder vastgelegd handelspaar. "
@@ -459,6 +461,32 @@ def verified_missing_plan_answer(
     if language != "nl":
         return opening if set(plan.topics) == {"setup"} else None
     facts: list[str] = []
+    profile_styles: list[str] = []
+    if "profile" in plan.topics:
+        profiles = _distinct_equal_evidence([item["data"] for call in subject_calls
+                    for item in (call.get("result") or {}).get("results") or []
+                    if isinstance(item, dict) and item.get("scope") == "read_profile"
+                    and item.get("status") == "completed" and isinstance(item.get("data"), dict)])
+        if len(profiles) != 1:
+            return None
+        profile = profiles[0].get("trader_profile")
+        if profiles[0].get("has_profile") is True and isinstance(profile, dict):
+            styles = profile.get("trader_types", [])
+            risks = profile.get("risk_profiles", [])
+            if not isinstance(styles, list) or not isinstance(risks, list) or any(
+                not isinstance(value, str) for value in (*styles, *risks)
+            ):
+                return None
+            profile_facts = []
+            if styles:
+                profile_styles = styles
+                profile_facts.append("handelsstijl " + ", ".join(_NL_VALUES.get(value, value) for value in styles))
+            if risks:
+                profile_facts.append("risico " + ", ".join(_NL_VALUES.get(value, value) for value in risks))
+            if profile_facts:
+                facts.append("Je opgeslagen profiel noemt " + " en ".join(profile_facts) + ".")
+        else:
+            facts.append("Je hebt nog geen bevestigde handelsstijl in je profiel staan.")
     if "score" in plan.topics:
         score_rows = _distinct_equal_evidence([item for call in subject_calls
                       for item in (call.get("result") or {}).get("results") or []
@@ -542,6 +570,10 @@ def verified_missing_plan_answer(
         facts.append("Je opgeslagen risicostijl is " + ", ".join(labels[risk] for risk in risks) + ".")
     next_step = ("Controleer eerst welk handelspaar bij je bestaande setup hoort."
                  if legacy_pair_unknown else
+                 f"Wil je voor {instrument} eerst een swing-setup uitwerken? Dan toetsen we de voorwaarden aan je risicostijl."
+                 if "swing_trader" in profile_styles else
+                 f"Wil je voor {instrument} eerst een DCA-setup uitwerken? Dan toetsen we de voorwaarden aan je risicostijl."
+                 if "dca_investor" in profile_styles else
                  "Kies als volgende stap welk soort setup je wilt uitwerken, bijvoorbeeld een swing-setup of Smart DCA.")
     return " ".join((opening, *facts, next_step))
 

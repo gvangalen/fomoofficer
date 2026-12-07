@@ -21,8 +21,11 @@ from backend.services.finn_v2_responses_read_executor import FinnResponsesReadEx
 from backend.services.finn_v2_personal_asset_outlook_answer import _confirmed_asset_lesson
 from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
 from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
 from backend.services.finn_v2_responses_front_door import _explicit_personal_plan_pair
 from backend.services.asset_catalog_service import resolve_catalog_symbol, unsupported_catalog_pair_mention
+from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+from backend.services.finn_v2_tool_adapters.setup_tool_adapter import SetupToolAdapter
 from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolCatalog, FinnResponsesToolError,
 )
@@ -157,6 +160,7 @@ def test_frontdoor_mixed_pair_portfolio_question_replaces_unverified_bot_plan_mi
     }
     assert front.reads.await_args.args[0].read_tools == (
         "read_active_asset", "read_saved_setup_inventory", "read_portfolio",
+        *(("read_profile",) if "handelsstijl" in message else ()),
     )
     answer = outcome.response.text
     assert "€10.000,00 kas" in answer
@@ -1510,3 +1514,94 @@ def test_personal_memory_question_forces_context_before_answer(message, expected
     assert read.named_personal_asset == expected_asset
     assert read.named_personal_pair == expected_pair
     assert result.response.tool_trace[0]["result"]["results"][0]["scope"] == "read_profile"
+
+
+@pytest.mark.parametrize("asset", ["AAPL", "SPY"])
+def test_legacy_stock_setup_read_projects_catalog_usd_only(asset):
+    raw = {"id": 485, "name": "Saved plan", "symbol": asset,
+           "market_id": None, "quote_currency": None}
+    inventory = asyncio.run(SetupInventoryToolAdapter().execute(setups=[raw], asset_filter=asset))
+    active = asyncio.run(SetupToolAdapter().execute(setup=raw, setups=[raw], resolution_source="owner"))
+    for row in (inventory["data"].setups[0], active["data"], active["data"].setups[0]):
+        value = row if isinstance(row, dict) else row.dict()
+        assert value["quote_currency"] == "USD"
+        assert value["pair"] == f"{asset}/USD"
+        assert value["market_id"] is None
+    raw["quote_currency"] = "EUR"
+    wrong = asyncio.run(SetupInventoryToolAdapter().execute(setups=[raw], asset_filter=asset))
+    assert wrong["data"].setups[0]["pair"] == f"{asset}/EUR"
+    raw.update(symbol="BTC", quote_currency=None)
+    crypto = asyncio.run(SetupInventoryToolAdapter().execute(setups=[raw], asset_filter="BTC"))
+    assert crypto["data"].setups[0]["pair"] is None
+
+
+def test_missing_spy_plan_answers_from_verified_profile_and_paper_without_provider():
+    question = ("Wat past bij mijn handelsstijl als ik nu mijn SPY/USD-plan en "
+                "mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.")
+    rows = [
+        {"scope": "read_active_asset", "status": "completed", "data": {
+            "symbol": "SPY", "asset_class": "etf", "quote_currency": "USD",
+            "market_id": None, "pair": None}},
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+            "asset_filter": "SPY", "timeframe_filter": None, "complete": True, "setups": []}},
+        {"scope": "read_portfolio", "status": "completed", "asset": None, "data": {
+            "valuation_status": "available", "covered_scopes": ["paper_bot_portfolio_valuation"],
+            "global": {"currency": "EUR", "cash_balance": 10000,
+                       "invested_value": 0, "current_position_value": 0},
+            "bots": [{"symbol": "BTC", "is_live": False}]}},
+        {"scope": "read_profile", "status": "completed", "data": {
+            "has_profile": True, "trader_profile": {
+                "trader_types": ["swing_trader"], "risk_profiles": ["balanced"]}}},
+    ]
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="missing-spy-plan", model_led_coach=True)
+    front.reads = AsyncMock(return_value={"status": "completed", "results": rows})
+    provider = AsyncMock()
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
+        result = asyncio.run(front.run(message=question, instructions="",
+                                       conversation_context={}, verified_asset=None))
+    provider.assert_not_awaited()
+    assert result.response.answer_kind == "portfolio_plan_absent"
+    assert "geen opgeslagen setup" in result.response.text
+    assert "Paper-botportefeuille als geheel" in result.response.text
+    assert "normaal" in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl"))
+    assert verified.status == "completed", verified
+    rows[1]["data"]["complete"] = False
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
+        incomplete = asyncio.run(front.run(message=question, instructions="",
+                                           conversation_context={}, verified_asset=None))
+    assert incomplete.response.answer_kind == "portfolio_plan_inventory_unavailable"
+    rows[1]["data"].update(complete=True, setups=[{
+        "setup_id": 9, "name": "Unexpected quote", "symbol": "SPY",
+        "quote_currency": "EUR", "pair": "SPY/EUR", "market_id": None,
+    }])
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
+        malformed = asyncio.run(front.run(message=question, instructions="",
+                                          conversation_context={}, verified_asset=None))
+    assert malformed.response.answer_kind == "portfolio_plan_inventory_unavailable"
+
+
+@pytest.mark.parametrize("asset", ["AAPL", "SPY"])
+def test_selected_securities_setup_accepts_typed_score_and_quote_without_market_pair(asset):
+    selected = 485
+    evidence = (
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": selected, "name": "Saved plan", "symbol": asset,
+            "market_id": None, "quote_currency": "USD", "pair": f"{asset}/USD"}},
+        {"scope": "read_active_asset", "status": "completed", "data": {
+            "symbol": asset, "market_id": None, "quote_currency": "USD", "pair": None}},
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+            "setups": [{"setup_id": selected, "name": "Saved plan", "symbol": asset,
+                        "market_id": None, "quote_currency": "USD", "pair": f"{asset}/USD"}]}},
+        {"scope": "read_asset_scores", "status": "completed", "data": {
+            "symbol": asset, "market_id": None, "quote_currency": "USD", "pair": None}},
+        {"scope": "read_market_snapshot", "status": "completed", "data": {
+            "symbol": asset, "market_id": None, "quote_currency": "USD", "pair": None}},
+    )
+    question = f"Wat zegt mijn {asset}/USD-plan met score en koers?"
+    assert _selected_setup_sources_match(evidence, asset, question, ("score", "quote"), selected)
+    wrong = (*evidence[:-1], {**evidence[-1], "data": {
+        **evidence[-1]["data"], "quote_currency": "EUR"}})
+    assert not _selected_setup_sources_match(wrong, asset, question, ("score", "quote"), selected)
