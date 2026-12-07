@@ -4,6 +4,35 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Persoonlijk planadvies voor aandelen en ETF's
+
+Phase: `PR_CI_PENDING`. De profiel-, plan- en Paper-portefeuillevraag voor
+BTC/USDT is op publieke SHA `6da1984f3ecc89878131375c53c0027c612a9ab5`
+in de ingelogde browser onafhankelijk **ACCEPTED (2/2)**: FINN vroeg eerst
+welke van twee opgeslagen plannen bedoeld was en gebruikte daarna het gekozen
+plan, het profiel en de accountbrede Paper-totalen, zonder botkas van een ander
+plan of actievoorstel. Dit is bewijs voor BTC/USDT, niet voor andere assets.
+
+QA voegde in het testaccount AAPL/USD aan de watchlist toe en maakte één
+testsetup en gekoppelde strategie, zonder bot of order. Dezelfde natuurlijke
+profiel-/plan-/Paper-vraag was op de publieke SHA **NOT_ACCEPTED**: FINN gaf
+niet consequent de opgeslagen profiel- en planvoorwaarden of een concreet
+controlepunt. De huidige kandidaat gebruikt daarom de bestaande owner-bound
+planadviesroute ook voor een catalogusgeldige expliciete aandelen- of ETF-pair.
+Een stock/ETF-plan is gebonden aan de catalogusquote en `market_id=None`; de
+crypto-route houdt haar exacte market-ID. Bij meerdere plannen moet FINN eerst
+vragen welk plan bedoeld is. Een uitdrukkelijk afgewezen plan mag niet
+automatisch worden geselecteerd. Alleen-lezen advies verandert geen actie-,
+bot- of ordercontract.
+
+Lokale validatie op de definitieve code: volledige backendset **6.455 geslaagd,
+9 overgeslagen**, gerichte persoonlijke-coachsuite **115/115**, frontend
+command-tests **128/128**, frontend typecheck en workflow-YAML groen;
+`git diff --check` schoon. Onafhankelijke QA- en Security-codebeoordelingen
+vonden geen blocker. De echte provider-, PR-CI-, deploy- en live-QA-evidence
+wordt na die stappen aangevuld. De AAPL-testsetup en strategie zijn nog aanwezig
+in het normale testaccount; verwijdering wacht op toestemming van de gebruiker.
+
 ## Persoonlijke stijl + gekozen plan + totale Paper-portefeuille (7 december 2026)
 
 Phase: `LIVE_QA_PENDING`. De eerdere exacte BTC/USDT-portefeuille-/tradeplanvraag

@@ -261,7 +261,7 @@ def verified_ambiguous_plan_answer(
         return None
     symbol = next(iter(symbols))
     named_pairs = {match.upper() for match in re.findall(
-        r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", message, re.I,
+        r"\b[A-Z]{2,10}/(?:EUR|USDT|USD)\b", message, re.I,
     )}
     if len(named_pairs) > 1:
         return None
@@ -316,6 +316,10 @@ def verified_ambiguous_plan_answer(
             continue
         if asset_class == "crypto" and row.get("market_id") != asset.get("market_id"):
             continue
+        if asset_class in {"stock", "etf"} and (
+                row.get("market_id") is not None
+                or row.get("pair") != f"{symbol}/{quote}"):
+            return None
         matches.append(row)
     if len({row["setup_id"] for row in matches}) < 2:
         return None

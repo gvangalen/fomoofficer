@@ -313,6 +313,48 @@ def _coaching_plan_for_question(
     return plan
 
 
+def _explicit_personal_plan_pair(message: str) -> tuple[str, str] | None:
+    """Bind one user-written plan instrument to its catalog quote."""
+    pairs = {(asset.upper(), quote.upper()) for asset, quote in re.findall(
+        r"\b([A-Z]{2,10})/([A-Z]{2,10})\b", message, re.I,
+    )}
+    if len(pairs) != 1 or unsupported_catalog_pair_mention(message):
+        return None
+    asset, quote = next(iter(pairs))
+    pair = f"{asset}/{quote}"
+    if (pair not in _positive_instrument_pair_mentions(message, asset=asset)
+            or pair in _excluded_instrument_pair_mentions(message, asset=asset)):
+        return None
+    # A possessive between the negation and the pair is still a rejection:
+    # "niet mijn AAPL/USD-plan" must never select that saved plan.
+    for mention in re.finditer(rf"\b{re.escape(asset)}/{re.escape(quote)}\b", message, re.I):
+        before = message[max(0, mention.start() - 55):mention.start()]
+        after = message[mention.end():mention.end() + 55]
+        # Bind negation to the named plan, not to an instruction later in the
+        # sentence such as "niet handelen" or "zonder iets te wijzigen".
+        if (re.search(r"\b(?:niet|geen|zonder|not|without|kein\w*|ohne)\s+"
+                      r"(?:(?:mijn|ons|een|de|het|dit|dat|my|our|the|mein\w*)\s+){0,2}$",
+                      before, re.I)
+                or re.search(r"\b(?:(?:maak|maken)\s+geen|geen\s+gebruik\s+(?:maak|maken))\s+"
+                             r"(?:gebruik\s+)?van\s+"
+                             r"(?:(?:mijn|ons|de|het|my|our|the)\s+)?$", before, re.I)
+                or re.search(r"\b(?:vermijd\w*|uitsluit\w*|afwijz\w*|avoid\w*|exclud\w*)\s+"
+                             r"(?:(?:mijn|ons|de|het|my|our|the)\s+)?$", before, re.I)
+                or re.match(r"(?:-(?:plan|setup|strategie))?\s+"
+                            r"(?:wil\s+ik\s+niet|bedoel\s+ik\s+niet|is\s+uitgesloten|"
+                            r"wil\s+(?:ik\s+)?vermijden|niet\s+(?:gebruiken?|gebruik)|"
+                            r"gebruik\s+ik\s+niet|niet\b)",
+                            after, re.I)):
+            return None
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    asset_class = str(catalog.get("asset_class") or "").lower()
+    if asset_class == "crypto" and quote in {"EUR", "USDT"}:
+        return asset, quote
+    if asset_class in {"stock", "etf"} and quote == str(catalog.get("quote_currency") or "").upper():
+        return asset, quote
+    return None
+
+
 def _standalone_read_subject(message: str, facts: Any) -> str | None:
     """Select a fresh read when the latest question names its own subject.
 
@@ -2710,8 +2752,7 @@ class FinnResponsesFrontDoor:
             selected = [choice for choice in choices if choice.casefold() == reply.casefold()]
             if (len(selected) != 1 or not original
                     or len(mentioned_catalog_symbols(original)) != 1
-                    or len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USDT)\b",
-                                         original, re.I))) != 1):
+                    or _explicit_personal_plan_pair(original) is None):
                 question = "Welke opgeslagen setup bedoel je? Kies de naam uit mijn vorige bericht."
                 return FinnResponsesFrontDoorResult(
                     FinnResponsesResult(
@@ -2732,9 +2773,8 @@ class FinnResponsesFrontDoor:
             resuming_clarification = False
             asset = next(iter(mentioned_catalog_symbols(original)))
             self.reads.named_personal_asset = asset
-            self.reads.named_personal_pair = next(iter(re.findall(
-                r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", original, re.I,
-            ))).upper()
+            pair_asset, pair_quote = _explicit_personal_plan_pair(original)
+            self.reads.named_personal_pair = f"{pair_asset}/{pair_quote}"
             conversation_context = dict(conversation_context)
             conversation_context.pop("responses_clarification", None)
         if (resuming_clarification
@@ -4975,19 +5015,21 @@ class FinnResponsesFrontDoor:
             for asset, quote in re.findall(r"\b([A-Z]{2,10})/(EUR|USDT)\b", message, re.I)
             if asset.upper() in mentioned_assets
         }
+        plan_pair = _explicit_personal_plan_pair(message)
         if (is_read_only_turn and not pending_operation and not resuming_clarification
                 and coach_plan and coach_plan.personal_plan_advice
                 and "portfolio" in coach_plan.topics
                 and (re.search(r"\b(?:trade\s*plan|handels\s*plan)\b", message, re.I)
                      or ("profile" in coach_plan.topics
                          and re.search(r"\b(?:plan|setup|strategie)\b", message, re.I)))
-                and len(mentioned_assets) == 1 and len(mentioned_pairs) == 1
+                and len(mentioned_assets) == 1 and plan_pair is not None
                 and locale.lower().startswith("nl")):
             # The model can select a single setup before it reads the owner's
             # complete inventory. Check ambiguity first, with the same typed
             # owner reads used by the normal plan route. The account-wide
             # Paper valuation is supplemental to the exact pair lookup.
-            asset, quote = next(iter(mentioned_pairs))
+            asset, quote = plan_pair
+            asset_class = str((DEFAULT_ASSET_CATALOG.get(asset) or {}).get("asset_class") or "").lower()
             preflight_call = replace(
                 catalog.validate("get_active_plan_and_strategy", {
                     "asset": asset, "quote_currency": quote,
@@ -5043,7 +5085,11 @@ class FinnResponsesFrontDoor:
                                  if isinstance(row, dict)
                                  and str(row.get("symbol") or "").upper() == asset
                                  and (not row.get("quote_currency")
-                                      or row.get("market_id") is None)]
+                                      or (asset_class == "crypto" and row.get("market_id") is None)
+                                      or (asset_class in {"stock", "etf"}
+                                          and str(row.get("quote_currency") or "").upper() == quote
+                                          and (row.get("market_id") is not None
+                                               or row.get("pair") != f"{asset}/{quote}")))]
             selected_setup_name = explicitly_named_setup(message, exact_rows)
             if portfolio_plan_choice_name:
                 selected_rows = [row for row in exact_rows
@@ -5052,6 +5098,13 @@ class FinnResponsesFrontDoor:
                 if len(selected_rows) == 1 and type(selected_rows[0].get("setup_id")) is int:
                     portfolio_plan_choice_id = selected_rows[0]["setup_id"]
                 selected_setup_name = portfolio_plan_choice_id is not None
+            elif ("profile" in coach_plan.topics and len(exact_rows) == 1
+                    and not pair_unknown_rows and type(exact_rows[0].get("setup_id")) is int):
+                # With one exact saved plan the user has already selected it
+                # by instrument; keep this personal answer on the same
+                # deterministic owner-bound source path as a named choice.
+                portfolio_plan_choice_id = exact_rows[0]["setup_id"]
+                selected_setup_name = True
             if (preflight_read.get("status") != "completed"
                     or len(primary_rows) != 2
                     or not isinstance(inventory_data, dict)
@@ -5061,9 +5114,15 @@ class FinnResponsesFrontDoor:
                     or not isinstance(inventory_rows, list)
                     or not isinstance(asset_data, dict)
                     or str(asset_data.get("symbol") or "").upper() != asset
-                    or str(asset_data.get("pair") or "").upper() != f"{asset}/{quote}"
+                    or (asset_class in {"stock", "etf"}
+                        and str(asset_data.get("asset_class") or "").lower() != asset_class)
                     or str(asset_data.get("quote_currency") or "").upper() != quote
-                    or type(asset_data.get("market_id")) is not int
+                    or (asset_class == "crypto" and (
+                        str(asset_data.get("pair") or "").upper() != f"{asset}/{quote}"
+                        or type(asset_data.get("market_id")) is not int))
+                    or (asset_class in {"stock", "etf"} and (
+                        asset_data.get("market_id") is not None
+                        or asset_data.get("pair") is not None))
                     or (portfolio_plan_choice_name is not None
                         and portfolio_plan_choice_id is None)
                     or (len(exact_rows) > 1 or bool(pair_unknown_rows))

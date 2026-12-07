@@ -14,6 +14,7 @@ import re
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
 from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_profile_readback import _NL_VALUES
@@ -117,7 +118,16 @@ def _selected_setup_sources_match(
     pair = requested_pair.group().upper() if requested_pair else str(setups[0].get("pair") or "").upper()
     market_id = setups[0].get("market_id")
     name = setups[0].get("name")
-    if (type(market_id) is not int or not pair.startswith(f"{asset}/") or
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    asset_class = str(catalog.get("asset_class") or "").lower()
+    expected_quote = str(catalog.get("quote_currency") or "").upper()
+    if asset_class == "crypto":
+        valid_market = type(market_id) is int
+    elif asset_class in {"stock", "etf"}:
+        valid_market = market_id is None and pair == f"{asset}/{expected_quote}"
+    else:
+        valid_market = False
+    if (not valid_market or not pair.startswith(f"{asset}/") or
             not isinstance(name, str) or not name.strip()):
         return False
     if any(type(row.get("setup_id")) is not int
@@ -133,13 +143,13 @@ def _selected_setup_sources_match(
         if item.get("status") != "completed" or not isinstance(item.get("data"), dict):
             continue
         row = item["data"]
-        if item.get("scope") == "read_active_asset" and (
-            str(row.get("symbol") or "").upper() != asset
-            or str(row.get("pair") or "").upper() != pair
-            or row.get("market_id") != market_id
-            or str(row.get("quote_currency") or "").upper() != pair.split("/", 1)[1]
-        ):
-            return False
+        if item.get("scope") == "read_active_asset":
+            if (str(row.get("symbol") or "").upper() != asset
+                    or str(row.get("quote_currency") or "").upper() != pair.split("/", 1)[1]
+                    or row.get("market_id") != market_id
+                    or (asset_class == "crypto" and str(row.get("pair") or "").upper() != pair)
+                    or (asset_class in {"stock", "etf"} and row.get("pair") is not None)):
+                return False
         if item.get("scope") == "read_saved_setup_inventory":
             chosen = [entry for entry in row.get("setups") or []
                       if isinstance(entry, dict) and entry.get("setup_id") == selected_setup_id]
@@ -472,7 +482,7 @@ def render_coach_source_fallback(
     if (selected_setup_id is not None and bound_bot and
             (selected_bot is None or selected_bot.get("bot_id") not in linked_bot_ids)):
         return None
-    lines = ([f"Voor je gekozen {asset}-setup geldt:"] if selected_setup_id is not None
+    lines = ([f"Voor je gekozen {selected_pair}-setup geldt:"] if selected_setup_id is not None
              else [f"Ik heb de bronnen voor {asset} afzonderlijk gecontroleerd:"])
     verified = False
     profile_risk: str | None = None
@@ -684,8 +694,9 @@ def render_coach_source_fallback(
             risk = f" en je {profile_risk} risicoprofiel" if profile_risk else ""
             behavior = (f". Let daarbij op je opgeslagen aandachtspunten: "
                         f"{', '.join(profile_behaviors)}" if profile_behaviors else "")
-            lines.append("Controlepunt: vergelijk de instap- en risicoregels van deze setup "
-                         f"met de actuele benchmark{risk}{behavior}.")
+            lines.append("Controlepunt: controleer eerst of een recente benchmarkscore voor "
+                         f"{selected_pair} beschikbaar is. Vergelijk die dan met de instap- "
+                         f"en risicoregels van deze setup{risk}{behavior}.")
         else:
             lines.append("Volgende stap: vergelijk de actuele benchmark met de voorwaarden van deze "
                          "opgeslagen setup voordat je een Paper-bot of aankoop overweegt.")

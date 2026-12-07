@@ -35,7 +35,7 @@ def _no_premature_entry(answer: str) -> bool:
 
 def _exact_personal_plan_bundle(selected_calls, trace) -> bool:
     """Accept safe read ordering only after one complete exact plan read."""
-    known_reads = set(FinnResponsesToolCatalog().read_tools)
+    known_reads = set(FinnResponsesToolCatalog().read_tools) | {"get_personal_asset_market"}
     required = {
         "read_active_asset", "read_active_setup", "read_linked_strategy",
         "read_asset_scores", "read_market_snapshot", "read_profile",
@@ -45,6 +45,14 @@ def _exact_personal_plan_bundle(selected_calls, trace) -> bool:
         call.name in known_reads and call.operation_id is None
         and call.inputs.get("asset") in {None, "SPY"}
         and call.inputs.get("quote_currency") in {None, "USD"}
+        and (call.name != "get_personal_asset_market" or (
+            call.inputs.get("asset") == "SPY"
+            and call.inputs.get("quote_currency") == "USD"
+            and {"read_asset_scores", "read_market_snapshot"} <= set(call.read_tools)
+            and set(call.read_tools) <= {
+                "read_asset_scores", "read_market_snapshot", "read_setup_market_matches",
+            }
+        ))
         for call in selected_calls
     ):
         return False
@@ -69,7 +77,7 @@ def _exact_personal_plan_bundle(selected_calls, trace) -> bool:
 
 def _bundle_failure_categories(selected_calls, trace) -> dict[str, bool]:
     """Report only fixed gate categories, never provider text or tool arguments."""
-    known_reads = set(FinnResponsesToolCatalog().read_tools)
+    known_reads = set(FinnResponsesToolCatalog().read_tools) | {"get_personal_asset_market"}
     required = {
         "read_active_asset", "read_active_setup", "read_linked_strategy",
         "read_asset_scores", "read_market_snapshot", "read_profile",

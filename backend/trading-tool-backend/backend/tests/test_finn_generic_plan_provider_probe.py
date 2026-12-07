@@ -42,3 +42,27 @@ def test_synthetic_provider_gate_accepts_later_completed_exact_plan_read():
     ))
     wrong_market = SimpleNamespace(**{**plan.__dict__, "inputs": {"asset": "BTC"}})
     assert not _exact_personal_plan_bundle((first, wrong_market), trace)
+
+
+def test_synthetic_provider_gate_allows_only_bounded_personal_market_followup():
+    scopes = (
+        "read_active_asset", "read_active_setup", "read_linked_strategy",
+        "read_asset_scores", "read_market_snapshot", "read_profile",
+        "read_portfolio", "read_confirmed_lessons",
+    )
+    plan = SimpleNamespace(name="get_active_plan_and_strategy", operation_id=None,
+                           inputs={"asset": "SPY", "quote_currency": "USD"},
+                           read_tools=scopes)
+    market = SimpleNamespace(name="get_personal_asset_market", operation_id=None,
+                             inputs={"asset": "SPY", "quote_currency": "USD"},
+                             read_tools=("read_asset_scores", "read_market_snapshot"))
+    trace = ({"name": plan.name, "status": "completed", "result": {"results": [
+        {"scope": scope, "status": "completed"} for scope in scopes
+    ]}},)
+    assert _exact_personal_plan_bundle((plan, market), trace)
+    assert not _exact_personal_plan_bundle((plan, SimpleNamespace(**{
+        **market.__dict__, "read_tools": (*market.read_tools, "read_portfolio")
+    })), trace)
+    assert not _exact_personal_plan_bundle((plan, SimpleNamespace(**{
+        **market.__dict__, "inputs": {"asset": "BTC", "quote_currency": "USDT"}
+    })), trace)
