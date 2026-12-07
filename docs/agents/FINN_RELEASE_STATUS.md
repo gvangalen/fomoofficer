@@ -32,6 +32,15 @@ typecheck groen. De volledige backendset gaf **6.423 geslaagd, 9 overgeslagen**;
 de echte Responses-providerselectie gaf development **20/20** en regression
 **109/109**, inclusief 74 gestructureerde provideruitkomsten in de
 regressieset. Deze kandidaat is nog niet gemerged of live getest.
+De eerste handmatige CI op head `7158371b6` vond daarnaast een aparte
+stock/ETF-valutagrens: na een correcte SPY/USD-planread vroeg de provider in
+een tweede ronde ongevraagd SPY/USDT op. De huidige kandidaat bindt ook
+vervolgreads opnieuw aan de catalogusvaluta als de gebruiker geen ander
+instrument noemde of de catalogusvaluta expliciet afwees. QA vond die
+afwijzingsgrens in herreview; de negatieve regressie is groen. Twee lokale
+echte providerproeven zijn groen; de volledige backend- en handmatige CI worden
+op deze wijziging opnieuw gedraaid. De mislukte eerste handmatige CI telt niet
+als releasegate.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 

@@ -6246,6 +6246,22 @@ class FinnResponsesFrontDoor:
                             **call.inputs, "asset": symbol,
                             **({"quote_currency": named_pair[1]} if named_pair in mentioned_pairs else {}),
                         })
+                if (call.name == "get_active_plan_and_strategy"
+                        and call.operation_id is None and len(mentioned_assets) == 1
+                        and not mentioned_pairs):
+                    # A model-selected quote must not turn a named stock/ETF
+                    # into a synthetic crypto pair on a later read round.
+                    named_asset = next(iter(mentioned_assets))
+                    catalog_asset = DEFAULT_ASSET_CATALOG.get(named_asset) or {}
+                    catalog_quote = str(catalog_asset.get("quote_currency") or "").upper()
+                    if (catalog_asset.get("asset_class") in {"stock", "etf"}
+                            and catalog_quote
+                            and not _positive_instrument_pair_mentions(message, asset=named_asset)
+                            and not _excluded_instrument_pair_mentions(message, asset=named_asset)):
+                        call = replace(call, inputs={
+                            **call.inputs, "asset": named_asset,
+                            "quote_currency": catalog_quote,
+                        })
                 if (
                     len(mentioned_pairs) == 1
                     and "read_active_setup" in call.read_tools

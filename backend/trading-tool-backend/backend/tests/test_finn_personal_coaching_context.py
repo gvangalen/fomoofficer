@@ -913,6 +913,66 @@ def test_stock_lesson_can_use_catalog_quote_without_saved_pair():
     )
 
 
+@pytest.mark.parametrize("message,expected_quote", [
+    ("Wat kan ik nu concreet controleren in mijn opgeslagen SPY-plan? Lees alleen.", "USD"),
+    ("Ik bedoel niet SPY/USD. Wat kan ik nu in mijn SPY-plan controleren? Lees alleen.", None),
+])
+def test_named_etf_plan_read_rebinds_model_selected_crypto_quote_on_later_round(
+    message, expected_quote,
+):
+    class FakeResponses:
+        def __init__(self):
+            self.responses = [
+                SimpleNamespace(id="first", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="c1",
+                                    name="get_active_plan_and_strategy",
+                                    arguments='{"asset":"SPY"}'),
+                ]),
+                SimpleNamespace(id="second", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="c2",
+                                    name="get_active_plan_and_strategy",
+                                    arguments='{"asset":"SPY","quote_currency":"USDT"}'),
+                ]),
+                SimpleNamespace(id="answer", status="completed",
+                                output_text="Ik controleer je SPY-plan.", output=[]),
+            ]
+
+        async def create(self, **_kwargs):
+            return self.responses.pop(0)
+
+    calls = []
+
+    async def captured(_self, call):
+        calls.append(call)
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": {
+                "symbol": "SPY", "quote_currency": "USD",
+                **({"setup_id": 17, "name": "Rustig SPY Plan"}
+                   if scope == "read_active_setup" else {}),
+            }} for scope in call.read_tools
+        ]}
+
+    fake = FakeResponses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(),
+        user_id=7, run_id="spy-quote-rebind", model_led_coach=True,
+    )
+    front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
+    with patch.object(FinnResponsesReadExecutor, "__call__", captured):
+        outcome = asyncio.run(front.run(
+            message=message,
+            instructions="Answer from the reads.", conversation_context={},
+            verified_asset=None,
+        ))
+    assert not fake.responses
+    assert len(calls) >= 1, outcome.response.answer_kind
+    assert all(call.inputs.get("asset") == "SPY" for call in calls)
+    if expected_quote:
+        assert all(call.inputs.get("quote_currency") == expected_quote for call in calls)
+    else:
+        assert all(call.inputs.get("quote_currency") != "USD" for call in calls)
+
+
 def test_base_only_crypto_review_uses_historical_order_pair_not_current_bot_setup():
     row = {"data": {"closed_trades": [{"symbol": "BTC", "bot_id": 9,
         "trading_pair": "BTC/USDT",
