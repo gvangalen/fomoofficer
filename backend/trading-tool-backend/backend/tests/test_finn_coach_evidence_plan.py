@@ -1098,8 +1098,9 @@ def test_filtered_bot_cash_is_never_labelled_account_total():
 
 
 def test_selected_setup_portfolio_answer_does_not_borrow_another_btc_bot():
-    question = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
-                "voor mijn BTC/USDT-tradeplan? Lees alleen.")
+    question = ("Original user request: Hoe staat mijn BTC/USDT-portefeuille ervoor "
+                "en wat zegt dat voor mijn BTC/USDT-tradeplan? Lees alleen.\n"
+                "User's chosen answer: QA Smart DCA Grens")
     setup = {"scope": "read_active_setup", "status": "completed", "data": {
         "setup_id": 2, "name": "QA Smart DCA Grens", "symbol": "BTC",
         "quote_currency": "USDT", "pair": "BTC/USDT", "market_id": 10,
