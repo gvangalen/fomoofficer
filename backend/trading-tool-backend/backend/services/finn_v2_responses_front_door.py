@@ -55,6 +55,7 @@ from backend.services.finn_v2_turn_contract import (
 from backend.services.finn_v2_coach_evidence_plan import (
     CoachEvidencePlan, coach_evidence_plan, complete_verified_plan_check,
     personal_plan_advice_request, verified_ambiguous_plan_answer,
+    explicitly_named_setup, safe_setup_choice_name,
     verified_missing_plan_answer,
 )
 from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage
@@ -2697,7 +2698,45 @@ class FinnResponsesFrontDoor:
         smart_dca_resumed = False
         smart_dca_selected_name: str | None = None
         smart_dca_original: str | None = None
+        portfolio_plan_choice_name: str | None = None
+        portfolio_plan_choice_id: int | None = None
         prior_clarification = dict(conversation_context.get("responses_clarification") or {})
+        if (resuming_clarification
+                and prior_clarification.get("reason") == "portfolio_plan_choice"):
+            original = str(prior_clarification.get("original_message") or "").strip()
+            choices = [choice for choice in prior_clarification.get("choices") or []
+                       if isinstance(choice, str) and choice.strip()]
+            reply = message.strip()
+            selected = [choice for choice in choices if choice.casefold() == reply.casefold()]
+            if (len(selected) != 1 or not original
+                    or len(mentioned_catalog_symbols(original)) != 1
+                    or len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USDT)\b",
+                                         original, re.I))) != 1):
+                question = "Welke opgeslagen setup bedoel je? Kies de naam uit mijn vorige bericht."
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text=question, response_id=f"portfolio-plan-choice-retry-{self.run_id}",
+                        tool_trace=({"name": "portfolio_plan_choice_retry",
+                                     "status": "completed", "result": {"choices": choices}},),
+                        answer_kind="portfolio_plan_choice_retry",
+                        verification_message=original,
+                        response_id_reusable=False,
+                    ), None, previous_response, locale=locale,
+                )
+            portfolio_plan_choice_name = selected[0]
+            # The choice is data, never a new command. Re-read the original
+            # owner/pair question and bind the chosen setup ID only after the
+            # current inventory proves the same name still belongs to it.
+            message = original
+            model_message = original
+            resuming_clarification = False
+            asset = next(iter(mentioned_catalog_symbols(original)))
+            self.reads.named_personal_asset = asset
+            self.reads.named_personal_pair = next(iter(re.findall(
+                r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", original, re.I,
+            ))).upper()
+            conversation_context = dict(conversation_context)
+            conversation_context.pop("responses_clarification", None)
         if (resuming_clarification
                 and prior_clarification.get("reason") == "smart_dca_identity_unverified"):
             original = str(prior_clarification.get("original_message") or "").strip()
@@ -4936,6 +4975,105 @@ class FinnResponsesFrontDoor:
             for asset, quote in re.findall(r"\b([A-Z]{2,10})/(EUR|USDT)\b", message, re.I)
             if asset.upper() in mentioned_assets
         }
+        if (is_read_only_turn and not pending_operation and not resuming_clarification
+                and coach_plan and coach_plan.personal_plan_advice
+                and "portfolio" in coach_plan.topics
+                and re.search(r"\b(?:trade\s*plan|handels\s*plan)\b", message, re.I)
+                and len(mentioned_assets) == 1 and len(mentioned_pairs) == 1
+                and locale.lower().startswith("nl")):
+            # The model can select a single setup before it reads the owner's
+            # complete inventory. Check ambiguity first, with the same typed
+            # owner reads used by the normal plan route. The account-wide
+            # Paper valuation is supplemental to the exact pair lookup.
+            asset, quote = next(iter(mentioned_pairs))
+            preflight_call = replace(
+                catalog.validate("get_active_plan_and_strategy", {
+                    "asset": asset, "quote_currency": quote,
+                }),
+                inputs={"asset": asset, "quote_currency": quote,
+                        "environment": "paper"},
+                read_tools=("read_active_asset", "read_saved_setup_inventory",
+                            "read_portfolio"),
+                primary_read_tools=("read_active_asset", "read_saved_setup_inventory"),
+                personal_context_reads=("read_portfolio",),
+            )
+            try:
+                preflight_read = await self.reads(preflight_call)
+            except Exception:
+                logger.exception("FINN portfolio plan inventory preflight failed")
+                preflight_read = {"status": "unavailable", "results": []}
+            preflight_trace = ({
+                "name": preflight_call.name,
+                "status": preflight_read.get("status", "unavailable"),
+                "arguments": preflight_call.inputs,
+                "result": preflight_read,
+            },)
+            ambiguity = (None if portfolio_plan_choice_name else
+                         verified_ambiguous_plan_answer(
+                             coach_plan, message, tool_trace=preflight_trace, locale=locale,
+                         ))
+            if ambiguity is not None:
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text=ambiguity,
+                        response_id=f"portfolio-plan-choice-{self.run_id}",
+                        tool_trace=preflight_trace, answer_kind="portfolio_plan_choice",
+                        model_led_coach=False, response_id_reusable=False,
+                    ), None, previous_response, locale=locale,
+                )
+            primary_rows = [row for row in preflight_read.get("results") or []
+                            if isinstance(row, dict) and row.get("scope") in {
+                                "read_active_asset", "read_saved_setup_inventory"}]
+            inventory_data = next((row.get("data") for row in primary_rows
+                                   if row.get("scope") == "read_saved_setup_inventory"
+                                   and row.get("status") == "completed"), None)
+            asset_data = next((row.get("data") for row in primary_rows
+                               if row.get("scope") == "read_active_asset"
+                               and row.get("status") == "completed"), None)
+            inventory_rows = (inventory_data.get("setups")
+                              if isinstance(inventory_data, dict) else None)
+            exact_rows = [row for row in inventory_rows or []
+                          if isinstance(row, dict)
+                          and str(row.get("symbol") or "").upper() == asset
+                          and str(row.get("quote_currency") or "").upper() == quote
+                          and row.get("market_id") == (asset_data or {}).get("market_id")]
+            pair_unknown_rows = [row for row in inventory_rows or []
+                                 if isinstance(row, dict)
+                                 and str(row.get("symbol") or "").upper() == asset
+                                 and (not row.get("quote_currency")
+                                      or row.get("market_id") is None)]
+            selected_setup_name = explicitly_named_setup(message, exact_rows)
+            if portfolio_plan_choice_name:
+                selected_rows = [row for row in exact_rows
+                                 if safe_setup_choice_name(str(row.get("name") or "")).casefold()
+                                 == portfolio_plan_choice_name.casefold()]
+                if len(selected_rows) == 1 and type(selected_rows[0].get("setup_id")) is int:
+                    portfolio_plan_choice_id = selected_rows[0]["setup_id"]
+                selected_setup_name = portfolio_plan_choice_id is not None
+            if (preflight_read.get("status") != "completed"
+                    or len(primary_rows) != 2
+                    or not isinstance(inventory_data, dict)
+                    or inventory_data.get("complete") is not True
+                    or inventory_data.get("asset_filter") != asset
+                    or inventory_data.get("timeframe_filter") is not None
+                    or not isinstance(inventory_rows, list)
+                    or not isinstance(asset_data, dict)
+                    or str(asset_data.get("symbol") or "").upper() != asset
+                    or str(asset_data.get("pair") or "").upper() != f"{asset}/{quote}"
+                    or str(asset_data.get("quote_currency") or "").upper() != quote
+                    or type(asset_data.get("market_id")) is not int
+                    or (portfolio_plan_choice_name is not None
+                        and portfolio_plan_choice_id is None)
+                    or (len(exact_rows) > 1 or bool(pair_unknown_rows))
+                    and not selected_setup_name):
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text=f"Ik kan je opgeslagen setups voor {asset}/{quote} nu niet volledig controleren. Probeer het straks opnieuw; ik heb niets gewijzigd.",
+                        response_id=f"portfolio-plan-inventory-unavailable-{self.run_id}",
+                        tool_trace=preflight_trace, answer_kind="portfolio_plan_inventory_unavailable",
+                        model_led_coach=False, response_id_reusable=False,
+                    ), None, previous_response, locale=locale,
+                )
         personal_saved_smart_dca = bool(
             is_read_only_turn and _personal_saved_smart_dca_question(message)
         )
@@ -5669,6 +5807,8 @@ class FinnResponsesFrontDoor:
             nonlocal selected, target_retry_used, relevance_retry_used, recommended_read_operation
             if smart_dca_resumed and call.operation_id is not None:
                 return {"status": "unsupported", "reason": "smart_dca_read_only_continuation"}
+            if portfolio_plan_choice_id is not None and call.operation_id is not None:
+                return {"status": "unsupported", "reason": "portfolio_plan_read_only_continuation"}
             normalized_message = message.strip().casefold()
             if (
                 call.operation_id == "select_asset"
@@ -6106,6 +6246,23 @@ class FinnResponsesFrontDoor:
                             **call.inputs, "asset": symbol,
                             **({"quote_currency": named_pair[1]} if named_pair in mentioned_pairs else {}),
                         })
+                if (call.name == "get_active_plan_and_strategy"
+                        and call.operation_id is None and len(mentioned_assets) == 1
+                        and not mentioned_pairs):
+                    # A model-selected quote must not turn a named stock/ETF
+                    # into a synthetic crypto pair on a later read round.
+                    named_asset = next(iter(mentioned_assets))
+                    catalog_asset = DEFAULT_ASSET_CATALOG.get(named_asset) or {}
+                    catalog_quote = str(catalog_asset.get("quote_currency") or "").upper()
+                    if (catalog_asset.get("asset_class") in {"stock", "etf"}
+                            and catalog_quote
+                            and call.inputs.get("quote_currency")
+                            and not _positive_instrument_pair_mentions(message, asset=named_asset)
+                            and not _excluded_instrument_pair_mentions(message, asset=named_asset)):
+                        call = replace(call, inputs={
+                            **call.inputs, "asset": named_asset,
+                            "quote_currency": catalog_quote,
+                        })
                 if (
                     len(mentioned_pairs) == 1
                     and "read_active_setup" in call.read_tools
@@ -6517,6 +6674,14 @@ class FinnResponsesFrontDoor:
                         primary_read_tools=primary_reads,
                         personal_context_reads=supplemental,
                     )
+                if (portfolio_plan_choice_id is not None
+                        and call.name == "get_active_plan_and_strategy"
+                        and call.operation_id is None):
+                    pair_asset, pair_quote = next(iter(mentioned_pairs))
+                    call = replace(call, inputs={
+                        "setup_id": portfolio_plan_choice_id,
+                        "asset": pair_asset, "quote_currency": pair_quote,
+                    })
                 if call.name == "get_current_asset_scores" and mentioned_assets and len(score_scopes) > 1:
                     score_reads = [await self.reads(replace(
                         call, inputs={
@@ -7808,6 +7973,15 @@ class FinnResponsesFrontDoor:
                     if continued_bot_id is not None else ""
                 )
                 + (
+                    " The trader answered the previous saved-setup choice. The server has "
+                    "rechecked the selected setup against the owner's exact trading pair and "
+                    "will bind the plan read to that setup. Answer the original portfolio-and-plan "
+                    "question from the returned plan and account-wide Paper evidence. Do not "
+                    "borrow another setup's strategy or bot, and do not ask which setup again "
+                    "unless the selected read is unavailable."
+                    if portfolio_plan_choice_id is not None else ""
+                )
+                + (
                     " The last confirmed action in this conversation changed the saved strategy '"
                     + str(confirmed_strategy.get("canonical_name") or "")
                     + "'. A follow-up about what just changed refers to this verified strategy. "
@@ -8160,9 +8334,11 @@ class FinnResponsesFrontDoor:
                     **({"benchmark_score": next(iter(source_scores))} if len(source_scores) == 1 else {}),
                 }}
             if coach_plan and coach_plan.personal_plan_advice and result.answer_kind == "free_text":
-                verified_ambiguity = verified_ambiguous_plan_answer(
-                    coach_plan, message, tool_trace=contract_trace, locale=locale,
-                )
+                verified_ambiguity = (None if portfolio_plan_choice_id is not None else
+                                      verified_ambiguous_plan_answer(
+                                          coach_plan, message, tool_trace=contract_trace,
+                                          locale=locale,
+                                      ))
                 verified_absence = verified_missing_plan_answer(
                     coach_plan, message, tool_trace=contract_trace, locale=locale,
                     user_time_zone=workspace_hints.get("time_zone"),

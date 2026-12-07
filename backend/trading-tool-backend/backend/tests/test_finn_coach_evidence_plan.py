@@ -55,6 +55,18 @@ def test_mixed_portfolio_plan_question_asks_which_exact_pair_setup_without_borro
     assert coach_answer_gap(plan, answer) is None
     named = question.replace("BTC/USDT-tradeplan", "QA Smart DCA Grens")
     assert verified_ambiguous_plan_answer(plan, named, tool_trace=(primary,), locale="nl") is None
+    short_name = deepcopy(primary)
+    short_name["result"]["results"][1]["data"]["setups"][0]["name"] = "BTC"
+    assert verified_ambiguous_plan_answer(
+        plan, question, tool_trace=(short_name,), locale="nl",
+    ) is not None
+    other_pair_name = deepcopy(primary)
+    other_pair_name["result"]["results"][1]["data"]["setups"][1]["name"] = "Second BTC plan USDT"
+    other_pair_name["result"]["results"][1]["data"]["setups"][2]["name"] = "QA Smart DCA Grens"
+    assert verified_ambiguous_plan_answer(
+        plan, question.replace("Lees alleen.", "QA Smart DCA Grens. Lees alleen."),
+        tool_trace=(other_pair_name,), locale="nl",
+    ) is not None
     lowercase_quote = deepcopy(primary)
     lowercase_quote["arguments"]["quote_currency"] = "usdt"
     assert verified_ambiguous_plan_answer(

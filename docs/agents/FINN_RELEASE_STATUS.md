@@ -4,6 +4,49 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
+
+Phase: `LOCAL_REPAIR`. De eerdere post-antwoordcorrectie voor de gemengde
+BTC/USDT-portefeuille- en planvraag staat live op `4ee197159`, maar de
+onafhankelijke ingelogde browserhertest was opnieuw **NOT_ACCEPTED**. FINN
+koos na een nieuwe chat/refresh één BTC/USDT-setup en noemde botgegevens
+zonder bewezen koppeling aan dat plan; één antwoord liet ook het totale
+Paper-overzicht weg. De zichtbare browseruitvoer gaf geen tooltrace, dus de
+precieze modeltoolkeuze is niet vastgesteld.
+
+De actieve reparatiebranch `codex/finn-portfolio-plan-preflight-20261207`
+gebruikt de bestaande eigenaargebonden plan- en portfolioreads vóór de
+modelaanroep voor een read-only vraag die één exact handelspaar en de
+portefeuille noemt. Bij meerdere geverifieerde setups vraagt FINN welke
+setup bedoeld is. De keuze wordt als verduidelijking bewaard; een naamantwoord
+herleest de actuele eigenaargebonden inventaris en bindt de bestaande
+planread aan het daaruit opnieuw vastgestelde setup-ID. Een onvolledige of
+niet te koppelen inventaris sluit de route veilig af. Er is geen nieuw
+actiecontract, orderpad of asset-specifieke coachroute. De gerichte tests voor
+de gemengde vraag, botvariant, vervolgnaamberekening en eerdere bot+planroute
+gaven **135/135**. Onafhankelijke QA- en Security-herbeoordelingen vonden geen
+resterende blocker. De lokale FINN-worker-actiematrix gaf **18/18** op SHA-256
+`67e2e5ddb2dbe490184e3ff0eea0a48777842fb60648885162f2ab4ba8b3a72a`;
+de actie-adaptertests gaven **28/28**. Frontend command-tests **128/128** en
+typecheck groen. De volledige backendset gaf **6.423 geslaagd, 9 overgeslagen**;
+de echte Responses-providerselectie gaf development **20/20** en regression
+**109/109**, inclusief 74 gestructureerde provideruitkomsten in de
+regressieset. Deze kandidaat is nog niet gemerged of live getest.
+De eerste handmatige CI op head `7158371b6` vond daarnaast een aparte
+stock/ETF-valutagrens: na een correcte SPY/USD-planread vroeg de provider in
+een tweede ronde ongevraagd SPY/USDT op. De huidige kandidaat bindt ook
+vervolgreads opnieuw aan de catalogusvaluta als de gebruiker geen ander
+instrument noemde of de catalogusvaluta expliciet afwees. QA vond die
+afwijzingsgrens in herreview; de negatieve regressie is groen. Twee lokale
+echte providerproeven zijn groen; de volledige backend- en handmatige CI worden
+op deze wijziging opnieuw gedraaid. De mislukte eerste handmatige CI telt niet
+als releasegate.
+Een brede lokale herhaling vond daarna twee bestaande AAPL/MSFT-regressies:
+de eerste planread kreeg ongevraagd USD toegevoegd. De binding is verder
+versmald tot gevallen waarin het model zelf een afwijkende quote invult.
+De betrokken acht regressiegevallen en de echte providerrooktest zijn groen;
+de complete backendset draait opnieuw op die definitieve code.
+
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
 Phase: `LIVE_QA_ACCEPTED_SCOPED`. De vraag uit de Paper-gebruikersproef

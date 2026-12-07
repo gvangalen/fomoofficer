@@ -84,6 +84,29 @@ def _distinct_equal_evidence(rows: list[Any]) -> list[Any]:
     return distinct
 
 
+def explicitly_named_setup(message: str, rows: list[dict[str, Any]]) -> bool:
+    """Accept only one clearly named saved setup, not an asset or pair mention."""
+    normalized_message = " ".join(str(message or "").casefold().split())
+    matched_ids = set()
+    for row in rows:
+        name = row.get("name")
+        setup_id = row.get("setup_id")
+        if not isinstance(name, str) or type(setup_id) is not int:
+            continue
+        normalized_name = " ".join(name.casefold().split())
+        # Short labels such as "BTC" or "BTC plan" occur in ordinary pair
+        # questions. They cannot establish an explicit plan selection.
+        if len(normalized_name) < 12 or len(normalized_name.split()) < 3:
+            continue
+        if re.search(rf"(?<!\w){re.escape(normalized_name)}(?!\w)", normalized_message):
+            matched_ids.add(setup_id)
+    return len(matched_ids) == 1
+
+
+def safe_setup_choice_name(name: str) -> str:
+    return re.sub(r"[\x00-\x1f\x7f]+", " ", name).strip()[:100]
+
+
 def _saved_score_bound(value: Any) -> Decimal | None:
     """Normalize typed setup scores and decimal strings from inventory rows."""
     if isinstance(value, bool) or value is None or not isinstance(value, (int, float, str)):
@@ -293,15 +316,14 @@ def verified_ambiguous_plan_answer(
         matches.append(row)
     if len({row["setup_id"] for row in matches}) < 2:
         return None
+    if explicitly_named_setup(message, matches):
+        return None
     names = []
     for row in matches:
         name = row.get("name")
         if not isinstance(name, str) or not name.strip():
             return None
-        safe_name = re.sub(r"[\x00-\x1f\x7f]+", " ", name).strip()[:100]
-        if safe_name.casefold() in message.casefold():
-            # A user-selected setup takes precedence over asset-level ambiguity.
-            return None
+        safe_name = safe_setup_choice_name(name)
         if safe_name not in names:
             names.append(safe_name)
     if len(names) < 2:
