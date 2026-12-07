@@ -6256,6 +6256,7 @@ class FinnResponsesFrontDoor:
                     catalog_quote = str(catalog_asset.get("quote_currency") or "").upper()
                     if (catalog_asset.get("asset_class") in {"stock", "etf"}
                             and catalog_quote
+                            and call.inputs.get("quote_currency")
                             and not _positive_instrument_pair_mentions(message, asset=named_asset)
                             and not _excluded_instrument_pair_mentions(message, asset=named_asset)):
                         call = replace(call, inputs={

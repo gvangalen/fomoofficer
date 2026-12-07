@@ -41,6 +41,11 @@ afwijzingsgrens in herreview; de negatieve regressie is groen. Twee lokale
 echte providerproeven zijn groen; de volledige backend- en handmatige CI worden
 op deze wijziging opnieuw gedraaid. De mislukte eerste handmatige CI telt niet
 als releasegate.
+Een brede lokale herhaling vond daarna twee bestaande AAPL/MSFT-regressies:
+de eerste planread kreeg ongevraagd USD toegevoegd. De binding is verder
+versmald tot gevallen waarin het model zelf een afwijkende quote invult.
+De betrokken acht regressiegevallen en de echte providerrooktest zijn groen;
+de complete backendset draait opnieuw op die definitieve code.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 

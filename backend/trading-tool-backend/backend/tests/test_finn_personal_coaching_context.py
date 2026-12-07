@@ -968,7 +968,8 @@ def test_named_etf_plan_read_rebinds_model_selected_crypto_quote_on_later_round(
     assert len(calls) >= 1, outcome.response.answer_kind
     assert all(call.inputs.get("asset") == "SPY" for call in calls)
     if expected_quote:
-        assert all(call.inputs.get("quote_currency") == expected_quote for call in calls)
+        assert all(call.inputs.get("quote_currency") in {None, expected_quote} for call in calls)
+        assert calls[-1].inputs.get("quote_currency") == expected_quote
     else:
         assert all(call.inputs.get("quote_currency") != "USD" for call in calls)
 
