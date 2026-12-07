@@ -27,6 +27,9 @@ from backend.services.finn_v2_responses_loop import (
     plan_review_next_step_from_evidence,
 )
 from backend.services.finn_v2_selected_plan_review_answer import render_selected_plan_review_answer
+from backend.services.finn_v2_coach_evidence_plan import (
+    coach_evidence_plan, verified_ambiguous_plan_answer, safe_setup_choice_name,
+)
 from backend.services.finn_v2_semantic_verifier_service import FinnV2SemanticVerifierService
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
@@ -3134,6 +3137,68 @@ class FinnResponsesAnswerVerifier:
             for item in (payload.get("results") or [])
             if isinstance(item, dict)
         )
+        if result.answer_kind == "portfolio_plan_choice":
+            plan = coach_evidence_plan(
+                message, named_asset_count=len(mentioned_catalog_symbols(message)),
+                read_only=True,
+            )
+            expected = (verified_ambiguous_plan_answer(
+                plan, message, tool_trace=result.tool_trace, locale=locale or "nl",
+            ) if plan and len(result.tool_trace) == 1
+                    and result.tool_trace[0].get("name") == "get_active_plan_and_strategy"
+                    and result.tool_trace[0].get("status") == "completed" else None)
+            if expected is not None and result.text == expected:
+                assets = [row.get("data") for row in evidence
+                          if row.get("scope") == "read_active_asset"
+                          and row.get("status") == "completed"
+                          and isinstance(row.get("data"), dict)]
+                inventory = [row.get("data") for row in evidence
+                             if row.get("scope") == "read_saved_setup_inventory"
+                             and row.get("status") == "completed"
+                             and isinstance(row.get("data"), dict)]
+                asset = assets[0] if len(assets) == 1 else {}
+                rows = inventory[0].get("setups") if len(inventory) == 1 else []
+                choices = list(dict.fromkeys(
+                    safe_setup_choice_name(row["name"]) for row in rows or []
+                    if isinstance(row, dict) and isinstance(row.get("name"), str)
+                    and str(row.get("symbol") or "").upper()
+                    == str(asset.get("symbol") or "").upper()
+                    and row.get("market_id") == asset.get("market_id")
+                    and str(row.get("quote_currency") or "").upper()
+                    == str(asset.get("quote_currency") or "").upper()
+                ))
+                return FinnResponsesVerifiedAnswer(
+                    "clarification_required", expected, "portfolio_plan_choice", evidence,
+                    clarification={"question": expected, "reason": "portfolio_plan_choice",
+                                   "original_message": message, "choices": choices},
+                )
+            return FinnResponsesVerifiedAnswer(
+                "unavailable", "Ik kan je opgeslagen plannen nu niet volledig controleren.",
+                "portfolio_plan_choice_unverified", evidence,
+            )
+        if result.answer_kind == "portfolio_plan_choice_retry":
+            marker = result.tool_trace[0] if len(result.tool_trace) == 1 else {}
+            choices = (marker.get("result") or {}).get("choices") if isinstance(marker, dict) else None
+            if (marker.get("name") == "portfolio_plan_choice_retry"
+                    and marker.get("status") == "completed"
+                    and isinstance(choices, list) and choices
+                    and all(isinstance(choice, str) and choice.strip() for choice in choices)
+                    and result.verification_message):
+                return FinnResponsesVerifiedAnswer(
+                    "clarification_required", result.text, "portfolio_plan_choice", evidence,
+                    clarification={"question": result.text, "reason": "portfolio_plan_choice",
+                                   "original_message": result.verification_message,
+                                   "choices": choices},
+                )
+            return FinnResponsesVerifiedAnswer(
+                "unavailable", "Ik kan je opgeslagen plannen nu niet volledig controleren.",
+                "portfolio_plan_choice_unverified", evidence,
+            )
+        if result.answer_kind == "portfolio_plan_inventory_unavailable":
+            return FinnResponsesVerifiedAnswer(
+                "unavailable", "Ik kan je opgeslagen plannen nu niet volledig controleren.",
+                "portfolio_plan_inventory_unavailable", evidence,
+            )
         if result.answer_kind == "selected_plan_review":
             # The front door built this answer from the selected owner's feed
             # reread. Verify its exact setup tool evidence and render it again;
