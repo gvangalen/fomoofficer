@@ -658,9 +658,9 @@ def resolve_catalog_symbol(value: object) -> str | None:
         return None
     if "/" in normalized:
         base, separator, quote = normalized.partition("/")
-        stock = DEFAULT_ASSET_CATALOG.get(base.upper()) or {}
-        if (separator and str(stock.get("asset_class") or "").lower() == "stock"
-                and quote.upper() == str(stock.get("quote_currency") or "").upper()):
+        security = DEFAULT_ASSET_CATALOG.get(base.upper()) or {}
+        if (separator and str(security.get("asset_class") or "").lower() in {"stock", "etf"}
+                and quote.upper() == str(security.get("quote_currency") or "").upper()):
             return base.upper()
         return None
     for symbol, asset in DEFAULT_ASSET_CATALOG.items():

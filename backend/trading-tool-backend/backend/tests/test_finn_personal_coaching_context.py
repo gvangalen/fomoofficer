@@ -21,6 +21,8 @@ from backend.services.finn_v2_responses_read_executor import FinnResponsesReadEx
 from backend.services.finn_v2_personal_asset_outlook_answer import _confirmed_asset_lesson
 from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
 from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+from backend.services.finn_v2_responses_front_door import _explicit_personal_plan_pair
+from backend.services.asset_catalog_service import resolve_catalog_symbol, unsupported_catalog_pair_mention
 from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolCatalog, FinnResponsesToolError,
 )
@@ -481,6 +483,173 @@ def test_personal_style_plan_choice_uses_verified_profile_and_excludes_other_bot
     assert "Paper-portefeuille als geheel: kas €10000,00" in answer
     assert "Strategie long term dca btc Bot" not in answer
     assert "Controlepunt:" in answer
+    assert "controleer eerst of een recente benchmarkscore" in answer
+
+
+@pytest.mark.parametrize("asset", ["AAPL", "SPY"])
+def test_security_plan_pair_uses_catalog_usd_and_rejects_other_quote(asset):
+    question = (f"Wat past bij mijn handelsstijl als ik nu mijn {asset}/USD-plan "
+                "en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.")
+    assert resolve_catalog_symbol(f"{asset}/USD") == asset
+    assert unsupported_catalog_pair_mention(question) is None
+    assert _explicit_personal_plan_pair(question) == (asset, "USD")
+    wrong = question.replace(f"{asset}/USD", f"{asset}/EUR")
+    assert _explicit_personal_plan_pair(wrong) is None
+    assert unsupported_catalog_pair_mention(wrong) == f"{asset}/EUR"
+    for rejected in (f"niet {asset}/USD", f"zonder {asset}/USD",
+                     f"niet mijn {asset}/USD-plan",
+                     f"{asset}/USD wil ik niet",
+                     f"{asset}/USD-plan wil ik niet",
+                     f"mijn {asset}/USD-plan wil vermijden",
+                     f"geen gebruik maak van mijn {asset}/USD-plan"):
+        assert _explicit_personal_plan_pair(question.replace(f"mijn {asset}/USD-plan", rejected)) is None
+
+
+def test_negated_crypto_pair_cannot_bind_personal_plan_preflight():
+    question = ("Wat past bij mijn handelsstijl als ik niet BTC/USDT maar mijn "
+                "totale Paper-portefeuille bekijk? Lees alleen.")
+    assert _explicit_personal_plan_pair(question) is None
+    assert _explicit_personal_plan_pair(question.replace("niet BTC/USDT", "niet mijn BTC/USDT-plan")) is None
+
+
+def test_safety_instruction_does_not_negate_selected_stock_pair():
+    question = ("Plaats geen order, wat past bij mijn handelsstijl als ik nu mijn "
+                "AAPL/USD-plan en mijn totale Paper-portefeuille bekijk? Lees alleen.")
+    assert _explicit_personal_plan_pair(question) == ("AAPL", "USD")
+    assert _explicit_personal_plan_pair(
+        question.replace("Plaats geen order", "Ik maak geen gebruik van mijn AAPL/USD-plan")
+    ) is None
+    for rejected in (
+        "Ik maak geen gebruik van mijn AAPL/USD-plan; wat zegt mijn Paper-portefeuille?",
+        "Ik gebruik mijn AAPL/USD-plan niet; wat zegt mijn Paper-portefeuille?",
+        "Wat past bij mijn handelsstijl als ik mijn AAPL/USD-plan niet gebruik en mijn totale Paper-portefeuille bekijk?",
+        "Wat past bij mijn handelsstijl als ik mijn AAPL/USD-plan gebruik ik niet en mijn totale Paper-portefeuille bekijk?",
+    ):
+        assert _explicit_personal_plan_pair(rejected) is None
+    assert _explicit_personal_plan_pair(
+        "Wat past bij mijn handelsstijl als ik mijn AAPL/USD-plan wil beoordelen maar niet handelen?"
+    ) == ("AAPL", "USD")
+    assert _explicit_personal_plan_pair(
+        "Wat past bij mijn AAPL/USD-plan zonder dat je iets verandert?"
+    ) == ("AAPL", "USD")
+
+
+def test_negated_stock_plan_never_enters_selected_plan_preflight():
+    question = ("Wat past bij mijn handelsstijl, niet mijn AAPL/USD-plan maar "
+                "mijn totale Paper-portefeuille? Lees alleen; verander niets.")
+    assert _explicit_personal_plan_pair(question) is None
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="negated-aapl-plan", model_led_coach=True)
+    front.reads = AsyncMock(return_value={"status": "unavailable", "results": []})
+    provider = AsyncMock(return_value=FinnResponsesResult(
+        text="Ik ga niet uit van je AAPL-plan.", response_id="negated-answer",
+        tool_trace=(), answer_kind="free_text"))
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
+        result = asyncio.run(front.run(message=question, instructions="",
+                                       conversation_context={}, verified_asset=None))
+    assert result.response.answer_kind not in {
+        "selected_portfolio_plan_read", "portfolio_plan_choice",
+    }
+    assert all(call.args[0].name != "get_active_plan_and_strategy"
+               for call in front.reads.await_args_list)
+
+
+@pytest.mark.parametrize("asset", ["AAPL", "SPY"])
+@pytest.mark.parametrize("count", [1, 2])
+def test_personal_style_stock_etf_plan_uses_exact_catalog_quote_and_owner_rows(asset, count):
+    question = (f"Wat past bij mijn handelsstijl als ik nu mijn {asset}/USD-plan "
+                "en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.")
+    profile = {"scope": "read_profile", "status": "completed", "data": {
+        "has_profile": True, "trader_profile": {
+            "trader_types": ["swing_trader"], "primary_timeframes": ["1w"],
+            "risk_profiles": ["balanced"], "behavior_flags": ["fomo"]}}}
+    portfolio = {"scope": "read_portfolio", "status": "completed", "asset": None,
+                 "data": {"environment": "paper", "valuation_status": "available",
+                          "covered_scopes": ["paper_bot_portfolio_valuation"],
+                          "global": {"currency": "EUR", "cash_balance": 10000,
+                                     "invested_value": 0, "current_position_value": 0},
+                          "bots": [{"bot_id": 9, "setup_id": 99, "symbol": "BTC",
+                                    "name": "Andere BTC-bot", "is_live": False,
+                                    "paper_cash_eur": 10000}]}}
+    plans = [{"setup_id": i, "name": f"QA {asset} Plan {i}",
+              "symbol": asset, "pair": f"{asset}/USD", "quote_currency": "USD",
+              "market_id": None} for i in range(1, count + 1)]
+    inventory = {"scope": "read_saved_setup_inventory", "status": "completed",
+                 "data": {"asset_filter": asset, "timeframe_filter": None,
+                          "complete": True, "setups": plans}}
+    asset_row = {"scope": "read_active_asset", "status": "completed", "data": {
+        "symbol": asset, "asset_class": "stock" if asset == "AAPL" else "etf",
+        "pair": None, "quote_currency": "USD", "market_id": None}}
+    setup = {"scope": "read_active_setup", "status": "completed", "data": {
+        **plans[0], "min_benchmark_score": 61, "max_benchmark_score": 75}}
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id=f"{asset}-style-plan", model_led_coach=True)
+
+    async def read(call):
+        if call.inputs.get("setup_id"):
+            assert call.inputs["quote_currency"] == "USD"
+            assert {"read_profile", "read_portfolio", "read_active_setup"} <= set(call.primary_read_tools)
+            selected = plans[call.inputs["setup_id"] - 1]
+            return {"status": "completed", "results": [
+                {**setup, "data": {**setup["data"], **selected}}, profile, portfolio]}
+        assert call.inputs == {"asset": asset, "quote_currency": "USD", "environment": "paper"}
+        return {"status": "completed", "results": [asset_row, inventory, portfolio]}
+
+    front.reads = AsyncMock(side_effect=read)
+    front.reads.session_factory = None
+    provider = AsyncMock()
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
+        result = asyncio.run(front.run(message=question, instructions="",
+                                       conversation_context={}, verified_asset=None))
+    provider.assert_not_awaited()
+    if count == 2:
+        assert result.response.answer_kind == "portfolio_plan_choice"
+        assert "QA " + asset + " Plan 1" in result.response.text
+        assert "QA " + asset + " Plan 2" in result.response.text
+        front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                       run_id=f"{asset}-style-choice", model_led_coach=True)
+        front.reads = AsyncMock(side_effect=read)
+        front.reads.session_factory = None
+        with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
+            selected_result = asyncio.run(front.run(
+                message=plans[1]["name"], instructions="", verified_asset=None,
+                conversation_context={"responses_clarification": {
+                    "reason": "portfolio_plan_choice", "original_message": question,
+                    "choices": [plan["name"] for plan in plans],
+                }}, resuming_clarification=True,
+            ))
+        provider.assert_not_awaited()
+        assert selected_result.response.answer_kind == "selected_portfolio_plan_read"
+        assert selected_result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == 2
+        prepared = SimpleNamespace(response=selected_result.response, previous_response=None, locale="nl")
+        answer = _minimal_read_answer(message=plans[1]["name"], prepared=prepared)
+        assert answer.status == "completed", answer
+        assert f"QA {asset} Plan 2" in answer.text
+        assert f"QA {asset} Plan 1" not in answer.text
+        malformed = {**inventory, "data": {**inventory["data"], "setups": [
+            plans[0], {**plans[1], "market_id": 9}]}}
+        front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                       run_id=f"{asset}-anomalous-plan", model_led_coach=True)
+        front.reads = AsyncMock(return_value={
+            "status": "completed", "results": [asset_row, malformed, portfolio]})
+        front.reads.session_factory = None
+        with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
+            guarded = asyncio.run(front.run(message=question, instructions="",
+                                            conversation_context={}, verified_asset=None))
+        assert guarded.response.answer_kind == "portfolio_plan_inventory_unavailable"
+    else:
+        assert result.response.answer_kind == "selected_portfolio_plan_read"
+        assert front.reads.await_count == 2
+        prepared = SimpleNamespace(response=result.response, previous_response=None, locale="nl")
+        answer = _minimal_read_answer(message=question, prepared=prepared)
+        assert answer.status == "completed", answer
+        assert f"QA {asset} Plan 1" in answer.text
+        assert "scoreband 61–75" in answer.text
+        assert "swing trader" in answer.text and "FOMO" in answer.text
+        assert "Paper-portefeuille als geheel: kas €10000,00" in answer.text
+        assert "Andere BTC-bot" not in answer.text
+        assert "controleer eerst of een recente benchmarkscore" in answer.text
+        assert "actuele benchmark" not in answer.text
 
 
 def test_portfolio_plan_choice_rejects_unlisted_reply_without_model_or_read():
