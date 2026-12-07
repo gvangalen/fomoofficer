@@ -127,7 +127,13 @@ def test_fails_closed_for_incomplete_or_conflicting_snapshot():
         rows[1] = {**rows[1], "data": {**rows[1]["data"], **changed}}
         assert complete_paper_portfolio_distinctions(QUESTION, answer, tuple(rows), locale="nl") == answer
     assert complete_paper_portfolio_distinctions(QUESTION, answer, (_evidence()[1],), locale="nl") == answer
-    assert complete_paper_portfolio_distinctions(QUESTION, answer, _evidence() + (_evidence()[1],), locale="nl") == answer
+    repeated = {**_evidence()[1], "data": {**_evidence()[1]["data"], "read_at": "later"}}
+    completed = complete_paper_portfolio_distinctions(QUESTION, answer, _evidence() + (repeated,), locale="nl")
+    assert completed is not None and "€10.000,00 botkas" in completed
+    changed = {**repeated, "data": {**repeated["data"], "bots": [
+        {**repeated["data"]["bots"][0], "budget_total_eur": 2000},
+    ]}}
+    assert complete_paper_portfolio_distinctions(QUESTION, answer, _evidence() + (changed,), locale="nl") == answer
 
 
 def test_minimal_live_answer_path_completes_verified_distinctions():
@@ -145,3 +151,23 @@ def test_minimal_live_answer_path_completes_verified_distinctions():
     assert verified.status == "completed", (verified.reason, verified.rejection_details)
     assert "botkas" in verified.text
     assert "botbudgetlimiet" in verified.text
+
+
+def test_minimal_live_answer_accepts_repeated_owner_portfolio_reads():
+    rows = _evidence()
+    repeated = {**rows[1], "data": {**rows[1]["data"], "read_at": "later"}}
+    prepared = SimpleNamespace(
+        locale="nl", previous_response=None,
+        response=SimpleNamespace(
+            text="Je totale Paper-kas is €10.000 en je botbudgetlimiet €1.000.",
+            tool_trace=(
+                {"name": "get_profile_portfolio_and_bots", "result": {"results": list(rows)}},
+                {"name": "get_portfolio_and_exposure", "result": {"results": [repeated]}},
+            ),
+            uses_previous_response=False, turn_contract=None,
+        ),
+    )
+    verified = _minimal_read_answer(message=SECOND_QUESTION, prepared=prepared)
+    assert verified.status == "completed", (verified.reason, verified.rejection_details)
+    assert "€10.000,00 botkas" in verified.text
+    assert "zit al in de totale Paper-kas" in verified.text
