@@ -187,6 +187,15 @@ async def run() -> dict[str, bool]:
         result = outcome.response
         answer = result.text.casefold()
         bundle_categories = _bundle_failure_categories(selected_calls, result.tool_trace)
+        # This probe uses synthetic data only. Keep the tool-name diagnostic
+        # bounded and printable so a failed provider gate can be attributed
+        # without exposing the answer, selectors or account data.
+        if not bundle_categories["read_names_known"]:
+            names = sorted({str(call.name) for call in selected_calls})
+            print("selected_read_names=" + ",".join(
+                name if re.fullmatch(r"[a-z_]{1,60}", name) else "other"
+                for name in names[:8]
+            ))
         return {
             "provider_answer_completed": result.answer_kind == "free_text" and bool(answer.strip()),
             "exact_personal_plan_bundle": _exact_personal_plan_bundle(
