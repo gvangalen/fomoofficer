@@ -64,10 +64,20 @@ handelspaar. Alleen Paper-bots met dat setup-ID mogen als gekoppeld worden
 genoemd; score, koers en botbesluit moeten bij hetzelfde paar en dezelfde
 Paper-context horen. De totale Paper-portefeuille blijft een afzonderlijke
 accountbrede uitlezing. Bij onvolledige waardering worden geen onbewezen
-totalen genoemd. De gerichte backendregressies gaven **138/138** en
-onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker. Dit is
-nog geen nieuwe live acceptatie; de volledige kandidaatvalidatie, CI, deploy
-en ingelogde hertest zijn nog open.
+totalen genoemd. De gerichte backendregressies gaven **138/138**; de volledige
+backendset gaf **6.426 geslaagd, 9 overgeslagen**. De geïsoleerde lokale
+worker-matrix gaf **18/18**, de actie-adaptertests **28/28**, en de Smart DCA-
+en kalender-DCA-confirmatiecontroles slaagden, zonder brokerorder,
+Live-tradingaanroep of productieverbinding (matrixartifact SHA-256
+`ece22af260cd8b94aae6222aa7d0349de65ffa20e98309f1b8894f457f08f7bf`).
+De echte Responses-providerselectie gaf development **20/20** (artifact
+`98f181c46b74498ad729b86a577bbc68563746b61120296deb4f1a7f640920ca`)
+en regressie **109/109** (artifact
+`575576e8c7cadcf1da2e75d24aa73aea052258ca8f2e48f6633df0a06f4a372b`),
+zonder provider-, schema-, timeout-, parse- of validatiefout. Frontend
+command-tests **128/128** en typecheck slaagden. Onafhankelijke QA- en
+Security-codebeoordelingen vonden geen blocker. Dit is nog geen nieuwe live
+acceptatie; PR-CI, deploy en ingelogde hertest zijn nog open.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
