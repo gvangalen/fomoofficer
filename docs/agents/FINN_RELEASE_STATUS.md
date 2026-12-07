@@ -109,7 +109,18 @@ herbevestigde keuze-uitkomst. De brongebonden eindcontrole gebruikt die
 vraag uitsluitend als in dezelfde beurt een eigenaargebonden setup-ID is
 vastgesteld; de korte naam alleen bevat soms geen asset of handelspaar.
 De setup-, pair-, score- en Paper-bronnen blijven afzonderlijk gecontroleerd.
-Deze reparatie is lokaal; zij heeft nog geen nieuwe live QA-acceptatie.
+De geïntegreerde regressie voert beide korte setupkeuzes door de frontdoor en
+antwoordcontrole; een andere BTC/EUR-vraag faalt veilig. Gerichte tests
+**140/140** en de volledige backendset **6.426 geslaagd, 9 overgeslagen**;
+frontend command-tests **128/128** en typecheck groen. De echte
+Responses-providerselectie gaf development **20/20** (artifact SHA-256
+`78cdec18d9ca8a8c306a7e6bbc915e3339b205f484c834a37397dc30846dec46`)
+en regressie **109/109** (artifact SHA-256
+`841d601dc0c8eddc389ef57a3b82d7a387a371ffce790495367042eb4283ad2a`),
+zonder provider-, schema-, timeout-, parse- of validatiefout. QA- en
+Security-codebeoordelingen vonden geen blocker. Er is geen wijziging aan
+actiecontracten of financiële uitvoeringspaden. Deze reparatie heeft nog geen
+nieuwe live QA-acceptatie.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
