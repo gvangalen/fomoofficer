@@ -44,6 +44,7 @@ At inventory time the repository was `gvangalen/antigravity-trading-tool`, with 
 ## Remaining acceptance gaps
 
 - `.com` registry delegation, DNS, certificate and HTTPS response for `fomoofficer.com`; the existing old-origin HTTPS response remains active.
+- The Oracle host has `/etc/nginx/sites-available/fomoofficer` staged from the repository example (SHA-256 `b50d29cda0bf535b1afd12e6a78e930ec338a3c101eb235780902078a29eda95`) but it is deliberately not in `sites-enabled` until the domain is delegated and the matching certificate exists. The existing Nginx configuration still passes `nginx -t`.
 - Real dual-domain auth and reset-flow QA; old and new browser sessions are distinct.
 - Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
 - Public-facing report/PDF/email/push copy and artwork review for all locales.
