@@ -102,6 +102,69 @@ def _rows(evidence: tuple[dict[str, Any], ...], scope: str, asset: str) -> list[
     return rows[-1:]
 
 
+def _selected_setup_sources_match(
+    evidence: tuple[dict[str, Any], ...], asset: str, question: str,
+    topics: tuple[str, ...], selected_setup_id: int,
+) -> bool:
+    """Keep every claim in a selected-plan answer on the same saved market."""
+    setups = [item.get("data") for item in evidence
+              if item.get("scope") == "read_active_setup"
+              and item.get("status") == "completed"]
+    if not setups or any(not isinstance(row, dict) for row in setups):
+        return False
+    requested_pair = re.search(rf"\b{re.escape(asset)}/(?:EUR|USDT|USD)\b", question, re.I)
+    pair = requested_pair.group().upper() if requested_pair else str(setups[0].get("pair") or "").upper()
+    market_id = setups[0].get("market_id")
+    name = setups[0].get("name")
+    if (type(market_id) is not int or not pair.startswith(f"{asset}/") or
+            not isinstance(name, str) or not name.strip()):
+        return False
+    if any(type(row.get("setup_id")) is not int
+           or row["setup_id"] != selected_setup_id
+           or row.get("market_id") != market_id
+           or str(row.get("pair") or "").upper() != pair
+           or row.get("name") != name for row in setups):
+        return False
+    for topic, scope in (("score", "read_asset_scores"), ("quote", "read_market_snapshot")):
+        if topic not in topics:
+            continue
+        for item in evidence:
+            if item.get("scope") != scope or item.get("status") != "completed":
+                continue
+            row = item.get("data")
+            if (not isinstance(row, dict) or row.get("market_id") != market_id
+                    or str(row.get("symbol") or "").upper() != asset
+                    or str(row.get("pair") or "").upper() != pair
+                    or str(row.get("quote_currency") or "").upper() != pair.split("/", 1)[1]):
+                return False
+    if "portfolio" in topics:
+        portfolios = [item for item in evidence
+                      if item.get("scope") == "read_portfolio"
+                      and item.get("status") == "completed"]
+        if not portfolios or any(
+            item.get("asset") or not isinstance(item.get("data"), dict)
+            or item["data"].get("environment") != "paper"
+            or not isinstance(item["data"].get("bots"), list)
+            or not isinstance(item["data"].get("global"), dict)
+            or item["data"]["global"].get("currency") != "EUR"
+            for item in portfolios
+        ):
+            return False
+    return True
+
+
+def _selected_setup_bot_ids(
+    evidence: tuple[dict[str, Any], ...], asset: str, selected_setup_id: int,
+) -> set[int]:
+    portfolios = _rows(evidence, "read_portfolio", asset)
+    return {bot["bot_id"] for portfolio in portfolios
+            for bot in portfolio.get("bots") or []
+            if isinstance(bot, dict) and bot.get("is_live") is False
+            and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset
+            and type(bot.get("setup_id")) is int and bot["setup_id"] == selected_setup_id
+            and type(bot.get("bot_id")) is int}
+
+
 def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str) -> dict[str, Any] | None:
     portfolios = _rows(evidence, "read_portfolio", asset)
     bots = portfolios[0].get("bots") or [] if portfolios else []
@@ -233,12 +296,24 @@ def _requires_bound_bot(question: str, topics: tuple[str, ...]) -> bool:
 def coach_source_coverage_gap(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     answer: str, question: str = "", user_time_zone: str | None = None,
+    selected_setup_id: int | None = None,
 ) -> str | None:
     """Check that a broad answer includes the saved reason and bot cash it read."""
+    if selected_setup_id is not None and not _selected_setup_sources_match(
+        evidence, asset, question, topics, selected_setup_id,
+    ):
+        return "selected_setup_sources_mismatch"
     bound_bot = _requires_bound_bot(question, topics)
     if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
         return "bot_evidence_ambiguous"
     selected_bot = _bot_row(question, evidence, asset) if bound_bot else None
+    linked_bot_ids = (_selected_setup_bot_ids(evidence, asset, selected_setup_id)
+                      if selected_setup_id is not None else None)
+    selected_pair = (str(_rows(evidence, "read_active_setup", asset)[0].get("pair") or "").upper()
+                     if selected_setup_id is not None else None)
+    if (selected_setup_id is not None and bound_bot and
+            (selected_bot is None or selected_bot.get("bot_id") not in linked_bot_ids)):
+        return "selected_setup_bot_mismatch"
     if "setup" in topics and selected_bot is not None and asks_about_bot_plan_lineage(question):
         for key in ("setup", "strategy"):
             expected_id = selected_bot.get("setup_id" if key == "setup" else "strategy_id")
@@ -274,6 +349,9 @@ def coach_source_coverage_gap(
                      for row in data.get("latest_bot_decisions") or []
                      if isinstance(row, dict)
                      and str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
+                     and (linked_bot_ids is None or row.get("bot_id") in linked_bot_ids)
+                     and (selected_pair is None or row.get("is_live") is False
+                          and str(row.get("pair") or "").upper() == selected_pair)
                      and (not selected_bot or str(row.get("bot_id")) == str(selected_bot.get("bot_id")))]
         if len(decisions) == 1:
             reason = str(decisions[0].get("safety_reason") or "").strip()
@@ -300,7 +378,9 @@ def coach_source_coverage_gap(
         bots = (portfolios[0].get("bots") or []) if len(portfolios) == 1 else []
         matching = ([selected_bot] if selected_bot is not None else
                     [bot for bot in bots if isinstance(bot, dict) and not bot.get("is_live")
-                     and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset])
+                     and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset
+                     and (selected_setup_id is None or
+                          type(bot.get("setup_id")) is int and bot["setup_id"] == selected_setup_id)])
         if len(matching) == 1:
             cash = _money(matching[0].get("paper_cash_eur"))
             if cash is not None and not re.search(
@@ -331,6 +411,9 @@ def coach_source_coverage_gap(
                      for row in data.get("latest_bot_decisions") or []
                      if isinstance(row, dict)
                      and str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
+                     and (linked_bot_ids is None or row.get("bot_id") in linked_bot_ids)
+                     and (selected_pair is None or row.get("is_live") is False
+                          and str(row.get("pair") or "").upper() == selected_pair)
                      and (not selected_bot or str(row.get("bot_id")) == str(selected_bot.get("bot_id")))]
         reason = str(decisions[0].get("safety_reason") or "") if len(decisions) == 1 else ""
         if "valuta" in reason.casefold() and "koersniv" in reason.casefold() and not re.search(
@@ -344,15 +427,28 @@ def coach_source_coverage_gap(
 def render_coach_source_fallback(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     question: str = "", user_time_zone: str | None = None,
+    selected_setup_id: int | None = None,
 ) -> str | None:
     """Compose only requested topics from completed reads of the current turn."""
     if not asset or not topics or not evidence:
+        return None
+    if selected_setup_id is not None and not _selected_setup_sources_match(
+        evidence, asset, question, topics, selected_setup_id,
+    ):
         return None
     bound_bot = _requires_bound_bot(question, topics)
     if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
         return None
     selected_bot = _bot_row(question, evidence, asset) if bound_bot else None
-    lines = [f"Ik heb de bronnen voor {asset} afzonderlijk gecontroleerd:"]
+    linked_bot_ids = (_selected_setup_bot_ids(evidence, asset, selected_setup_id)
+                      if selected_setup_id is not None else None)
+    selected_pair = (str(_rows(evidence, "read_active_setup", asset)[0].get("pair") or "").upper()
+                     if selected_setup_id is not None else None)
+    if (selected_setup_id is not None and bound_bot and
+            (selected_bot is None or selected_bot.get("bot_id") not in linked_bot_ids)):
+        return None
+    lines = ([f"Voor je gekozen {asset}-setup geldt:"] if selected_setup_id is not None
+             else [f"Ik heb de bronnen voor {asset} afzonderlijk gecontroleerd:"])
     verified = False
     for topic in topics:
         if topic == "setup":
@@ -374,8 +470,11 @@ def render_coach_source_fallback(
                 maximum = _number(setup.get("max_benchmark_score"))
                 if minimum and maximum:
                     band = f", scoreband {minimum}–{maximum}"
-                strategy = (f"; gekoppelde strategie ‘{strategies[0]['name']}’"
-                            if len(strategies) == 1 and strategies[0].get("name") else "")
+                linked = [row for row in strategies
+                          if selected_setup_id is None or
+                          type(row.get("setup_id")) is int and row["setup_id"] == selected_setup_id]
+                strategy = (f"; gekoppelde strategie ‘{linked[0]['name']}’"
+                            if len(linked) == 1 and linked[0].get("name") else "")
                 lines.append(f"- Plan: opgeslagen setup ‘{name}’{band}{strategy}.")
                 verified = True
             else:
@@ -397,6 +496,9 @@ def render_coach_source_fallback(
             decisions = [row for data in history for row in data.get("latest_bot_decisions") or []
                          if isinstance(row, dict)
                          and str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
+                         and (linked_bot_ids is None or row.get("bot_id") in linked_bot_ids)
+                         and (selected_pair is None or row.get("is_live") is False
+                              and str(row.get("pair") or "").upper() == selected_pair)
                          and (not selected_bot or row.get("bot_id") is None
                               or str(row.get("bot_id")) == str(selected_bot.get("bot_id")))]
             if len(decisions) == 1:
@@ -455,6 +557,8 @@ def render_coach_source_fallback(
                 if isinstance(bot, dict) and not bot.get("is_live")
                 and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset
                 and (not selected_bot or str(bot.get("bot_id")) == str(selected_bot.get("bot_id")))
+                and (selected_setup_id is None or
+                     type(bot.get("setup_id")) is int and bot["setup_id"] == selected_setup_id)
                 and _money(bot.get("paper_cash_eur")) is not None
             ]
             for bot, name, amount, quantity in bot_cash:
@@ -480,13 +584,35 @@ def render_coach_source_fallback(
                                  and item.get("status") == "completed"
                                  and item.get("data") is portfolio]
             account_wide = bool(portfolio_sources and not portfolio_sources[-1].get("asset"))
-            if cash is not None and account_wide:
-                lines.append(f"- Paper-portefeuille: kas €{cash}"
-                             + (f", uitgelezen op {at}." if at else ", uitleesmoment onbekend."))
+            complete_paper_total = (
+                selected_setup_id is None or
+                portfolio.get("valuation_status") == "available"
+                and "paper_bot_portfolio_valuation" in (portfolio.get("covered_scopes") or [])
+                and _money(global_data.get("invested_value")) is not None
+                and _money(global_data.get("current_position_value")) is not None
+                and all(isinstance(bot, dict) and bot.get("is_live") is False
+                        for bot in portfolio.get("bots") or [])
+            )
+            if cash is not None and account_wide and complete_paper_total:
+                invested = _money(global_data.get("invested_value"))
+                position_value = _money(global_data.get("current_position_value"))
+                if (selected_setup_id is not None
+                        and portfolio.get("valuation_status") == "available"
+                        and global_data.get("currency") == "EUR"
+                        and invested is not None and position_value is not None):
+                    lines.append(f"- Paper-portefeuille als geheel: kas €{cash}, "
+                                 f"ingelegd €{invested}, huidige posities €{position_value}.")
+                else:
+                    lines.append(f"- Paper-portefeuille: kas €{cash}"
+                                 + (f", uitgelezen op {at}." if at else ", uitleesmoment onbekend."))
                 verified = True
+            elif selected_setup_id is not None:
+                lines.append("- De totale Paper-kas en positiewaarde zijn in deze uitlezing niet volledig verifieerbaar.")
             elif not bot_cash:
                 lines.append("- Paper-portefeuille: geen controleerbare kas uitgelezen.")
-            if not bot_cash:
+            if selected_setup_id is not None and not bot_cash:
+                lines.append("- Voor deze setup is geen gekoppelde Paper-bot geverifieerd.")
+            elif not bot_cash:
                 lines.append("- Paper-positie: geen verifieerbare hoeveelheid uitgelezen.")
     if not verified:
         return None
@@ -494,9 +620,15 @@ def render_coach_source_fallback(
                  for row in data.get("latest_bot_decisions") or []
                  if isinstance(row, dict)
                  and str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
+                 and (linked_bot_ids is None or row.get("bot_id") in linked_bot_ids)
+                 and (selected_pair is None or row.get("is_live") is False
+                      and str(row.get("pair") or "").upper() == selected_pair)
                  and (not selected_bot or str(row.get("bot_id")) == str(selected_bot.get("bot_id")))]
     reason = str(decisions[0].get("safety_reason") or "") if len(decisions) == 1 else ""
-    if re.search(r"\b(?:vervolgstap|wat\s+(?:doe|moet|kan)\s+ik)\b", question, re.I):
+    if selected_setup_id is not None:
+        lines.append("Volgende stap: vergelijk de actuele benchmark met de voorwaarden van deze "
+                     "opgeslagen setup voordat je een Paper-bot of aankoop overweegt.")
+    elif re.search(r"\b(?:vervolgstap|wat\s+(?:doe|moet|kan)\s+ik)\b", question, re.I):
         if "valuta" in reason.casefold() and "koersniv" in reason.casefold():
             lines.append("Veilige vervolgstap: controleer in de opgeslagen strategie de valuta van de instap-, stop- en koersdoelniveaus en bevestig die voordat je de Paper-bot opnieuw laat beoordelen.")
         elif reason:

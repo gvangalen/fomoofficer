@@ -2221,6 +2221,9 @@ def _minimal_read_answer(
             ), None, current_evidence,
         )
     coach_plan = (getattr(prepared.response, "turn_contract", None) or {}).get("coach_evidence_plan") or {}
+    selected_setup_id = coach_plan.get("selected_setup_id")
+    if type(selected_setup_id) is not int or selected_setup_id <= 0:
+        selected_setup_id = None
     def source_bound_coach_recovery() -> FinnResponsesVerifiedAnswer | None:
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
@@ -2233,13 +2236,26 @@ def _minimal_read_answer(
         recovered = render_coach_source_fallback(
             asset=asset, topics=topics,
             evidence=current_evidence, question=message, user_time_zone=user_time_zone,
+            selected_setup_id=selected_setup_id,
         )
         if recovered and not coach_source_coverage_gap(
             asset=asset, topics=topics, evidence=current_evidence,
             answer=recovered, question=message, user_time_zone=user_time_zone,
+            selected_setup_id=selected_setup_id,
         ):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
+
+    if selected_setup_id is not None:
+        # A saved-setup choice may still produce model prose about another bot
+        # in the account-wide portfolio. Render the verified selected lineage
+        # and whole-account totals instead of accepting an asset-only match.
+        if recovered := source_bound_coach_recovery():
+            return recovered
+        return FinnResponsesVerifiedAnswer(
+            "unavailable", "Ik kan deze setup en je Paper-portefeuille nu niet samen controleren.",
+            "selected_setup_portfolio_unverified", current_evidence,
+        )
 
     if coach_plan and set(coach_plan.get("topics") or ()) == {"setup", "bot"}:
         from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage
@@ -2317,6 +2333,7 @@ def _minimal_read_answer(
             asset=next(iter(mentioned_assets)), topics=tuple(coach_plan.get("topics") or ()),
             evidence=current_evidence, answer=text, question=message,
             user_time_zone=user_time_zone,
+            selected_setup_id=selected_setup_id,
         )
         if gap:
             if recovered := source_bound_coach_recovery():

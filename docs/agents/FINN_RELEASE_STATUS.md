@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
 
-Phase: `LIVE_QA_PENDING`. De eerdere post-antwoordcorrectie voor de gemengde
+Phase: `LOCAL_REPAIR_AFTER_LIVE_QA_NOT_ACCEPTED`. De eerdere post-antwoordcorrectie voor de gemengde
 BTC/USDT-portefeuille- en planvraag op `4ee197159` was in de ingelogde
 browserhertest **NOT_ACCEPTED**: FINN koos één van meerdere setups en noemde
 botgegevens zonder bewezen koppeling; één antwoord liet ook de totale
@@ -47,6 +47,27 @@ beide HTTP 200 en exact deze product-SHA met buildtijd
 main-SHA; de finale CI, Auto Deploy en publieke SHA daarvan worden gecontroleerd
 voordat onafhankelijke ingelogde QA begint. Er is nog geen live
 gebruikersacceptatie voor de gerepareerde meer-setup-route.
+
+De finale statusrelease `8def5f1b509e3e4ccf36e286f685aa408532c4b3`
+had groene main-CI `47766090907`, geslaagde Auto Deploy `47766994348`
+en gelijke publieke backend- en frontend-SHA met HTTP 200. Onafhankelijke
+ingelogde QA beoordeelde de BTC/USDT-vervolgkeuze **NOT_ACCEPTED**: FINN
+vroeg eerst terecht welke van twee opgeslagen setups bedoeld was en las de
+gekozen setup en de totale Paper-portefeuille. Na keuze van elk van beide
+setups nam het zichtbare antwoord echter de botkas van een andere BTC-setup
+op. De SPY-tegenvraag zonder opgeslagen setup bleef gescheiden. Er was geen
+voorstel, order of accountwijziging.
+
+De lokale herstelkandidaat `codex/finn-portfolio-plan-bot-lineage-repair-20261207`
+bindt het vervolgantwoord aan het gekozen setup-ID, de exacte markt en het
+handelspaar. Alleen Paper-bots met dat setup-ID mogen als gekoppeld worden
+genoemd; score, koers en botbesluit moeten bij hetzelfde paar en dezelfde
+Paper-context horen. De totale Paper-portefeuille blijft een afzonderlijke
+accountbrede uitlezing. Bij onvolledige waardering worden geen onbewezen
+totalen genoemd. De gerichte backendregressies gaven **138/138** en
+onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker. Dit is
+nog geen nieuwe live acceptatie; de volledige kandidaatvalidatie, CI, deploy
+en ingelogde hertest zijn nog open.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
