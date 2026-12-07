@@ -517,6 +517,7 @@ def test_manifest_version_profile_does_not_call_product_or_auth(tmp_path, monkey
         workflow_run_id="synthetic", profile="manifest_version",
         manifest_id=module.FEED_VERSIONED_MANIFEST_ID, manifest_bundle_path=None,
         manifest_root=str(tmp_path), checkout=str(tmp_path),
+        base_url="https://tradamind.com",
     )
     monkeypatch.setattr(module, "parse_args", lambda: args)
     monkeypatch.setattr(module, "release_identity", lambda **_: pytest.fail("product preflight called"))
@@ -3658,7 +3659,7 @@ def test_missing_namespace_is_blocked_before_any_product_call(tmp_path, monkeypa
     report = tmp_path / "report.json"
     monkeypatch.setattr(module, "parse_args", lambda: type("Args", (), {
         "release_sha": "a" * 40, "profile": "full_release_acceptance", "manifest_id": "matrix",
-        "run_label": "blocked-preflight", "base_url": "https://example.test", "checkout": str(tmp_path),
+        "run_label": "blocked-preflight", "base_url": "https://tradamind.com", "checkout": str(tmp_path),
         "release_marker": str(tmp_path / "marker"), "manifest_root": str(tmp_path),
         "manifest_bundle_path": None, "manifest_private_key_path": str(tmp_path / "key"),
         "manifest_crypto_script": None, "report_path": str(report), "workflow_run_id": "34510823510",
@@ -3777,7 +3778,7 @@ def test_case_content_failure_is_reported_without_runner_failure(monkeypatch, tm
     monkeypatch.setattr(module, "run_cases", lambda **_kwargs: [{"case_id": "case", "create_http_status": 200, "terminal": {"status": "completed"}, "polling_sse_equal": True, "operation_matches": False, "fixture_action": {"mode": "read_only"}}])
     report = tmp_path / "report.json"
     monkeypatch.setattr(module, "parse_args", lambda: type("Args", (), {
-        "release_sha": "a" * 40, "profile": "targeted_regression", "manifest_id": "scope", "run_label": "run", "base_url": "https://example.test", "checkout": str(tmp_path), "release_marker": str(tmp_path / "marker"), "manifest_root": str(tmp_path), "manifest_bundle_path": None, "manifest_private_key_path": str(tmp_path / "key"), "manifest_crypto_script": None, "report_path": str(report), "workflow_run_id": "local",
+        "release_sha": "a" * 40, "profile": "targeted_regression", "manifest_id": "scope", "run_label": "run", "base_url": "https://tradamind.com", "checkout": str(tmp_path), "release_marker": str(tmp_path / "marker"), "manifest_root": str(tmp_path), "manifest_bundle_path": None, "manifest_private_key_path": str(tmp_path / "key"), "manifest_crypto_script": None, "report_path": str(report), "workflow_run_id": "local",
     })())
 
     assert module.main() == 0
@@ -3902,7 +3903,7 @@ def test_checkpoint_with_executed_cases_never_reports_not_started(monkeypatch, t
     report = tmp_path / "report.json"
     args = type("Args", (), {
         "release_sha": "a" * 40, "profile": "targeted_regression", "manifest_id": "scope",
-        "run_label": "run", "base_url": "https://example.test", "checkout": str(tmp_path),
+        "run_label": "run", "base_url": "https://tradamind.com", "checkout": str(tmp_path),
         "release_marker": str(tmp_path / "marker"), "manifest_root": str(tmp_path),
         "manifest_bundle_path": None, "manifest_private_key_path": str(tmp_path / "key"),
         "manifest_crypto_script": None, "report_path": str(report), "workflow_run_id": "workflow",

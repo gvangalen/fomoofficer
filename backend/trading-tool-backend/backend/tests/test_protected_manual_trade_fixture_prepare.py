@@ -242,7 +242,7 @@ def test_read_only_preflight_artifact_redacts_provider_failure(tmp_path, monkeyp
         release_sha="a" * 40, run_label="preflight-test", runner_revision=None,
         report_path=str(report_path), workflow_run_id="local", profile="manual_trade_fixture_preflight",
         manifest_id="none", manifest_bundle_path=None, checkout=str(tmp_path),
-        release_marker=str(tmp_path / "release"), base_url="https://example.invalid",
+        release_marker=str(tmp_path / "release"), base_url="https://tradamind.com",
         dry_preflight=False, fixture_namespace=None,
     )
     monkeypatch.setattr(runner, "parse_args", lambda: args)
