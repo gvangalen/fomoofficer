@@ -23,6 +23,7 @@ test("the public web and mobile entry points introduce CFO under the Fomo Office
   assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), /Vraag CFO over jouw plan/);
   assert.match(read("../../mobile/src/screens/WatchlistScreen.tsx"), /label: 'Vraag CFO'/);
   assert.match(read("../../mobile/src/screens/AutomationScreen.tsx"), /Vraag CFO om extra botuitleg/);
+  assert.doesNotMatch(read("../../mobile/src/services/finnRunPolling.ts"), /FINN run identity changed/);
   assert.match(read("app/(protected)/report/page.jsx"), /Daily reflection with CFO/);
 });
 

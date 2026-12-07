@@ -43,7 +43,7 @@ export async function pollFinnRun(
     if (Date.now() >= deadlineAt) break;
     try {
       const run = await readRun(runId);
-      if (run.run_id !== runId) throw new Error('FINN run identity changed');
+      if (run.run_id !== runId) throw new Error('Dit gesprek kon niet veilig worden vervolgd. Start een nieuw gesprek.');
       transientFailures = 0;
       if (TERMINAL.has(run.status.toLowerCase())) return run;
     } catch (error) {
