@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
 
-Phase: `LOCAL_REPAIR_AFTER_LIVE_QA_NOT_ACCEPTED`. De eerdere post-antwoordcorrectie voor de gemengde
+Phase: `LIVE_QA_PENDING`. De eerdere post-antwoordcorrectie voor de gemengde
 BTC/USDT-portefeuille- en planvraag op `4ee197159` was in de ingelogde
 browserhertest **NOT_ACCEPTED**: FINN koos één van meerdere setups en noemde
 botgegevens zonder bewezen koppeling; één antwoord liet ook de totale
@@ -121,6 +121,19 @@ zonder provider-, schema-, timeout-, parse- of validatiefout. QA- en
 Security-codebeoordelingen vonden geen blocker. Er is geen wijziging aan
 actiecontracten of financiële uitvoeringspaden. Deze reparatie heeft nog geen
 nieuwe live QA-acceptatie.
+
+De vervolgreparatie staat in [PR #1583](https://github.com/gvangalen/antigravity-trading-tool/pull/1583)
+op head `b23f111e4397799b87f1d77f4f25c741c682c8df`.
+[PR-CI 47779110605](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47779110605)
+en [main-CI 47780245868](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47780245868)
+slaagden elk **5/5**. De productmerge is
+`b2a7428a885e0c784e983368df78b7f4525e3acf` en
+[Auto Deploy 47781310909](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47781310909)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` gaven exact deze SHA met HTTP 200 en buildtijd
+`2026-12-07T08:32:46Z`. Deze statusupdate krijgt een eigen main-SHA;
+na diens CI, Auto Deploy en publieke SHA-pariteit volgt onafhankelijke
+ingelogde QA. Er is nog geen live gebruikersacceptatie voor deze reparatie.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
