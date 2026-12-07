@@ -4978,7 +4978,9 @@ class FinnResponsesFrontDoor:
         if (is_read_only_turn and not pending_operation and not resuming_clarification
                 and coach_plan and coach_plan.personal_plan_advice
                 and "portfolio" in coach_plan.topics
-                and re.search(r"\b(?:trade\s*plan|handels\s*plan)\b", message, re.I)
+                and (re.search(r"\b(?:trade\s*plan|handels\s*plan)\b", message, re.I)
+                     or ("profile" in coach_plan.topics
+                         and re.search(r"\b(?:plan|setup|strategie)\b", message, re.I)))
                 and len(mentioned_assets) == 1 and len(mentioned_pairs) == 1
                 and locale.lower().startswith("nl")):
             # The model can select a single setup before it reads the owner's
@@ -5083,14 +5085,18 @@ class FinnResponsesFrontDoor:
                 selected_base = catalog.validate("get_active_plan_and_strategy", {
                     "asset": asset, "quote_currency": quote,
                 })
+                profile_requested = "profile" in coach_plan.topics
                 selected_call = replace(
                     selected_base,
                     inputs={"setup_id": portfolio_plan_choice_id,
                             "asset": asset, "quote_currency": quote,
                             "environment": "paper"},
-                    read_tools=(*selected_base.read_tools, "read_portfolio"),
-                    primary_read_tools=("read_active_setup", "read_portfolio"),
-                    personal_context_reads=("read_portfolio",),
+                    read_tools=(*selected_base.read_tools, "read_portfolio",
+                                *(("read_profile",) if profile_requested else ())),
+                    primary_read_tools=("read_active_setup", "read_portfolio",
+                                        *(("read_profile",) if profile_requested else ())),
+                    personal_context_reads=("read_portfolio",
+                                            *(("read_profile",) if profile_requested else ())),
                 )
                 try:
                     selected_read = await self.reads(selected_call)

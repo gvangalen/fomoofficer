@@ -28,6 +28,8 @@ class CoachEvidencePlan:
 
 
 _TOPICS = (
+    ("profile", r"\b(?:profiel|traderstijl|traderprofiel|handelsstijl|risicoprofiel)\b",
+     ("read_profile",)),
     ("setup", r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|weging|voorwaarden|scoreband)\b",
      ("read_active_setup", "read_linked_strategy")),
     ("score", r"\b(?:score\w*|benchmark\w*|indicator\w*)\b",
@@ -43,6 +45,7 @@ _TOPICS = (
 )
 
 _ANSWER_CUES = {
+    "profile": r"\b(?:profiel|handelsstijl|traderstijl|risico|FOMO|overtraden)\b",
     "setup": r"\b(?:setup|plan|tradeplan|handelsplan|strategie|band|weging|voorwaard\w*)\b",
     "score": r"\b(?:\w*score\w*|benchmark\w*|indicator\w*)\b",
     "bot": r"\b(?:bot\w*|automatisering|voorstel|besluit|beslissing)\b",
@@ -53,7 +56,7 @@ _ANSWER_CUES = {
 
 
 _PERSONAL_PLAN_ADVICE = re.compile(
-    r"\b(?:wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
+    r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
     r"wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
     r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+voor|"
     r"hoe\s+(?:kan|zou)\s+ik|hoe\s+kijk\s+je|"
