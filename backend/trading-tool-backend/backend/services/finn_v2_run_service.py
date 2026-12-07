@@ -6479,8 +6479,11 @@ class FinnV2RunService:
                                 )
                             elif (
                                 _minimal_read_answers_enabled()
-                                and prepared.response.model_led_coach
-                                and prepared.response.answer_kind == "free_text"
+                                and (prepared.response.model_led_coach
+                                     or prepared.response.answer_kind == "selected_portfolio_plan_read")
+                                and prepared.response.answer_kind in {
+                                    "free_text", "selected_portfolio_plan_read",
+                                }
                                 and prepared.response.text.strip()
                             ):
                                 minimal_read_used = True

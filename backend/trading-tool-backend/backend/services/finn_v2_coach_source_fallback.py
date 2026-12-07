@@ -125,6 +125,30 @@ def _selected_setup_sources_match(
            or str(row.get("pair") or "").upper() != pair
            or row.get("name") != name for row in setups):
         return False
+    # A short choice was offered from the owner inventory just before this
+    # read. Do not silently switch to a renamed or re-bound setup if that row
+    # changed between the choice and the selected lookup.
+    for item in evidence:
+        if item.get("status") != "completed" or not isinstance(item.get("data"), dict):
+            continue
+        row = item["data"]
+        if item.get("scope") == "read_active_asset" and (
+            str(row.get("symbol") or "").upper() != asset
+            or str(row.get("pair") or "").upper() != pair
+            or row.get("market_id") != market_id
+            or str(row.get("quote_currency") or "").upper() != pair.split("/", 1)[1]
+        ):
+            return False
+        if item.get("scope") == "read_saved_setup_inventory":
+            chosen = [entry for entry in row.get("setups") or []
+                      if isinstance(entry, dict) and entry.get("setup_id") == selected_setup_id]
+            if (len(chosen) != 1 or chosen[0].get("name") != name
+                    or chosen[0].get("market_id") != market_id
+                    or str(chosen[0].get("symbol") or "").upper() != asset
+                    or str(chosen[0].get("quote_currency") or "").upper()
+                    != pair.split("/", 1)[1]
+                    or chosen[0].get("pair") not in (None, pair)):
+                return False
     for topic, scope in (("score", "read_asset_scores"), ("quote", "read_market_snapshot")):
         if topic not in topics:
             continue

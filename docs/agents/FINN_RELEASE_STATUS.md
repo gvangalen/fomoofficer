@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
 
-Phase: `LIVE_QA_PENDING`. De eerdere post-antwoordcorrectie voor de gemengde
+Phase: `LOCAL_REPAIR_AFTER_LIVE_QA_NOT_ACCEPTED`. De eerdere post-antwoordcorrectie voor de gemengde
 BTC/USDT-portefeuille- en planvraag op `4ee197159` was in de ingelogde
 browserhertest **NOT_ACCEPTED**: FINN koos één van meerdere setups en noemde
 botgegevens zonder bewezen koppeling; één antwoord liet ook de totale
@@ -134,6 +134,37 @@ slaagde. GitHub main, publieke backend `/api/health` en frontend
 `2026-12-07T08:32:46Z`. Deze statusupdate krijgt een eigen main-SHA;
 na diens CI, Auto Deploy en publieke SHA-pariteit volgt onafhankelijke
 ingelogde QA. Er is nog geen live gebruikersacceptatie voor deze reparatie.
+
+De finale status-SHA `c167f6c2b151800931bc9b6d3d4628c6672511e0`
+had groene [main-CI 47782779465](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47782779465),
+geslaagde [Auto Deploy 47784014300](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47784014300)
+en gelijke publieke main-, backend- en frontend-SHA met HTTP 200.
+Onafhankelijke ingelogde browser-QA gaf **NOT_ACCEPTED** wegens een
+intermitterende korte-keuzefout: `Test Smart BTC` gaf één keer opnieuw de
+algemene bronfout. Na refresh en in een nieuw gesprek werkte diezelfde
+keuze wel; `QA Smart DCA Grens 25 nov` en de SPY-tegenvraag werkten.
+Er verscheen geen ongerelateerde botkas en er was geen voorstel, order of
+accountwijziging. De UI bood geen run-ID of tooltrace om de precieze eerste
+tooluitkomst aan te wijzen.
+
+De nieuwe lokale kandidaat voert na de herbevestigde setupkeuze zelf een
+eigenaargebonden leesstap uit voor de gekozen setup, score, koers en de
+accountbrede Paper-portefeuille. Hij gebruikt daarna dezelfde brongebonden
+antwoordcontrole, zonder de toolkeuze van een nieuwe modelbeurt af te laten
+hangen. De tweede Paper-read heeft de normale zes seconden; een volledig
+geslaagde preflight-Paper-read uit dezelfde beurt blijft als reserve bruikbaar.
+Ontbreken beide reads of veranderen setupnaam of markt-ID tussen keuze en
+herlezing, dan volgt geen geverifieerd antwoord. De normale gesprekstargets
+behouden uitsluitend de gekozen setup. Gerichte FINN-tests **147/147**,
+volledige backendset **6.435 geslaagd, 9 overgeslagen**, frontend
+command-tests **128/128** en typecheck slaagden. Echte
+Responses-providerselectie: development **20/20** (artifact SHA-256
+`c8ab8c255ed308721173ccecc60ac623334bcc3ac9be6ae21dbeab69293fa7ac`)
+en regressie **109/109** (artifact SHA-256
+`8f256c60e0425882cbbbededc4d51b17dd152662bb98f2ebc3bcc2db6480e956`),
+zonder provider- of validatiefout. Onafhankelijke QA- en Security-
+codebeoordelingen vonden na gerichte reparaties geen blocker. Er is nog geen
+nieuwe live QA-acceptatie voor deze kandidaat.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 

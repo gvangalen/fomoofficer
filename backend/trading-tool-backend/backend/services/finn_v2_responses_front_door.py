@@ -5074,6 +5074,67 @@ class FinnResponsesFrontDoor:
                         model_led_coach=False, response_id_reusable=False,
                     ), None, previous_response, locale=locale,
                 )
+            if portfolio_plan_choice_id is not None:
+                # The short answer names a previously offered setup, but does
+                # not itself describe the requested asset or portfolio. Read
+                # the newly selected owner setup and account-wide Paper state
+                # in this turn. A model-selected tool path can omit either
+                # source and turn the same choice into a sporadic failure.
+                selected_base = catalog.validate("get_active_plan_and_strategy", {
+                    "asset": asset, "quote_currency": quote,
+                })
+                selected_call = replace(
+                    selected_base,
+                    inputs={"setup_id": portfolio_plan_choice_id,
+                            "asset": asset, "quote_currency": quote,
+                            "environment": "paper"},
+                    read_tools=(*selected_base.read_tools, "read_portfolio"),
+                    primary_read_tools=("read_active_setup", "read_portfolio"),
+                    personal_context_reads=("read_portfolio",),
+                )
+                try:
+                    selected_read = await self.reads(selected_call)
+                except Exception:
+                    logger.exception("FINN selected portfolio plan read failed")
+                    selected_read = {"status": "unavailable", "results": []}
+                selected_trace = ({
+                    "name": selected_call.name,
+                    "status": selected_read.get("status", "unavailable"),
+                    "arguments": selected_call.inputs,
+                    "result": selected_read,
+                },)
+                from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+                selected_evidence = tuple(
+                    row for row in (*(preflight_read.get("results") or []),
+                                    *(selected_read.get("results") or []))
+                    if isinstance(row, dict)
+                )
+                answer = render_coach_source_fallback(
+                    asset=asset, topics=coach_plan.topics,
+                    evidence=selected_evidence, question=message,
+                    user_time_zone=workspace_hints.get("time_zone"),
+                    selected_setup_id=portfolio_plan_choice_id,
+                )
+                selected_contract = build_turn_contract(
+                    message=message, tool_trace=selected_trace,
+                    previous_subject=(previous_response or {}).get("verified_setup_subject"),
+                    previous_contract=(previous_response or {}).get("turn_contract"),
+                )
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text=answer or "Ik kan deze setup en je Paper-portefeuille nu niet samen controleren.",
+                        response_id=f"portfolio-plan-selected-{self.run_id}",
+                        tool_trace=(*preflight_trace, *selected_trace),
+                        answer_kind="selected_portfolio_plan_read",
+                        model_led_coach=False,
+                        verification_message=message,
+                        turn_contract={**selected_contract, "coach_evidence_plan": {
+                            "topics": coach_plan.topics,
+                            "selected_setup_id": portfolio_plan_choice_id,
+                        }},
+                        response_id_reusable=False,
+                    ), None, previous_response, locale=locale,
+                )
         personal_saved_smart_dca = bool(
             is_read_only_turn and _personal_saved_smart_dca_question(message)
         )

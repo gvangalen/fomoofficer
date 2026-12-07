@@ -265,6 +265,35 @@ def test_mixed_pair_preflight_uses_owner_exact_pair_and_account_paper_scope():
     ]
 
 
+def test_selected_portfolio_plan_uses_primary_timeout_and_accountwide_paper_scope():
+    reader = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="choice-read")
+    seen = []
+
+    async def execute_tool(*, user_id, tool_name, selector, timeout_seconds, **_kwargs):
+        seen.append((user_id, tool_name, selector, timeout_seconds))
+        return ToolExecutionResult(
+            tool_name=tool_name, status="completed", success=True,
+            result={}, entity_type=tool_name,
+        )
+
+    reader.reads.execute_tool = AsyncMock(side_effect=execute_tool)
+    call = replace(
+        FinnResponsesToolCatalog().validate(
+            "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "USDT"},
+        ),
+        inputs={"setup_id": 2, "asset": "BTC", "quote_currency": "USDT",
+                "environment": "paper"},
+        read_tools=("read_active_setup", "read_portfolio"),
+        primary_read_tools=("read_active_setup", "read_portfolio"),
+        personal_context_reads=("read_portfolio",),
+    )
+    asyncio.run(reader(call))
+    assert seen == [
+        (7, "read_active_setup", call.inputs, 6.0),
+        (7, "read_portfolio", {"environment": "paper"}, 6.0),
+    ]
+
+
 def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_reply():
     original = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
                 "voor mijn BTC/USDT-tradeplan? Lees alleen.")
@@ -286,21 +315,7 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
         ],
     })
     front.reads.session_factory = None
-    selected_calls = []
-
-    async def loop_run(loop, **kwargs):
-        call = FinnResponsesToolCatalog().validate(
-            "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "USDT"},
-        )
-        read = await loop.executor(call)
-        selected_call = front.reads.await_args.args[0]
-        selected_calls.append(selected_call)
-        return FinnResponsesResult(
-            text="Ik controleer het gekozen plan.", response_id="resumed",
-            tool_trace=({"name": selected_call.name, "status": read.get("status"),
-                         "arguments": selected_call.inputs, "result": read},),
-            answer_kind="free_text", model_led_coach=True,
-        )
+    loop_run = AsyncMock()
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
         result = asyncio.run(front.run(
             message="QA Smart DCA Grens", instructions="", verified_asset=None,
@@ -309,12 +324,16 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
                 "choices": ["Long term DCA BTC", "QA Smart DCA Grens"],
             }}, resuming_clarification=True,
         ))
-    assert len(selected_calls) == 1
-    assert selected_calls[0].inputs == {
+    loop_run.assert_not_awaited()
+    assert front.reads.await_count == 2
+    selected_call = front.reads.await_args.args[0]
+    assert selected_call.inputs == {
         "setup_id": 2, "asset": "BTC", "quote_currency": "USDT",
         "environment": "paper",
     }
-    assert result.response.answer_kind == "free_text"
+    assert "read_portfolio" in selected_call.read_tools
+    assert "read_portfolio" in selected_call.primary_read_tools
+    assert result.response.answer_kind == "selected_portfolio_plan_read"
     assert "Kies welke setup" not in result.response.text
     assert result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == 2
     assert result.response.verification_message == original
@@ -324,7 +343,11 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
     ("Test Smart BTC", 1),
     ("QA Smart DCA Grens 25 nov", 2),
 ])
-def test_short_portfolio_plan_choice_reaches_source_bound_answer(chosen_name, setup_id):
+@pytest.mark.parametrize("second_portfolio_available", [True, False])
+@pytest.mark.parametrize("first_portfolio_available", [True, False])
+def test_short_portfolio_plan_choice_reaches_source_bound_answer(
+    chosen_name, setup_id, first_portfolio_available, second_portfolio_available,
+):
     original = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
                 "voor mijn BTC/USDT-tradeplan? Lees alleen.")
     names = {1: "Test Smart BTC", 2: "QA Smart DCA Grens 25 nov"}
@@ -348,36 +371,30 @@ def test_short_portfolio_plan_choice_reaches_source_bound_answer(chosen_name, se
 
     async def read(call):
         if call.inputs.get("setup_id") == setup_id:
-            return {"status": "completed", "results": [
+            return {"status": "completed" if second_portfolio_available else "partial", "results": [
                 {"scope": "read_active_setup", "status": "completed", "data": {
                     "setup_id": setup_id, "name": chosen_name, "symbol": "BTC",
                     "pair": "BTC/USDT", "quote_currency": "USDT", "market_id": 10}},
-                portfolio,
+                (portfolio if second_portfolio_available else {
+                    "scope": "read_portfolio", "status": "unavailable", "asset": None,
+                    "data": None, "reason": "source_timeout",
+                }),
             ]}
         return {"status": "completed", "results": [
             {"scope": "read_active_asset", "status": "completed", "data": {
                 "symbol": "BTC", "pair": "BTC/USDT", "quote_currency": "USDT",
                 "market_id": 10}},
-            inventory, portfolio,
+            inventory, (portfolio if first_portfolio_available else {
+                "scope": "read_portfolio", "status": "unavailable", "asset": None,
+                "data": None, "reason": "source_timeout",
+            }),
         ]}
 
     front.reads = AsyncMock(side_effect=read)
     front.reads.session_factory = None
 
-    async def loop_run(loop, **_kwargs):
-        call = FinnResponsesToolCatalog().validate(
-            "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "USDT"},
-        )
-        result = await loop.executor(call)
-        selected_call = front.reads.await_args.args[0]
-        return FinnResponsesResult(
-            text="Ik controleer je plan.", response_id="choice-answer",
-            tool_trace=({"name": selected_call.name, "status": "completed",
-                         "arguments": selected_call.inputs, "result": result},),
-            answer_kind="free_text", model_led_coach=True,
-        )
-
-    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
+    provider_loop = AsyncMock()
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider_loop):
         result = asyncio.run(front.run(
             message=chosen_name, instructions="", verified_asset=None,
             conversation_context={"responses_clarification": {
@@ -385,13 +402,19 @@ def test_short_portfolio_plan_choice_reaches_source_bound_answer(chosen_name, se
                 "choices": list(names.values()),
             }}, resuming_clarification=True,
         ))
+    provider_loop.assert_not_awaited()
+    assert result.response.answer_kind == "selected_portfolio_plan_read"
     assert result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == setup_id
+    assert [row["setup_id"] for row in result.response.turn_contract["targets"]] == [setup_id]
     prepared = SimpleNamespace(response=result.response, previous_response=None, locale="nl")
     answer = _minimal_read_answer(message=chosen_name, prepared=prepared)
-    assert answer.status == "completed", answer
-    assert chosen_name in answer.text
-    assert "Paper-portefeuille als geheel: kas €10000,00" in answer.text
-    assert "Strategie long term dca btc Bot" not in answer.text
+    if first_portfolio_available or second_portfolio_available:
+        assert answer.status == "completed", answer
+        assert chosen_name in answer.text
+        assert "Paper-portefeuille als geheel: kas €10000,00" in answer.text
+        assert "Strategie long term dca btc Bot" not in answer.text
+    else:
+        assert answer.status == "unavailable", answer
 
 
 def test_portfolio_plan_choice_rejects_unlisted_reply_without_model_or_read():

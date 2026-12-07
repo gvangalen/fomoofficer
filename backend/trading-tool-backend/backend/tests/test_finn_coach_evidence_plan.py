@@ -1246,6 +1246,29 @@ def test_selected_setup_portfolio_answer_does_not_borrow_another_btc_bot():
         evidence=(setup, wrong_pair, portfolio), question=question, selected_setup_id=2,
     ) is None
 
+    preflight_asset = {"scope": "read_active_asset", "status": "completed", "data": {
+        "symbol": "BTC", "pair": "BTC/USDT", "quote_currency": "USDT", "market_id": 10,
+    }}
+    preflight_inventory = {"scope": "read_saved_setup_inventory", "status": "completed",
+                           "data": {"setups": [{"setup_id": 2, "name": "QA Smart DCA Grens",
+                                                 "symbol": "BTC", "quote_currency": "USDT",
+                                                 "pair": "BTC/USDT", "market_id": 10}]}}
+    assert render_coach_source_fallback(
+        asset="BTC", topics=("setup", "portfolio"),
+        evidence=(preflight_asset, preflight_inventory, setup, portfolio),
+        question=question, selected_setup_id=2,
+    ) is not None
+    renamed = deepcopy(setup)
+    renamed["data"]["name"] = "Changed after choice"
+    rebound = deepcopy(setup)
+    rebound["data"]["market_id"] = 11
+    for changed in (renamed, rebound):
+        assert render_coach_source_fallback(
+            asset="BTC", topics=("setup", "portfolio"),
+            evidence=(preflight_asset, preflight_inventory, changed, portfolio),
+            question=question, selected_setup_id=2,
+        ) is None
+
     unrelated_decision = {"scope": "read_review_history", "status": "completed", "data": {
         "latest_bot_decisions": [{"bot_id": 1, "symbol": "BTC", "pair": "BTC/USDT",
                                   "action": "hold", "safety_reason": "Andere bot wacht",
