@@ -4,9 +4,53 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## AAPL/USD-planlezing en SPY/USD zonder opgeslagen plan (7 december 2026)
+
+Phase: `LIVE_QA_PENDING`. De onafhankelijke ingelogde browserproef op
+publieke SHA `7850dbc43242a870e3c0b17b090b650f2bb07db1` was
+**NOT_ACCEPTED** voor AAPL/USD en SPY/USD: AAPL gaf tweemaal
+`portfolio_plan_inventory_unavailable` ondanks een opgeslagen setup; SPY zonder
+setup gaf `turn_contract_mismatch`. De BTC/USDT-regressie met een gekozen
+opgeslagen plan slaagde. QA had voor de proef AAPL/USD in het testaccount
+toegevoegd en een setup met strategie aangemaakt, zonder bot of order.
+
+De reparatie projecteert uitsluitend voor catalogus-aandelen en ETF's zonder
+markt-ID en opgeslagen quote de catalogusvaluta in beide FINN-setupreads.
+Een geselecteerd aandelenplan controleert score- en koersbronnen op symbool,
+catalogusquote en ontbrekend markt-ID; crypto blijft exact pair/markt-ID
+gebonden. Bij een volledige lege setupinventaris voor SPY/USD gebruikt FINN
+het bevestigde traderprofiel en de accountbrede Paper-portefeuille voor een
+brongebonden vervolgvraag. Een onvolledige of afwijkende SPY-inventaris mag
+geen afwezigheid claimen. Dit is alleen-lezen en wijzigt geen actiecontract.
+
+Lokale validatie van productcommit `bda7e523251132b2a0c435436dc8ef3fc4118a7d`:
+volledige backendset **6.461 geslaagd, 9 overgeslagen**; gerichte coachtests
+**172/172**; frontend command-tests **128/128** en typecheck groen; lokale
+worker-gedreven actiematrix **18/18** inclusief bevestiging/replay (artifact
+SHA-256 `d6c8d23d8bb3856d1473345f6edb7e049cee376457271ba57c1cab8b3e087634`);
+`git diff --check` schoon. Onafhankelijke QA-, Security- en architectuurreviews
+vonden na de score-/koersbroncorrectie geen blocker.
+
+[PR #1591](https://github.com/gvangalen/antigravity-trading-tool/pull/1591)
+had op exacte head `bda7e523251132b2a0c435436dc8ef3fc4118a7d`
+[PR-CI 47842532976](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47842532976)
+**5/5 groen** en afzonderlijke
+[echte provider-CI 47842543873](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47842543873)
+**5/5 groen**, inclusief de algemene planproviderproef en selector-evaluatie.
+Productmerge: `5ea88afd91916eb7dd0c4a6b6e51b33435610026`.
+[Main-CI 47845507050](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47845507050)
+was **5/5 groen** en
+[Auto Deploy 47847002935](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47847002935)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` gaven exact de product-SHA met HTTP 200 en buildtijd
+`2026-12-07T14:52:16Z`. Deze statusupdate krijgt een eigen SHA; na diens
+main-CI, Auto Deploy en publieke SHA-pariteit volgt de onafhankelijke
+ingelogde AAPL/USD-, SPY/USD- en BTC/USDT-hertest.
+
 ## Persoonlijk planadvies voor aandelen en ETF's
 
-Phase: `LIVE_QA_PENDING`. De profiel-, plan- en Paper-portefeuillevraag voor
+Phase: `NOT_ACCEPTED` op de eerder vermelde SHA; de reparatie hierboven is de
+actieve kandidaat. De profiel-, plan- en Paper-portefeuillevraag voor
 BTC/USDT is op publieke SHA `6da1984f3ecc89878131375c53c0027c612a9ab5`
 in de ingelogde browser onafhankelijk **ACCEPTED (2/2)**: FINN vroeg eerst
 welke van twee opgeslagen plannen bedoeld was en gebruikte daarna het gekozen
