@@ -15,6 +15,7 @@ from backend.domain.finn_trader_profile_action_contract import explicit_profile_
 from backend.services.finn_v2_request_preprocessor_service import (
     FinnV2PreprocessedRequest,
     FinnV2RequestPreprocessorService,
+    has_explicit_trading_context,
 )
 from backend.services.finn_v2_structured_operation_selector_service import (
     FinnV2StructuredOperationSelectorService,
@@ -195,6 +196,7 @@ class FinnV2OperationClassificationService:
         if (
             facts.discourse_act == "operation_request"
             and facts.action_polarity == "update"
+            and has_explicit_trading_context(facts.normalized_text)
             and facts.primary_entity is None
             and not facts.explicit_entities
             and not facts.referenced_asset

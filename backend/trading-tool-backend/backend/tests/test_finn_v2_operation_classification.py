@@ -1484,6 +1484,34 @@ def test_provider_off_topic_cannot_erase_objectless_financial_improvement_reques
     assert result.selected_missing_inputs == ("requested_change",)
 
 
+@pytest.mark.parametrize("message", (
+    "Maak mijn gezondheid beter.",
+    "Maak mijn relatie beter.",
+    "Maak mijn slaap beter.",
+    "Verbeter mijn presentatie.",
+    "Maak mijn manier van lopen beter.",
+    "Improve my trademark.",
+    "Maak mijn presentatie over trading beter.",
+    "Verbeter mijn slaap na het handelen.",
+    "Maak mijn manier van handelen met mijn kinderen beter.",
+    "Verbeter mijn handelen in relaties.",
+))
+def test_provider_off_topic_stays_off_topic_without_trading_context(message):
+    class Selector:
+        def select(self, **_kwargs):
+            return FinnV2StructuredOperationSelection(
+                operation_id="off_topic", confidence=0.99, entities={},
+                target_asset=None, conversation_reference=None, missing_inputs=(),
+                ambiguity_reason=None,
+                semantic_frame={"goal": "off_topic", "object": "unknown"},
+            ), None
+
+    result = FinnV2OperationClassificationService(structured_selector=Selector()).classify(
+        message=message,
+    )
+    assert result.operation_id == "off_topic"
+
+
 def test_financial_concept_entity_is_canonicalized_after_structured_selection():
     result = CLASSIFIER.classify(
         message="Kun je in gewone taal uitleggen waarvoor ATR wordt gebruikt?"

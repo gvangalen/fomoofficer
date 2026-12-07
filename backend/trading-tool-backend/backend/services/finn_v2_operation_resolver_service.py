@@ -8,6 +8,7 @@ from typing import Mapping, Optional
 
 from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry, OperationContract
 from backend.services.finn_v2_structured_operation_selector_service import FinnV2StructuredOperationSelection
+from backend.services.finn_v2_request_preprocessor_service import has_explicit_trading_context
 
 
 class FinnV2OperationResolverService:
@@ -91,6 +92,7 @@ class FinnV2OperationResolverService:
             and str((request_facts or {}).get("domain_hint") or "") == "financial"
             and str((request_facts or {}).get("discourse_act") or "") == "operation_request"
             and str((request_facts or {}).get("action_polarity") or "") in {"create", "update"}
+            and has_explicit_trading_context((request_facts or {}).get("normalized_text"))
             and not str((request_facts or {}).get("primary_entity") or "").strip()
             and not explicit_entities
             and not getattr(selection, "entities", None)
@@ -468,7 +470,7 @@ class FinnV2OperationResolverService:
                 operation_id = "unavailable"
             elif action == "execute":
                 operation_id = "unsupported_financial_operation"
-            elif action == "update":
+            elif action == "update" and has_explicit_trading_context(normalized_text):
                 operation_id = "clarify_request"
             elif action == "read" and explicit_entities == {"asset"}:
                 operation_id = "read_active_asset"

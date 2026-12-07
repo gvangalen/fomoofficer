@@ -44,8 +44,11 @@ verduidelijkingsvraag hoort. De nieuwe kandidaat laat een getypeerde
 financiële wijzigingsvraag zonder genoemd object via het bestaande
 `clarify_request`-contract lopen, ook als de provider `off_topic` kiest.
 Het actiecontract en de opslaggrens blijven ongewijzigd. Gerichte
-selectorregressies zijn lokaal **3/3** groen; volledige backend- en
-echte-provider-gates op deze fix zijn nog in uitvoering.
+selectorregressies zijn lokaal **13/13** groen, waaronder negatieve
+gezondheids-, relatie-, slaap- en presentatievragen. De bestaande generieke
+`update`-fallback is dezelfde onderwerpgrens gaan gebruiken. Onafhankelijke
+QA- en Security-codeherbeoordelingen vonden geen blocker. Volledige backend-
+en echte-provider-gates op deze fix zijn nog in uitvoering.
 
 ## AAPL/USD-planlezing en SPY/USD zonder opgeslagen plan (7 december 2026)
 
