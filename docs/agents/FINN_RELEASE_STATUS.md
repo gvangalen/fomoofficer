@@ -6,46 +6,47 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
 
-Phase: `LOCAL_REPAIR`. De eerdere post-antwoordcorrectie voor de gemengde
-BTC/USDT-portefeuille- en planvraag staat live op `4ee197159`, maar de
-onafhankelijke ingelogde browserhertest was opnieuw **NOT_ACCEPTED**. FINN
-koos na een nieuwe chat/refresh één BTC/USDT-setup en noemde botgegevens
-zonder bewezen koppeling aan dat plan; één antwoord liet ook het totale
-Paper-overzicht weg. De zichtbare browseruitvoer gaf geen tooltrace, dus de
-precieze modeltoolkeuze is niet vastgesteld.
+Phase: `LIVE_QA_PENDING`. De eerdere post-antwoordcorrectie voor de gemengde
+BTC/USDT-portefeuille- en planvraag op `4ee197159` was in de ingelogde
+browserhertest **NOT_ACCEPTED**: FINN koos één van meerdere setups en noemde
+botgegevens zonder bewezen koppeling; één antwoord liet ook de totale
+Paper-portefeuille weg. De zichtbare browseruitvoer gaf geen tooltrace, dus
+de precieze modeltoolkeuze is niet vastgesteld.
 
-De actieve reparatiebranch `codex/finn-portfolio-plan-preflight-20261207`
+[PR #1579](https://github.com/gvangalen/antigravity-trading-tool/pull/1579)
 gebruikt de bestaande eigenaargebonden plan- en portfolioreads vóór de
-modelaanroep voor een read-only vraag die één exact handelspaar en de
-portefeuille noemt. Bij meerdere geverifieerde setups vraagt FINN welke
-setup bedoeld is. De keuze wordt als verduidelijking bewaard; een naamantwoord
-herleest de actuele eigenaargebonden inventaris en bindt de bestaande
-planread aan het daaruit opnieuw vastgestelde setup-ID. Een onvolledige of
-niet te koppelen inventaris sluit de route veilig af. Er is geen nieuw
-actiecontract, orderpad of asset-specifieke coachroute. De gerichte tests voor
-de gemengde vraag, botvariant, vervolgnaamberekening en eerdere bot+planroute
-gaven **135/135**. Onafhankelijke QA- en Security-herbeoordelingen vonden geen
-resterende blocker. De lokale FINN-worker-actiematrix gaf **18/18** op SHA-256
-`67e2e5ddb2dbe490184e3ff0eea0a48777842fb60648885162f2ab4ba8b3a72a`;
-de actie-adaptertests gaven **28/28**. Frontend command-tests **128/128** en
-typecheck groen. De volledige backendset gaf **6.423 geslaagd, 9 overgeslagen**;
-de echte Responses-providerselectie gaf development **20/20** en regression
-**109/109**, inclusief 74 gestructureerde provideruitkomsten in de
-regressieset. Deze kandidaat is nog niet gemerged of live getest.
-De eerste handmatige CI op head `7158371b6` vond daarnaast een aparte
-stock/ETF-valutagrens: na een correcte SPY/USD-planread vroeg de provider in
-een tweede ronde ongevraagd SPY/USDT op. De huidige kandidaat bindt ook
-vervolgreads opnieuw aan de catalogusvaluta als de gebruiker geen ander
-instrument noemde of de catalogusvaluta expliciet afwees. QA vond die
-afwijzingsgrens in herreview; de negatieve regressie is groen. Twee lokale
-echte providerproeven zijn groen; de volledige backend- en handmatige CI worden
-op deze wijziging opnieuw gedraaid. De mislukte eerste handmatige CI telt niet
-als releasegate.
-Een brede lokale herhaling vond daarna twee bestaande AAPL/MSFT-regressies:
-de eerste planread kreeg ongevraagd USD toegevoegd. De binding is verder
-versmald tot gevallen waarin het model zelf een afwijkende quote invult.
-De betrokken acht regressiegevallen en de echte providerrooktest zijn groen;
-de complete backendset draait opnieuw op die definitieve code.
+modelaanroep voor een alleen-lezen vraag over één exact handelspaar en de
+portefeuille. Bij meerdere geverifieerde setups vraagt FINN welke bedoeld is.
+Een naamantwoord herleest de actuele inventaris en bindt het daaruit opnieuw
+vastgestelde setup-ID; onvolledige of conflicterende inventaris faalt veilig.
+Bij een aandeel of ETF corrigeert FINN alleen een door het model zelf
+verkeerd ingevulde quote naar de catalogusvaluta als de gebruiker geen ander
+instrument noemde en die valuta niet expliciet afwees. Er is geen nieuw
+actiecontract, orderpad of asset-specifieke coachroute.
+
+De gerichte FINN-tests gaven **137/137**. De volledige backendset op de
+definitieve kandidaat gaf **6.425 geslaagd, 9 overgeslagen**; de lokale
+FINN-worker-actiematrix **18/18** (artifact SHA-256
+`67e2e5ddb2dbe490184e3ff0eea0a48777842fb60648885162f2ab4ba8b3a72a`),
+actie-adaptertests **28/28**, frontend command-tests **128/128**, typecheck
+groen. De echte Responses-providerselectie gaf development **20/20** en
+regression **109/109**. Onafhankelijke QA- en Security-codeherbeoordelingen
+vonden geen blocker. De eerste handmatige CI vond een tweede SPY-planread met
+ongevraagd USDT; na de smalle correctie slaagde de echte providerrooktest.
+
+Op de definitieve PR-head `6cd445da049eb971445fa85d23b8da5b819bffa7`
+slaagden [PR-CI 47761856186](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47761856186)
+en [handmatige CI 47761870354](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47761870354)
+elk **5/5**, inclusief de echte planantwoord- en selectorproeven. De
+productwijziging is gemerged als `9f9c3bd8a0764ef538be7b6e9a5abb7562e7490b`.
+[Main-CI 47763782499](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47763782499)
+was **5/5** groen en [Auto Deploy 47764628012](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47764628012)
+slaagde. Publieke backend `/api/health` en frontend `/build-info.json` gaven
+beide HTTP 200 en exact deze product-SHA met buildtijd
+`2026-12-07T06:33:11Z`. Deze statusregistratie veroorzaakt zelf een nieuwe
+main-SHA; de finale CI, Auto Deploy en publieke SHA daarvan worden gecontroleerd
+voordat onafhankelijke ingelogde QA begint. Er is nog geen live
+gebruikersacceptatie voor de gerepareerde meer-setup-route.
 
 ## FINN botbesluit en bestaande Paper-positie (6 december 2026)
 
