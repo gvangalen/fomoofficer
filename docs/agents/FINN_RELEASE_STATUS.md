@@ -4,6 +4,30 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Accountbreed Paper-portefeuilleadvies en traderprofiel
+
+Phase: `LOCAL_VALIDATION`. De voorgaande AAPL/USD-, SPY/USD- en BTC/USDT-
+planadviesrelease is op publieke SHA `4352af7077685ed838e6729d475c0f01bb3a796f`
+door onafhankelijke ingelogde QA geaccepteerd voor die drie leesgevallen.
+
+Een aansluitende ingelogde proef met twee natuurlijke vragen over de totale
+Paper-portefeuille en het opgeslagen traderprofiel was **NOT_ACCEPTED** op die
+SHA: FINN las profiel, plan en totale kas, maar maakte botkas als onderdeel van
+totale kas niet steeds expliciet; bij de vervolgvraag ontbrak ook de
+botbudgetlimiet. Er was geen order of accountwijziging.
+
+Deze nieuwe lokale kandidaat vult uitsluitend ontbrekende botkas-/budgetfeiten
+aan uit één volledige eigenaargebonden EUR-Paper-portefeuillemomentopname met
+bevestigd profiel. Zij controleert bedragen per bot of gezamenlijk en wijst
+omgewisselde claims af; bij ontbrekende, gemengde of tegenstrijdige bron volgt
+geen aanvulling. De actie-, bot- en ordercontracten wijzigen niet.
+
+Gemeten vóór de laatste meervoudige-botcorrectie: backendset **6.465 geslaagd,
+9 overgeslagen**, frontend command-tests **128/128** en typecheck groen.
+De gerichte definitieve regressies zijn **7/7** groen. De volledige backendset
+en lokale worker-gedreven actiematrix lopen opnieuw op de finale code;
+provider-, PR-CI, deploy en onafhankelijke live QA zijn nog niet voltooid.
+
 ## AAPL/USD-planlezing en SPY/USD zonder opgeslagen plan (7 december 2026)
 
 Phase: `LIVE_QA_PENDING`. De onafhankelijke ingelogde browserproef op

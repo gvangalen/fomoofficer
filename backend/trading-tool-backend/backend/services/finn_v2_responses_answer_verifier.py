@@ -6562,4 +6562,15 @@ class FinnResponsesAnswerVerifier:
                 complete_text, evidence, question=message, user_time_zone=user_time_zone,
             ):
                 final_text = complete_text
+        if result.answer_kind == "free_text":
+            from backend.services.finn_v2_paper_portfolio_clarity import complete_paper_portfolio_distinctions
+            completed_text = complete_paper_portfolio_distinctions(
+                message, final_text, evidence, locale=locale,
+            )
+            if completed_text is None:
+                return FinnResponsesVerifiedAnswer(
+                    "unavailable", "Ik kan de Paper-kas en botbudgetlimiet niet betrouwbaar samen uitleggen.",
+                    "paper_portfolio_amount_conflict", evidence, bool(previous_answer),
+                )
+            final_text = completed_text
         return FinnResponsesVerifiedAnswer("completed", final_text, None, evidence, bool(previous_answer))
