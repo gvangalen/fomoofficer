@@ -2470,6 +2470,16 @@ def _minimal_read_answer(
                 "turn_contract_mismatch", evidence,
                 rejection_details={"gap": gap, "turn_contract": turn_contract},
             )
+    from backend.services.finn_v2_paper_portfolio_clarity import complete_paper_portfolio_distinctions
+    completed_text = complete_paper_portfolio_distinctions(
+        message, text, current_evidence, locale=getattr(prepared, "locale", "nl"),
+    )
+    if completed_text is None:
+        return FinnResponsesVerifiedAnswer(
+            "unavailable", "Ik kan de Paper-kas en botbudgetlimiet niet betrouwbaar samen uitleggen.",
+            "paper_portfolio_amount_conflict", current_evidence,
+        )
+    text = completed_text
     return FinnResponsesVerifiedAnswer(
         "completed", text, None, evidence,
         used_previous_response=prepared.response.uses_previous_response,

@@ -11,6 +11,36 @@ from backend.domain.finn_v2_setup_input_catalog import FinnV2SetupInputCatalog
 from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
 
 
+def test_objectless_trading_clarification_does_not_inherit_prior_or_workspace_asset():
+    from backend.services.finn_v2_structured_operation_selector_service import FinnV2StructuredOperationSelection
+
+    class Selector:
+        def select(self, **_kwargs):
+            return FinnV2StructuredOperationSelection(
+                operation_id="off_topic", confidence=0.99,
+                entities={"asset": "BTC"}, target_asset="BTC",
+                conversation_reference="previous_verified_response", missing_inputs=(),
+                ambiguity_reason=None,
+                semantic_frame={"goal": "off_topic", "object": "unknown"},
+            ), None
+
+    service = FinnV2RequestAnalysisService()
+    service.classifier = FinnV2OperationClassificationService(structured_selector=Selector())
+    result = service.analyze(
+        message="Maak mijn manier van handelen beter.",
+        conversation_context={
+            "last_verified_context": {"target_asset": "ETH", "resolved_entities": {"asset": "ETH"}},
+        },
+        workspace_hints={"symbol": "SPY"},
+    )
+
+    assert result.request_plan.operation_id == "clarify_request"
+    assert result.request_plan.target_asset is None
+    assert result.request_plan.referenced_asset is None
+    assert result.request_plan.context_asset is None
+    assert "asset" not in result.request_plan.referenced_entities
+
+
 def test_preprocessor_treats_current_symbol_as_asset_entity():
     facts = FinnV2RequestPreprocessorService().preprocess(message="Welk symbool heb ik momenteel geselecteerd?")
 

@@ -6,6 +6,7 @@ from typing import Dict, List, Mapping, Optional
 from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry, FinnV2OperationUnavailableError
 from backend.schemas.finn_v2_orchestrator_schema import RequestAnalysisResult, RequestPlan
 from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
+from backend.services.finn_v2_request_preprocessor_service import is_objectless_trading_clarification
 from backend.services.finn_v2_target_asset_resolver import FinnV2TargetAssetResolver
 from backend.services.asset_catalog_service import resolve_catalog_symbol
 from backend.services.finn_v2_operation_classification_service import (
@@ -123,6 +124,9 @@ class FinnV2RequestAnalysisService:
             workspace_hints=workspace_hints,
             client_context=client_context,
         )
+        objectless_trading_clarification = is_objectless_trading_clarification(
+            preprocessed, semantic.operation_id,
+        )
         matched_signals: List[str] = []
         unresolved_signals: List[str] = []
 
@@ -137,7 +141,7 @@ class FinnV2RequestAnalysisService:
         # The preprocessor owns hard request facts. In particular, an explicit
         # target asset can never be replaced by workspace or conversation state.
         message_asset = preprocessed.referenced_asset
-        context_asset = preprocessed.workspace_context_asset
+        context_asset = None if objectless_trading_clarification else preprocessed.workspace_context_asset
         explicit_asset = message_asset or context_asset
         explicit_setup_id = self._extract_entity_id(text, "setup")
         explicit_strategy_id = self._extract_entity_id(text, "strateg")
@@ -407,11 +411,11 @@ class FinnV2RequestAnalysisService:
         routed_selector_asset = None if binds_non_asset_slot else semantic.selected_target_asset
         preliminary_target = self.target_resolver.resolve(
             explicit_target_asset=routed_message_asset,
-            selector_target_asset=routed_selector_asset,
-            verified_context=conversation_context,
-            operation_state=(conversation_context or {}).get("active_guided_operation") or (conversation_context or {}).get("operation_state"),
+            selector_target_asset=None if objectless_trading_clarification else routed_selector_asset,
+            verified_context=None if objectless_trading_clarification else conversation_context,
+            operation_state=None if objectless_trading_clarification else (conversation_context or {}).get("active_guided_operation") or (conversation_context or {}).get("operation_state"),
             workspace_asset=context_asset,
-            allow_workspace_fallback=(
+            allow_workspace_fallback=not objectless_trading_clarification and (
                 operation.operation_id == "create_setup"
                 or operation.mode not in {"CREATE_PROPOSAL", "ACTION_PROPOSAL"}
             ),
@@ -523,11 +527,11 @@ class FinnV2RequestAnalysisService:
                 }
         target_resolution = self.target_resolver.resolve(
             explicit_target_asset=routed_message_asset,
-            selector_target_asset=routed_selector_asset,
-            verified_context=conversation_context,
-            operation_state=operation_state_payload or (conversation_context or {}).get("active_guided_operation") or (conversation_context or {}).get("operation_state"),
+            selector_target_asset=None if objectless_trading_clarification else routed_selector_asset,
+            verified_context=None if objectless_trading_clarification else conversation_context,
+            operation_state=None if objectless_trading_clarification else operation_state_payload or (conversation_context or {}).get("active_guided_operation") or (conversation_context or {}).get("operation_state"),
             workspace_asset=context_asset,
-            allow_workspace_fallback=(
+            allow_workspace_fallback=not objectless_trading_clarification and (
                 operation.operation_id == "create_setup"
                 or operation.mode not in {"CREATE_PROPOSAL", "ACTION_PROPOSAL"}
             ),

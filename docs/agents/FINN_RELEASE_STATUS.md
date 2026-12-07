@@ -4,6 +4,59 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Accountbreed Paper-portefeuilleadvies en traderprofiel
+
+Phase: `LOCAL_VALIDATION`. De voorgaande AAPL/USD-, SPY/USD- en BTC/USDT-
+planadviesrelease is op publieke SHA `4352af7077685ed838e6729d475c0f01bb3a796f`
+door onafhankelijke ingelogde QA geaccepteerd voor die drie leesgevallen.
+
+Een aansluitende ingelogde proef met twee natuurlijke vragen over de totale
+Paper-portefeuille en het opgeslagen traderprofiel was **NOT_ACCEPTED** op die
+SHA: FINN las profiel, plan en totale kas, maar maakte botkas als onderdeel van
+totale kas niet steeds expliciet; bij de vervolgvraag ontbrak ook de
+botbudgetlimiet. Er was geen order of accountwijziging.
+
+Deze nieuwe lokale kandidaat vult uitsluitend ontbrekende botkas-/budgetfeiten
+aan uit één volledige eigenaargebonden EUR-Paper-portefeuillemomentopname met
+bevestigd profiel. Zij controleert bedragen per bot of gezamenlijk en wijst
+omgewisselde claims af; bij ontbrekende, gemengde of tegenstrijdige bron volgt
+geen aanvulling. De actie-, bot- en ordercontracten wijzigen niet.
+
+Definitieve lokale backendset **6.468 geslaagd, 9 overgeslagen**, frontend
+command-tests **128/128** en typecheck groen. De gerichte regressies zijn
+**7/7** groen; de herstartte lokale worker-gedreven actiematrix is **18/18**
+(artifact SHA-256 `a3560ed5ed427281971e23e692322ad7058d2b11f38cbe1d609260a59ad004c5`).
+Onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker.
+
+[PR #1593](https://github.com/gvangalen/antigravity-trading-tool/pull/1593)
+had op de eerste head `a493941532091ae97bdf92ca88e6b74fe9dbce21`
+groene PR-CI 5/5, maar de aparte echte-provider-CI was rood: de algemene
+persoonlijke-planproef slaagde, selector development 20/20 en regression
+108/109. De ontbrekende gevalidentiteit wordt nu gesaniteerd in CI getoond;
+de assertion blijft intact. Geen merge/deploy of live QA vóór diagnose en
+groene nieuwe kandidaat.
+
+De herhaalde provider-CI op head `f0e19dbf0e3868088ac20bd024ec2bba86e3f3f2`
+vond opnieuw exact 108/109 en identificeerde de publieke testcase
+`reg-public-ambiguous-improvement`: voor een algemene wens om de eigen
+handelsaanpak te verbeteren koos het model `off_topic` waar een gerichte
+verduidelijkingsvraag hoort. De nieuwe kandidaat laat een getypeerde
+financiële wijzigingsvraag zonder genoemd object via het bestaande
+`clarify_request`-contract lopen, ook als de provider `off_topic` kiest.
+Het actiecontract en de opslaggrens blijven ongewijzigd. Gerichte
+selectorregressies zijn lokaal **13/13** groen, waaronder negatieve
+gezondheids-, relatie-, slaap- en presentatievragen. De bestaande generieke
+`update`-fallback is dezelfde onderwerpgrens gaan gebruiken. Onafhankelijke
+QA- en Security-codeherbeoordelingen vonden geen blocker. Volledige backend-
+en echte-provider-gates op deze fix zijn nog in uitvoering.
+
+De eerste volledige lokale backendronde op deze correctie was rood op één
+bestaande resolver-test die alleen `domain_hint=financial` als bewijs voor een
+handelsonderwerp meegaf. De test gebruikt nu een expliciete
+`handelswerkwijze` en een nieuwe negatieve presentatiecasus controleert dat
+de oude, te brede fallback niet terugkeert. De gerichte testselectie is
+**15/15** groen; de volledige set en CI worden op de nieuwe head herhaald.
+
 ## AAPL/USD-planlezing en SPY/USD zonder opgeslagen plan (7 december 2026)
 
 Phase: `LIVE_QA_PENDING`. De onafhankelijke ingelogde browserproef op

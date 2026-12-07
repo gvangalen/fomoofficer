@@ -15,6 +15,8 @@ from backend.domain.finn_trader_profile_action_contract import explicit_profile_
 from backend.services.finn_v2_request_preprocessor_service import (
     FinnV2PreprocessedRequest,
     FinnV2RequestPreprocessorService,
+    has_explicit_trading_context,
+    is_objectless_trading_clarification,
 )
 from backend.services.finn_v2_structured_operation_selector_service import (
     FinnV2StructuredOperationSelectorService,
@@ -195,6 +197,7 @@ class FinnV2OperationClassificationService:
         if (
             facts.discourse_act == "operation_request"
             and facts.action_polarity == "update"
+            and has_explicit_trading_context(facts.normalized_text)
             and facts.primary_entity is None
             and not facts.explicit_entities
             and not facts.referenced_asset
@@ -1109,7 +1112,11 @@ class FinnV2OperationClassificationService:
         conversation_context: Optional[Mapping[str, object]] = None,
     ) -> SemanticOperationClassification:
         contract = self.registry.get(operation_id)
-        selected_entities = dict(getattr(selection, "entities", {}) or {})
+        objectless_trading_clarification = is_objectless_trading_clarification(facts, operation_id)
+        # A question about improving an unspecified trading approach cannot
+        # inherit a provider guess or the previously discussed asset.
+        binding_context = {} if objectless_trading_clarification else conversation_context
+        selected_entities = {} if objectless_trading_clarification else dict(getattr(selection, "entities", {}) or {})
         context = conversation_context or {}
         active_guided = context.get("active_guided_operation") or (
             context.get("operation_state") if not context.get("conversation_state_version") else None
@@ -1127,8 +1134,8 @@ class FinnV2OperationClassificationService:
         )
         target_resolution = FinnV2TargetAssetResolver().resolve(
             explicit_target_asset=None if binds_non_asset_slot else facts.referenced_asset,
-            selector_target_asset=None if binds_non_asset_slot else getattr(selection, "target_asset", None),
-            verified_context=conversation_context,
+            selector_target_asset=None if binds_non_asset_slot or objectless_trading_clarification else getattr(selection, "target_asset", None),
+            verified_context=binding_context,
             allow_workspace_fallback=False,
         )
         # The target resolver applies the product-wide precedence contract to
@@ -1146,7 +1153,7 @@ class FinnV2OperationClassificationService:
             facts=facts,
             selected_entities=selected_entities,
             selector_missing=tuple(getattr(selection, "missing_inputs", ()) or ()),
-            conversation_context=conversation_context,
+            conversation_context=binding_context,
         )
         # The typed input collector is authoritative for every registry slot.
         # Preserve its values in the semantic projection only where the
@@ -1156,7 +1163,7 @@ class FinnV2OperationClassificationService:
                 selected_entities[field] = str(supplied_inputs[field])
         if not selected_entities.get("asset") and supplied_inputs.get("symbol"):
             selected_entities["asset"] = str(supplied_inputs["symbol"])
-        selected_reference = getattr(selection, "conversation_reference", None)
+        selected_reference = None if objectless_trading_clarification else getattr(selection, "conversation_reference", None)
         if not selected_reference and "contextual_entity" in facts.conversation_reference_markers:
             verified = dict((conversation_context or {}).get("last_verified_context") or {})
             resolved = dict(verified.get("resolved_entities") or {})

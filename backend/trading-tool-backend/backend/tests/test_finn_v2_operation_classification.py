@@ -1467,6 +1467,88 @@ def test_ambiguous_improvement_has_typed_clarification_input_and_clarify_polarit
     assert result.selected_missing_inputs == ("requested_change",)
 
 
+def test_provider_off_topic_cannot_erase_objectless_financial_improvement_request():
+    class Selector:
+        def select(self, **_kwargs):
+            return FinnV2StructuredOperationSelection(
+                operation_id="off_topic", confidence=0.99, entities={},
+                target_asset=None, conversation_reference=None, missing_inputs=(),
+                ambiguity_reason=None,
+                semantic_frame={"goal": "off_topic", "object": "unknown"},
+            ), None
+
+    classifier = FinnV2OperationClassificationService(structured_selector=Selector())
+    result = classifier.classify(message="Maak mijn manier van handelen beter.")
+    assert result.operation_id == "clarify_request"
+    assert result.selector_source == "structured"
+    assert result.selected_missing_inputs == ("requested_change",)
+
+
+@pytest.mark.parametrize("provider_operation,provider_entities,provider_target,conversation_context", (
+    ("off_topic", {"asset": "BTC"}, "BTC", {}),
+    ("create_setup", {"bot_id": "129"}, None, {}),
+    ("read_active_plan", {"asset": "BTC"}, "BTC", {}),
+    ("off_topic", {"asset": "BTC"}, "BTC", {
+        "last_verified_context": {"target_asset": "ETH", "resolved_entities": {"asset": "ETH"}},
+    }),
+))
+def test_provider_choice_and_extra_entity_cannot_erase_objectless_trading_request(
+    provider_operation, provider_entities, provider_target, conversation_context,
+):
+    class Selector:
+        def select(self, **_kwargs):
+            return FinnV2StructuredOperationSelection(
+                operation_id=provider_operation, confidence=0.99,
+                entities=provider_entities, target_asset=provider_target,
+                conversation_reference="previous_verified_response", missing_inputs=(),
+                ambiguity_reason=None,
+                semantic_frame={"goal": "off_topic", "object": "unknown"},
+            ), None
+
+    result = FinnV2OperationClassificationService(structured_selector=Selector()).classify(
+        message="Maak mijn manier van handelen beter.", conversation_context=conversation_context,
+    )
+    assert result.operation_id == "clarify_request"
+    assert result.selector_source == "structured"
+    assert result.selected_missing_inputs == ("requested_change",)
+    assert result.selected_entities == {}
+    assert result.selected_target_asset is None
+    assert result.selected_conversation_reference is None
+    assert result.semantic_frame == {}
+
+
+@pytest.mark.parametrize("message", (
+    "Maak mijn gezondheid beter.",
+    "Maak mijn relatie beter.",
+    "Maak mijn slaap beter.",
+    "Verbeter mijn presentatie.",
+    "Maak mijn manier van lopen beter.",
+    "Improve my trademark.",
+    "Maak mijn presentatie over trading beter.",
+    "Maak mijn presentatie over mijn trading beter.",
+    "Verbeter mijn uitleg over mijn investering.",
+    "Maak mijn trading presentatie beter.",
+    "Maak mijn trading blog beter.",
+    "Verbeter mijn slaap na het handelen.",
+    "Maak mijn manier van handelen met mijn kinderen beter.",
+    "Verbeter mijn handelen in relaties.",
+))
+def test_provider_off_topic_stays_off_topic_without_trading_context(message):
+    class Selector:
+        def select(self, **_kwargs):
+            return FinnV2StructuredOperationSelection(
+                operation_id="off_topic", confidence=0.99, entities={},
+                target_asset=None, conversation_reference=None, missing_inputs=(),
+                ambiguity_reason=None,
+                semantic_frame={"goal": "off_topic", "object": "unknown"},
+            ), None
+
+    result = FinnV2OperationClassificationService(structured_selector=Selector()).classify(
+        message=message,
+    )
+    assert result.operation_id == "off_topic"
+
+
 def test_financial_concept_entity_is_canonicalized_after_structured_selection():
     result = CLASSIFIER.classify(
         message="Kun je in gewone taal uitleggen waarvoor ATR wordt gebruikt?"
