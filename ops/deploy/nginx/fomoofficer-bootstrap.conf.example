@@ -1,0 +1,18 @@
+# Temporary HTTP host for the domain cutover. Enable before changing the A
+# records, while the existing tradamind.com HTTPS host remains the only live
+# application origin. Certbot's webroot authenticator uses this challenge path.
+# Replace this file with fomoofficer.com.conf.example only after the new
+# certificate exists and the dual-domain application release is deployed.
+server {
+    listen 80;
+    server_name fomoofficer.com www.fomoofficer.com;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/letsencrypt;
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://tradamind.com$request_uri;
+    }
+}
