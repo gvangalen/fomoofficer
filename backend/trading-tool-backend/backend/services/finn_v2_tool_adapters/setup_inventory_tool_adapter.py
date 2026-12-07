@@ -3,6 +3,7 @@ from __future__ import annotations
 from backend.schemas.finn_v2_evidence_schema import SavedSetupInventoryData
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
 from backend.services.finn_v2_tool_adapters.setup_tool_adapter import _dca_day_name
+from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency, setup_pair
 
 
 class SetupInventoryToolAdapter:
@@ -47,8 +48,8 @@ class SetupInventoryToolAdapter:
                 "name": row.get("name"),
                 "symbol": row.get("symbol"),
                 "market_id": row.get("market_id"),
-                "quote_currency": row.get("quote_currency"),
-                "pair": f'{row.get("symbol")}/{row.get("quote_currency")}' if row.get("symbol") and row.get("quote_currency") else None,
+                "quote_currency": setup_quote_currency(row),
+                "pair": setup_pair(row),
                 "timeframe": row.get("timeframe"),
                 "setup_type": row.get("setup_type"),
                 "setup_style": row.get("category") if row.get("category") in {"swing", "scalp", "long_term"} else None,

@@ -28,7 +28,8 @@ from backend.services.finn_v2_responses_loop import (
 )
 from backend.services.finn_v2_selected_plan_review_answer import render_selected_plan_review_answer
 from backend.services.finn_v2_coach_evidence_plan import (
-    coach_evidence_plan, verified_ambiguous_plan_answer, safe_setup_choice_name,
+    coach_evidence_plan, verified_ambiguous_plan_answer, verified_missing_plan_answer,
+    safe_setup_choice_name,
 )
 from backend.services.finn_v2_semantic_verifier_service import FinnV2SemanticVerifierService
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
@@ -3198,6 +3199,23 @@ class FinnResponsesAnswerVerifier:
             return FinnResponsesVerifiedAnswer(
                 "unavailable", "Ik kan je opgeslagen plannen nu niet volledig controleren.",
                 "portfolio_plan_inventory_unavailable", evidence,
+            )
+        if result.answer_kind == "portfolio_plan_absent":
+            question = result.verification_message or ""
+            plan = coach_evidence_plan(
+                question, named_asset_count=len(mentioned_catalog_symbols(question)), read_only=True,
+            )
+            expected = (verified_missing_plan_answer(
+                plan, question, tool_trace=result.tool_trace, locale=locale or "nl",
+                user_time_zone=user_time_zone,
+            ) if plan and len(result.tool_trace) == 1
+                and result.tool_trace[0].get("name") == "get_active_plan_and_strategy"
+                and result.tool_trace[0].get("status") == "completed" else None)
+            if expected is not None and result.text == expected:
+                return FinnResponsesVerifiedAnswer("completed", expected, None, evidence)
+            return FinnResponsesVerifiedAnswer(
+                "unavailable", "Ik kan je opgeslagen plannen nu niet volledig controleren.",
+                "portfolio_plan_absence_unverified", evidence,
             )
         if result.answer_kind == "selected_plan_review":
             # The front door built this answer from the selected owner's feed

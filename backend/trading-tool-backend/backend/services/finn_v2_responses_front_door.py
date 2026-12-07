@@ -5037,9 +5037,9 @@ class FinnResponsesFrontDoor:
                 inputs={"asset": asset, "quote_currency": quote,
                         "environment": "paper"},
                 read_tools=("read_active_asset", "read_saved_setup_inventory",
-                            "read_portfolio"),
+                            "read_portfolio", *(("read_profile",) if "profile" in coach_plan.topics else ())),
                 primary_read_tools=("read_active_asset", "read_saved_setup_inventory"),
-                personal_context_reads=("read_portfolio",),
+                personal_context_reads=("read_portfolio", *(("read_profile",) if "profile" in coach_plan.topics else ())),
             )
             try:
                 preflight_read = await self.reads(preflight_call)
@@ -5087,8 +5087,8 @@ class FinnResponsesFrontDoor:
                                  and (not row.get("quote_currency")
                                       or (asset_class == "crypto" and row.get("market_id") is None)
                                       or (asset_class in {"stock", "etf"}
-                                          and str(row.get("quote_currency") or "").upper() == quote
-                                          and (row.get("market_id") is not None
+                                          and (str(row.get("quote_currency") or "").upper() != quote
+                                               or row.get("market_id") is not None
                                                or row.get("pair") != f"{asset}/{quote}")))]
             selected_setup_name = explicitly_named_setup(message, exact_rows)
             if portfolio_plan_choice_name:
@@ -5135,6 +5135,22 @@ class FinnResponsesFrontDoor:
                         model_led_coach=False, response_id_reusable=False,
                     ), None, previous_response, locale=locale,
                 )
+            if not exact_rows and not pair_unknown_rows:
+                absent_answer = verified_missing_plan_answer(
+                    coach_plan, message, tool_trace=preflight_trace, locale=locale,
+                    user_time_zone=workspace_hints.get("time_zone"),
+                )
+                if absent_answer is not None:
+                    return FinnResponsesFrontDoorResult(
+                        FinnResponsesResult(
+                            text=absent_answer,
+                            response_id=f"portfolio-plan-absent-{self.run_id}",
+                            tool_trace=preflight_trace,
+                            answer_kind="portfolio_plan_absent",
+                            verification_message=message,
+                            model_led_coach=False, response_id_reusable=False,
+                        ), None, previous_response, locale=locale,
+                    )
             if portfolio_plan_choice_id is not None:
                 # The short answer names a previously offered setup, but does
                 # not itself describe the requested asset or portfolio. Read

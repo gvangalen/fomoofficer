@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from backend.schemas.finn_v2_evidence_schema import ActiveSetupData
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
+from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency, setup_pair
 
 
 def _dca_day_name(value: object) -> str | None:
@@ -22,8 +23,8 @@ class SetupToolAdapter:
                 "name": row.get("name"),
                 "symbol": row.get("symbol"),
                 "market_id": row.get("market_id"),
-                "quote_currency": row.get("quote_currency"),
-                "pair": f'{row.get("symbol")}/{row.get("quote_currency")}' if row.get("symbol") and row.get("quote_currency") else None,
+                "quote_currency": setup_quote_currency(row),
+                "pair": setup_pair(row),
                 "timeframe": row.get("timeframe"),
                 "setup_type": row.get("setup_type"),
                 "setup_style": row.get("category") if row.get("category") in {"swing", "scalp", "long_term"} else None,
@@ -48,8 +49,8 @@ class SetupToolAdapter:
             name=setup.get("name"),
             symbol=setup.get("symbol"),
             market_id=setup.get("market_id"),
-            quote_currency=setup.get("quote_currency"),
-            pair=f'{setup.get("symbol")}/{setup.get("quote_currency")}' if setup.get("symbol") and setup.get("quote_currency") else None,
+            quote_currency=setup_quote_currency(setup),
+            pair=setup_pair(setup),
             timeframe=setup.get("timeframe"),
             setup_type=setup.get("setup_type"),
             setup_style=setup.get("category") if setup.get("category") in {"swing", "scalp", "long_term"} else None,
