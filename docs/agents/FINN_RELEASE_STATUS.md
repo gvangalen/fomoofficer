@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Persoonlijk planadvies voor aandelen en ETF's
 
-Phase: `PR_CI_PENDING`. De profiel-, plan- en Paper-portefeuillevraag voor
+Phase: `LIVE_QA_PENDING`. De profiel-, plan- en Paper-portefeuillevraag voor
 BTC/USDT is op publieke SHA `6da1984f3ecc89878131375c53c0027c612a9ab5`
 in de ingelogde browser onafhankelijk **ACCEPTED (2/2)**: FINN vroeg eerst
 welke van twee opgeslagen plannen bedoeld was en gebruikte daarna het gekozen
@@ -25,12 +25,35 @@ vragen welk plan bedoeld is. Een uitdrukkelijk afgewezen plan mag niet
 automatisch worden geselecteerd. Alleen-lezen advies verandert geen actie-,
 bot- of ordercontract.
 
-Lokale validatie op de definitieve code: volledige backendset **6.455 geslaagd,
+Lokale validatie op de definitieve productcode: volledige backendset **6.455 geslaagd,
 9 overgeslagen**, gerichte persoonlijke-coachsuite **115/115**, frontend
 command-tests **128/128**, frontend typecheck en workflow-YAML groen;
 `git diff --check` schoon. Onafhankelijke QA- en Security-codebeoordelingen
-vonden geen blocker. De echte provider-, PR-CI-, deploy- en live-QA-evidence
-wordt na die stappen aangevuld. De AAPL-testsetup en strategie zijn nog aanwezig
+vonden geen blocker. De handmatige providerproef op een eerdere PR-head viel
+rood doordat de synthetische proef een geldige interne `get_personal_asset_market`
+na de volledige planread niet herkende. De begrensde proefcorrectie behoudt de
+vereiste complete owner-bound planbundel; QA en Security beoordeelden deze
+correctie onafhankelijk zonder blocker. De definitieve gerichte probe gaf
+**3/3** en de gecombineerde FINN-suite **118/118**.
+
+[PR #1589](https://github.com/gvangalen/antigravity-trading-tool/pull/1589)
+op definitieve head `61ec8b073a81e076934d5f7ee8592643638ff0d4` had
+[PR-CI 47830126747](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47830126747)
+**5/5 groen**. De afzonderlijke
+[echte provider-CI 47830139702](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47830139702)
+was **5/5 groen**: SPY-plan-smoke alle checks PASS en selector ontwikkeling
+**20/20**, regressie **109/109**. De productmerge is
+`b48e1ab53a25ebb53f37ad6bb78184503cf21946`;
+[main-CI 47833141019](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47833141019)
+was **5/5 groen** en
+[Auto Deploy 47834513260](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47834513260)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` gaven exact de product-SHA met HTTP 200 en buildtijd
+`2026-12-07T13:48:16Z`. Deze statusupdate krijgt een eigen SHA; na diens
+main-CI, Auto Deploy en publieke SHA-pariteit volgt onafhankelijke ingelogde
+QA op AAPL/USD, een SPY/USD-negatieve grens en BTC/USDT-regressie.
+
+De AAPL-testsetup en strategie zijn nog aanwezig
 in het normale testaccount; verwijdering wacht op toestemming van de gebruiker.
 
 ## Persoonlijke stijl + gekozen plan + totale Paper-portefeuille (7 december 2026)
