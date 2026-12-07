@@ -95,15 +95,12 @@ class FinnV2OperationResolverService:
             and has_explicit_trading_context((request_facts or {}).get("normalized_text"))
             and not str((request_facts or {}).get("primary_entity") or "").strip()
             and not explicit_entities
-            and not getattr(selection, "entities", None)
-            and not getattr(selection, "target_asset", None)
-            and not getattr(selection, "conversation_reference", None)
             and not self._has_pending_operation(conversation_context)
             and any(contract.operation_id == "clarify_request" for contract in candidates)
         ):
-            # A provider's off-topic label cannot erase a typed financial
-            # request to change an unspecified trading approach. Ask what
-            # the user wants changed before choosing an action contract.
+            # A provider's off-topic label or extra extracted entities cannot
+            # erase a typed, objectless trading improvement request. The
+            # request itself names no target, so ask what should change.
             return self._with_resolved_operation(
                 selection, operation_id="clarify_request", conversation_reference=None,
             )
