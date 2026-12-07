@@ -36,6 +36,17 @@ persoonlijke-planproef slaagde, selector development 20/20 en regression
 de assertion blijft intact. Geen merge/deploy of live QA vóór diagnose en
 groene nieuwe kandidaat.
 
+De herhaalde provider-CI op head `f0e19dbf0e3868088ac20bd024ec2bba86e3f3f2`
+vond opnieuw exact 108/109 en identificeerde de publieke testcase
+`reg-public-ambiguous-improvement`: voor een algemene wens om de eigen
+handelsaanpak te verbeteren koos het model `off_topic` waar een gerichte
+verduidelijkingsvraag hoort. De nieuwe kandidaat laat een getypeerde
+financiële wijzigingsvraag zonder genoemd object via het bestaande
+`clarify_request`-contract lopen, ook als de provider `off_topic` kiest.
+Het actiecontract en de opslaggrens blijven ongewijzigd. Gerichte
+selectorregressies zijn lokaal **3/3** groen; volledige backend- en
+echte-provider-gates op deze fix zijn nog in uitvoering.
+
 ## AAPL/USD-planlezing en SPY/USD zonder opgeslagen plan (7 december 2026)
 
 Phase: `LIVE_QA_PENDING`. De onafhankelijke ingelogde browserproef op

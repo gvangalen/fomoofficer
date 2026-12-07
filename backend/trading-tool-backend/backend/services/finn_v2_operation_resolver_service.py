@@ -86,6 +86,25 @@ class FinnV2OperationResolverService:
             for item in (request_facts or {}).get("explicit_entities", ())
             if isinstance(item, str) and item.strip()
         }
+        if (
+            selection.operation_id == "off_topic"
+            and str((request_facts or {}).get("domain_hint") or "") == "financial"
+            and str((request_facts or {}).get("discourse_act") or "") == "operation_request"
+            and str((request_facts or {}).get("action_polarity") or "") in {"create", "update"}
+            and not str((request_facts or {}).get("primary_entity") or "").strip()
+            and not explicit_entities
+            and not getattr(selection, "entities", None)
+            and not getattr(selection, "target_asset", None)
+            and not getattr(selection, "conversation_reference", None)
+            and not self._has_pending_operation(conversation_context)
+            and any(contract.operation_id == "clarify_request" for contract in candidates)
+        ):
+            # A provider's off-topic label cannot erase a typed financial
+            # request to change an unspecified trading approach. Ask what
+            # the user wants changed before choosing an action contract.
+            return self._with_resolved_operation(
+                selection, operation_id="clarify_request", conversation_reference=None,
+            )
         indicator_mutation = {
             "update": "update_indicator_configuration",
             "delete": "delete_indicator_configuration",

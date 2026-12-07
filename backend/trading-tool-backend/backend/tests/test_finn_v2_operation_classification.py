@@ -1467,6 +1467,23 @@ def test_ambiguous_improvement_has_typed_clarification_input_and_clarify_polarit
     assert result.selected_missing_inputs == ("requested_change",)
 
 
+def test_provider_off_topic_cannot_erase_objectless_financial_improvement_request():
+    class Selector:
+        def select(self, **_kwargs):
+            return FinnV2StructuredOperationSelection(
+                operation_id="off_topic", confidence=0.99, entities={},
+                target_asset=None, conversation_reference=None, missing_inputs=(),
+                ambiguity_reason=None,
+                semantic_frame={"goal": "off_topic", "object": "unknown"},
+            ), None
+
+    classifier = FinnV2OperationClassificationService(structured_selector=Selector())
+    result = classifier.classify(message="Maak mijn manier van handelen beter.")
+    assert result.operation_id == "clarify_request"
+    assert result.selector_source == "structured"
+    assert result.selected_missing_inputs == ("requested_change",)
+
+
 def test_financial_concept_entity_is_canonicalized_after_structured_selection():
     result = CLASSIFIER.classify(
         message="Kun je in gewone taal uitleggen waarvoor ATR wordt gebruikt?"
