@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
+from backend.services.finn_v2_profile_readback import _NL_VALUES
 
 
 def asks_about_bot_plan_lineage(question: str) -> bool:
@@ -474,8 +475,37 @@ def render_coach_source_fallback(
     lines = ([f"Voor je gekozen {asset}-setup geldt:"] if selected_setup_id is not None
              else [f"Ik heb de bronnen voor {asset} afzonderlijk gecontroleerd:"])
     verified = False
+    profile_risk: str | None = None
+    profile_behaviors: list[str] = []
     for topic in topics:
-        if topic == "setup":
+        if topic == "profile":
+            profiles = _rows(evidence, "read_profile", asset)
+            profile = profiles[0].get("trader_profile") if len(profiles) == 1 else None
+            if (len(profiles) != 1 or profiles[0].get("has_profile") is not True
+                    or not isinstance(profile, dict)):
+                lines.append("- Traderprofiel: geen bevestigde voorkeuren beschikbaar voor deze vergelijking.")
+                continue
+            fields = (("trader_types", "handelsstijl"),
+                      ("primary_timeframes", "tijdschalen"),
+                      ("risk_profiles", "risico"),
+                      ("behavior_flags", "aandachtspunten"))
+            parts = []
+            for key, label in fields:
+                values = profile.get(key)
+                if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+                    return None
+                if values:
+                    parts.append(f"{label}: {', '.join(_NL_VALUES.get(value, value) for value in values)}")
+                if key == "risk_profiles" and values:
+                    profile_risk = _NL_VALUES.get(values[0], values[0])
+                if key == "behavior_flags":
+                    profile_behaviors = [_NL_VALUES.get(value, value) for value in values]
+            if parts:
+                lines.append("- Je opgeslagen profiel noemt " + "; ".join(parts) + ".")
+                verified = True
+            else:
+                lines.append("- Traderprofiel: geen bevestigde stijl of risicovoorkeur opgeslagen.")
+        elif topic == "setup":
             setups = _rows(evidence, "read_active_setup", asset)
             strategies = _rows(evidence, "read_linked_strategy", asset)
             if selected_bot is not None and selected_bot.get("setup_id") is not None:
@@ -650,8 +680,15 @@ def render_coach_source_fallback(
                  and (not selected_bot or str(row.get("bot_id")) == str(selected_bot.get("bot_id")))]
     reason = str(decisions[0].get("safety_reason") or "") if len(decisions) == 1 else ""
     if selected_setup_id is not None:
-        lines.append("Volgende stap: vergelijk de actuele benchmark met de voorwaarden van deze "
-                     "opgeslagen setup voordat je een Paper-bot of aankoop overweegt.")
+        if "profile" in topics:
+            risk = f" en je {profile_risk} risicoprofiel" if profile_risk else ""
+            behavior = (f". Let daarbij op je opgeslagen aandachtspunten: "
+                        f"{', '.join(profile_behaviors)}" if profile_behaviors else "")
+            lines.append("Controlepunt: vergelijk de instap- en risicoregels van deze setup "
+                         f"met de actuele benchmark{risk}{behavior}.")
+        else:
+            lines.append("Volgende stap: vergelijk de actuele benchmark met de voorwaarden van deze "
+                         "opgeslagen setup voordat je een Paper-bot of aankoop overweegt.")
     elif re.search(r"\b(?:vervolgstap|wat\s+(?:doe|moet|kan)\s+ik)\b", question, re.I):
         if "valuta" in reason.casefold() and "koersniv" in reason.casefold():
             lines.append("Veilige vervolgstap: controleer in de opgeslagen strategie de valuta van de instap-, stop- en koersdoelniveaus en bevestig die voordat je de Paper-bot opnieuw laat beoordelen.")

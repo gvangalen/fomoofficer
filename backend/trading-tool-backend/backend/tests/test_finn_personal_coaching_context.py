@@ -19,6 +19,8 @@ from backend.services.finn_v2_run_service import _minimal_read_answer
 from backend.services.finn_v2_factual_source_answer import render_portfolio_read_time
 from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
 from backend.services.finn_v2_personal_asset_outlook_answer import _confirmed_asset_lesson
+from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
+from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
 from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolCatalog, FinnResponsesToolError,
 )
@@ -105,6 +107,7 @@ def test_portfolio_tradeplan_wording_uses_existing_personal_read_bundle(message,
 @pytest.mark.parametrize("message", [
     "Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor mijn BTC/USDT-tradeplan? Lees alleen.",
     "Hoe staat mijn BTC/USDT-portefeuille en bot ervoor en wat zegt dat voor mijn BTC/USDT-tradeplan? Lees alleen.",
+    "Wat past bij mijn handelsstijl als ik nu mijn BTC/USDT-plan en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.",
 ])
 def test_frontdoor_mixed_pair_portfolio_question_replaces_unverified_bot_plan_mix(message):
     trace = ({"name": "get_active_plan_and_strategy", "status": "completed",
@@ -294,9 +297,11 @@ def test_selected_portfolio_plan_uses_primary_timeout_and_accountwide_paper_scop
     ]
 
 
-def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_reply():
-    original = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
-                "voor mijn BTC/USDT-tradeplan? Lees alleen.")
+@pytest.mark.parametrize("original,profile_expected", [
+    ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor mijn BTC/USDT-tradeplan? Lees alleen.", False),
+    ("Wat past bij mijn handelsstijl als ik nu mijn BTC/USDT-plan en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.", True),
+])
+def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_reply(original, profile_expected):
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="choice-resume", model_led_coach=True)
     front.reads = AsyncMock(return_value={
@@ -333,6 +338,7 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
     }
     assert "read_portfolio" in selected_call.read_tools
     assert "read_portfolio" in selected_call.primary_read_tools
+    assert ("read_profile" in selected_call.read_tools) is profile_expected
     assert result.response.answer_kind == "selected_portfolio_plan_read"
     assert "Kies welke setup" not in result.response.text
     assert result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == 2
@@ -345,11 +351,16 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
 ])
 @pytest.mark.parametrize("second_portfolio_available", [True, False])
 @pytest.mark.parametrize("first_portfolio_available", [True, False])
+@pytest.mark.parametrize("personal_style", [False, True])
 def test_short_portfolio_plan_choice_reaches_source_bound_answer(
     chosen_name, setup_id, first_portfolio_available, second_portfolio_available,
+    personal_style,
 ):
-    original = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
-                "voor mijn BTC/USDT-tradeplan? Lees alleen.")
+    original = (
+        "Wat past bij mijn handelsstijl als ik nu mijn BTC/USDT-plan en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets."
+        if personal_style else
+        "Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor mijn BTC/USDT-tradeplan? Lees alleen."
+    )
     names = {1: "Test Smart BTC", 2: "QA Smart DCA Grens 25 nov"}
     portfolio = {"scope": "read_portfolio", "status": "completed", "asset": None,
                  "data": {"environment": "paper", "valuation_status": "available",
@@ -379,6 +390,12 @@ def test_short_portfolio_plan_choice_reaches_source_bound_answer(
                     "scope": "read_portfolio", "status": "unavailable", "asset": None,
                     "data": None, "reason": "source_timeout",
                 }),
+                *([{"scope": "read_profile", "status": "completed", "data": {
+                    "has_profile": True, "trader_profile": {
+                        "trader_types": ["swing_trader", "dca_investor"],
+                        "primary_timeframes": ["4h"], "risk_profiles": ["balanced"],
+                        "behavior_flags": ["fomo", "overtrades"]}}}]
+                  if personal_style else []),
             ]}
         return {"status": "completed", "results": [
             {"scope": "read_active_asset", "status": "completed", "data": {
@@ -405,6 +422,7 @@ def test_short_portfolio_plan_choice_reaches_source_bound_answer(
     provider_loop.assert_not_awaited()
     assert result.response.answer_kind == "selected_portfolio_plan_read"
     assert result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == setup_id
+    assert ("read_profile" in front.reads.await_args.args[0].read_tools) is personal_style
     assert [row["setup_id"] for row in result.response.turn_contract["targets"]] == [setup_id]
     prepared = SimpleNamespace(response=result.response, previous_response=None, locale="nl")
     answer = _minimal_read_answer(message=chosen_name, prepared=prepared)
@@ -413,8 +431,56 @@ def test_short_portfolio_plan_choice_reaches_source_bound_answer(
         assert chosen_name in answer.text
         assert "Paper-portefeuille als geheel: kas €10000,00" in answer.text
         assert "Strategie long term dca btc Bot" not in answer.text
+        if personal_style:
+            assert "swing trader" in answer.text and "FOMO" in answer.text
     else:
         assert answer.status == "unavailable", answer
+
+
+def test_personal_style_plan_choice_uses_verified_profile_and_excludes_other_bot():
+    question = ("Wat past bij mijn handelsstijl als ik nu mijn BTC/USDT-plan en "
+                "mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.")
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan is not None and plan.personal_plan_advice
+    assert plan.topics == ("profile", "setup", "portfolio")
+    evidence = (
+        {"scope": "read_active_asset", "status": "completed", "data": {
+            "symbol": "BTC", "pair": "BTC/USDT", "quote_currency": "USDT", "market_id": 10}},
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+            "asset_filter": "BTC", "complete": True, "setups": [
+                {"setup_id": 2, "name": "QA Smart DCA Grens 25 nov", "symbol": "BTC",
+                 "pair": "BTC/USDT", "quote_currency": "USDT", "market_id": 10}]}},
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": 2, "name": "QA Smart DCA Grens 25 nov", "symbol": "BTC",
+            "pair": "BTC/USDT", "quote_currency": "USDT", "market_id": 10,
+            "min_benchmark_score": 0, "max_benchmark_score": 100}},
+        {"scope": "read_profile", "status": "completed", "data": {
+            "has_profile": True, "trader_profile": {
+                "trader_types": ["swing_trader", "dca_investor"],
+                "primary_timeframes": ["4h", "1d"],
+                "risk_profiles": ["balanced"],
+                "behavior_flags": ["fomo", "overtrades"]}}},
+        {"scope": "read_portfolio", "status": "completed", "asset": None, "data": {
+            "environment": "paper", "valuation_status": "available",
+            "covered_scopes": ["paper_bot_portfolio_valuation"],
+            "global": {"currency": "EUR", "cash_balance": 10000,
+                       "invested_value": 0, "current_position_value": 0},
+            "bots": [{"bot_id": 9, "setup_id": 3,
+                      "name": "Strategie long term dca btc Bot",
+                      "symbol": "BTC", "is_live": False,
+                      "paper_cash_eur": 10000, "position_qty": 0}]}}
+    )
+    answer = render_coach_source_fallback(
+        asset="BTC", topics=plan.topics, evidence=evidence,
+        question=question, selected_setup_id=2,
+    )
+    assert answer is not None
+    assert "swing trader" in answer and "DCA-investeerder" in answer
+    assert "normaal" in answer and "FOMO" in answer and "overtraden" in answer
+    assert "QA Smart DCA Grens 25 nov" in answer
+    assert "Paper-portefeuille als geheel: kas €10000,00" in answer
+    assert "Strategie long term dca btc Bot" not in answer
+    assert "Controlepunt:" in answer
 
 
 def test_portfolio_plan_choice_rejects_unlisted_reply_without_model_or_read():

@@ -4,6 +4,38 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Persoonlijke stijl + gekozen plan + totale Paper-portefeuille (7 december 2026)
+
+Phase: `BUILD_VALIDATED`. De eerdere exacte BTC/USDT-portefeuille-/tradeplanvraag
+is op live SHA `4955aaa5b7f1fb017bae8f2a554b8a031f08bfe6` onafhankelijk in de
+ingelogde browser geaccepteerd: beide opgeslagen BTC/USDT-plannen gaven vóór
+en na refresh een correct gekozen vervolgantwoord (4/4), accountbrede
+Paper-totalen en geen botkas van een ander setup-ID. De SPY-vraag zonder
+opgeslagen setup bleef gescheiden. Er waren geen voorstellen of acties.
+
+De aansluitende natuurlijke vraag over handelsstijl, BTC/USDT-plan en totale
+Paper-portefeuille werd op dezelfde live SHA **NOT_ACCEPTED (2/2)**: FINN koos
+zelf een van twee plannen, liet het opgeslagen traderprofiel weg en noemde de
+botkas van een ander plan. Een aparte non-BTC-proef bleef ongetest omdat het
+beschikbare account uitsluitend BTC-plannen heeft.
+
+Deze kandidaat hergebruikt de bestaande algemene persoonlijke planadviesroute
+voor een expliciete vraag naar handelsstijl en één exact handelspaar. Dezelfde
+owner-bound inventaris vraagt eerst welk plan bedoeld is; na de keuze leest
+FINN opnieuw het exacte setup-ID, de accountbrede Paper-portefeuille en het
+bevestigde traderprofiel. Het antwoord gebruikt uitsluitend de gekozen
+setup/strategie en een bot met dat setup-ID, noemt de opgeslagen stijl,
+risicovoorkeur en gedragspunten en geeft één controlepunt. De route is
+read-only en verandert geen actiecontract of orderpad. Dit is brongebonden
+oriëntatie, geen bewezen geschiktheidsanalyse van de strategie.
+
+Lokale validatie van de definitieve code: gerichte FINN-runtimeproeven
+**1.289 geslaagd**; volledige backendset **6.446 geslaagd, 9 overgeslagen**;
+frontend command-tests **128/128** en typecheck groen; `git diff --check`
+schoon. Onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker.
+De echte providerproeven, PR-/main-CI, deploymentidentiteit en ingelogde live
+hertest volgen na push en zijn hier nog niet als groen gemarkeerd.
+
 ## FINN portefeuille en meerdere opgeslagen plannen (7 december 2026)
 
 Phase: `LIVE_QA_PENDING`. De eerdere post-antwoordcorrectie voor de gemengde
