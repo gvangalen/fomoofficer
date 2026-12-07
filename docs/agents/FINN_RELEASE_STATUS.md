@@ -50,6 +50,13 @@ gezondheids-, relatie-, slaap- en presentatievragen. De bestaande generieke
 QA- en Security-codeherbeoordelingen vonden geen blocker. Volledige backend-
 en echte-provider-gates op deze fix zijn nog in uitvoering.
 
+De eerste volledige lokale backendronde op deze correctie was rood op één
+bestaande resolver-test die alleen `domain_hint=financial` als bewijs voor een
+handelsonderwerp meegaf. De test gebruikt nu een expliciete
+`handelswerkwijze` en een nieuwe negatieve presentatiecasus controleert dat
+de oude, te brede fallback niet terugkeert. De gerichte testselectie is
+**15/15** groen; de volledige set en CI worden op de nieuwe head herhaald.
+
 ## AAPL/USD-planlezing en SPY/USD zonder opgeslagen plan (7 december 2026)
 
 Phase: `LIVE_QA_PENDING`. De onafhankelijke ingelogde browserproef op

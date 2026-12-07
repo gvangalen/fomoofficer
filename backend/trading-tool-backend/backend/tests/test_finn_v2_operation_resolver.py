@@ -720,10 +720,22 @@ def test_financial_workspace_change_without_an_object_requires_clarification_not
         selection=_selection("off_topic", {"goal": "off_topic", "object": None}),
         candidates=registry.list(),
         conversation_context={},
-        request_facts={"domain_hint": "financial", "action_polarity": "update"},
+        request_facts={"domain_hint": "financial", "action_polarity": "update",
+                       "normalized_text": "verbeter mijn handelswerkwijze"},
     )
 
     assert resolved.operation_id == "clarify_request"
+
+
+def test_financial_hint_alone_cannot_override_off_topic_update():
+    registry = FinnV2OperationRegistry()
+    resolved = FinnV2OperationResolverService(registry).resolve(
+        selection=_selection("off_topic", {"goal": "off_topic", "object": None}),
+        candidates=registry.list(), conversation_context={},
+        request_facts={"domain_hint": "financial", "action_polarity": "update",
+                       "normalized_text": "verbeter mijn presentatie"},
+    )
+    assert resolved.operation_id == "off_topic"
 
 
 def test_active_asset_fact_cannot_be_erased_as_off_topic():
