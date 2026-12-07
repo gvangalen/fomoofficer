@@ -8351,6 +8351,8 @@ class FinnResponsesFrontDoor:
                     tool_trace=contract_trace, locale=locale,
                 ))
             result = replace(result, turn_contract=contract,
+                             verification_message=(message if portfolio_plan_choice_id is not None
+                                                   else result.verification_message),
                              model_owned_repair=result.answer_kind == "free_text")
         if (account_state_bundle and is_read_only_turn and result.answer_kind == "free_text"
                 and result.tool_trace):

@@ -2228,19 +2228,24 @@ def _minimal_read_answer(
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
         )
-        assets = mentioned_catalog_symbols(message)
+        # A saved-setup clarification reaches this layer as the user's short
+        # choice (the setup name). The front door has already revalidated the
+        # original pair question and selected setup ID in this turn.
+        question = (getattr(prepared.response, "verification_message", None) or message
+                    if selected_setup_id is not None else message)
+        assets = mentioned_catalog_symbols(question)
         if len(assets) != 1 or not coach_plan:
             return None
         asset = next(iter(assets))
         topics = tuple(coach_plan.get("topics") or ())
         recovered = render_coach_source_fallback(
             asset=asset, topics=topics,
-            evidence=current_evidence, question=message, user_time_zone=user_time_zone,
+            evidence=current_evidence, question=question, user_time_zone=user_time_zone,
             selected_setup_id=selected_setup_id,
         )
         if recovered and not coach_source_coverage_gap(
             asset=asset, topics=topics, evidence=current_evidence,
-            answer=recovered, question=message, user_time_zone=user_time_zone,
+            answer=recovered, question=question, user_time_zone=user_time_zone,
             selected_setup_id=selected_setup_id,
         ):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
