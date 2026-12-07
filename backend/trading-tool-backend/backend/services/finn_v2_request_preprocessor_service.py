@@ -63,6 +63,21 @@ class FinnV2PreprocessedRequest:
     guidance_requested: bool = False
 
 
+def is_objectless_trading_clarification(
+    facts: FinnV2PreprocessedRequest, operation_id: str,
+) -> bool:
+    """An unspecified trading change must not borrow a previous asset."""
+    return bool(
+        operation_id == "clarify_request"
+        and facts.action_polarity in {"create", "update"}
+        and facts.primary_entity is None
+        and not facts.explicit_entities
+        and not facts.referenced_asset
+        and not facts.conversation_reference_markers
+        and has_explicit_trading_context(facts.normalized_text)
+    )
+
+
 class FinnV2RequestPreprocessorService:
     """Extract user-provided facts without creating a parallel intent router."""
 

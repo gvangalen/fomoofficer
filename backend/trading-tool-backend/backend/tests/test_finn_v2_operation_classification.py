@@ -1484,23 +1484,36 @@ def test_provider_off_topic_cannot_erase_objectless_financial_improvement_reques
     assert result.selected_missing_inputs == ("requested_change",)
 
 
-def test_provider_off_topic_extra_entity_cannot_erase_objectless_trading_request():
+@pytest.mark.parametrize("provider_entities,provider_target,conversation_context", (
+    ({"asset": "BTC"}, "BTC", {}),
+    ({"bot_id": "129"}, None, {}),
+    ({"asset": "BTC"}, "BTC", {
+        "last_verified_context": {"target_asset": "ETH", "resolved_entities": {"asset": "ETH"}},
+    }),
+))
+def test_provider_off_topic_extra_entity_cannot_erase_objectless_trading_request(
+    provider_entities, provider_target, conversation_context,
+):
     class Selector:
         def select(self, **_kwargs):
             return FinnV2StructuredOperationSelection(
                 operation_id="off_topic", confidence=0.99,
-                entities={"asset": "BTC"}, target_asset="BTC",
+                entities=provider_entities, target_asset=provider_target,
                 conversation_reference="previous_verified_response", missing_inputs=(),
                 ambiguity_reason=None,
                 semantic_frame={"goal": "off_topic", "object": "unknown"},
             ), None
 
     result = FinnV2OperationClassificationService(structured_selector=Selector()).classify(
-        message="Maak mijn manier van handelen beter.",
+        message="Maak mijn manier van handelen beter.", conversation_context=conversation_context,
     )
     assert result.operation_id == "clarify_request"
     assert result.selector_source == "structured"
     assert result.selected_missing_inputs == ("requested_change",)
+    assert result.selected_entities == {}
+    assert result.selected_target_asset is None
+    assert result.selected_conversation_reference is None
+    assert result.semantic_frame == {}
 
 
 @pytest.mark.parametrize("message", (

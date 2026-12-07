@@ -103,6 +103,7 @@ class FinnV2OperationResolverService:
             # request itself names no target, so ask what should change.
             return self._with_resolved_operation(
                 selection, operation_id="clarify_request", conversation_reference=None,
+                clear_unverified_targets=True,
             )
         indicator_mutation = {
             "update": "update_indicator_configuration",
@@ -563,6 +564,7 @@ class FinnV2OperationResolverService:
         *,
         operation_id: str,
         conversation_reference: str | None,
+        clear_unverified_targets: bool = False,
     ) -> FinnV2StructuredOperationSelection:
         """Preserve the typed production selection and compatible test doubles.
 
@@ -570,11 +572,14 @@ class FinnV2OperationResolverService:
         classifier consumers supply a namespace-shaped selection, so resolver
         invariants must not depend on that incidental implementation detail.
         """
+        updates = {"operation_id": operation_id, "conversation_reference": conversation_reference}
+        if clear_unverified_targets:
+            updates.update(entities={}, target_asset=None, semantic_frame={})
         if is_dataclass(selection):
-            return replace(selection, operation_id=operation_id, conversation_reference=conversation_reference)
+            return replace(selection, **updates)
         resolved = copy(selection)
-        resolved.operation_id = operation_id
-        resolved.conversation_reference = conversation_reference
+        for key, value in updates.items():
+            setattr(resolved, key, value)
         return resolved
 
     def _operation_from_frame(
