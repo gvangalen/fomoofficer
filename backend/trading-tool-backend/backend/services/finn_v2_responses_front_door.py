@@ -6681,6 +6681,7 @@ class FinnResponsesFrontDoor:
                     call = replace(call, inputs={
                         "setup_id": portfolio_plan_choice_id,
                         "asset": pair_asset, "quote_currency": pair_quote,
+                        "environment": "paper",
                     })
                 if call.name == "get_current_asset_scores" and mentioned_assets and len(score_scopes) > 1:
                     score_reads = [await self.reads(replace(
@@ -8331,6 +8332,8 @@ class FinnResponsesFrontDoor:
                     "next_step_required": coach_plan.next_step_required,
                     "personal_plan_advice": coach_plan.personal_plan_advice,
                     "read_tools": coach_plan.read_tools,
+                    **({"selected_setup_id": portfolio_plan_choice_id}
+                       if portfolio_plan_choice_id is not None else {}),
                     **({"benchmark_score": next(iter(source_scores))} if len(source_scores) == 1 else {}),
                 }}
             if coach_plan and coach_plan.personal_plan_advice and result.answer_kind == "free_text":

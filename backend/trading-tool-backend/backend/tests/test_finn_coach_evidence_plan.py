@@ -1097,6 +1097,167 @@ def test_filtered_bot_cash_is_never_labelled_account_total():
     assert "Paper-portefeuille: kas" not in answer
 
 
+def test_selected_setup_portfolio_answer_does_not_borrow_another_btc_bot():
+    question = ("Original user request: Hoe staat mijn BTC/USDT-portefeuille ervoor "
+                "en wat zegt dat voor mijn BTC/USDT-tradeplan? Lees alleen.\n"
+                "User's chosen answer: QA Smart DCA Grens")
+    setup = {"scope": "read_active_setup", "status": "completed", "data": {
+        "setup_id": 2, "name": "QA Smart DCA Grens", "symbol": "BTC",
+        "quote_currency": "USDT", "pair": "BTC/USDT", "market_id": 10,
+        "min_benchmark_score": 25, "max_benchmark_score": 50,
+    }}
+    strategy = {"scope": "read_linked_strategy", "status": "completed", "data": {
+        "setup_id": 2, "name": "QA Smart DCA Strategy", "symbol": "BTC",
+    }}
+    portfolio = {"scope": "read_portfolio", "status": "completed", "asset": None,
+                 "data": {"environment": "paper", "valuation_status": "available",
+                          "covered_scopes": ["paper_bot_portfolio_valuation"], "global": {
+                     "currency": "EUR", "cash_balance": 10000,
+                     "invested_value": 0, "current_position_value": 0,
+                 }, "bots": [
+                     {"bot_id": 1, "setup_id": 1, "name": "Long term DCA BTC Bot",
+                      "symbol": "BTC", "is_live": False, "paper_cash_eur": 10000,
+                      "position_qty": 0},
+                     {"bot_id": 2, "setup_id": 3, "name": "Andere BTC/EUR Bot",
+                      "symbol": "BTC", "is_live": False, "paper_cash_eur": 50,
+                      "position_qty": 0},
+                 ]}}
+    evidence = (setup, strategy, portfolio)
+    prepared = SimpleNamespace(response=SimpleNamespace(
+        text="De Long term DCA BTC Bot heeft €10000 kas voor je plan.",
+        tool_trace=({"result": {"results": list(evidence)}},),
+        uses_previous_response=False,
+        turn_contract={"coach_evidence_plan": {
+            "topics": ("setup", "portfolio"), "selected_setup_id": 2,
+        }},
+    ), previous_response=None, locale="nl")
+    answer = _minimal_read_answer(message=question, prepared=prepared)
+    assert answer.status == "completed"
+    assert "QA Smart DCA Grens" in answer.text
+    assert "QA Smart DCA Strategy" in answer.text
+    assert "Paper-portefeuille als geheel: kas €10000,00, ingelegd €0,00" in answer.text
+    assert "geen gekoppelde Paper-bot geverifieerd" in answer.text
+    assert "Long term DCA BTC Bot" not in answer.text
+
+    partial_portfolio = deepcopy(portfolio)
+    partial_portfolio["data"]["valuation_status"] = "partially_unfunded"
+    prepared.response.tool_trace = ({"result": {"results": [setup, strategy, partial_portfolio]}},)
+    partial_answer = _minimal_read_answer(message=question, prepared=prepared)
+    assert partial_answer.status == "completed"
+    assert "totale Paper-kas en positiewaarde" in partial_answer.text
+    assert "€10000,00" not in partial_answer.text
+    inconsistent_portfolio = deepcopy(portfolio)
+    inconsistent_portfolio["data"]["global"]["current_position_value"] = None
+    prepared.response.tool_trace = ({"result": {"results": [setup, strategy,
+                                                               inconsistent_portfolio]}},)
+    inconsistent_answer = _minimal_read_answer(message=question, prepared=prepared)
+    assert inconsistent_answer.status == "completed"
+    assert "totale Paper-kas en positiewaarde" in inconsistent_answer.text
+    assert "€10000,00" not in inconsistent_answer.text
+    assert "Andere BTC/EUR Bot" not in answer.text
+    assert "botkas" not in answer.text
+    assert "Volgende stap:" in answer.text
+
+    linked = deepcopy(portfolio)
+    linked["data"]["bots"].append({
+        "bot_id": 3, "setup_id": 2, "name": "Gekozen BTC Bot",
+        "symbol": "BTC", "is_live": False, "paper_cash_eur": 200,
+        "position_qty": 0,
+    })
+    prepared.response.tool_trace = ({"result": {"results": [setup, strategy, linked]}},)
+    answer = _minimal_read_answer(message=question, prepared=prepared)
+    assert answer.status == "completed"
+    assert "Gekozen BTC Bot botkas (Paper): €200,00" in answer.text
+    assert "Long term DCA BTC Bot" not in answer.text
+
+    wrong_strategy = deepcopy(strategy)
+    wrong_strategy["data"]["setup_id"] = 1
+    prepared.response.tool_trace = ({"result": {"results": [setup, wrong_strategy, portfolio]}},)
+    answer = _minimal_read_answer(message=question, prepared=prepared)
+    assert answer.status == "completed"
+    assert "QA Smart DCA Strategy" not in answer.text
+
+    wrong_parent = deepcopy(setup)
+    wrong_parent["data"]["setup_id"] = 1
+    prepared.response.tool_trace = ({"result": {"results": [wrong_parent, strategy, linked]}},)
+    assert _minimal_read_answer(message=question, prepared=prepared).status == "unavailable"
+
+    live_portfolio = deepcopy(portfolio)
+    live_portfolio["data"]["environment"] = "live"
+    prepared.response.tool_trace = ({"result": {"results": [setup, strategy, live_portfolio]}},)
+    assert _minimal_read_answer(message=question, prepared=prepared).status == "unavailable"
+    prepared.response.tool_trace = ({"result": {"results": [setup, strategy, portfolio,
+                                                               live_portfolio]}},)
+    assert _minimal_read_answer(message=question, prepared=prepared).status == "unavailable"
+
+    wrong_pair = deepcopy(setup)
+    wrong_pair["data"]["pair"] = "BTC/EUR"
+    prepared.response.tool_trace = ({"result": {"results": [wrong_pair, strategy, linked]}},)
+    assert _minimal_read_answer(message=question, prepared=prepared).status == "unavailable"
+
+    score = {"scope": "read_asset_scores", "status": "completed", "data": {
+        "symbol": "BTC", "market_id": 10, "pair": "BTC/USDT",
+        "quote_currency": "USDT", "benchmark_score": 42,
+    }}
+    quote = {"scope": "read_market_snapshot", "status": "completed", "data": {
+        "symbol": "BTC", "market_id": 10, "pair": "BTC/USDT",
+        "quote_currency": "USDT", "price": 99000,
+        "source_observed_at": "2026-12-07T08:00:00+00:00",
+    }}
+    topics = ("setup", "score", "quote", "portfolio")
+    assert render_coach_source_fallback(
+        asset="BTC", topics=topics, evidence=(setup, score, quote, portfolio),
+        question=question, selected_setup_id=2,
+    ) is not None
+    wrong_market = deepcopy(score)
+    wrong_market["data"].update(market_id=11, pair="BTC/EUR", quote_currency="EUR")
+    assert render_coach_source_fallback(
+        asset="BTC", topics=topics, evidence=(setup, score, wrong_market, quote, portfolio),
+        question=question, selected_setup_id=2,
+    ) is None
+    wrong_market_quote = deepcopy(quote)
+    wrong_market_quote["data"].update(market_id=11, pair="BTC/EUR", quote_currency="EUR")
+    assert render_coach_source_fallback(
+        asset="BTC", topics=topics, evidence=(setup, score, quote, wrong_market_quote, portfolio),
+        question=question, selected_setup_id=2,
+    ) is None
+    assert render_coach_source_fallback(
+        asset="BTC", topics=("setup", "portfolio"),
+        evidence=(setup, wrong_pair, portfolio), question=question, selected_setup_id=2,
+    ) is None
+
+    unrelated_decision = {"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [{"bot_id": 1, "symbol": "BTC", "pair": "BTC/USDT",
+                                  "action": "hold", "safety_reason": "Andere bot wacht",
+                                  "decision_at": "2026-12-07T08:00:00+00:00"}],
+    }}
+    bot_answer = render_coach_source_fallback(
+        asset="BTC", topics=("setup", "bot", "portfolio"),
+        evidence=(setup, strategy, portfolio, unrelated_decision),
+        question=question, selected_setup_id=2,
+    )
+    assert bot_answer is not None
+    assert "Andere bot wacht" not in bot_answer
+    assert "Long term DCA BTC Bot" not in bot_answer
+    for wrong_decision in (
+        {"bot_id": 3, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+         "action": "hold", "safety_reason": "Verkeerd paar besluit",
+         "decision_at": "2026-12-07T08:00:00+00:00"},
+        {"bot_id": 3, "symbol": "BTC", "pair": "BTC/USDT", "is_live": True,
+         "action": "hold", "safety_reason": "Live besluit",
+         "decision_at": "2026-12-07T08:00:00+00:00"},
+    ):
+        history = deepcopy(unrelated_decision)
+        history["data"]["latest_bot_decisions"] = [wrong_decision]
+        answer = render_coach_source_fallback(
+            asset="BTC", topics=("setup", "bot", "portfolio"),
+            evidence=(setup, strategy, linked, history),
+            question=question, selected_setup_id=2,
+        )
+        assert answer is not None
+        assert wrong_decision["safety_reason"] not in answer
+
+
 def test_coach_recovery_includes_requested_position_and_rounds_money():
     evidence = ({"scope": "read_portfolio", "status": "completed", "data": {
         "global": {"cash_balance": 10005.449999999999},

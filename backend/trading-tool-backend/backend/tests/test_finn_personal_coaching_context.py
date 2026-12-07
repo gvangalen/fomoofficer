@@ -311,9 +311,11 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
     assert len(selected_calls) == 1
     assert selected_calls[0].inputs == {
         "setup_id": 2, "asset": "BTC", "quote_currency": "USDT",
+        "environment": "paper",
     }
     assert result.response.answer_kind == "free_text"
     assert "Kies welke setup" not in result.response.text
+    assert result.response.turn_contract["coach_evidence_plan"]["selected_setup_id"] == 2
 
 
 def test_portfolio_plan_choice_rejects_unlisted_reply_without_model_or_read():
