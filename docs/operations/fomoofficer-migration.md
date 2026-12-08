@@ -1,6 +1,6 @@
 # Fomo Officer / CFO migration inventory
 
-Status: live domain cutover in progress, 8 December 2026. This is a migration inventory, not a FINN/CFO live acceptance verdict.
+Status: public domain and active project-path cutover live on 8 December 2026. This is a migration inventory, not a complete CFO product acceptance verdict.
 
 ## Target and compatibility boundary
 
@@ -19,7 +19,7 @@ Status: live domain cutover in progress, 8 December 2026. This is a migration in
    The protected workflow can select the new origin for `auth_preflight` only. Other profiles still contain old-origin reads and must not be reported as new-domain acceptance.
 4. Release display branding on web, mobile and generated frontend export. Validate NL/EN/DE text, install manifest, mail and reports. Replace old artwork only after an approved new asset exists.
 5. The GitHub repository is now `gvangalen/fomoofficer`. The first renamed-repository release is live on SHA `c4ee186232d96086581ee4a455ee3a85368c2c15`; CI, Auto Deploy, backend health, frontend build-info, old web redirect, old API compatibility, and the new report-print route were checked on 8 December. The production deploy default `EXTERNAL_BASE_URL` and effective `REPORT_PRINT_BASE_URL` are `https://fomoofficer.com`. The protected report records `base_url` so an old-origin run cannot be mistaken for new-origin evidence.
-6. A separate clean local clone exists at `/Users/gvangalen/Documents/fomoofficer`. The dirty original checkout and its linked worktrees remain untouched. On the active Oracle host `134.98.150.125`, a second checkout was prepared at `/home/ubuntu/fomoofficer` from the exact live SHA, with private backend environment files in both old and new internal path layouts for a safe rollback. The old checkout remains active until the internal path release passes CI, deploy, PM2 and public SHA checks. Do not treat the obsolete Oracle address in the old local deploy helper as the production host.
+6. A separate clean local clone exists at `/Users/gvangalen/Documents/fomoofficer`. The dirty original checkout and its linked worktrees remain untouched. The internal path release merged as #1598 and deployed on SHA `b8243d7c6aa3f95503280a3835bb648d9395f50d`. On the active Oracle host `134.98.150.125`, all ten production PM2 processes run from `/home/ubuntu/fomoofficer` and the renamed web/backend subpaths. Backend health and frontend build-info both returned HTTP 200 with that SHA; the old web redirect, old API and a frontend chunk from a pre-cutover tab still worked. The previous checkout at `/home/ubuntu/antigravity-trading-tool` remains untouched as a rollback source. Do not treat the obsolete Oracle address in the old local deploy helper as the production host.
 
 ## Open GitHub branches and pull requests
 
@@ -46,7 +46,7 @@ At inventory time the repository was `gvangalen/antigravity-trading-tool`, with 
 
 ## Directory rename dependencies
 
-The physical move of these three paths is prepared in a separate release. The old layout remains the rollback target until that release is verified:
+These three path changes are live on SHA `b8243d7c`; the old checkout remains available for rollback:
 
 | Current path | Required callers before a physical move |
 | --- | --- |
@@ -62,5 +62,5 @@ The original local checkout at `/Users/gvangalen/Documents/antigravity-trading-t
 - New-domain login, refresh/logout, and a received password-reset email were exercised. An independent owner-isolation and full dual-domain mobile/browser matrix remains open.
 - Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
 - Public-facing report/PDF/email/push copy and artwork review for all locales.
-- Internal folder and active Oracle checkout migration are prepared but require a separate reviewed release. The GitHub repo rename and clean local clone are complete.
+- The internal folders and active Oracle checkout are migrated. The old checkout and dirty original local worktree should be retained until their consumers and any uncommitted changes are inventoried; no blanket deletion is authorized by this release.
 - Active runtime and dependency evidence for each proposed code deletion.
