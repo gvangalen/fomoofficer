@@ -16,7 +16,7 @@ from pathlib import Path
 OLD_NAMES = {"tradamind.com", "www.tradamind.com"}
 LOG_DIRECTIVE = re.compile(r"(?m)^\s*access_log\s+([^\s;]+)")
 SERVER_NAMES = re.compile(r"(?m)^\s*server_name\s+([^;]+);")
-HTTPS_LISTEN = re.compile(r"(?m)^\s*listen\s+443(?:\s|;)")
+HTTPS_LISTEN = re.compile(r"(?m)^\s*listen\s+(?:443|[^;\s]+:443)(?:\s|;)")
 REQUEST = re.compile(r'^\S+ \S+ \S+ \[([^\]]+)\] "[A-Z]+ ([^ ]+) HTTP/[0-9.]+"')
 MAX_FILES = 15
 MAX_COMPRESSED_BYTES = 50_000_000
@@ -66,7 +66,7 @@ def configured_log(config: str) -> Path | None:
         if not HTTPS_LISTEN.search(top) or not names:
             continue
         parsed_names = set(" ".join(names).split())
-        if parsed_names & OLD_NAMES:
+        if "tradamind.com" in top:
             if not parsed_names <= OLD_NAMES:
                 return None
             old_https.append((full, top))
