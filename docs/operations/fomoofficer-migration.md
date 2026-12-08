@@ -1,11 +1,12 @@
 # Fomo Officer / CFO migration inventory
 
-Status: in progress, 8 December 2026. This is a migration inventory, not a live release verdict.
+Status: live domain cutover in progress, 8 December 2026. This is a migration inventory, not a FINN/CFO live acceptance verdict.
 
 ## Target and compatibility boundary
 
 - Public product: Fomo Officer, assistant: CFO, canonical web origin: `https://fomoofficer.com`.
-- `tradamind.com` must keep serving existing web sessions and older mobile builds through the cutover. Cookies cannot move between these two registrable domains; users will sign in again on the new origin.
+- `tradamind.com` remains registered through the cutover for old links and older mobile API clients. Cookies cannot move between these two registrable domains; users sign in again on the new origin.
+- The old web origin now returns a temporary redirect to the same path on `fomoofficer.com`. Its `/api/` endpoint stays on the backend for older clients. Keep the old registration and certificate until legacy API use is retired and renewal/links have been audited.
 - Preserve existing `finn_*` Python/database identifiers, API payload keys, migrations, stored client keys, mobile `X-Tradamind-Client` header, and native bundle IDs until there is an explicit versioned migration. These are compatibility contracts rather than display names.
 - `Tradamind BV` is the currently recorded legal company name. Product branding does not establish a legal-entity name change.
 
@@ -13,11 +14,11 @@ Status: in progress, 8 December 2026. This is a migration inventory, not a live 
 
 1. Keep the FINN Paper bot-cash repair (#1595) separate from the rebrand. It retains its own independent QA verdict and release SHA.
 2. The domain and edge gate completed on 8 December: the `.com` parent delegates to Mijndomein, both apex and `www` A records resolve to the Oracle IPv4 address `134.98.150.125`, and the default apex/wildcard AAAA records were removed because this host has no public IPv6 address. The MX, SPF, DKIM and DMARC records were preserved. Certbot issued a certificate for both names with webroot `/var/www/letsencrypt`, expiring 8 March 2027. The final HTTPS virtual host is enabled; `nginx -t`, `https://fomoofficer.com/`, its `/api/health`, and the old-origin `/api/health` passed. DNS and HTTPS availability do not by themselves prove the new-domain login.
-3. Release dual-domain backend auth, origin/CSRF, canonical reset-link and frontend API routing, then test login, refresh, logout, reset and owner isolation on each origin. The public reset route chooses `https://fomoofficer.com` or `https://tradamind.com` from an exact, allowlisted request host; arbitrary Host headers cannot set the mail destination. `PASSWORD_RESET_BASE_URL` remains the explicit fallback for non-public hosts and background callers. Inspect an actual reset email before announcing the new origin. The backend currently loads `.env` with override enabled. On 8 December the production `.env`/PM2 snapshot exposed `FRONTEND_URL=https://staging.tradamind.com`, no `PASSWORD_RESET_BASE_URL`, and no `EMAIL_HOST`/`EMAIL_USERNAME` in those locations. Locate the effective mail credential source before changing or claiming reset delivery. Keep the existing mobile header and old API URL working.
-   MijnDomein now lists an active e-mail package and mailbox management is accessible. Its authoritative zone publishes `mx1.mijndomein.nl` and `mx2.mijndomein.nl`, plus SPF/DKIM/DMARC. Create the intended sender mailbox, configure SMTP authentication and verify an actually received reset message. The application uses `EMAIL_USERNAME` as both SMTP login and From address.
+3. Dual-domain backend auth, origin/CSRF, canonical reset-link and frontend API routing are live on SHA `d2bcb3af17f014d0d3aef8341c0a5fc9ff471c17`. The public reset route chooses `https://fomoofficer.com` or `https://tradamind.com` from an exact, allowlisted request host; arbitrary Host headers cannot set the mail destination. `PASSWORD_RESET_BASE_URL` is the explicit fallback for non-public hosts and background callers. The production environment now sets both it and `FRONTEND_URL` to the new origin.
+   MijnDomein has an active `noreply@fomoofficer.com` mailbox. SMTP STARTTLS and IMAP authentication passed on 8 December. A real password reset message arrived with Fomo Officer subject and an HTTPS link to the new domain; token validation, password reset, new-password login and single-use rejection passed. Temporary application test accounts were deactivated. The user's existing account successfully opened its data on the new origin. The old API still returned HTTP 200 after the web redirect.
    The protected workflow can select the new origin for `auth_preflight` only. Other profiles still contain old-origin reads and must not be reported as new-domain acceptance.
 4. Release display branding on web, mobile and generated frontend export. Validate NL/EN/DE text, install manifest, mail and reports. Replace old artwork only after an approved new asset exists.
-5. Update GitHub Actions repository guards and environment values before renaming the GitHub repository. Keep `/home/ubuntu/antigravity-trading-tool` as the stable server checkout path during the first domain release; deploy, rollback, PM2, QA and fixture operations all reference it. Move that path only in a separate atomic release that updates and tests every caller. Set `EXTERNAL_BASE_URL=https://fomoofficer.com` for the new-domain smoke; the current deploy default probes the old origin. Verify CI, Auto Deploy and protected QA on the final repository name and SHA. The protected report records `base_url` so an old-origin run cannot be mistaken for new-origin evidence.
+5. The GitHub repository is now `gvangalen/fomoofficer`; CI and Auto Deploy remain active, and local and Oracle `origin` remotes resolve its `main` SHA. Keep `/home/ubuntu/antigravity-trading-tool` as the stable server checkout path; deploy, rollback, PM2, QA and fixture operations still reference it. Move that path only in a separate atomic release that updates and tests every caller. This change sets the production deploy default `EXTERNAL_BASE_URL` to `https://fomoofficer.com` for smoke checks and report printing. Verify the next CI and Auto Deploy on the new repository name and SHA. The protected report records `base_url` so an old-origin run cannot be mistaken for new-origin evidence.
 6. Move the local project folder only after linked worktrees and the dirty original checkout have a safe `git worktree repair` or standalone-clone migration. Never move or delete the dirty checkout as cleanup.
 
 ## Open GitHub branches and pull requests
@@ -57,9 +58,9 @@ The original local checkout at `/Users/gvangalen/Documents/antigravity-trading-t
 
 ## Remaining acceptance gaps
 
-- Domain delegation, DNS, certificate and HTTPS are complete. The Oracle host has `/etc/nginx/sites-available/fomoofficer` enabled; the temporary HTTP bootstrap host is disabled. The old-origin HTTPS response remains active.
-- Real dual-domain auth and reset-flow QA; old and new browser sessions are distinct.
+- Domain delegation, DNS, certificate and HTTPS are complete. The Oracle host has `/etc/nginx/sites-available/fomoofficer` enabled; the old web origin redirects to the new site while its API remains active.
+- New-domain login, refresh/logout, and a received password-reset email were exercised. An independent owner-isolation and full dual-domain mobile/browser matrix remains open.
 - Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
 - Public-facing report/PDF/email/push copy and artwork review for all locales.
-- GitHub repo rename and local folder migration after release and worktree safety checks.
+- Local and Oracle folder migration after worktree and deploy safety checks. The GitHub repo rename is complete.
 - Active runtime and dependency evidence for each proposed code deletion.
