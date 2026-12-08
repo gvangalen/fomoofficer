@@ -93,7 +93,7 @@ case "$ENVIRONMENT" in
     AUX_PM2_APPS="${AUX_PM2_APPS:-celery-worker-default,celery-worker-finn-interactive,celery-beat}"
     EXPECTED_PM2_APPS="${EXPECTED_PM2_APPS:-frontend backend celery-worker-default celery-worker-finn-interactive celery-beat}"
     RETIRED_PM2_APPS="${RETIRED_PM2_APPS:-celery-worker-market-portfolio,celery-worker-scoring-execution,celery-worker-ai-reporting}"
-    EXTERNAL_BASE_URL="${EXTERNAL_BASE_URL:-https://tradamind.com}"
+    EXTERNAL_BASE_URL="${EXTERNAL_BASE_URL:-https://fomoofficer.com}"
     ;;
   staging)
     PM2_CONFIG="ecosystem.staging.config.js"
