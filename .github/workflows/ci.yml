@@ -58,7 +58,7 @@ jobs:
       - name: Install backend test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r backend/trading-tool-backend/backend/requirements.txt pytest
+          python -m pip install -r backend/fomoofficer-backend/backend/requirements.txt pytest
 
       - name: Run backend canonical test suite with one controlled retry
         id: backend_test_suite
@@ -98,35 +98,35 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PYTHONPATH: backend/trading-tool-backend
-        run: python backend/trading-tool-backend/backend/scripts/probe_report_v2_provider_language.py
+          PYTHONPATH: backend/fomoofficer-backend
+        run: python backend/fomoofficer-backend/backend/scripts/probe_report_v2_provider_language.py
 
       - name: Verify selected FINN plan advice with the real Responses provider
-        if: github.event_name == 'workflow_dispatch' && (github.repository == 'gvangalen/antigravity-trading-tool' || github.repository == 'gvangalen/fomoofficer') && github.actor == 'gvangalen' && (github.ref == 'refs/heads/codex/finn-feed-plan-personal-20261204' || github.ref == 'refs/heads/codex/finn-plan-review-practical-status')
+        if: github.event_name == 'workflow_dispatch' && github.repository == 'gvangalen/fomoofficer' && github.actor == 'gvangalen' && (github.ref == 'refs/heads/codex/finn-feed-plan-personal-20261204' || github.ref == 'refs/heads/codex/finn-plan-review-practical-status')
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PYTHONPATH: backend/trading-tool-backend
-        run: python backend/trading-tool-backend/backend/scripts/probe_finn_plan_feed_provider.py
+          PYTHONPATH: backend/fomoofficer-backend
+        run: python backend/fomoofficer-backend/backend/scripts/probe_finn_plan_feed_provider.py
 
       - name: Smoke generic personal plan coaching with the real Responses provider
-        if: github.event_name == 'workflow_dispatch' && (github.repository == 'gvangalen/antigravity-trading-tool' || github.repository == 'gvangalen/fomoofficer') && github.actor == 'gvangalen' && (github.ref == 'refs/heads/codex/finn-generic-plan-coaching-20261206' || github.ref == 'refs/heads/codex/finn-generic-plan-coaching-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-routing-repeated-evidence-20261206' || github.ref == 'refs/heads/codex/finn-plan-source-selection-20261206' || github.ref == 'refs/heads/codex/finn-plan-named-usdt-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-portfolio-context-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-language-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-portfolio-plan-preflight-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-plan-coaching-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-live-repair-20261207' || github.ref == 'refs/heads/codex/finn-portfolio-facts-coach-20261207' || github.ref == 'refs/heads/codex/finn-btc-coach-20261206' || github.ref == 'refs/heads/codex/finn-bot-state-coach-repair-20261206' || github.ref == 'refs/heads/codex/fomoofficer-cfo-rebrand-20261207')
+        if: github.event_name == 'workflow_dispatch' && github.repository == 'gvangalen/fomoofficer' && github.actor == 'gvangalen' && (github.ref == 'refs/heads/codex/finn-generic-plan-coaching-20261206' || github.ref == 'refs/heads/codex/finn-generic-plan-coaching-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-routing-repeated-evidence-20261206' || github.ref == 'refs/heads/codex/finn-plan-source-selection-20261206' || github.ref == 'refs/heads/codex/finn-plan-named-usdt-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-portfolio-context-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-language-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-portfolio-plan-preflight-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-plan-coaching-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-live-repair-20261207' || github.ref == 'refs/heads/codex/finn-portfolio-facts-coach-20261207' || github.ref == 'refs/heads/codex/finn-btc-coach-20261206' || github.ref == 'refs/heads/codex/finn-bot-state-coach-repair-20261206' || github.ref == 'refs/heads/codex/fomoofficer-cfo-rebrand-20261207')
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          PYTHONPATH: backend/trading-tool-backend
-        run: python backend/trading-tool-backend/backend/scripts/probe_finn_generic_plan_provider.py
+          PYTHONPATH: backend/fomoofficer-backend
+        run: python backend/fomoofficer-backend/backend/scripts/probe_finn_generic_plan_provider.py
 
       - name: Verify FINN selector against the real provider
-        if: github.event_name == 'workflow_dispatch' && (github.repository == 'gvangalen/antigravity-trading-tool' || github.repository == 'gvangalen/fomoofficer') && github.actor == 'gvangalen' && (github.ref == 'refs/heads/codex/finn-personal-memory' || github.ref == 'refs/heads/codex/finn-confirmed-bot-outcome-origin' || github.ref == 'refs/heads/codex/finn-learning-20261205' || github.ref == 'refs/heads/codex/finn-generic-plan-coaching-20261206' || github.ref == 'refs/heads/codex/finn-generic-plan-coaching-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-routing-repeated-evidence-20261206' || github.ref == 'refs/heads/codex/finn-plan-source-selection-20261206' || github.ref == 'refs/heads/codex/finn-plan-named-usdt-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-portfolio-context-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-language-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-portfolio-plan-preflight-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-plan-coaching-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-live-repair-20261207' || github.ref == 'refs/heads/codex/finn-portfolio-facts-coach-20261207' || github.ref == 'refs/heads/codex/finn-btc-coach-20261206' || github.ref == 'refs/heads/codex/finn-bot-state-coach-repair-20261206' || github.ref == 'refs/heads/codex/fomoofficer-cfo-rebrand-20261207')
+        if: github.event_name == 'workflow_dispatch' && github.repository == 'gvangalen/fomoofficer' && github.actor == 'gvangalen' && (github.ref == 'refs/heads/codex/finn-personal-memory' || github.ref == 'refs/heads/codex/finn-confirmed-bot-outcome-origin' || github.ref == 'refs/heads/codex/finn-learning-20261205' || github.ref == 'refs/heads/codex/finn-generic-plan-coaching-20261206' || github.ref == 'refs/heads/codex/finn-generic-plan-coaching-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-routing-repeated-evidence-20261206' || github.ref == 'refs/heads/codex/finn-plan-source-selection-20261206' || github.ref == 'refs/heads/codex/finn-plan-named-usdt-repair-20261206' || github.ref == 'refs/heads/codex/finn-plan-portfolio-context-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-language-20261206' || github.ref == 'refs/heads/codex/finn-mixed-plan-portfolio-live-repair-20261206' || github.ref == 'refs/heads/codex/finn-portfolio-plan-preflight-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-plan-coaching-20261207' || github.ref == 'refs/heads/codex/finn-cross-asset-live-repair-20261207' || github.ref == 'refs/heads/codex/finn-portfolio-facts-coach-20261207' || github.ref == 'refs/heads/codex/finn-btc-coach-20261206' || github.ref == 'refs/heads/codex/finn-bot-state-coach-repair-20261206' || github.ref == 'refs/heads/codex/fomoofficer-cfo-rebrand-20261207')
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           FINN_V2_REAL_SELECTOR_EVAL: "1"
-          PYTHONPATH: backend/trading-tool-backend
+          PYTHONPATH: backend/fomoofficer-backend
         shell: bash
         run: |
           set -euo pipefail
           test -n "${OPENAI_API_KEY:-}"
-          python backend/trading-tool-backend/backend/scripts/run_finn_v2_selector_eval.py development --output "$RUNNER_TEMP/finn-development.json" > /dev/null
-          python backend/trading-tool-backend/backend/scripts/run_finn_v2_selector_eval.py regression --output "$RUNNER_TEMP/finn-regression.json" > /dev/null
+          python backend/fomoofficer-backend/backend/scripts/run_finn_v2_selector_eval.py development --output "$RUNNER_TEMP/finn-development.json" > /dev/null
+          python backend/fomoofficer-backend/backend/scripts/run_finn_v2_selector_eval.py regression --output "$RUNNER_TEMP/finn-regression.json" > /dev/null
           python - "$RUNNER_TEMP/finn-development.json" "$RUNNER_TEMP/finn-regression.json" <<'PY'
           import json, sys
           for path, dataset, expected in zip(sys.argv[1:], ('development', 'regression'), (20, 109)):
@@ -171,10 +171,10 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: frontend/trading-tool-frontend/package-lock.json
+          cache-dependency-path: frontend/fomoofficer-web/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: frontend/trading-tool-frontend
+        working-directory: frontend/fomoofficer-web
         run: npm ci
 
       - name: Verify tracked frontend export inputs
@@ -191,26 +191,26 @@ jobs:
           # byte-identical; the build below remains the verification authority.
           frontend_source_changed="$(
             printf '%s\n' "$changed_files" |
-            grep '^frontend/trading-tool-frontend/' |
-            grep -v '^frontend/trading-tool-frontend/out/' |
-            grep -Ev '^frontend/trading-tool-frontend/(package(-lock)?\.json)$' |
+            grep '^frontend/fomoofficer-web/' |
+            grep -v '^frontend/fomoofficer-web/out/' |
+            grep -Ev '^frontend/fomoofficer-web/(package(-lock)?\.json)$' |
             grep -Ev '\.bak$' || true
           )"
-          frontend_export_changed="$(printf '%s\n' "$changed_files" | grep '^frontend/trading-tool-frontend/out/' || true)"
+          frontend_export_changed="$(printf '%s\n' "$changed_files" | grep '^frontend/fomoofficer-web/out/' || true)"
 
           if [ -n "$frontend_source_changed" ] && [ -z "$frontend_export_changed" ]; then
             echo "Frontend source changed, but the tracked frontend export was not updated:" >&2
             printf '%s\n' "$frontend_source_changed" >&2
-            echo "Run npm run build in frontend/trading-tool-frontend and commit out/ before pushing." >&2
+            echo "Run npm run build in frontend/fomoofficer-web and commit out/ before pushing." >&2
             exit 1
           fi
 
       - name: Run frontend typecheck
-        working-directory: frontend/trading-tool-frontend
+        working-directory: frontend/fomoofficer-web
         run: npm run typecheck
 
       - name: Run frontend focused tests
-        working-directory: frontend/trading-tool-frontend
+        working-directory: frontend/fomoofficer-web
         run: |
           npm run lint:i18n
           npm run test:i18n
@@ -220,17 +220,17 @@ jobs:
           npm run test:setups
 
       - name: Run frontend build
-        working-directory: frontend/trading-tool-frontend
+        working-directory: frontend/fomoofficer-web
         run: npm run build
 
       - name: Report tracked frontend export drift
         shell: bash
         run: |
           set -euo pipefail
-          if ! git diff --quiet -- frontend/trading-tool-frontend/out; then
-            echo "⚠️ Frontend build regenerated tracked files in frontend/trading-tool-frontend/out." >&2
+          if ! git diff --quiet -- frontend/fomoofficer-web/out; then
+            echo "⚠️ Frontend build regenerated tracked files in frontend/fomoofficer-web/out." >&2
             echo "⚠️ CI no longer fails on this drift; deploy still uses the committed export from the pushed commit." >&2
-            git diff --stat -- frontend/trading-tool-frontend/out >&2 || true
+            git diff --stat -- frontend/fomoofficer-web/out >&2 || true
           fi
 
   mobile-quality:
@@ -278,7 +278,7 @@ jobs:
       - name: Install backend security test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r backend/trading-tool-backend/backend/requirements.txt pytest
+          python -m pip install -r backend/fomoofficer-backend/backend/requirements.txt pytest
 
       - name: Run backend security regression slice
         env:
@@ -286,21 +286,21 @@ jobs:
           ENCRYPTION_KEY: sT0oqYH7C78mMKBYz4MWVR84zDl6QwVn-fC3jNpt7NE=
         run: |
           pytest -q \
-            backend/trading-tool-backend/backend/tests/test_security_phase8.py \
-            backend/trading-tool-backend/backend/tests/test_security_phase9.py \
-            backend/trading-tool-backend/backend/tests/test_security_phase10.py
+            backend/fomoofficer-backend/backend/tests/test_security_phase8.py \
+            backend/fomoofficer-backend/backend/tests/test_security_phase9.py \
+            backend/fomoofficer-backend/backend/tests/test_security_phase10.py
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: frontend/trading-tool-frontend/package-lock.json
+          cache-dependency-path: frontend/fomoofficer-web/package-lock.json
 
       - name: Install frontend dependencies
-        working-directory: frontend/trading-tool-frontend
+        working-directory: frontend/fomoofficer-web
         run: npm ci
 
       - name: Run frontend dependency audit
-        working-directory: frontend/trading-tool-frontend
+        working-directory: frontend/fomoofficer-web
         run: npm run audit:high

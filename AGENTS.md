@@ -135,7 +135,7 @@ status source.
 
 These current constraints are verified from the repository and should be treated as real until changed in code:
 
-- root `pytest -q` is configured for `backend/trading-tool-backend/backend/tests` via `pytest.ini`
+- root `pytest -q` is configured for `backend/fomoofficer-backend/backend/tests` via `pytest.ini`
 - frontend has canonical `build`, `typecheck`, `lint:i18n`, `test:i18n`, `test:commands`, and `audit:high` scripts
 - mobile has canonical `typecheck`, `lint`, `smoke:web`, `smoke:ios`, `smoke:android`, plus interactive Expo start commands
 - mobile lint warnings are currently visible but do not fail the quality gate unless Expo reports lint errors

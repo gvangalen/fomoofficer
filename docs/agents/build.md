@@ -33,13 +33,13 @@ The Build Agent may design within the requested scope, write code, and run targe
 
 - `pytest -q`
   - verified via `pytest.ini`
-  - currently scoped to `backend/trading-tool-backend/backend/tests`
+  - currently scoped to `backend/fomoofficer-backend/backend/tests`
 
 ### Frontend
 
 Working directory:
 
-- `/Users/gvangalen/Documents/antigravity-trading-tool/frontend/trading-tool-frontend`
+- `/Users/gvangalen/Documents/fomoofficer/frontend/fomoofficer-web`
 
 Verified commands:
 
@@ -56,7 +56,7 @@ Verified commands:
 
 Working directory:
 
-- `/Users/gvangalen/Documents/antigravity-trading-tool/mobile`
+- `/Users/gvangalen/Documents/fomoofficer/mobile`
 
 Verified commands:
 
@@ -85,7 +85,7 @@ Current mobile quality notes:
 
 Working directory:
 
-- `/Users/gvangalen/Documents/antigravity-trading-tool/backend/trading-tool-backend`
+- `/Users/gvangalen/Documents/fomoofficer/backend/fomoofficer-backend`
 
 Verified repository facts:
 

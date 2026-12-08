@@ -22,4 +22,4 @@ celerybeat-schedule
 celerybeat-schedule.*
 
 # Local backend state artifact
-backend/trading-tool-backend/backend.db
+backend/fomoofficer-backend/backend.db

@@ -15,7 +15,7 @@ De backend bevat al veel van wat hiervoor nodig is: authenticated APIs, score en
 
 ### Hoofdstructuur
 
-De backend is een FastAPI-app in `backend/trading-tool-backend/backend/main.py`. Routers worden onder `/api` geladen via `safe_include`, met afzonderlijke modules voor auth, onboarding, market, macro, technical, setups, strategy, scores, dashboard, agents, bot, reports, assistant, admin, notifications, exchange en watchlist.
+De backend is een FastAPI-app in `backend/fomoofficer-backend/backend/main.py`. Routers worden onder `/api` geladen via `safe_include`, met afzonderlijke modules voor auth, onboarding, market, macro, technical, setups, strategy, scores, dashboard, agents, bot, reports, assistant, admin, notifications, exchange en watchlist.
 
 Belangrijke architectuurpatronen:
 

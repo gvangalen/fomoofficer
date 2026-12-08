@@ -9,8 +9,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY backend/trading-tool-backend/backend/requirements.txt /tmp/requirements.txt
+COPY backend/fomoofficer-backend/backend/requirements.txt /tmp/requirements.txt
 COPY ops/local-finn/finn-parity-constraints.txt /tmp/constraints.txt
 RUN pip install --no-cache-dir --constraint /tmp/constraints.txt -r /tmp/requirements.txt
-COPY backend/trading-tool-backend /app
+COPY backend/fomoofficer-backend /app
 COPY ops/local-finn/supervisord.finn-parity.conf /etc/supervisor/conf.d/finn-parity.conf

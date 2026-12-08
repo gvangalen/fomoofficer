@@ -20,7 +20,7 @@ concurrency:
 jobs:
   configure:
     if: >
-      (github.repository == 'gvangalen/antigravity-trading-tool' || github.repository == 'gvangalen/fomoofficer') &&
+      github.repository == 'gvangalen/fomoofficer' &&
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&
       inputs.acknowledge == 'CONFIGURE_TWELVE_DATA'
@@ -92,7 +92,7 @@ jobs:
             -o StrictHostKeyChecking=accept-new \
             "ubuntu@$RAW_SERVER_IP" 'bash -s' <<'REMOTE'
           set -euo pipefail
-          cd /home/ubuntu/antigravity-trading-tool
+          cd /home/ubuntu/fomoofficer
           set -a
           source "$HOME/.secrets/trading.env"
           set +a

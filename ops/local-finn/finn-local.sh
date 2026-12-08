@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BACKEND="$ROOT/backend/trading-tool-backend"
+BACKEND="$ROOT/backend/fomoofficer-backend"
 ENV_FILE="$ROOT/ops/local-finn/finn-local.env"
 SECRET_FILE="$HOME/tradamind-local-secrets/finn-development.env"
 PID_DIR="$ROOT/.local-finn"

@@ -21,7 +21,7 @@ if (SCALED && os.totalmem() < 6 * 1024 ** 3) {
 }
 const API_WORKERS = positiveIntEnv("API_WORKERS", SCALED ? 2 : 1);
 
-const BASE_REMOTE_DIR = process.env.REMOTE_DIR || "/home/ubuntu/antigravity-trading-tool";
+const BASE_REMOTE_DIR = process.env.REMOTE_DIR || "/home/ubuntu/fomoofficer";
 const NODE_INTERPRETER =
   process.env.NODE_INTERPRETER || "/home/ubuntu/.nvm/versions/node/v20.19.5/bin/node";
 const CELERY_BIN = process.env.CELERY_BIN || "/home/ubuntu/.local/bin/celery";
@@ -222,8 +222,8 @@ function createEcosystem(environmentName) {
     : SHARED_RUNTIME_ENV;
 
   const projectDir = BASE_REMOTE_DIR;
-  const frontendDir = path.join(projectDir, "frontend", "trading-tool-frontend");
-  const backendDir = path.join(projectDir, "backend", "trading-tool-backend");
+  const frontendDir = path.join(projectDir, "frontend", "fomoofficer-web");
+  const backendDir = path.join(projectDir, "backend", "fomoofficer-backend");
   const backendApp = `backend${environment.suffix}`;
   const frontendApp = `frontend${environment.suffix}`;
   const backgroundWorker = `celery-worker-default${environment.suffix}`;

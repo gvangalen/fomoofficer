@@ -17,14 +17,14 @@ This file does not replace the root agent layer in `AGENTS.md`. It only organize
 
 Use these first when the question is operational, architectural, release-related, or platform-hardening related:
 
-- [environment-architecture.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/environment-architecture.md)
-- [live-deploy-runbook.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/live-deploy-runbook.md)
-- [platform-hardening-status.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/platform-hardening-status.md)
-- [platform-security-architecture-retest-checklist.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/platform-security-architecture-retest-checklist.md)
-- [staging-production-cutover-checklist.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/staging-production-cutover-checklist.md)
-- [finn-qa-fixture-contract.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/finn-qa-fixture-contract.md)
-- [finn-authenticated-runtime-gate.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/finn-authenticated-runtime-gate.md)
-- [finn-production-qa-runner.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/finn-production-qa-runner.md)
+- [environment-architecture.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/environment-architecture.md)
+- [live-deploy-runbook.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/live-deploy-runbook.md)
+- [platform-hardening-status.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/platform-hardening-status.md)
+- [platform-security-architecture-retest-checklist.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/platform-security-architecture-retest-checklist.md)
+- [staging-production-cutover-checklist.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/staging-production-cutover-checklist.md)
+- [finn-qa-fixture-contract.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/finn-qa-fixture-contract.md)
+- [finn-authenticated-runtime-gate.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/finn-authenticated-runtime-gate.md)
+- [finn-production-qa-runner.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/finn-production-qa-runner.md)
 
 ## Active Reference Material
 
@@ -68,18 +68,18 @@ These documents remain useful, but should not be treated as root source-of-truth
 
 These are useful evidence but should be treated as historical context rather than current workflow authority:
 
-- [finn-runtime-architecture-audit-2026-07-20.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/finn-runtime-architecture-audit-2026-07-20.md)
-- [oracle-staging-to-production-cutover-2026-06-07.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/oracle-staging-to-production-cutover-2026-06-07.md)
-- [product-polish-audit-2026-06-24.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/product-polish-audit-2026-06-24.md)
-- [product-wide-ui-copy-audit-2026-06-24.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/product-wide-ui-copy-audit-2026-06-24.md)
-- [finn-trader-profile-release-note-2026-06-23.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/finn-trader-profile-release-note-2026-06-23.md)
+- [finn-runtime-architecture-audit-2026-07-20.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/finn-runtime-architecture-audit-2026-07-20.md)
+- [oracle-staging-to-production-cutover-2026-06-07.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/oracle-staging-to-production-cutover-2026-06-07.md)
+- [product-polish-audit-2026-06-24.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/product-polish-audit-2026-06-24.md)
+- [product-wide-ui-copy-audit-2026-06-24.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/product-wide-ui-copy-audit-2026-06-24.md)
+- [finn-trader-profile-release-note-2026-06-23.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/finn-trader-profile-release-note-2026-06-23.md)
 
 ## Repository Restructuring Notes
 
 These are useful repository-maintenance records, but they are not enduring operational source-of-truth documents:
 
-- [agent-structure-3a-inventory-2026-08-09.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/agent-structure-3a-inventory-2026-08-09.md)
-- [agent-structure-3b-cleanup-2026-08-09.md](/Users/gvangalen/Documents/antigravity-trading-tool/docs/operations/agent-structure-3b-cleanup-2026-08-09.md)
+- [agent-structure-3a-inventory-2026-08-09.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/agent-structure-3a-inventory-2026-08-09.md)
+- [agent-structure-3b-cleanup-2026-08-09.md](/Users/gvangalen/Documents/fomoofficer/docs/operations/agent-structure-3b-cleanup-2026-08-09.md)
 
 ## Data Assets
 
@@ -93,11 +93,11 @@ These are machine-readable or suite-input artifacts:
 
 Current repository policy after `3B`:
 
-- `frontend/trading-tool-frontend/out/` is a tracked deployment artifact
+- `frontend/fomoofficer-web/out/` is a tracked deployment artifact
 - generated frontend export files are not contract authority for code review or API review
 - `backend/static/ai/` is the currently verified runtime vector-store path
-- nested duplicate AI static files under `backend/trading-tool-backend/backend/static/ai/` are not yet consolidated
-- `backend/trading-tool-backend/backend.db` should not be newly tracked
+- nested duplicate AI static files under `backend/fomoofficer-backend/backend/static/ai/` are not yet consolidated
+- `backend/fomoofficer-backend/backend.db` should not be newly tracked
 - other local backend DB filenames are not yet covered by `.gitignore` and still require explicit cleanup policy if they appear
 
 ## Deferred Cleanup

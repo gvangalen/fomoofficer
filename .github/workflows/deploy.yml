@@ -87,17 +87,17 @@ jobs:
           # Match CI: a lockfile-only update may produce an identical export.
           frontend_source_changed="$(
             printf '%s\n' "$changed_files" |
-            grep '^frontend/trading-tool-frontend/' |
-            grep -v '^frontend/trading-tool-frontend/out/' |
-            grep -Ev '^frontend/trading-tool-frontend/(package(-lock)?\.json)$' |
+            grep '^frontend/fomoofficer-web/' |
+            grep -v '^frontend/fomoofficer-web/out/' |
+            grep -Ev '^frontend/fomoofficer-web/(package(-lock)?\.json)$' |
             grep -Ev '\.bak$' || true
           )"
-          frontend_export_changed="$(printf '%s\n' "$changed_files" | grep '^frontend/trading-tool-frontend/out/' || true)"
+          frontend_export_changed="$(printf '%s\n' "$changed_files" | grep '^frontend/fomoofficer-web/out/' || true)"
 
           if [ -n "$frontend_source_changed" ] && [ -z "$frontend_export_changed" ]; then
             echo "Frontend source changed, but the tracked frontend export was not updated:" >&2
             printf '%s\n' "$frontend_source_changed" >&2
-            echo "Run npm run build in frontend/trading-tool-frontend and commit out/ before deploying." >&2
+            echo "Run npm run build in frontend/fomoofficer-web and commit out/ before deploying." >&2
             exit 1
           fi
 

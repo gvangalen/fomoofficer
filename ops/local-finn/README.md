@@ -26,7 +26,7 @@ runtime matrix. Its artifact is written to
 loads the same local environment before making real provider calls, so its
 telemetry cannot fall back to another database.
 
-PM2 parity is verified by `pytest -q backend/trading-tool-backend/backend/tests/test_finn_local_integration.py`:
+PM2 parity is verified by `pytest -q backend/fomoofficer-backend/backend/tests/test_finn_local_integration.py`:
 the production ecosystem worker commands, work directories, queue names and
 environment names are compared with this local harness.
 

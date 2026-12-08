@@ -7,7 +7,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 ## Accountbreed Paper-portefeuilleadvies en traderprofiel
 
 Phase: `LIVE_QA_PENDING`. De accountbrede Paper-portefeuille- en
-traderprofielcorrectie is via [PR #1593](https://github.com/gvangalen/antigravity-trading-tool/pull/1593)
+traderprofielcorrectie is via [PR #1593](https://github.com/gvangalen/fomoofficer/pull/1593)
 gemerged als productcommit `0966484af3fe8f817c801c095c83cf857771dded`.
 FINN vult in brede profiel-/portefeuilleantwoorden alleen bij een volledige,
 eigenaargebonden EUR-Paper-bron de relatie tussen botkas en totale kas en de
@@ -23,16 +23,16 @@ lokale worker-actiematrix **18/18** met nul brokerorders, Live-aanroepen of
 productieverbindingen (artifact SHA-256
 `3f878234cd8425408ac5022a609f70283c80984351063b8aee5cf1c72e79002a`).
 Onafhankelijke QA- en Security-codeherbeoordelingen vonden geen blocker.
-[PR-CI 47890056540](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47890056540)
+[PR-CI 47890056540](https://github.com/gvangalen/fomoofficer/actions/runs/47890056540)
 was **5/5 groen**. De afzonderlijke
-[echte-provider-CI 47890077843](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47890077843)
+[echte-provider-CI 47890077843](https://github.com/gvangalen/fomoofficer/actions/runs/47890077843)
 was **5/5 groen**: algemene persoonlijke-planproviderproef PASS,
 selector development **20/20** en regression **109/109**. De eerdere rode
 108/109-proeven hieronder blijven als diagnose geregistreerd.
 
-[Main-CI 47893168633](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47893168633)
+[Main-CI 47893168633](https://github.com/gvangalen/fomoofficer/actions/runs/47893168633)
 was **5/5 groen** en
-[Auto Deploy 47894461964](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47894461964)
+[Auto Deploy 47894461964](https://github.com/gvangalen/fomoofficer/actions/runs/47894461964)
 slaagde voor de productcommit. Publieke backend `/api/health` en frontend
 `/build-info.json` gaven beide HTTP 200 en exact die SHA met buildtijd
 `2026-12-07T18:46:02Z`. Deze statusupdate krijgt een eigen commit en deploy;
@@ -66,7 +66,7 @@ command-tests **128/128** en typecheck groen. De gerichte regressies zijn
 (artifact SHA-256 `a3560ed5ed427281971e23e692322ad7058d2b11f38cbe1d609260a59ad004c5`).
 Onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker.
 
-[PR #1593](https://github.com/gvangalen/antigravity-trading-tool/pull/1593)
+[PR #1593](https://github.com/gvangalen/fomoofficer/pull/1593)
 had op de eerste head `a493941532091ae97bdf92ca88e6b74fe9dbce21`
 groene PR-CI 5/5, maar de aparte echte-provider-CI was rood: de algemene
 persoonlijke-planproef slaagde, selector development 20/20 en regression
@@ -122,16 +122,16 @@ SHA-256 `d6c8d23d8bb3856d1473345f6edb7e049cee376457271ba57c1cab8b3e087634`);
 `git diff --check` schoon. Onafhankelijke QA-, Security- en architectuurreviews
 vonden na de score-/koersbroncorrectie geen blocker.
 
-[PR #1591](https://github.com/gvangalen/antigravity-trading-tool/pull/1591)
+[PR #1591](https://github.com/gvangalen/fomoofficer/pull/1591)
 had op exacte head `bda7e523251132b2a0c435436dc8ef3fc4118a7d`
-[PR-CI 47842532976](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47842532976)
+[PR-CI 47842532976](https://github.com/gvangalen/fomoofficer/actions/runs/47842532976)
 **5/5 groen** en afzonderlijke
-[echte provider-CI 47842543873](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47842543873)
+[echte provider-CI 47842543873](https://github.com/gvangalen/fomoofficer/actions/runs/47842543873)
 **5/5 groen**, inclusief de algemene planproviderproef en selector-evaluatie.
 Productmerge: `5ea88afd91916eb7dd0c4a6b6e51b33435610026`.
-[Main-CI 47845507050](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47845507050)
+[Main-CI 47845507050](https://github.com/gvangalen/fomoofficer/actions/runs/47845507050)
 was **5/5 groen** en
-[Auto Deploy 47847002935](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47847002935)
+[Auto Deploy 47847002935](https://github.com/gvangalen/fomoofficer/actions/runs/47847002935)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven exact de product-SHA met HTTP 200 en buildtijd
 `2026-12-07T14:52:16Z`. Deze statusupdate krijgt een eigen SHA; na diens
@@ -171,17 +171,17 @@ vereiste complete owner-bound planbundel; QA en Security beoordeelden deze
 correctie onafhankelijk zonder blocker. De definitieve gerichte probe gaf
 **3/3** en de gecombineerde FINN-suite **118/118**.
 
-[PR #1589](https://github.com/gvangalen/antigravity-trading-tool/pull/1589)
+[PR #1589](https://github.com/gvangalen/fomoofficer/pull/1589)
 op definitieve head `61ec8b073a81e076934d5f7ee8592643638ff0d4` had
-[PR-CI 47830126747](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47830126747)
+[PR-CI 47830126747](https://github.com/gvangalen/fomoofficer/actions/runs/47830126747)
 **5/5 groen**. De afzonderlijke
-[echte provider-CI 47830139702](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47830139702)
+[echte provider-CI 47830139702](https://github.com/gvangalen/fomoofficer/actions/runs/47830139702)
 was **5/5 groen**: SPY-plan-smoke alle checks PASS en selector ontwikkeling
 **20/20**, regressie **109/109**. De productmerge is
 `b48e1ab53a25ebb53f37ad6bb78184503cf21946`;
-[main-CI 47833141019](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47833141019)
+[main-CI 47833141019](https://github.com/gvangalen/fomoofficer/actions/runs/47833141019)
 was **5/5 groen** en
-[Auto Deploy 47834513260](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47834513260)
+[Auto Deploy 47834513260](https://github.com/gvangalen/fomoofficer/actions/runs/47834513260)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven exact de product-SHA met HTTP 200 en buildtijd
 `2026-12-07T13:48:16Z`. Deze statusupdate krijgt een eigen SHA; na diens
@@ -222,13 +222,13 @@ frontend command-tests **128/128** en typecheck groen; `git diff --check`
 schoon. Onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker.
 De echte Responses-providerproeven en PR-CI op de exacte kandidaat
 `49c6bbcffc34f4a9c60ff8b7bcbd3694f5ed87d2` slaagden in
-[PR #1587](https://github.com/gvangalen/antigravity-trading-tool/pull/1587):
-[PR-CI 47815389801](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47815389801)
+[PR #1587](https://github.com/gvangalen/fomoofficer/pull/1587):
+[PR-CI 47815389801](https://github.com/gvangalen/fomoofficer/actions/runs/47815389801)
 was **5/5** groen. De productmerge is
 `19d6dd02054a92f833010121d5433ed5019a6559`;
-[main-CI 47816632803](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47816632803)
+[main-CI 47816632803](https://github.com/gvangalen/fomoofficer/actions/runs/47816632803)
 was **5/5** groen en
-[Auto Deploy 47817904776](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47817904776)
+[Auto Deploy 47817904776](https://github.com/gvangalen/fomoofficer/actions/runs/47817904776)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven exact de product-SHA met HTTP 200 en buildtijd
 `2026-12-07T12:14:06Z`. Deze statusupdate krijgt een eigen SHA; na diens
@@ -244,7 +244,7 @@ botgegevens zonder bewezen koppeling; één antwoord liet ook de totale
 Paper-portefeuille weg. De zichtbare browseruitvoer gaf geen tooltrace, dus
 de precieze modeltoolkeuze is niet vastgesteld.
 
-[PR #1579](https://github.com/gvangalen/antigravity-trading-tool/pull/1579)
+[PR #1579](https://github.com/gvangalen/fomoofficer/pull/1579)
 gebruikt de bestaande eigenaargebonden plan- en portfolioreads vóór de
 modelaanroep voor een alleen-lezen vraag over één exact handelspaar en de
 portefeuille. Bij meerdere geverifieerde setups vraagt FINN welke bedoeld is.
@@ -266,12 +266,12 @@ vonden geen blocker. De eerste handmatige CI vond een tweede SPY-planread met
 ongevraagd USDT; na de smalle correctie slaagde de echte providerrooktest.
 
 Op de definitieve PR-head `6cd445da049eb971445fa85d23b8da5b819bffa7`
-slaagden [PR-CI 47761856186](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47761856186)
-en [handmatige CI 47761870354](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47761870354)
+slaagden [PR-CI 47761856186](https://github.com/gvangalen/fomoofficer/actions/runs/47761856186)
+en [handmatige CI 47761870354](https://github.com/gvangalen/fomoofficer/actions/runs/47761870354)
 elk **5/5**, inclusief de echte planantwoord- en selectorproeven. De
 productwijziging is gemerged als `9f9c3bd8a0764ef538be7b6e9a5abb7562e7490b`.
-[Main-CI 47763782499](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47763782499)
-was **5/5** groen en [Auto Deploy 47764628012](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47764628012)
+[Main-CI 47763782499](https://github.com/gvangalen/fomoofficer/actions/runs/47763782499)
+was **5/5** groen en [Auto Deploy 47764628012](https://github.com/gvangalen/fomoofficer/actions/runs/47764628012)
 slaagde. Publieke backend `/api/health` en frontend `/build-info.json` gaven
 beide HTTP 200 en exact deze product-SHA met buildtijd
 `2026-12-07T06:33:11Z`. Deze statusregistratie veroorzaakt zelf een nieuwe
@@ -309,13 +309,13 @@ zonder provider-, schema-, timeout-, parse- of validatiefout. Frontend
 command-tests **128/128** en typecheck slaagden. Onafhankelijke QA- en
 Security-codebeoordelingen vonden geen blocker.
 
-De reparatie staat in [PR #1581](https://github.com/gvangalen/antigravity-trading-tool/pull/1581)
+De reparatie staat in [PR #1581](https://github.com/gvangalen/fomoofficer/pull/1581)
 op head `5761a85059016e159ddfefcdf45afb01d362c66f`.
-[PR-CI 47771348005](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47771348005)
-en [main-CI 47772500787](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47772500787)
+[PR-CI 47771348005](https://github.com/gvangalen/fomoofficer/actions/runs/47771348005)
+en [main-CI 47772500787](https://github.com/gvangalen/fomoofficer/actions/runs/47772500787)
 slaagden elk **5/5**. De productmerge is
 `83032695edc67b0376286d66b508e03665068d04`;
-[Auto Deploy 47773444610](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47773444610)
+[Auto Deploy 47773444610](https://github.com/gvangalen/fomoofficer/actions/runs/47773444610)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven exact deze SHA; beide endpoints antwoordden HTTP 200
 met buildtijd `2026-12-07T07:38:39Z`. Deze statusupdate krijgt een eigen
@@ -324,8 +324,8 @@ onafhankelijke ingelogde hertest. Er is nog geen live gebruikersacceptatie
 voor deze reparatie.
 
 De finale status-SHA `09dbc7e7179979d070ea97d8ccdb3614e900cae5`
-had groene [main-CI 47774877088](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47774877088),
-geslaagde [Auto Deploy 47775815724](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47775815724)
+had groene [main-CI 47774877088](https://github.com/gvangalen/fomoofficer/actions/runs/47774877088),
+geslaagde [Auto Deploy 47775815724](https://github.com/gvangalen/fomoofficer/actions/runs/47775815724)
 en gelijke GitHub main-, backend- en frontend-SHA met HTTP 200. Onafhankelijke
 ingelogde browser-QA gaf **NOT_ACCEPTED**: de eerste BTC/USDT-portefeuille-
 en tradeplanvraag toonde de totale Paper-kas en vroeg correct welke van twee
@@ -353,13 +353,13 @@ Security-codebeoordelingen vonden geen blocker. Er is geen wijziging aan
 actiecontracten of financiële uitvoeringspaden. Deze reparatie heeft nog geen
 nieuwe live QA-acceptatie.
 
-De vervolgreparatie staat in [PR #1583](https://github.com/gvangalen/antigravity-trading-tool/pull/1583)
+De vervolgreparatie staat in [PR #1583](https://github.com/gvangalen/fomoofficer/pull/1583)
 op head `b23f111e4397799b87f1d77f4f25c741c682c8df`.
-[PR-CI 47779110605](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47779110605)
-en [main-CI 47780245868](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47780245868)
+[PR-CI 47779110605](https://github.com/gvangalen/fomoofficer/actions/runs/47779110605)
+en [main-CI 47780245868](https://github.com/gvangalen/fomoofficer/actions/runs/47780245868)
 slaagden elk **5/5**. De productmerge is
 `b2a7428a885e0c784e983368df78b7f4525e3acf` en
-[Auto Deploy 47781310909](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47781310909)
+[Auto Deploy 47781310909](https://github.com/gvangalen/fomoofficer/actions/runs/47781310909)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven exact deze SHA met HTTP 200 en buildtijd
 `2026-12-07T08:32:46Z`. Deze statusupdate krijgt een eigen main-SHA;
@@ -367,8 +367,8 @@ na diens CI, Auto Deploy en publieke SHA-pariteit volgt onafhankelijke
 ingelogde QA. Er is nog geen live gebruikersacceptatie voor deze reparatie.
 
 De finale status-SHA `c167f6c2b151800931bc9b6d3d4628c6672511e0`
-had groene [main-CI 47782779465](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47782779465),
-geslaagde [Auto Deploy 47784014300](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47784014300)
+had groene [main-CI 47782779465](https://github.com/gvangalen/fomoofficer/actions/runs/47782779465),
+geslaagde [Auto Deploy 47784014300](https://github.com/gvangalen/fomoofficer/actions/runs/47784014300)
 en gelijke publieke main-, backend- en frontend-SHA met HTTP 200.
 Onafhankelijke ingelogde browser-QA gaf **NOT_ACCEPTED** wegens een
 intermitterende korte-keuzefout: `Test Smart BTC` gaf één keer opnieuw de
@@ -397,13 +397,13 @@ zonder provider- of validatiefout. Onafhankelijke QA- en Security-
 codebeoordelingen vonden na gerichte reparaties geen blocker. Er is nog geen
 nieuwe live QA-acceptatie voor deze kandidaat.
 
-De vaste leesroute staat in [PR #1585](https://github.com/gvangalen/antigravity-trading-tool/pull/1585)
+De vaste leesroute staat in [PR #1585](https://github.com/gvangalen/fomoofficer/pull/1585)
 op head `ea9b518f9deea83326918f4ea50a40d5c764529c`.
-[PR-CI 47788691161](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47788691161)
-en [main-CI 47790062687](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47790062687)
+[PR-CI 47788691161](https://github.com/gvangalen/fomoofficer/actions/runs/47788691161)
+en [main-CI 47790062687](https://github.com/gvangalen/fomoofficer/actions/runs/47790062687)
 slaagden elk **5/5**. De productmerge is
 `d51e42316422819b07d168b5fd413c0a332d6062` en
-[Auto Deploy 47791219937](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47791219937)
+[Auto Deploy 47791219937](https://github.com/gvangalen/fomoofficer/actions/runs/47791219937)
 slaagde. GitHub main, backend `/api/health` en frontend `/build-info.json`
 gaven exact deze SHA met HTTP 200 en buildtijd `2026-12-07T09:34:03Z`.
 Deze statusupdate krijgt een eigen main-SHA. Na diens main-CI,
@@ -419,7 +419,7 @@ coachcontrole kon een generieke botverwijzing niet aan één van twee BTC-bots
 koppelen. De positie van een gepauzeerde bot mocht niet als koop van de andere,
 actieve bot worden uitgelegd.
 
-[PR #1571](https://github.com/gvangalen/antigravity-trading-tool/pull/1571)
+[PR #1571](https://github.com/gvangalen/fomoofficer/pull/1571)
 leest voor deze combinatie van botbesluit en bestaande positie de volledige
 eigenaargebonden Paper-botportefeuille en de recentste opgeslagen besluiten.
 Het antwoord scheidt bots op bot-ID, noemt alleen geverifieerde beslissingen,
@@ -432,13 +432,13 @@ De exacte BTC-vraag en een ETH-tegenproef slaagden lokaal; de betrokken
 FINN-regressies hadden op de nieuwste basis **1.186 geslaagd**. De volledige
 backendset op de bijgewerkte `main` had **6.414 geslaagd, 10 overgeslagen**.
 `git diff --check` was schoon. Op de finale PR-head `6914404e5fb53e5985f3dd80c0b4e5cd921c386f`
-slaagden [PR-CI 47700142579](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47700142579)
-en [handmatige CI 47700226860](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47700226860)
+slaagden [PR-CI 47700142579](https://github.com/gvangalen/fomoofficer/actions/runs/47700142579)
+en [handmatige CI 47700226860](https://github.com/gvangalen/fomoofficer/actions/runs/47700226860)
 elk 5/5, inclusief echte Responses-provider- en selectorcontrole.
 
 De productwijziging is gemerged als `7dc77afd974466707dc1f90ca9405e03ea6e4494`.
-[Main-CI 47701740999](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47701740999)
-slaagde 5/5 en [Auto Deploy 47702468361](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47702468361)
+[Main-CI 47701740999](https://github.com/gvangalen/fomoofficer/actions/runs/47701740999)
+slaagde 5/5 en [Auto Deploy 47702468361](https://github.com/gvangalen/fomoofficer/actions/runs/47702468361)
 slaagde. De publieke backend `/api/health` en frontend `/build-info.json`
 gaven beide HTTP 200 en exact deze product-SHA met buildtijd
 `2026-12-06T21:13:07Z`. Deze statusregistratie veroorzaakt zelf een nieuwe
@@ -461,19 +461,19 @@ regressie voor een gepauzeerde bot toe. De gerichte test had **5 geslaagd**;
 de volledige lokale backendset **6.415 geslaagd, 10 overgeslagen**.
 `git diff --check` was schoon.
 
-Herstel-[PR #1576](https://github.com/gvangalen/antigravity-trading-tool/pull/1576)
+Herstel-[PR #1576](https://github.com/gvangalen/fomoofficer/pull/1576)
 had op head `7d4590026738382decdc2eef8f5243207a3e5450` groene
-[PR-CI 47705429506](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47705429506)
-en [handmatige CI 47705440800](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47705440800):
+[PR-CI 47705429506](https://github.com/gvangalen/fomoofficer/actions/runs/47705429506)
+en [handmatige CI 47705440800](https://github.com/gvangalen/fomoofficer/actions/runs/47705440800):
 beide 5/5, inclusief echte Responses-provider- en selectorcontrole.
 De reparatie is gemerged als `27c3679ff8871609b2a9b9044a2eeb0fd90691db`.
-[Main-CI 47706929813](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47706929813)
-en [Auto Deploy 47707607388](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47707607388)
+[Main-CI 47706929813](https://github.com/gvangalen/fomoofficer/actions/runs/47706929813)
+en [Auto Deploy 47707607388](https://github.com/gvangalen/fomoofficer/actions/runs/47707607388)
 slaagden. Publieke backend en frontend gaven HTTP 200 en exact deze SHA met
 buildtijd `2026-12-06T22:03:01Z`. De finale status-SHA moet na deze
 registratie slaagde via finale
-[main-CI 47708699430](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47708699430)
-en [Auto Deploy 47709423764](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47709423764).
+[main-CI 47708699430](https://github.com/gvangalen/fomoofficer/actions/runs/47708699430)
+en [Auto Deploy 47709423764](https://github.com/gvangalen/fomoofficer/actions/runs/47709423764).
 GitHub main, backend en frontend toonden daarop HTTP 200 en exact
 `41fb048492ce681f357cdbb435182148f82456b6`.
 
@@ -497,7 +497,7 @@ ervoor en wat zegt dat voor mijn trade plan?` koos de gedeelde persoonlijke
 context, terwijl `... voor mijn tradeplan?` alleen de portfolioread koos.
 Bij een benoemd asset miste `tradeplan` ook de bestaande exacte planbundel.
 
-[PR #1570](https://github.com/gvangalen/antigravity-trading-tool/pull/1570)
+[PR #1570](https://github.com/gvangalen/fomoofficer/pull/1570)
 hergebruikt de bestaande route en herkent `tradeplan` en `handelsplan` als
 planwoorden. De regressies dekken de onbenoemde portefeuille+planvraag en
 benoemde BTC/USDT- en AAPL-planvragen. Er is geen nieuw actiecontract,
@@ -507,11 +507,11 @@ backendtests waren **245 geslaagd**; de volledige lokale backendset
 en typecheck groen. Onafhankelijke QA- en Security-codebeoordelingen vonden
 geen blocker in de productwijziging.
 
-PR-CI [47690068766](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47690068766)
+PR-CI [47690068766](https://github.com/gvangalen/fomoofficer/actions/runs/47690068766)
 en handmatige CI met echte Responses-provider- en selectorcontrole
-[47690116664](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47690116664)
+[47690116664](https://github.com/gvangalen/fomoofficer/actions/runs/47690116664)
 slaagden elk 5/5. Een eerdere handmatige providerproef
-[47689027377](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47689027377)
+[47689027377](https://github.com/gvangalen/fomoofficer/actions/runs/47689027377)
 faalde op de strikte `exact_personal_plan_bundle`-gate: de provider koos na
 een voltooide exacte planread nog een extra gedeeltelijke persoonlijke read.
 De daaropvolgende geslaagde proef rapporteerde ook alle allowlisted
@@ -519,15 +519,15 @@ toolselectie- en planbundelchecks groen. De eerdere rode uitkomst is niet
 als productoorzaak vastgesteld en blijft een provider-variatiepunt voor QA.
 
 Squash merge product-SHA `898ae9f8701ce9bf2613955dfe414177b3970e3f`.
-Main-CI [47691610180](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47691610180)
+Main-CI [47691610180](https://github.com/gvangalen/fomoofficer/actions/runs/47691610180)
 slaagde 5/5 en Auto Deploy
-[47692387099](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47692387099)
+[47692387099](https://github.com/gvangalen/fomoofficer/actions/runs/47692387099)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarop HTTP 200 en exact deze product-SHA.
 De statusregistratie ging via finale main-CI
-[47693407357](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47693407357)
+[47693407357](https://github.com/gvangalen/fomoofficer/actions/runs/47693407357)
 en Auto Deploy
-[47694095438](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47694095438)
+[47694095438](https://github.com/gvangalen/fomoofficer/actions/runs/47694095438)
 live. GitHub main, backend en frontend toonden daarop HTTP 200 en exact
 `0df7436171c9e2c98e55e18df5c2c06425acdf06`.
 
@@ -542,7 +542,7 @@ Geen voorstel, order of accountconfiguratiewijziging is uitgevoerd. Het
 browserverdict bewijst een zichtbare inhoudsfout; de tooltrace was in de UI
 niet beschikbaar.
 
-Herstel-[PR #1573](https://github.com/gvangalen/antigravity-trading-tool/pull/1573) vraagt
+Herstel-[PR #1573](https://github.com/gvangalen/fomoofficer/pull/1573) vraagt
 bij meerdere exact aan één paar gekoppelde setups eerst welke setup de
 gebruiker bedoelt. Een complete accountbrede Paper-waardering wordt apart
 weergegeven; een bot van een ander plan wordt niet als bewijs gebruikt.
@@ -550,14 +550,14 @@ Lokale gerichte backendtests **128 geslaagd**, volledige backendset
 **6.410 geslaagd, 10 overgeslagen**; frontend command-tests **128 geslaagd**
 en typecheck groen. Onafhankelijke QA- en Security-codereviews vonden geen
 blocker. PR-CI
-[47696313662](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47696313662)
+[47696313662](https://github.com/gvangalen/fomoofficer/actions/runs/47696313662)
 en handmatige CI met echte Responses-provider- en selectorcontrole
-[47696323364](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47696323364)
+[47696323364](https://github.com/gvangalen/fomoofficer/actions/runs/47696323364)
 slaagden elk 5/5. De squash-merge gaf product-SHA
 `092f8356431f3f77965c58b4019e113646a495e2`.
-Main-CI [47697897740](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47697897740)
+Main-CI [47697897740](https://github.com/gvangalen/fomoofficer/actions/runs/47697897740)
 slaagde 5/5 en Auto Deploy
-[47698652206](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47698652206)
+[47698652206](https://github.com/gvangalen/fomoofficer/actions/runs/47698652206)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarop HTTP 200 en exact deze product-SHA.
 Deze nieuwe reparatie is nog niet ingelogd door onafhankelijke QA beoordeeld.
@@ -575,7 +575,7 @@ positie. De rungebonden diagnose wees uit dat `read_portfolio` met
 `asset=MSTR` een lege MSTR-botprojectie las. Dit was geen bewijs dat de totale
 Paper-portefeuille leeg was. Er is niets aan het gewone account gewijzigd.
 
-Herstel-[PR #1567](https://github.com/gvangalen/antigravity-trading-tool/pull/1567)
+Herstel-[PR #1567](https://github.com/gvangalen/fomoofficer/pull/1567)
 is na squash merge product-SHA `fa750c930962bdfcb83ff99535d757d1ba775fdf`.
 De persoonlijke planroute leest de portefeuille nu zonder asset- of
 quotevalutafilter, terwijl setup, score en koers aan het genoemde asset en
@@ -590,20 +590,20 @@ betrokken backendtests **1.249 geslaagd**; volledige lokale backendset
 **6.400 geslaagd, 10 overgeslagen**; frontend command-tests **128 geslaagd**
 en typecheck groen. Onafhankelijke QA- en Security-codebeoordelingen vonden
 geen blocker. PR-CI
-[47671409699](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47671409699)
+[47671409699](https://github.com/gvangalen/fomoofficer/actions/runs/47671409699)
 en handmatige CI met echte Responses-provider- en selectorcontrole
-[47671439003](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47671439003)
+[47671439003](https://github.com/gvangalen/fomoofficer/actions/runs/47671439003)
 slaagden elk 5/5. Product-main-CI
-[47672919307](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47672919307)
+[47672919307](https://github.com/gvangalen/fomoofficer/actions/runs/47672919307)
 en Auto Deploy
-[47673595173](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47673595173)
+[47673595173](https://github.com/gvangalen/fomoofficer/actions/runs/47673595173)
 slaagden. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarop HTTP 200 en exact product-SHA
 `fa750c930962bdfcb83ff99535d757d1ba775fdf`. De daaropvolgende
 statusregistratie is met finale main-CI
-[47674710666](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47674710666)
+[47674710666](https://github.com/gvangalen/fomoofficer/actions/runs/47674710666)
 en Auto Deploy
-[47675459538](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47675459538)
+[47675459538](https://github.com/gvangalen/fomoofficer/actions/runs/47675459538)
 live gegaan. GitHub main, backend en frontend toonden daarna HTTP 200 en
 exact `e7a56dae20cfe004315cb86a5c31958725f907da`.
 
@@ -633,7 +633,7 @@ scoregrenzen `0.0/100.0` en in de inventaris `"0"/"100"`. De vergelijking
 behandelde dat ten onrechte als verschillende plannen. Er zijn geen gewone
 accountinstellingen of orders gewijzigd.
 
-Herstel-[PR #1565](https://github.com/gvangalen/antigravity-trading-tool/pull/1565)
+Herstel-[PR #1565](https://github.com/gvangalen/fomoofficer/pull/1565)
 is na squash merge product-SHA `3bc471f235f39ae3f45a498c44c7f86b8a103df6`.
 FINN vergelijkt dezelfde opgeslagen scoregrenzen nu exact als decimale
 waarden. Ongeldige, niet-eindige en werkelijk verschillende grenzen blijven
@@ -645,14 +645,14 @@ Geteste PR-head `8e8de91e82a17bd0bf1c3c83517f1cca69804e21`:
 gerichte tests **44 geslaagd**; volledige lokale backendset **6.393
 geslaagd, 10 overgeslagen**. Onafhankelijke QA- en Security-codebeoordelingen
 vonden geen blocker. PR-CI
-[47665565039](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47665565039)
+[47665565039](https://github.com/gvangalen/fomoofficer/actions/runs/47665565039)
 en handmatige CI
-[47665588939](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47665588939)
+[47665588939](https://github.com/gvangalen/fomoofficer/actions/runs/47665588939)
 slaagden elk 5/5, inclusief echte Responses-provider- en selectorcontrole.
 Product-main-CI
-[47667027314](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47667027314)
+[47667027314](https://github.com/gvangalen/fomoofficer/actions/runs/47667027314)
 slaagde 5/5 en Auto Deploy
-[47667709771](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47667709771)
+[47667709771](https://github.com/gvangalen/fomoofficer/actions/runs/47667709771)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarop HTTP 200 en exact product-SHA
 `3bc471f235f39ae3f45a498c44c7f86b8a103df6`. Na de laatste CI en
@@ -673,7 +673,7 @@ fallback telde die samen met de juiste primaire bron. De BTC/EUR-selector
 werd bovendien in de setupinventaris letterlijk als symbool gefilterd,
 waardoor BTC-setups onzichtbaar werden.
 
-Herstel-[PR #1562](https://github.com/gvangalen/antigravity-trading-tool/pull/1562)
+Herstel-[PR #1562](https://github.com/gvangalen/fomoofficer/pull/1562)
 is na squash merge product-SHA `eedc8403ac1a0a69104b002c7c1e250c9a4681dc`.
 De planadviesroute gebruikt nu de complete eigenaargebonden primaire bron
 voor exact het genoemde asset en handelspaar en laat losse, conflicterende
@@ -689,9 +689,9 @@ Geteste PR-head `3cea697071295b7e1c4a24aab5c6cb36475cb518`:
 gerichte lokale tests **73 geslaagd**; volledige backendset **6.393 geslaagd,
 10 overgeslagen**. Onafhankelijke QA- en Security-codebeoordelingen vonden
 geen blocker. PR-CI
-[47661216795](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47661216795)
+[47661216795](https://github.com/gvangalen/fomoofficer/actions/runs/47661216795)
 en handmatige CI
-[47661243489](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47661243489)
+[47661243489](https://github.com/gvangalen/fomoofficer/actions/runs/47661243489)
 slaagden elk 5/5; de handmatige run bevatte de echte Responses-providerproef
 en providerselectorontwikkeling/regressie. Dit is nog geen live
 gebruikersacceptatie. Na de laatste main-CI, Auto Deploy en exacte publieke
@@ -710,7 +710,7 @@ bronlezingen, die de geverifieerde ontbrekend-planfallback ten onrechte als
 meerdere bronnen behandelde. Er zijn geen gewone accountinstellingen, orders
 of bots gewijzigd.
 
-Herstel-[PR #1560](https://github.com/gvangalen/antigravity-trading-tool/pull/1560)
+Herstel-[PR #1560](https://github.com/gvangalen/fomoofficer/pull/1560)
 is na squash merge product-SHA `61fb488d9858f3d35a34bf95f5721017e5db8ee5`.
 Een vraag over controle van een opgeslagen plan gaat nu naar de persoonlijke
 leesroute; een echte vraag over automatische uitvoering of wijzigen behoudt de
@@ -725,9 +725,9 @@ Finale kandidaathead `799fd7f595f8ef6095e5741f5f755368b14cd69b`:
 volledige lokale backendset **6.388 geslaagd, 10 overgeslagen**; gerichte
 suite **68 geslaagd**. Onafhankelijke QA- en Security-codebeoordelingen vonden
 geen blocker. PR-CI
-[47656145617](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47656145617)
+[47656145617](https://github.com/gvangalen/fomoofficer/actions/runs/47656145617)
 en handmatige CI
-[47656176687](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47656176687)
+[47656176687](https://github.com/gvangalen/fomoofficer/actions/runs/47656176687)
 slaagden elk 5/5; de handmatige run bevatte de echte Responses-providerproef
 en selectorontwikkeling/regressie. Dit is nog geen live gebruikersacceptatie.
 Na de laatste main-CI, Auto Deploy en exacte publieke SHA-pariteit test
@@ -743,7 +743,7 @@ regelmatig een algemeen of onvolledig antwoord op. Gerichte bronvragen werkten
 wel; één MSTR-vraag gaf een passend persoonlijk antwoord. Dit was een
 inhoudelijke productfout, geen bewijs dat de opgeslagen gegevens ontbraken.
 
-Herstel-[PR #1558](https://github.com/gvangalen/antigravity-trading-tool/pull/1558)
+Herstel-[PR #1558](https://github.com/gvangalen/fomoofficer/pull/1558)
 is na squash merge product-SHA `4e240d134b47f6a8c6029601b8036ce42281933b`.
 De planadviesroute leest nu ook de volledige eigenaargebonden setupinventaris.
 Een ontbrekende setup wordt alleen gemeld als die inventaris compleet en niet
@@ -760,9 +760,9 @@ Definitieve kandidaathead `39b3dfd7134a889d4afea69c023132ba0ff9870c`:
 volledige lokale backendset **6.384 geslaagd, 10 overgeslagen**, gerichte
 FINN-suite **113 geslaagd**. Onafhankelijke QA- en Security-codebeoordelingen
 vonden na de bronbinding- en inventarisfilters geen blocker. PR-CI
-[47651233531](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47651233531)
+[47651233531](https://github.com/gvangalen/fomoofficer/actions/runs/47651233531)
 en handmatige CI
-[47651296140](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47651296140)
+[47651296140](https://github.com/gvangalen/fomoofficer/actions/runs/47651296140)
 slaagden elk 5/5; de handmatige run bevatte de echte Responses-providerproef
 en selectorontwikkeling/regressie. Dit is nog geen ingelogde acceptatie van
 het herstel. De laatste main-CI, Auto Deploy en publieke SHA-pariteit worden
@@ -772,7 +772,7 @@ eerdere browsergevallen opnieuw.
 ## FINN algemeen persoonlijk planadvies (6 december 2026)
 
 Phase: `LIVE_QA_PENDING`. Product
-[PR #1556](https://github.com/gvangalen/antigravity-trading-tool/pull/1556),
+[PR #1556](https://github.com/gvangalen/fomoofficer/pull/1556),
 branch `codex/finn-generic-plan-coaching-20261206`, gevalideerde producthead
 `d8c5405ba9d6c792c06ecb29582b061a1d918c6c`. Dit is één leesroute voor
 een eenduidig genoemd plan bij elk ondersteund catalogusasset: crypto,
@@ -790,9 +790,9 @@ hun volledige modelantwoord en bestaande verificatie.
 Gerichte lokale tests: **111 geslaagd**. Volledige lokale backendset na de
 herstelbatch: **6.380 geslaagd, 10 overgeslagen**. De gewone PR-CI op de
 producthead slaagde **5/5** in
-[workflow 47641648219](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47641648219).
+[workflow 47641648219](https://github.com/gvangalen/fomoofficer/actions/runs/47641648219).
 Een aparte handmatig gestarte CI op dezelfde head slaagde **5/5** in
-[workflow 47641667059](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47641667059):
+[workflow 47641667059](https://github.com/gvangalen/fomoofficer/actions/runs/47641667059):
 de echte Responses-provider voltooide de synthetische SPY-planproef met
 persoonlijke bronbundel, opgeslagen plan, score 55 tegenover ondergrens 60,
 een concrete controle en zonder order- of Live-koersclaim. De bestaande
@@ -804,15 +804,15 @@ voor deze read-only route geen gewijzigde actiecontractmatrix. Onafhankelijke
 QA-, Security- en Architecture-codebeoordelingen vonden na de laatste
 herstelbatch geen codeblocker. De definitieve PR-head
 `0b314f96d89bf1534ec3250d46d2ac85f0ef7833` had 5/5 gewone PR-CI
-([47644902109](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47644902109))
+([47644902109](https://github.com/gvangalen/fomoofficer/actions/runs/47644902109))
 en 5/5 handmatig gestarte CI met een groene echte-provider-SPY-proef,
 ontwikkeling 20/20 en regressie 109/109
-([47644914093](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47644914093)).
+([47644914093](https://github.com/gvangalen/fomoofficer/actions/runs/47644914093)).
 Na squash merge is de product-SHA `eb186a42017a58e7ca455b088c1122e365dc6447`.
 Main-CI
-[47646191001](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47646191001)
+[47646191001](https://github.com/gvangalen/fomoofficer/actions/runs/47646191001)
 en Auto Deploy
-[47646830890](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47646830890)
+[47646830890](https://github.com/gvangalen/fomoofficer/actions/runs/47646830890)
 slaagden. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarop exact deze SHA met HTTP 200.
 De laatste publieke identiteit na deze statusupdate moet opnieuw uit main,
@@ -823,20 +823,20 @@ hiermee niet afgetekend.
 ## FINN chatvoorkeur als bevestigd geheugen (5 december 2026)
 
 Phase: `PROTECTED_QA_ACCEPTED_ROLLOUT_CANDIDATE`. Product
-[PR #1551](https://github.com/gvangalen/antigravity-trading-tool/pull/1551),
+[PR #1551](https://github.com/gvangalen/fomoofficer/pull/1551),
 kandidaatbranch `codex/finn-conversation-memory-learning-20261205`, is na
 5/5 PR-CI en onafhankelijke Security-/Architecture-/QA-codebeoordeling
 gemerged als `3743abfe426d651097a2d6a1a5da86b7b69d5a98`.
 De complete main-CI 47566886479 (5/5) en Auto Deploy 47567553804
 slaagden voor die productcommit. De aparte protected QA-uitbreiding
-[PR #1550](https://github.com/gvangalen/antigravity-trading-tool/pull/1550)
+[PR #1550](https://github.com/gvangalen/fomoofficer/pull/1550)
 is na 5/5 PR-CI en Security-herbeoordeling gemerged als
 `ba7cbc03c74d27d1ba9aa3f0b9fe9410261c4c51`.
 De laatste main-CI 47567877435 was 5/5 groen; Auto Deploy 47568428454
 slaagde. GitHub main, backend health en frontend build-info rapporteerden
 HTTP 200 en exact `c99eeeb24f3d1a31020c92e6548fb50e3aa6f13c`.
 De onafhankelijke protected QA-proef
-[47568775910](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47568775910)
+[47568775910](https://github.com/gvangalen/fomoofficer/actions/runs/47568775910)
 is **ACCEPTED voor de begrensde serverreis**: kasbuffer uit gemengde chat
 aangeboden, negatieve botactie zonder aanbod, afzonderlijk bevestigd,
 idempotent herhaald, in een nieuw gesprek teruggelezen en beheerd. De
@@ -848,7 +848,7 @@ uitrolkandidaat zet de PM2-standaard na deze acceptatie aan en vereist
 opnieuw CI, deployidentiteit en gerichte live verificatie. De vorige
 afgebakende geheugenreis
 is op SHA `188d64b0c2a72a3657c3ee4c58d58af8840d8702` geaccepteerd in
-[QA-run 47562421901](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47562421901).
+[QA-run 47562421901](https://github.com/gvangalen/fomoofficer/actions/runs/47562421901).
 
 Een aanvullende Responses-aanroep mag bij één expliciete, volledige
 voorkeurzin in een gewone leesbeurt alleen de letterlijke zin nomineren.
@@ -893,14 +893,14 @@ opslaan maakt geen deel uit van deze kandidaat.
 
 Phase: `ACCEPTED_BOUNDED`. Onafhankelijke beschermde QA op finale publieke
 SHA `188d64b0c2a72a3657c3ee4c58d58af8840d8702` slaagde in
-[workflow 47562421901](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47562421901)
+[workflow 47562421901](https://github.com/gvangalen/fomoofficer/actions/runs/47562421901)
 (gesaniteerd artifact SHA-256
 `542c6c6fc42f6547e5c9f9c5debbce4720ee20769391a87842d86fd9e110566d`).
 Product
-[PR #1548](https://github.com/gvangalen/antigravity-trading-tool/pull/1548)
+[PR #1548](https://github.com/gvangalen/fomoofficer/pull/1548)
 is na 5/5 PR-CI gemerged als `3ca8792732b4691ff1468d1fae69dfc1fbb6617b`.
 De afzonderlijke protected QA-uitbreiding
-[PR #1547](https://github.com/gvangalen/antigravity-trading-tool/pull/1547)
+[PR #1547](https://github.com/gvangalen/fomoofficer/pull/1547)
 is na 5/5 PR-CI en onafhankelijke Security-herreview gemerged als
 `e0dbe3fcea5f59978495877b9a081e3367cfcaf9`. De laatste main-CI
 47561526845 en Auto Deploy 47562109999 slaagden; publieke backend en
@@ -910,7 +910,7 @@ deze statuscommit.
 De vorige onafhankelijke protected `finn_learning_memory_journey` is op die
 basis **ACCEPTED voor zijn afgebakende scope**: voorkeurvoorstel, afzonderlijke
 bevestiging, teruglezen in een nieuwe chat, bewerken/intrekken en een voltooide
-Paper-reviewread. Zie [QA-run 47554968363](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47554968363),
+Paper-reviewread. Zie [QA-run 47554968363](https://github.com/gvangalen/fomoofficer/actions/runs/47554968363),
 gesaniteerd artifact SHA-256
 `88b18916711f7ce44cc2b8c6ab1c68f093c17f4d6eac45245cd18f3408d43368`.
 De fixture is opgeruimd; nul Live-calls. Zichtbare browserbediening en publieke
@@ -974,13 +974,13 @@ geen eigenaargebonden reviewtool. De exact-run audit toonde een vroege
 generieke capability-uitkomst zonder Responses exchange. De inactieve
 QA-fixture is na een afzonderlijk Security-beoordeeld herstel exact
 opgeruimd; de read-only nacontrole gaf `NO_RETAINED_FIXTURE` in
-[workflow 47546176866](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47546176866).
+[workflow 47546176866](https://github.com/gvangalen/fomoofficer/actions/runs/47546176866).
 Het eerdere `NOT_ACCEPTED`-verdict staat in
-[workflow 47539302704](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47539302704)
+[workflow 47539302704](https://github.com/gvangalen/fomoofficer/actions/runs/47539302704)
 (gesaniteerd artifact SHA-256
 `e8e2b87049b8d6e8f99f43a29c178716a5159dfd83e0ce08a5971ab65bd4a250`).
 
-[Product PR #1543](https://github.com/gvangalen/antigravity-trading-tool/pull/1543)
+[Product PR #1543](https://github.com/gvangalen/fomoofficer/pull/1543)
 is gemerged als `dcd94d3006715f8be2779b5f54955f18d4976457`. De
 persoonlijke laatste-Paper-trade-leervraag, ook met ‘meest recente’,
 gaat nu naar de bestaande eigenaargebonden reviewread. Een gemengde
@@ -1008,9 +1008,9 @@ matige Next.js-melding). Onafhankelijke QA- en Security-codebeoordeling
 vonden geen blocker. PR-CI `47547009777` had vijf geslaagde jobs.
 
 Main-CI
-[47547660306](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47547660306)
+[47547660306](https://github.com/gvangalen/fomoofficer/actions/runs/47547660306)
 had vijf geslaagde jobs; Auto Deploy
-[47548378322](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47548378322)
+[47548378322](https://github.com/gvangalen/fomoofficer/actions/runs/47548378322)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven HTTP 200 en exact
 `dcd94d3006715f8be2779b5f54955f18d4976457`; er was toen geen
@@ -1027,7 +1027,7 @@ Historische phase: `QA_NOT_ACCEPTED`. Branch:
 De vorige leerrelease is op publieke SHA `ae19548dfbc359b72f4675f56f0eef30635bd54c`
 door onafhankelijke QA **ACCEPTED voor de beschermde server-side advies →
 keuze → gesloten Paper-trade → AI-analyse → bevestigde les-keten**. Zie
-[QA-run 47533897193](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47533897193),
+[QA-run 47533897193](https://github.com/gvangalen/fomoofficer/actions/runs/47533897193),
 gesaniteerd artifact SHA-256
 `1cfb7c1815f4c149642e68c551e3a72c4861afae931b6bc47c8a853fceab896e`.
 Dit bewijst geen causale werking van advies en geen zichtbare browserbewerking.
@@ -1061,18 +1061,18 @@ commandtests en productiebuild groen; `audit:high` exit 0 met één bestaande
 matige Next.js-melding. Onafhankelijke QA-, Security- en Architecture-codecontrole
 vond na reparatie van hun opmerkingen geen blocker.
 
-De productwijziging is via [PR #1537](https://github.com/gvangalen/antigravity-trading-tool/pull/1537)
+De productwijziging is via [PR #1537](https://github.com/gvangalen/fomoofficer/pull/1537)
 gemerged als `762ad7b2087ceef61507ac5d5fcbbcd7d75c1e03`.
-[PR-CI 47535945501](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47535945501)
-en [main-CI 47536556678](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47536556678)
-hebben ieder vijf groene jobs; [Auto Deploy 47537277022](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47537277022)
+[PR-CI 47535945501](https://github.com/gvangalen/fomoofficer/actions/runs/47535945501)
+en [main-CI 47536556678](https://github.com/gvangalen/fomoofficer/actions/runs/47536556678)
+hebben ieder vijf groene jobs; [Auto Deploy 47537277022](https://github.com/gvangalen/fomoofficer/actions/runs/47537277022)
 slaagde. QA heeft voor de nieuwe gevallen de bestaande permanent inactieve,
-afgeschermde fixture uitgebreid in [QA-only PR #1538](https://github.com/gvangalen/antigravity-trading-tool/pull/1538),
+afgeschermde fixture uitgebreid in [QA-only PR #1538](https://github.com/gvangalen/fomoofficer/pull/1538),
 gemerged als `769f2057af1b2beaa355c97d2320f264964ae904` na onafhankelijke
 Security-review zonder blocker en 198/198 gerichte tests.
-[QA PR-CI 47536724994](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47536724994)
-en [QA main-CI 47537403693](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47537403693)
-hebben ieder vijf groene jobs; [Auto Deploy 47538036987](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47538036987)
+[QA PR-CI 47536724994](https://github.com/gvangalen/fomoofficer/actions/runs/47536724994)
+en [QA main-CI 47537403693](https://github.com/gvangalen/fomoofficer/actions/runs/47537403693)
+hebben ieder vijf groene jobs; [Auto Deploy 47538036987](https://github.com/gvangalen/fomoofficer/actions/runs/47538036987)
 slaagde. Bij de Build-preflight rapporteerden GitHub main, backend health en
 frontend build-info HTTP 200 en exact `769f2057af1b2beaa355c97d2320f264964ae904`;
 er was toen geen nieuwere deploy in uitvoering. De daaropvolgende onafhankelijke
@@ -1090,14 +1090,14 @@ handmatige Paper-trade staat live. De onafhankelijke beschermde Paper-keten
 server-side scope**: advies vastgelegd, expliciete keuze, Paper-koop en -verkoop,
 gekoppelde gesloten review, bevestigde les, isolatie van BTC/USDT tegenover
 BTC/EUR, exacte fixture-cleanup en nul Live-aanroepen. Zie [QA-run
-47527787474](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47527787474)
+47527787474](https://github.com/gvangalen/fomoofficer/actions/runs/47527787474)
 (gesaniteerd artifact SHA-256
 `7436af14af412602a79e3497224a070fd584b972619d5113bec4c16cac03dbe9`).
 De gewone browserflow blijft afzonderlijk **UNTESTED** omdat de bereikbare
 Codex-browser op een adminaccount stond en het bedoelde Paper-testaccount niet
 beschikbaar was.
 
-De aanvullende productcode in [PR #1534](https://github.com/gvangalen/antigravity-trading-tool/pull/1534)
+De aanvullende productcode in [PR #1534](https://github.com/gvangalen/fomoofficer/pull/1534)
 is gemerged als `a3a184bf4db7e234128c4605ff5a501a406b0672`.
 De AI-tradereview ontvangt nu een eigenaar-/paar-/ordergebonden
 adviesfragment en gebruikerskeuze als bewijs, koppelt die aan de latere
@@ -1114,14 +1114,14 @@ en regressie **109/109** (artifact SHA-256
 zonder provider-, schema-, timeout-, parse- of validatiefout. Drie aanvullende
 echte-provider-tradereviews onderscheidden meegenomen keuze, bewuste afwijking
 en geen advieskoppeling. Onafhankelijke QA-, Security- en Architecture-codecontrole
-vond geen blocker. [PR-CI 47530440247](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47530440247)
-en [main-CI 47531273515](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47531273515)
-hadden elk vijf groene jobs. [Auto Deploy 47531885623](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47531885623)
+vond geen blocker. [PR-CI 47530440247](https://github.com/gvangalen/fomoofficer/actions/runs/47530440247)
+en [main-CI 47531273515](https://github.com/gvangalen/fomoofficer/actions/runs/47531273515)
+hadden elk vijf groene jobs. [Auto Deploy 47531885623](https://github.com/gvangalen/fomoofficer/actions/runs/47531885623)
 slaagde; GitHub main, backend health en frontend buildinfo gaven HTTP 200 en
 exact deze product-SHA. De latere definitieve release-SHA en het onafhankelijke
 QA-verdict staan in de sectie hierboven.
 
-De afzonderlijke QA-only [PR #1535](https://github.com/gvangalen/antigravity-trading-tool/pull/1535)
+De afzonderlijke QA-only [PR #1535](https://github.com/gvangalen/fomoofficer/pull/1535)
 is na onafhankelijke Security-review en vijf groene PR-CI-jobs gemerged als
 `5a731d4345ef607dc77eba060f212d6eb5af658b`. Zij breidt de bestaande
 beschermde Paper-reis uit met de echte provideranalyse, verplichte adviescitatie,
@@ -1135,7 +1135,7 @@ advies de trade-uitkomst veroorzaakte.
 
 ## FINN 3.0: bevestigd chatgeheugen en Paper-adviesuitkomst (5 december 2026)
 
-Phase: `LIVE_QA_ACCEPTED_SERVER_SCOPE` (zie verdict hierboven). [PR #1524](https://github.com/gvangalen/antigravity-trading-tool/pull/1524)
+Phase: `LIVE_QA_ACCEPTED_SERVER_SCOPE` (zie verdict hierboven). [PR #1524](https://github.com/gvangalen/fomoofficer/pull/1524)
 bouwt een begrensde leerketen. FINN biedt een expliciet in gewone chat genoemde
 voorkeur afzonderlijk als bewerkbaar profielvoorstel aan; alleen na bevestiging
 wordt de notitie duurzaam opgeslagen, en de gebruiker kan haar later aanpassen
@@ -1157,8 +1157,8 @@ edit en rollback zijn gecontroleerd. De gewijzigde `save_trader_profile`-actie
 slaagde in de geïsoleerde lokale workerketen 1/1 (artifact-SHA-256
 `9f3ea7320a3123db80c9f6516294ae79c423685fa54b6f72301c4e538f520cd9`).
 Onafhankelijke QA-, Security- en Architecture-codeherreviews vonden geen
-blocker. [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47506959041)
-had vijf groene jobs. De [handmatige echte-providerproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47507241223)
+blocker. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47506959041)
+had vijf groene jobs. De [handmatige echte-providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/47507241223)
 had 20/20 development- en 109/109 regression-operationmatches, 88 geverifieerde
 providerantwoorden en schone parse/validatie. De algemene lokale matrixwrapper
 had één afzonderlijke Smart-DCA-antwoordinconsistentie bij de EUR/USDT-vraag;
@@ -1166,20 +1166,20 @@ de Smart-DCA-confirmatieroute slaagde bij gerichte herhaling, maar dit is geen
 bewijs dat die antwoordvariatie is opgelost.
 
 De product-PR is gemerged als `a394fa42f344057e4b367629c96e4fb2c81008e6`;
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47510187245)
-had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47510787133)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47510187245)
+had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47510787133)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna HTTP 200 en exact deze product-SHA.
-Het afzonderlijke QA-only [PR #1525](https://github.com/gvangalen/antigravity-trading-tool/pull/1525)
+Het afzonderlijke QA-only [PR #1525](https://github.com/gvangalen/fomoofficer/pull/1525)
 voegde een beschermde, niet-financiële geheugenlevenscyclus toe: aanbod,
 voorstel, bevestiging, replay, nieuw gesprek, edit, intrekking en exacte
 audit/cleanup. Onafhankelijke Security-herreview vond na een cross-SHA-
 recoveryfix geen blocker; 174 gerichte QA-/runnertests en
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47510881619)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47510881619)
 waren groen. Deze PR is gemerged als
 `c77eacb0e44c84d51534f6f0094aca7760ce43ac`;
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47511473183)
-had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47511980179)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47511473183)
+had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47511980179)
 slaagde. GitHub main, publieke backend en frontend rapporteerden daarna HTTP
 200 en exact deze QA-only merge-SHA. Deze statuswijziging creëert opnieuw een
 documentgebonden SHA; Build verifieert de laatste main-CI, Auto Deploy en
@@ -1189,7 +1189,7 @@ De onafhankelijke beschermde `finn_learning_memory_journey` op publieke SHA
 `d4b0cc4f3b96112a29b497d921cb274823e2c5ed` is **ACCEPTED voor de
 niet-financiële geheugenlevenscyclus**: voorkeur aanbieden, apart bevestigen,
 replay, lezen in een nieuw gesprek, bewerken en intrekken; geen trade of Live-
-aanroep, fixture opgeruimd. Workflow [47513851417](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47513851417),
+aanroep, fixture opgeruimd. Workflow [47513851417](https://github.com/gvangalen/fomoofficer/actions/runs/47513851417),
 gesaniteerde JSON SHA-256 `d39796d093244a54debc0b4478a1dd9c3cc63c4c68149b69c6615db1ad681c0b`.
 De zichtbare browser-UI is **UNTESTED**: de bereikbare Codex-tab was een
 adminaccount in plaats van het bedoelde Paper-testaccount. De volledige
@@ -1211,11 +1211,11 @@ development 20/20 met 14 geverifieerde providerantwoorden (SHA-256
 `c8eb784786ccd65da985ec2dddb4c8cc9fb823351873c7dfa97631ce9124321c`),
 regression 109/109 met 74 geverifieerde providerantwoorden (SHA-256
 `a8587bebc85203df706cf7d3000ffdad0ca869c3c4cf61785c462c240ee2ace8`);
-parse en validatie waren schoon. [PR #1528](https://github.com/gvangalen/antigravity-trading-tool/pull/1528)
-had vijf groene [PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47516215613)
+parse en validatie waren schoon. [PR #1528](https://github.com/gvangalen/fomoofficer/pull/1528)
+had vijf groene [PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/47516215613)
 en is gemerged als `82a89a599e1d5c1f72d28530429fef0004ad92a9`.
-De vijf [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47516860535)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47517392728)
+De vijf [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/47516860535)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47517392728)
 slaagden. GitHub main, backend health en frontend build-info rapporteerden
 daarna HTTP 200 en exact deze SHA. Nieuwe live QA voor de Paper-resultaatketen
 is nog niet uitgevoerd. Claim nog geen
@@ -1229,9 +1229,9 @@ paarbinding dus niet positief bewijzen en is vóór enige fixtureactie
 fail-closed buiten gebruik gesteld. De bestaande exact-run audit- en
 cleanuproutes blijven beschikbaar. Het nieuwe Paper-resultaatprofiel in
 PR #1527 is de bedoelde positieve acceptatieproef.
-Deze QA-only [PR #1527](https://github.com/gvangalen/antigravity-trading-tool/pull/1527)
+Deze QA-only [PR #1527](https://github.com/gvangalen/fomoofficer/pull/1527)
 is na een onafhankelijke Security-herreview en vijf groene
-[PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47516936846)
+[PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/47516936846)
 gemerged als `8cf1a1d61fdce7960d40ed0da35582adc7fe6460`.
 De QA-only gerichte suite had **181/181** geslaagde tests; Security draaide
 **23/23** gerichte tests op de byte-identieke rebased diff zonder blocker.
@@ -1240,11 +1240,11 @@ beperkte handmatige Paper-buy en volledige Paper-sell, zonder exchange keys of
 Live-aanroep; het controleert expliciete keuze, trade-/reviewlineage, bevestigde
 les en negatieve BTC/USDT-herinnering na een BTC/EUR-les. De onafhankelijke
 beschermde proef op publieke SHA `8e148aee76df5d88644b024f92093394557f4e1a`
-is **NOT_ACCEPTED**: [workflow 47519404561](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47519404561)
+is **NOT_ACCEPTED**: [workflow 47519404561](https://github.com/gvangalen/fomoofficer/actions/runs/47519404561)
 eindigde in de koopfase met `advice_paper_runtime_failed`. Het gesaniteerde
 rapport heeft SHA-256 `d2ae6807e2a7b8977184cca7e61e4020ba0929f8df70c31ae3aee7fab6880fb4`;
 het meldt nul Live-aanroepen en een inactief gequarantaineerde fixture.
-De exacte read-only [audit 47519651811](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47519651811)
+De exacte read-only [audit 47519651811](https://github.com/gvangalen/fomoofficer/actions/runs/47519651811)
 vond één Paper-orderrij en `safe_to_cleanup=false` (rapport-SHA-256
 `de46fff26240fdb240384c1e62382c2779d0af24b8f4d1fd09de7c85ab29e03c`).
 Er is geen cleanup of tweede financiële proef gestart. Een QA-only diagnose
@@ -1252,7 +1252,7 @@ onderzoekt eerst de bestaande guardcategorieën zonder de veiligheidsgrens te
 versoepelen; koopoorzaak, gesloten review en negatieve BTC/USDT-lesread zijn
 nog niet bewezen.
 
-De eerste uitgebreidere, strikt read-only [diagnose 47521798699](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47521798699)
+De eerste uitgebreidere, strikt read-only [diagnose 47521798699](https://github.com/gvangalen/fomoofficer/actions/runs/47521798699)
 op publieke SHA `6f4069dad7b4a553a830753fe5be1966932b2cad` voltooide
 authenticatie en exacte backend-/frontend-/checkout-/release-markercontrole,
 maar stopte vóór een fixture-uitkomst op `runner_internal`. Het gesaniteerde
@@ -1265,7 +1265,7 @@ tijdzonevrije historische ordertijd als UTC en faalt gesloten bij onbekende
 vormen; de exacte runtimeoorzaak is pas na een nieuw gereviewde read-only audit
 vast te stellen.
 
-De daaropvolgende strikt read-only [audit 47523843818](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47523843818)
+De daaropvolgende strikt read-only [audit 47523843818](https://github.com/gvangalen/fomoofficer/actions/runs/47523843818)
 op publieke SHA `2d588ebeab920b6d9d445ac20260a56cb88d8414` gaf wel een
 getypeerde uitkomst: `QUARANTINED_INACTIVE`, één gevulde Paper-buy,
 `safe_to_cleanup=false` en uitsluitend de guardcategorie `execution_ledger`.
@@ -1281,16 +1281,16 @@ gequarantaineerd. Er is geen tweede financiële proef gestart.
 
 De herstelregel is apart door Security beoordeeld en op publieke SHA
 `c299d2dbc02853357fd0b2c8c428ae16019972ad` getest. De verse, alleen-lezen
-[audit 47525828830](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47525828830)
+[audit 47525828830](https://github.com/gvangalen/fomoofficer/actions/runs/47525828830)
 vond precies één gevulde Paper-buy, de exacte order-/bot-/besluit-/ledgerbinding,
 een passende keuzechronologie en een historisch lege ledger-`market_id` met
 bewijs van het handelspaar via dezelfde order; `safe_to_cleanup=true` en
 `failed_checks=[]` (rapport-SHA-256
 `c93db002beb2ba6ee3a5d85d7de4d41e97f0aa09c235551d900339466958c400`).
-De exact begrensde [cleanup 47525997778](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47525997778)
+De exact begrensde [cleanup 47525997778](https://github.com/gvangalen/fomoofficer/actions/runs/47525997778)
 was `CLEANED` met `cleanup_verified=true` (rapport-SHA-256
 `56cab1f9b07f2af36b192ac3fe97c2b7cb49ca8d8ea89f55552057ff74382d56`).
-De [nacontrole 47526154836](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47526154836)
+De [nacontrole 47526154836](https://github.com/gvangalen/fomoofficer/actions/runs/47526154836)
 vond `NO_RETAINED_FIXTURE` (rapport-SHA-256
 `f48e376bc16bab3676ba1d83fa6f6dec6e213d6177d06664fff9572d9a44cac5`).
 Deze drie stappen deden geen financiële of Live-aanroep. De eerste volledige
@@ -1339,11 +1339,11 @@ frontend-typecheck, i18n-lint en build groen. Een lokale
 read-only providerproef op 4 december leverde BTC/USDT-RSI 14,76 en
 BTC/EUR-RSI 16,88 met een bronleeftijd van minder dan een seconde.
 Onafhankelijke Security-, Architecture- en QA-codeherreviews vonden na de
-assetbrede-RSI-correctie geen blocker. [PR #1522](https://github.com/gvangalen/antigravity-trading-tool/pull/1522)
+assetbrede-RSI-correctie geen blocker. [PR #1522](https://github.com/gvangalen/fomoofficer/pull/1522)
 is gemerged als `a55c01491fc9c53a29a2cc0fa19c8b98ce157701`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47416803942)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47417931112)
-hadden elk vijf groene jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47419007803)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47416803942)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47417931112)
+hadden elk vijf groene jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47419007803)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna HTTP 200 en exact deze merge-SHA.
 Deze status-only wijziging maakt nog één nieuwe SHA; Build verifieert de
@@ -1363,7 +1363,7 @@ veilige QA-proef.
 
 ## Feedactie en gecontroleerde crypto-RSI (4 december 2026)
 
-Phase: `LIVE_QA_PARTIAL`. [PR #1520](https://github.com/gvangalen/antigravity-trading-tool/pull/1520)
+Phase: `LIVE_QA_PARTIAL`. [PR #1520](https://github.com/gvangalen/fomoofficer/pull/1520)
 combineert de feedklikfix met de RSI-broncorrectie. Een ongelezen feedkaart
 wordt bij het openen van de bestemming of een bewerkbaar FINN-gesprek als
 gelezen gemarkeerd; de knop noemt de werkelijke bestemming. De legacy
@@ -1381,9 +1381,9 @@ RSI met getimestampte trade van minder dan een minuut oud. Onafhankelijke
 read-only Security-herreview vond na bronmoment- en netwerkklokcorrectie
 geen blocker. Onafhankelijke read-only QA-codeherreview vond na een extra
 stale-kaartnavigatiefix geen blocker. De definitieve
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47400583176)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47402194905)
-hadden elk vijf groene jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47403768645)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47400583176)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47402194905)
+hadden elk vijf groene jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47403768645)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna HTTP 200 en exact
 `4491da00cabbe6dd24bf3a477655f16776211ff4`. De daaropvolgende
@@ -1394,7 +1394,7 @@ gerichte reparatie staat in de sectie hierboven.
 
 ## FINN 3.0: persoonlijk advies bij geselecteerde planmelding
 
-Phase: `LIVE_BUILD_VERIFIED_QA_PENDING`. [PR #1501](https://github.com/gvangalen/antigravity-trading-tool/pull/1501)
+Phase: `LIVE_BUILD_VERIFIED_QA_PENDING`. [PR #1501](https://github.com/gvangalen/fomoofficer/pull/1501)
 is gemerged als `6d59c6375ca2f48bb48c81234082ccabdef76ffc`. Bij **Bespreek** op een
 geselecteerde planmelding leest FINN de exact gekoppelde setup en de huidige
 planstatus; profiel, portefeuille en bevestigde tradelessen zijn aanvullende
@@ -1415,16 +1415,16 @@ genoemd. De kandidaat eist daarom nu expliciet het opgeslagen handelspaar in
 de openingszin. Op de daaropvolgende producthead
 `f6dfe56a6c723513142310aa15bdf5088664be59` waren de volledige lokale
 backendtest opnieuw **6.023 passed, 8 skipped** en de gerichte feedtests
-**98 passed**. [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47296323153)
-en de [handmatig gestarte CI met echte provider](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47296346559)
+**98 passed**. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47296323153)
+en de [handmatig gestarte CI met echte provider](https://github.com/gvangalen/fomoofficer/actions/runs/47296346559)
 hadden elk vijf groene jobs. De providerantwoordcheck rapporteerde op deze
 head acht geslaagde voorwaarden: voltooid antwoord, geselecteerde planread,
 exact paar, opgeslagen plan, concrete stap, geen verzonnen aankoop, geen
 algemene scorewaarschuwing en geen backendbronlijst. Deze statuswijziging
 maakte een volgende uitsluitend documentgebonden PR-head; ook die
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47297669439)
-was vijf op vijf groen. [Main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47299101665)
-had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47300408828)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47297669439)
+was vijf op vijf groen. [Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47299101665)
+had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47300408828)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna HTTP 200 en exact
 `6d59c6375ca2f48bb48c81234082ccabdef76ffc`.
@@ -1437,7 +1437,7 @@ hieronder heeft een afzonderlijke QA-status en wordt hiermee niet afgetekend.
 
 ## FINN 3.0: gecontroleerde botherkomst bij afgesloten trades (3 december 2026)
 
-Phase: `LIVE_BUILD_VERIFIED_QA_PENDING`. [Product-PR #1491](https://github.com/gvangalen/antigravity-trading-tool/pull/1491)
+Phase: `LIVE_BUILD_VERIFIED_QA_PENDING`. [Product-PR #1491](https://github.com/gvangalen/fomoofficer/pull/1491)
 is gemerged als `dbb3f34ce486140ae3893841697ed4478cb6852e`.
 De kandidaat voegt een begrensde,
 alleen-lezen herkomstkoppeling toe aan een bestaand afgesloten-tradedossier:
@@ -1455,16 +1455,16 @@ definitieve productcode: **5.987 passed, 7 skipped**. De exacte nieuwe SQL-subqu
 in een geïsoleerde PostgreSQL 16-proef uitgevoerd met positieve en negatieve
 eigenaar-, tijd- en bevestigingsgevallen. Onafhankelijke read-only QA- en
 Security-codebeoordelingen vonden geen blocker. De
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47188917906)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47188917906)
 op de finale producthead had vijf groene jobs. De
-[echte providerproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47188692504)
+[echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/47188692504)
 op de voorafgaande codehead slaagde: ontwikkeling **20/20** met 14
 geverifieerde providerantwoorden, regressie **109/109** met 74; parse en
 validatie schoon. De latere productwijziging verwijderde uitsluitend een
 ruw configuratietijdstip uit de coachtekst; de selector/providercode bleef
-ongewijzigd. [Main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47191765480)
+ongewijzigd. [Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47191765480)
 had vijf groene jobs en de laatste
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47193396376)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47193396376)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna HTTP 200 en exact
 `dbb3f34ce486140ae3893841697ed4478cb6852e`. Onafhankelijke live QA
@@ -1476,7 +1476,7 @@ De vorige onafhankelijke read-only browsercontrole op publieke SHA
 `69ccb4b51a94e3eb34aa842288217a2e48c3c4d5` kon een positieve les en
 BTC/USDT-versus-BTC/EUR niet bewijzen: het bestaande account bood geen
 verifieerbare actieve lesbron. De afzonderlijke QA-only
-[draft PR #1492](https://github.com/gvangalen/antigravity-trading-tool/pull/1492)
+[draft PR #1492](https://github.com/gvangalen/fomoofficer/pull/1492)
 bereidt een geïsoleerde twee-paarfixture voor; 193 gerichte tests op de
 productbasis zijn groen. Geen gewone gebruiker of Live-order is daarvoor
 gewijzigd en de fixture is niet live gestart.
@@ -1494,23 +1494,23 @@ contextlaag; koppeling van FINN-advies aan trade-uitkomst en langetermijnleren
 zijn niet bewezen of gebouwd in deze release. Er zijn geen actie- of
 ordercontracten gewijzigd.
 
-[PR #1486](https://github.com/gvangalen/antigravity-trading-tool/pull/1486)
+[PR #1486](https://github.com/gvangalen/fomoofficer/pull/1486)
 is als `25f856eabdfb626659d3423ff5c4cc653ce4a30c` gemerged. Lokale
 backendtests: **5.983 passed, 7 skipped**; gerichte runtime: **1.123 passed**.
 Onafhankelijke QA-, Security- en Architecture-codebeoordelingen vonden geen
-blocker. De [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47163057978)
-had vijf groene jobs. De [echte providerproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47163215535)
+blocker. De [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47163057978)
+had vijf groene jobs. De [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/47163215535)
 op exact de PR-head was groen: ontwikkeling **20/20** met 14 geverifieerde
 providerregels en regressie **109/109** met 74 geverifieerde providerregels;
 parse en validatie schoon. De eerste providerworkflow was rood door een te
 strenge controle op bewust deterministische selectorregels; deze controle is
 hersteld en de volledige proef is op de nieuwe exacte commit herhaald.
-[Main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47166411285)
-had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47167892345)
+[Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47166411285)
+had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47167892345)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna HTTP 200 en exact de merge-SHA.
 
-De status-only [PR #1487](https://github.com/gvangalen/antigravity-trading-tool/pull/1487)
+De status-only [PR #1487](https://github.com/gvangalen/fomoofficer/pull/1487)
 is na vijf groene PR- en main-CI-jobs en geslaagde Auto Deploy publiek geworden
 als `2ff6344b222f58bc4f66cb0dcbf14859c70e196c`; backend en frontend
 meldden HTTP 200 en exact die SHA. Onafhankelijke read-only browser-QA gaf
@@ -1519,23 +1519,23 @@ watchlist, Paper-bedragen en hervatting na refresh werkten in de gemeten route,
 maar een expliciete AAPL-vraag naar bevestigde actieve tradelessen werd niet
 beantwoord. Er was geen zichtbare voorstel- of orderactie.
 
-De gerichte [PR #1488](https://github.com/gvangalen/antigravity-trading-tool/pull/1488)
+De gerichte [PR #1488](https://github.com/gvangalen/fomoofficer/pull/1488)
 herstelt de antwoordgrens: een eigenaar-/assetgebonden bevestigde les wordt
 alleen uit de bestaande read getoond; bij een niet beschikbare lesbron zegt
 FINN dat hij die niet kan controleren, en bij geen toepasbare recente les
 begrensd tot het geselecteerde paar. Een BTC/USDT-les wordt dus niet als
 BTC/EUR-les behandeld of algemeen ontkend. Gerichte tests **60/60** groen;
 onafhankelijke QA-code-herreview op head `05ec97ea1bf384898b4b8ee3f89864a1fe5c0926`
-vond geen blocker. PR-CI had [vijf groene jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47174118934).
+vond geen blocker. PR-CI had [vijf groene jobs](https://github.com/gvangalen/fomoofficer/actions/runs/47174118934).
 De fix is gemerged als `418a13b9cf43bddfc06f254a30246c0845a252fa`;
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47175900413)
-had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47177520962)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47175900413)
+had vijf groene jobs en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47177520962)
 slaagde. GitHub main, backend `/api/health` en frontend `/build-info.json`
 meldden daarna HTTP 200 en exact die fix-SHA. De selector en zijn providerpad
 zijn niet gewijzigd sinds de eerdere echte providerproef. Deze statuswijziging
 creëert een nieuwe SHA. Build verifieerde daarna de laatste
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47179601587)
-met vijf groene jobs, geslaagde [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47181243300), en GitHub main plus
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/47179601587)
+met vijf groene jobs, geslaagde [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/47181243300), en GitHub main plus
 publieke backend/frontend op exact `dcf8393b12acdcb3ed975e4779d9be6acee7554a`
 met HTTP 200. Onafhankelijke ingelogde read-only QA op die SHA gaf
 **ACCEPTED voor de gerichte herstel-scope**: de exact eerder falende vraag
@@ -1578,15 +1578,15 @@ development-selectie was **20/20** (artifact SHA-256
 `fcde8f4f2bf837face4de2d0a3acf43fe514b29f4d87d26b52f2eeb33317b82f`);
 regressie was **109/109** (artifact SHA-256
 `33e95a8c5d73b0326db3e2ad82fe6c71f4f3fad973e45a2be949533bc9103238`),
-zonder provider-, schema-, timeout-, parse- of validatiefout. [PR #1484](https://github.com/gvangalen/antigravity-trading-tool/pull/1484)
+zonder provider-, schema-, timeout-, parse- of validatiefout. [PR #1484](https://github.com/gvangalen/fomoofficer/pull/1484)
 is gemerged als `a989b5071dbae6a565d363bbcc68ef4631f09a74` na
-[PR-CI 47044350033](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47044350033)
-met vijf groene jobs. Ook [main-CI 47045886258](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47045886258)
-had vijf groene jobs en [Auto Deploy 47046991948](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47046991948)
+[PR-CI 47044350033](https://github.com/gvangalen/fomoofficer/actions/runs/47044350033)
+met vijf groene jobs. Ook [main-CI 47045886258](https://github.com/gvangalen/fomoofficer/actions/runs/47045886258)
+had vijf groene jobs en [Auto Deploy 47046991948](https://github.com/gvangalen/fomoofficer/actions/runs/47046991948)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact die SHA met HTTP 200.
 Dit bewijst deploymentidentiteit. De onafhankelijke beschermde
-[AAPL-QA-run 47154166849](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/47154166849)
+[AAPL-QA-run 47154166849](https://github.com/gvangalen/fomoofficer/actions/runs/47154166849)
 op exact `f2212cc14b5bbcf79cba69cab33f5b5a03caa0d9` is `ACCEPTED` voor
 de beschreven serverjourney: drie afzonderlijke bevestigingen voor setup,
 strategie en handmatige Paper-botconfiguratie; de exacte opgeslagen AAPL-setup
@@ -1626,21 +1626,21 @@ en regressie **109/109**
 (artifact SHA-256 `2ba991dd11f73caa5677de6d35f854d8351e6c184e89c696d86adb2cc956c150`),
 zonder provider-, schema-, timeout-, parse- of validatiefout.
 De definitieve volledige backendcheck was **5940 passed, 7 skipped**.
-[PR #1481](https://github.com/gvangalen/antigravity-trading-tool/pull/1481)
+[PR #1481](https://github.com/gvangalen/fomoofficer/pull/1481)
 is gemerged als `206e3519783ebfb7f474b73b1f4cfea071a7805f` na
-[PR-CI 46984096798](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46984096798)
+[PR-CI 46984096798](https://github.com/gvangalen/fomoofficer/actions/runs/46984096798)
 met vijf geslaagde jobs. De
-[main-CI 46985623507](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46985623507)
+[main-CI 46985623507](https://github.com/gvangalen/fomoofficer/actions/runs/46985623507)
 had eveneens vijf geslaagde jobs en
-[Auto Deploy 46987021672](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46987021672)
+[Auto Deploy 46987021672](https://github.com/gvangalen/fomoofficer/actions/runs/46987021672)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact deze SHA met HTTP 200.
 Dit bewees deploymentidentiteit, nog geen productacceptatie. De status-only
-wijziging [PR #1482](https://github.com/gvangalen/antigravity-trading-tool/pull/1482)
+wijziging [PR #1482](https://github.com/gvangalen/fomoofficer/pull/1482)
 is daarna na opnieuw vijf groene
-[PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46987479289),
-vijf groene [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46988836035)
-en geslaagde [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46990140390)
+[PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/46987479289),
+vijf groene [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/46988836035)
+en geslaagde [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46990140390)
 publiek geworden als
 `0d29db089df343f0d0cb4ad18ec21d100f4c15ec`; GitHub main, backend en
 frontend meldden exact die SHA met HTTP 200.
@@ -1682,11 +1682,11 @@ De echte-providerselectorontwikkeling was **20/20** en de regressie **109/109**,
 zonder provider-, schema-, timeout-, parse- of validatiefout. De artifacts
 hebben SHA-256 `d6fea75684c2dbb1e14d366acf903b788991f157688bea60e9103ab994f0d267`
 en `3418a5965fb3829243d762db3bf9945fe94270a9b9e18a45fd659ec2b90a07e0`.
-[PR #1479](https://github.com/gvangalen/antigravity-trading-tool/pull/1479)
+[PR #1479](https://github.com/gvangalen/fomoofficer/pull/1479)
 is gemerged als `06a6d9fe7ad8d651c71d1f899c33e95bf4ad5159` nadat de
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46972532224)
-vijf geslaagde jobs had. De [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46974216896)
-had vijf geslaagde jobs; [Auto Deploy 46975744517](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46975744517)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46972532224)
+vijf geslaagde jobs had. De [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46974216896)
+had vijf geslaagde jobs; [Auto Deploy 46975744517](https://github.com/gvangalen/fomoofficer/actions/runs/46975744517)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact
 `06a6d9fe7ad8d651c71d1f899c33e95bf4ad5159` met HTTP 200. Dit bewijst
@@ -1695,7 +1695,7 @@ live-QA van deze herstelrelease is nog niet uitgevoerd.
 
 ## FINN 3.0: persoonlijke antwoorden op open assetvragen (2 december 2026)
 
-Phase: `QA_NOT_ACCEPTED`. [PR #1476](https://github.com/gvangalen/antigravity-trading-tool/pull/1476)
+Phase: `QA_NOT_ACCEPTED`. [PR #1476](https://github.com/gvangalen/fomoofficer/pull/1476)
 laat FINN bij open vragen zoals “Wat vind je van BTC op dit moment?” het
 opgeslagen profiel, de volledige portefeuille, setups en watchlist lezen.
 Een markt- en scorelezing volgt alleen voor een expliciet of eenduidig
@@ -1705,7 +1705,7 @@ De route is alleen-lezen en wijzigt geen actie- of ordercontract.
 
 Op producthead `17b589878df3bddeeceba321d72640f8a21e0248` slaagden
 de volledige lokale backendtest (**5926 passed, 7 skipped**), de gerichte
-nieuwe regressies (**7/7**) en [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46950364344)
+nieuwe regressies (**7/7**) en [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46950364344)
 (vijf geslaagde jobs). Onafhankelijke QA- en Security-codebeoordelingen
 vonden geen blocker. Een lokale proef met de echte Responses-provider op
 vooroudercommit `2354e12aeca8d748068362d399262de28908a272` gaf voor
@@ -1717,10 +1717,10 @@ validatiefout. De artifacts hebben respectievelijk SHA-256
 `f864d4e324f1bfdbcaffce7c2524bee361e6fe27d0d4c4804d4af32234b869c4`
 en `d15a34f723e49fd4e5c29fc63c8ff9ab3d101f7a7d715652ca351570b02d569f`.
 PR #1476 is gemerged als `5468884a1d6026138dff0634c3674fb8621da50d`.
-De [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46955833764)
+De [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46955833764)
 had vijf geslaagde jobs. De eerste Auto Deploy-poging verloor de SSH-route
 naar de host en ook één gerichte herstart faalde; de derde poging van
-[Auto Deploy 46957474716](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46957474716)
+[Auto Deploy 46957474716](https://github.com/gvangalen/fomoofficer/actions/runs/46957474716)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact deze SHA met HTTP 200;
 er was geen nieuwere deploy in uitvoering. Dit is deploymentidentiteit,
@@ -1745,7 +1745,7 @@ wijziging en idempotente bevestiging van dezelfde notitie. Het gemengde
 koopverzoek gaf geen profielvoorstel of zichtbare handelsactie. Een kort
 antwoord op die eenmalige openingsvraag, polling/SSE-pariteit en een
 rechtstreeks backend-orderaantal zijn niet gemeten; dit is geen acceptatie
-van de volledige matrix. [PR #1469](https://github.com/gvangalen/antigravity-trading-tool/pull/1469)
+van de volledige matrix. [PR #1469](https://github.com/gvangalen/fomoofficer/pull/1469)
 laat FINN na onboarding één open vraag stellen over het doel van de portefeuille,
 één asset of een mix, ervaring en grenzen. Een antwoord wordt via het bestaande
 `save_trader_profile`-contract uitsluitend als toevoeging aan `trader_context`
@@ -1769,12 +1769,12 @@ was **108/109** door een wisselende classificatie van de vage vraag
 herhaling waren **109/109** (artifact SHA-256
 `0c79339f8244852d34ebb1e54e8cf9db5509920c781865dbe627cfff2a37322b`).
 De disposable lokale Smart-DCA-, kalender-DCA- en migratieproeven slaagden
-afzonderlijk. De definitieve [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46708102401)
+afzonderlijk. De definitieve [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46708102401)
 had vijf geslaagde jobs. PR #1469 is gemerged als
 `2a3cd6dc2ae8a1bbf993615f578c70d195b63490`; de
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46709912449)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46709912449)
 had vijf geslaagde jobs en de
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46711581474)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46711581474)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact die SHA met HTTP 200; er was
 geen nieuwere deploy in uitvoering. Dit bewijst deploymentidentiteit.
@@ -1791,7 +1791,7 @@ staan. Een gemengd koopverzoek leverde geen zichtbaar voorstel of order.
 Polling/SSE en backend-orderstatus zijn in deze browserproef niet afzonderlijk
 gemeten.
 
-De herstelkandidaat [PR #1471](https://github.com/gvangalen/antigravity-trading-tool/pull/1471)
+De herstelkandidaat [PR #1471](https://github.com/gvangalen/fomoofficer/pull/1471)
 herkent de exact gemelde volledige portefeuillezin als antwoord op het open
 profielslot en behoudt voor een expliciete profielnotitie de append-modus
 tot en met het bevestigde actiecontract. Een verwante strategie-hervattingsfout
@@ -1812,18 +1812,18 @@ zonder productieverbinding, brokerorder of Live-call. Onafhankelijke QA- en
 Security-codebeoordelingen vonden geen blocker voor de profiel- en
 strategiegrenzen. De toen nog open ingelogde hertest is hieronder vastgelegd.
 
-De herstelkandidaat [PR #1471](https://github.com/gvangalen/antigravity-trading-tool/pull/1471)
+De herstelkandidaat [PR #1471](https://github.com/gvangalen/fomoofficer/pull/1471)
 is gemerged als `8352a4488d1b15d924ec6e715d948cdf36af819b`. De definitieve
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46743647061)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46745283018)
-hadden ieder vijf geslaagde jobs; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46746828628)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46743647061)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46745283018)
+hadden ieder vijf geslaagde jobs; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46746828628)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact die SHA met HTTP 200. Dit is
 Build-deploymentidentiteit, geen onafhankelijke acceptatie. De status-only
-wijziging [PR #1472](https://github.com/gvangalen/antigravity-trading-tool/pull/1472)
+wijziging [PR #1472](https://github.com/gvangalen/fomoofficer/pull/1472)
 is gemerged als `f8b0ff3912463580db063c6b261d9fa52e57bd8c`. De laatste
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46748920493)
-had vijf geslaagde jobs, [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46750458744)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46748920493)
+had vijf geslaagde jobs, [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46750458744)
 slaagde, en GitHub main plus beide publieke services meldden exact die SHA
 met HTTP 200.
 
@@ -1854,11 +1854,11 @@ notitieregel achter en verwijderde het synthetische testaccount. De echte-
 provider selectorontwikkeling was **20/20** en de regressie **109/109**;
 provider-, schema-, timeout-, parse- en validatiefoutpercentages waren nul.
 Onafhankelijke QA- en Security-codebeoordelingen vonden geen blocker. De
-nieuwe herstelkandidaat [PR #1473](https://github.com/gvangalen/antigravity-trading-tool/pull/1473)
+nieuwe herstelkandidaat [PR #1473](https://github.com/gvangalen/fomoofficer/pull/1473)
 is gemerged als `55ae6c1b7c1435f7d0351a724dec7b713e34bed4`. De
-definitieve [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46756415831)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46758093986)
-hadden ieder vijf geslaagde jobs; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46759557970)
+definitieve [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46756415831)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46758093986)
+hadden ieder vijf geslaagde jobs; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46759557970)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact die SHA met HTTP 200. Dit
 bewijst deploymentidentiteit, geen onafhankelijke acceptatie. Deze
@@ -1877,7 +1877,7 @@ groene productacceptatie voor de nieuwe kandidaat hergebruikt.
 
 ## Paper Smart DCA: voorstel versus uitgevoerde koop (1 december 2026)
 
-Phase: `LIVE_BUILD_VERIFIED_PENDING_INDEPENDENT_QA`. [PR #1462](https://github.com/gvangalen/antigravity-trading-tool/pull/1462)
+Phase: `LIVE_BUILD_VERIFIED_PENDING_INDEPENDENT_QA`. [PR #1462](https://github.com/gvangalen/fomoofficer/pull/1462)
 maakt de bestaande periodetoets van een handmatige Paper DCA-koop
 statusbewust. Een gereserveerde periode met een `ready` of `pending` order
 wordt als voorstel of wachtende order uitgelegd; alleen `filled` of `partial`
@@ -1892,12 +1892,12 @@ gerichte backendregressies **210/210** en de volledige lokale backend-suite
 **5908 passed, 7 skipped**, 47 waarschuwingen. Deze reparatie verandert geen
 FINN-actiecontract, providerroute of frontendcode; de lokale FINN-actiematrix
 en providerselector zijn daarom voor deze kandidaat niet van toepassing.
-De definitieve [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46644717700)
+De definitieve [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46644717700)
 had vijf geslaagde jobs. PR #1462 is gemerged als
 `f755bc9d6572974d654ae6a3e5df9f69abf2659f`; de
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46646369663)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46646369663)
 had vijf geslaagde jobs en de
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46647842430)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46647842430)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden daarna exact die merge-SHA met HTTP 200.
 Dit is deploymentidentiteit, geen onafhankelijke ingelogde runtimeacceptatie.
@@ -1959,7 +1959,7 @@ met `Niets extra.` gebruikte ten onrechte strategietekst. Profielopslag,
 teruglezen en de vervolgstap `choose_approach` werkten wel in die proef.
 De automatische eenmalige onboardingoverdracht en beschermd polling/SSE
 bleven ongetest. De gerichte herstelkandidaat uit
-[PR #1464](https://github.com/gvangalen/antigravity-trading-tool/pull/1464)
+[PR #1464](https://github.com/gvangalen/fomoofficer/pull/1464)
 is gemerged als `f81b3febad400bc987ac3f30f373815de34a1132`.
 De oude QA-uitkomst blijft gelden totdat QA een nieuwe publieke SHA
 onafhankelijk accepteert.
@@ -1991,7 +1991,7 @@ selectorontwikkeling was **20/20** (artifact SHA-256
 De echte-provider selectorregressie was **109/109** met volledige
 operation-/domeinmatches (artifact SHA-256
 `5d9524c81450ffad215586689580dbc5eec97e96d08f2e96ebf93509c79e9a11`).
-De [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46507458014)
+De [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46507458014)
 had vijf geslaagde jobs. Build wacht de laatste main-CI en Auto Deploy,
 verifieert daarna GitHub main plus publieke backend- en frontend-SHA met
 HTTP 200 en draagt uitsluitend die definitieve SHA aan onafhankelijke QA
@@ -1999,7 +1999,7 @@ over. De ingelogde live hertest is nog open.
 
 De eerdere productcodehead
 `7d7a25379e02972c3f509d1da4cccddb9f8e30ac` in
-[PR #1461](https://github.com/gvangalen/antigravity-trading-tool/pull/1461),
+[PR #1461](https://github.com/gvangalen/fomoofficer/pull/1461),
 gemerged als `54b8f89c5c341b64bd3add971f1c84184e4fa70e`.
 Na afgeronde onboarding opent FINN eenmalig een nieuwe profielchat. De eerste
 beurt biedt één keuze tussen rustig opbouwen, conservatief handelen en een
@@ -2038,10 +2038,10 @@ typecheck, productiebuild, i18n-lint, **122** commandtests, **46** i18n-tests,
 **10** voorsteltests en de high-severity audit slaagden. Onafhankelijke
 gerichte QA- en Security-codebeoordeling vond op deze scope geen blocker.
 
-De definitieve [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46494353673)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46496072168)
+De definitieve [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46494353673)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46496072168)
 hadden elk vijf geslaagde jobs. De
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46497601873)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46497601873)
 slaagde op de merge-SHA. GitHub main, publieke backend `/api/health` en
 frontend `/build-info.json` rapporteerden daarop exact die SHA met HTTP 200.
 Deze statusbijwerking is documentatie; QA verifieert na de bijbehorende
@@ -2060,7 +2060,7 @@ browserstap wordt als `UNTESTED` gerapporteerd, niet als geslaagd.
 
 Phase: `QA_NOT_ACCEPTED_COVERAGE_GAP`. Productcodehead
 `58f2d2ccb1dd6f4ef7c71bf2e45bcf7b922fbad6` in
-[PR #1457](https://github.com/gvangalen/antigravity-trading-tool/pull/1457),
+[PR #1457](https://github.com/gvangalen/fomoofficer/pull/1457),
 gemerged als `dc9756ac9d17f2a7f41e0f90ec19c29a9c2d11be`. FINN moet een
 onmiddellijke koop van een Amerikaans aandeel buiten reguliere beursuren
 afwijzen. Een handmatige Paper DCA-aankoop volgt de opgeslagen weekdag of
@@ -2085,10 +2085,10 @@ Frontend build/export, typecheck, i18n, commands en gerichte rapporttest
 slaagden. Onafhankelijke QA-, Security- en Architecture-leescontrole vond geen
 P0/P1; dit is geen live QA-oordeel.
 
-De definitieve [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46359075600)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46360094289)
+De definitieve [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46359075600)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46360094289)
 hadden elk vijf geslaagde jobs. De
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46361106039)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46361106039)
 slaagde op de merge-SHA. GitHub main, publieke backend `/api/health` en
 frontend `/build-info.json` rapporteerden daarna exact de merge-SHA met HTTP
 200. De statusdocumentatie kreeg daarna een afzonderlijke definitieve deploy;
@@ -2106,10 +2106,10 @@ beschermde fixture en alleen daar reeds geautoriseerde, gecontroleerde
 Paper-acties. Niet veilig of niet beschikbaar te versnellen tijdgrenzen
 worden als `UNTESTED` gerapporteerd, niet als geslaagd.
 
-De status-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/pull/1459)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46362436046)
+De status-[PR-CI](https://github.com/gvangalen/fomoofficer/pull/1459)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46362436046)
 hadden elk vijf geslaagde jobs. De definitieve
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46363298646)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46363298646)
 slaagde. GitHub main, publieke backend en frontend rapporteerden daarna exact
 `abd4c8d75df93fa27de8d79cc62d7b2fe84101dc` met HTTP 200. Deze
 statuscommit voegde geen productcode toe.
@@ -2132,7 +2132,7 @@ order aan en wijzigde geen gewone accountdata.
 
 Phase: `QA_SCOPED_ACCEPTED_WITH_GAPS`. Productcodehead
 `a69ae420302298dddb688621a9a979ce7621591b` in
-[PR #1449](https://github.com/gvangalen/antigravity-trading-tool/pull/1449),
+[PR #1449](https://github.com/gvangalen/fomoofficer/pull/1449),
 gemerged als `4333bded24c0ed5fa90a1b95b7ceb25ad7224787`. Week-, maand- en
 kwartaalrapporten worden na 01:00 in de opgeslagen IANA-tijdzone van de
 gebruiker gepland zodra de kalenderperiode gesloten is. Ze gebruiken alleen
@@ -2151,17 +2151,17 @@ Build-validatie op de definitieve producthead: gerichte rapport-, planner-,
 opslag- en feedtests **52/52**; volledige lokale backend-suite **5854 passed,
 8 skipped**, 47 waarschuwingen. Onafhankelijke QA-, Security- en
 Architecture-codebeoordelingen vonden op deze head geen blocker. De
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46308762810)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46310000790)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46308762810)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46310000790)
 hadden elk vijf geslaagde jobs. De
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46310867326)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46310867326)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` meldden daarna exact de productmerge-SHA met HTTP 200.
 De real-provider-proef voor nieuwe bevroren periodetekst is niet uitgevoerd;
 providerproza is niet als live groen afgetekend.
 
-De status-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46311933023)
-had vijf geslaagde jobs en de status-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46312683129)
+De status-[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46311933023)
+had vijf geslaagde jobs en de status-[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46312683129)
 slaagde. GitHub main, publieke backend en frontend meldden daarna alle
 `0f156ded349a2db8dda0fdf96db77361be8a23e1` met HTTP 200. Er kwam in
 deze statusdeploy geen nieuwe productcode bij.
@@ -2188,28 +2188,28 @@ die conflictvolgorde veilig te versnellen. QA zag een kleine weergavefout:
 
 Phase: `QA_SCOPED_ACCEPTED`. Productcodehead
 `86e7ad092f96f91360c85ed93b1ec95234dbd660` in
-[PR #1451](https://github.com/gvangalen/antigravity-trading-tool/pull/1451).
+[PR #1451](https://github.com/gvangalen/fomoofficer/pull/1451).
 Gemerged als `2d33a7f086f70e16264451788bf4999704b98ebb`. De
-[definitieve PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46267420583)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46268186716)
+[definitieve PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46267420583)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46268186716)
 hadden elk vijf geslaagde jobs. De
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46268939577)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46268939577)
 slaagde; GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` meldden exact de merge-SHA met HTTP 200. De onafhankelijke
 pair- en watchlistproef gaf op de uiteindelijke publieke SHA
 `0285de52ba945cffe4e27297e8477b7b1cdef592` **NOT_ACCEPTED wegens
 ontbrekende veilige fixturedekking**, zonder aangetoonde productfout. De
-[auth-preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46271070396)
+[auth-preflight](https://github.com/gvangalen/fomoofficer/actions/runs/46271070396)
 slaagde. Een
-[read-only probe](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46271470242)
+[read-only probe](https://github.com/gvangalen/fomoofficer/actions/runs/46271470242)
 zag een afgeronde `read_watchlist`-route en polling/SSE-pariteit zonder writes
 of Live-calls. De extra woordassertie op `BTC` was niet geldig bij een
 onbekende beschermde watchlist. De
-[owner-bound audit](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46271577389)
+[owner-bound audit](https://github.com/gvangalen/fomoofficer/actions/runs/46271577389)
 slaagde, maar dit profiel meet de directe pre-read van de pairflow niet.
 
 De reparatiebatch in
-[PR #1453](https://github.com/gvangalen/antigravity-trading-tool/pull/1453)
+[PR #1453](https://github.com/gvangalen/fomoofficer/pull/1453)
 voegt een afgeschermde `pair_context_journey` toe met vier
 inactieve child-fixtures: unieke BTC/EUR, unieke BTC/USDT ondanks eurobedrag,
 expliciet BTC/EUR tegenover een USDT-watchlist, en dubbele notering gevolgd
@@ -2229,23 +2229,23 @@ Echte-provider selectorontwikkeling was **20/20**, regressie **109/109**,
 zonder provider-, schema-, timeout-, parse- of validatiefouten. De
 geïsoleerde QA-harnasreparatie is gemerged als
 `a563040467cec1afaa23f78c23e649de52f236cc`. De
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46275500290)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46276365669)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46275500290)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46276365669)
 hadden elk vijf geslaagde jobs. De
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46277149528)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46277149528)
 slaagde; GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` meldden exact deze SHA met HTTP 200. De statusupdate in
-[PR #1454](https://github.com/gvangalen/antigravity-trading-tool/pull/1454)
+[PR #1454](https://github.com/gvangalen/fomoofficer/pull/1454)
 is gemerged als `f9c3296f66eb5f400efc531be88d1b3f3c93034c`. De
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46278283947)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46278283947)
 had vijf geslaagde jobs, de
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46279002112)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46279002112)
 slaagde en GitHub main, publieke backend en frontend meldden exact die SHA
 met HTTP 200. Onafhankelijke QA testte precies deze publieke SHA: de
-[auth-preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46279304428)
+[auth-preflight](https://github.com/gvangalen/fomoofficer/actions/runs/46279304428)
 was PASS (artifact SHA-256
 `91451dc754059e449abec287116acde8bc51cabd2a8ed9c41508c5f6a59f376b`)
-en de [beschermde pairmatrix](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46279390213)
+en de [beschermde pairmatrix](https://github.com/gvangalen/fomoofficer/actions/runs/46279390213)
 was **4/4 PASS, ACCEPTED** (artifact SHA-256
 `7afb40a182a8b340fb39f69ba07cf69327be2fe4d05af0532e8fdb80b6c079d1`).
 Unieke EUR- en USDT-noteringen, expliciete EUR-override en dubbele notering
@@ -2263,7 +2263,7 @@ eenduidige watchlistnotering. Een dubbelzinnige watchlist blijft een vraag.
 Locatie en profieltekst zijn geen handelsvaluta. Het profielcontract zelf is
 al live en op de eerdere productcode onafhankelijk **9/9 ACCEPTED** getest;
 zie de profielsectie hieronder en de
-[QA-matrixrun](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46255543109).
+[QA-matrixrun](https://github.com/gvangalen/fomoofficer/actions/runs/46255543109).
 
 Gemeten lokale buildgates op de productcodehead: volledige backend-suite
 **5.816 passed, 8 skipped**, 47 waarschuwingen; de geïsoleerde
@@ -2286,7 +2286,7 @@ latere vraag in dezelfde chat. Run-IDs:
 `finn-v2-run-13ebe262bf7e43de86e53bb30ea79d3b`,
 `finn-v2-run-4f94b6b198df4a41beb0c05a8310880a` en
 `finn-v2-run-8fa76954faab47b28ddc8179c0fdd451`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46265971028)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46265971028)
 had vijf geslaagde jobs. Onafhankelijke QA vond en liet een fout met
 `in euro`-bedragtaal herstellen; de gerichte recheck was **9/9** zonder
 resterende codeblocker. Security vond geen blocker. De live runtime- en
@@ -2298,7 +2298,7 @@ Phase: `QA_SCOPED_ACCEPTED`. Huidige reparatiebranch
 `codex/finn-profile-save-verb-routing-20261129`; oorspronkelijke productbranch
 `codex/finn-trader-discovery-contract-20261129`, broncodehead
 `c80cc97f6b262ed4a57d4358362bd8b6848f8dcf` in
-[PR #1447](https://github.com/gvangalen/antigravity-trading-tool/pull/1447).
+[PR #1447](https://github.com/gvangalen/fomoofficer/pull/1447).
 
 FINN kan na gerichte profielvragen een traderprofiel ter bevestiging voorstellen
 en pas na expliciete bevestiging opslaan. Een vervolgactie leest het opgeslagen
@@ -2318,31 +2318,31 @@ schema-, timeout-, parse- of validatiefout. De lokale post-confirm API-proef
 eindigde met een gelezen profiel en één concrete vervolgvraag, zonder
 Smart DCA-bronfout of handelsvoorstel. De volledige lokale backend-suite had
 **5.792 passed, 8 skipped**, 47 waarschuwingen. De
-[broncode-PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46242947095)
+[broncode-PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46242947095)
 had vijf geslaagde jobs; onafhankelijke QA- en Security-codebeoordelingen
 vonden geen materiële blocker. De
-[laatste PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46244218467)
-en [product-main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46244826781)
+[laatste PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46244218467)
+en [product-main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46244826781)
 hadden elk vijf geslaagde jobs. Productmerge `abe779b713d29dc487b3452469748eccbcbc83e7`
-werd via [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46245475262)
+werd via [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46245475262)
 gepubliceerd. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` meldden diezelfde SHA met HTTP 200. De CI en deploy van
 deze statusupdate zijn afgerond. De definitieve main-SHA, backend en frontend
 waren daarna alle `a71e1f4974509fb18dca148fcfa7b37d1219cba9` met HTTP 200;
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46245722862)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46246386535)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46245722862)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46246386535)
 slaagden.
 
 Onafhankelijke QA op die SHA gaf **NOT_ACCEPTED voor de volledige matrix wegens
 een QA-runnerblokkade**, zonder aangetoonde productfout. De beschermde
-[auth-preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46246707792)
+[auth-preflight](https://github.com/gvangalen/fomoofficer/actions/runs/46246707792)
 slaagde; vijf read-only beurten in de
-[gerichte run](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46247119101)
+[gerichte run](https://github.com/gvangalen/fomoofficer/actions/runs/46247119101)
 eindigden technisch met gelijke polling/SSE en nul writes. Twee manifestlabels
 verwachtten ten onrechte een profielactie bij vragen die expliciet niets wilden
 opslaan. De runner kende `save_trader_profile` wel als write maar had geen
 owner-scoped databasesnapshot, waardoor de voorstelcontrole ten onrechte zou
-falen. [PR #1448](https://github.com/gvangalen/antigravity-trading-tool/pull/1448)
+falen. [PR #1448](https://github.com/gvangalen/fomoofficer/pull/1448)
 repareert die bewijsketen; de beschermde profielwrite wordt pas op een nieuwe
 exact-SHA QA-goal getest.
 
@@ -2351,25 +2351,25 @@ voor een eigenaargebonden staatshash; de brede eigenaarhash en de bestaande
 order- en Live-botcontroles blijven deel van de bewijsvergelijking. De gerichte
 runner-suite had **153 passed, 1 skipped** en de volledige lokale backendsuite
 **5.793 passed, 8 skipped**. Onafhankelijke QA- en Security-codebeoordelingen
-vonden geen blocker. [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46247565635)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46248261543)
+vonden geen blocker. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46247565635)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46248261543)
 hadden elk vijf geslaagde jobs. PR #1448 is gemerged als
 `aef2aa3c308b2b1cd0de1db981273b4063923038`; de
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46248912969)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46248912969)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` meldden exact die SHA met HTTP 200. De CI en deploy van
-deze statusupdate zijn afgerond. [Main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46249193937)
-had vijf geslaagde jobs en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46249819486)
+deze statusupdate zijn afgerond. [Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46249193937)
+had vijf geslaagde jobs en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46249819486)
 slaagde; main, backend en frontend gaven daarna exact
 `c87453ac5a4918bc29db4ac6b457be8bbba05e16` met HTTP 200.
 
 Onafhankelijke QA gaf op die SHA **NOT_ACCEPTED** voor de volledige
 doorlopende kennismaking-naar-opslagflow. De
-[negenbeurtenrun](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46250176347)
+[negenbeurtenrun](https://github.com/gvangalen/fomoofficer/actions/runs/46250176347)
 stopte veilig na beurt twee: `Sla deze gegevens nu op in mijn traderprofiel`
 werd als READ zonder voorstel geclassificeerd. Er vond geen write plaats.
-Afzonderlijke [directe opslag](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46250436842)
-en [vervolgproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46250607859)
+Afzonderlijke [directe opslag](https://github.com/gvangalen/fomoofficer/actions/runs/46250436842)
+en [vervolgproef](https://github.com/gvangalen/fomoofficer/actions/runs/46250607859)
 slaagden wel voor voorstel, bevestiging, opslag, wijziging, teruglezing,
 idempotente replay en polling/SSE; geen brokerorder, Live-botwijziging of
 Live-call. Die deelresultaten vervangen het volledige QA-verdict niet.
@@ -2392,24 +2392,24 @@ en regressie **109/109** (SHA-256
 `263481e9cad74c66fdcb148fefac915e960967458047786feadbe50bb8402d81`),
 beide zonder provider-, schema-, timeout-, parse- of validatiefout.
 Onafhankelijke QA- en Security-codebeoordelingen vonden op de gerepareerde
-branch geen blocker. [PR #1450](https://github.com/gvangalen/antigravity-trading-tool/pull/1450)
+branch geen blocker. [PR #1450](https://github.com/gvangalen/fomoofficer/pull/1450)
 werd als `f9e4c5e05dcfe18196c4dfe3af279f4a0fb6e0a9` gemerged.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46252916862)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46253674146)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46252916862)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46253674146)
 hadden elk vijf geslaagde jobs. De
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46254295180)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46254295180)
 slaagde; GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven exact de merge-SHA met HTTP 200. De CI en deploy van
 deze statusupdate slaagden eveneens: vijf groene jobs in
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46254479597)
-en geslaagde [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46255181162).
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46254479597)
+en geslaagde [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46255181162).
 GitHub main, publieke backend en frontend gaven daarna exact
 `3c7d67198b1f79efe510c13c7f436dfb22ca7f96` met HTTP 200.
 
 Onafhankelijke QA gaf op die publieke SHA **ACCEPTED** voor de afgesproken
 beschermde negenbeurtenmatrix. De
-[auth-preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46255362361)
-slaagde; de [matrixrun](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46255543109)
+[auth-preflight](https://github.com/gvangalen/fomoofficer/actions/runs/46255362361)
+slaagde; de [matrixrun](https://github.com/gvangalen/fomoofficer/actions/runs/46255543109)
 gaf **9/9 PASS**, nul fouten of overgeslagen beurten (artifact SHA-256
 `aa72e13eb7dbf14711fd92fca2de6c5b71be7d347d7c49b7199960578a0fd35d`).
 De eerdere kennismaking-naar-`Sla ... op`-fout is hersteld. Twee bevestigde
@@ -2425,7 +2425,7 @@ en verandert de door QA geteste productcode niet.
 
 Phase: `QA_SCOPED_ACCEPTED`. Productbranch
 `codex/smart-dca-edit-schedule-20261128`, broncodehead `922e77b168ca36054e63b121167a763e0f955e21`
-in [PR #1445](https://github.com/gvangalen/antigravity-trading-tool/pull/1445),
+in [PR #1445](https://github.com/gvangalen/fomoofficer/pull/1445),
 gemerged als `a450c62d0f0fb9cd3728b9752b7fbec28791999a`.
 
 Onafhankelijke ingelogde QA accepteerde de Smart DCA-chatflow op live SHA
@@ -2442,10 +2442,10 @@ Gewone kalender-DCA behoudt zijn weekdag. De server valideert en bewaart de
 triggerwijze; actiecontracten en bot-/orderuitvoering veranderen niet.
 Lokale frontendcontroles: 21 setup-tests, 119 commandtests, 45 i18n-tests,
 typecheck, i18n-lint, productiebuild en high-severity audit groen. De
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46199247790)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46199993298)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46199247790)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46199993298)
 hadden elk vijf groene jobs. De laatste
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46200687958)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46200687958)
 slaagde; main, backend en frontend meldden exact de merge-SHA met HTTP 200.
 Onafhankelijke ingelogde QA gaf **ACCEPTED** voor de formuliercorrectie op
 die SHA: de gemarkeerde BTC/USDT Smart DCA toont `Wekelijks` en de tekst
@@ -2458,7 +2458,7 @@ staffels en PATCH-payload zijn in deze read-only UI-proef niet opnieuw getest.
 Phase: `QA_SCOPED_ACCEPTED`. Productbranch
 `codex/finn-smart-dca-followup-20261128`, producthead
 `598f511af03affb65d1bce9f65e7ef6cdbdea376` in
-[PR #1443](https://github.com/gvangalen/antigravity-trading-tool/pull/1443),
+[PR #1443](https://github.com/gvangalen/fomoofficer/pull/1443),
 gemerged als `46825d950b93650b03f1f2c61f19f367807dabed`.
 
 De onafhankelijke ingelogde browserproef op de vorige live versie `01c69e70`
@@ -2485,17 +2485,17 @@ geen brokerorder of Live-call). De geïsoleerde lokale echte-providerproef
 toonde bevestigde opslag/replay en een afgerond read-only staffelantwoord bij
 score 36,7. Onafhankelijke QA- en Security-codebeoordelingen vonden op de
 producthead geen blocker. De
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46194960099)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46194960099)
 had vijf geslaagde jobs. De
-[product-main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46195822579)
+[product-main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46195822579)
 had vijf geslaagde jobs en
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46196508860)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46196508860)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven HTTP 200 en exact de product-merge-SHA
 `46825d950b93650b03f1f2c61f19f367807dabed`. De
-[definitieve main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46197508612)
+[definitieve main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46197508612)
 had vervolgens vijf geslaagde jobs en de laatste
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46198221673)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46198221673)
 slaagde. Main, backend en frontend meldden daarna alle
 `36a6ca29e0f6af7c0c51ba92d2fad89dfa8febb0` met HTTP 200 voor de publieke
 surfaces.
@@ -2510,7 +2510,7 @@ formulierafwijking wordt in de nieuwe kandidaat hierboven behandeld.
 Phase: `DEPLOY_IDENTITY_VERIFIED_QA_PENDING`. Productbranch
 `codex/finn-smart-dca-create-routing-20261128`, producthead
 `22ec8334f75300166b4ccd3485aab1cea242495b` in
-[PR #1441](https://github.com/gvangalen/antigravity-trading-tool/pull/1441),
+[PR #1441](https://github.com/gvangalen/fomoofficer/pull/1441),
 gemerged als `f79126dee66ca1ebbdbc243e8751e33f0d5188ed`.
 
 De onafhankelijke browserproef op de vorige live versie `39128a5` wees een
@@ -2529,11 +2529,11 @@ passed**; lokale worker-actiematrix voor `create_setup` **1/1 passed**
 de exacte Smart DCA-vraag slaagde via de geïsoleerde lokale worker en echte
 provider met voorstel, afzonderlijke bevestiging, opslag en idempotente
 herhaling, zonder bot/order. QA en Security vonden op de exacte producthead
-geen codeblocker. De [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46187613838)
+geen codeblocker. De [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46187613838)
 had vijf geslaagde jobs. Onafhankelijke ingelogde live acceptatie is nog niet
 uitgevoerd; een lokale providerproef is daarvoor geen vervanging.
-De [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46188413887)
-had ook vijf geslaagde jobs en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46189149820)
+De [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46188413887)
+had ook vijf geslaagde jobs en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46189149820)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` gaven HTTP 200 en meldden exact de merge-SHA
 `f79126dee66ca1ebbdbc243e8751e33f0d5188ed`. Deze statusrevisie maakt
@@ -2545,7 +2545,7 @@ Auto Deploy en publieke SHA-pariteit zijn gecontroleerd.
 Phase: `DEPLOY_IDENTITY_VERIFIED_QA_PENDING`. Productbranch
 `codex/finn-next-step-coaching-20261128`, productcodehead
 `c5b67c74e0d57600e01a42bd05aaa353de48151c` in
-[PR #1439](https://github.com/gvangalen/antigravity-trading-tool/pull/1439).
+[PR #1439](https://github.com/gvangalen/fomoofficer/pull/1439).
 De product-PR is gemerged in `0feb0cd92acbf0c4d4d472952f043b04529be4dc`.
 De productcode staat live, maar is nog niet onafhankelijk als runtimeflow
 geaccepteerd.
@@ -2566,9 +2566,9 @@ gerichte laatste regressies **23 passed**. De volledige backend-suite op
 deze productcode gaf **5.775 passed, 7 skipped** en 47 waarschuwingen.
 Frontend op deze broncode: typecheck, 119 commandtests, 45 i18n-tests,
 10 voorsteltests, i18n-lint, productiebuild en high-severity audit groen.
-De [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46178977982)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46179789804)
-hadden elk vijf groene jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46180462322)
+De [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46178977982)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/46179789804)
+hadden elk vijf groene jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/46180462322)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` toonden daarna exact de merge-SHA met HTTP 200. De lokale worker-actiematrix
 en echte providerselector zijn voor deze read-only antwoord-/presentatiewijziging
@@ -2582,16 +2582,16 @@ namelijk zelf een nieuwe commit.
 Phase: `QA_SCOPED_ACCEPTED_WITH_GAPS`. Productbranch
 `codex/feed-full-qa-profile-20261128`, productcodehead
 `d6883695b7bd294b53a13bc37c55ef785dd73012` in
-[PR #1436](https://github.com/gvangalen/antigravity-trading-tool/pull/1436).
+[PR #1436](https://github.com/gvangalen/fomoofficer/pull/1436).
 Deze product-PR is gemerged in
 `b2ae58750eae467359817ee20068a0e57c6babcd`. De definitieve voor QA
 gedeployde statusrevisie was `180f3e00ff227d30e610bc267376bd2be25d1cfc`.
 
 De eerdere afgeschermde live feed-QA op die publieke SHA gaf een deelverdict:
-[auth preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46153605727),
-[Paper-positierisico met één virtuele koop](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46153753783)
-en [trade-reviewleesroutes](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46154054069)
-slaagden. De [analysekaartbespreking](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46153929091)
+[auth preflight](https://github.com/gvangalen/fomoofficer/actions/runs/46153605727),
+[Paper-positierisico met één virtuele koop](https://github.com/gvangalen/fomoofficer/actions/runs/46153753783)
+en [trade-reviewleesroutes](https://github.com/gvangalen/fomoofficer/actions/runs/46154054069)
+slaagden. De [analysekaartbespreking](https://github.com/gvangalen/fomoofficer/actions/runs/46153929091)
 faalde, doordat
 de geselecteerde kaart alleen één letterlijke knopzin accepteerde. Een
 natuurlijke vraag over dezelfde SOL-analyse werd daardoor als doelconflict
@@ -2620,28 +2620,28 @@ geen releaseblokkerend probleem in deze batch. Frontendcode,
 actiecontracten, orderuitvoering en providerselector zijn niet gewijzigd;
 worker-actiematrix en providerselectorproeven zijn voor deze batch niet van
 toepassing. De product-PR-CI
-[46156541275](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46156541275)
+[46156541275](https://github.com/gvangalen/fomoofficer/actions/runs/46156541275)
 en main-CI
-[46157300783](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46157300783)
+[46157300783](https://github.com/gvangalen/fomoofficer/actions/runs/46157300783)
 hadden beide vijf groene jobs. Auto Deploy
-[46158077552](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46158077552)
+[46158077552](https://github.com/gvangalen/fomoofficer/actions/runs/46158077552)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` toonden daarna exact de merge-SHA met HTTP 200.
 De status-PR-CI
-[46158361953](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46158361953)
+[46158361953](https://github.com/gvangalen/fomoofficer/actions/runs/46158361953)
 en laatste main-CI
-[46159119640](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46159119640)
+[46159119640](https://github.com/gvangalen/fomoofficer/actions/runs/46159119640)
 hadden elk vijf groene jobs; de laatste Auto Deploy
-[46159869245](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46159869245)
+[46159869245](https://github.com/gvangalen/fomoofficer/actions/runs/46159869245)
 slaagde. GitHub main, publieke backend en frontend toonden vóór QA exact
 `180f3e00ff227d30e610bc267376bd2be25d1cfc` met HTTP 200. Er was geen
 nieuwere deployment in behandeling.
 
-Onafhankelijke afgeschermde QA op precies die SHA: [auth-preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46160124607),
-[analyse en dagrapport](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46160263479),
-[feedtriggers voor Paper-kaspositie, positierisico en setups](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46160387832),
-[één gesloten Paper-trade met directe trade- en weekreflectiekaart](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46160532147)
-en [read-only trade-reviewroutes](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46160812278)
+Onafhankelijke afgeschermde QA op precies die SHA: [auth-preflight](https://github.com/gvangalen/fomoofficer/actions/runs/46160124607),
+[analyse en dagrapport](https://github.com/gvangalen/fomoofficer/actions/runs/46160263479),
+[feedtriggers voor Paper-kaspositie, positierisico en setups](https://github.com/gvangalen/fomoofficer/actions/runs/46160387832),
+[één gesloten Paper-trade met directe trade- en weekreflectiekaart](https://github.com/gvangalen/fomoofficer/actions/runs/46160532147)
+en [read-only trade-reviewroutes](https://github.com/gvangalen/fomoofficer/actions/runs/46160812278)
 slaagden. De gesloten-tradeproef gebruikte precies één virtuele koop en
 verkoop, bevestigde twee fills, één gesloten positie, eigenaarscope en
 ongewijzigde-gebeurtenisdeduplicatie. Alle profielen rapporteerden nul
@@ -2665,7 +2665,7 @@ worden apart gecontroleerd.
 Phase: `DEPLOY_IDENTITY_VERIFIED_QA_PENDING`. Productbranch
 `codex/finn-setup-score-coaching-20261128`, productcodehead
 `1d3d84be5343e6cf6dde681eb057e4249c6638ba` in
-[PR #1434](https://github.com/gvangalen/antigravity-trading-tool/pull/1434).
+[PR #1434](https://github.com/gvangalen/fomoofficer/pull/1434).
 Deze kandidaat vervangt in de geselecteerde analysekaart-Bespreek-route de
 herhaalde waarschuwing dat de score geen koopsein is door een concrete
 vervolgstap. Bij precies één eigenaar- en paargebonden setup met opgeslagen
@@ -2684,14 +2684,14 @@ Gemeten Build-gates op de productcodehead: geselecteerde runtime
 `1124 passed`, volledige backend-suite `5762 passed, 7 skipped`
 (47 waarschuwingen, 393,73 s), `git diff --check` schoon. Onafhankelijke
 QA-codeherreview op de exacte productcodehead: geen blocker; geen live run.
-PR-CI [46142369084](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46142369084)
+PR-CI [46142369084](https://github.com/gvangalen/fomoofficer/actions/runs/46142369084)
 en de status-PR-CI
-[46143171745](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46143171745)
+[46143171745](https://github.com/gvangalen/fomoofficer/actions/runs/46143171745)
 hadden elk vijf groene jobs. PR #1434 is gemerged in
 `563975900127260d3f21f807d7b8f4eb0d0da70a`; main-CI
-[46143923283](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46143923283)
+[46143923283](https://github.com/gvangalen/fomoofficer/actions/runs/46143923283)
 had vijf groene jobs en Auto Deploy
-[46144602328](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46144602328)
+[46144602328](https://github.com/gvangalen/fomoofficer/actions/runs/46144602328)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` toonden daarna exact die merge-SHA met HTTP 200. De
 ingelogde live browserproef is nog niet uitgevoerd. Deze statusupdate maakt
@@ -2707,7 +2707,7 @@ zij wordt niet achteraf als groen gepresenteerd.
 Phase: `LIVE_UNACCEPTED_CARRIED_FORWARD`. Productbranch
 `codex/feed-meaningful-updates`, producthead
 `8042f592f31d82afdbbd699d8c7ee2379af8fef9` in
-[PR #1432](https://github.com/gvangalen/antigravity-trading-tool/pull/1432).
+[PR #1432](https://github.com/gvangalen/fomoofficer/pull/1432).
 Deze release bundelt meldingen bij betekenisvolle marktverandering en
 geverifieerde Paper- en Live-portfoliowijzigingen. Een onzekere of mislukte
 Live-order krijgt een aparte waarschuwing die sluit wanneer de status is
@@ -2733,14 +2733,14 @@ onopgeloste Live-orderquery zijn in een tijdelijke lokale PostgreSQL-database
 uitgevoerd; die testdatabase is verwijderd. Onafhankelijke QA-, Security- en
 Architecture-codehercontrole op de productcodehead vond geen releaseblocker;
 ingelogde productie-QA is nog niet uitgevoerd. PR-CI op productcode
-[46132662817](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46132662817)
+[46132662817](https://github.com/gvangalen/fomoofficer/actions/runs/46132662817)
 en op de laatste releasestatuscommit
-[46133241587](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46133241587)
-hadden elk vijf groene jobs. [PR #1432](https://github.com/gvangalen/antigravity-trading-tool/pull/1432)
+[46133241587](https://github.com/gvangalen/fomoofficer/actions/runs/46133241587)
+hadden elk vijf groene jobs. [PR #1432](https://github.com/gvangalen/fomoofficer/pull/1432)
 is gemerged in `56a0b77e52c8c1a75b1ef0f6cdaf9314a7e2923e`; main-CI
-[46133901874](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46133901874)
+[46133901874](https://github.com/gvangalen/fomoofficer/actions/runs/46133901874)
 had vijf groene jobs en Auto Deploy
-[46134604996](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46134604996)
+[46134604996](https://github.com/gvangalen/fomoofficer/actions/runs/46134604996)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` toonden daarna exact die merge-SHA met HTTP 200. Deze
 statusupdate maakt zelf een nieuwe commit; de CI-, deploy- en publieke
@@ -2752,7 +2752,7 @@ Phase: `LIVE_QA_ACCEPTED_SINGLE_MSTR_BROWSER_TURN`. Branch
 `codex/finn-mstr-feed-coaching-20261128`, gebaseerd op main
 `63f2a958916feb20613dc6a86b244ca172050833`; laatste productcodehead
 `f36ef79fcda9d39d469b330501b3f34bc047b17c` in
-[PR #1429](https://github.com/gvangalen/antigravity-trading-tool/pull/1429).
+[PR #1429](https://github.com/gvangalen/fomoofficer/pull/1429).
 De ingelogde MSTR-proef op de vorige live versie was `NOT_ACCEPTED`: de
 feedknop vroeg om benchmarkbronnen en bronmomenten en FINN gaf een technische
 opsomming met een koerslabel in plaats van setupkeuzes. De kandidaat stelt
@@ -2782,26 +2782,26 @@ en regression `109/109` (SHA-256
 `684fa0a5eef98397b4244e76286f533e36f1f48a2cdfeb120d7e3addbd861151`):
 100% operation/entity en nul provider-, schema-, timeout-, parse- of
 validatiefouten; lokale telemetry zonder fout na schema-bootstrap.
-PR-CI [46118663303](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46118663303)
+PR-CI [46118663303](https://github.com/gvangalen/fomoofficer/actions/runs/46118663303)
 op de productcodehead en PR-CI
-[46125573288](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46125573288)
+[46125573288](https://github.com/gvangalen/fomoofficer/actions/runs/46125573288)
 op de release-statushead hadden elk vijf groene jobs. Onafhankelijke
 QA-codeherreview en Security-herreview op de productcodehead: geen blocker,
-geen live verdict. [PR #1429](https://github.com/gvangalen/antigravity-trading-tool/pull/1429)
+geen live verdict. [PR #1429](https://github.com/gvangalen/fomoofficer/pull/1429)
 is gemerged in `a881c0c5e235d06a85695cc998dc725cd48e5fa6`; main-CI
-[46126254422](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46126254422)
+[46126254422](https://github.com/gvangalen/fomoofficer/actions/runs/46126254422)
 had vijf groene jobs en Auto Deploy
-[46126854546](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46126854546)
+[46126854546](https://github.com/gvangalen/fomoofficer/actions/runs/46126854546)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` toonden daarna exact die merge-SHA; beide endpoints gaven
 HTTP 200. De daaropvolgende statuscommit is gemerged via
-[PR #1430](https://github.com/gvangalen/antigravity-trading-tool/pull/1430)
+[PR #1430](https://github.com/gvangalen/fomoofficer/pull/1430)
 in `7c44e0149262f328cec5cddc8e5dd468515a20b5`: PR-CI
-[46127202868](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46127202868)
+[46127202868](https://github.com/gvangalen/fomoofficer/actions/runs/46127202868)
 en main-CI
-[46127905932](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46127905932)
+[46127905932](https://github.com/gvangalen/fomoofficer/actions/runs/46127905932)
 hadden elk vijf groene jobs; Auto Deploy
-[46128496318](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46128496318)
+[46128496318](https://github.com/gvangalen/fomoofficer/actions/runs/46128496318)
 slaagde. GitHub main en publieke backend/frontend toonden daarna exact
 `7c44e0149262f328cec5cddc8e5dd468515a20b5` met HTTP 200 en zonder
 nieuwere deploy in behandeling.
@@ -2826,21 +2826,21 @@ opnieuw via main-CI, Auto Deploy en backend/frontend-pariteit gecontroleerd.
 Phase: `LIVE_QA_ACCEPTED_VISIBLE_BROWSER_SCOPE`. Product branch
 `codex/finn-historical-clocks-20261128`, producthead
 `e1fe222beed1c7b2a9de24c53dbdbbae45a5b9bf`.
-[PR #1426](https://github.com/gvangalen/antigravity-trading-tool/pull/1426)
+[PR #1426](https://github.com/gvangalen/fomoofficer/pull/1426)
 is gemerged in `02fbb94b8cece1be5d67d7b474190a7fc043b0d2`.
-PR-CI [46110785560](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46110785560)
-en main-CI [46111733562](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46111733562)
+PR-CI [46110785560](https://github.com/gvangalen/fomoofficer/actions/runs/46110785560)
+en main-CI [46111733562](https://github.com/gvangalen/fomoofficer/actions/runs/46111733562)
 hebben elk vijf groene jobs. Auto Deploy
-[46112343722](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46112343722)
+[46112343722](https://github.com/gvangalen/fomoofficer/actions/runs/46112343722)
 is geslaagd. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` toonden daarna exact die merge-SHA; beide endpoints gaven
 HTTP 200. Deze statusupdate maakt zelf een latere commit. Onafhankelijke QA
 start pas na groene CI, geslaagde Auto Deploy en publieke pariteit van die
 definitieve statuscommit. Die commit is gemerged in
 `d27740d038af5298f1c414c765aa1e7c1d116c97`: main-CI
-[46113113856](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46113113856)
+[46113113856](https://github.com/gvangalen/fomoofficer/actions/runs/46113113856)
 had vijf groene jobs, Auto Deploy
-[46113725191](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46113725191)
+[46113725191](https://github.com/gvangalen/fomoofficer/actions/runs/46113725191)
 slaagde, en main, publieke backend en frontend gaven exact die SHA met
 HTTP 200.
 
@@ -2895,12 +2895,12 @@ haar CI, Auto Deploy en publieke identiteit worden afzonderlijk gecontroleerd.
 Phase: `READY_FOR_INDEPENDENT_QA_AFTER_STATUS_DEPLOY`. Product branch
 `codex/finn-exit-decision-label-20261128`, producthead
 `b7aff0548395c8b8f85d9c73a5ce0be264d22ac6`.
-[PR #1424](https://github.com/gvangalen/antigravity-trading-tool/pull/1424)
+[PR #1424](https://github.com/gvangalen/fomoofficer/pull/1424)
 is gemerged in `b8447215f7091fe3bef28b0d44b0789f6baad850`.
-PR-CI [46101966290](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46101966290)
-en main-CI [46102619179](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46102619179)
+PR-CI [46101966290](https://github.com/gvangalen/fomoofficer/actions/runs/46101966290)
+en main-CI [46102619179](https://github.com/gvangalen/fomoofficer/actions/runs/46102619179)
 hebben elk vijf groene jobs. Auto Deploy
-[46103248574](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46103248574)
+[46103248574](https://github.com/gvangalen/fomoofficer/actions/runs/46103248574)
 is geslaagd. GitHub main, publieke backend-health en frontend build-info
 toonden dezelfde SHA `b8447215f7091fe3bef28b0d44b0789f6baad850`;
 beide publieke endpoints gaven HTTP 200 en er was geen nieuwere deploy
@@ -2948,12 +2948,12 @@ nog geen nieuwe live browseracceptatie.
 Phase: `LIVE_NOT_ACCEPTED`. Product branch
 `codex/finn-historical-source-recovery-20261128`, producthead
 `897600181f9e6cdd32801f93339878f7a8624b58`.
-[PR #1422](https://github.com/gvangalen/antigravity-trading-tool/pull/1422)
+[PR #1422](https://github.com/gvangalen/fomoofficer/pull/1422)
 is gemerged in `5cf5d2cd5951b70d3c1f7c579410fa248b71835a`.
-PR-CI [46096969900](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46096969900)
-en main-CI [46097708721](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46097708721)
+PR-CI [46096969900](https://github.com/gvangalen/fomoofficer/actions/runs/46096969900)
+en main-CI [46097708721](https://github.com/gvangalen/fomoofficer/actions/runs/46097708721)
 hebben elk vijf groene jobs. Auto Deploy
-[46098359003](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46098359003)
+[46098359003](https://github.com/gvangalen/fomoofficer/actions/runs/46098359003)
 is geslaagd. GitHub main, publieke backend-health en frontend build-info
 toonden dezelfde SHA `5cf5d2cd5951b70d3c1f7c579410fa248b71835a`;
 beide publieke endpoints gaven HTTP 200 en er was geen nieuwere deploy
@@ -3000,7 +3000,7 @@ Nog geen live acceptatie voor deze kandidaat.
 Phase: `LIVE_NOT_ACCEPTED`. Product branch
 `codex/finn-fx-wording-20261128`, producthead
 `a2abbd1d8a6e9fe22fafb55e88e8ce1b05cb52fc`;
-[PR #1420](https://github.com/gvangalen/antigravity-trading-tool/pull/1420)
+[PR #1420](https://github.com/gvangalen/fomoofficer/pull/1420)
 merged in `ca5b5c24a87de366716698018720fd6a2c42c208`.
 Onafhankelijke ingelogde browser-QA op definitieve live SHA
 `d72d5f9a30e2250e79b273cd702d0aafc32fa39d` gaf `NOT_ACCEPTED`:
@@ -3026,11 +3026,11 @@ en regression `109/109` (artifact SHA-256
 zonder provider-, schema-, parse-, validatie- of timeoutfouten. Er is geen
 gewijzigd actiecontract; de worker-actiematrix is voor deze read-only
 tekstcorrectie niet van toepassing. PR-CI
-[46090406809](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46090406809)
+[46090406809](https://github.com/gvangalen/fomoofficer/actions/runs/46090406809)
 en main-CI
-[46091172070](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46091172070)
+[46091172070](https://github.com/gvangalen/fomoofficer/actions/runs/46091172070)
 hebben elk vijf groene jobs. Auto Deploy
-[46091912878](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46091912878)
+[46091912878](https://github.com/gvangalen/fomoofficer/actions/runs/46091912878)
 is geslaagd. Publieke backend-health en frontend build-info gaven beide HTTP
 200 en SHA `ca5b5c24a87de366716698018720fd6a2c42c208`, gelijk aan main;
 er was geen nieuwere deploy pending. Deze statusupdate maakt zelf een latere
@@ -3038,9 +3038,9 @@ SHA. QA start pas na de laatste main-CI, Auto Deploy en publieke SHA-pariteit
 op die definitieve revisie. Nog geen live acceptatie.
 De status-only PR #1421 resulteerde in definitieve SHA
 `50c36e78e1f014e4aa73b5b34af1ab9b4f18451a`, met vijf groene main-CI-jobs
-in [46092909270](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46092909270),
+in [46092909270](https://github.com/gvangalen/fomoofficer/actions/runs/46092909270),
 geslaagde Auto Deploy
-[46093628457](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46093628457)
+[46093628457](https://github.com/gvangalen/fomoofficer/actions/runs/46093628457)
 en publieke backend/frontend HTTP 200 op exact die SHA. De onafhankelijke
 browser-QA wees de twee-beurtenproef af wegens de eerste algemene
 bronmomentfout en de losse Markdown-opmaak in de tweede beurt.
@@ -3050,7 +3050,7 @@ bronmomentfout en de losse Markdown-opmaak in de tweede beurt.
 Phase: `LIVE_NOT_ACCEPTED`. Product branch
 `codex/finn-week-fx-moment-20261128`, producthead
 `926ffde4afc7e41327581e38a8a130e316680347`;
-[PR #1418](https://github.com/gvangalen/antigravity-trading-tool/pull/1418)
+[PR #1418](https://github.com/gvangalen/fomoofficer/pull/1418)
 merged in `b5f36d9ea74239c49ebb4f19635da6c2d4ebb990`.
 Onafhankelijke ingelogde browser-QA op definitieve live SHA
 `974b2bdde3df460c035abd473385175226d78a50` gaf `NOT_ACCEPTED`:
@@ -3078,10 +3078,10 @@ zonder provider-, schema-, parse-, validatie- of timeoutfouten. Er is geen
 gewijzigd actiecontract; de worker-actiematrix is voor deze read-only
 bronprojectie en antwoordcorrectie niet van toepassing. Geen live acceptatie
 voor deze kandidaat.
-PR-CI [46085972890](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46085972890)
-en main-CI [46086769337](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46086769337)
+PR-CI [46085972890](https://github.com/gvangalen/fomoofficer/actions/runs/46085972890)
+en main-CI [46086769337](https://github.com/gvangalen/fomoofficer/actions/runs/46086769337)
 hebben elk vijf groene jobs. Auto Deploy
-[46087455371](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46087455371)
+[46087455371](https://github.com/gvangalen/fomoofficer/actions/runs/46087455371)
 is geslaagd. Publieke backend-health en frontend build-info gaven beide HTTP
 200 en SHA `b5f36d9ea74239c49ebb4f19635da6c2d4ebb990`, gelijk aan main;
 er was geen nieuwere deploy pending. Deze statusupdate maakt zelf een latere
@@ -3089,9 +3089,9 @@ SHA. QA start pas na de laatste main-CI, Auto Deploy en publieke SHA-pariteit
 op die definitieve revisie.
 De status-only PR #1419 resulteerde in definitieve SHA
 `d72d5f9a30e2250e79b273cd702d0aafc32fa39d`, met vijf groene main-CI-jobs
-in [46088489562](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46088489562),
+in [46088489562](https://github.com/gvangalen/fomoofficer/actions/runs/46088489562),
 geslaagde Auto Deploy
-[46089263689](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46089263689)
+[46089263689](https://github.com/gvangalen/fomoofficer/actions/runs/46089263689)
 en publieke backend/frontend HTTP 200 op exact die SHA. QA zag de juiste
 getypeerde FX-tijd in beide beurten, maar wees de tegenstrijdige bronstatus
 in beurt twee af.
@@ -3101,7 +3101,7 @@ in beurt twee af.
 Phase: `LIVE_NOT_ACCEPTED`. Product branch
 `codex/finn-week-markdown-clock-20261127`, producthead
 `c4ef957c5d3e16c7a0ad94d739e245de995091a9`;
-[PR #1416](https://github.com/gvangalen/antigravity-trading-tool/pull/1416)
+[PR #1416](https://github.com/gvangalen/fomoofficer/pull/1416)
 merged in `92056a0244eb4481906e82d7e9a269af5fd0f75d`.
 Onafhankelijke ingelogde browser-QA op definitieve live SHA
 `d01df415ea7399cb37224b624f1e5e17fd62fe8c` gaf opnieuw
@@ -3127,10 +3127,10 @@ gewijzigd actiecontract; de worker-actiematrix is voor deze uitsluitend
 read-only tekstcorrectie niet van toepassing. Onafhankelijke QA- en Security-
 codebeoordeling vonden geen blocker. Nog geen live acceptatie voor deze
 kandidaat.
-PR-CI [46079788321](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46079788321)
-en main-CI [46080667003](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46080667003)
+PR-CI [46079788321](https://github.com/gvangalen/fomoofficer/actions/runs/46079788321)
+en main-CI [46080667003](https://github.com/gvangalen/fomoofficer/actions/runs/46080667003)
 hebben elk vijf groene jobs. Auto Deploy
-[46081491194](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46081491194)
+[46081491194](https://github.com/gvangalen/fomoofficer/actions/runs/46081491194)
 is geslaagd. Publieke backend-health en frontend build-info gaven beide HTTP
 200 en SHA `92056a0244eb4481906e82d7e9a269af5fd0f75d`, gelijk aan main;
 er was geen nieuwere deploy pending. Deze statusupdate maakt zelf een latere
@@ -3138,9 +3138,9 @@ SHA. QA start pas na geslaagde laatste main-CI, Auto Deploy en publieke
 backend/frontend-pariteit op die definitieve revisie.
 De status-only PR #1417 resulteerde in definitieve SHA
 `974b2bdde3df460c035abd473385175226d78a50`, met vijf groene main-CI-jobs
-in [46082567036](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46082567036),
+in [46082567036](https://github.com/gvangalen/fomoofficer/actions/runs/46082567036),
 geslaagde Auto Deploy
-[46083327156](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46083327156)
+[46083327156](https://github.com/gvangalen/fomoofficer/actions/runs/46083327156)
 en publieke backend/frontend HTTP 200 op exact die SHA. QA bevestigde dat de
 onbewezen 05:15-klok verdween, maar de volledige historische bronmomentmatrix
 werd door het ontbrekende FX-moment in beurt twee niet geaccepteerd.
@@ -3150,7 +3150,7 @@ werd door het ontbrekende FX-moment in beurt twee niet geaccepteerd.
 Phase: `LIVE_NOT_ACCEPTED`. Product branch
 `codex/finn-week-multiple-reads-20261127`, producthead
 `3eb41f28f87399ed7d22209c97d5382aad50c714`;
-[PR #1414](https://github.com/gvangalen/antigravity-trading-tool/pull/1414)
+[PR #1414](https://github.com/gvangalen/fomoofficer/pull/1414)
 merged in `359722b7a587648a4d2409d08f7b29a7c52b08d6`.
 Onafhankelijke ingelogde browser-QA op live
 `dd543e9026614e638e69c65670fabe44bb83bbf6` gaf `NOT_ACCEPTED`:
@@ -3178,11 +3178,11 @@ zonder provider-, schema-, parse-, validatie- of timeoutfouten. Er zijn geen
 gewijzigde actiecontracten; de worker-actiematrix is voor deze read-only
 bronmomentcorrectie niet van toepassing. Onafhankelijke QA- en Security-
 codebeoordeling op de productlogica vonden geen blocker. PR-CI
-[46074622482](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46074622482)
+[46074622482](https://github.com/gvangalen/fomoofficer/actions/runs/46074622482)
 en main-CI
-[46075578709](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46075578709)
+[46075578709](https://github.com/gvangalen/fomoofficer/actions/runs/46075578709)
 hebben beide vijf groene jobs. Auto Deploy
-[46076420436](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46076420436)
+[46076420436](https://github.com/gvangalen/fomoofficer/actions/runs/46076420436)
 is geslaagd. Backend-health en frontend build-info gaven beide HTTP 200 en
 exact SHA `359722b7a587648a4d2409d08f7b29a7c52b08d6`, gelijk aan main;
 er was geen nieuwere deploy pending. Deze statusupdate krijgt zelf een latere
@@ -3194,7 +3194,7 @@ nadat ook die Auto Deploy geslaagd is. Nog geen live acceptatie.
 Phase: `LIVE_NOT_ACCEPTED`. Product branch
 `codex/finn-reflection-clock-consistency-20261127`; producthead
 `a0a29e8ba929dac7fcca1376adbeb5a139a851ea`;
-[PR #1412](https://github.com/gvangalen/antigravity-trading-tool/pull/1412)
+[PR #1412](https://github.com/gvangalen/fomoofficer/pull/1412)
 merged in `79034d7ec0153cedf3c1a21ec1bee312dc800505`.
 Onafhankelijke ingelogde QA op live `18861da0c02782d4971f655a59264256bce90f79`
 zag na refresh de juiste AAPL Paper-exit en week 9–15 november 2026,
@@ -3223,18 +3223,18 @@ gewijzigde actiecontracten; een worker-actiematrix is voor deze uitsluitend
 read-only tekstcorrectie niet van toepassing. Onafhankelijke QA- en
 Security-codeherreviews op producthead: geen blocker; de eerdere P2 rond
 weekbinding en haakjes is gesloten. PR-CI
-[46068814237](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46068814237)
+[46068814237](https://github.com/gvangalen/fomoofficer/actions/runs/46068814237)
 en main-CI
-[46069741356](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46069741356)
+[46069741356](https://github.com/gvangalen/fomoofficer/actions/runs/46069741356)
 hebben elk vijf groene jobs. Auto Deploy
-[46070610679](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46070610679)
+[46070610679](https://github.com/gvangalen/fomoofficer/actions/runs/46070610679)
 is geslaagd. Publieke backend-health en frontend build-info gaven beide HTTP
 200 en SHA `79034d7ec0153cedf3c1a21ec1bee312dc800505`; op dat moment was
 geen nieuwere deploy pending. Deze statusupdate maakt zelf een latere SHA.
 De status-only revisie `dd543e9026614e638e69c65670fabe44bb83bbf6`
-doorliep main-CI [46071868697](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46071868697)
+doorliep main-CI [46071868697](https://github.com/gvangalen/fomoofficer/actions/runs/46071868697)
 met vijf groene jobs en Auto Deploy
-[46072718031](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46072718031)
+[46072718031](https://github.com/gvangalen/fomoofficer/actions/runs/46072718031)
 met succes; backend/frontend waren beide HTTP 200 en exact die SHA.
 Onafhankelijke ingelogde browser-QA gaf op die revisie `NOT_ACCEPTED`:
 de foutieve `05:15 CET`-claim verdween en de tweede beurt na refresh had
@@ -3246,7 +3246,7 @@ pakt dit herhaalbaarheidsprobleem aan.
 
 Phase: `PR_CI_RUNNING`. Branch `codex/finn-reflection-timezone-runtime-20261127`,
 producthead `ef8f98f7ede57e1280c5040cd19616a52890530e`,
-[PR #1411](https://github.com/gvangalen/antigravity-trading-tool/pull/1411).
+[PR #1411](https://github.com/gvangalen/fomoofficer/pull/1411).
 Onafhankelijke ingelogde QA op live `3eb267b76d5b9e4a0ef336b8bd4460031d947ba0`
 las tweemaal de juiste AAPL-week 9–15 november en de exitreden eerste doel,
 maar gaf de geregistreerde sluiting niet afzonderlijk in CET. Oorzaak:
@@ -3275,7 +3275,7 @@ publieke SHA-pariteit en de ingelogde herhaalproef staan nog open.
 
 Phase: `PR_CI_RUNNING`. Branch `codex/finn-reflection-timezone-20261127`,
 producthead `e05b362c679e34f44187553efc34f1e2155ebb40`,
-[PR #1410](https://github.com/gvangalen/antigravity-trading-tool/pull/1410).
+[PR #1410](https://github.com/gvangalen/fomoofficer/pull/1410).
 Onafhankelijke live QA op eerdere SHA `ff698d2af0a4af231f40e5f135aded7d250749e7`
 vond de juiste AAPL-week 9–15 november bij een herhaalde vraag, maar het
 tweede antwoord gaf de exit- en opslagmomenten alleen in UTC. Deze kandidaat
@@ -3304,7 +3304,7 @@ en het onafhankelijke live QA-verdict volgen pas op de definitieve publieke SHA.
 Phase: `PR_CI_PASSED_PENDING_MERGE`. Branch
 `codex/finn-report-feed-trigger-20261127` op main
 `460a6d211c12e92a140dd7981268037e2c976f96`, producthead
-`2049ff96591840627367da4f9378b6bc2945b186`, draft [PR #1409](https://github.com/gvangalen/antigravity-trading-tool/pull/1409).
+`2049ff96591840627367da4f9378b6bc2945b186`, draft [PR #1409](https://github.com/gvangalen/fomoofficer/pull/1409).
 In de ingelogde read-only proef werd de AAPL Paper-exit correct gelezen, maar
 FINN verklaarde de opgeslagen weekreflectie van 9–15 november afwezig en
 besprak de nieuwere week 16–22 november. De historische feedkaart en link
@@ -3330,7 +3330,7 @@ en regression `109/109` (SHA-256
 zonder provider-, schema-, parse-, timeout- of validatiefout. De
 high-severity frontend-audit slaagde en meldt één bestaande moderate Next.js
 advisory. Onafhankelijke QA- en Security-codebeoordelingen vonden in deze
-scope geen blocker. Producthead-PR-CI [46054581378](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/46054581378)
+scope geen blocker. Producthead-PR-CI [46054581378](https://github.com/gvangalen/fomoofficer/actions/runs/46054581378)
 heeft vijf geslaagde jobs. De statuscommit vereist opnieuw PR-CI. Merge,
 main-CI, Auto Deploy, publieke backend-/frontend-SHA-pariteit en de
 ingelogde antwoordproef op de exacte oude week blijven open; dit is geen
@@ -3489,14 +3489,14 @@ of validatiefouten (artifacts SHA-256
 en `4a75a2742011107c32f8fa83a49e7e73cf95e8bb7791743f4abace36969281a4`).
 Onafhankelijke QA-, Security- en Architecture-codebeoordeling
 vonden na de bronfix geen blocker. Product-PR
-[#1401](https://github.com/gvangalen/antigravity-trading-tool/pull/1401)
+[#1401](https://github.com/gvangalen/fomoofficer/pull/1401)
 is op main gemerged als `1a9b84cb79447d7cb405c7cd5221758447b66ab4`.
 PR-CI `45982360078` en main-CI `45983642542` slaagden elk met vijf jobs.
 Auto Deploy `45984758071` slaagde. GitHub main en publieke backend
 `/api/health` en frontend `/build-info.json` rapporteerden alle drie exact
 die merge-SHA; beide endpoints gaven HTTP 200. De statuswijziging maakt
 zelf een nieuwe publieke SHA. Status-PR
-[#1402](https://github.com/gvangalen/antigravity-trading-tool/pull/1402)
+[#1402](https://github.com/gvangalen/fomoofficer/pull/1402)
 is gemerged als `a8729b8e6f7ef115c5fac83a3e1ae7ede1576786`; zijn
 PR-CI `45985116518` en main-CI `45986251174` hadden elk vijf groene jobs,
 Auto Deploy `45987417336` slaagde. GitHub main, backend en frontend meldden
@@ -3523,7 +3523,7 @@ risicoprofiel en veilige vervolgstap zonder account- of orderwijziging. De
 assetbrede bot kreeg terecht geen als besluitbron toegeschreven paarprijs;
 de afzonderlijke laatst bekende marktcontext is de nieuwe kandidaat hierboven.
 Product-PR
-[#1399](https://github.com/gvangalen/antigravity-trading-tool/pull/1399), branch
+[#1399](https://github.com/gvangalen/fomoofficer/pull/1399), branch
 `codex/finn-hold-risk-coach-20261126`, implementatiecommit
 `570c9ec4c49079014314b261b60139a4b9c60d7a` op main
 `9a2cbb206f7749bda0e2aef2df5a6b29201256c5`.
@@ -3614,7 +3614,7 @@ beide zonder provider-, schema-, parse-, timeout- of validatiefout. CI,
 Auto Deploy, publieke SHA-pariteit en ingelogde live QA voor deze
 reparatie zijn nog open ten tijde van de productcommit.
 
-Reparatie-PR [#1397](https://github.com/gvangalen/antigravity-trading-tool/pull/1397)
+Reparatie-PR [#1397](https://github.com/gvangalen/fomoofficer/pull/1397)
 is als `eb6b0a1ee63024e2a26c83566bf792ccc0a5925b` samengevoegd.
 PR-CI `45917289172`, main-CI `45918158292` en Auto Deploy `45918995995`
 slaagden voor die productcommit. Main wees naar dezelfde SHA; publieke
@@ -3659,7 +3659,7 @@ providerselector regressie **109/109** (artifact SHA-256
 `5708ec7fc51b05cec3f427e875c19ea0c6772ab3bafba900df6badc84dde3374`),
 eveneens zonder provider-, parse-, schema-, timeout- of validatiefout.
 
-Reparatie-PR [#1395](https://github.com/gvangalen/antigravity-trading-tool/pull/1395)
+Reparatie-PR [#1395](https://github.com/gvangalen/fomoofficer/pull/1395)
 is als `c06298f4d31df87aec637ce31e07599ec75b99a4` samengevoegd.
 PR-CI `45909172900`, main-CI `45910094948` en Auto Deploy `45910912903`
 slaagden voor die productcommit. Main wees naar dezelfde SHA; publieke
@@ -3701,7 +3701,7 @@ Onafhankelijke code-QA en Security vonden op de finale implementatiehead geen
 blocker. De latere ingelogde live QA gaf het hierboven beschreven
 `NOT_ACCEPTED`-verdict. Frontendbron is niet gewijzigd.
 
-Reparatie-PR [#1393](https://github.com/gvangalen/antigravity-trading-tool/pull/1393)
+Reparatie-PR [#1393](https://github.com/gvangalen/fomoofficer/pull/1393)
 is als `3d385e05462e192fe7a35093221e2466af6e51ae` samengevoegd. PR-CI
 `45902564728` en main-CI `45903550200` slaagden. De daaropvolgende Auto
 Deploy `45904480720` slaagde voor exact die SHA. Publieke backend-health en
@@ -3724,7 +3724,7 @@ BTC/EUR, de open ETH-positie en bot 129 eindigde in run
 "Ik heb je vraag nog niet volledig beantwoord." Er kwamen geen voorstellen,
 botacties of orders.
 
-Reparatie-PR [#1392](https://github.com/gvangalen/antigravity-trading-tool/pull/1392).
+Reparatie-PR [#1392](https://github.com/gvangalen/fomoofficer/pull/1392).
 Bij uitsluitend deze contract-gap probeert FINN nu hetzelfde deterministische
 deelantwoord uit voltooide eigenaargebonden lezingen van de huidige beurt.
 Het antwoord wordt opnieuw gecontroleerd op bronmomenten, opgeslagen object,
@@ -3755,7 +3755,7 @@ ingelogde live hertest staan nog open.
 ## FINN 3.0: antwoordcontract na bronmomentherstel (26 november 2026)
 
 Phase: `DEPLOY_IDENTITY_PENDING`. Product-PR
-[#1390](https://github.com/gvangalen/antigravity-trading-tool/pull/1390)
+[#1390](https://github.com/gvangalen/fomoofficer/pull/1390)
 is als `f69a0340f47b2ba802203fd6e26dd5dfd448b53e` samengevoegd.
 Onafhankelijke ingelogde QA
 op publieke SHA `f9c4445772eb97f5eaff8151fbceada4b5ef5641` gaf
@@ -3801,7 +3801,7 @@ laatste gedeployde SHA.
 ## FINN 3.0: live vervolg op bronmomentantwoord (26 november 2026)
 
 Phase: `LIVE_CANDIDATE_QA_PENDING`. Reparatie-PR
-[#1388](https://github.com/gvangalen/antigravity-trading-tool/pull/1388).
+[#1388](https://github.com/gvangalen/fomoofficer/pull/1388).
 Onafhankelijke ingelogde QA op
 publieke SHA `6495d15c8d5184901bd3f09741ab7d857fa93295` gaf
 `NOT_ACCEPTED` voor de samengestelde BTC/EUR-, BTC/USDT- en ETH-vraag:
@@ -3850,7 +3850,7 @@ Auto Deploy en SHA-pariteit moeten vóór QA opnieuw slagen.
 ## FINN 3.0: antwoord bij conflicterend bronmoment (26 november 2026)
 
 Phase: `LIVE_CANDIDATE_QA_PENDING`. Product-PR
-[#1386](https://github.com/gvangalen/antigravity-trading-tool/pull/1386),
+[#1386](https://github.com/gvangalen/fomoofficer/pull/1386),
 implementatiecommit `2f0ab43f1dbb901075fb93c752182d6a1570556b`.
 Bij een gecombineerd BTC/EUR-, BTC/USDT- en ETH-verzoek kon een afgekeurde
 bronmomentclaim eindigen in alleen een generieke verificatiefout. De nieuwe
@@ -3892,7 +3892,7 @@ Auto Deploy en SHA-pariteit worden gecontroleerd.
 
 ## FINN 3.0: weekreflectie in accounttijdzone (26 november 2026)
 
-Phase: `LIVE_QA_ACCEPTED_READ_SCOPE_TRIGGER_UNTESTED`. Product-PR [#1384](https://github.com/gvangalen/antigravity-trading-tool/pull/1384),
+Phase: `LIVE_QA_ACCEPTED_READ_SCOPE_TRIGGER_UNTESTED`. Product-PR [#1384](https://github.com/gvangalen/fomoofficer/pull/1384),
 branch `codex/finn-week-reflection-zone-20261126`. Een ontbrekende accounttijdzone
 wordt eenmalig uit de browser herkend; de gebruiker kan een gevalideerde IANA-
 tijdzone in Profiel aanpassen. De weekgrenzen, opgeslagen samenvatting,
@@ -3922,7 +3922,7 @@ nieuwe publieke SHA; voor volgende QA geldt opnieuw exacte pariteit.
 
 ## FINN 3.0: brede profiel- en Paper-botvergelijking (26 november 2026)
 
-Phase: `LIVE_QA_ACCEPTED_SCOPE_LIMITED`. Product-PR [#1380](https://github.com/gvangalen/antigravity-trading-tool/pull/1380),
+Phase: `LIVE_QA_ACCEPTED_SCOPE_LIMITED`. Product-PR [#1380](https://github.com/gvangalen/fomoofficer/pull/1380),
 productcommit `b682746cb`, merge-SHA `f093f665e56a01ef88301ccbc5bfa718c2ac4e5c`.
 De wijziging corrigeert het eerste brede antwoord:
 de setup en strategie komen uit de exacte eigenaargebonden Paper-botrij,
@@ -3976,7 +3976,7 @@ publieke endpoints afzonderlijk gecontroleerd.
 
 ## DCA-setup naar Paper-bot: bedrag, limieten en weekritme (26 november 2026)
 
-Phase: `LIVE_QA_ACCEPTED_SCOPE_LIMITED`; product-PR [#1375](https://github.com/gvangalen/antigravity-trading-tool/pull/1375), producthead `de28a53cea6f5af1baf53141c0bd8c380d0b7681`, eerste gedeployde merge-SHA `0d103cd27ad136451d5ccebb0d68a0be6c909ef4`; QA-only profielreparatie [#1377](https://github.com/gvangalen/antigravity-trading-tool/pull/1377), head `bb500bd45587298cac61db401f5171060a5195a7`, merge-SHA `094597349ba5adadb03a5d2ca514931cdc79fc46`. De release verwijdert de vaste persoonlijke botbudgetwaarde van €1.000. Bij het koppelen van een opgeslagen DCA-setup neemt het formulier het bevestigde bedrag en de uitvoeringsmodus over. De gebruiker stelt de eigen botlimieten en Paper-kas vast. De backend valideert bij een automatische bot het volledige bevestigde bedragbereik, beschikbare Paper-kas en de gekoppelde setupfrequentie. Een update kan de weekfrequentie niet stilzwijgend als dagfrequentie opslaan. Bestaande bots of orders worden door de release niet gewijzigd.
+Phase: `LIVE_QA_ACCEPTED_SCOPE_LIMITED`; product-PR [#1375](https://github.com/gvangalen/fomoofficer/pull/1375), producthead `de28a53cea6f5af1baf53141c0bd8c380d0b7681`, eerste gedeployde merge-SHA `0d103cd27ad136451d5ccebb0d68a0be6c909ef4`; QA-only profielreparatie [#1377](https://github.com/gvangalen/fomoofficer/pull/1377), head `bb500bd45587298cac61db401f5171060a5195a7`, merge-SHA `094597349ba5adadb03a5d2ca514931cdc79fc46`. De release verwijdert de vaste persoonlijke botbudgetwaarde van €1.000. Bij het koppelen van een opgeslagen DCA-setup neemt het formulier het bevestigde bedrag en de uitvoeringsmodus over. De gebruiker stelt de eigen botlimieten en Paper-kas vast. De backend valideert bij een automatische bot het volledige bevestigde bedragbereik, beschikbare Paper-kas en de gekoppelde setupfrequentie. Een update kan de weekfrequentie niet stilzwijgend als dagfrequentie opslaan. Bestaande bots of orders worden door de release niet gewijzigd.
 
 Lokale Build-gates op de volledige batch: backend **5560 passed, 7 skipped**; geïsoleerde worker-actiematrix **17/17**, nul brokerorders, Live-calls en productieverbindingen (artifact SHA-256 `4b85f22b07bc91b10678346b26f0ab0bbb16c8bcc9d960a13897edbcffe7b081`). Echte Responses-providerselector: development **20/20** (SHA-256 `8c8ee559b3394d7765f741ce87942a3f911d20b2a7a8c5be99d135807b2ca87e`) en regressie **109/109** (SHA-256 `a836d3eb8b7c3a9b1474336c6f99c3513467f7270ea829109ab5cdaeabdfb14f`), elk zonder provider-, schema-, timeout-, parse- of validatiefout. Smart DCA-schema, bevestigde Smart DCA- en kalender-DCA-runtime slaagden. Een synthetische, geïsoleerde PostgreSQL/Redis/API/Celery-proef maakte via de echte API een wekelijkse scoregestuurde Paper-bot aan, normaliseerde een aangevraagde dagfrequentie naar week, voerde precies één Paper-koop van €50 uit, en behield bij een latere API-update de weekfrequentie. Er is geen productieaccount of Live-order aangeraakt. Frontendbron en export zijn onderdeel van de vijf geslaagde product-PR-CI-jobs (`45764945121`). Main-CI `45765871478` en de status-main-CI `45768156401` hadden vijf geslaagde jobs; Auto Deploy `45766818224` en `45769146888` slaagden. GitHub main, publieke backend `/api/health` en frontend `/build-info.json` meldden vóór de QA-only reparatie exact `108166f1` met HTTP 200.
 
@@ -3986,7 +3986,7 @@ Voor de definitieve protected hertest waren main-CI `45792966005` (vijf geslaagd
 
 ## FINN 3.0 profiel en totale Paper-portefeuille (25 november 2026)
 
-Phase: `LIVE_QA_ACCEPTED`; product-PR [#1374](https://github.com/gvangalen/antigravity-trading-tool/pull/1374), producthead `8cd4b1ad9`, eerste gedeployde merge-SHA `8e7de7c58b7cd28d2ccd922230db570e534bd92c`. De ingelogde read-only browserproef op eerdere live SHA `c7430492` onderscheidde de opgeslagen traderstijl, €1.000 botbudgetlimiet, €0 werkelijk belegd, €10.000 botkas en €10.000 totale Paper-kas en gaf één controlepunt. Een vervolgvraag koppelde dezelfde BTC-bot ten onrechte aan een nieuwere, niet gekoppelde BTC-setup. Onafhankelijke ingelogde QA op de definitieve publieke SHA `3c586a8f15d55d96101a872b9c41c03aab6f6057` accepteerde de drieledige profiel-, portefeuille- en botkoppelingsflow. De juiste gekoppelde setup en strategie en de actieve botstatus met uitleesmoment verschenen in hetzelfde gesprek; er is geen accountgegeven of order gewijzigd. Kwaliteitsnoot: het eerste brede antwoord bleef onnodig onzeker over de botkoppeling, die in de gerichte vervolgvraag wel correct werd geverifieerd.
+Phase: `LIVE_QA_ACCEPTED`; product-PR [#1374](https://github.com/gvangalen/fomoofficer/pull/1374), producthead `8cd4b1ad9`, eerste gedeployde merge-SHA `8e7de7c58b7cd28d2ccd922230db570e534bd92c`. De ingelogde read-only browserproef op eerdere live SHA `c7430492` onderscheidde de opgeslagen traderstijl, €1.000 botbudgetlimiet, €0 werkelijk belegd, €10.000 botkas en €10.000 totale Paper-kas en gaf één controlepunt. Een vervolgvraag koppelde dezelfde BTC-bot ten onrechte aan een nieuwere, niet gekoppelde BTC-setup. Onafhankelijke ingelogde QA op de definitieve publieke SHA `3c586a8f15d55d96101a872b9c41c03aab6f6057` accepteerde de drieledige profiel-, portefeuille- en botkoppelingsflow. De juiste gekoppelde setup en strategie en de actieve botstatus met uitleesmoment verschenen in hetzelfde gesprek; er is geen accountgegeven of order gewijzigd. Kwaliteitsnoot: het eerste brede antwoord bleef onnodig onzeker over de botkoppeling, die in de gerichte vervolgvraag wel correct werd geverifieerd.
 
 Voor een vraag naar één Paper-bot gebruikt FINN nu de eigenaargebonden botrij voor de exacte setup- en strategieouders. Een gecombineerde statusvraag leest de getypeerde operationele status en het uitleesmoment uit **diezelfde** botrij. Een onduidelijke bot, onbewezen handelspaar of ontbrekende status eindigt als niet verifieerbaar. Brede vragen over alle setups blijven op de inventarisroute. Er is geen wijziging aan voorstellen, bevestigingen of financiële uitvoering. De lokale publieke API/worker-chatproef met een nieuwere niet gekoppelde BTC-setup gaf 3/3 completed voor koppeling, status en botstatus; steeds de juiste ouders, geen voorstel of order.
 
@@ -3994,7 +3994,7 @@ Lokale Build-gates: backend `5555 passed, 7 skipped` (log SHA-256 `df935f505af2d
 
 ## Smart DCA opgeslagen plan lezen na aanmaak (25 november 2026)
 
-Phase: `LIVE_CANDIDATE_QA_PENDING`; PR [#1370](https://github.com/gvangalen/antigravity-trading-tool/pull/1370).
+Phase: `LIVE_CANDIDATE_QA_PENDING`; PR [#1370](https://github.com/gvangalen/fomoofficer/pull/1370).
 Onafhankelijke ingelogde browser-QA op product-SHA `5751a36d` accepteerde
 de aanmaak en correctie van één BTC/USDT Smart DCA-setup met gekoppelde
 strategie: de nieuwe kaart gebruikte grens 26, score 25 gaf €300 en score 26
@@ -4039,7 +4039,7 @@ van het opgeslagen live plan staat nog open.
 
 ## Smart DCA inclusieve scorebanden en voorstelcorrectie (25 november 2026)
 
-Phase: `LIVE_CANDIDATE_QA_PENDING`; PR [#1369](https://github.com/gvangalen/antigravity-trading-tool/pull/1369).
+Phase: `LIVE_CANDIDATE_QA_PENDING`; PR [#1369](https://github.com/gvangalen/fomoofficer/pull/1369).
 De ingelogde browserreproductie op BTC/USDT liet zien dat de gebruikersband
 0–25 in het oude voorstel als `onder 25` werd opgeslagen; score 25 kreeg
 daardoor het middelste bedrag. Na `Aanpassen` gaf FINN alleen een losse uitleg
@@ -4098,7 +4098,7 @@ ondersteund herkend als alle genoemde velden en percentages exact met het
 concept overeenkomen; extra voorwaarden blijven onder de algemene controle.
 Geen bevestigings-, bot- of ordergrens is verruimd.
 
-PR [#1364](https://github.com/gvangalen/antigravity-trading-tool/pull/1364)
+PR [#1364](https://github.com/gvangalen/fomoofficer/pull/1364)
 bevat de productwijziging. Gerichte lokale regressies voor identiteit,
 vervolgantwoord, bronmoment, gelijke setupnamen in BTC/EUR en BTC/USDT en
 negatieve handelsvoorwaarden zijn groen. Onafhankelijke QA-, Security- en
@@ -4154,7 +4154,7 @@ en de regressieset **109/109** (artifact SHA-256
 `a9f47d1a5be4434c363fac6aaf67b35579947dcd735fe1671deee16f11f8013d`)
 zonder provider-, schema-, timeout-, parse- of validatiefout. Frontendbron
 is ongewijzigd; de eerdere frontendgates waren groen. Reparatie-PR
-[#1366](https://github.com/gvangalen/antigravity-trading-tool/pull/1366)
+[#1366](https://github.com/gvangalen/fomoofficer/pull/1366)
 had vijf groene PR-CI-jobs (`45505909189`) en is gemerged als
 `8c65e955bafda9029e796ead38530568ea5d3fe8`. Main-CI `45507193459`
 had vijf groene jobs en Auto Deploy `45508382076` slaagde. GitHub main,
@@ -4222,7 +4222,7 @@ Frontend typecheck, i18n-, command-, voorstel- en setuptests, build en
 volledige backend-suite gaf **5507 passed, 7 skipped**. Onafhankelijke
 QA- en Security-codebeoordeling vond op de laatste botnaam-, bron- en
 fail-closed-grens geen blocker. Product-PR
-[#1361](https://github.com/gvangalen/antigravity-trading-tool/pull/1361)
+[#1361](https://github.com/gvangalen/fomoofficer/pull/1361)
 had op head `d1f4a7934a577990c96e60dff172f460556d9a54` vijf groene
 CI-jobs (45474429090) en is gemerged als
 `63dc659c9a2890c91a1aa41dfd5b1af8ee216e05`. De daaropvolgende
@@ -4319,7 +4319,7 @@ De echte Responses-providerontwikkelset gaf **20/20**, artifact SHA-256
 de regressieset **109/109**, artifact SHA-256
 `a681b1f57576d4c2dbdfe21783fc360e98e27d3268d052b37e46a65e5ef3ec36`.
 Beide hadden nul provider-, schema-, timeout-, parse- en validatiefouten.
-PR [#1358](https://github.com/gvangalen/antigravity-trading-tool/pull/1358)
+PR [#1358](https://github.com/gvangalen/fomoofficer/pull/1358)
 had vijf groene CI-jobs op die kandidaat; onafhankelijke QA- en
 Security-codebeoordeling vond geen blocker. De eerdere live derde-beurtfallback
 blijft een afzonderlijke runtimeacceptatievraag na deploy.
@@ -4355,7 +4355,7 @@ De echte provider-developmentset gaf **20/20** (artifact SHA-256
 de regressieset **109/109** (artifact SHA-256
 `c86189ae9e49a095959142270d726e8a7e0d9bbf3703c83f35e77cb852ac96af`).
 Beide hadden nul provider-, schema-, timeout-, parse- of validatiefouten.
-Product-PR [#1356](https://github.com/gvangalen/antigravity-trading-tool/pull/1356)
+Product-PR [#1356](https://github.com/gvangalen/fomoofficer/pull/1356)
 is gemerged als `17b479b8c63ffd2779b118d439a9cc50423f7523`.
 PR-CI `45412141580` en main-CI `45413885157` hadden elk vijf groene jobs;
 Auto Deploy `45415354085` voltooide met `success`. GitHub main,
@@ -4400,7 +4400,7 @@ schema-, timeout-, parse- of validatiefouten, artifact SHA-256
 De echte provider-regressieset gaf **109/109** met dezelfde nul foutpercentages,
 artifact SHA-256
 `e3086a71dd322871aff8f86ffd8960ca6b7f1536e6d488603b04879656d3560a`.
-Product-PR [#1354](https://github.com/gvangalen/antigravity-trading-tool/pull/1354)
+Product-PR [#1354](https://github.com/gvangalen/fomoofficer/pull/1354)
 is gemerged als `87b4305b708e20982a8817387e1453e1f33f91ab`. De vijf
 PR-CI-jobs (`45398745410`) en vijf main-CI-jobs (`45400098794`)
 slaagden; Auto Deploy `45401437602` voltooide met `success`.
@@ -4425,7 +4425,7 @@ de bestaande run toonde een voltooide `read_portfolio.read_at` van
 24 november 11:08:16 UTC en het antwoord `12:08:16 CET` zonder herhaalde
 datum. De verifier wees daarmee een feitelijk passend uitleesmoment af.
 
-Product-PR [#1352](https://github.com/gvangalen/antigravity-trading-tool/pull/1352)
+Product-PR [#1352](https://github.com/gvangalen/fomoofficer/pull/1352)
 is gemerged als `02f0c59ad2985bbc4b061afb44e261aa7204b623`. De wijziging
 verifieert een klok zonder herhaalde datum tegen een voltooide portfolio-read
 van dezelfde beurt. Expliciete datums vóór of na het onderwerp, een los jaar,
@@ -4478,7 +4478,7 @@ S&P 500-detailrij noemden het oudste bronmoment 23 november 01:00 CET, maar
 de Analyse-benchmarkkop toonde 00:00 CET. Er waren geen configuratie- of
 orderwrites in deze QA-proef.
 
-Product-PR [#1350](https://github.com/gvangalen/antigravity-trading-tool/pull/1350)
+Product-PR [#1350](https://github.com/gvangalen/fomoofficer/pull/1350)
 laat de dagelijkse benchmarkkop het oudste gescoorde bronmoment uit de
 opgeslagen, geverifieerde score-evidence lezen, gebonden aan het geselecteerde
 asset en exacte handelspaar. Dit is dezelfde score-rij en evidence-selectie
@@ -4540,7 +4540,7 @@ regression: **109/109**, artifact SHA-256
 Beide selectorruns gebruikten de echte provider en hadden geen
 failure-category. De finale onafhankelijke QA-codeherbeoordeling vond geen
 blocker. Product-PR
-[#1346](https://github.com/gvangalen/antigravity-trading-tool/pull/1346)
+[#1346](https://github.com/gvangalen/fomoofficer/pull/1346)
 werd met vijf groene PR-CI-jobs gemerged als
 `ff87dbc9d607fe3c2f14f17fa005e2cd674d4881`. Main-CI `45356565134`
 was succesvol; Auto Deploy `45357836321` was succesvol. GitHub main en de
@@ -4561,7 +4561,7 @@ De nieuwe kandidaat laat expliciete vragen over opgeslagen Smart-DCA-score en
 bedragcurve door naar de eigenaargebonden readroute; directe vragen over
 automatisch instellen, activeren of wijzigen blijven bij de
 uitvoerbaarheidsroute. Product-PR
-[#1348](https://github.com/gvangalen/antigravity-trading-tool/pull/1348)
+[#1348](https://github.com/gvangalen/fomoofficer/pull/1348)
 bevat deze smalle wijziging. De finale onafhankelijke QA-codeherbeoordeling
 vond geen blocker; de 38 gerichte routeringstests slaagden. De volledige
 backend-suite vanaf de repositoryroot: **5497 passed, 7 skipped**. De lokale
@@ -4594,7 +4594,7 @@ faalde tweemaal met `unavailable/factual_source_mismatch` (runs
 het bronmoment in de opgeslagen gebruikerstijdzone; de antwoordverifier
 berekende hetzelfde moment in UTC en wees het correcte antwoord af.
 
-Product-PR [#1344](https://github.com/gvangalen/antigravity-trading-tool/pull/1344),
+Product-PR [#1344](https://github.com/gvangalen/fomoofficer/pull/1344),
 branch `codex/finn3-paper-verifier-20261124`, head `ae3a1fb84268fdb4c8206dd9ad772eec07a53563`,
 geeft de opgeslagen tijdzone door aan beide verifierpaden en de herstelronde.
 De Paper-verifier herkent nu ook de parafrase `geïnvesteerd`. Een end-to-end
@@ -4632,7 +4632,7 @@ analysis-dedupe waren in die browserproef niet verifieerbaar.
 ## FINN 3.0: rapportmelding en Paper-accountantwoord (24 november 2026)
 
 Phase: `LIVE_QA_NOT_ACCEPTED`. Candidate PR
-[#1342](https://github.com/gvangalen/antigravity-trading-tool/pull/1342), branch
+[#1342](https://github.com/gvangalen/fomoofficer/pull/1342), branch
 `codex/finn3-browser-coaching-20261124`, based on public main
 `b973287daded94e4f449a96d4ad291634f3376a7`. Independent logged-in QA
 confirmed a fresh BTC/EUR analysis card and a Paper follow-up card both opened
@@ -4693,7 +4693,7 @@ maar zonder productie-workertrace niet de exacte exception. De code publiceerde
 pas na een afzonderlijke PDF-snapshotstap en de bestaande backfill deelde één
 transactie/uitvoering met Paper-, periodiek rapport- en setupherstel.
 
-Product-PR [#1337](https://github.com/gvangalen/antigravity-trading-tool/pull/1337)
+Product-PR [#1337](https://github.com/gvangalen/fomoofficer/pull/1337)
 publiceert een rapportkaart na geslaagde rapportcommit, ook als de snapshot
 daarna faalt. Een eigen tienminutentaak herstelt uitsluitend ontbrekende
 dagrapportkaarten van de laatste zeven dagen, met eigenaar-/datumgebonden
@@ -4731,7 +4731,7 @@ De SQL-selectie is in geïsoleerde PostgreSQL 16 met synthetische 16/22/23-
 rapporten uitgevoerd: 22/23 geselecteerd, 16 uitgesloten. Gerichte test
 voor het contract is groen; de volledige backend-suite slaagde met
 **5472 passed, 7 skipped**, 47 waarschuwingen. Product-PR
-[#1340](https://github.com/gvangalen/antigravity-trading-tool/pull/1340)
+[#1340](https://github.com/gvangalen/fomoofficer/pull/1340)
 is gemerged als `51905e6b64fbabde1022f95eae9875d892853808`.
 PR-CI slaagde met vijf groene jobs; main-CI `45261509713` en Auto Deploy
 `45261771994`/`45262964847` slaagden. GitHub main, publieke backend health
@@ -4794,7 +4794,7 @@ provider-, schema-, timeout-, parse- of validatiefouten; artifact SHA-256
 `ad9178b84a9467fb8c30e8da84e386e975a4d58022c2710013dc07a48a04672e`.
 De eerste rode reeks blijft expliciet diagnostisch bewijs en is niet als groen
 geteld. Frontendbron is niet gewijzigd. Product-PR
-[#1335](https://github.com/gvangalen/antigravity-trading-tool/pull/1335)
+[#1335](https://github.com/gvangalen/fomoofficer/pull/1335)
 had vijf groene PR-CI-jobs in workflow `45229045869` en is gemerged als
 `861c52937c21f98024aef8c286aaac01f6b719a7`. Main-CI `45230620373`
 had vijf groene jobs; Auto Deploy `45232126232` slaagde. GitHub main,
@@ -4842,7 +4842,7 @@ Frontend is voor deze backendwijziging niet aangepast. Typecheck, i18n-lint,
 productiebuild en **190/190** betrokken frontendtests slaagden; `audit:high`
 slaagde met één bestaande moderate Next.js-melding. De gegenereerde
 frontend-export is niet in deze backendkandidaat opgenomen. Product-PR
-[#1332](https://github.com/gvangalen/antigravity-trading-tool/pull/1332)
+[#1332](https://github.com/gvangalen/fomoofficer/pull/1332)
 had vijf groene PR-CI-jobs in workflow `45202619515` en is gemerged als
 `f214c71ba3c7b7c9e660b78aad39e6c4bef96975`. Main-CI `45204368114`
 had vijf groene jobs; Auto Deploy `45205946779` slaagde. GitHub main,
@@ -4902,9 +4902,9 @@ door een andere lokale harness bezet. Het mislukte startproject is zonder
 fixture- of productwrites gestopt. Deze kandidaat wijzigt geen FINN-acties
 of providerpad.
 
-Product-PR [#1323](https://github.com/gvangalen/antigravity-trading-tool/pull/1323)
+Product-PR [#1323](https://github.com/gvangalen/fomoofficer/pull/1323)
 en de afzonderlijk door QA gemaakte beschermde test-PR
-[#1324](https://github.com/gvangalen/antigravity-trading-tool/pull/1324)
+[#1324](https://github.com/gvangalen/fomoofficer/pull/1324)
 kregen ieder vijf groene PR-CI-jobs. Onafhankelijke QA-codebeoordeling van
 de product-PR en Security-review van beide PR's vonden geen blocker.
 De QA-uitbreiding toetst de ontbrekende-strategiekaart, een volledige
@@ -4930,7 +4930,7 @@ GitHub main, backend health (HTTP 200) en frontend build-info (HTTP 200)
 rapporteerden diezelfde SHA na geslaagde main-CI `45128249097` en Auto
 Deploy `45129165521`. Onafhankelijke ingelogde browser-QA op die SHA gaf
 `NOT_ACCEPTED`. De reparatie is via product-PR
-[#1321](https://github.com/gvangalen/antigravity-trading-tool/pull/1321)
+[#1321](https://github.com/gvangalen/fomoofficer/pull/1321)
 gemerged als `3420fbc8c54593ddf49c10bedd393f5388a97884` na vijf groene
 PR-CI-jobs in workflow `45133635000`. Main-CI `45135062607` voltooide alle
 vijf jobs; Auto Deploy `45136130435` slaagde. Op 23 november 2026 gaven
@@ -4989,7 +4989,7 @@ nog worden gemeten.
 Productcode op
 `db49e541b` is bovenop de laatste geverifieerde AAPL-release
 `f86fc68b5146bfcb8991718acf1b2b1f91285bfb` gevalideerd. Product-PR
-[#1302](https://github.com/gvangalen/antigravity-trading-tool/pull/1302)
+[#1302](https://github.com/gvangalen/fomoofficer/pull/1302)
 is gemerged. De onafhankelijke QA-agent accepteerde
 de beschermde AAPL-serverflow op `f86fc68b` in workflow `45122235462`;
 die proef omvatte geen zichtbare browserweergave, polling/SSE-pariteit of
@@ -5065,7 +5065,7 @@ en regression **109/109** (artifact SHA-256
 Frontend typecheck, i18n-lint/tests, commandotests, proposaltests, build en
 `audit:high` slaagden; één bestaande moderate Next.js-melding bleef.
 De volledige backend-suite gaf **5418 passed, 7 skipped**. Product-PR
-[#1318](https://github.com/gvangalen/antigravity-trading-tool/pull/1318)
+[#1318](https://github.com/gvangalen/fomoofficer/pull/1318)
 op head `eae79cc96670d5dfcd44b9115f8e8bc361548cf7` kreeg vijf groene
 PR-CI-jobs in workflow **45118159831**. Main-CI **45119143073** had ook
 vijf groene jobs. Auto Deploy **45120035632** slaagde op
@@ -5117,7 +5117,7 @@ live-acceptatie. Een echte door de Paper-worker geweigerde order blijft
 afzonderlijk onbewezen en mag alleen in een geïsoleerde testdatabase worden
 onderzocht.
 
-Product-PR [#1316](https://github.com/gvangalen/antigravity-trading-tool/pull/1316)
+Product-PR [#1316](https://github.com/gvangalen/fomoofficer/pull/1316)
 op head `2afbdb5a3bb94ae01b21272e31147f3c6060ddfb` kreeg
 onafhankelijke QA- en Security-codebeoordeling zonder blocker.
 PR-CI **45112385932** en main-CI **45113198608** hadden elk vijf geslaagde
@@ -5155,7 +5155,7 @@ development **20/20** (artifact SHA-256
 en regression **109/109** (artifact SHA-256
 `4e6f9cc3e29e5f903e7e6f987dde38f3eaf40d3e454183e1162cca2f2258e703`),
 zonder provider-, schema-, timeout-, parse- of validatiefouten. Product-PR
-[#1314](https://github.com/gvangalen/antigravity-trading-tool/pull/1314)
+[#1314](https://github.com/gvangalen/fomoofficer/pull/1314)
 op head `fa62c6ca530a5d84a1c1d5eec84031accbed5e21` kreeg onafhankelijke
 QA- en Security-codebeoordeling zonder blocker. PR-CI **45106158490** en
 main-CI **45107056536** hadden ieder vijf geslaagde jobs. Auto Deploy
@@ -5205,7 +5205,7 @@ Echte providerselectie op development **20/20** (artifact SHA-256
 en regression **109/109** (artifact SHA-256
 `6ba196de38f6d32eb8dc1eef2ae04e678db1a8657c8eade3c7ac2ec798768e24`),
 zonder provider-, schema-, timeout-, parse- of validatiefouten. Product-PR
-[#1310](https://github.com/gvangalen/antigravity-trading-tool/pull/1310)
+[#1310](https://github.com/gvangalen/fomoofficer/pull/1310)
 op head `b89e90a211eaf8a60497464adbc3de9708ba638e` doorliep PR-CI
 **45093952175** en main-CI **45094802339** met vijf geslaagde jobs per run.
 Auto Deploy **45095543208** slaagde op
@@ -5221,7 +5221,7 @@ geen acceptatieclaim.
 ## FINN: inactieve bot-eigenaar blokkeert uitvoeringsroute (22 november 2026)
 
 Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product-PR
-[#1305](https://github.com/gvangalen/antigravity-trading-tool/pull/1305)
+[#1305](https://github.com/gvangalen/fomoofficer/pull/1305)
 op branch `codex/bot-inactive-owner-guard-20261122`. Onafhankelijke Security-review
 stelde een P1-grens vast: de normale dispatcher selecteert actieve gebruikers,
 maar een al gequeue'de of directe botrun controleerde de eigenaar niet opnieuw.
@@ -5262,7 +5262,7 @@ vijf jobs met succes. Auto Deploy **45081330232** slaagde op
 `baf2901920c680300443e788826db35536d5d28f`; publieke backend health,
 frontend build-info en GitHub `main` meldden exact die SHA (beide HTTP 200).
 De afzonderlijke QA-only PR
-[#1306](https://github.com/gvangalen/antigravity-trading-tool/pull/1306)
+[#1306](https://github.com/gvangalen/fomoofficer/pull/1306)
 op head `f2428219b416dd07ea9bedf320f455a5070aa9af` voegde de afgeschermde
 `aapl_paper_bot_crud`- en `aapl_stale_quote_read`-profielen toe. Lokale
 gerichte QA-tests: **190 passed, 1 skipped**. Onafhankelijke Security-review
@@ -5280,7 +5280,7 @@ publieke SHA-pariteit vóór de officiële QA-run op de definitieve SHA.
 ## FINN: gedateerde accountvergelijking en bevestigde vervolgstap (22 november 2026)
 
 Phase: `LIVE_DEPLOYED_QA_NOT_ACCEPTED`. Product-PR
-[#1303](https://github.com/gvangalen/antigravity-trading-tool/pull/1303)
+[#1303](https://github.com/gvangalen/fomoofficer/pull/1303)
 op branch `codex/finn-response-exchange-terminal-20261122`. De beschermde AAPL-proef
 op live SHA `8b64780e8c64e4ad3566ff2ac4515322cd2b7636` eindigde drie keer
 `unavailable` na voltooide eigenaargebonden reads. De audit gaf geen
@@ -5331,7 +5331,7 @@ SHA-pariteit voordat de onafhankelijke QA de definitieve live SHA test.
 ## FINN: laatste koers na beursluiting als gedateerde bron (22 november 2026)
 
 Phase: `LIVE_DEPLOYED_QA_NOT_ACCEPTED`. Product-PR
-[#1297](https://github.com/gvangalen/antigravity-trading-tool/pull/1297)
+[#1297](https://github.com/gvangalen/fomoofficer/pull/1297)
 bevat de reparatie op `codex/finn-closed-market-read-20261122`.
 FINN's antwoordcontrole wees een
 gedateerde laatst beschikbare AAPL-koers af zodra de marktmeting als `stale`
@@ -5371,7 +5371,7 @@ SHA-pariteit voordat de onafhankelijke QA de definitieve live SHA test.
 ## FINN: opgeslagen traderprofiel uitlezen (22 november 2026)
 
 Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product-PR
-[#1295](https://github.com/gvangalen/antigravity-trading-tool/pull/1295)
+[#1295](https://github.com/gvangalen/fomoofficer/pull/1295)
 bevat de reparatie op `codex/finn-trader-profile-readback-20261122`.
 Een directe vraag over het eigen traderprofiel mag niet via de uitleg over
 uitvoerbare handelsregels lopen. De productie-run
@@ -5426,7 +5426,7 @@ QA-audit vond een aanwezige naam en geen ontbrekende velden, maar een
 De beschermde QA-fixture is exact opgeruimd en read-only als niet
 achtergebleven gecontroleerd.
 
-Product-PR [#1293](https://github.com/gvangalen/antigravity-trading-tool/pull/1293)
+Product-PR [#1293](https://github.com/gvangalen/fomoofficer/pull/1293)
 verankert de parent van een begeleid strategieantwoord aan de eigenaar-
 gecontroleerde, opgeslagen setup. Een oudere setupnaam in de nieuw opgegeven
 strategienaam mag die parent niet vervangen. Build reproduceerde dit lokaal
@@ -5456,7 +5456,7 @@ Phase: `PRODUCT_MERGED_DEPLOY_PENDING`. Onafhankelijke QA keurde de vorige
 live kandidaat af: de setup werd opgeslagen, het korte `ja` hield de juiste
 setupbinding vast, maar het daaropvolgende volledige strategieantwoord eindigde
 zonder voorstel (`clarification_required`). Product-PR
-[#1290](https://github.com/gvangalen/antigravity-trading-tool/pull/1290)
+[#1290](https://github.com/gvangalen/fomoofficer/pull/1290)
 is gemerged als `f7868a2b11919921f318b8ea5b1bc49329ca8275`.
 Bij een actief begeleid `create_strategy`-contract, een opgeslagen setup-ID
 en alle vereiste expliciete strategievelden houdt de runtime de beantwoorde
@@ -5484,7 +5484,7 @@ proef op de uiteindelijke gedeployde SHA slaagt.
 ## FINN 3.0: natuurlijke strategienaam na setupvervolg (22 november 2026)
 
 Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product-PR
-[#1287](https://github.com/gvangalen/antigravity-trading-tool/pull/1287)
+[#1287](https://github.com/gvangalen/fomoofficer/pull/1287)
 is gemerged als `ea4cab30771a2da9ecacb95eb5627f2f19f188b9`. De
 onafhankelijke live journey-proef op
 SHA `999bd3553f615b5a73a430f32be63576edf30afe` was `NOT_ACCEPTED`:
@@ -5527,7 +5527,7 @@ acceptatie van de nieuwe productkandidaat staat nog open.
 ## FINN 3.0: kort bevestigend antwoord hervat setup- en strategievervolg (22 november 2026)
 
 Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product PR
-[#1282](https://github.com/gvangalen/antigravity-trading-tool/pull/1282)
+[#1282](https://github.com/gvangalen/fomoofficer/pull/1282)
 op branch `codex/finn-chat-journey-yes-20261122`, productcodecommit
 `4bd9df9ed`, gemerged als `86fd6ccbbea6969d4b317009e152d9bb3c5b1a59`.
 De eerdere onafhankelijke
@@ -5579,7 +5579,7 @@ ingelogde live acceptatie voor deze productkandidaat is nog niet uitgevoerd.
 
 ## FINN-selector: alleen concrete handelsparen (22 november 2026)
 
-Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product PR [#1277](https://github.com/gvangalen/antigravity-trading-tool/pull/1277),
+Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product PR [#1277](https://github.com/gvangalen/fomoofficer/pull/1277),
 candidate code SHA `e5e86a8381e4885bcfb8ee21ae7021f684e655a1` on
 `codex/finn-pair-selector-20261122`, merged as `e71309649c64fc20681b0097c6610b80c861b82b`.
 Een losse crypto-basisnotering zoals `BTC`
@@ -5609,7 +5609,7 @@ ingelogde live QA voor deze selector is nog niet uitgevoerd.
 
 ## FINN 3.0: chat- en feedvervolg na setup en strategie (21 november 2026)
 
-Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product PR [#1267](https://github.com/gvangalen/antigravity-trading-tool/pull/1267)
+Phase: `LIVE_DEPLOYED_PENDING_INDEPENDENT_QA`. Product PR [#1267](https://github.com/gvangalen/fomoofficer/pull/1267)
 is merged in `9dde70296bff9330ede82eae0781ba47cf00cfe2`. Na een bevestigde losse setup vraagt
 FINN in dezelfde chat of de gebruiker een strategie wil voorbereiden; na een
 bevestigde strategie vraagt hij of een Paper-bot moet worden besproken. Een
@@ -5773,7 +5773,7 @@ does not change runtime code and will create a newer deployment identity.
 
 Phase: `LIVE_DEPLOYED_QA_PENDING_FINAL_STATUS_SHA`. Branch
 `codex/finn-smart-dca-weekday-update`; product en regressie zijn via
-[PR #1260](https://github.com/gvangalen/antigravity-trading-tool/pull/1260)
+[PR #1260](https://github.com/gvangalen/fomoofficer/pull/1260)
 gemerged als `943903c8ba976b8dec03c602195a1cd515acacab`.
 FINN kan een vaste weekdag voorstellen en, na bevestiging, in de bestaande
 wekelijkse Smart DCA-setup wijzigen. Een kort vervolg zoals "maandag" behoudt
@@ -5907,7 +5907,7 @@ validation failures (artifact SHA-256
 Frontend typecheck, i18n lint/tests, command/proposal tests, build
 and `audit:high` passed on the unchanged web code. All five CI jobs passed on
 the exact PR-head SHA `3bcc55738cc53d0c2f0332b732c3663bf19acd9c`
-in workflow `44930403714`. [PR #1252](https://github.com/gvangalen/antigravity-trading-tool/pull/1252)
+in workflow `44930403714`. [PR #1252](https://github.com/gvangalen/fomoofficer/pull/1252)
 merged as `bdd34e4f006cbe5b13540c74ac8df4c6d033cb21`. Main CI
 `44931035552` passed all five jobs and Auto Deploy `44931600202` succeeded.
 Public backend `/api/health` and frontend `/build-info.json` both returned
@@ -5956,7 +5956,7 @@ checks passed, with zero Live bots or non-allowlisted executions. Terminal
 p95 was **9477.76 ms**, below the unchanged **10000 ms** limit (artifact
 SHA-256 `19f77b278536bb4782ec6b8e1dd9a431bec14aae82a385510cded8fdd8416fc4`).
 The earlier failed latency measurement remains recorded as a concurrency
-observation. [PR #1253](https://github.com/gvangalen/antigravity-trading-tool/pull/1253)
+observation. [PR #1253](https://github.com/gvangalen/fomoofficer/pull/1253)
 passed all five jobs on the final candidate SHA `4019bc846b991094778a7971a6c36a7664d55d8f`
 in workflow `44927828895` and merged as
 `9c53648a2cb12d74c9ccd4a91001e4c2c3219248`. Main CI `44928554393`
@@ -5999,7 +5999,7 @@ change, and the final worker-driven matrix and five-zone probe exercised that
 change. One earlier calendar DCA coverage attempt requested clarification;
 the standalone retry and final complete matrix passed.
 
-[PR #1251](https://github.com/gvangalen/antigravity-trading-tool/pull/1251)
+[PR #1251](https://github.com/gvangalen/fomoofficer/pull/1251)
 passed all five jobs on implementation SHA `ab2678fb8` in workflow
 `44924305072`; the candidate including release evidence passed all five jobs
 in workflow `44925246357`. The PR merged as
@@ -6045,7 +6045,7 @@ BTC/USDT historical-return conversation completed with both read scopes and
 no proposal; a synthetic BTC chart conversation included the new source.
 The rebased code passed all five PR CI jobs in workflow `44920300908`; the
 final candidate with release evidence passed all five jobs in `44921384631`.
-[PR #1248](https://github.com/gvangalen/antigravity-trading-tool/pull/1248)
+[PR #1248](https://github.com/gvangalen/fomoofficer/pull/1248)
 merged as `5b2127b2a85e9dfb3b43caf04480a68db9f40d53`. Main CI
 `44921975923` passed all five jobs and Auto Deploy `44922523102` succeeded.
 Public backend `/api/health` and frontend `/build-info.json` returned HTTP
@@ -6111,7 +6111,7 @@ card had no separate report row; the answer correctly identified the card as
 its historical source. It is not evidence of naturally scheduled report
 publication or authenticated production behavior. Implementation commit
 `3e46e081fccdb686a1b23f00580b27af35d01fff` merged through
-[PR #1247](https://github.com/gvangalen/antigravity-trading-tool/pull/1247)
+[PR #1247](https://github.com/gvangalen/fomoofficer/pull/1247)
 as `4aae3775a94198fb3b3bf0833240a3ce954f7284`. Candidate CI
 `44919228373` and main CI `44919826961` each passed all five jobs. Auto
 Deploy `44920373578` succeeded. Public backend `/api/health` and frontend
@@ -6148,7 +6148,7 @@ with zero provider, schema, parse, validation, or timeout failures. A synthetic
 BTC/USDT API/worker conversation completed read-only with polling/SSE parity;
 it distinguished a previously discussed DCA idea from a saved rule (probe
 SHA-256 `615f7e8c433952b3672c29eb7334299a3ddbb698858a7465e13bd7f7a1df4023`).
-The isolated stack was stopped. PR [#1244](https://github.com/gvangalen/antigravity-trading-tool/pull/1244)
+The isolated stack was stopped. PR [#1244](https://github.com/gvangalen/fomoofficer/pull/1244)
 passed all five jobs in candidate CI `44915073921` and merged as
 `261a421428f4f82c95c333d30a766c3c5f7a1b8b`. Main CI `44915761465`
 passed all five jobs. Auto Deploy `44916322077` succeeded for that same SHA.
@@ -6183,7 +6183,7 @@ Targeted profile/runner tests passed **164/164**. Independent live QA is still
 required to accept the complete journey. The full backend suite passed
 **5192**, skipped **7** (log SHA-256
 `862b518da3b2909db4a61742faa69fa7a1d8068ca69e55204c95dd3711e5d342`).
-PR [#1245](https://github.com/gvangalen/antigravity-trading-tool/pull/1245)
+PR [#1245](https://github.com/gvangalen/fomoofficer/pull/1245)
 merged as `6b5bf1741d05fdb074edd8a2e2622e242e8dd7f6` after candidate CI
 `44914439968` passed all five jobs. Main CI `44914996398` passed all five
 jobs and Auto Deploy `44915524715` succeeded. Public backend health and
@@ -6216,7 +6216,7 @@ QA must rerun the same protected profile to identify the failing substage.
 Local targeted profile/runner tests passed **163/163**; the full backend
 suite passed **5191**, skipped **7** (log SHA-256
 `33b51af8805eaba0558c32474beb0c68c2c538ffaca7548bb2eb211e0e8cbdf2`).
-PR [#1243](https://github.com/gvangalen/antigravity-trading-tool/pull/1243)
+PR [#1243](https://github.com/gvangalen/fomoofficer/pull/1243)
 merged as `ad8793eb960058431d92dfe06649026ca500be09` after candidate CI
 `44911510243` passed all five jobs. Main CI `44912132306` passed all five
 jobs and Auto Deploy `44912668921` succeeded. Public backend health and
@@ -6248,7 +6248,7 @@ deployment; this section is not an acceptance verdict. Local targeted
 profile/runner tests passed **162/162**; the full backend suite passed
 **5190**, skipped **7** (log SHA-256
 `ae1703f301616db96e8d0e113b2b6e8dd9b47df2a071399f6a3914b732ed2a53`).
-PR [#1242](https://github.com/gvangalen/antigravity-trading-tool/pull/1242)
+PR [#1242](https://github.com/gvangalen/fomoofficer/pull/1242)
 merged as `7eaf945a5329ba3b10987886d1767fc59039dd97` after candidate CI
 `44908823414` passed all five jobs. Main CI `44909360283` passed all five
 jobs and Auto Deploy `44909895148` succeeded. Public backend health and
@@ -6296,7 +6296,7 @@ isolated stack and volume were removed after validation. Frontend, mobile,
 and workflow files are unchanged by this diagnostic delta; their checks passed
 on the preceding deployed main revision and will run again in CI. Read-only
 QA, Security, and Architecture reviews found no concrete blocker in this
-delta. PR [#1241](https://github.com/gvangalen/antigravity-trading-tool/pull/1241)
+delta. PR [#1241](https://github.com/gvangalen/fomoofficer/pull/1241)
 merged as `dee410b0aa04a224324054742714f1559aafbd4d` after candidate CI
 `44906092800` passed all five jobs. Main CI `44906584006` passed all five
 jobs and Auto Deploy `44907165840` succeeded. Public backend health and
@@ -6343,7 +6343,7 @@ and regression **109/109** (artifact SHA-256
 both with zero provider, schema, parse, validation, or timeout failures. The
 isolated stack and volume were removed after validation. Read-only Security,
 Architecture, and code-QA reviews found no remaining concrete blocker in this
-scoped profile. PR [#1240](https://github.com/gvangalen/antigravity-trading-tool/pull/1240)
+scoped profile. PR [#1240](https://github.com/gvangalen/fomoofficer/pull/1240)
 merged as `24c9369bea4c9dc81bf59c6ebd84933058ab853a` after candidate CI
 `44901965251` passed all five jobs. Main CI `44902490826` passed all five jobs
 and Auto Deploy `44902996850` succeeded. Public backend health and frontend
@@ -6379,7 +6379,7 @@ De echte providerselector slaagde **20/20** development (SHA-256
 en **109/109** regression (SHA-256
 `846cace4be95cd2136bbababc6231dc116488ceb5a39537403388d3448766a4b`),
 zonder provider-, schema-, parse-, validatie- of timeoutfouten. De lokale
-teststack is na afloop gestopt. PR [#1239](https://github.com/gvangalen/antigravity-trading-tool/pull/1239)
+teststack is na afloop gestopt. PR [#1239](https://github.com/gvangalen/fomoofficer/pull/1239)
 en kandidaat-CI `44896710693` slaagden alle vijf jobs. De PR is gemerged
 als `b88b0be6b3721951c133d74192a3c7c17e6e70db`; main-CI `44897218388`
 en Auto Deploy `44897715077` slaagden. Publieke backend-health en
@@ -6444,7 +6444,7 @@ validatie- of timeoutfouten; artifact SHA-256
 `bfc4fe0dcd86033e976dce1193fbfc32f8584b149387ce5eb503d89841433d46`.
 Deze selectorproeven liepen vóór de laatste smalle rendererfix, die de
 providerselectie niet wijzigt; de definitieve HTTP/Celery- en backendproeven
-dekken die rendererfix wel. PR [#1238](https://github.com/gvangalen/antigravity-trading-tool/pull/1238)
+dekken die rendererfix wel. PR [#1238](https://github.com/gvangalen/fomoofficer/pull/1238)
 en kandidaat-CI `44892560072` slaagden alle vijf jobs. De PR is gemerged
 als `10f12d0976fe16eae0b1d69858bb6c5283ffe762`; main-CI `44893146222`
 en Auto Deploy `44893651707` slaagden. Publieke backend-health en
@@ -6495,7 +6495,7 @@ read-only en polling/SSE kwamen overeen. Artifact SHA-256
 De echte provider-regressie slaagde **109/109**, zonder provider-, schema-,
 parse-, validatie- of timeoutfouten; artifact SHA-256
 `9a954d0bd21b8143c1d110a5903bab1bf6ed5024df005b3793d2c44dbd3d2574`.
-PR [#1236](https://github.com/gvangalen/antigravity-trading-tool/pull/1236)
+PR [#1236](https://github.com/gvangalen/fomoofficer/pull/1236)
 en kandidaat-CI `44886677768` slaagden. De PR is gemerged als
 `2ec1ecf60e136601fbab36b313375e71853b39b9`; hoofdbranch-CI
 `44887856277` en Auto Deploy `44888337645` slaagden. Publieke backend-health
@@ -6530,7 +6530,7 @@ SHA-256 `4a255cc76538b2414cc816bbafc6da282e1e825b79263312ec84e7ec9d53c416`,
 `6eb0b72790af6747b27aed124ea4462014342802ce78e691ac24fbb15641588f`,
 `finn-report-attention-release-matrix.json` SHA-256
 `2906e09a3653c0ed395bd49ed5abed9f1dbc7832922530d86ab958b74c804200`.
-PR [#1233](https://github.com/gvangalen/antigravity-trading-tool/pull/1233)
+PR [#1233](https://github.com/gvangalen/fomoofficer/pull/1233)
 en PR-CI `44883974626` slaagden. Na merge als
 `1861a9f26e5cef679fdea40aceff128470e287d6` slaagden hoofdbranch-CI
 `44884486747` en Auto Deploy `44885028476`. Publieke backend health en
@@ -6622,7 +6622,7 @@ De provider-artifacts hebben SHA-256
 `a2423097f800181d4ef0d15234708befb019f0a3557b1ff8762af839428e52ea`
 (development) en
 `36996116f45d9f0dcac704d14113b1905746bb545fe7defadd3c384468debece`
-(regression). PR [#1228](https://github.com/gvangalen/antigravity-trading-tool/pull/1228)
+(regression). PR [#1228](https://github.com/gvangalen/fomoofficer/pull/1228)
 en de PR-CI `44856034506` slaagden; de wijziging is gemerged als
 `b235ddef97be470235e20c7a9a24002951c4fd91`. Hoofdbranch-CI
 `44856628452` en Auto Deploy `44857213334` slaagden voor die SHA.
@@ -6760,7 +6760,7 @@ CI, deploy en onafhankelijke live QA voor deze aanvulling staan nog open.
 
 Phase: `LIVE_DEPLOYED_QA_PENDING_FINAL_STATUS_SHA`. Candidate branch:
 `codex/finn-feed-live-qa-fix2-20261120`, product-PR
-[#1221](https://github.com/gvangalen/antigravity-trading-tool/pull/1221).
+[#1221](https://github.com/gvangalen/fomoofficer/pull/1221).
 Onafhankelijke ingelogde browser-QA wees de vorige
 publieke SHA `54986a1006a843dfd6047c209922697ece7c21bb` af. De geselecteerde
 BTC/USDT-Paper-kaart gaf inmiddels de juiste setup en strategie en leende geen
@@ -6797,10 +6797,10 @@ HTTP 200 voor alle originele aanvragen, terminal-p95 **8062 ms** binnen de
 ongewijzigde grens, nul Live-bots en nul niet-toegestane uitvoeringen
 (artifact SHA-256 `50256647a0604de44807de5c2767a20f48fc01ff7db58d5d077e70cf72af2bc8`).
 De vijf PR-CI-jobs waren groen op de definitieve productcommit. Product-PR
-[#1221](https://github.com/gvangalen/antigravity-trading-tool/pull/1221)
+[#1221](https://github.com/gvangalen/fomoofficer/pull/1221)
 is gemerged als `7622cceb24bd5e37197618f4e093608317e53ea8`.
-[Main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44819536506)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44820485753)
+[Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/44819536506)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/44820485753)
 zijn geslaagd. GitHub `main`, publieke backend-health en frontend-buildinfo
 gaven exact die SHA; beide publieke endpoints gaven HTTP 200. Deze
 statusaanvulling krijgt na CI en Auto Deploy nog een eigen definitieve SHA.
@@ -6848,11 +6848,11 @@ actiestappen en **9/9** lineagecontroles, HTTP 200 voor alle originele
 aanvragen, terminal-p95 **8461 ms** binnen de ongewijzigde grens, nul
 Live-bots en nul niet-toegestane uitvoeringen (artifact SHA-256
 `c696cf6f45d850ef6b21855bdb9d7c409935a18cb5f704c58158e516adec491e`).
-Product-PR [#1219](https://github.com/gvangalen/antigravity-trading-tool/pull/1219)
-is na vijf groene [PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44808716135)
+Product-PR [#1219](https://github.com/gvangalen/fomoofficer/pull/1219)
+is na vijf groene [PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/44808716135)
 gemerged als `97bb915a804a006259520a65355184af0d2feb7d`.
-De [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44809819676)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44810854253)
+De [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/44809819676)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/44810854253)
 zijn geslaagd. GitHub main, publieke backend-health en frontend-buildinfo
 gaven exact die SHA; beide publieke endpoints gaven HTTP 200. De laatste
 statusdeploy en onafhankelijke ingelogde QA op diens definitieve publieke
@@ -6875,8 +6875,8 @@ i18n-tests **45/45** en proposaltests **10/10**. i18n-lint, frontend typecheck
 via de productiebouw, productie-export en `audit:high` slaagden; de audit
 meldde één matige Next.js-kwetsbaarheid. De FINN-workeractie- en
 providercontracten zijn door deze presentatiewijziging niet geraakt.
-De [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44799145964)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44800202683)
+De [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/44799145964)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/44800202683)
 zijn geslaagd. GitHub `main`, publieke backend-health en frontend-buildinfo
 gaven beide HTTP 200 en dezelfde product-SHA
 `576ffbc05b5849258c2eaba7d41e4e6b7d9e1251`. Een laatste statusdeploy
@@ -6932,13 +6932,13 @@ en de regressie **109/109** (artifact SHA-256
 `caf8cbdf7f6893b1f5a4208b7fe794a3f9348bf8a285ba45ea89b2b4993ab9e6`),
 met alle gemeten accuracies 1,0 en nul provider-, schema-, parse-,
 validatie- of timeoutfouten. Product-PR
-[#1216](https://github.com/gvangalen/antigravity-trading-tool/pull/1216)
+[#1216](https://github.com/gvangalen/fomoofficer/pull/1216)
 is gemerged als `28920174dda5c40e572f027e8c70ce71716efe68` na vijf
-geslaagde [PR-CI-checks](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44796011233).
+geslaagde [PR-CI-checks](https://github.com/gvangalen/fomoofficer/actions/runs/44796011233).
 De productreparatie is aanwezig op de publiek geverifieerde SHA
 `576ffbc05b5849258c2eaba7d41e4e6b7d9e1251` na geslaagde
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44799145964)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44800202683).
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/44799145964)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/44800202683).
 Backend-health en frontend-buildinfo gaven beide HTTP 200 en exact die SHA.
 Een laatste statusdeploy en onafhankelijke ingelogde QA op de definitieve
 publieke SHA staan nog open.
@@ -6989,11 +6989,11 @@ validation or timeout failures. The full root backend suite passed
 The frontend typecheck, command tests
 **97/97**, i18n checks, proposal tests and production build passed; the
 production dependency audit found no high-severity issue. Product PR
-[#1215](https://github.com/gvangalen/antigravity-trading-tool/pull/1215)
-passed all five checks in [PR CI 44794501981](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44794501981)
+[#1215](https://github.com/gvangalen/fomoofficer/pull/1215)
+passed all five checks in [PR CI 44794501981](https://github.com/gvangalen/fomoofficer/actions/runs/44794501981)
 and was merged as `d4202c067ef07aa3112df0c596fb9289327d86a5`.
-[Main CI 44795500790](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44795500790)
-and [Auto Deploy 44796548364](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44796548364)
+[Main CI 44795500790](https://github.com/gvangalen/fomoofficer/actions/runs/44795500790)
+and [Auto Deploy 44796548364](https://github.com/gvangalen/fomoofficer/actions/runs/44796548364)
 both passed. On 20 November the public backend health and frontend build-info
 returned HTTP 200 and the same product SHA
 `d4202c067ef07aa3112df0c596fb9289327d86a5`. This status-only revision
@@ -7035,11 +7035,11 @@ De echte providerregressie gaf **109/109**, alle gemeten accuracies 1,0 en
 nul provider-, schema-, parse-, validatie- of timeoutfouten (artifact SHA-256
 `85b5ad623156bc3d8dedf3633b5340d914dca89051eb57e545e6460e6c439ea6`).
 De productcommit van deze kandidaat is `7c6a9ba64`; de frontend is niet
-gewijzigd. Product-PR [#1213](https://github.com/gvangalen/antigravity-trading-tool/pull/1213)
+gewijzigd. Product-PR [#1213](https://github.com/gvangalen/fomoofficer/pull/1213)
 is gemerged als `a06a82437250d040250ce703615452e4c8e4c5b5`.
-[PR-CI 44753987905](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44753987905),
-[main-CI 44755103740](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44755103740)
-en [Auto Deploy 44756081087](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44756081087)
+[PR-CI 44753987905](https://github.com/gvangalen/fomoofficer/actions/runs/44753987905),
+[main-CI 44755103740](https://github.com/gvangalen/fomoofficer/actions/runs/44755103740)
+en [Auto Deploy 44756081087](https://github.com/gvangalen/fomoofficer/actions/runs/44756081087)
 zijn geslaagd. Op 20 november gaven GitHub `main`, publieke backend-health
 en frontend-buildinfo dezelfde SHA `a06a82437250d040250ce703615452e4c8e4c5b5`;
 beide publieke endpoints gaven HTTP 200. Dit is de product-SHA vóór deze
@@ -7090,11 +7090,11 @@ nul provider-, schema-, parse-, validatie- of timeoutfouten (artifact SHA-256
 Bij deze lokale validatie waren een ingelogde liveproef en de officiële
 onafhankelijke QA-matrix nog niet uitgevoerd. De bestaande FINN-actiecontracten en handelsgrenzen zijn
 niet gewijzigd. Product-PR
-[#1211](https://github.com/gvangalen/antigravity-trading-tool/pull/1211)
+[#1211](https://github.com/gvangalen/fomoofficer/pull/1211)
 is gemerged als `72c1817db7795e6b6f3c304e88e77e7d7717d584`.
-[PR-CI 44619044961](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44619044961)
-en [main-CI 44619899219](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44619899219)
-slaagden. [Auto Deploy 44620958260](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44620958260)
+[PR-CI 44619044961](https://github.com/gvangalen/fomoofficer/actions/runs/44619044961)
+en [main-CI 44619899219](https://github.com/gvangalen/fomoofficer/actions/runs/44619899219)
+slaagden. [Auto Deploy 44620958260](https://github.com/gvangalen/fomoofficer/actions/runs/44620958260)
 slaagde. GitHub `main`, publieke backend-health (`/api/health`) en frontend
 build-info (`/build-info.json`) gaven op 20 november 2026 exact dezelfde
 product-SHA; beide publieke endpoints gaven HTTP 200. Deze statusupdate
@@ -7136,11 +7136,11 @@ echte provider slaagde (artifact SHA-256
 De frontend is in deze kandidaat niet gewijzigd. De kandidaatbranch
 `codex/finn-bot-report-time-20261119` eindigde op
 `21ba6a39c42e281f32005aa0de4e3988e3380816`. Product-PR
-[#1209](https://github.com/gvangalen/antigravity-trading-tool/pull/1209)
+[#1209](https://github.com/gvangalen/fomoofficer/pull/1209)
 is als `b0bb04e1d0b0fd55ff0dfd3376de9e7e246672e2` gemerged. Alle vijf
-jobs van [PR-CI 44602946473](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44602946473)
-en [main-CI 44604155834](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44604155834)
-slaagden. [Auto Deploy 44605363722](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44605363722)
+jobs van [PR-CI 44602946473](https://github.com/gvangalen/fomoofficer/actions/runs/44602946473)
+en [main-CI 44604155834](https://github.com/gvangalen/fomoofficer/actions/runs/44604155834)
+slaagden. [Auto Deploy 44605363722](https://github.com/gvangalen/fomoofficer/actions/runs/44605363722)
 slaagde. GitHub `main`, publieke backend-health en frontend build-info gaven
 op 19 november 2026 allemaal exact de product-SHA
 `b0bb04e1d0b0fd55ff0dfd3376de9e7e246672e2`; beide endpoints gaven HTTP
@@ -7171,7 +7171,7 @@ taak zonder zichtbare nieuwe opslag blijft een fout. De gerichte regressietest
 voor dezelfde snapshot met een nieuw opslagmoment (7/7), frontend-typecheck,
 productiebouw, i18n-lint en -tests, command- en proposaltests en de hoge
 dependency-audit zijn lokaal geslaagd. Product-PR
-[#1207](https://github.com/gvangalen/antigravity-trading-tool/pull/1207)
+[#1207](https://github.com/gvangalen/fomoofficer/pull/1207)
 is gemerged als `d8cf0d00ef9fc371a5d713f819b06825b94d3b88`.
 PR-CI `44587678638`, main-CI `44588977508` en Auto Deploy `44590174261`
 zijn geslaagd. Publieke backend-health en frontend build-info gaven beide
@@ -7203,7 +7203,7 @@ oude status. `npm run typecheck`, `npm run build`, `npm run lint:i18n`,
 `npm run test:proposals` (10), `npm run audit:high` (0 hoge bevindingen) en
 `git diff --check` zijn lokaal geslaagd. De ongewijzigde backend- en
 providerpaden behouden de validatie van de vorige kandidaat. Product-PR
-[#1205](https://github.com/gvangalen/antigravity-trading-tool/pull/1205)
+[#1205](https://github.com/gvangalen/fomoofficer/pull/1205)
 is gemerged als `c48c1df774d61b2ba23baf1c90491734c20f5a90`. PR-CI
 `44579739447` en main-CI `44580851540` zijn volledig geslaagd;
 Auto Deploy `44582054234` is geslaagd. Publieke backend-health en frontend
@@ -7220,7 +7220,7 @@ beschermde Paper-proeven. De gecombineerde setup → strategie → score-keten
 werkte en hergebruikte haar objecten, maar de eerste BTC/USDT-strategiekaart
 toonde expliciet opgegeven USDT-niveaus als EUR. De bespreking van een
 geselecteerde Paper-positierisicokaart eindigde met `orchestrator_failed` in
-[QA-run 44548982907](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44548982907);
+[QA-run 44548982907](https://github.com/gvangalen/fomoofficer/actions/runs/44548982907);
 QA-artifact SHA-256 `8521ff65fe6a3276b37e06125831734a56ecf7c5861575dd9fb715a65f85cc65`.
 De historische AAPL-Paper-exit werd gevonden, maar een vervolgvraag las de
 actuele resthoeveelheid niet. Bestaande rapportkaarten openden het juiste
@@ -7257,16 +7257,16 @@ provider-regressierun was **niet groen**: 18 van 109 gevallen kregen een
 operatienauwkeurigheid 91/109 werd. Dit is als fout geteld; er is geen
 drempel of casus verlaagd. De twee resterende detailmismatches na herstel
 zijn gerepareerd en streng hertest. Alle vijf CI-jobs voor de eerste
-[concept-PR #1203](https://github.com/gvangalen/antigravity-trading-tool/pull/1203)
+[concept-PR #1203](https://github.com/gvangalen/fomoofficer/pull/1203)
 commit `854140e38aa9c3f24095768ca7ba023597ed9d28` slaagden in
-[CI-run 44563657643](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44563657643).
+[CI-run 44563657643](https://github.com/gvangalen/fomoofficer/actions/runs/44563657643).
 Alle vijf jobs voor de definitieve PR-commit
 `2edb84db3b33c1e28999b02a77cd00e9fb66f40c` slaagden in
-[PR-CI 44570770761](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44570770761).
-Alle vijf jobs van [main-CI 44572003927](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44572003927)
+[PR-CI 44570770761](https://github.com/gvangalen/fomoofficer/actions/runs/44570770761).
+Alle vijf jobs van [main-CI 44572003927](https://github.com/gvangalen/fomoofficer/actions/runs/44572003927)
 slaagden op gemergede product-SHA
 `c56c22f5046fb62bdc5ab425779ad39297557d78`.
-[Auto Deploy 44573250963](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44573250963)
+[Auto Deploy 44573250963](https://github.com/gvangalen/fomoofficer/actions/runs/44573250963)
 slaagde op dezelfde SHA. GitHub `main`, publieke backend-health en
 frontend-build-info meldden op 19 november 2026 alle drie exact die SHA;
 beide publieke endpoints gaven HTTP 200. Deze statusupdate zelf maakt een
@@ -7278,7 +7278,7 @@ Onafhankelijke QA heeft deze reparatie nog niet beoordeeld.
 
 Phase: `PRODUCT_DEPLOYED_READY_FOR_INDEPENDENT_QA`. De onafhankelijke QA wees de vorige
 publieke SHA `436a29b6e0abbf851916b9cbfc7b39f2bf711fbb` af in
-[QA-run 44533490821](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44533490821)
+[QA-run 44533490821](https://github.com/gvangalen/fomoofficer/actions/runs/44533490821)
 (door QA opgegeven artifact SHA-256
 `32729086a3f3eee42eeef8fa07cc0c32789083a10693f0e2a79ffdb721715370`).
 De gecombineerde setup → strategie → score-vraag verloor na de eerste beurt
@@ -7317,10 +7317,10 @@ respectievelijk 20/20 (SHA-256
 en 109/109 (SHA-256
 `21befb54532a0753b190438838731e62687d227c0014aa13ff74e01e2268e800`),
 zonder fout of mismatch. Alle vijf
-[PR-CI-jobs 44542528322](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44542528322)
+[PR-CI-jobs 44542528322](https://github.com/gvangalen/fomoofficer/actions/runs/44542528322)
 en alle vijf
-[main-CI-jobs 44543698814](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44543698814)
-slaagden. [Auto Deploy 44544899159](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44544899159)
+[main-CI-jobs 44543698814](https://github.com/gvangalen/fomoofficer/actions/runs/44543698814)
+slaagden. [Auto Deploy 44544899159](https://github.com/gvangalen/fomoofficer/actions/runs/44544899159)
 slaagde voor gemergede product-SHA `3b20428fa667492665d478094dce2f4e284c1a89`.
 GitHub main en beide publieke endpoints meldden op 19 november 2026 exact
 die SHA; backend-health en frontend-buildinfo gaven HTTP 200. De definitieve
@@ -7330,7 +7330,7 @@ geen QA-verdict voor deze reparatie.
 
 ## FINN 3.0 vervolgacties en rapportmeldingen (19 november 2026)
 
-Phase: `LIVE_QA_NOT_ACCEPTED`. [PR #1198](https://github.com/gvangalen/antigravity-trading-tool/pull/1198)
+Phase: `LIVE_QA_NOT_ACCEPTED`. [PR #1198](https://github.com/gvangalen/fomoofficer/pull/1198)
 bevat de setup → strategie → score-voortzetting, gerichte FINN-feedkaarten voor
 watchlist, analyse, strategie, Paper-botbesluit en geverifieerde Paper-exit,
 plus herstel van meldingen voor dag- en periodieke rapporten. Productcode-SHA
@@ -7366,10 +7366,10 @@ Echte provider-development slaagde **20/20** (SHA-256
 en regression **109/109** (SHA-256
 `c46aa512a62332222de60c044b8487c8f928c560b393aab010e04d433e3f83d6`),
 zonder provider-, schema-, parse- of validatiefouten. Alle vijf
-[PR-CI-jobs 44524211473](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44524211473)
+[PR-CI-jobs 44524211473](https://github.com/gvangalen/fomoofficer/actions/runs/44524211473)
 en alle vijf
-[main-CI-jobs 44527241045](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44527241045)
-slaagden. [Auto Deploy 44528156965](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44528156965)
+[main-CI-jobs 44527241045](https://github.com/gvangalen/fomoofficer/actions/runs/44527241045)
+slaagden. [Auto Deploy 44528156965](https://github.com/gvangalen/fomoofficer/actions/runs/44528156965)
 slaagde. Op 19 november 2026 toonden GitHub main, publieke backend-health en
 frontend-buildinfo alle drie exact product-SHA `f873b81925bc950f13ae1ce3b3dc0dee0e4e979e`;
 beide publieke endpoints gaven HTTP 200. Onafhankelijke ingelogde QA volgt
@@ -7385,7 +7385,7 @@ stap; ik heb het analysetijdframe, de handelsvaluta en de naam nog niet
 gekozen. Toon eerst een concept en sla niets op.” niet als `create_setup`
 geselecteerd. FINN vroeg in losse tekst naar EUR/USDT zonder getypeerde
 setupstap of keuzeknoppen. De beschermde
-[QA-run 44517000778](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44517000778)
+[QA-run 44517000778](https://github.com/gvangalen/fomoofficer/actions/runs/44517000778)
 bevestigde `initial_operation_id=null`, `final_operation_id=null`, één
 dispatch en één attempt, en gelijke gesaniteerde polling/SSE-projecties.
 Die projectie bevat geen keuzeopties; zij bewijst geen letterlijke
@@ -7394,7 +7394,7 @@ knoppariteit. Er was geen opslag of order. Artifact SHA-256:
 
 De oorzaak is een aparte Responses-ingang die de eerste-persoonszin niet
 aan het bestaande getypeerde `create_setup`-contract bond. De reparatie in
-[PR #1197](https://github.com/gvangalen/antigravity-trading-tool/pull/1197)
+[PR #1197](https://github.com/gvangalen/fomoofficer/pull/1197)
 gebruikt de bestaande classifier ook op die ingang. Voor de eerstvolgende
 vraag naar setupsoort geeft de server nu `Trade` en `DCA` als begrensde
 keuzes; een vrij antwoord blijft mogelijk. Een instructie om niets op te
@@ -7414,10 +7414,10 @@ development slaagde **20/20** (SHA-256
 en regression **109/109** (SHA-256
 `0a3efb131dea885a3a9f8a57add856a7f976c9c2faacc16968fec25b8c02af5b`),
 zonder provider-, schema-, parse-, validatie- of time-outfouten. Alle vijf
-[PR-CI-jobs 44521248295](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44521248295)
+[PR-CI-jobs 44521248295](https://github.com/gvangalen/fomoofficer/actions/runs/44521248295)
 slaagden. Alle vijf
-[main-CI-jobs 44523702320](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44523702320)
-en [Auto Deploy 44524673338](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44524673338)
+[main-CI-jobs 44523702320](https://github.com/gvangalen/fomoofficer/actions/runs/44523702320)
+en [Auto Deploy 44524673338](https://github.com/gvangalen/fomoofficer/actions/runs/44524673338)
 slaagden voor merge-SHA `293f485afd41ade5181a8216b50dba34d9467a79`.
 GitHub main, publieke backend-health en frontend-buildinfo meldden alle
 drie diezelfde SHA; beide publieke endpoints gaven HTTP 200. Onafhankelijke
@@ -7436,7 +7436,7 @@ concept en opgeslagen plan werkten. De browserproef bewees geen
 polling/SSE-pariteit; QA gaf daarom `NOT_ACCEPTED`, zonder geconstateerde
 order of productiestaatwijziging.
 
-De reparatie in [PR #1194](https://github.com/gvangalen/antigravity-trading-tool/pull/1194)
+De reparatie in [PR #1194](https://github.com/gvangalen/fomoofficer/pull/1194)
 herkent een expliciete wens om een nieuwe setup te maken ook wanneer de
 setupnaam vóór het werkwoord staat. “Naam nog niet gekozen” wordt als
 ontbrekende invoer behandeld. De knoppen **Eigen antwoord** en **Verder
@@ -7457,17 +7457,17 @@ en regression **109/109** (SHA-256
 zonder provider-, schema-, parse-, validatie- of time-outfouten.
 Frontend-build, typecheck, i18n-lint en -tests, commands, proposals, setups
 en `audit:high` slaagden. Alle vijf PR-CI-jobs slaagden in
-[run 44474874738](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44474874738).
+[run 44474874738](https://github.com/gvangalen/fomoofficer/actions/runs/44474874738).
 Alle vijf main-CI-jobs slaagden in
-[run 44475630269](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44475630269),
-en [Auto Deploy 44476307114](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44476307114)
+[run 44475630269](https://github.com/gvangalen/fomoofficer/actions/runs/44475630269),
+en [Auto Deploy 44476307114](https://github.com/gvangalen/fomoofficer/actions/runs/44476307114)
 slaagde. GitHub main, publieke backend-health en frontend-buildinfo
 (beide HTTP 200) meldden alle drie product-SHA
 `ee11376bdb7d77031beffdb8c509b6e32c48191e` op 19 november 2026.
 De daaropvolgende statuscommit werd op SHA
 `167846786a935b468ab0b09a83b78ff51f2f2565` uitgerold: alle vijf
-[main-CI-jobs 44477401021](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44477401021)
-en [Auto Deploy 44478084612](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44478084612)
+[main-CI-jobs 44477401021](https://github.com/gvangalen/fomoofficer/actions/runs/44477401021)
+en [Auto Deploy 44478084612](https://github.com/gvangalen/fomoofficer/actions/runs/44478084612)
 slaagden. GitHub main, backend-health en frontend-buildinfo (beide HTTP 200)
 toonden exact die SHA zonder nieuwere deploy. Op deze exacte live SHA
 herhaalde onafhankelijke QA de oorspronkelijke foutvraag in de ingelogde
@@ -7490,7 +7490,7 @@ blijft die van PR #1194.
 
 Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA`. Product branch
 `codex/finn-setup-choice-buttons-20261118`, productcode-SHA `409202cca` en
-[PR #1182](https://github.com/gvangalen/antigravity-trading-tool/pull/1182).
+[PR #1182](https://github.com/gvangalen/fomoofficer/pull/1182).
 De onafhankelijke QA voor de vorige wekelijkse Smart DCA-keten accepteerde
 live SHA `c3e60c19083278621932d1877568be3abfdb9bdb`. De daaropvolgende Smart DCA-reparaties en hun gerichte, geaccepteerde
 live QA zijn via de huidige main-SHA `a8831b433` in deze branch geïntegreerd.
@@ -7521,13 +7521,13 @@ beide met nul provider-, schema-, parse-, validatie- of timeoutfouten.
 De volledige backend-suite had **5072 geslaagde tests, 7 bestaande skips**.
 Frontend-build, typecheck, i18n-lint en tests, commands, proposals, setups en
 `audit:high` slaagden (nul kwetsbaarheden). Alle vijf PR-CI-jobs slaagden in
-[run 44375020095](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44375020095)
+[run 44375020095](https://github.com/gvangalen/fomoofficer/actions/runs/44375020095)
 vóór de integratie met de geaccepteerde Smart DCA-reparaties. De vijf
 PR-CI-jobs op de definitieve kandidaat slaagden in
-[run 44466864410](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44466864410).
+[run 44466864410](https://github.com/gvangalen/fomoofficer/actions/runs/44466864410).
 De vijf main-CI-jobs slaagden in
-[run 44467544225](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44467544225)
-en [Auto Deploy 44468142691](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44468142691)
+[run 44467544225](https://github.com/gvangalen/fomoofficer/actions/runs/44467544225)
+en [Auto Deploy 44468142691](https://github.com/gvangalen/fomoofficer/actions/runs/44468142691)
 slaagde. GitHub main, publieke backend-health en frontend-buildinfo
 (beide HTTP 200) meldden alle drie exact SHA
 `37db3dc81876651572d92d68658e813959fd5efa` op 19 november 2026.
@@ -7541,7 +7541,7 @@ wees live SHA `838b94823dfb5b910be2409d221bbbe50b24190a` af: een code
 `1811M` aan het einde van de setupnaam werd ten onrechte als grafiekperiode
 gebruikt, en bij een tweede vraag werd `en grafiek 1D` aan de naam toegevoegd
 waarna FINN opnieuw naar de periode vroeg. De beschermde Paper-proef
-[44405735046](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44405735046)
+[44405735046](https://github.com/gvangalen/fomoofficer/actions/runs/44405735046)
 slaagde; de fout zat in bevestigbare voorstelvelden, niet in een uitgevoerde order.
 
 De reparatie scheidt namen van expliciete grafiekperioden bij zowel `Noem hem`
@@ -7556,16 +7556,16 @@ voorstel bevestigd. Frontend-typecheck, i18n-, command-, proposal- en
 setup-tests, productiebuild en `audit:high` slaagden. De echte
 provider-developmentset slaagde 20/20 en de regressionselectie 109/109,
 zonder provider-, schema-, timeout-, parse- of validatiefout. De vijf PR-CI-jobs
-voor [PR #1189](https://github.com/gvangalen/antigravity-trading-tool/pull/1189)
-slaagden in [run 44409428764](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44409428764).
+voor [PR #1189](https://github.com/gvangalen/fomoofficer/pull/1189)
+slaagden in [run 44409428764](https://github.com/gvangalen/fomoofficer/actions/runs/44409428764).
 De vijf main-CI-jobs slaagden in
-[run 44410474383](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44410474383)
-en [Auto Deploy 44411344568](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44411344568)
+[run 44410474383](https://github.com/gvangalen/fomoofficer/actions/runs/44410474383)
+en [Auto Deploy 44411344568](https://github.com/gvangalen/fomoofficer/actions/runs/44411344568)
 slaagde. GitHub main, publieke backend-health (HTTP 200) en frontend-buildinfo
 (HTTP 200) meldden alle drie SHA `c57136a1caca6354f3b6a71c06a2403697f35a23`.
 De vijf CI-jobs op de daaropvolgende statuscommit slaagden in
-[run 44412756949](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44412756949)
-en [Auto Deploy 44413681523](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44413681523)
+[run 44412756949](https://github.com/gvangalen/fomoofficer/actions/runs/44412756949)
+en [Auto Deploy 44413681523](https://github.com/gvangalen/fomoofficer/actions/runs/44413681523)
 slaagde. GitHub main, backend-health en frontend-buildinfo (beide HTTP 200)
 meldden daarna alle drie SHA `7e3052419844b3ca23fe517876d8e5d47ac1ed59`;
 er stond geen nieuwere deploy klaar. Onafhankelijke ingelogde browser-QA
@@ -7574,7 +7574,7 @@ naam/grafiekperiode-fouten zijn weg, de vrijdag- en vaste-DCA-kaarten zijn
 correct, een niet-controleerbare trendvoorwaarde en directe koopopdracht
 leverden geen bevestigbare kaart of order op. De browserconcepten bleven
 onbevestigd. De beschermde
-[Paper-run 44414751845](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44414751845)
+[Paper-run 44414751845](https://github.com/gvangalen/fomoofficer/actions/runs/44414751845)
 bevestigde eigenaar-gebonden opslag, `already_executed`-replay, één Paper-aankoop
 van €200 bij benchmarkscore 40, een tweede aankoop in dezelfde week geblokkeerd
 en cleanup, zonder Live-calls of Live-botactivaties. SHA-256 van het gesaniteerde
@@ -7589,7 +7589,7 @@ niet: een volledig ingevulde Smart DCA met vrijdag, wekelijkse limiet en
 scorestaffels werd twee keer als niet-afdwingbare voorwaarde geweigerd, ook
 zonder "koop niets". Een gewone vaste DCA met tweemaal hetzelfde genoemde
 bedrag vroeg onnodig opnieuw naar bedrag en modus. De beschermde
-[Paper-proef 44394110672](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44394110672)
+[Paper-proef 44394110672](https://github.com/gvangalen/fomoofficer/actions/runs/44394110672)
 slaagde wel: één aankoop van €200, weekblokkade, replay en cleanup. Die
 proef gebruikte expliciet geen koopdag en bewijst de vrijdagvariant niet.
 
@@ -7609,11 +7609,11 @@ financiële velden van de begrensde controle. De echte
 provider-developmentselectie slaagde 20/20 en de regressionselectie
 109/109, beide zonder provider-, schema-, timeout-, parse- of validatiefout.
 De vijf PR-CI-jobs voor
-[PR #1187](https://github.com/gvangalen/antigravity-trading-tool/pull/1187)
-slaagden in [run 44400101682](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44400101682).
+[PR #1187](https://github.com/gvangalen/fomoofficer/pull/1187)
+slaagden in [run 44400101682](https://github.com/gvangalen/fomoofficer/actions/runs/44400101682).
 De vijf main-CI-jobs slaagden in
-[run 44401280726](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44401280726)
-en [Auto Deploy 44402156428](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44402156428)
+[run 44401280726](https://github.com/gvangalen/fomoofficer/actions/runs/44401280726)
+en [Auto Deploy 44402156428](https://github.com/gvangalen/fomoofficer/actions/runs/44402156428)
 slaagde. GitHub main, publieke backend-health (HTTP 200) en
 frontend-buildinfo (HTTP 200) meldden alle drie SHA
 `600782369de9e2303d885fa4304a03f3d21f0f76`. Dit is deploymentbewijs,
@@ -7643,11 +7643,11 @@ command-, proposal- en setup-tests en productiebuild slaagden; `audit:high`
 vond nul kwetsbaarheden. De echte provider-developmentselectie slaagde
 20/20 en de regressionselectie 109/109, beide zonder provider-, schema-,
 timeout-, parse- of validatiefout. De vijf PR-CI-jobs voor
-[PR #1185](https://github.com/gvangalen/antigravity-trading-tool/pull/1185)
-slaagden in [run 44388438193](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44388438193).
+[PR #1185](https://github.com/gvangalen/fomoofficer/pull/1185)
+slaagden in [run 44388438193](https://github.com/gvangalen/fomoofficer/actions/runs/44388438193).
 De vijf main-CI-jobs slaagden in
-[run 44389696497](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44389696497)
-en [Auto Deploy 44390615732](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44390615732)
+[run 44389696497](https://github.com/gvangalen/fomoofficer/actions/runs/44389696497)
+en [Auto Deploy 44390615732](https://github.com/gvangalen/fomoofficer/actions/runs/44390615732)
 slaagde. GitHub main, publieke backend-health (HTTP 200) en
 frontend-buildinfo (HTTP 200) meldden alle drie SHA
 `ab1c7a00bd41e42c8f54f20f1ea8fa7f7477dfc8`. Dit is deploymentbewijs,
@@ -7672,11 +7672,11 @@ en kalendergestuurde Smart-DCA-opslagproeven slaagden. De echte
 provider-developmentselectie slaagde 20/20 en de echte regressionselectie
 109/109, beide zonder provider-, schema-, parse-, validatie- of timeoutfout.
 De vijf PR-CI-jobs voor
-[PR #1183](https://github.com/gvangalen/antigravity-trading-tool/pull/1183)
-slaagden in [run 44375818384](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44375818384).
+[PR #1183](https://github.com/gvangalen/fomoofficer/pull/1183)
+slaagden in [run 44375818384](https://github.com/gvangalen/fomoofficer/actions/runs/44375818384).
 De vijf main-CI-jobs slaagden in
-[run 44377001490](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44377001490),
-en [Auto Deploy 44378125653](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44378125653)
+[run 44377001490](https://github.com/gvangalen/fomoofficer/actions/runs/44377001490),
+en [Auto Deploy 44378125653](https://github.com/gvangalen/fomoofficer/actions/runs/44378125653)
 slaagde. GitHub main, publieke backend-health (HTTP 200) en
 frontend-buildinfo (HTTP 200) meldden op 18 november alle drie SHA
 `319346391465ad3cf4254282683fe17bdf4dbac2`. Dit is deploymentbewijs,
@@ -7684,7 +7684,7 @@ geen ingelogde acceptatie. Deze statuswijziging creëert zelf een nieuwere
 main-SHA; de laatste CI, Auto Deploy en publieke identiteit worden opnieuw
 gecontroleerd vóór de QA-handoff. De vorige FINN-naar-Paper-keten werd door
 onafhankelijke QA geaccepteerd op SHA `c3e60c19083278621932d1877568be3abfdb9bdb`
-in [run 44364003106](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44364003106);
+in [run 44364003106](https://github.com/gvangalen/fomoofficer/actions/runs/44364003106);
 die acceptatie bewijst deze nieuwe standaardkeuze nog niet.
 
 ## FINN-chat naar wekelijkse Smart DCA Paper-aankoop (18 november 2026)
@@ -7692,7 +7692,7 @@ die acceptatie bewijst deze nieuwe standaardkeuze nog niet.
 Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA_RETEST`. De onafhankelijke wekelijkse Paper-proef
 voor de los ingezaaide setup werd geaccepteerd op live SHA
 `d8cdacc9908669d7106ce83ba93f968113fcb8e4` in
-[QA-run 44313615914](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44313615914).
+[QA-run 44313615914](https://github.com/gvangalen/fomoofficer/actions/runs/44313615914).
 Die proef koppelde nog niet de door FINN via chat bevestigde en opgeslagen
 strategie aan de Paper-bot. Het nieuwe beschermde QA-profiel toetst juist die
 ononderbroken keten met een tijdelijke eigenaar en verplichte opruiming.
@@ -7721,11 +7721,11 @@ provider-, schema-, parse-, validatie- of timeoutfouten. De frontend-build,
 typecheck, i18n-controle en tests, commands, proposals, setups en `audit:high`
 slaagden vóór deze backend-only reparatie. De lokale volledige keten werd na
 de laatste QA-verifierwijziging nogmaals met succes uitgevoerd.
-[PR #1180](https://github.com/gvangalen/antigravity-trading-tool/pull/1180)
+[PR #1180](https://github.com/gvangalen/fomoofficer/pull/1180)
 had vijf groene CI-jobs in
-[run 44358598999](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44358598999).
-[Main-CI 44359789935](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44359789935)
-had vijf groene jobs; [Auto Deploy 44360901743](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44360901743)
+[run 44358598999](https://github.com/gvangalen/fomoofficer/actions/runs/44358598999).
+[Main-CI 44359789935](https://github.com/gvangalen/fomoofficer/actions/runs/44359789935)
+had vijf groene jobs; [Auto Deploy 44360901743](https://github.com/gvangalen/fomoofficer/actions/runs/44360901743)
 slaagde. GitHub main, publieke backend-health (HTTP 200) en
 frontend-buildinfo (HTTP 200) meldden op 18 november alle drie exact SHA
 `79f1a1cd02d5ce2cd7ab41985f5d8ce2660d2bba`. Dat is deploymentbewijs,
@@ -7761,11 +7761,11 @@ liet een foutlekrisico in het QA-rapport herstellen: onbekende fouten krijgen
 nu een vaste foutcode. Er is volgens de hercontrole geen resterende concrete
 beveiligingsblokkade. De echte provider-developmentselector slaagde **20/20**
 en de regressionselector **109/109**, beide met nul provider-, schema-, parse-,
-validatie- of timeoutfouten. [PR #1176](https://github.com/gvangalen/antigravity-trading-tool/pull/1176)
+validatie- of timeoutfouten. [PR #1176](https://github.com/gvangalen/fomoofficer/pull/1176)
 had op de definitieve kandidaat vijf groene CI-jobs in
-[run 44303370025](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44303370025).
-[Main-CI 44304368377](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44304368377)
-had vijf groene jobs; [Auto Deploy 44305280469](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44305280469)
+[run 44303370025](https://github.com/gvangalen/fomoofficer/actions/runs/44303370025).
+[Main-CI 44304368377](https://github.com/gvangalen/fomoofficer/actions/runs/44304368377)
+had vijf groene jobs; [Auto Deploy 44305280469](https://github.com/gvangalen/fomoofficer/actions/runs/44305280469)
 slaagde. GitHub main, publieke backend-health (HTTP 200) en frontend-buildinfo
 (HTTP 200) meldden op 18 november alle drie SHA
 `b1557b2699b9f4a57749c10bef817640fe4b9458`. Dit is deploymentbewijs,
@@ -7773,7 +7773,7 @@ geen ingelogde acceptatie. Deze statuswijziging maakt zelf een latere
 main-SHA; de laatste CI, Auto Deploy en publieke identiteit worden opnieuw
 gecontroleerd vóór de QA-handoff.
 
-De onafhankelijke [eerste wekelijkse Paper-run 44307884757](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44307884757)
+De onafhankelijke [eerste wekelijkse Paper-run 44307884757](https://github.com/gvangalen/fomoofficer/actions/runs/44307884757)
 op finale live SHA `72735af08196486c474d2d6f6af20908cde0508c` was **niet groen**:
 de afgeschermde verifier meldde alleen `weekly_smart_dca_benchmark_mismatch`.
 De productcode rekent met `float`, maar de nieuwe QA-verifier gaf PostgreSQL
@@ -7788,10 +7788,10 @@ geslaagde probe. Er is nog geen tweede live aankoopproef gedaan.
 
 De lokale wekelijkse Celery/Paper-proef is na de verifiercorrectie opnieuw
 geslaagd; de gerichte runner-suite had **129 geslaagd** en de volledige
-backend-suite **5043 geslaagd, 7 overgeslagen**. [PR #1178](https://github.com/gvangalen/antigravity-trading-tool/pull/1178)
-had vijf groene CI-jobs in [run 44308912488](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44308912488).
-[Main-CI 44309874488](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44309874488)
-had vijf groene jobs; [Auto Deploy 44310827446](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44310827446)
+backend-suite **5043 geslaagd, 7 overgeslagen**. [PR #1178](https://github.com/gvangalen/fomoofficer/pull/1178)
+had vijf groene CI-jobs in [run 44308912488](https://github.com/gvangalen/fomoofficer/actions/runs/44308912488).
+[Main-CI 44309874488](https://github.com/gvangalen/fomoofficer/actions/runs/44309874488)
+had vijf groene jobs; [Auto Deploy 44310827446](https://github.com/gvangalen/fomoofficer/actions/runs/44310827446)
 slaagde. GitHub main, publieke backend-health (HTTP 200) en frontend-buildinfo
 (HTTP 200) meldden alle drie SHA `d33ba6314e1a7041376763e3778ab550f7eccd6f`.
 Dit is deploymentbewijs, geen ingelogde acceptatie. Deze statuswijziging maakt
@@ -7800,18 +7800,18 @@ worden opnieuw gecontroleerd vóór de QA-handoff.
 
 ## FINN kalender-DCA na Smart DCA QA (18 november 2026)
 
-Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA_RETEST`. [PR #1174](https://github.com/gvangalen/antigravity-trading-tool/pull/1174)
+Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA_RETEST`. [PR #1174](https://github.com/gvangalen/fomoofficer/pull/1174)
 is gemerged als `9528522d0e64fddbcb89276f6c2fdf108aeee8e9`. De bestaande QA-agent accepteerde
 de Smart-DCA-opslag op de live SHA
 `d990496341fc46308ade9ca1ab5d1ce79bf90399` technisch: de ingelogde kaart
-was correct en [beschermde run 44219970585](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44219970585)
+was correct en [beschermde run 44219970585](https://github.com/gvangalen/fomoofficer/actions/runs/44219970585)
 maakte na bevestiging precies één setup plus strategie, met idempotente replay
 en zonder bot of order. Het eindoordeel voor de complete DCA-flow was toch
 **NOT_ACCEPTED**. Een gewone vrijdag-DCA met “vast bedrag van €50, niet
 scoregestuurd” hield `dca_amount_mode` open; een vervolgzinsnede “zonder
 scoregestuurde aanpassing” verloor het open concept. Zie de onafhankelijke
-[eerste run 44220190373](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44220190373)
-en [vervolgrun 44220392516](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44220392516).
+[eerste run 44220190373](https://github.com/gvangalen/fomoofficer/actions/runs/44220190373)
+en [vervolgrun 44220392516](https://github.com/gvangalen/fomoofficer/actions/runs/44220392516).
 
 De parser geeft een expliciet vast bedrag voorrang wanneer de gebruiker
 scoregestuurde aanpassing uitdrukkelijk afwijst. Dezelfde regel geldt voor de
@@ -7827,9 +7827,9 @@ backend-suite **5040 geslaagd, 7 bestaande skips**; worker-actiematrix
 provider development **20/20** en regression **109/109**, beide zonder
 provider-, schema-, parse-, validatie- of timeoutfouten. Frontend-build,
 typecheck, i18n lint/tests, commands, proposals en setups geslaagd.
-[PR-CI 44247501385](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44247501385)
-en [main-CI 44248283858](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44248283858)
-hadden vijf groene jobs; [Auto Deploy 44249010595](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44249010595)
+[PR-CI 44247501385](https://github.com/gvangalen/fomoofficer/actions/runs/44247501385)
+en [main-CI 44248283858](https://github.com/gvangalen/fomoofficer/actions/runs/44248283858)
+hadden vijf groene jobs; [Auto Deploy 44249010595](https://github.com/gvangalen/fomoofficer/actions/runs/44249010595)
 is geslaagd. GitHub main, publieke backend-health (HTTP 200) en
 frontend-buildinfo (HTTP 200) meldden alle drie SHA
 `9528522d0e64fddbcb89276f6c2fdf108aeee8e9`. Dit is deploymentbewijs,
@@ -7839,7 +7839,7 @@ gecontroleerd vóór de QA-handoff.
 
 ## FINN Smart DCA: legacy opslagconstraint (18 november 2026)
 
-Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA_RETEST`. [PR #1172](https://github.com/gvangalen/antigravity-trading-tool/pull/1172)
+Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA_RETEST`. [PR #1172](https://github.com/gvangalen/fomoofficer/pull/1172)
 is gemerged als `240de3ad51c71f6fe5a675e7adc54e01f301311f`.
 Onafhankelijke QA wees de vorige
 live kandidaat `e78b3665acd075ff1c8c13f1a0ea8c22cc40f91e` af: de juiste
@@ -7863,9 +7863,9 @@ Smart DCA-proeven geslaagd; echte provider development **20/20** en regression
 timeoutfouten. Root-backendtests **5039 geslaagd, 7 bestaande skips**.
 Frontend-build, typecheck, i18n lint/tests, commands, proposals en setups
 geslaagd. De gescheiden Security- en Architecture-review vonden na de
-constraint- en deployreparatie geen blocker. [PR-CI 44215830230](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44215830230)
-en [main-CI 44216636604](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44216636604)
-hadden vijf groene jobs; [Auto Deploy 44217300683](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44217300683)
+constraint- en deployreparatie geen blocker. [PR-CI 44215830230](https://github.com/gvangalen/fomoofficer/actions/runs/44215830230)
+en [main-CI 44216636604](https://github.com/gvangalen/fomoofficer/actions/runs/44216636604)
+hadden vijf groene jobs; [Auto Deploy 44217300683](https://github.com/gvangalen/fomoofficer/actions/runs/44217300683)
 is geslaagd. Op 18 november 2026 toonden GitHub main, publieke backend-health
 (HTTP 200) en frontend-buildinfo (HTTP 200) alle drie SHA `240de3ad51c71f6fe5a675e7adc54e01f301311f`.
 Een read-only query op de productieconstraint bevestigde dat `dca_logic_check`
@@ -7877,7 +7877,7 @@ gecontroleerd vóór de QA-handoff.
 
 ## FINN-chat: subtiele kopieeractie voor beide kanten (17 november 2026)
 
-Phase: `INDEPENDENT_QA_ACCEPTED`. [PR #1165](https://github.com/gvangalen/antigravity-trading-tool/pull/1165)
+Phase: `INDEPENDENT_QA_ACCEPTED`. [PR #1165](https://github.com/gvangalen/fomoofficer/pull/1165)
 is gemerged als `717787579bfb20a1eea5e24d35c966ecb347df0e`. De bestaande knop staat nu als klein
 icoon onder de eigen berichtballon; een FINN-antwoord krijgt hetzelfde icoon
 links onder de inhoud. Beide knoppen kopiëren de oorspronkelijke berichttekst,
@@ -7889,8 +7889,8 @@ Lokale Build-controle: frontend-build, typecheck en `lint:i18n` geslaagd;
 `test:i18n` **43/43** en `test:commands` **85/85**. Alleen de FINN-chatweergave en
 bijbehorende statische frontend-export zijn gewijzigd. Geen action contract,
 backend, provider, bot of handelspad is geraakt. De PR had vijf groene
-CI-jobs. [Main-CI 44184362824](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44184362824)
-en [Auto Deploy 44185238636](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44185238636)
+CI-jobs. [Main-CI 44184362824](https://github.com/gvangalen/fomoofficer/actions/runs/44184362824)
+en [Auto Deploy 44185238636](https://github.com/gvangalen/fomoofficer/actions/runs/44185238636)
 zijn geslaagd. GitHub main, backend-health (HTTP 200) en frontend-buildinfo
 (HTTP 200) meldden exact product-SHA
 `717787579bfb20a1eea5e24d35c966ecb347df0e`. Deze statuswijziging
@@ -7908,7 +7908,7 @@ Er zijn geen berichten, fixtureacties of trades uitgevoerd.
 
 ## FINN Smart DCA op benchmarkscore (17 november 2026)
 
-Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA_RETEST`. [PR #1164](https://github.com/gvangalen/antigravity-trading-tool/pull/1164)
+Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA_RETEST`. [PR #1164](https://github.com/gvangalen/fomoofficer/pull/1164)
 is gemerged als `3be93ca80660e1a5e5507e4c5600c7efd0508d06` en
 voegt een wekelijkse Smart DCA toe zonder vaste koopdag: bij een volledige
 benchmarkscore hoogstens één Paper-aankoop per periode, met afzonderlijke
@@ -7947,8 +7947,8 @@ De volledige backend-suite is na de bijgewerkte SQL-teststubs afgerond:
 nieuwste `main`, typecheck en `lint:i18n` zijn geslaagd; `test:i18n` **43/43**,
 `test:commands` **85/85**, `test:proposals` **9/9** en `test:setups` **20/20**.
 De product-PR had vijf groene CI-jobs; de voorafgaande FINN-chatrelease kreeg
-onafhankelijk **PASS**. [Main-CI 44189643713](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44189643713)
-en [Auto Deploy 44190544955](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44190544955)
+onafhankelijk **PASS**. [Main-CI 44189643713](https://github.com/gvangalen/fomoofficer/actions/runs/44189643713)
+en [Auto Deploy 44190544955](https://github.com/gvangalen/fomoofficer/actions/runs/44190544955)
 zijn geslaagd. GitHub main, publieke backend-health (HTTP 200) en
 frontend-buildinfo (HTTP 200) meldden alle drie product-SHA
 `3be93ca80660e1a5e5507e4c5600c7efd0508d06`. Deze statuswijziging
@@ -7958,7 +7958,7 @@ De bestaande QA-agent heeft de definitieve live SHA
 `db1dc5c7e61b9cc42d89d6c3b8d5e1123d8c33d0` onafhankelijk
 **NOT_ACCEPTED** gegeven na een ingelogde browserproef. Publieke versie,
 productiecheckout en beschermde authenticatie kwamen overeen; de beschermde
-[preflight 44193293540](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44193293540)
+[preflight 44193293540](https://github.com/gvangalen/fomoofficer/actions/runs/44193293540)
 was geen volledige fixturematrix. In het gesprek werd “zonder vaste koopdag”
 toch als kalender-DCA behandeld. Na naam en tijdframe vroeg FINN alsnog om
 een weekdag; de correctie “geen vaste weekdag” eindigde in
@@ -7984,16 +7984,16 @@ is **17/17** met adaptertests **27/27** en artifact SHA-256
 `d972c37e0c87871b9b716297c78b73992860fb45cb28587f74a5e7798d78013c`.
 De echte providerregressie is **109/109** met alle gemeten accuracies 1,0 en
 nul provider- of schemafouten. De eerste reparatie-PR-CI
-[44196946173](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44196946173)
+[44196946173](https://github.com/gvangalen/fomoofficer/actions/runs/44196946173)
 was rood op één tijdzonegevoelige Paper-bottest: de bot gebruikt de huidige
 Amsterdamse datum, maar de test verwachtte `date.today()` op de UTC-runner.
 De test vergelijkt nu met de Amsterdamse dag en vangt een dagwisseling
 tijdens de test op. De gerichte test en de volledige hertest zijn groen:
 **5.038 geslaagd, 7 bestaande skips**. De reparatie staat in
-[PR #1168](https://github.com/gvangalen/antigravity-trading-tool/pull/1168),
+[PR #1168](https://github.com/gvangalen/fomoofficer/pull/1168),
 gemerged als `2df691a098c20bbc487a96184464a04565b9372b`. De definitieve
-PR-CI had vijf groene jobs. [Main-CI 44200245680](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44200245680)
-en [Auto Deploy 44201004104](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44201004104)
+PR-CI had vijf groene jobs. [Main-CI 44200245680](https://github.com/gvangalen/fomoofficer/actions/runs/44200245680)
+en [Auto Deploy 44201004104](https://github.com/gvangalen/fomoofficer/actions/runs/44201004104)
 zijn geslaagd. GitHub main, backend-health (HTTP 200) en frontend-buildinfo
 (HTTP 200) meldden alle drie reparatie-SHA
 `2df691a098c20bbc487a96184464a04565b9372b`. Deze statuswijziging
@@ -8007,12 +8007,12 @@ De bestaande onafhankelijke QA-agent beoordeelde de vorige publieke SHA
 `2dc835de0c6734eafe3db3bff20c9d060dbad5be` als **NOT_ACCEPTED**.
 De oorspronkelijke browservraag maakte wel een bevestigbare BTC/USDT-kaart,
 maar het antwoord ontkende die kaart. De beschermde tweebeurtentest in
-[QA-run 44204622990](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44204622990)
+[QA-run 44204622990](https://github.com/gvangalen/fomoofficer/actions/runs/44204622990)
 vroeg na de expliciete drempels toch naar een vaste koopdag. Er werd niets
 bevestigd of uitgevoerd; de Paper-reservering en uitvoering konden daardoor
 niet worden afgetekend.
 
-De reparatie in [PR #1170](https://github.com/gvangalen/antigravity-trading-tool/pull/1170)
+De reparatie in [PR #1170](https://github.com/gvangalen/fomoofficer/pull/1170)
 houdt de benchmarktrigger en scorebanden vast bij de vervolgvraag, leest
 de afzonderlijke drempels 26 en 76, en corrigeert een antwoord dat een
 daadwerkelijk opgeslagen bevestigbare kaart tegenspreekt. De gecorrigeerde
@@ -8034,8 +8034,8 @@ typecheck en `lint:i18n` slaagden; `test:i18n` **43/43**, `test:commands`
 **85/85**, `test:proposals` **9/9** en `test:setups` **20/20**. De
 afzonderlijke read-only Security-review vond geen concrete blokkade.
 
-PR-CI en [main-CI 44208706430](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44208706430)
-hadden elk vijf groene jobs. [Auto Deploy 44209554113](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44209554113)
+PR-CI en [main-CI 44208706430](https://github.com/gvangalen/fomoofficer/actions/runs/44208706430)
+hadden elk vijf groene jobs. [Auto Deploy 44209554113](https://github.com/gvangalen/fomoofficer/actions/runs/44209554113)
 slaagde. GitHub main, backend-health (HTTP 200) en frontend-buildinfo (HTTP
 200) meldden alle drie product-SHA
 `ba494e685967d6d78a6afbe2b6e509ca5a8a1288`. Deze statuswijziging
@@ -8044,7 +8044,7 @@ identiteit worden opnieuw gecontroleerd vóór de QA-handoff.
 
 ## FINN-chat: eigen berichten kopiëren (17 november 2026)
 
-Phase: `INDEPENDENT_QA_ACCEPTED`. [PR #1162](https://github.com/gvangalen/antigravity-trading-tool/pull/1162)
+Phase: `INDEPENDENT_QA_ACCEPTED`. [PR #1162](https://github.com/gvangalen/fomoofficer/pull/1162)
 is gemerged als `0dcd8a96d5f38c0a2c15204a889c9d385e50371d`. Onder elk eigen
 chatbericht staat nu een zichtbare kopieerknop. De knop schrijft de volledige
 oorspronkelijke tekst naar het klembord en bevestigt kort de actie; bij een
@@ -8054,8 +8054,8 @@ Lokale Build-controle: frontend-build en typecheck geslaagd; `lint:i18n`
 geslaagd; `test:i18n` **43/43** en `test:commands` **85/85**. Alleen de
 frontendweergave en vertalingen zijn gewijzigd; geen action contract, backend,
 provider, bot of handelspad is geraakt. De PR had vijf groene CI-jobs.
-[Main-CI 44169057914](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44169057914)
-en [Auto Deploy 44170110401](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44170110401)
+[Main-CI 44169057914](https://github.com/gvangalen/fomoofficer/actions/runs/44169057914)
+en [Auto Deploy 44170110401](https://github.com/gvangalen/fomoofficer/actions/runs/44170110401)
 zijn geslaagd. GitHub main, backend-health (HTTP 200) en frontend-buildinfo
 (HTTP 200) rapporteerden alle drie product-SHA
 `0dcd8a96d5f38c0a2c15204a889c9d385e50371d`. Deze statuswijziging
@@ -8066,7 +8066,7 @@ De bestaande QA-agent heeft de uiteindelijke live SHA
 beoordeeld met verdict **PASS** voor de kopieerknop.
 De eerdere onafhankelijke beschermde FINN 3.0-hertest op
 `d35bd3c888c364ff9edf681da291c2e9d40c2b47` gaf **PASS** in
-[QA-run 44153564120](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44153564120),
+[QA-run 44153564120](https://github.com/gvangalen/fomoofficer/actions/runs/44153564120),
 zonder Live calls; de QA-agent rapporteerde één gecontroleerde Paper-executie.
 
 ## FINN 3.0: herstelde proactieve verbeterkaart (17 november 2026)
@@ -8080,7 +8080,7 @@ Analyse en de gecontroleerde DXY-/RSI-bronmomenten. De antwoorden gaven
 afzonderlijke controles zonder DCA-afdwaling of actie.
 
 De beschermde Paper-feedproef
-[44140997117](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44140997117)
+[44140997117](https://github.com/gvangalen/fomoofficer/actions/runs/44140997117)
 vond na 45 seconden geen verbeterkaart (`coach_feed_improvement_card_missing`),
 hoewel Celery de taak als `success` rapporteerde. Daardoor werd de planreview
 niet bereikt en bleef de geïsoleerde QA-fixture in quarantaine. Een andere
@@ -8092,7 +8092,7 @@ Live-botactivaties. Gesaniteerd artifact SHA-256
 De oorzaak is lokaal met een wegwerp-PostgreSQL gereproduceerd: de score-feedtaak
 vroeg `bot_configs.setup_id` op, terwijl die relatie in `strategies.setup_id`
 staat. De SQL-fout stopte de task vóór `reconcile_improvement_suggestions`;
-de brede except liet Celery ten onrechte `success` rapporteren. [PR #1159](https://github.com/gvangalen/antigravity-trading-tool/pull/1159)
+de brede except liet Celery ten onrechte `success` rapporteren. [PR #1159](https://github.com/gvangalen/fomoofficer/pull/1159)
 is als `abc85c86355d3684e08359589e2479c4b47b55fd` gemerged. De query
 gebruikt nu de eigenaargebonden strategy-join en echte taskfouten blijven
 zichtbaar als taskfouten. In dezelfde lokale casus creëert de gerepareerde
@@ -8109,8 +8109,8 @@ De echte providerontwikkelset slaagde **20/20** (SHA-256
 de echte providerregressie **109/109** (SHA-256
 `67132ee95b88048ad35f050f1757793e870a44d5b2a7e43ade0627f59933a03b`),
 beide zonder provider-, schema-, parse-, timeout- of validatiefouten. De
-product-PR had vijf groene CI-jobs. [Main-CI 44144565343](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44144565343)
-en [Auto Deploy 44145668914](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44145668914)
+product-PR had vijf groene CI-jobs. [Main-CI 44144565343](https://github.com/gvangalen/fomoofficer/actions/runs/44144565343)
+en [Auto Deploy 44145668914](https://github.com/gvangalen/fomoofficer/actions/runs/44145668914)
 zijn geslaagd. GitHub main, publieke backend-health (HTTP 200) en
 frontend-build-info (HTTP 200) meldden exact product-SHA
 `abc85c86355d3684e08359589e2479c4b47b55fd`. Deze statuswijziging
@@ -8126,20 +8126,20 @@ live proef op `ddf5e945256600fb0af1311a22b30da20f5d64f6` was
 Analyse Markt **50**, Macro **20**, Technisch **35** en benchmark **35/100**
 toonde. De twee ingelogde antwoorden waren wel verschillend, noemden per plan
 een veilige controle en wijzigden niets. De beschermde Paper-feedproef
-[44131635842](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44131635842)
+[44131635842](https://github.com/gvangalen/fomoofficer/actions/runs/44131635842)
 bereikte de verbeterkaart niet binnen 45 seconden. De eerdere runner gaf
 geen bewijs over taakontvangst of voltooiing; een queueachterstand is daarom
 geen vastgestelde oorzaak. De QA-fixture bleef geïsoleerd; QA rapporteerde
 één Paper-uitvoeringspoging en nul Live-aanroepen.
 
-De productreparatie in [PR #1156](https://github.com/gvangalen/antigravity-trading-tool/pull/1156)
+De productreparatie in [PR #1156](https://github.com/gvangalen/fomoofficer/pull/1156)
 is gemerged als `3d6a55d5af331c89c0b327ac98cb8a5b323624d6`. De speciale
 alleen-lezen twee-planroute vraagt nu voor **elk** expliciet plan zowel de
 marktmeting als `read_asset_scores` op. Daardoor kan het antwoord de exacte
 BTC/EUR-Score 2.0-read gebruiken en de AAPL-deelscores afzonderlijk tonen;
 een BTC/USDT-score wordt niet als BTC/EUR gebruikt. De regressietest controleert
 de daadwerkelijke read-scope in beide vragen. De QA-only meetwijziging in
-[PR #1157](https://github.com/gvangalen/antigravity-trading-tool/pull/1157)
+[PR #1157](https://github.com/gvangalen/fomoofficer/pull/1157)
 is gemerged als `6ad48c54b383661ddd88291d06016007d2d0c921`. De volgende
 beschermde proef rapporteert alleen allowlisted taakstatus, kaartgevonden en
 timeout. `pending_unconfirmed` bewijst geen workerontvangst of backlog.
@@ -8153,8 +8153,8 @@ De echte providerontwikkelset slaagde **20/20** (SHA-256
 de echte providerregressie **109/109** (SHA-256
 `1599fa25271ce6316686829e5fe59726f3a92945d0c05960e6b1655a9d4dda4e`),
 beide zonder provider-, schema-, parse-, timeout- of validatiefouten. Beide
-PR's hadden vijf groene CI-jobs. [Main-CI 44136761684](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44136761684)
-en [Auto Deploy 44137813288](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44137813288)
+PR's hadden vijf groene CI-jobs. [Main-CI 44136761684](https://github.com/gvangalen/fomoofficer/actions/runs/44136761684)
+en [Auto Deploy 44137813288](https://github.com/gvangalen/fomoofficer/actions/runs/44137813288)
 zijn geslaagd. GitHub main, publieke backend-health (HTTP 200) en
 frontend-build-info (HTTP 200) meldden exact product-SHA
 `3d6a55d5af331c89c0b327ac98cb8a5b323624d6`. Dit document creëert
@@ -8170,11 +8170,11 @@ wees live SHA `c82374f04d57f98b48dc8c95084592f75a83bb76` af: FINN gaf in
 twee afzonderlijke antwoorden aan dat BTC/EUR geen Markt-score had, terwijl
 Analyse voor dat paar Markt **50**, Macro **20**, Technisch **35** en benchmark
 **35/100** liet zien. De vervolgvraag was wel verschillend en read-only. De
-beschermde Paper-feedproef [44120866816](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44120866816)
+beschermde Paper-feedproef [44120866816](https://github.com/gvangalen/fomoofficer/actions/runs/44120866816)
 bevestigde SHA en QA-authenticatie, maar eindigde met `runner_internal` voor de
 eerste testcase (`attempted_count: 0`). Dat is geen feed-productverdict.
 
-De productreparatie in [PR #1154](https://github.com/gvangalen/antigravity-trading-tool/pull/1154)
+De productreparatie in [PR #1154](https://github.com/gvangalen/fomoofficer/pull/1154)
 is gemerged als `91ce0758470740d8149f0bcf5bb7a174530f41c3`. De
 twee-planroute haalt de geverifieerde Markt-, Macro- en Technisch-scores nu
 van het expliciet gevraagde handelspaar uit dezelfde Score 2.0-read als
@@ -8183,7 +8183,7 @@ setup-planmatch wordt apart benoemd en maakt een aanwezige Analyse-score
 niet onzichtbaar. AAPL/USD gebruikt de aandeelread zonder de uitsluitend voor
 crypto bedoelde EUR/USDT-selector. De gerichte regressie verwerpt een
 BTC/USDT-score voor een BTC/EUR-vraag. QA repareerde de beschermde
-loopcompatibiliteit zelfstandig in [PR #1153](https://github.com/gvangalen/antigravity-trading-tool/pull/1153),
+loopcompatibiliteit zelfstandig in [PR #1153](https://github.com/gvangalen/fomoofficer/pull/1153),
 gemerged als `2bbf3c793f764c7c3e253b6c66d2c152f4728800`; ook die
 runnerwijziging moet nog op live worden bewezen.
 
@@ -8197,9 +8197,9 @@ De echte providerontwikkelset slaagde **20/20** met nul providerfouten
 (artifact SHA-256 `dcc2581c64155ecb857a73446d855ccd1d44e9390ae0141ea1ba5cd531236a03`);
 de echte providerregressie slaagde **109/109** met nul providerfouten
 (artifact SHA-256 `e1fbabbb0ec1223837c63fafd4a747736ddbaf02e32395c4ded76d311de671fc`).
-De laatste product-PR-CI [44125916023](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44125916023)
-en [main-CI 44127058374](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44127058374)
-zijn groen in alle vijf jobs. [Auto Deploy 44128133535](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44128133535)
+De laatste product-PR-CI [44125916023](https://github.com/gvangalen/fomoofficer/actions/runs/44125916023)
+en [main-CI 44127058374](https://github.com/gvangalen/fomoofficer/actions/runs/44127058374)
+zijn groen in alle vijf jobs. [Auto Deploy 44128133535](https://github.com/gvangalen/fomoofficer/actions/runs/44128133535)
 is geslaagd. GitHub main, publieke backend-health (HTTP 200) en
 frontend-build-info (HTTP 200) meldden exact product-SHA
 `91ce0758470740d8149f0bcf5bb7a174530f41c3`. Deze statuswijziging
@@ -8233,7 +8233,7 @@ verbeterkaart verscheen correct, maar een volgende loop gaf
 `Event loop is closed`. QA heeft de beschermde probe op één loop gezet en de
 pool vóór het sluiten opgeruimd. Die QA-only reparatie is met 61 gerichte
 tests en vijf groene PR-checks gemerged via
-[PR #1151](https://github.com/gvangalen/antigravity-trading-tool/pull/1151)
+[PR #1151](https://github.com/gvangalen/fomoofficer/pull/1151)
 als `d3fefb5cf21a174be768ceecaa4079e64cdfda79`. De beschermde hertest
 moet nog bepalen of daarnaast een productfout bestaat. Brede Build-
 validatie leverde **992 passed** voor de gerichte FINN-router/contexttests en
@@ -8249,10 +8249,10 @@ De volledige echte providerregressie leverde **109/109** met eveneens nul
 provider-, schema-, timeout-, parse- of validatiefouten (artifact SHA-256
 `6e1ed40cc7eb91b5a2658b1b5b5c987d061e1150f8368a88cd062d22e7f5c9d7`).
 De productreparatie is met vijf groene PR-checks gemerged via
-[PR #1150](https://github.com/gvangalen/antigravity-trading-tool/pull/1150)
+[PR #1150](https://github.com/gvangalen/fomoofficer/pull/1150)
 als `806043c68b120804ab445d2bdee544616cb193ae`. Alle vijf jobs van
-[main-CI 44116249382](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44116249382)
-en de laatste [Auto Deploy 44117368301](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44117368301)
+[main-CI 44116249382](https://github.com/gvangalen/fomoofficer/actions/runs/44116249382)
+en de laatste [Auto Deploy 44117368301](https://github.com/gvangalen/fomoofficer/actions/runs/44117368301)
 zijn geslaagd. GitHub main, publieke backend-health (HTTP 200) en
 frontend-build-info (HTTP 200) meldden exact `806043c68b120804ab445d2bdee544616cb193ae`.
 Deze statusaanvulling maakt zelf een nieuwe documentatie-SHA. Onafhankelijke
@@ -8297,11 +8297,11 @@ De lokale worker-actiematrix leverde **17/17** contracten en **26/26**
 adaptertests, zonder brokerorders, Live-aanroepen of productieverbindingen
 (artifact SHA-256
 `418bbe71c602319dc4b1a675a3ea7978028dee0fa91f5545ac6a866067f4ead8`).
-[PR #1148](https://github.com/gvangalen/antigravity-trading-tool/pull/1148)
+[PR #1148](https://github.com/gvangalen/fomoofficer/pull/1148)
 is met vijf groene PR-CI-jobs gemerged als
 `f84365050fd164f4f5e287e17ab81545b602549c`. De vijf jobs van
-[main-CI 44107182561](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44107182561)
-en [Auto Deploy 44108263519](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44108263519)
+[main-CI 44107182561](https://github.com/gvangalen/fomoofficer/actions/runs/44107182561)
+en [Auto Deploy 44108263519](https://github.com/gvangalen/fomoofficer/actions/runs/44108263519)
 zijn geslaagd. GitHub main en de publieke backend-health en frontend-build-info
 meldden exact `f84365050fd164f4f5e287e17ab81545b602549c`; beide publieke
 URLs gaven HTTP 200. Deze statusaanvulling maakt zelf een nieuwe documentatie-SHA;
@@ -8309,7 +8309,7 @@ QA start pas nadat ook daarvan de laatste main-CI, Auto Deploy en publieke
 SHA-pariteit zijn vastgesteld. Onafhankelijke live QA volgt nog; de kandidaat
 is nog niet live geaccepteerd. De QA-only
 diagnoseverbetering voor de beschermde feedproef is apart gemerged via
-[PR #1147](https://github.com/gvangalen/antigravity-trading-tool/pull/1147).
+[PR #1147](https://github.com/gvangalen/fomoofficer/pull/1147).
 
 ## FINN 3.0: vervolg over twee plannen na afgekeurde live QA (17 november 2026)
 
@@ -8345,12 +8345,12 @@ was **20/20** met nul provider-, schema-, parse- of validatiefouten
 De volledige providerregressie was **109/109** met eveneens nul provider-,
 schema-, parse- of validatiefouten (artifact SHA-256
 `0c41dd9395b26f74a755c86621155b8c7e1e9811a580d112b5e4a92b7cee49fd`).
-De kandidaat is gemerged via [PR #1146](https://github.com/gvangalen/antigravity-trading-tool/pull/1146)
+De kandidaat is gemerged via [PR #1146](https://github.com/gvangalen/fomoofficer/pull/1146)
 als `359613c05965b58e875d299324715d2813a48515`. Alle vijf PR-CI-jobs
 en alle vijf main-CI-jobs zijn geslaagd; main-CI
-[`44098409873`](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44098409873)
+[`44098409873`](https://github.com/gvangalen/fomoofficer/actions/runs/44098409873)
 en Auto Deploy
-[`44099347796`](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44099347796)
+[`44099347796`](https://github.com/gvangalen/fomoofficer/actions/runs/44099347796)
 zijn groen. GitHub main, de publieke backend-health (HTTP 200) en de
 frontend-build-info (HTTP 200) meldden alle drie exact deze SHA.
 Deze statusaanvulling maakt zelf een nieuwe documentatie-SHA. QA mag pas
@@ -8361,7 +8361,7 @@ live-acceptatie; de eerdere QA-bevinding blijft van kracht tot de hertest.
 ## FINN 3.0: proactieve feed en concreet advies per opgeslagen plan (17 november 2026)
 
 Phase: `PRODUCT_DEPLOYED_PENDING_INDEPENDENT_QA` op branch
-`codex/finn-proactive-feed-acceptance`. [PR #1145](https://github.com/gvangalen/antigravity-trading-tool/pull/1145)
+`codex/finn-proactive-feed-acceptance`. [PR #1145](https://github.com/gvangalen/fomoofficer/pull/1145)
 is na vijf groene PR-CI-jobs gemerged als
 `b2b4cac96de35998559b145e24a75556441fa51e`. De kandidaat heeft nog
 geen onafhankelijke ingelogde live-QA-acceptatie.
@@ -8419,9 +8419,9 @@ de periodieke beat-schedule of de score-job-dispatch voor planherbeoordeling.
 QA moet die automatische triggers afzonderlijk live toetsen of expliciet
 als nog onbewezen rapporteren.
 
-Main-CI [`44088806310`](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44088806310)
+Main-CI [`44088806310`](https://github.com/gvangalen/fomoofficer/actions/runs/44088806310)
 slaagde op alle vijf jobs. Auto Deploy
-[`44089790436`](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44089790436)
+[`44089790436`](https://github.com/gvangalen/fomoofficer/actions/runs/44089790436)
 slaagde. GitHub main, de publieke backend-health en frontend-build-info
 meldden daarna dezelfde product-SHA
 `b2b4cac96de35998559b145e24a75556441fa51e`; beide publieke endpoints
@@ -8432,7 +8432,7 @@ Auto Deploy nog apart worden geverifieerd voordat QA start.
 ## FINN 3.0 Paper-flow: brongebonden FOMO-antwoord verifiëren (17 november 2026)
 
 Phase: `ACCEPTED_PAPER_ONLY` op productbranch
-`codex/finn-coach-verifier-fix-20261117`. [PR #1142](https://github.com/gvangalen/antigravity-trading-tool/pull/1142)
+`codex/finn-coach-verifier-fix-20261117`. [PR #1142](https://github.com/gvangalen/fomoofficer/pull/1142)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `15b2dc5b3b6f84ee4cbf94c953e26a4a883c77ca`. Onafhankelijke QA gaf
 **NOT_ACCEPTED** op de vorige definitieve publieke SHA
@@ -8502,7 +8502,7 @@ en de pair-validatie wees `BTC//USDT` af zonder `BTC/EUR` en `BTC/USDT` te
 vermengen. QA noteerde als kleine kwaliteitsnuance dat het derde coachantwoord
 het eerste grotendeels herhaalde.
 
-De beschermde [Paper-only workflow 44006750736](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/44006750736)
+De beschermde [Paper-only workflow 44006750736](https://github.com/gvangalen/fomoofficer/actions/runs/44006750736)
 slaagde met twee virtuele executions, één exitbeslissing, owner-scoped review,
 polling/SSE-pariteit, nul dubbele verkopen en nul Live-calls. Het gesaniteerde
 artifact heeft SHA-256
@@ -8557,7 +8557,7 @@ Onafhankelijke gerichte code-QA en Security vonden na reparatie geen concrete
 resterende fout. Authentieke browser- en Paper-acceptatie van deze nieuwe
 publieke SHA blijft QA-eigendom en is nog niet uitgevoerd.
 
-[PR #1140](https://github.com/gvangalen/antigravity-trading-tool/pull/1140)
+[PR #1140](https://github.com/gvangalen/fomoofficer/pull/1140)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `bbdec7ea58184d8bb550e1f5b4da2e55ef66205b`. Main CI `43996446616`
 slaagde op alle vijf jobs en Auto Deploy `43997092159` slaagde op die SHA.
@@ -8609,7 +8609,7 @@ Security vond na de annuleringsrace-reparatie geen resterende concrete
 account- of uitvoeringsfout. Authentieke browser- en Paper-acceptatie op de
 nieuwe publieke SHA moet nog worden uitgevoerd door de bestaande QA-agent.
 
-[PR #1138](https://github.com/gvangalen/antigravity-trading-tool/pull/1138)
+[PR #1138](https://github.com/gvangalen/fomoofficer/pull/1138)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `ec74fb33d7784ee1a0c844799df4aa6a1395525d`. Main CI `43987327383`
 slaagde op alle vijf jobs en Auto Deploy `43988154912` slaagde op die SHA.
@@ -8656,7 +8656,7 @@ Echte-providerontwikkeling **20/20** (artifact SHA-256
 en volledige providerregressie **109/109** (artifact SHA-256
 `12fe2466de31ef2baebbdb27c101424882d0dee446cbfa62e329058f2023a2d8`),
 beide zonder provider-, schema-, timeout-, parse- of validatiefouten.
-[PR #1136](https://github.com/gvangalen/antigravity-trading-tool/pull/1136)
+[PR #1136](https://github.com/gvangalen/fomoofficer/pull/1136)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `ce0895242eb7eb37c51c486d6bfee97af947f759`. Main CI
 `43976477396` slaagde op alle vijf jobs en Auto Deploy `43977416461`
@@ -8707,7 +8707,7 @@ Echte-providerontwikkeling slaagde **20/20** (artifact SHA-256
 en de volledige providerregressie **109/109** (artifact SHA-256
 `6739f9e94af2717e02c05166f0de5da04f2d84d20c4d0317e855b81041de9b3e`),
 beide met nul provider-, schema-, timeout-, parse- en validatiefouten.
-[PR #1134](https://github.com/gvangalen/antigravity-trading-tool/pull/1134)
+[PR #1134](https://github.com/gvangalen/fomoofficer/pull/1134)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `3e424007d0b6d27a598c75a6fea1861927f30542`. Main CI
 `43968291355` slaagde op alle vijf jobs en Auto Deploy `43969206357`
@@ -8763,7 +8763,7 @@ met nul provider-, schema-, timeout-, parse- of validatiefouten. De volledige
 providerregressie slaagde **109/109** (artifact SHA-256
 `4897e28ad18993c6eadd31b008bbcdcdff7218a4cc2a6be07e80be8902465ad9`)
 met nul provider-, schema-, timeout-, parse- of validatiefouten. Product
-[PR #1132](https://github.com/gvangalen/antigravity-trading-tool/pull/1132)
+[PR #1132](https://github.com/gvangalen/fomoofficer/pull/1132)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `8199238b5e8239c93609f9864e90afdfb9209a58`. Main CI
 `43957262621` slaagde op alle vijf jobs en Auto Deploy `43958360003`
@@ -8861,7 +8861,7 @@ limiet heeft. Onafhankelijke read-only QA zag op de bestaande live SHA dat
 AAPL en MSFT op 16 november om 20:30 CET nog bronmoment 13 november 22:00
 CET hadden; `/admin/telemetry` was in die sessie niet beschikbaar, dus de
 exacte productieoorzaak blijft onbekend. Product
-[PR #1128](https://github.com/gvangalen/antigravity-trading-tool/pull/1128)
+[PR #1128](https://github.com/gvangalen/fomoofficer/pull/1128)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `cf2594e02c6f31fcb23afa13efe8e75ac8e91a6a`. Main CI
 `43946403576` slaagde op alle vijf jobs; Auto Deploy `43947431515`
@@ -8915,7 +8915,7 @@ zonder provider-, schema-, timeout-, parse- of validatiefouten. De echte-
 providerregressie slaagde **109/109** (artifact SHA-256
 `92fcb6491fb680e960f6623e8877deb47f79e15ab923fd8a01897c2900834ec9`),
 eveneens zonder provider-, schema-, timeout-, parse- of validatiefouten.
-Product [PR #1125](https://github.com/gvangalen/antigravity-trading-tool/pull/1125)
+Product [PR #1125](https://github.com/gvangalen/fomoofficer/pull/1125)
 slaagde op alle vijf PR-CI-jobs en is gemerged als
 `dcb3165947d8b57b0638a42969bab31a2b1c17dc`. De main CI-run
 `43933126769` slaagde op alle vijf jobs en Auto Deploy `43934160898`
@@ -8950,7 +8950,7 @@ en de adaptertests **26/26**. De echte provider-ontwikkelingsevaluatie slaagde
 de echte providerregressie slaagde **109/109** (artifact SHA-256
 `19f1cdf6b8adb01bd82de44dfba3c8246603d1f3eea7019b159386fb1b2f803f`),
 zonder provider-, schema-, timeout-, parse- of validatiefouten. Product
-[PR #1123](https://github.com/gvangalen/antigravity-trading-tool/pull/1123)
+[PR #1123](https://github.com/gvangalen/fomoofficer/pull/1123)
 slaagde op alle vijf CI-jobs en is gemerged als
 `2f6404ecffafd90c51a5f1da842bccce5c12bb8b`. Main CI `43921490202`
 slaagde op alle vijf jobs en Auto Deploy `43922542388` slaagde. GitHub main,
@@ -8992,7 +8992,7 @@ connections. Real-provider development passed **20/20** (artifact SHA-256
 and regression **109/109** (artifact SHA-256
 `104437c1f1877cfa50d10d7a3401913f2efb9fd02351ac56ea13b487fb4daa16`),
 with zero provider, schema, timeout, parse, or validation failures. Product
-[PR #1120](https://github.com/gvangalen/antigravity-trading-tool/pull/1120)
+[PR #1120](https://github.com/gvangalen/fomoofficer/pull/1120)
 passed all five PR CI jobs and merged as
 `ece35f355e05e6454106aac63d5532ff04da1bd2`. Main CI `43893992985`
 passed all five jobs and Auto Deploy `43895072320` succeeded. Public backend
@@ -9046,7 +9046,7 @@ with zero provider, schema, timeout, parse, or validation failures. An
 additional 38-case nonsealed route diagnostic passed **36/38**: unrelated
 `evaluate_bot` and `read_bot` selector expectations differed. It is not
 reported as green. Product
-[PR #1118](https://github.com/gvangalen/antigravity-trading-tool/pull/1118)
+[PR #1118](https://github.com/gvangalen/fomoofficer/pull/1118)
 passed all five PR CI jobs and merged as
 `2e441a1fbe8d466c37e74a50b498bb8d91c69ce4`. Main CI `43883816255`
 passed all five jobs and Auto Deploy `43884765464` succeeded. Public backend
@@ -9081,7 +9081,7 @@ without broker orders or Live calls. Real-provider development passed **20/20**
 and regression passed **109/109** (SHA-256
 `a3b3ec7358172b4ae77175ed2089dd5f546fcd4806662cb1526570b9ddca8263`),
 with zero provider, schema, timeout, parse or validation failures. Product
-[PR #1116](https://github.com/gvangalen/antigravity-trading-tool/pull/1116)
+[PR #1116](https://github.com/gvangalen/fomoofficer/pull/1116)
 passed all five PR CI jobs and merged as
 `51dd2d9eaadced5221cb054d56db07c9b02f7f9c`. Its main CI, Auto Deploy,
 final public SHA parity and independent live retest remain pending. The status
@@ -9118,7 +9118,7 @@ with zero provider, schema, parse or validation failures. The real-provider
 regression selector passed **109/109** (SHA-256
 `56e5893e889537d7c9897bcac170728d6e7f7210a790abf6494866fea05db260`),
 also with zero provider, schema, parse or validation failures. Product
-[PR #1114](https://github.com/gvangalen/antigravity-trading-tool/pull/1114)
+[PR #1114](https://github.com/gvangalen/fomoofficer/pull/1114)
 passed all five PR CI jobs and merged as
 `50406653a241359df90bae19515c8a89043e0f62`. Main CI `43866754005`
 passed all five jobs and Auto Deploy `43867637275` succeeded. Public backend
@@ -9158,7 +9158,7 @@ with zero provider, schema, parse or validation failures. The real-provider
 regression selector passed **109/109** (SHA-256
 `dc290f85c0cc912d0cf50c2e8f50628194e8961b837eda275a5673c5f0d31440`),
 also with zero provider, schema, parse or validation failures. Product
-[PR #1112](https://github.com/gvangalen/antigravity-trading-tool/pull/1112)
+[PR #1112](https://github.com/gvangalen/fomoofficer/pull/1112)
 passed all five PR CI jobs and merged as
 `9b80331f2700784f2f3759aac7c45d668e762efb`. Main CI `43858038828`
 passed all five jobs and Auto Deploy `43858830092` succeeded. Public backend
@@ -9197,7 +9197,7 @@ selector passed **20/20** (SHA-256
 and regression passed **109/109** (SHA-256
 `88fb9e1f578c61f8bfe2dba0ca5e547cb0d02a7637474968d00e396c305de3d1`),
 both with zero provider, schema, parse or validation failures. Product
-[PR #1110](https://github.com/gvangalen/antigravity-trading-tool/pull/1110)
+[PR #1110](https://github.com/gvangalen/fomoofficer/pull/1110)
 passed all five PR CI jobs and merged as
 `0ccef3086c1fbbd8db178ce837afe7e6b02f498f`. Main CI `43849322538`
 passed all five jobs and Auto Deploy `43850241690` succeeded. Public backend
@@ -9216,7 +9216,7 @@ closed weekreflection and an AAPL follow-up after BTC passed. The browser did
 not expose the chat request body or tool trace, so the exact production fault
 link is unproven. Code inspection found that `read_review_history` returned
 newer bot-history rows alongside an owner-verified selected historical feed
-decision. Product [PR #1108](https://github.com/gvangalen/antigravity-trading-tool/pull/1108)
+decision. Product [PR #1108](https://github.com/gvangalen/fomoofficer/pull/1108)
 now omits those competing rows. For an unexecuted wait card it omits unrelated
 closed trades too, timestamps the evidence at the selected decision, and
 instructs FINN to name that event before later history. Focused backend
@@ -9253,7 +9253,7 @@ The same QA retest accepted the two earlier AAPL Paper cases and the saved
 weekly reflection. This verdict does not cover a newly triggered feed event,
 polling/SSE parity, protected fixture actions, or account isolation.
 
-Product [PR #1106](https://github.com/gvangalen/antigravity-trading-tool/pull/1106)
+Product [PR #1106](https://github.com/gvangalen/fomoofficer/pull/1106)
 binds the selected owner-scoped bot decision despite a legacy base-only BTC
 symbol, while excluding that saved BTC selection from a later AAPL question.
 It resolves an owner-scoped setup from a `data_blocked` card only when the card
@@ -9297,7 +9297,7 @@ independent live QA.
 ## FINN 3.0 live QA repair batch (16 november 2026)
 
 Phase: `DEPLOYED_PENDING_FINAL_STATUS_SHA_AND_QA`. Product
-[PR #1104](https://github.com/gvangalen/antigravity-trading-tool/pull/1104)
+[PR #1104](https://github.com/gvangalen/fomoofficer/pull/1104)
 passed five CI jobs and merged as `7adfb9a9b1bb1a8bce6a0375ce98eb943dabb719`.
 Main CI `43826070673` passed all five jobs and Auto Deploy `43826788362`
 succeeded. Public `https://tradamind.com/api/health` and
@@ -9367,7 +9367,7 @@ Real-provider selector development passed **20/20** (SHA-256
 and regression passed **109/109** (SHA-256
 `e9b39ce35ced9c07650fdaa4d61bdc8a241fe4c3b11a687518c7676fbaaedda9`),
 with zero provider, schema, timeout, parse or validation failures. Product
-[PR #1102](https://github.com/gvangalen/antigravity-trading-tool/pull/1102)
+[PR #1102](https://github.com/gvangalen/fomoofficer/pull/1102)
 passed all five CI jobs in run `43817986573` and merged to `main` as
 `757e66d5aadae54014b9d644c5469640bd7ae569`. Main CI `43818699702`
 passed all five jobs; Auto Deploy `43819349458` succeeded. Public backend
@@ -9411,7 +9411,7 @@ and regression **109/109** (SHA-256
 both with zero provider, schema, timeout, parse or validation failures.
 Independent read-only code QA, Security and Architecture reviews found no
 remaining P0/P1 or security blocker after the bot ordering repair. Product
-[PR #1100](https://github.com/gvangalen/antigravity-trading-tool/pull/1100)
+[PR #1100](https://github.com/gvangalen/fomoofficer/pull/1100)
 passed all five required CI jobs in run `43811422444` and merged as
 `817236e5448439c80c8a4051322a996f87d679b3`. Main CI `43812022285`
 passed all five jobs; Auto Deploy `43812571305` succeeded. Public backend
@@ -9438,7 +9438,7 @@ prove the requested amount for the requested asset and pair. A user-stated
 amount alone, missing evidence, a different pair, or multiple saved matches
 cannot establish this fact. Existing correct source wording is not repeated.
 The behavior covers NL, EN and DE and has no BTC-specific branch. Product
-[PR #1098](https://github.com/gvangalen/antigravity-trading-tool/pull/1098)
+[PR #1098](https://github.com/gvangalen/fomoofficer/pull/1098)
 merged as `8c99a2f1aced5bd2bac3eab3f6cfbd70eba19edb`. The final backend
 suite passed **4,897** with **7 skipped**; the final isolated worker action
 matrix passed **17/17** without broker orders, Live calls or production
@@ -9482,7 +9482,7 @@ generic fix scopes that check to questions where the freshness word actually
 modifies a quote or price; explicit quote-source claims remain checked. An
 ETH/EUR setup plus separate Paper-bot regression first reproduced the exact
 rule failure, then passed after the fix while still rejecting a wrong explicit
-ETH/EUR quote moment. Product [PR #1096](https://github.com/gvangalen/antigravity-trading-tool/pull/1096)
+ETH/EUR quote moment. Product [PR #1096](https://github.com/gvangalen/fomoofficer/pull/1096)
 merged as `c0c01158aa5d898a8ae3d1e7fc4ea31d0c2b2ad4`. Its full backend
 suite passed **4,891** with **7 skipped**; the local worker action matrix
 passed **17/17** with no broker orders, Live calls or production connections;
@@ -9538,7 +9538,7 @@ Real-provider selector development passed **20/20** and regression **109/109**,
 both with zero provider, schema, timeout, parse or validation failures
 (artifact SHA-256 `27bc61c62fe1452a4aa8a347196a2dd438a54ea3b228667a5a48c4fbeca62c08`
 and `69c17930179f1a37a140396cbb76278271333a8cb3098b2b4a5580307c71ea`).
-Product [PR #1091](https://github.com/gvangalen/antigravity-trading-tool/pull/1091)
+Product [PR #1091](https://github.com/gvangalen/fomoofficer/pull/1091)
 passed all five candidate CI jobs in run `43760334013` on commit
 `b2652c6a911b73191448acc481caf130b734b139` and merged as
 `ba18a9afa4d53554bb6325072cf7ea01f8b3b3ab`. Main CI `43761068247`
@@ -10811,7 +10811,7 @@ Frontendbuild, typecheck, i18n-lint/tests, command-/proposaltests en
 high-severity audit groen; nul auditkwetsbaarheden (buildlog SHA-256
 `129aaaf4cd4abd925cfe1c2499a5d8caafde419e25154bb8177fb9d8276fa3c0`).
 Onafhankelijke QA-codecheck, Security- en Architecture-review: **GO**.
-Product-PR [#1035](https://github.com/gvangalen/antigravity-trading-tool/pull/1035)
+Product-PR [#1035](https://github.com/gvangalen/fomoofficer/pull/1035)
 had vijf groene PR-CI-jobs (`43482065873`) en is gemerged als
 `d0a60b9cfb39173f0e6fb2ce3dc5096403360b29`. Vijf laatste main-CI-jobs
 (`43482932348`) en Auto Deploy `43483735015` slaagden. Publieke
@@ -10868,7 +10868,7 @@ Frontendbuild, typecheck, i18n-lint/tests, command-/proposaltests en
 high-severity audit groen, nul auditkwetsbaarheden (buildlog SHA-256
 `5e34d5544558d7d56e944ad82ae4903db726868e081b9a8094ffd50973796e90`).
 Onafhankelijke QA-codecheck en Security-deltareview: **GO**. Product-PR
-[#1033](https://github.com/gvangalen/antigravity-trading-tool/pull/1033)
+[#1033](https://github.com/gvangalen/fomoofficer/pull/1033)
 had vijf groene PR-CI-jobs (run `43474131429`) en is gemerged als
 `b5425d85a902ec998904f9ba78dd9908afe7b741`. De vijf laatste
 main-CI-jobs (`43475025249`) en Auto Deploy `43475926732` slaagden.
@@ -10922,7 +10922,7 @@ validatiefouten (artifact SHA-256
 Frontendproposals, PDF-download en setuptests passeerden aanvullend
 respectievelijk **9/9**, **2/2** en **20/20**. Onafhankelijke
 QA-codecheck, Security- en Architecture-review: **GO**. PR
-[#1029](https://github.com/gvangalen/antigravity-trading-tool/pull/1029)
+[#1029](https://github.com/gvangalen/fomoofficer/pull/1029)
 had vijf groene PR-CI-jobs (run `43455060548`) en is gemerged als
 `b935af6393463baef796d411177e30220378d30d`. De vijf laatste
 main-CI-jobs (run `43456045670`) en Auto Deploy `43456812228` slaagden.
@@ -10930,7 +10930,7 @@ Publieke `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` gaven beide HTTP 200 en exact die
 SHA; GitHub main wees eveneens naar die SHA zonder nieuwere deploy in de
 wachtrij. Status-PR
-[#1030](https://github.com/gvangalen/antigravity-trading-tool/pull/1030)
+[#1030](https://github.com/gvangalen/fomoofficer/pull/1030)
 had vijf groene PR-CI-jobs (`43457281604`) en is gemerged als
 `13084108b4de55117e59a4c0dc9f3921abcd0e46`. Laatste main-CI
 `43458133312` (vijf jobs) en Auto Deploy `43458967459` slaagden; beide
@@ -10969,7 +10969,7 @@ SHA-256 `2c48217e65b1836484e545b0558ee9bf8e69ae7ad4fe57ae87aab33b2336d9e4`).
 De echte-provider development/regressie hierboven blijft van toepassing:
 selectie- en productpromptcode is in deze QA-dekkingskandidaat ongewijzigd.
 Onafhankelijke QA-codecheck en Security-hercontrole: **GO**. PR
-[#1031](https://github.com/gvangalen/antigravity-trading-tool/pull/1031)
+[#1031](https://github.com/gvangalen/fomoofficer/pull/1031)
 had vijf groene PR-CI-jobs (run `43465820969`) en is gemerged als
 `3d10f592ad3def138aaa7ec8508bc921ee233523`. Laatste main-CI
 `43466792722` (vijf jobs) en Auto Deploy `43467635558` slaagden.
@@ -11026,7 +11026,7 @@ doelasset-, polariteit-, referentie-, verduidelijkings- en missing-inputscore,
 en nul provider-, schema-, parse-, validatie- of timeoutfouten (artifact
 SHA-256 `7427f9b29b9bf432736c5213d9b849d3130b7aba781205c716a4a9ac90cd`).
 Diagnostische PR
-[#1027](https://github.com/gvangalen/antigravity-trading-tool/pull/1027)
+[#1027](https://github.com/gvangalen/fomoofficer/pull/1027)
 had vijf groene PR-CI-jobs (run `43440842177`) en is gemerged als
 `318a3f3267895c76def0e27cd8d12fe8a5224fd6`. Main-CI `43441715917`
 slaagde met vijf jobs; Auto Deploy `43442544002` slaagde. Publieke
@@ -11083,7 +11083,7 @@ doelasset-, polariteit-, referentie-, verduidelijkings- en missing-inputscore,
 en nul provider-, schema-, parse-, validatie- of timeoutfouten (artifact
 SHA-256 `5156a66c2997d8508f227a4a5d19560ae9e14d962d37094c4f881a5eb024fc15`).
 Onafhankelijke QA-codecheck en Security-review: **GO**. Diagnostische PR
-[#1025](https://github.com/gvangalen/antigravity-trading-tool/pull/1025)
+[#1025](https://github.com/gvangalen/fomoofficer/pull/1025)
 had vijf groene PR-CI-jobs (run `43433475383`) en is gemerged als
 `9b642c5977be64317aae11e23095a24f314abe3c`. Main-CI `43434307960`
 slaagde met vijf jobs; Auto Deploy `43435027553` slaagde. Publieke
@@ -11130,7 +11130,7 @@ Echte-provider regression slaagde **109/109**, met 100% operation-, entiteit-,
 doelasset-, polariteit-, referentie-, verduidelijkings- en missing-inputscore,
 en nul provider-, schema-, parse-, validatie- of timeoutfouten (artifact
 SHA-256 `48740dd8a7108d004c94eebfe4c47d58458e05cd5424b0f802602b25a0aad156`).
-Diagnostische PR [#1023](https://github.com/gvangalen/antigravity-trading-tool/pull/1023)
+Diagnostische PR [#1023](https://github.com/gvangalen/fomoofficer/pull/1023)
 had vijf groene PR-CI-jobs (run `43426027259`) en werd gemerged als
 `4643ec25cc96c7b7d9fd18fb5d2f24b44b2a493e`. Main-CI `43426895082`
 slaagde met vijf jobs; Auto Deploy `43427560912` slaagde. Publieke
@@ -11185,7 +11185,7 @@ die meting telt niet als groene gate. De volledige herhaling was **109/109**
 met 100% operation-/entiteit-/doelasset-/polariteit-/referentie-/
 verduidelijkings-/missing-inputnauwkeurigheid en nul provider-, schema-,
 parse-, validatie- of timeoutfouten. Product-PR
-[#1019](https://github.com/gvangalen/antigravity-trading-tool/pull/1019)
+[#1019](https://github.com/gvangalen/fomoofficer/pull/1019)
 had vijf groene PR-CI-jobs (run `43412567107`) en is gemerged als
 `cb6b1579d911e7f710d10a0a047f857f3f4b5a5a`. Main-CI (run
 `43413292016`) slaagde met vijf jobs; Auto Deploy (run `43413958447`)
@@ -11228,7 +11228,7 @@ en regression **109/109** (artifact SHA-256
 hadden nul provider-, schema-, parse-, validatie- of timeoutfouten.
 Onafhankelijke QA-codecheck: **GO** voor de verplichte zichtbare
 USD-stopassertie. Vervolg-PR
-[#1021](https://github.com/gvangalen/antigravity-trading-tool/pull/1021)
+[#1021](https://github.com/gvangalen/fomoofficer/pull/1021)
 had vijf groene PR-CI-jobs (run `43418890368`) en is gemerged als
 `fa12d492efad9fb040e0b65ddf11d8a19cb13b03`. Main-CI (run
 `43419615754`) slaagde met vijf jobs en Auto Deploy (run `43420204358`)
@@ -11280,7 +11280,7 @@ productbatch; QA's afrondingsopmerking is vóór release opgelost met `≈` in
 de zichtbare FX-herleiding. Security noteerde als P2 dat historische of
 afwijkende exit-JSON nog strikter op veldtype en lengte kan worden
 genormaliseerd vóór AI-context; geen P0/P1 of aangetoonde injectie. PR
-[#1017](https://github.com/gvangalen/antigravity-trading-tool/pull/1017)
+[#1017](https://github.com/gvangalen/fomoofficer/pull/1017)
 had vijf groene PR-CI-jobs op de definitieve branch (run `43374483260`)
 en is gemerged als `84649d2cb17a8df0b3b2e76b2ae42e56b75fc134`.
 Main-CI (run `43375074442`) en Auto Deploy (run `43375640765`) slaagden.
@@ -11339,7 +11339,7 @@ hadden 100% operation-, entiteit-, doelasset-, polariteit-, referentie-,
 verduidelijkings- en missing-input-accuracy en nul provider-, schema-,
 parse-, validatie- of timeoutfouten.
 
-Product-PR [#1015](https://github.com/gvangalen/antigravity-trading-tool/pull/1015)
+Product-PR [#1015](https://github.com/gvangalen/fomoofficer/pull/1015)
 had vijf groene PR-CI-jobs (run `43295404364`) en is gemerged als
 `4ad62910f71654224bdcc17a6b49917957e3b821`. De vijf main-CI-jobs
 (run `43296350865`) en Auto Deploy (run `43297150835`) slaagden. Publieke
@@ -11401,7 +11401,7 @@ parse-, validatie- of timeoutfouten. Echte provider-regressie **109/109**
 (artifact SHA-256 `95ee07e5d9476c5a1cc688a071bed6d3491b2c6fd2e51a9b290dd24bc4662c22`)
 had dezelfde 100% accuracies en nul foutpercentages.
 
-Product-PR [#1013](https://github.com/gvangalen/antigravity-trading-tool/pull/1013)
+Product-PR [#1013](https://github.com/gvangalen/fomoofficer/pull/1013)
 had vijf groene PR-CI-jobs (run `43286641388`) en is gemerged als
 `8e3e987a994a1f7f7fc1ac123da680270f4ebcc9`. De vijf main-CI-jobs
 (run `43287581312`) en Auto Deploy (run `43288516244`) slaagden. Publieke
@@ -11451,7 +11451,7 @@ en de regressieset **109/109** (artifact SHA-256
 beide met 100% operation-, entiteit-, doelasset-, polariteit-, referentie-,
 verduidelijkings- en missing-input-accuracy en nul provider-, schema-, parse-,
 validatie- of timeoutfouten. Product-PR
-[#1011](https://github.com/gvangalen/antigravity-trading-tool/pull/1011)
+[#1011](https://github.com/gvangalen/fomoofficer/pull/1011)
 had vijf groene PR-CI-jobs (run `43276414519`) en is gemerged als
 `06396f53148de8bf5690dfa36226bdedc2f8f0cd`. De vijf main-CI-jobs
 (run `43277261485`) en Auto Deploy (run `43278082961`) slaagden. Publieke
@@ -11497,7 +11497,7 @@ verduidelijkings- en missing-input-accuracy en zonder provider-, schema-,
 parse-, validatie- of timeoutfout (artifact SHA-256 respectievelijk
 `67ff14a755b7236694009f6c74a1a92dff479db6f99c63e7c7069ff7d684710a`
 en `0262f5564a4d1b1d696704bfd864592c1bca844dc408c4045fd3aa59aa7f0dcb`).
-Product-PR [#1009](https://github.com/gvangalen/antigravity-trading-tool/pull/1009)
+Product-PR [#1009](https://github.com/gvangalen/fomoofficer/pull/1009)
 had vijf groene PR-CI-jobs (run `43263841218`) en is gemerged als
 `0d0e40edadfeeeca14c8c17b46c7dedf3b060316`. De vijf main-CI-jobs
 (run `43264898484`) en Auto Deploy (run `43265773392`) slaagden. Publieke
@@ -11544,7 +11544,7 @@ zonder provider-, schema-, parse-, validatie- of timeoutfouten. Frontend
 commandtests **56/56**, typecheck en build slaagden. Onafhankelijke
 codebeoordeling: QA, Security en Architecture GO voor de beperkte projectie.
 
-PR [#1007](https://github.com/gvangalen/antigravity-trading-tool/pull/1007)
+PR [#1007](https://github.com/gvangalen/fomoofficer/pull/1007)
 had vijf groene PR-CI-jobs (`43213340124`) en is gemerged als
 `6ce470c1a0d93b78ce342770576f74cdbf53f03a`. De vijf main-CI-jobs
 (`43214144852`) en Auto Deploy (`43214872898`) slaagden. Publieke
@@ -11589,7 +11589,7 @@ aantoonbare codeblokker en Security/Architecture gaven GO. De verplichte
 PR-/main-CI, Auto Deploy, publieke SHA-controle en volledige onafhankelijke
 live matrix volgen nog.
 
-PR [#1005](https://github.com/gvangalen/antigravity-trading-tool/pull/1005)
+PR [#1005](https://github.com/gvangalen/fomoofficer/pull/1005)
 had vijf groene PR-CI-jobs (`43207096989`) en is gemerged als
 `e03e89f8cc2e578c65cdc3e71cd86b9f156c97a0`. De vijf main-CI-jobs
 (`43207903721`) en Auto Deploy (`43208607577`) slaagden. Publieke
@@ -11601,7 +11601,7 @@ SHA-pariteit worden vóór onafhankelijke beschermde QA gecontroleerd.
 
 Phase: `PRODUCT_DEPLOYED_QA_HANDOFF_PENDING_FINAL_SHA`. De eerste productrelease was
 `d24c90f7da54b77073cd6a98217e925b92ddbfde`. PR
-[#998](https://github.com/gvangalen/antigravity-trading-tool/pull/998)
+[#998](https://github.com/gvangalen/fomoofficer/pull/998)
 had vijf groene PR-CI-jobs (run `43182417071`) en is gemerged als
 `8d27ac999394f109cd10c266780a84808cee997c`. De vijf main-CI-jobs
 (run `43183260012`) slaagden. Auto Deploy `43183986605` faalde op de
@@ -11616,12 +11616,12 @@ lokale Postgres-proef met een bestaande `ON DELETE SET NULL`-FK bevestigde
 dat de migratie idempotent doorloopt; een tweede proef verwijderde onder die
 FK-vorm een echt tijdelijk kind en diens `macro_data`-rij volledig. De gerichte
 auth/lifecycle/owner-tests na de reparatie gaven **20/20** en de migratieplangate
-slaagde. PR [#999](https://github.com/gvangalen/antigravity-trading-tool/pull/999)
+slaagde. PR [#999](https://github.com/gvangalen/fomoofficer/pull/999)
 had vijf groene PR-CI-jobs (`43185144628`) en is gemerged als de productrelease.
 De vijf main-CI-jobs (`43185946855`) en Auto Deploy (`43186669447`) slaagden;
 publieke backend health en frontend build-info gaven HTTP 200 en exact
 `d24c90f7da54b77073cd6a98217e925b92ddbfde`. Status-PR
-[#1000](https://github.com/gvangalen/antigravity-trading-tool/pull/1000)
+[#1000](https://github.com/gvangalen/fomoofficer/pull/1000)
 had vijf groene PR-CI-jobs (`43187088285`) en is gemerged als
 `cad5900ca5004dfd6538c458c061b7180f000c0a`. De vijf laatste main-CI-jobs
 (`43187827353`) en Auto Deploy (`43188528599`) slaagden; publieke backend
@@ -11641,7 +11641,7 @@ artifact SHA-256
 verwijderde het kind; de oorspronkelijke QA-eigenaar bleef onveranderd. De
 reparatie gebruikt een door `UserOut` geaccepteerd gereserveerd domein en een
 directe schemaspecifieke regressietest. PR
-[#1001](https://github.com/gvangalen/antigravity-trading-tool/pull/1001)
+[#1001](https://github.com/gvangalen/fomoofficer/pull/1001)
 had vijf groene PR-CI-jobs (`43190065892`) en is gemerged als
 `ba7c2d48bd416a18bc9645df8934cefa0912d139`. De vijf main-CI-jobs
 (`43190855626`) en Auto Deploy (`43191501603`) slaagden; publieke backend
@@ -11649,7 +11649,7 @@ health en frontend build-info gaven HTTP 200 met exact die SHA. Deze
 statuswijziging creëert een nieuwe main-SHA; de laatste CI, Auto Deploy en
 publieke SHA-pariteit worden vóór de herhaalde onafhankelijke QA gecontroleerd.
 
-Status-PR [#1002](https://github.com/gvangalen/antigravity-trading-tool/pull/1002)
+Status-PR [#1002](https://github.com/gvangalen/fomoofficer/pull/1002)
 had vijf groene PR-CI-jobs (`43191819069`) en is gemerged als
 `3779bfd3d89067aef6207f87fcbf4c347e4f161d`. De vijf main-CI-jobs
 (`43192728197`) en Auto Deploy (`43193545467`) slaagden; backend/frontend
@@ -11670,7 +11670,7 @@ De oorspronkelijke parenthash is niet bewaard; de diagnose kan dus niet
 achteraf bewijzen dat de parent tijdens de mislukte poging ongewijzigd bleef.
 De afzonderlijke cleanup controleert de parent wel vóór en na zijn eigen actie.
 
-PR [#1003](https://github.com/gvangalen/antigravity-trading-tool/pull/1003)
+PR [#1003](https://github.com/gvangalen/fomoofficer/pull/1003)
 had vijf groene PR-CI-jobs (`43196365746`) en is gemerged als
 `d9f6d1572de39101dd0b1b67274ada4ec33dd727`. De vijf main-CI-jobs
 (`43197211467`) en Auto Deploy (`43197949369`) slaagden; publieke backend
@@ -11741,8 +11741,8 @@ run stopte vóór de cases zoals hierboven beschreven.
 ## FINN handmatig tradevoorstel: niet-doelmarkt bewijsdiagnose (12 november 2026)
 
 Phase: `PRODUCT_DEPLOYED_QA_PENDING`. De diagnostische bronrelease is via
-PR [#994](https://github.com/gvangalen/antigravity-trading-tool/pull/994) en
-status-PR [#995](https://github.com/gvangalen/antigravity-trading-tool/pull/995)
+PR [#994](https://github.com/gvangalen/fomoofficer/pull/994) en
+status-PR [#995](https://github.com/gvangalen/fomoofficer/pull/995)
 op `aa6099c1839190f064c518a5fb9a772fbcc4494f` uitgekomen. De laatste vijf
 main-CI-jobs (run `43166143754`) en Auto Deploy (run `43166747961`) slaagden;
 publieke backend health en frontend build-info gaven HTTP 200 met exact die SHA.
@@ -11777,7 +11777,7 @@ en regressie **109/109** (SHA-256
 beide met nul provider-, schema-, parse-, timeout- en validatiefouten.
 Onafhankelijke QA- en Security-codechecks gaven GO voor uitsluitend deze
 read-only diagnose. PR
-[#996](https://github.com/gvangalen/antigravity-trading-tool/pull/996)
+[#996](https://github.com/gvangalen/fomoofficer/pull/996)
 is met vijf groene PR-CI-jobs (run `43169727178`) gemerged als
 `c46e87ed2a4399ca23b0ed4b7f17e939a3fa481a`. De vijf main-CI-jobs
 (run `43170414732`) en Auto Deploy (run `43171043797`) slaagden. Publieke
@@ -11822,7 +11822,7 @@ nul provider-, schema-, parse-, timeout- en validatiefouten (regressie-artifact
 SHA-256 `028812e55e5aca2d5436174fac7773e8397881fc8b8a9537b3a86f4463d6813c`).
 De volledige backend-herhaling na de atomische AAPL-correctie slaagde
 **4693 passed, 7 skipped**. PR
-[#992](https://github.com/gvangalen/antigravity-trading-tool/pull/992)
+[#992](https://github.com/gvangalen/fomoofficer/pull/992)
 is gemerged als `40127273f0e6812b60965db97433381a429e7c57`.
 De vijf PR-CI-jobs (run `43108363281`), vijf main-CI-jobs
 (run `43109213766`) en Auto Deploy (run `43109853018`) slaagden.
@@ -11861,7 +11861,7 @@ Een afzonderlijke echte Twelve Data-ontwikkelbron leverde vijftien afgesloten
 AAPL/USD-candles en een beschikbaar plan. Onafhankelijke QA- en Security-
 codechecks gaven GO voor uitsluitend de begrensde diagnostiek, niet voor
 positieve live acceptatie. PR
-[#994](https://github.com/gvangalen/antigravity-trading-tool/pull/994)
+[#994](https://github.com/gvangalen/fomoofficer/pull/994)
 is met vijf groene PR-CI-jobs (run `43163924960`) gemerged als
 `bd5f3405a4b1d3ff1c2599aa14d7a4198fb1c5e6`. De vijf main-CI-jobs
 (run `43164512851`) en Auto Deploy (run `43165029882`) slaagden. Publieke
@@ -11900,7 +11900,7 @@ Echte providerregressie: **109/109**, eveneens nul provider-/schema-/timeout-/
 parse-/validatiefouten (artifact SHA-256
 `fbadeb5a599f56d9a95d17533b2ec706a1beaaa401e979f8e35bfa8eb63b1640`).
 De alleen-lezen scorebron-diagnose is via PR
-[#990](https://github.com/gvangalen/antigravity-trading-tool/pull/990)
+[#990](https://github.com/gvangalen/fomoofficer/pull/990)
 gemerged als `ec29544ba1d1bf1e33dd9ed3fc2be456efa1e85e`. De vijf PR-CI-jobs
 (run `43084233973`), vijf main-CI-jobs (run `43085137738`) en Auto Deploy
 (run `43085872917`) slaagden. Publieke backend health en frontend build-info
@@ -11912,7 +11912,7 @@ volledige kaart-/opslag-QA zijn nog open.
 ## FINN handmatig tradevoorstel: expliciete tradesetupkeuze (11 november 2026)
 
 Phase: `PRODUCT_RELEASE_CANDIDATE_QA_PENDING`. PR
-[#989](https://github.com/gvangalen/antigravity-trading-tool/pull/989) bevat de
+[#989](https://github.com/gvangalen/fomoofficer/pull/989) bevat de
 generieke keuze voor meerdere owner- en exact-marktgebonden tradesetups.
 FINN bewaart een begeleid concept, toont maximaal 200 klikbare setupopties,
 hercontroleert de gekozen setup bij voorstel en bevestiging, en bewaart de ID
@@ -11948,7 +11948,7 @@ vragen een afzonderlijk veilig prepare-/cleanup-pad met echte bronmetingen.
 ## FINN handmatig tradevoorstel: exacte bronprecisie en gequantiseerde planlevels (11 november 2026)
 
 Phase: `PRODUCT_DEPLOYED_QA_PENDING`. De precisiefix is via PR
-[#985](https://github.com/gvangalen/antigravity-trading-tool/pull/985) gemerged
+[#985](https://github.com/gvangalen/fomoofficer/pull/985) gemerged
 als `bc08b64d88d983d39740bac646c49ac8690b6daf`. De vijf PR-CI-jobs
 (run `43054485399`), main-CI `43055381269` en Auto Deploy `43056203625`
 slaagden. Publieke backend health en frontend build-info gaven beide HTTP 200
@@ -11999,7 +11999,7 @@ alle drie planberekeningen als beschikbaar bevestigen vóór fixturewrites.
 ## FINN handmatig tradevoorstel: begrensde crypto-brondiagnose (11 november 2026)
 
 Phase: `PRODUCT_DEPLOYED_QA_PENDING`. De diagnose is gemerged via PR
-[#983](https://github.com/gvangalen/antigravity-trading-tool/pull/983) als
+[#983](https://github.com/gvangalen/fomoofficer/pull/983) als
 `99fa9345efcb0054202c9c3a7b5e1aa11f9d76d6`; de vijf PR-CI-jobs
 (run `43044605182`), main-CI `43045622456` en Auto Deploy `43046510781`
 slaagden. Publieke backend health en frontend build-info gaven beide HTTP 200
@@ -12046,7 +12046,7 @@ beschermde live classificatie zijn nog open.
 ## FINN handmatig tradevoorstel: crypto NUMERIC-bronprecisie (11 november 2026)
 
 Phase: `PRODUCT_DEPLOYED_QA_PENDING`; de bronfix is gemerged via PR
-[#981](https://github.com/gvangalen/antigravity-trading-tool/pull/981) als
+[#981](https://github.com/gvangalen/fomoofficer/pull/981) als
 `263c18ca3aa94d5673aa1b604f7d36b6c9d391b8`. De PR-CI was vijfmaal groen
 (run `43034494193`); main-CI `43035281400` en Auto Deploy `43036001662`
 slaagden. Publieke `/api/health` en `/build-info.json` gaven beide HTTP 200 en
@@ -12122,7 +12122,7 @@ of validatiefouten; artifact SHA-256
 Echte-provider regressie: **109/109**, eveneens nul provider-, schema-, parse-,
 timeout- of validatiefouten; artifact SHA-256
 `6a5f8d53031a4730677c030d6a0d7d5e93a22c8273547bcb0ecf6406d27c805a`.
-PR [#979](https://github.com/gvangalen/antigravity-trading-tool/pull/979)
+PR [#979](https://github.com/gvangalen/fomoofficer/pull/979)
 had vijf groene CI-jobs op head
 `123f73ab5a7b5ef6acd6df39a7717ddc98da5fc4` (run `43026869172`) en
 is gemerged als `1e7fe0a27c6ba5684faaabf3d7a501cd8e283ff4`.
@@ -12683,19 +12683,19 @@ tijdens die actieve onafhankelijke proef.
 
 Phase: `PRODUCT_DEPLOYED_STATUS_UPDATE_PENDING`. De kandidaat op branch
 `codex/finn-watchlist-compound-repair` is als
-[PR #903](https://github.com/gvangalen/antigravity-trading-tool/pull/903)
+[PR #903](https://github.com/gvangalen/fomoofficer/pull/903)
 gemerged naar main-SHA `915488d0b7a23d756a888a205e8806bf77c3292e`.
 Onafhankelijke QA op eerdere publieke SHA
 `4389a4b1f5a5f208cce0f3419b091396d8bdcba4` gaf voor de volledige
 watchlistscope `NOT_ACCEPTED`. De beschermde
-[read-only run 42511894445](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42511894445)
+[read-only run 42511894445](https://github.com/gvangalen/fomoofficer/actions/runs/42511894445)
 voltooide **6/6** gevallen: losse BTC/ETH-toevoegingen vroegen correct naar
 `quote_currency` en Apple gaf een concept, maar “Apple niet meer volgen; volg
 Bitcoin” en “Haal Apple weg en voeg BTC/EUR toe” eindigden als `READ` zonder
 actie of voorstel. De vrijgegeven run-ID's zijn
 `finn-v2-run-bbf7b68ff9ac4956841eac6781b4420a` en
 `finn-v2-run-a0929cb021bb4c07849b881cde397fec`.
-In [schrijfrun 42512229736](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42512229736)
+In [schrijfrun 42512229736](https://github.com/gvangalen/fomoofficer/actions/runs/42512229736)
 werd BTC/USDT eenmaal eigenaargebonden voorgesteld, bevestigd en toegevoegd;
 replay gaf `already_executed`, zonder tweede effect of Live-actie. Die run
 stopte na **2/9** gevallen door een QA-manifestverwachting die BTC/USDT als
@@ -12734,10 +12734,10 @@ en de matrix op de gecombineerde code opnieuw **16/16** (artifact SHA-256
 met nul productieverbindingen, brokerorders, Live-calls of Live-bots. De lokale
 backend-, frontend-, provider- en workercontroles zijn daarmee afgerond. Alle
 vijf PR-CI-jobs op kandidaat `992cfb0d0f2a7f19f729f978d4924cff650b33fa`
-zijn geslaagd in [run 42516875339](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42516875339),
+zijn geslaagd in [run 42516875339](https://github.com/gvangalen/fomoofficer/actions/runs/42516875339),
 en alle vijf main-CI-jobs op merge-SHA `915488d0b7a23d756a888a205e8806bf77c3292e`
-in [run 42517218565](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42517218565).
-[Auto Deploy 42517457867](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42517457867)
+in [run 42517218565](https://github.com/gvangalen/fomoofficer/actions/runs/42517218565).
+[Auto Deploy 42517457867](https://github.com/gvangalen/fomoofficer/actions/runs/42517457867)
 slaagde. Publieke `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` gaven HTTP 200 en beide exact
 `915488d0b7a23d756a888a205e8806bf77c3292e`; Git-main was dezelfde SHA.
@@ -12787,14 +12787,14 @@ geheugendruk in de gedeelde Docker-VM (circa 245 MB beschikbaar, swap vol)
 door twee oude testcontainers. Die zijn gestopt; de volledige schone 2 GB-run
 is opnieuw uitgevoerd, niet uit de rode runs afgeleid. Security en
 Architecture vonden geen resterende codeblocker. Alle vijf controles van
-[PR-CI 42514657460](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42514657460)
+[PR-CI 42514657460](https://github.com/gvangalen/fomoofficer/actions/runs/42514657460)
 op kandidaat `e88e8f2a522e045af45f3d9630efae575f1098e2` zijn geslaagd.
 Ook alle vijf controles van de laatste
-[PR-CI 42514984102](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42514984102)
-slaagden. [PR #901](https://github.com/gvangalen/antigravity-trading-tool/pull/901)
+[PR-CI 42514984102](https://github.com/gvangalen/fomoofficer/actions/runs/42514984102)
+slaagden. [PR #901](https://github.com/gvangalen/fomoofficer/pull/901)
 is gemerged; alle vijf controles van
-[main-CI 42515320451](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42515320451)
-en [Auto Deploy 42515597990](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42515597990)
+[main-CI 42515320451](https://github.com/gvangalen/fomoofficer/actions/runs/42515320451)
+en [Auto Deploy 42515597990](https://github.com/gvangalen/fomoofficer/actions/runs/42515597990)
 slaagden. Git-main, publieke `/api/health` en `/build-info.json` gaven
 HTTP 200 en exact SHA `70699a24b2729b95c3409e0d0b2fa6e87d0c8793`.
 Deze statuswijziging maakt opnieuw een SHA; Build controleert de laatste
@@ -12833,10 +12833,10 @@ schema-, parse-, validatie- of timeoutfouten. Vijf gewone fixtureverwachtingen
 en de projectie van gepubliceerde regressies zijn aangescherpt voor het nu
 verplichte cryptopaar; de eerste run met oude verwachtingen bleef als rode
 diagnose bewaard. Alle vijf controles van
-[PR-CI 42509938097](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42509938097)
-en [main-CI 42510209487](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42510209487)
-slaagden. [PR #899](https://github.com/gvangalen/antigravity-trading-tool/pull/899)
-is gemerged; [Auto Deploy 42510479368](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42510479368)
+[PR-CI 42509938097](https://github.com/gvangalen/fomoofficer/actions/runs/42509938097)
+en [main-CI 42510209487](https://github.com/gvangalen/fomoofficer/actions/runs/42510209487)
+slaagden. [PR #899](https://github.com/gvangalen/fomoofficer/pull/899)
+is gemerged; [Auto Deploy 42510479368](https://github.com/gvangalen/fomoofficer/actions/runs/42510479368)
 slaagde. Git-main, publieke `/api/health` en `/build-info.json` toonden
 HTTP 200 en exact SHA `5864b33891c0de1a6b25b621d8a75baa480d99d9`.
 Deze statuswijziging maakt een nieuwe SHA; Build verifieert ook de laatste
@@ -12876,9 +12876,9 @@ blijft vereist vóór een groen oordeel over de vier gates.
 Phase: `DEPLOYED_QA_PENDING`. Onafhankelijke QA gaf de afgebakende
 Paper/FX-koopketen `ACCEPTED` op live SHA
 `01544068295bdf9a255dbb583b1351bf699ec527`: read-only
-[schema-run 42494526404](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42494526404)
+[schema-run 42494526404](https://github.com/gvangalen/fomoofficer/actions/runs/42494526404)
 bevestigde beide prijsvelden als `NUMERIC(30,10)`; de ene beschermde
-[Paper/FX-run 42494604637](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42494604637)
+[Paper/FX-run 42494604637](https://github.com/gvangalen/fomoofficer/actions/runs/42494604637)
 slaagde zonder falende invariantcodes. Order, ledger, bronprijs/FX,
 waardering, owner-safety en replay zonder tweede fill slaagden. Er was
 één Paper-order en geen Live-tradingcall of Live-botactivatie.
@@ -12908,10 +12908,10 @@ frontend typecheck en production build slaagden na de daggrenscorrectie.
 Een statische backendtest verwachtte nog de oude formatternaam en is
 bijgewerkt; de gerichte test en volledige backend-suite
 (`4302 passed, 4 skipped`) slaagden daarna. `git diff --check` was schoon.
-Productwijziging [PR #890](https://github.com/gvangalen/antigravity-trading-tool/pull/890)
+Productwijziging [PR #890](https://github.com/gvangalen/fomoofficer/pull/890)
 en alle vijf controles van de bijgewerkte PR-kandidaat slaagden. Alle
-vijf controles van [main-CI 42496395911](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42496395911)
-en [Auto Deploy 42496678972](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42496678972)
+vijf controles van [main-CI 42496395911](https://github.com/gvangalen/fomoofficer/actions/runs/42496395911)
+en [Auto Deploy 42496678972](https://github.com/gvangalen/fomoofficer/actions/runs/42496678972)
 slaagden. Git-main, backend-health en frontend-build-info (beide HTTP 200)
 meldden `33868ae2c0475fd6e910f07bd315519900cde4a7`. Deze
 statuswijziging maakt een nieuwe SHA; Build controleert de laatste
@@ -12923,7 +12923,7 @@ UNTESTED gates vragen gerichte QA-bewijsvoering op de definitieve SHA.
 
 Phase: `DEPLOYED_QA_PENDING`. Onafhankelijke QA gaf op de vorige live SHA
 `6c9557949b8a7fb864a6e24a88f54769b464e399` in
-[run 42491002070](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42491002070)
+[run 42491002070](https://github.com/gvangalen/fomoofficer/actions/runs/42491002070)
 `NOT_ACCEPTED`: bronkoers × FX in het uitvoeringsbewijs was coherent,
 maar opgeslagen order- en ledgerprijs weken af van de JSONB-EUR-prijs.
 Kasstroom, hoeveelheid, waardering, bronmoment/valuta en owner-safety
@@ -12931,7 +12931,7 @@ slaagden; één Paper-poging, nul Live-calls of Live-botactivaties.
 Artifact SHA-256:
 `3a669248bb7f0b5c833e8a6411446876db49bbed5fc0bafded004c23e7a67e4a`.
 De read-only QA-schemacontrole
-[42492325047](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42492325047)
+[42492325047](https://github.com/gvangalen/fomoofficer/actions/runs/42492325047)
 op live SHA `c1cc8900c1faf8769b3a20af72f2cff0c4029276`
 bevestigde voor `bot_orders.executed_price_eur` en `bot_ledger.price_eur`
 beide `NUMERIC(20,2)`. Die productieafronding verklaart waarom beide
@@ -12949,10 +12949,10 @@ migratieplan, `git diff --check` en de volledige backend-suite
 (`4302 passed, 4 skipped`) slaagden. Security en Architecture gaven GO;
 de eerste schemawijziging kan writes kort blokkeren binnen de bestaande
 lock- en statementtimeouts. Productwijziging
-[PR #888](https://github.com/gvangalen/antigravity-trading-tool/pull/888)
+[PR #888](https://github.com/gvangalen/fomoofficer/pull/888)
 en alle vijf PR-controles slaagden. Alle vijf controles van
-[main-CI 42493181441](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42493181441)
-en [Auto Deploy 42493452818](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42493452818)
+[main-CI 42493181441](https://github.com/gvangalen/fomoofficer/actions/runs/42493181441)
+en [Auto Deploy 42493452818](https://github.com/gvangalen/fomoofficer/actions/runs/42493452818)
 slaagden. Git-main, backend-health en frontend-build-info (beide HTTP 200)
 meldden `933862af5f75ab233506ca9a045674ed64f5562f`.
 Deze statuswijziging maakt een nieuwe SHA; Build controleert de laatste
@@ -12967,7 +12967,7 @@ vier bredere trader-gates blijven open tot onafhankelijk bewijs ze sluit.
 
 Phase: `DEPLOYED_QA_PENDING`. Onafhankelijke QA op de vorige live SHA
 `7ed50ad7255ea5d934a51232537fd392c17a0832` meldde in
-[run 42486025783](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42486025783)
+[run 42486025783](https://github.com/gvangalen/fomoofficer/actions/runs/42486025783)
 `NOT_ACCEPTED`: alleen de subcode `order_price_eur` faalde. Orderstatus,
 hoeveelheid, uitvoeringsstatus, EUR-kasstroom, portefeuillehoeveelheid,
 waardering, bronmoment/valuta en owner-safety slaagden. Er was één
@@ -12985,10 +12985,10 @@ de uitvoeringsschrijfacties atomair terug. Live-uitvoering is niet gewijzigd.
 Gerichte regressies voor één koersread, prijs/FX-gelijkheid en rollback
 slaagden; de volledige backend-suite gaf `4301 passed, 4 skipped`.
 `git diff --check` was schoon. Security en Architecture vonden geen
-blokkerend risico. Productwijziging [PR #883](https://github.com/gvangalen/antigravity-trading-tool/pull/883)
+blokkerend risico. Productwijziging [PR #883](https://github.com/gvangalen/fomoofficer/pull/883)
 en alle vijf PR-controles slaagden. Alle vijf controles van
-[main-CI 42487712091](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42487712091)
-en [Auto Deploy 42487988583](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42487988583)
+[main-CI 42487712091](https://github.com/gvangalen/fomoofficer/actions/runs/42487712091)
+en [Auto Deploy 42487988583](https://github.com/gvangalen/fomoofficer/actions/runs/42487988583)
 slaagden. Git-main, backend health en frontend build-info (beide HTTP 200)
 meldden `9ce5f0d1c267a237b3c26739111cd542d496c387`.
 Deze statuswijziging maakt een nieuwe SHA; Build controleert de laatste
@@ -13001,7 +13001,7 @@ De vier bredere trader-gates blijven open tot onafhankelijk bewijs ze sluit.
 ## Beschermde Paper/FX-eindcontrole: order/prijs-subcodes (8 november 2026)
 
 Phase: `DEPLOYED_QA_PENDING`. Onafhankelijke QA-run
-[42484367213](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42484367213)
+[42484367213](https://github.com/gvangalen/fomoofficer/actions/runs/42484367213)
 op live SHA `6613cf5979ee753b59472445c97a94392470731f`
 bevestigde productie-identiteit en QA-authenticatie. Alleen de vaste
 invariantgroep `order_price` faalde; EUR-kasstroom,
@@ -13013,12 +13013,12 @@ Live-botactivaties. Artifact SHA-256:
 
 De bestaande QA-agent splitste `order_price` in vaste subcodes voor
 orderstatus, EUR-prijs, hoeveelheid en executiestatus in
-[PR #881](https://github.com/gvangalen/antigravity-trading-tool/pull/881).
+[PR #881](https://github.com/gvangalen/fomoofficer/pull/881).
 Dit wijzigt uitsluitend de beschermde QA-diagnostiek; productorder- en
 prijsregels zijn niet aangepast. De 105 gerichte tests slaagden. Alle vijf
 PR-controles en alle vijf controles van
-[main-CI 42484898648](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42484898648)
-slaagden. [Auto Deploy 42485123698](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42485123698)
+[main-CI 42484898648](https://github.com/gvangalen/fomoofficer/actions/runs/42484898648)
+slaagden. [Auto Deploy 42485123698](https://github.com/gvangalen/fomoofficer/actions/runs/42485123698)
 slaagde. Git-main en publieke backend- en frontendroutes (beide HTTP 200)
 meldden `074ea30b6551db8c7c0620e4ce8413207758f092`.
 Er is nog geen beschermde productierun met de fijnere subcodes gestart.
@@ -13035,14 +13035,14 @@ runner en tests te verbeteren voor deze lopende testopdracht zonder
 herhaalde toestemmingsvragen. De Paper- en veiligheidsgrens blijft gelden;
 productlogica, gewone gebruikersdata en Live-uitvoering vallen buiten de
 QA-wijziging. QA heeft in
-[PR #879](https://github.com/gvangalen/antigravity-trading-tool/pull/879)
+[PR #879](https://github.com/gvangalen/fomoofficer/pull/879)
 de samengevoegde Paper/FX-eindcontrole opgesplitst in vaste
 `failed_invariants`-codes en de runner zo aangepast dat onbekende fouttekst
 niet in het gesaniteerde artifact komt. De 105 gerichte tests slaagden,
 inclusief zes invariantgroepen en afscherming van privétekst. Alle vijf
 PR-controles en alle vijf controles van
-[main-CI 42483201780](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42483201780)
-slaagden. [Auto Deploy 42483434205](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42483434205)
+[main-CI 42483201780](https://github.com/gvangalen/fomoofficer/actions/runs/42483201780)
+slaagden. [Auto Deploy 42483434205](https://github.com/gvangalen/fomoofficer/actions/runs/42483434205)
 slaagde. Git-main en de publieke backend- en frontendroutes (beide HTTP 200)
 meldden `dd297f3451564da2a63228325f75f0a5c2190c84`.
 Er is nog geen beschermde productierun met deze diagnose gestart. Deze
@@ -13056,7 +13056,7 @@ vier bredere trader-gates en polling/SSE blijven open.
 
 Phase: `QA_NOT_ACCEPTED`. Onafhankelijke QA op de vorige finale SHA
 `f9ff42112d89bb651a8800efba7ca98cea47d5c0` in
-[run 42473333400](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42473333400)
+[run 42473333400](https://github.com/gvangalen/fomoofficer/actions/runs/42473333400)
 kwam voorbij de eerdere `price_source_mismatch`, maar de Paper-executor
 stopte veilig vóór een fill omdat geen voldoende actuele gecontroleerde
 EUR-prijs beschikbaar was. Eén Paper-uitvoeringspoging, nul Live-calls en
@@ -13070,13 +13070,13 @@ De gebruiker gaf daarop afzonderlijk expliciete toestemming voor een
 beperkte QA-voorcontrole die vóór fixture-seeding dezelfde strenge
 `trade_quote_context(..., require_usd=False)`-broncheck gebruikt en
 uitsluitend een vaste afwijscode toont. De bestaande QA-agent implementeerde
-dit in [PR #876](https://github.com/gvangalen/antigravity-trading-tool/pull/876).
+dit in [PR #876](https://github.com/gvangalen/fomoofficer/pull/876).
 De 104 runner-tests slaagden, inclusief te oude koers, te oude FX,
 uiteenlopende bronmomenten en stop vóór fixture-aanmaak; `git diff --check`
 was groen. Productlogica, marktdata en Live-uitvoering bleven ongemoeid.
 Alle vijf PR-controles en alle vijf controles van
-[main-CI 42473951878](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42473951878)
-slaagden. [Auto Deploy 42474146763](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42474146763)
+[main-CI 42473951878](https://github.com/gvangalen/fomoofficer/actions/runs/42473951878)
+slaagden. [Auto Deploy 42474146763](https://github.com/gvangalen/fomoofficer/actions/runs/42474146763)
 slaagde. Git-main en publieke backend-health en frontend-buildinfo (beide
 HTTP 200) meldden `ec0ff624dc29a18816bb856430a068f0f7827a62`.
 Deze statuswijziging maakt opnieuw een commit-SHA; vóór de onafhankelijke
@@ -13085,12 +13085,12 @@ SHA-pariteit gecontroleerd. De vier bredere trader-gates en polling/SSE
 blijven open.
 
 De laatste main-CI
-[42474538274](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42474538274)
-en [Auto Deploy 42474768912](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42474768912)
+[42474538274](https://github.com/gvangalen/fomoofficer/actions/runs/42474538274)
+en [Auto Deploy 42474768912](https://github.com/gvangalen/fomoofficer/actions/runs/42474768912)
 slaagden. Git-main en beide publieke routes (HTTP 200) meldden
 `b2a38f9ea96165dec867e46f9878bb93d0608e46`. Onafhankelijke
 Paper-only QA-run
-[42474925701](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42474925701)
+[42474925701](https://github.com/gvangalen/fomoofficer/actions/runs/42474925701)
 kwam voorbij de bronchecks, bereikte een Paper-fill en wees replay af,
 maar faalde daarna met `portfolio_paper_fx_contract_failed` bij de
 gecombineerde controle van opgeslagen order, EUR-kasstroom en
@@ -13112,15 +13112,15 @@ een nieuwe commit-SHA; de QA-uitkomst hoort bij `b2a38f9e…`.
 Phase: `DEPLOYED_QA_PENDING`. De gebruiker gaf expliciet toestemming voor
 uitsluitend de beschermde Paper/FX-QA-voorcontrole, haar regressietest en de
 Paper-only hertest. De bestaande QA-agent heeft in
-[PR #874](https://github.com/gvangalen/antigravity-trading-tool/pull/874)
+[PR #874](https://github.com/gvangalen/fomoofficer/pull/874)
 de twee voorcontrolelezingen op dezelfde geldige koersrijselectie gebracht:
 bronmoment, daarna ingestietijd, met stabiele tie-breaker. Een echte
 bronwijziging tussen lezingen blijft een fout. Productkoersselectie,
 Live-handelslogica en gewone gebruikersdata zijn niet gewijzigd. De
 QA-runner-suite slaagde (`104 passed`) en `git diff --check` was groen.
 Alle vijf PR-controles en alle vijf controles van
-[main-CI 42472398381](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42472398381)
-slaagden. [Auto Deploy 42472618473](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42472618473)
+[main-CI 42472398381](https://github.com/gvangalen/fomoofficer/actions/runs/42472398381)
+slaagden. [Auto Deploy 42472618473](https://github.com/gvangalen/fomoofficer/actions/runs/42472618473)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 `01f9e467c2d0a1da404b456e09fb270e9a5e0a10`; beide publieke routes
 gaven HTTP 200. Er is nog geen beschermde productierun gedaan voor deze
@@ -13152,10 +13152,10 @@ nu `missing_or_stale_indicator` terug. De score blijft `None`; dit maakt
 geen verouderde meting bruikbaar voor een besluit. Gerichte scoretests:
 `10 passed`; volledige backend-suite: `4297 passed, 4 skipped`.
 Securityreview: akkoord, omdat `total_score=None` en lege scores behouden
-blijven. [PR #871](https://github.com/gvangalen/antigravity-trading-tool/pull/871)
+blijven. [PR #871](https://github.com/gvangalen/fomoofficer/pull/871)
 en alle vijf PR-controles slaagden; alle vijf controles van
-[main-CI 42467545804](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42467545804)
-en [Auto Deploy 42467793281](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42467793281)
+[main-CI 42467545804](https://github.com/gvangalen/fomoofficer/actions/runs/42467545804)
+en [Auto Deploy 42467793281](https://github.com/gvangalen/fomoofficer/actions/runs/42467793281)
 slaagden. Git-main, publieke backend-health en frontend-buildinfo meldden
 `b1909bd8ae02b87990ab8aa2e8d3723ca46bb8c7`; beide publieke routes
 gaven HTTP 200. Deze statuswijziging maakt zelf een nieuwe SHA. Vóór de
@@ -13169,18 +13169,18 @@ volledig controleerbare automatische Paper-exit vragen nog hun eigen
 onafhankelijke runtimebewijs.
 
 De definitieve statuscommit doorliep alle vijf controles van
-[main-CI 42468193644](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42468193644)
-en [Auto Deploy 42468417733](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42468417733).
+[main-CI 42468193644](https://github.com/gvangalen/fomoofficer/actions/runs/42468193644)
+en [Auto Deploy 42468417733](https://github.com/gvangalen/fomoofficer/actions/runs/42468417733).
 Git-main en de publieke backend- en frontendroutes (beide HTTP 200) meldden
 `bc742504b52045d92ca0a071aaa2843e86ed2b29`. Onafhankelijke QA op die
 exacte SHA gaf in stale-score-run
-[42468562967](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42468562967)
+[42468562967](https://github.com/gvangalen/fomoofficer/actions/runs/42468562967)
 `PASS`: geen marktscore of koopbedrag voor de verouderde meting,
 `insufficient_data`-setupmatch en Paper `Hold` op €0 zonder order of
 kaswijziging. Artifact SHA-256:
 `4997b6f9cba016471013c559a5c6026a9fc16516645d860789827eadeb982467`.
 De gesloten-Paper-reviewproef
-[42468669329](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42468669329)
+[42468669329](https://github.com/gvangalen/fomoofficer/actions/runs/42468669329)
 gaf ook `PASS`: twee Paper-fills, één gesloten positie en twee FINN-beurten
 met eigenaargebonden dossierbewijs zonder actievoorstel. Artifact SHA-256:
 `1941a37bc4434d0e959e8ab695005f51892d5bfb6ab080b4db0513ee6fd1af83`.
@@ -13196,10 +13196,10 @@ bij een latere documentaire SHA.
 
 Phase: `DEPLOYED_QA_PENDING`. Kandidaat:
 `codex/review-lesson-capability-bypass`,
-[PR #869](https://github.com/gvangalen/antigravity-trading-tool/pull/869).
+[PR #869](https://github.com/gvangalen/fomoofficer/pull/869).
 Onafhankelijke beschermde QA op
 `7b72e500f18a8dc0a5d42ac455133cf650361eee` in
-[workflow 42464652220](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42464652220)
+[workflow 42464652220](https://github.com/gvangalen/fomoofficer/actions/runs/42464652220)
 bevestigde opnieuw Paper-buy en -sell, maar dezelfde tweede chatvraag miste
 `review_history`-bewijs (`review_tool_seen=false`, `review_read_status=missing`).
 Het verdict bleef `NOT_ACCEPTED`; de vier trader-gates en polling/SSE zijn
@@ -13217,8 +13217,8 @@ versmalde diff read-only als akkoord. Er zijn geen actiecontracten,
 providerselectie, orderlogica of Live-instellingen gewijzigd; de lokale
 worker-actiematrix en selectorproeven zijn voor deze routeringscorrectie niet
 van toepassing. Alle vijf PR-controles en alle vijf controles van
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42465398859)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42465610122)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42465398859)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42465610122)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden alle
 drie `15480caee5bc5077c0953fd7b2476e9ba6304633`; beide publieke routes
 gaven HTTP 200. Deze statuswijziging maakt zelf een nieuwe SHA; vóór de
@@ -13230,10 +13230,10 @@ Paper-chat en beoordeelt de vier trader-gates op de definitieve release.
 
 Phase: `DEPLOYED_QA_PENDING`. Kandidaat:
 `codex/review-lesson-followup-read`,
-[PR #867](https://github.com/gvangalen/antigravity-trading-tool/pull/867).
+[PR #867](https://github.com/gvangalen/fomoofficer/pull/867).
 Onafhankelijke beschermde QA op
 `23b66c85517e34ce2b8792b7c3f5af3fc68a4cd1` in
-[workflow 42462662156](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42462662156)
+[workflow 42462662156](https://github.com/gvangalen/fomoofficer/actions/runs/42462662156)
 bereikte na de fixturefix Paper-buy, Paper-sell, analyse, dossier en chat.
 De eerste eigenaargebonden read over de gesloten trade en bevestigde les
 slaagde. De vervolgvraag in hetzelfde gesprek miste echter de vereiste
@@ -13256,8 +13256,8 @@ akkoord, met het voorbehoud dat QA het daadwerkelijke antwoord bij meerdere
 lessen nog moet controleren. De lokale worker-actiematrix en selectorproeven
 zijn voor deze leesroutering zonder gewijzigde actiecontracten of
 providerselectie niet van toepassing. Alle vijf PR-controles en alle vijf
-controles van [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42463689352)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42463913797)
+controles van [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42463689352)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42463913797)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden alle
 drie `6cc7e0699023db0c5c3b3471bb30192808fe96d8`; beide publieke routes
 gaven HTTP 200. Deze statuswijziging maakt zelf een nieuwe SHA. De laatste
@@ -13269,12 +13269,12 @@ Paper-chat met de bevestigde les en toetst bij voortgang de vier trader-gates.
 
 Phase: `DEPLOYED_QA_PENDING`. De bestaande QA-agent kreeg expliciete
 gebruikersautorisatie om uitsluitend de beschermde Paper-koersoverride en
-regressietest aan te passen. [PR #865](https://github.com/gvangalen/antigravity-trading-tool/pull/865)
+regressietest aan te passen. [PR #865](https://github.com/gvangalen/fomoofficer/pull/865)
 laat de override de actuele `paper_execution`- en `market_id`-parameters
 accepteren; niet-fixtureaanroepen blijven doorgestuurd. De gerichte
 runner-suite slaagde (`104 passed`), alle vijf PR-controles en alle vijf
-controles van [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42461664394)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42461905879)
+controles van [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42461664394)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42461905879)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden alle
 drie `c0ed34b57e887def2fd978eea7fab46eda033623`; de publieke routes gaven
 HTTP 200. Er is geen product- of Live-handelslogica gewijzigd. De eerdere
@@ -13287,7 +13287,7 @@ QA-handoff opnieuw vereist.
 ## Paper-aankoop: begrensde vervolgdiagnose (8 november 2026)
 
 Phase: `QA_NOT_ACCEPTED`. Kandidaat: `codex/paper-buy-cause-family`,
-[PR #862](https://github.com/gvangalen/antigravity-trading-tool/pull/862).
+[PR #862](https://github.com/gvangalen/fomoofficer/pull/862).
 De beschermde QA-run 42417611630 bleef in `paper_buy` steken met
 `paper_buy_cause=other`; QA kon uit de bestaande gesaniteerde evidence geen
 onderliggende foutfamilie vaststellen. Er is geen nieuwe fixture-run of
@@ -13302,20 +13302,20 @@ rapport. Dit wijzigt geen Paper-uitvoering of QA-verdict. Gerichte tests:
 Security beoordeelde de concrete patch read-only als akkoord. De lokale
 worker-actiematrix en providerproeven zijn voor deze uitsluitend
 diagnostische runnerwijziging niet van toepassing. Alle vijf PR-controles en
-alle vijf controles van [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42459497070)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42459691991)
+alle vijf controles van [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42459497070)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42459691991)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden alle
 drie `487f952d54c332a3194254b94459e48d730710e1`; de twee publieke routes
 gaven HTTP 200. Deze statuswijziging maakt zelf een nieuwe SHA; vóór de
 onafhankelijke QA-handoff moeten de laatste main-CI, Auto Deploy en publieke
 SHA-pariteit opnieuw zijn gecontroleerd. De statuscommit ging door alle vijf
-controles van [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42460140715)
-en een geslaagde [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42460358460).
+controles van [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42460140715)
+en een geslaagde [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42460358460).
 Git-main, publieke backend-health en frontend-buildinfo meldden daarna alle
 drie `139ca32d1bc40860d2e8e88c894c80bb88a67222`; beide routes gaven HTTP 200.
 
 Onafhankelijke QA herhaalde het beschermde Paper-profiel op deze SHA in
-[workflow 42460615467](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42460615467).
+[workflow 42460615467](https://github.com/gvangalen/fomoofficer/actions/runs/42460615467).
 Release-identiteit en QA-authenticatie slaagden, maar de eerste Paper-aankoop
 stopte opnieuw vóór een bevestigde fill. De nieuwe gesaniteerde foutfamilie
 is `type_error`. QA herleidde dit tot een contractmismatch in de beschermde
@@ -13334,10 +13334,10 @@ product- of QA-acceptatie.
 
 Phase: `QA_NOT_ACCEPTED`. Actieve diagnosekandidaat:
 `codex/qa-paper-diagnostic`,
-[PR #859](https://github.com/gvangalen/antigravity-trading-tool/pull/859).
+[PR #859](https://github.com/gvangalen/fomoofficer/pull/859).
 De productbatch hieronder blijft op productie,
 maar is door onafhankelijke QA nog niet geaccepteerd. De beschermde QA-run
-[42415142921](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42415142921)
+[42415142921](https://github.com/gvangalen/fomoofficer/actions/runs/42415142921)
 bevestigde SHA-pariteit en QA-authenticatie, maar stopte vóór de vier
 inhoudelijke trader-gates in `paper_buy` met
 `closed_paper_review_chat_phase_failed`, `cause_code=other`. Er was één
@@ -13358,18 +13358,18 @@ runner-tests slaagden (`104 passed`) en de volledige backend-suite slaagde met
 `4293 passed, 4 skipped`. FINN-actiecontracten, providerselectie, web en mobiel
 zijn niet gewijzigd; de lokale worker-actiematrix en providerproeven zijn voor
 deze QA-diagnose niet van toepassing. Alle vijf PR-controles en alle vijf
-controles in [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42416516763)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42416729432)
+controles in [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42416516763)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42416729432)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden alle
 drie `7242d8f2a783cdcdf1bd42a92516dd548c27d069`; beide publieke routes
 gaven HTTP 200. De latere statuscommit ging eveneens door alle vijf controles
-van [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42417163001)
-en een geslaagde [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42417405453).
+van [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42417163001)
+en een geslaagde [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42417405453).
 Git-main en beide publieke routes (HTTP 200) meldden daarna
 `bb8e557763a2385aeefe4e62b88691a56a543782`.
 
 Onafhankelijke QA herhaalde het beschermde Paper-profiel op die SHA in
-[workflow 42417611630](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42417611630).
+[workflow 42417611630](https://github.com/gvangalen/fomoofficer/actions/runs/42417611630).
 Checkout, release-marker, backend, frontend en QA-authenticatie slaagden.
 De eerste Paper-aankoop faalde opnieuw, nu met `phase=paper_buy`,
 `cause_code=other` en de nieuwe `paper_buy_cause=other`. Het gesaniteerde
@@ -13387,7 +13387,7 @@ release-identiteit moet daarom opnieuw worden geverifieerd.
 
 Phase: `QA_NOT_ACCEPTED`. Productkandidaat:
 `codex/live-readiness-four-gates`,
-[PR #857](https://github.com/gvangalen/antigravity-trading-tool/pull/857).
+[PR #857](https://github.com/gvangalen/fomoofficer/pull/857).
 De oudere kandidaatsecties hieronder zijn historisch; deze batch bevat de vier
 open punten uit de Paper-test van 7 november.
 
@@ -13420,8 +13420,8 @@ opgeslagen AAPL-beslissing en Paper-kas, noemde `€393,01` en rekende
 lokale Docker-geheugendruk; ze tellen niet als productvalidatie.
 
 Alle vijf PR-controles en alle vijf controles in
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42413569566)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42413820475)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42413569566)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42413820475)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden alle
 drie `ed460c2e470577b6d3e60627fd7173d8c3b6fb00`; beide publieke routes
 gaven HTTP 200. Deze statuswijziging creëert zelf een nieuwe main-SHA. De
@@ -13433,7 +13433,7 @@ bewijs bij automatische Paper-exits; Live-orders zijn uitgesloten.
 ## Admin: kostenprecisie en echte webappactiviteit (7 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/admin-activity-costs`,
-[PR #855](https://github.com/gvangalen/antigravity-trading-tool/pull/855). Dit is
+[PR #855](https://github.com/gvangalen/fomoofficer/pull/855). Dit is
 een gerichte vervolguitrol van de adminweergave. Kosten onder één cent worden
 met maximaal zes decimalen getoond. Wanneer aanvragen wel tokens maar geen
 geboekte kosten hebben, meldt de gebruikerslijst en het verbruiksdetail dat
@@ -13455,8 +13455,8 @@ gebruikersquery valideerde op lege, tijdelijke PostgreSQL-tabellen.
 FINN-actiecontracten, workeruitvoering en providerselectie zijn niet gewijzigd;
 de worker-actiematrix en echte providerproeven zijn voor deze adminregistratie
 en -projectie niet van toepassing. Alle vijf PR-CI-controles en alle vijf
-controles in [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42359185771)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42359427802)
+controles in [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42359185771)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42359427802)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 alle drie `faf60531e631c2716ef34c49367ab3f8d55e8209`; beide publieke
 routes gaven HTTP 200. Deze statuswijziging creëert zelf een nieuwe SHA,
@@ -13467,7 +13467,7 @@ geen adminrechten; ingelogde acceptatie van de adminweergave staat nog open.
 ## Gepauzeerde Paper-bot correct lezen (7 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/finn-paused-bot-status`,
-[PR #853](https://github.com/gvangalen/antigravity-trading-tool/pull/853).
+[PR #853](https://github.com/gvangalen/fomoofficer/pull/853).
 De vorige traderbatch is live gezet op `d5ff809c57ed0f15b500dcc39d58afccd76df0d7`.
 Onafhankelijke QA bevestigde de scorecontinuïteit van BTC/EUR, de
 beurskoersvermelding van AAPL en de historische Paper-exit; de botstatus bleef
@@ -13481,8 +13481,8 @@ Gerichte bot- en portfoliotests slaagden (`14 passed`). De volledige
 backend-suite slaagde met `4272 passed, 4 skipped`. Web typecheck,
 i18n-lint, i18n-tests (`37 passed`), commandtests (`35 passed`) en de
 productiebuild slaagden. Alle vijf PR-controles en
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42351437899)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42351672297)
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/42351437899)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42351672297)
 slaagde. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en beide
 `55a52f222b44e4715f7cce4d0bb4a1f3f427d34a`. Deze statuswijziging maakt
 een nieuwe main-SHA; onafhankelijke QA start pas nadat ook voor die laatste
@@ -13532,7 +13532,7 @@ niet bewezen.
 ## Handelspaar-scoreverversing na dagwisseling (6 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/score-pair-refresh-regression`,
-[PR #849](https://github.com/gvangalen/antigravity-trading-tool/pull/849).
+[PR #849](https://github.com/gvangalen/fomoofficer/pull/849).
 De geplande verversing van exact gekozen handelsparen faalde op PostgreSQL
 wanneer de taak zonder `market_id` draait: een ongetypeerde null in de
 marktselectie gaf `AmbiguousParameterError`. Hierdoor werden na de
@@ -13543,8 +13543,8 @@ market-ID. De vijfminutentaak kan daarna weer scores voor ieder geconfigureerd
 paar opbouwen. Gerichte taaktests slaagden met en zonder market-ID (`11/11`),
 de volledige backend-suite met `4269 passed, 4 skipped`, en de webproductiebuild
 slaagde. Alle vijf PR-controles en
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42217331683)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42217741654)
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/42217331683)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42217741654)
 slaagde. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en beide
 `2295436c622ceb888bcd31aa3091b99e2877525c`. Deze statuswijziging maakt
 een nieuwe main-SHA; de formele ingelogde QA gebruikt de definitieve live SHA
@@ -13560,7 +13560,7 @@ niet van toepassing.
 ## Mobiele watchlist met afzonderlijke handelsparen (6 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/mobile-pair-watchlist`,
-[PR #847](https://github.com/gvangalen/antigravity-trading-tool/pull/847).
+[PR #847](https://github.com/gvangalen/fomoofficer/pull/847).
 Vervolg op de paargebonden watchlist: de mobiele Analyse-lijst vraagt nu alle
 opgeslagen paren op en toont de Score 2.0-beoordeling per exacte markt. De
 detailanalyse blijft op het gekozen paar gericht. De backend geeft deze
@@ -13576,8 +13576,8 @@ lint (0 fouten, bestaande waarschuwingen), chattests (`16/16`) en Expo-bundels
 voor iOS, Android en web geslaagd. FINN-actiecontracten en providerselectie
 zijn niet gewijzigd; worker-actiematrix en providerproeven zijn voor deze
 read-only dashboardprojectie niet van toepassing. Alle vijf PR-controles en
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42171034846)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42171325123)
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/42171034846)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42171325123)
 slaagde; publieke `/api/health` en `/build-info.json` gaven HTTP 200 en
 beide `9b8976bafd5975d91a51a23c1a1fa31dd83d49bc`. Deze statuswijziging
 maakt een latere main-SHA; onafhankelijke QA gebruikt pas de laatste
@@ -13586,7 +13586,7 @@ gedeployde SHA. De ingelogde mobiele runtimeproef is nog open.
 ## Handelspaargebonden watchlist en Score 2.0 (5 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/pair-watchlist-scores`,
-[PR #845](https://github.com/gvangalen/antigravity-trading-tool/pull/845).
+[PR #845](https://github.com/gvangalen/fomoofficer/pull/845).
 De watchlist bewaart BTC/EUR en BTC/USDT afzonderlijk, zonder brede
 paarwissel boven de lijst. Toevoegen, selecteren en verwijderen gebruiken de
 exacte marktidentiteit. De indicatorverversing verwerkt ook geconfigureerde
@@ -13600,9 +13600,9 @@ lint geslaagd met bestaande waarschuwingen. Een volledig gemigreerde lokale
 PostgreSQL/Redis-runtime draaide de worker-actiematrix `16/16` groen.
 De echte Luna/Responses-proeven slaagden voor development `20/20` en
 regressie `109/109`; beide hadden operation accuracy `1.0`.
-Alle vijf controles van [definitieve PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42123104155)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42123790813)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42124262682)
+Alle vijf controles van [definitieve PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42123104155)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42123790813)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42124262682)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 alle drie `b9680af71313223207f7ff8cf6df84e54fefab02`; beide publieke
 routes gaven HTTP 200. Deze statuswijziging creëert zelf een nieuwe SHA.
@@ -13617,7 +13617,7 @@ geen `ACCEPTED`-oordeel over de adminwijziging.
 ## Admin: AI-verbruik per gebruiker zonder gespreksinhoud (5 november 2026)
 
 Phase: `DEPLOYED_QA_DEFERRED`. Kandidaat: `codex/admin-usage`,
-[PR #843](https://github.com/gvangalen/antigravity-trading-tool/pull/843). Dit is een
+[PR #843](https://github.com/gvangalen/fomoofficer/pull/843). Dit is een
 vervolg op de adminprivacywijziging. De gebruikerslijst toont al kosten voor
 vandaag en deze maand; een nieuw admin-only detailoverzicht toont nu per
 gebruiker geregistreerde aanvragen, input- en outputtokens en geschatte
@@ -13633,8 +13633,8 @@ commandtests (34) en productiebuild geslaagd. FINN-actiecontracten,
 workeruitvoering en providerselectie zijn niet gewijzigd; de worker-actiematrix
 en echte providerproeven zijn voor deze adminaggregatie niet van toepassing.
 Alle vijf PR-CI-controles en de vijf controles in
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42104919109)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42105437486)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42104919109)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42105437486)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 alle drie `5115eea78a9be4f7515339dc432cdc3065389039`; beide publieke
 routes gaven HTTP 200. Deze statuswijziging creëert zelf een nieuwe SHA,
@@ -13646,7 +13646,7 @@ geaccepteerd.
 ## Admin: privacy van FINN-telemetrie en systeemlogs (5 november 2026)
 
 Phase: `DEPLOYED_QA_DEFERRED`. Kandidaat: `codex/admin-privacy`,
-[PR #841](https://github.com/gvangalen/antigravity-trading-tool/pull/841). Deze kandidaat
+[PR #841](https://github.com/gvangalen/fomoofficer/pull/841). Deze kandidaat
 volgt de eerdere Admin FINN 2.0-uitrol op; onafhankelijke ingelogde QA van de
 gecombineerde adminscope is nog niet uitgevoerd.
 
@@ -13667,8 +13667,8 @@ PostgreSQL-proef valideerde de gereduceerde logprojectie. FINN-actiecontracten,
 workeruitvoering en providerselectie zijn niet gewijzigd; de worker-actiematrix
 en echte providerproeven zijn voor deze adminprojectie niet van toepassing.
 Alle vijf PR-CI-controles en alle vijf controles in
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42099708046)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42100246832)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42099708046)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42100246832)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 alle drie `c3316d6178940b2cfc6e2564caa68b8d7871dbba`; beide publieke
 routes gaven HTTP 200. Deze statuswijziging creëert zelf een nieuwe SHA,
@@ -13678,7 +13678,7 @@ samenvallen vóór onafhankelijke ingelogde QA. Die QA is nog niet uitgevoerd.
 ## Admin: FINN 2.0 gegevens en schaalbaarheid (5 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/admin-finn-v2`,
-[PR #839](https://github.com/gvangalen/antigravity-trading-tool/pull/839).
+[PR #839](https://github.com/gvangalen/fomoofficer/pull/839).
 De adminpagina's gebruiken de bestaande productieverbinding. Gebruikers laadt
 50 accounts per pagina met zoek- en planfilter; AI-beheer en Telemetrie tonen
 aparte FINN 2.0 runstatistieken; Systeemlogs toont de tien recentste FINN 2.0
@@ -13693,8 +13693,8 @@ FINN 2.0 response-schema's. FINN-actiecontracten, workeruitvoering en
 providerselectie zijn niet gewijzigd; de worker-actiematrix en echte
 providerproeven zijn voor deze adminpresentatie niet van toepassing. Alle vijf
 PR-CI-controles en de vijf controles in
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42091599792)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42092124847)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42091599792)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42092124847)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 alle drie `3a41ca9177c3b0c29337ad766b126bc695f22131`; beide publieke
 routes gaven HTTP 200. Deze statuswijziging creëert zelf een nieuwe SHA,
@@ -13704,11 +13704,11 @@ samenvallen vóór onafhankelijke ingelogde QA. Die QA is nog niet uitgevoerd.
 ## Reflectie: providerfout en eigenaarsscheiding (5 november 2026)
 
 Phase: `NOT_ACCEPTED` voor volledige live-acceptatie; geen aangetoonde
-productfout. [PR #837](https://github.com/gvangalen/antigravity-trading-tool/pull/837)
+productfout. [PR #837](https://github.com/gvangalen/fomoofficer/pull/837)
 is op `main` gedeployed als `71f19a9f35f999295fe7bf35dda8d947f9a78cf8`.
 De publieke backend-health en frontend-buildinfo gaven beide HTTP 200 en
-dezelfde SHA; [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42085634009)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42086102504)
+dezelfde SHA; [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/42085634009)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42086102504)
 slaagden.
 De Reflectiepagina toont een opgeslagen mislukte of niet-beschikbare FINN-analyse
 nu als zodanig en zegt niet meer dat die analyse nog volgt. Een herpoging blijft
@@ -13737,8 +13737,8 @@ statuswijziging bevat geen productcode en creëert zelf een nieuwe release-SHA.
 ## Reflectie: weekpatronen, Paper-kosten en leesbaar bewijs (5 november 2026)
 
 Phase: `ACCEPTED` voor de gerichte Reflectie-scope. Kandidaat: `codex/finn-reflection-plan-id-cleanup`,
-[PR #834](https://github.com/gvangalen/antigravity-trading-tool/pull/834),
-voortbouwend op [PR #832](https://github.com/gvangalen/antigravity-trading-tool/pull/832).
+[PR #834](https://github.com/gvangalen/fomoofficer/pull/834),
+voortbouwend op [PR #832](https://github.com/gvangalen/fomoofficer/pull/832).
 Onafhankelijke live QA op `b07baa0b6e00b93ac2730137719f5b54a54fabb9`
 vond drie fouten: een trade-specifieke tijdsduur in het weekoverzicht,
 een Paper-resultaat dat FINN ten onrechte als vóór kosten beschreef, en
@@ -13764,7 +13764,7 @@ als `ai_generated`, formaatversie 3, model `gpt-6-luna`. QA gaf toch
 `NOT_ACCEPTED`: in de uitklapbare plandetails stond nog `Markt-ID: 1`.
 PR #834 verbergt dit interne veld. De nieuwe gerichte regressiecontrole,
 web typecheck, i18n-lint, i18n-tests, commandtests en productiebuild slaagden;
-alle vijf [PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42025730984)
+alle vijf [PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/42025730984)
 slaagden. De onafhankelijke ingelogde hertest op
 `08109ac6827d506ab91baddd73f5459eda6a32fe` gaf `ACCEPTED` voor deze
 scope: `Markt-ID: 1` is uit de uitgeklapte plandetails van review #26
@@ -13780,9 +13780,9 @@ Providerfoutweergave en scheiding tegen een tweede eigenaar waren buiten
 de huidige beschermde QA-scope en zijn niet live bewezen.
 
 De eerste batch had vijf groene
-[PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42017245494)
-en vijf groene [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42017800001)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/42018255874)
+[PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/42017245494)
+en vijf groene [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/42017800001)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/42018255874)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 destijds alle drie `b975c60f853bd166dfb840af05880e68846e2a17`; beide publieke
 routes gaven HTTP 200. Na deze statuscommit moeten laatste main-CI, Auto
@@ -13791,7 +13791,7 @@ Deploy en publieke SHA's opnieuw overeenkomen.
 ## FINN-analyse van afgesloten trades in Reflectie (5 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/finn-reflection-clarity`,
-[PR #830](https://github.com/gvangalen/antigravity-trading-tool/pull/830).
+[PR #830](https://github.com/gvangalen/fomoofficer/pull/830).
 De Reflectiepagina scheidt de eigen observatie, vastgelegde uitvoeringen en
 FINN's analyse duidelijker. Dubbele weekoverzichten zijn vereenvoudigd.
 FINN schrijft de analyse via Luna/Responses uit eigenaargebonden trade-, plan-
@@ -13805,8 +13805,8 @@ Responses-selectieproeven slaagden `20/20` development en bij de volledige
 herhaling `109/109` regression zonder provider-, schema-, timeout-, parse- of
 validatiefout. De eerste regressiepoging had twee provider-timeouts en was
 daarom geen groene releasepoort. Alle vijf PR-CI- en
-[main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41996091056)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41996514910)
+[main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/41996091056)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41996514910)
 slaagde. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 dezelfde merge-SHA `2779f9f4a93433012c4c049da10b2a18a89b3c0c`.
 Deze statuswijziging maakt een nieuwe commit; vóór QA moeten de laatste
@@ -13817,7 +13817,7 @@ staat nog open. Er is geen live order uitgevoerd.
 ## Week-, maand- en kwartaalrapport klaar in de FINN-feed (4 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/finn-periodic-report-feed`,
-[PR #828](https://github.com/gvangalen/antigravity-trading-tool/pull/828).
+[PR #828](https://github.com/gvangalen/fomoofficer/pull/828).
 Na succesvolle opslag van een week-, maand- of kwartaalrapport publiceert de
 rapporttaak één eigenaargebonden feedmelding per type en rapportdatum.
 Web en mobiel openen via die melding precies het betrokken rapport. De melding
@@ -13828,9 +13828,9 @@ slaagde `4274 passed, 4 skipped`. Web typecheck, i18n-controles,
 commandtests en productiebuild slaagden. Mobiele typecheck, lint zonder
 fouten en Expo-bundels voor web, iOS en Android slaagden. De echte
 Responses-selectieproeven slaagden `20/20` development en `109/109`
-regression, beide met een echte provider. De vijf [PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41904883940)
-en vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41905507705)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41906035301)
+regression, beide met een echte provider. De vijf [PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/41904883940)
+en vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/41905507705)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41906035301)
 slaagde. Git-main, publieke backend-health en frontend-buildinfo meldden
 alle drie `be22eccaff946e5ac31f927f944f3524f52a25d8`, met HTTP 200
 voor beide routes. Deze statuswijziging maakt zelf een nieuwe commit;
@@ -13843,7 +13843,7 @@ deze rapportmelding niet van toepassing.
 ## Dagrapport klaar in de FINN-feed (4 november 2026)
 
 Phase: `DEPLOYED_AWAITING_QA`. Kandidaat: `codex/finn-daily-report-feed`,
-[PR #826](https://github.com/gvangalen/antigravity-trading-tool/pull/826).
+[PR #826](https://github.com/gvangalen/fomoofficer/pull/826).
 Na succesvolle opslag van het dagrapport én zijn snapshot publiceert de
 nachtelijke rapporttaak één eigenaargebonden feedmelding per rapportdatum.
 Een mislukte rapportpoging publiceert niets; een herhaalde geslaagde run
@@ -13858,9 +13858,9 @@ fouten en Expo-bundels voor web, iOS en Android slaagden. De echte
 Responses-selecties slaagden `20/20` development en `109/109` regression,
 zonder provider-, schema-, timeout-, parse- of validatiefout.
 FINN-actiecontracten zijn niet gewijzigd; de worker-actiematrix
-is daarom niet van toepassing. De vijf [PR-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41896997038)
-slaagden op de uiteindelijke kandidaat. [Main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41897584208)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41898161954)
+is daarom niet van toepassing. De vijf [PR-controles](https://github.com/gvangalen/fomoofficer/actions/runs/41896997038)
+slaagden op de uiteindelijke kandidaat. [Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41897584208)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41898161954)
 slaagden. Git-main, publieke `/api/health` en `/build-info.json` gaven
 alle drie `191d4a30edffaf6dca4353523ef4af5fdbc876ad`; beide routes
 antwoordden HTTP 200. Deze statuswijziging creëert zelf een nieuwe commit:
@@ -13871,7 +13871,7 @@ staat nog open; er is geen rapport gegenereerd voor deze Build-check.
 ## Leesbare Paper-beslissingen in de FINN-feed (4 november 2026)
 
 Phase: `NOT_ACCEPTED` voor de volledige live feedmatrix. Kandidaat: `codex/finn-readable-coach-feed`,
-[PR #823](https://github.com/gvangalen/antigravity-trading-tool/pull/823).
+[PR #823](https://github.com/gvangalen/fomoofficer/pull/823).
 Een Paper-botmelding gebruikt nu de eigenaargebonden opgeslagen beslissing:
 koop/verkoop, gepland/uitgevoerd/overgeslagen/mislukt, bedrag en redenen.
 FINN schrijft per gebeurtenis korte teksten in NL, EN en DE via Luna/Responses;
@@ -13890,9 +13890,9 @@ beperkte feitcontrole verworpen. Echte selectorproeven: development `20/20`
 en regression `109/109`, telkens zonder provider-, schema-, timeout-, parse-
 of validatiefout. FINN-actiecontracten zijn niet gewijzigd, dus de
 worker-actiematrix is voor deze tekst- en feedwijziging niet van toepassing.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41877660341)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41881377072)
-slaagden alle vijf checks. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41882201191)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41877660341)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41881377072)
+slaagden alle vijf checks. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41882201191)
 slaagde. Git-main, publieke `/api/health` en `/build-info.json` gaven
 alle drie `44b5bbd07a67c514f81ca472585376ad80affab6`, met HTTP 200
 voor beide routes. Deze statuswijziging maakt zelf een nieuwe commit;
@@ -13920,8 +13920,8 @@ documentatie; het verdict geldt voor de genoemde product-SHA.
 Phase: `ACCEPTED` voor de beschermde getypeerde SMA34-aanmaak en teruglezing.
 Onafhankelijke QA op vorige live SHA
 `8d43fe8b772dc050ed51f366c3c7737e675659b1` liet de beschermde
-[preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41823271311)
-en [runtimeproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41823699414)
+[preflight](https://github.com/gvangalen/fomoofficer/actions/runs/41823271311)
+en [runtimeproef](https://github.com/gvangalen/fomoofficer/actions/runs/41823699414)
 slagen (`2/2`). Voorstel, bevestiging, precies één eigenaargebonden setup,
 idempotentie en een afgeronde vervolgbeurt zijn bewezen; er was geen Live-actie.
 Het volledige verdict bleef `NOT_ACCEPTED` omdat het artifact niet aantoonde
@@ -13943,10 +13943,10 @@ slaagden `20/20` development en `109/109` regression, telkens met nul
 provider-, schema-, timeout-, parse- en validatiefouten. De lokale artifacts
 hebben SHA-256 `44c54a3b709b456509f37eafe3066c00d1badb3540bf28aafdffd7d94c447d61`
 en `82ce50338fb648f058a9c8fe1d4c748c6a718c5a70d80f4a9e181544cacf5bf2`.
-[PR #820](https://github.com/gvangalen/antigravity-trading-tool/pull/820),
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41829606478)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41830185325)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41830640814)
+[PR #820](https://github.com/gvangalen/fomoofficer/pull/820),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41829606478)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41830185325)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41830640814)
 slaagde. Git-main, publieke `/api/health` en `/build-info.json` gaven
 alle drie `0463c56a157f5dc74d99bab7dc46f183d95d3e6c`, met HTTP 200
 voor beide publieke routes. Deze statuswijziging maakt zelf een nieuwe
@@ -13959,8 +13959,8 @@ Live-order geplaatst.
 Daarna bevestigde onafhankelijke QA op exact live SHA
 `acd4ea6076773fd1f1cc29568109902fae5d27da` de volledige beschermde
 voorstel-, bevestigings-, opslag- en terugleesflow met verdict `ACCEPTED`.
-[Preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41832524695)
-en [runtimeproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41832830143)
+[Preflight](https://github.com/gvangalen/fomoofficer/actions/runs/41832524695)
+en [runtimeproef](https://github.com/gvangalen/fomoofficer/actions/runs/41832830143)
 slaagden; de runtime voltooide `2/2` gevallen. Een nieuwe eigenaargebonden
 setup en precies één gekoppelde strategie zijn opgeslagen. De strategie
 voldeed aan alle vijf getypeerde controles: juiste setupkoppeling, dezelfde
@@ -13979,8 +13979,8 @@ aan de status is uitsluitend documentatie en wijzigt geen productcode.
 
 Phase: `LIVE_CANDIDATE_AWAITING_QA`. Onafhankelijke QA op vorige live SHA
 `d4353be7461fbf4af8da0044172a88aa6e6f0121` gaf `NOT_ACCEPTED`:
-de beschermde [preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41809419822)
-slaagde, maar de [runtimeproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41809833379)
+de beschermde [preflight](https://github.com/gvangalen/fomoofficer/actions/runs/41809419822)
+slaagde, maar de [runtimeproef](https://github.com/gvangalen/fomoofficer/actions/runs/41809833379)
 leidde de volledig ingevulde BTC/EUR-SMA34-vraag naar `READ` en eindigde
 zonder voorstel. Er was geen bevestiging, opslag, botstart of order.
 Een afzonderlijke ingelogde browserproef vroeg ten onrechte of het expliciet
@@ -14001,10 +14001,10 @@ De lokale actiematrix slaagde `16/16` en de adaptertests `22/22`.
 Frontend typecheck, i18n-, command- en voorsteltests, productiebuild en
 high-severity audit slaagden. De echte Responses-developmentset slaagde
 `20/20` en de regressieset `109/109`, beide met nul provider-, schema-,
-timeout-, parse- en validatiefouten. [PR #818](https://github.com/gvangalen/antigravity-trading-tool/pull/818),
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41813319282),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41814357870)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41814699671)
+timeout-, parse- en validatiefouten. [PR #818](https://github.com/gvangalen/fomoofficer/pull/818),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41813319282),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41814357870)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41814699671)
 slaagden. Git-main, publieke backend-health en frontend-buildinfo toonden
 alle drie `f1243cde5edb110a292497f340d4dea01403fe18`; beide publieke
 routes gaven HTTP 200. Deze statuswijziging maakt een nieuwe commit. Vóór
@@ -14020,7 +14020,7 @@ De korte natuurlijke SMA34-vraag leverde een volledig BTC/EUR-concept op en
 werd zonder opslag geannuleerd. De beschermde preflight slaagde, maar alle
 vier Paper-cases stopten vóór uitvoering met
 `typed_entry_seed_strategies_datatype_mismatch`. Er waren nul bevestigingen,
-uitvoeringen of Live-orders. [QA-Paper-run](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41794098967).
+uitvoeringen of Live-orders. [QA-Paper-run](https://github.com/gvangalen/fomoofficer/actions/runs/41794098967).
 
 De strategy-seed kiest nu een expliciete doelarray-cast op basis van het
 bestaande `strategies.targets`-kolomtype (`text[]`, `varchar[]` of `numeric[]`). De
@@ -14033,23 +14033,23 @@ voorsteltests, productiebuild en high-severity audit slaagden. De lokale
 worker-actiematrix slaagde `16/16` en de adapters `22/22`. De echte
 Responses-development- en regressiesets slaagden `20/20` en `109/109`, met
 nul provider-, schema-, timeout-, parse- en validatiefouten.
-[PR #815](https://github.com/gvangalen/antigravity-trading-tool/pull/815),
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41796310526)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41796745614)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41797136884)
+[PR #815](https://github.com/gvangalen/fomoofficer/pull/815),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41796310526)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41796745614)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41797136884)
 slaagde. Publieke backend-health en frontend-buildinfo gaven beide HTTP 200
 en dezelfde SHA `60701f70963f0858c2131768762dcaeeb9049ad4`. Daarna
-slaagden ook [status-PR #816](https://github.com/gvangalen/antigravity-trading-tool/pull/816),
-[laatste main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41798095836)
-en [laatste Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41798447121).
+slaagden ook [status-PR #816](https://github.com/gvangalen/fomoofficer/pull/816),
+[laatste main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41798095836)
+en [laatste Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41798447121).
 Git-main, publieke backend en frontend toonden vervolgens alle drie
 `3957409ce5ddcd79e33bc59812ba0b9438a63faf`.
 
 Onafhankelijke QA controleerde de uiteindelijke live SHA
 `3957409ce5ddcd79e33bc59812ba0b9438a63faf`: de beschermde
-[preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41798749226)
+[preflight](https://github.com/gvangalen/fomoofficer/actions/runs/41798749226)
 slaagde en de beschermde
-[Paper-run](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41798864771)
+[Paper-run](https://github.com/gvangalen/fomoofficer/actions/runs/41798864771)
 slaagde `4/4`. SMA- en trendlijnkruisingen gaven een virtuele koop; zonder
 kruising of complete score volgde geen order. Er waren nul Live-orders en nul
 Live-botactivaties. Het artifact heeft SHA256
@@ -14086,9 +14086,9 @@ slaagde `16/16`, zonder Live-order; de bijbehorende adaptertests slaagden
 provider-, schema-, timeout-, parse- of validatiefouten. De echte Responses-
 regressieset slaagde `109/109`, eveneens zonder deze fouten. Een lokale
 FINN-run maakte uit de korte SMA34-vraag direct een conceptvoorstel.
-[PR #813](https://github.com/gvangalen/antigravity-trading-tool/pull/813),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41791928390)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41792311675)
+[PR #813](https://github.com/gvangalen/fomoofficer/pull/813),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41791928390)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41792311675)
 slaagden. Op `66685ae61186d5fd3b66a79c2fd34280ac436824` gaven publieke
 backend-health en frontend-buildinfo HTTP 200 en dezelfde SHA. Deze
 statusbijwerking vergt opnieuw main-CI en Auto Deploy; de definitieve SHA
@@ -14123,9 +14123,9 @@ validatiefouten. De lokale chat- en opslagprobe slaagde: volledig SMA34-
 voorstel, vijfbeurtig SMA50-voorstel, bevestiging, eigenaarsscheiding,
 idempotentie en dezelfde markt voor setup en strategie. De probe accepteert
 zowel `instapprijs` als `instapkoers` in de vrije modeluitleg.
-[PR #811](https://github.com/gvangalen/antigravity-trading-tool/pull/811)
-en de [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41785045332)
-slaagden met vijf jobs; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41785426096)
+[PR #811](https://github.com/gvangalen/fomoofficer/pull/811)
+en de [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41785045332)
+slaagden met vijf jobs; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41785426096)
 slaagde. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 beide `4424c0003eaf1fd4df9353d8ef8d174b77b10140`. Deze statusbijwerking
 maakt een nieuwe commit; vóór de QA-handoff moeten de laatste main-CI,
@@ -14135,7 +14135,7 @@ ingelogde web- en beschermde Paper-herkeuring staat nog open.
 ## Herkeuring volledige getypeerde instapflow (4 november 2026)
 
 Phase: `LIVE_CANDIDATE_AWAITING_QA`. De productwijzigingen staan op
-[PR #809](https://github.com/gvangalen/antigravity-trading-tool/pull/809).
+[PR #809](https://github.com/gvangalen/fomoofficer/pull/809).
 De onafhankelijke live QA van de vorige kandidaat bleef `NOT_ACCEPTED` omdat
 een volledig ingevulde SMA34-aanvraag een bevestigbare kaart zonder de
 strategievelden toonde. Deze batch bindt de kaart aan het eigenaargebonden,
@@ -14160,9 +14160,9 @@ high-severity audit slaagden. De echte Luna/Responses-evaluaties slaagden
 `20/20` development en `109/109` regression, met nul provider-, schema-,
 timeout-, parse- of validatiefouten. De onafhankelijke ingelogde web- en
 beschermde Paper-herkeuring moet nog op de definitieve live SHA gebeuren.
-De [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41775892241)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41776224525)
-slaagden elk met vijf jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41776548052)
+De [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41775892241)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41776224525)
+slaagden elk met vijf jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41776548052)
 slaagde; publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 beide `e938b612a10ccefd2c59558e1558c7aff2885ab2`. Deze statusbijwerking
 maakt zelf een nieuwe commit; voor de QA-handoff moeten de laatste main-CI,
@@ -14197,9 +14197,9 @@ productiebuild en high-severity audit slaagden. De lokale worker-actiematrix
 slaagde `16/16` met nul Live-orders of productieverbindingen, en de
 adaptertests `22/22`. De echte Responses-development-evaluatie slaagde
 `20/20`; de regression-evaluatie slaagde `109/109`. Beide hadden nul provider-,
-schema-, timeout-, parse- en validatiefouten. [PR #807](https://github.com/gvangalen/antigravity-trading-tool/pull/807)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41757624057)
-slaagden met vijf jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41757959802)
+schema-, timeout-, parse- en validatiefouten. [PR #807](https://github.com/gvangalen/fomoofficer/pull/807)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41757624057)
+slaagden met vijf jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41757959802)
 slaagde; publieke backend-health en frontend-buildinfo gaven HTTP 200 en exact
 `f984e4130370c94d9eed1eb1fc247c872c65aa15`. Deze statusbijwerking
 maakt een nieuwe commit; de laatste main-CI, Auto Deploy en beide publieke
@@ -14241,9 +14241,9 @@ meebeproefd. De volledige backend-suite slaagde `4246 passed, 4 skipped`.
 De definitieve lokale worker-actiematrix slaagde `16/16` en de adaptertests
 `22/22`, met nul brokerorders, Live-calls of productieverbindingen. De
 definitieve backend-suite slaagde opnieuw met `4246 passed, 4 skipped`.
-[PR #805](https://github.com/gvangalen/antigravity-trading-tool/pull/805)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41750281130)
-slaagden elk met vijf jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41750691871)
+[PR #805](https://github.com/gvangalen/fomoofficer/pull/805)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41750281130)
+slaagden elk met vijf jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41750691871)
 slaagde; publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 dezelfde SHA `09de3639783ae8c0a9eeb2e0b680b56cf7fe48a7`. Deze
 statusbijwerking maakt een nieuwe commit; vóór de QA-handoff moeten de laatste
@@ -14270,9 +14270,9 @@ en trendlijnkruising geeft één virtuele koop. De lokale test op de disposable
 database slaagde `4/4`; na afloop bleven nul fixture-eigenaren en nul
 fixture-assets over. De volledige backend-suite slaagde `4243 passed, 4
 skipped`. Security en Architectuur beoordeelden dit profiel zonder resterende
-blokkade. De vijf jobs van [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/pull/803/checks)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41736752448)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41737198710)
+blokkade. De vijf jobs van [PR-CI](https://github.com/gvangalen/fomoofficer/pull/803/checks)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41736752448)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41737198710)
 slaagde; backend-health en frontend-buildinfo gaven HTTP 200 en exact
 `bf5890f5e4327ae1abc48e7a3b6bee4fd2706d83`. Na deze statusbijwerking
 moeten de laatste main-CI, Auto Deploy en beide publieke SHA's opnieuw
@@ -14286,7 +14286,7 @@ expliciete gebruikersautorisatie nodig.
 
 ## Getypeerde instapregels van FINN tot Paper (3 november 2026)
 
-Phase: `LIVE_CANDIDATE_AWAITING_QA` na [PR #801](https://github.com/gvangalen/antigravity-trading-tool/pull/801). De eerdere onafhankelijke QA vond dat FINN een
+Phase: `LIVE_CANDIDATE_AWAITING_QA` na [PR #801](https://github.com/gvangalen/fomoofficer/pull/801). De eerdere onafhankelijke QA vond dat FINN een
 natuurlijk SMA50-verzoek binnen hetzelfde gesprek verloor en ten onrechte
 meldde dat de regel niet uitvoerbaar was. De reparatie behoudt het actieve
 Trade-concept bij vervolgantwoorden, vraagt ontbrekende handelsgegevens uit,
@@ -14307,9 +14307,9 @@ exact-paar-kruising één virtuele koop, bij geen kruising geen order, en bij
 ontbrekende macrodata geen order. De echte Luna/Responses-selectorevaluaties
 slaagden `20/20` ontwikkeling en `109/109` regressie, zonder provider-,
 schema-, timeout-, parse- of validatiefouten. Alle vijf jobs van
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41729178256)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41729766047)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41730261931)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41729178256)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41729766047)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41730261931)
 slaagde. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en exact
 dezelfde SHA `aaa54a8909ff801de70507f1ebd7fc572e10e18f`. Na deze
 statusbijwerking moeten de laatste main-CI, Auto Deploy en beide publieke
@@ -14318,7 +14318,7 @@ nog geen onafhankelijk eindverdict.
 
 ## Handmatige Paper-trade en Reflectie-weergave (3 november 2026)
 
-Phase: `LIVE_CANDIDATE_AWAITING_QA` na [PR #799](https://github.com/gvangalen/antigravity-trading-tool/pull/799). De handmatige tradekaart staat in de hoofdinhoud
+Phase: `LIVE_CANDIDATE_AWAITING_QA` na [PR #799](https://github.com/gvangalen/fomoofficer/pull/799). De handmatige tradekaart staat in de hoofdinhoud
 onder de bot en gebruikt niet langer een tweede rechterkolom naast FINN. Op
 desktopbreedtes vanaf 1150 px opent FINN als zijpaneel, zodat de tradekaart
 zichtbaar blijft. Bij een Paper-bot zonder ingesteld virtueel kassaldo toont
@@ -14335,9 +14335,9 @@ Lokale Build-controles: gerichte regressies `14/14`, i18n `37/37`, commands
 `34/34`, i18n-lint, typecheck en productiebuild geslaagd. De wijzigingen raken
 geen FINN-actiecontract, modelroute of backend; worker-actiematrix en
 Responses-proeven zijn daarom niet van toepassing. Alle vijf jobs van
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41691174689)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41691930488)
-slaagden; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41692483280)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41691174689)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/41691930488)
+slaagden; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41692483280)
 slaagde. Publieke `/api/health` en `/build-info.json` gaven HTTP 200 en
 dezelfde SHA `308f20c5edb75db851dc38bb49a0817107c0d714`.
 Deze statusbijwerking vereist opnieuw main-CI, Auto Deploy en een gelijke
@@ -14345,7 +14345,7 @@ publieke SHA voordat onafhankelijke ingelogde QA start. Er is geen order uitgevo
 
 ## Paper-exit tijd, bewijs en FINN-teruglezing (3 november 2026)
 
-Phase: `NOT_ACCEPTED` voor de volledige historische AAPL-dossiercontrole na [PR #797](https://github.com/gvangalen/antigravity-trading-tool/pull/797); de eigenaargebonden exit was niet zichtbaar in TEST QA AGENT.
+Phase: `NOT_ACCEPTED` voor de volledige historische AAPL-dossiercontrole na [PR #797](https://github.com/gvangalen/fomoofficer/pull/797); de eigenaargebonden exit was niet zichtbaar in TEST QA AGENT.
 De bot-API maakt UTC-tijdstippen expliciet, zodat de botgeschiedenis dezelfde
 uitvoeringstijd als meldingen en Reflectie kan tonen. Een toekomstige automatische
 Paper-exit bewaart zowel de besliskoers als de opnieuw gecontroleerde koers en
@@ -14361,9 +14361,9 @@ frontend typecheck, i18n-lint, i18n-tests `37/37` en productiebuild geslaagd.
 Lokale worker-actiematrix `16/16`; echte Responses-development `20/20` en
 regressie `109/109`. Onafhankelijke Security- en Architecture-codecontrole
 vonden geen releaseblocker; de owner-joins zijn aangescherpt. Alle vijf
-[PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41642204468)
-en alle vijf [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41642708638)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41643216414)
+[PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/41642204468)
+en alle vijf [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/41642708638)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/41643216414)
 slaagde. `origin/main`, publieke backend-health en frontend-buildinfo gaven
 HTTP 200 en exact `127818ebd972bba00b9fe5167f6aa69eb71631ab`.
 Na deze statusbijwerking moeten de laatste main-CI, Auto Deploy en publieke
@@ -14388,9 +14388,9 @@ Frontend `test:i18n` `37/37`, typecheck, i18n-lint en productiebuild geslaagd.
 Onafhankelijke Security-review vond geen blocker; 15 gerichte auth/securitytests
 slaagden en `audit:high` meldde 0 kwetsbaarheden.
 Geen FINN-actiecontract of Responses-modelroute gewijzigd; worker-actiematrix
-en providerproeven zijn daarom niet van toepassing. [PR #795](https://github.com/gvangalen/antigravity-trading-tool/pull/795)
-had vijf geslaagde CI-jobs. [Main-CI 41605932104](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41605932104)
-en [Auto Deploy 41606331321](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41606331321)
+en providerproeven zijn daarom niet van toepassing. [PR #795](https://github.com/gvangalen/fomoofficer/pull/795)
+had vijf geslaagde CI-jobs. [Main-CI 41605932104](https://github.com/gvangalen/fomoofficer/actions/runs/41605932104)
+en [Auto Deploy 41606331321](https://github.com/gvangalen/fomoofficer/actions/runs/41606331321)
 slaagden. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 exact `021f1c075d26731e5a3334bee68f343690288d73`. Na deze statusbijwerking
 moeten de laatste main-CI, Auto Deploy en publieke SHA opnieuw samenvallen
@@ -14415,23 +14415,23 @@ i18n-tests `36/36`, commandtests `34/34`, voorsteltests `8/8`, setuptests
 `20/20`, `audit:high` zonder hoge kwetsbaarheden. Onafhankelijke gerichte
 QA-codeherkeuring: `PASS`, zonder live browserclaim. Geen backend-, FINN-
 actiecontract- of modelroutewijziging; worker-actiematrix en Responses-proeven
-zijn daarom niet van toepassing. [PR #791](https://github.com/gvangalen/antigravity-trading-tool/pull/791)
-had vijf geslaagde CI-jobs. [Main-CI 41590971172](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41590971172)
-had eveneens vijf geslaagde jobs. [Auto Deploy 41591307016](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41591307016)
+zijn daarom niet van toepassing. [PR #791](https://github.com/gvangalen/fomoofficer/pull/791)
+had vijf geslaagde CI-jobs. [Main-CI 41590971172](https://github.com/gvangalen/fomoofficer/actions/runs/41590971172)
+had eveneens vijf geslaagde jobs. [Auto Deploy 41591307016](https://github.com/gvangalen/fomoofficer/actions/runs/41591307016)
 slaagde voor `3083d42445320c49e274f94019b6e461697f49ad`. Publieke
 `/api/health` en `/build-info.json` gaven HTTP 200 en exact die SHA.
-De statusbijwerking via [PR #792](https://github.com/gvangalen/antigravity-trading-tool/pull/792)
+De statusbijwerking via [PR #792](https://github.com/gvangalen/fomoofficer/pull/792)
 kwam op `8390579484225807e81e17417c0a5fb413c91eeb` live met geslaagde
 main-CI en Auto Deploy. Onafhankelijke ingelogde QA gaf `NOT_ACCEPTED`: vanuit
 Analyse werd alleen de setup-ID doorgegeven. De route `strategies/by_setup`
 leverde voor een Smart DCA wel `execution_mode=custom`, maar geen `decision_curve`,
 zodat de onboarding ten onrechte een vast bedrag zonder curve kon tonen.
 De reparatie leest de volledige eigenaargebonden strategie uit de
-strategielijst en weigert een onvolledige custom curve. [PR #793](https://github.com/gvangalen/antigravity-trading-tool/pull/793)
+strategielijst en weigert een onvolledige custom curve. [PR #793](https://github.com/gvangalen/fomoofficer/pull/793)
 had vijf geslaagde CI-jobs. Lokale frontendcontroles, inclusief gerichte
 regressies `5/5`, i18n `36/36`, commands `34/34`, proposals `8/8`, setups
-`20/20`, typecheck, i18n-lint en productiebuild, slaagden. [Main-CI 41595030760](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41595030760)
-en [Auto Deploy 41595350111](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41595350111)
+`20/20`, typecheck, i18n-lint en productiebuild, slaagden. [Main-CI 41595030760](https://github.com/gvangalen/fomoofficer/actions/runs/41595030760)
+en [Auto Deploy 41595350111](https://github.com/gvangalen/fomoofficer/actions/runs/41595350111)
 slaagden. `origin/main`, publieke backend-health en frontend-buildinfo gaven
 HTTP 200 en exact `0c1722086fd2b2cb314bfa385ecce3e8d06abbab`.
 
@@ -14449,7 +14449,7 @@ regressie dekt de weigering van een onvolledige custom curve.
 
 ## Begeleide onboarding zonder verplichte strategie of bot (2 november 2026)
 
-Phase: `LOCAL_VALIDATION` voor de selector-herstelrelease na [PR #789](https://github.com/gvangalen/antigravity-trading-tool/pull/789).
+Phase: `LOCAL_VALIDATION` voor de selector-herstelrelease na [PR #789](https://github.com/gvangalen/fomoofficer/pull/789).
 PR #789 maakte de drie categorieën weer verplicht, maar onafhankelijke QA vond
 op live SHA `9d2813f2c0ca6692cc8549892bbe241967665247` een frontendblokkade:
 de Macro-kiezer vereiste ten onrechte al een Macro-keuze, terwijl Technisch te
@@ -14470,9 +14470,9 @@ onboardingtests `14 passed`, frontend typecheck, i18n-lint, i18n-tests
 productiebuild geslaagd; `audit:high` meldde geen kwetsbaarheden. Geen FINN
 actiecontract of modelroute is gewijzigd; de worker-actiematrix en
 Responses-providerproeven zijn daarom niet van toepassing op deze batch.
-De vijf jobs van [PR-CI 41522212834](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41522212834)
-en [main-CI 41522758125](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41522758125)
-slaagden. [Auto Deploy 41523274604](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41523274604)
+De vijf jobs van [PR-CI 41522212834](https://github.com/gvangalen/fomoofficer/actions/runs/41522212834)
+en [main-CI 41522758125](https://github.com/gvangalen/fomoofficer/actions/runs/41522758125)
+slaagden. [Auto Deploy 41523274604](https://github.com/gvangalen/fomoofficer/actions/runs/41523274604)
 slaagde op `e7a0863d2998c3b5377555e45f2b31ffaa23615f`. Publieke
 backend-health en frontend-buildinfo gaven beide HTTP 200 en exact die SHA.
 Geen plan, bot of order in productie gewijzigd door Build. Onafhankelijke
@@ -14485,7 +14485,7 @@ en onboarding afronden. De volledige nieuwe-gebruikerstest kreeg
 en de Analyse-UI zei nog dat Macro verplicht was. De aparte FINN-feed gaf
 tijdens die proef HTTP 502.
 
-[PR #788](https://github.com/gvangalen/antigravity-trading-tool/pull/788)
+[PR #788](https://github.com/gvangalen/fomoofficer/pull/788)
 maakte Macro ook in de web-Analyse-stap optioneel en slaagde in PR-CI, maar de
 gebruiker heeft die productkeuze direct gecorrigeerd: voor Analyse moeten alle
 drie indicatorcategorieën worden ingevuld. De huidige correctie maakt Macro
@@ -14499,7 +14499,7 @@ een leeg nieuw account.
 ## Beurskoers buiten reguliere sessie en FINN-positievragen (2 november 2026)
 
 Phase: `NOT_ACCEPTED` als volledige live acceptatie, zonder opnieuw gevonden
-productfout, voor [PR #782](https://github.com/gvangalen/antigravity-trading-tool/pull/782).
+productfout, voor [PR #782](https://github.com/gvangalen/fomoofficer/pull/782).
 Een Amerikaanse vrijdagse slotkoers krijgt op maandag vóór 09:30 New York-tijd
 het label `Beurs gesloten · laatst beschikbare koers` bij aandelen en indices.
 De kaart legt uit dat voor een nieuwe instap verse marktdata nodig zijn.
@@ -14516,14 +14516,14 @@ echte Responses-selectorevaluaties ontwikkeling `20/20` en regressie `109/109`.
 Geen broker- of Live-order. De gemelde ontbrekende S&P 500-score is nog niet
 gereproduceerd en wordt niet als opgelost geclaimd.
 
-De vijf jobs van [PR-CI 41495341737](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41495341737)
-en [main-CI 41496056641](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41496056641)
-slaagden. [Auto Deploy 41496603457](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41496603457)
+De vijf jobs van [PR-CI 41495341737](https://github.com/gvangalen/fomoofficer/actions/runs/41495341737)
+en [main-CI 41496056641](https://github.com/gvangalen/fomoofficer/actions/runs/41496056641)
+slaagden. [Auto Deploy 41496603457](https://github.com/gvangalen/fomoofficer/actions/runs/41496603457)
 slaagde op `89213071d215b3102fd1974c5daad1c25ca02e5d`.
 Publieke backend-health en frontend-buildinfo gaven beide HTTP 200 en exact
-die SHA. De statusbijwerking via [PR #783](https://github.com/gvangalen/antigravity-trading-tool/pull/783)
-kreeg [main-CI 41497672060](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41497672060)
-en [Auto Deploy 41498210102](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41498210102),
+die SHA. De statusbijwerking via [PR #783](https://github.com/gvangalen/fomoofficer/pull/783)
+kreeg [main-CI 41497672060](https://github.com/gvangalen/fomoofficer/actions/runs/41497672060)
+en [Auto Deploy 41498210102](https://github.com/gvangalen/fomoofficer/actions/runs/41498210102),
 beide geslaagd. Publieke backend en frontend gaven HTTP 200 en exact
 `39612f1c15b9dd6a6e4f77e8015008bf04040f40`.
 
@@ -14541,7 +14541,7 @@ live observatie.
 ## FINN: getypeerde koerskruising als aanvullende Paper-instapregel (2 november 2026)
 
 Phase: `NOT_ACCEPTED` (live keten nog onbewezen; geen geobserveerde productfout).
-[PR #777](https://github.com/gvangalen/antigravity-trading-tool/pull/777)
+[PR #777](https://github.com/gvangalen/fomoofficer/pull/777)
 is op `main` samengevoegd.
 Een crypto-trade-setup met een opgeslagen spothandelspaar kan nu een getypeerde
 instapregel bevatten: een afgesloten dagkoers kruist een SMA met instelbare
@@ -14566,21 +14566,21 @@ bevestigbaar BTC/EUR-strategievoorstel met de gevraagde getypeerde
 SMA50-kruising; er is niets bevestigd of uitgevoerd. Een onvolledige
 kruising kan geen gewone vaste-prijsstrategie zonder regel worden.
 Alle vijf PR-CI-jobs en alle vijf jobs van
-[main-CI 41405794909](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41405794909)
-slaagden. [Auto Deploy 41406169532](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41406169532)
+[main-CI 41405794909](https://github.com/gvangalen/fomoofficer/actions/runs/41405794909)
+slaagden. [Auto Deploy 41406169532](https://github.com/gvangalen/fomoofficer/actions/runs/41406169532)
 slaagde op `5e3baa30906412aa04a22220345585046d6c31a5`.
 Publieke `/api/health` en `/build-info.json` gaven beide HTTP 200 en exact
 die SHA. Een ingelogde, onafhankelijke live QA of daadwerkelijk Paper-fill op
 productie wordt hiermee niet geclaimd. De statusbijwerking zelf moet nog
 door main-CI en Auto Deploy voordat QA de definitieve SHA test.
 
-De statusbijwerking [PR #778](https://github.com/gvangalen/antigravity-trading-tool/pull/778)
-kreeg [main-CI 41406920181](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41406920181)
-en [Auto Deploy 41407243355](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41407243355),
+De statusbijwerking [PR #778](https://github.com/gvangalen/fomoofficer/pull/778)
+kreeg [main-CI 41406920181](https://github.com/gvangalen/fomoofficer/actions/runs/41406920181)
+en [Auto Deploy 41407243355](https://github.com/gvangalen/fomoofficer/actions/runs/41407243355),
 beide geslaagd. Publieke backend, frontend en `origin/main` stonden daarna
 op `422a58df7284cfb4e52d5b5ac095dc1800629772` met HTTP 200.
 De bestaande onafhankelijke QA-agent gaf op die exacte SHA `NOT_ACCEPTED`:
-de [beschermde preflight 41407702926](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41407702926)
+de [beschermde preflight 41407702926](https://github.com/gvangalen/fomoofficer/actions/runs/41407702926)
 slaagde (auth 200, geen bevestiging, uitvoering of Live-order; gesaniteerd
 artifact SHA-256 `cc44401b2189b23c437361995ad8b1c132bec8d4189a7f1e2d6897d2f2242419`).
 Voor de inhoudsmatrix is geen goedgekeurd QA-owned manifest met binding aan
@@ -14594,7 +14594,7 @@ ingelogde TEST QA AGENT-browser is geen vervanging voor de beschermde fixture.
 
 ## FINN: taal van de eerste uitvoerbaarheidsreactie (1 november 2026)
 
-Phase: `ACCEPTED` voor [PR #774](https://github.com/gvangalen/antigravity-trading-tool/pull/774). De onafhankelijke
+Phase: `ACCEPTED` voor [PR #774](https://github.com/gvangalen/fomoofficer/pull/774). De onafhankelijke
 QA op live `0782b9d544af61744cd9d8bb32c5bfbdac0dcb28` gaf
 `NOT_ACCEPTED` wegens een taalafwijking: de eerste uitvoerbaarheidsreactie
 na een switch naar Engels of Duits was nog Nederlands. De inhoudelijke
@@ -14611,13 +14611,13 @@ echte Responses-evaluaties ontwikkeling 20/20 en regressie 109/109.
 Een directe echte Luna-proef met een oude Nederlandse gesprekscontext gaf
 bij de Engelse MA200-vraag meteen Engels en bij de Duitse trendlijnvraag
 meteen Duits. Alle vijf PR-jobs en de vijf jobs van
-[main-CI 41353584119](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41353584119)
-slaagden. [Auto Deploy 41353847276](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41353847276)
+[main-CI 41353584119](https://github.com/gvangalen/fomoofficer/actions/runs/41353584119)
+slaagden. [Auto Deploy 41353847276](https://github.com/gvangalen/fomoofficer/actions/runs/41353847276)
 slaagde op `1dac12515551738eca27689a9bf27cac44fb68be`. Publieke
 backend-health en frontend-buildinfo gaven HTTP 200 met diezelfde SHA.
-De statusbijwerking in [PR #775](https://github.com/gvangalen/antigravity-trading-tool/pull/775)
-kreeg [main-CI 41354380100](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41354380100)
-en [Auto Deploy 41354633152](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41354633152),
+De statusbijwerking in [PR #775](https://github.com/gvangalen/fomoofficer/pull/775)
+kreeg [main-CI 41354380100](https://github.com/gvangalen/fomoofficer/actions/runs/41354380100)
+en [Auto Deploy 41354633152](https://github.com/gvangalen/fomoofficer/actions/runs/41354633152),
 beide geslaagd. Publieke backend, frontend en `origin/main` stonden daarna
 alle drie op `28e1de7ba10c0953e7117ae7284712c21d279bd0`.
 Dezelfde onafhankelijke QA-agent gaf voor die live SHA `ACCEPTED` op de
@@ -14631,7 +14631,7 @@ FINN-run-ID of tooltrace; die worden hier niet als geverifieerd geclaimd.
 
 ## FINN: algemene uitvoerbaarheid bij nieuwe planregels (1 november 2026)
 
-Phase: `NOT_ACCEPTED` voor [PR #772](https://github.com/gvangalen/antigravity-trading-tool/pull/772).
+Phase: `NOT_ACCEPTED` voor [PR #772](https://github.com/gvangalen/fomoofficer/pull/772).
 De onafhankelijke QA van `ae08171052adaa07d5668ec9e80fb7e099ee1da9` gaf
 `NOT_ACCEPTED`: een natuurlijke vraag of een vloeiende MA200-regel echt als DCA
 kan worden ingesteld kreeg een algemene actiezin, en een expliciet nieuw,
@@ -14661,9 +14661,9 @@ slaagde met `16/16` zonder brokerorders of productieverbindingen (artifact
 SHA-256 `db0e125da32a1f689cb0b46124fd664fc03fc076830493927d60e77215bc749b`).
 De echte Responses-selectorevaluaties slaagden met `20/20` ontwikkeling en
 `109/109` regressie. Frontendproductiebuild en `git diff --check` zijn
-groen. Alle vijf PR-jobs van [PR #770](https://github.com/gvangalen/antigravity-trading-tool/pull/770)
-en alle vijf jobs van [main-CI 41347203753](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41347203753)
-slaagden. [Auto Deploy 41347444731](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41347444731)
+groen. Alle vijf PR-jobs van [PR #770](https://github.com/gvangalen/fomoofficer/pull/770)
+en alle vijf jobs van [main-CI 41347203753](https://github.com/gvangalen/fomoofficer/actions/runs/41347203753)
+slaagden. [Auto Deploy 41347444731](https://github.com/gvangalen/fomoofficer/actions/runs/41347444731)
 slaagde op `b51048a8e7abba8573cb3c3c1b87d194e41e7556`. Publieke
 backend-health en frontend-buildinfo gaven beide HTTP 200 en exact die SHA.
 Deze statusbijwerking krijgt zelf een laatste deployment-SHA; pas na de
@@ -14676,8 +14676,8 @@ productieverbindingen (artifact SHA-256
 `9341d703e4748c6c8de8c29c4002e29fec79d1a0c0745a049c4b43eefdd8a2b6`),
 echte Responses-selectorevaluaties `20/20` en `109/109`, en echte Luna-antwoorden
 voor Nederlandse, Engelse en Duitse voorbeelden. Alle vijf PR-jobs van
-PR #772 en alle vijf jobs van [main-CI 41350252134](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41350252134)
-slaagden. [Auto Deploy 41350534994](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41350534994)
+PR #772 en alle vijf jobs van [main-CI 41350252134](https://github.com/gvangalen/fomoofficer/actions/runs/41350252134)
+slaagden. [Auto Deploy 41350534994](https://github.com/gvangalen/fomoofficer/actions/runs/41350534994)
 slaagde op `a7c7ded5f7be16c7a1189be7ca88d130c72f5d90`; publieke backend-health
 en frontend-buildinfo gaven HTTP 200 en dezelfde SHA. Deze statusbijwerking
 wordt apart gedeployed; onafhankelijke QA test pas de laatste publieke SHA.
@@ -14685,7 +14685,7 @@ wordt apart gedeployed; onafhankelijke QA test pas de laatste publieke SHA.
 ## FINN: nieuwe planscope en uitvoerbare DCA-regels (1 november 2026)
 
 Phase: `NOT_ACCEPTED`. Kandidaat `codex/finn-new-plan-capabilities`
-uit [PR #768](https://github.com/gvangalen/antigravity-trading-tool/pull/768).
+uit [PR #768](https://github.com/gvangalen/fomoofficer/pull/768).
 Een expliciet nieuw, apart setupgesprek krijgt een eigen kortlevende focus.
 Een eerder concept voor een strategie op een bestaande setup wordt dan niet als
 ouderplan voor het nieuwe gesprek gebruikt. Een expliciete vraag naar het
@@ -14709,8 +14709,8 @@ in een ingelogde browser wacht op onafhankelijke QA na deployment. Er is
 niets aan een bot of order gewijzigd.
 
 Alle vijf PR-jobs en alle vijf jobs van
-[main-CI 41341981252](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41341981252)
-slaagden. [Auto Deploy 41342217286](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41342217286)
+[main-CI 41341981252](https://github.com/gvangalen/fomoofficer/actions/runs/41341981252)
+slaagden. [Auto Deploy 41342217286](https://github.com/gvangalen/fomoofficer/actions/runs/41342217286)
 slaagde op mergecommit `d02409eaedb5bfbe19241df88669c83d082eabd8`.
 Publieke `/api/health` en `/build-info.json` gaven beide HTTP 200 en dezelfde
 SHA. De onafhankelijke QA testte daarna de laatste publieke SHA
@@ -14722,9 +14722,9 @@ algemene contractvergelijking en de aansluitende opgeslagen-planlezing op.
 ## Report 2.0: historische deelscores in weektekst (1 november 2026)
 
 Phase: `ACCEPTED` voor reparatiekandidaat
-`codex/report-period-score-facts` in [PR #765](https://github.com/gvangalen/antigravity-trading-tool/pull/765). [PR #764](https://github.com/gvangalen/antigravity-trading-tool/pull/764)
+`codex/report-period-score-facts` in [PR #765](https://github.com/gvangalen/fomoofficer/pull/765). [PR #764](https://github.com/gvangalen/fomoofficer/pull/764)
 is na vijf groene PR-jobs, vijf groene main-CI-jobs en succesvolle
-[Auto Deploy 41328802770](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41328802770)
+[Auto Deploy 41328802770](https://github.com/gvangalen/fomoofficer/actions/runs/41328802770)
 live gegaan als `0f9ab9c06a1c10576736a90f8660c98aaabe9842`; publieke backend
 en frontend gaven beide HTTP 200 en dezelfde SHA. De bestaande onafhankelijke
 QA-agent gaf `NOT_ACCEPTED`: het weekrapport zette Markt/Macro-deelscores voor
@@ -14746,12 +14746,12 @@ alleen het planonderdeel opnieuw formuleren op basis van getypeerde feiten.
 De nieuwe regressie controleert die gerichte reparatie. Het providercontract
 bevat daarnaast twee synthetische, gedateerde deelscoremomenten en keurt
 onbenoemde historische scoretriplets af. Alle vijf jobs van
-[PR-CI 41331621828](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41331621828)
-en [echte Responses-provider-CI 41331645613](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41331645613)
-slaagden op productcommit `d79fcaab1`. [PR #765](https://github.com/gvangalen/antigravity-trading-tool/pull/765)
+[PR-CI 41331621828](https://github.com/gvangalen/fomoofficer/actions/runs/41331621828)
+en [echte Responses-provider-CI 41331645613](https://github.com/gvangalen/fomoofficer/actions/runs/41331645613)
+slaagden op productcommit `d79fcaab1`. [PR #765](https://github.com/gvangalen/fomoofficer/pull/765)
 is samengevoegd als `ea126138566f6627455b325387aad4393a5ba6a1`.
-Alle vijf jobs van [main-CI 41332289241](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41332289241)
-en [Auto Deploy 41332585230](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41332585230)
+Alle vijf jobs van [main-CI 41332289241](https://github.com/gvangalen/fomoofficer/actions/runs/41332289241)
+en [Auto Deploy 41332585230](https://github.com/gvangalen/fomoofficer/actions/runs/41332585230)
 slaagden. Publieke backend-health en frontend-buildinfo gaven beide HTTP 200
 en exact die SHA. De bestaande onafhankelijke QA-agent gaf `ACCEPTED` op
 productie-SHA `4e52eb39aa32b9bb3fe2af8a6b8e9d9a3e05b6b4`: verse week-,
@@ -14779,8 +14779,8 @@ structuur voor zijn samenvatting. De kop van een bestaand rapport gebruikt voor
 de interactieve datumweergave de gekozen UI-taal, zodat Engels `Oct` toont.
 Gerichte rapporttests (16), volledige backend-suite (4187 geslaagd, 4 bestaande
 skips), frontendproductiebuild, typecheck, i18n-lint en 34 i18n-tests slaagden.
-Alle vijf jobs van [PR-CI 41327807866](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41327807866)
-en [echte Responses-provider-CI 41327821023](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41327821023)
+Alle vijf jobs van [PR-CI 41327807866](https://github.com/gvangalen/fomoofficer/actions/runs/41327807866)
+en [echte Responses-provider-CI 41327821023](https://github.com/gvangalen/fomoofficer/actions/runs/41327821023)
 slaagden op kandidaat `a1cb12e8d`. Dit is nog geen live of onafhankelijk
 geaccepteerde wijziging.
 
@@ -14801,15 +14801,15 @@ backendtests geslaagd (4 bestaande skips), frontendproductiebuild, typecheck,
 i18n-lint, 34 i18n-tests, 34 commandtests en 8 proposaltests geslaagd. Een
 lokaal in Chromium geprint Report 2.0 met drie assets toont op de eerste
 A4-pagina alle overzichtskaarten en de terugblik. Alle vijf jobs van
-[PR-CI 41312756740](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41312756740)
-en [echte Responses-provider-CI 41312791098](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41312791098)
-slaagden. [PR #761](https://github.com/gvangalen/antigravity-trading-tool/pull/761)
+[PR-CI 41312756740](https://github.com/gvangalen/fomoofficer/actions/runs/41312756740)
+en [echte Responses-provider-CI 41312791098](https://github.com/gvangalen/fomoofficer/actions/runs/41312791098)
+slaagden. [PR #761](https://github.com/gvangalen/fomoofficer/pull/761)
 is samengevoegd als `945dc237b846bf4cbff8ca3614bebde8d384d1df`.
-Alle vijf jobs van [main-CI 41313104034](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41313104034)
-en [Auto Deploy 41313308116](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41313308116)
+Alle vijf jobs van [main-CI 41313104034](https://github.com/gvangalen/fomoofficer/actions/runs/41313104034)
+en [Auto Deploy 41313308116](https://github.com/gvangalen/fomoofficer/actions/runs/41313308116)
 slaagden. Publieke `/api/health` en `/build-info.json` gaven beide HTTP 200 en
-dezelfde SHA. De laatste [main-CI 41313863676](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41313863676)
-en [Auto Deploy 41314138973](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41314138973)
+dezelfde SHA. De laatste [main-CI 41313863676](https://github.com/gvangalen/fomoofficer/actions/runs/41313863676)
+en [Auto Deploy 41314138973](https://github.com/gvangalen/fomoofficer/actions/runs/41314138973)
 slaagden; publieke backend en frontend gaven beide HTTP 200 en exact
 `900414dd05a21abffc292cb76705ab9dc5a63e05`. De bestaande onafhankelijke
 QA-agent gaf op die SHA `ACCEPTED`: verse week-, maand- en kwartaalrapporten
@@ -14832,12 +14832,12 @@ ontbrekende metingen als nul ingevuld. De gerichte backendtests (38), volledige
 backend-suite (4184 geslaagd, 4 bestaande skips), frontendproductiebuild,
 typecheck, i18n-lint, i18n-tests (33), commandtests (34) en proposaltests (8)
 zijn geslaagd. Er is geen FINN-chat-actiecontract gewijzigd. Alle vijf jobs
-van [PR-CI 41308645182](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41308645182)
-en [echte Responses-provider-CI 41308668275](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41308668275)
-slaagden; de providerstap gebruikte de echte Responses-route. [PR #759](https://github.com/gvangalen/antigravity-trading-tool/pull/759)
+van [PR-CI 41308645182](https://github.com/gvangalen/fomoofficer/actions/runs/41308645182)
+en [echte Responses-provider-CI 41308668275](https://github.com/gvangalen/fomoofficer/actions/runs/41308668275)
+slaagden; de providerstap gebruikte de echte Responses-route. [PR #759](https://github.com/gvangalen/fomoofficer/pull/759)
 is samengevoegd als `6183beda9896f33a1209d73a674750273ee7fda5`.
-Alle vijf jobs van [main-CI 41309021226](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41309021226)
-en [Auto Deploy 41309282615](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41309282615)
+Alle vijf jobs van [main-CI 41309021226](https://github.com/gvangalen/fomoofficer/actions/runs/41309021226)
+en [Auto Deploy 41309282615](https://github.com/gvangalen/fomoofficer/actions/runs/41309282615)
 slaagden. Publieke `/api/health` en `/build-info.json` gaven beide HTTP 200 en
 diezelfde SHA. Deze statusupdate krijgt een eigen laatste deployment-SHA;
 onafhankelijke QA start na de verificatie daarvan.
@@ -14863,11 +14863,11 @@ TradingView-widget later alsnog openen zonder de reservegrafiek tijdens het
 laden weg te nemen. De melding heet nu neutraal tijdelijke koersgrafiek.
 Gerichte indicatorberekeningen: 2 geslaagd; volledige backend-suite: 4180
 geslaagd, 4 bestaande skips. Frontend productiebuild, typecheck, i18n-lint en
-33 i18n-tests geslaagd. [PR #757](https://github.com/gvangalen/antigravity-trading-tool/pull/757)
-is na vijf groene checks in [PR-CI 41299651247](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41299651247)
+33 i18n-tests geslaagd. [PR #757](https://github.com/gvangalen/fomoofficer/pull/757)
+is na vijf groene checks in [PR-CI 41299651247](https://github.com/gvangalen/fomoofficer/actions/runs/41299651247)
 samengevoegd als `2cb173e4559e86c80b7fddbddf6d077c639b86b6`. Alle vijf
-jobs van [main-CI 41299893822](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41299893822)
-en [Auto Deploy 41300156271](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41300156271)
+jobs van [main-CI 41299893822](https://github.com/gvangalen/fomoofficer/actions/runs/41299893822)
+en [Auto Deploy 41300156271](https://github.com/gvangalen/fomoofficer/actions/runs/41300156271)
 slaagden. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 dezelfde product-SHA. Deze statuswijziging krijgt een eigen laatste
 deployment-SHA; onafhankelijke QA start na verificatie daarvan. De ingelogde
@@ -14891,11 +14891,11 @@ globale providerlimieten; bij Redis-storing faalt zij gesloten. Security heeft
 deze grens onafhankelijk herbeoordeeld zonder P1/P2-blokkade. Gerichte
 backendtests: 6 geslaagd; volledige backend-suite: 4180 geslaagd, vier
 bestaande skips. Frontend productiebuild, typecheck, i18n-lint en 33
-i18n-tests geslaagd. [PR #755](https://github.com/gvangalen/antigravity-trading-tool/pull/755)
-is na vijf groene checks in [PR-CI 41297206804](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41297206804)
+i18n-tests geslaagd. [PR #755](https://github.com/gvangalen/fomoofficer/pull/755)
+is na vijf groene checks in [PR-CI 41297206804](https://github.com/gvangalen/fomoofficer/actions/runs/41297206804)
 samengevoegd als `32c47f9eea55e6d52df310fe7fa2a3b58d2e0618`. Alle vijf
-jobs van [main-CI 41297448534](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41297448534)
-en [Auto Deploy 41297663900](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41297663900)
+jobs van [main-CI 41297448534](https://github.com/gvangalen/fomoofficer/actions/runs/41297448534)
+en [Auto Deploy 41297663900](https://github.com/gvangalen/fomoofficer/actions/runs/41297663900)
 slaagden. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 dezelfde SHA. Deze statuswijziging krijgt een eigen laatste deployment-SHA;
 onafhankelijke QA start pas na verificatie daarvan. De definitieve ingelogde
@@ -14923,12 +14923,12 @@ nieuwe periodeversie is opgeslagen, ook wanneer de rijhandtekening gelijk
 blijft; `FAILURE` en `REVOKED` tonen direct een gesaniteerde foutcode.
 Gerichte backendtests: 22 geslaagd; volledige backend-suite: 4174 geslaagd,
 vier bestaande skips. Frontend typecheck, build, i18n-lint en 33 i18n-tests
-geslaagd. [PR #747](https://github.com/gvangalen/antigravity-trading-tool/pull/747)
+geslaagd. [PR #747](https://github.com/gvangalen/fomoofficer/pull/747)
 is samengevoegd als `871bf4567e0dd2754f20d8d876b79f938b016bfb`.
-Alle vijf jobs slaagden in [PR-CI 41244687855](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41244687855),
-[echte Responses-provider-CI 41244735644](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41244735644)
-en [main-CI 41245026271](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41245026271).
-[Auto Deploy 41245269507](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41245269507)
+Alle vijf jobs slaagden in [PR-CI 41244687855](https://github.com/gvangalen/fomoofficer/actions/runs/41244687855),
+[echte Responses-provider-CI 41244735644](https://github.com/gvangalen/fomoofficer/actions/runs/41244735644)
+en [main-CI 41245026271](https://github.com/gvangalen/fomoofficer/actions/runs/41245026271).
+[Auto Deploy 41245269507](https://github.com/gvangalen/fomoofficer/actions/runs/41245269507)
 slaagde. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en beide
 dezelfde SHA. Deze statuswijziging krijgt een eigen laatste deployment-SHA;
 onafhankelijke QA testte na verificatie van die definitieve revision. Nieuwe
@@ -14964,13 +14964,13 @@ backend- en frontendtests, webbuild en i18n-controles slagen. Volledige
 backend-suite: 4167 geslaagd, vier bestaande skips. De bestaande verwachting
 voor scoreveranderingen is aangepast aan de nieuwe expliciete `/100`-weergave.
 Kandidaat `050cb5ba2406f7689f7b2813d6a45601ac183107` kreeg vijf groene
-jobs in zowel [PR-CI 41241671866](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41241671866)
-als [provider-CI 41241671183](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41241671183),
+jobs in zowel [PR-CI 41241671866](https://github.com/gvangalen/fomoofficer/actions/runs/41241671866)
+als [provider-CI 41241671183](https://github.com/gvangalen/fomoofficer/actions/runs/41241671183),
 waaronder de echte Responses-proef in NL, EN en DE voor alle vier perioden.
-[PR #745](https://github.com/gvangalen/antigravity-trading-tool/pull/745)
+[PR #745](https://github.com/gvangalen/fomoofficer/pull/745)
 is samengevoegd als `2e2c8d908206c2a7f75c356a55ea06171398c891`.
-Main-[CI 41242019234](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41242019234)
-en [Auto Deploy 41242259136](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41242259136)
+Main-[CI 41242019234](https://github.com/gvangalen/fomoofficer/actions/runs/41242019234)
+en [Auto Deploy 41242259136](https://github.com/gvangalen/fomoofficer/actions/runs/41242259136)
 slaagden. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 beide deze SHA. Deze statuswijziging krijgt een laatste deployment-SHA;
 onafhankelijke QA start pas na verificatie daarvan.
@@ -14992,17 +14992,17 @@ Gerichte regressies voor week/maand/kwartaal, handelspaarisolatie en
 web/PDF-teruglezing slagen. Volledige backend-suite: 4162 geslaagd, vier
 bestaande skips. Frontend productiebuild, typecheck, i18n-lint en 31 i18n-tests
 slagen; mobiele typecheck, lint, chattests en web-bundlesmoke slagen (bestaande
-lintwaarschuwingen). [PR #743](https://github.com/gvangalen/antigravity-trading-tool/pull/743)
+lintwaarschuwingen). [PR #743](https://github.com/gvangalen/fomoofficer/pull/743)
 had op kandidaat `f680708bce26940ca0c481440639338f9fb6abe9` vijf geslaagde
-CI-jobs in [PR-run 41238615015](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41238615015).
-De afzonderlijke [provider-run 41238652059](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41238652059)
+CI-jobs in [PR-run 41238615015](https://github.com/gvangalen/fomoofficer/actions/runs/41238615015).
+De afzonderlijke [provider-run 41238652059](https://github.com/gvangalen/fomoofficer/actions/runs/41238652059)
 slaagde inclusief de echte Responses-proef voor NL/DE/EN en de drie
 perioderapporten. De daaropvolgende statuscommit slaagde opnieuw in
-[PR-CI 41239004863](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41239004863)
-en [provider-CI 41239015379](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41239015379).
+[PR-CI 41239004863](https://github.com/gvangalen/fomoofficer/actions/runs/41239004863)
+en [provider-CI 41239015379](https://github.com/gvangalen/fomoofficer/actions/runs/41239015379).
 PR #743 is samengevoegd als `a6edcf0e3f9a54a073a4abef218cfcb808dd74e1`.
-Main-[CI 41239354630](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41239354630)
-en [Auto Deploy 41239566227](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41239566227)
+Main-[CI 41239354630](https://github.com/gvangalen/fomoofficer/actions/runs/41239354630)
+en [Auto Deploy 41239566227](https://github.com/gvangalen/fomoofficer/actions/runs/41239566227)
 slaagden. Publieke `/api/health` en `/build-info.json` gaven HTTP 200 en
 beide die SHA. Deze statuswijziging krijgt een eigen laatste deployment-SHA;
 pas na verificatie daarvan volgt onafhankelijke ingelogde live QA voor week,
@@ -15018,12 +15018,12 @@ PDF's ontbraken echter de zichtbare rapporttitel en datum bovenaan pagina 1.
 De algemene `print.css` verbergt alle HTML-`header`-elementen, ook de nieuw
 toegevoegde Report 2.0-kop. De kandidaat rendert die kop daarom als gewoon
 documentblok. Frontendbuild, typecheck en i18n-lint slagen. De handmatige
-[CI-run 41234237591](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41234237591)
+[CI-run 41234237591](https://github.com/gvangalen/fomoofficer/actions/runs/41234237591)
 en PR-CI slaagden op vijf jobs, inclusief de echte Responses-proef; er is
-geen actiecontract of backendcode gewijzigd. [PR #741](https://github.com/gvangalen/antigravity-trading-tool/pull/741)
+geen actiecontract of backendcode gewijzigd. [PR #741](https://github.com/gvangalen/fomoofficer/pull/741)
 is samengevoegd als `d22c0ec031a2dca5d5b87fdecd4ecdf59353e094`.
-Main-[CI 41234619037](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41234619037)
-en [Auto Deploy 41234880406](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41234880406)
+Main-[CI 41234619037](https://github.com/gvangalen/fomoofficer/actions/runs/41234619037)
+en [Auto Deploy 41234880406](https://github.com/gvangalen/fomoofficer/actions/runs/41234880406)
 slaagden. Backend-health en frontend-buildinfo gaven HTTP 200 met dezelfde
 SHA. Deze statuswijziging krijgt na samenvoegen een eigen deployment-SHA;
 daarna volgt de onafhankelijke PDF-herkeuring op die laatste publieke revision.
@@ -15072,10 +15072,10 @@ de Automatisering-sectie, zodat zij geen Analyse-tekst afkeurt. Luna blijft de
 primaire schrijver; deze wijziging raakt geen actiecontract of botuitvoering.
 Gerichte tests: 38 geslaagd. Volledige backend-suite: 4154 geslaagd, 4
 bestaande skips. Frontend typecheck, i18n-lint, 30 i18n-tests en build
-slaagden. De handmatige [CI-run 41229358021](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41229358021)
-en PR-[CI-run 41229364335](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41229364335)
+slaagden. De handmatige [CI-run 41229358021](https://github.com/gvangalen/fomoofficer/actions/runs/41229358021)
+en PR-[CI-run 41229364335](https://github.com/gvangalen/fomoofficer/actions/runs/41229364335)
 slaagden allebei op vijf jobs, inclusief de echte Responses-providerproef.
-[PR #738](https://github.com/gvangalen/antigravity-trading-tool/pull/738) is
+[PR #738](https://github.com/gvangalen/fomoofficer/pull/738) is
 samengevoegd als `4abad1daa679342ecc37b5297e66e794fe60b5dd`.
 Main-CI, Auto Deploy en de publieke SHA-controle van deze laatste
 statuswijziging volgen nog; daarna herkeurt onafhankelijke QA de live PDF's.
@@ -15099,10 +15099,10 @@ onbegrensd de rapportworker bezetten. De rapportfeiten, Luna-tekst en
 brongebonden terugval blijven gelijk. Gerichte backendtests: 43 geslaagd;
 volledige backend-suite: 4152 geslaagd, 4 bestaande skips. Frontend typecheck,
 i18n-lint, 30 i18n-tests en productiebuild slaagden. De handmatige
-[CI-run 41227002513](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41227002513)
+[CI-run 41227002513](https://github.com/gvangalen/fomoofficer/actions/runs/41227002513)
 op kandidaat `849fc56c8bd9662cbd135937c017cbcdc05c62b2` slaagde op vijf jobs,
 inclusief de echte Responses-proef. De actiecontracten zijn niet gewijzigd.
-[PR #736](https://github.com/gvangalen/antigravity-trading-tool/pull/736) is
+[PR #736](https://github.com/gvangalen/fomoofficer/pull/736) is
 samengevoegd als `8c54fb0f333d79be62bb8f00fc0663576efebbfe`. Main-CI,
 Auto Deploy, publieke SHA-controle en onafhankelijke live herkeuring moeten
 voor de definitieve revision nog worden voltooid.
@@ -15124,12 +15124,12 @@ paargebonden claims. Bij een concrete fout laat FINN alleen de Analyse-sectie
 opnieuw schrijven; als ook die tekst feitelijk fout is, volgt een korte
 brongebonden sectie. Er zijn geen vaste coachalinea's toegevoegd. Gerichte
 rapporttests: 32 geslaagd. Volledige backend-suite: 4151 geslaagd, 4 bestaande
-skips. De beschermde [CI-run 41223793137](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41223793137)
+skips. De beschermde [CI-run 41223793137](https://github.com/gvangalen/fomoofficer/actions/runs/41223793137)
 slaagde op alle vijf jobs, inclusief een echte Responses-proef voor NL, DE en EN
-met synthetische BTC/EUR- en BTC/USDT-feiten. [PR #734](https://github.com/gvangalen/antigravity-trading-tool/pull/734)
+met synthetische BTC/EUR- en BTC/USDT-feiten. [PR #734](https://github.com/gvangalen/fomoofficer/pull/734)
 is samengevoegd als `bf680212247adf15de002a79bc7397eedd03930d`.
-Alle vijf jobs van main-[CI 41224162670](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41224162670)
-en [Auto Deploy 41224375847](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41224375847)
+Alle vijf jobs van main-[CI 41224162670](https://github.com/gvangalen/fomoofficer/actions/runs/41224162670)
+en [Auto Deploy 41224375847](https://github.com/gvangalen/fomoofficer/actions/runs/41224375847)
 slaagden. Backend-health en frontend-buildinfo gaven HTTP 200 en beide die
 SHA. Deze statuswijziging krijgt na samenvoegen een eigen deploy-SHA; die
 laatste publieke revision moet vóór de onafhankelijke QA nog worden bevestigd.
@@ -15149,11 +15149,11 @@ Lokaal: gerichte backendtest 30 geslaagd; volledige backend-suite 4149
 geslaagd, 4 bestaande skips; frontend typecheck, i18n-lint, 30 i18n-tests
 en productiebuild geslaagd. De actiecontracten zijn niet gewijzigd. De
 synthetische NL/DE-proef met echte Responses-provider slaagde in de beschermde
-handmatige [CI-run 41220330218](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41220330218),
-omdat lokaal geen OpenAI-sleutel beschikbaar is. [PR #732](https://github.com/gvangalen/antigravity-trading-tool/pull/732)
+handmatige [CI-run 41220330218](https://github.com/gvangalen/fomoofficer/actions/runs/41220330218),
+omdat lokaal geen OpenAI-sleutel beschikbaar is. [PR #732](https://github.com/gvangalen/fomoofficer/pull/732)
 is samengevoegd als `0974ec4b4b5c2f74155271e9d61e03501402b2c7`.
-Alle vijf jobs van main-[CI 41220722331](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41220722331)
-en [Auto Deploy 41220978516](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41220978516)
+Alle vijf jobs van main-[CI 41220722331](https://github.com/gvangalen/fomoofficer/actions/runs/41220722331)
+en [Auto Deploy 41220978516](https://github.com/gvangalen/fomoofficer/actions/runs/41220978516)
 slaagden. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en
 beide dezelfde SHA `0974ec4b4b5c2f74155271e9d61e03501402b2c7`.
 De live PDF-herkeuring op de definitieve revision is nog niet uitgevoerd.
@@ -15176,7 +15176,7 @@ Er zijn geen vaste coachalinea's toegevoegd. Een gerichte backendregressie,
 38 rapporttests, de volledige backend-suite (4148 geslaagd, 4 bestaande
 skips), frontend typecheck, i18n-lint, 29 i18n-tests en productiebuild
 slaagden lokaal. De handmatig gestarte CI op kandidaat `fe1da947e1ef86c59894d034b03a50cc3ea5db3e`
-([run 41215542542](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41215542542))
+([run 41215542542](https://github.com/gvangalen/fomoofficer/actions/runs/41215542542))
 slaagde op alle vijf jobs. De Report 2.0-proef gebruikte de beschermde
 OpenAI-secret in CI, kreeg HTTP 200 van de echte Responses-API en controleerde
 zes Nederlandstalige rapportsecties met behoud van een opgeslagen plannaam.
@@ -15184,12 +15184,12 @@ De lokale runtime zelf heeft geen `OPENAI_API_KEY`; daarom is die proef in
 de beschermde CI-runtime uitgevoerd. De gegenereerde rapporttekst bevatte
 de gecontroleerde Engelse brontermen niet. De actiecontracten en
 selectorroute zijn in deze batch niet gewijzigd.
-[PR #729](https://github.com/gvangalen/antigravity-trading-tool/pull/729) is
+[PR #729](https://github.com/gvangalen/fomoofficer/pull/729) is
 samengevoegd als `f8e8267bc93a166a5fef6ad81af7884f4f6292b0`.
 Alle vijf PR-controles en main-CI
-[41216165861](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41216165861)
+[41216165861](https://github.com/gvangalen/fomoofficer/actions/runs/41216165861)
 slaagden. Auto Deploy
-[41216409402](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/41216409402)
+[41216409402](https://github.com/gvangalen/fomoofficer/actions/runs/41216409402)
 slaagde; publieke backend-health en frontend-buildinfo gaven beide HTTP 200 en
 dezelfde SHA. Na een documentatierevisie werd de definitieve
 main-SHA `6b084778567e1b51ea15a56998a1abd71ee921d5` doorliep alle vijf
@@ -15234,7 +15234,7 @@ gemengd. De volledige technische indicatoronderbouwing stond bovendien in
 de hoofdweergave. De oorzaak was dat de PDF-renderer zijn eigen browsertaal
 gebruikte in plaats van de opgeslagen `content_locale` van het rapport.
 
-[PR #726](https://github.com/gvangalen/antigravity-trading-tool/pull/726)
+[PR #726](https://github.com/gvangalen/fomoofficer/pull/726)
 maakt de opgeslagen rapporttaal leidend voor web en PDF. De hoofdweergave
 toont scores en plangegevens beknopt; indicatoronderbouwing is op web
 uitklapbaar. Bedragen, datums, indicatornamen, statussen en terugbliklabels
@@ -15281,7 +15281,7 @@ slaagde 20/20 met nul provider-, schema-, timeout-, parse- of validatiefouten
 De echte regression-selectorproef slaagde 109/109 met nul provider-, schema-,
 timeout-, parse- of validatiefouten (artifact SHA-256
 `65836937793f70cc2a8bd83cef3c076d3eb27b69c6ba645cb7d4ddb6c57f547c`).
-De productreparatie is via [PR #724](https://github.com/gvangalen/antigravity-trading-tool/pull/724)
+De productreparatie is via [PR #724](https://github.com/gvangalen/fomoofficer/pull/724)
 samengevoegd als `0bd017490ae7c31c8cb33b3c44fa7615cf3f0601`.
 Alle vijf PR-checks, main-CI `41202457471` en Auto Deploy `41202658803`
 slaagden. Publieke `/api/health` en `/build-info.json` gaven beide HTTP 200
@@ -15318,7 +15318,7 @@ De echte Luna/Responses development-selectorproef slaagde 20/20 met nul
 provider-, schema-, timeout-, parse- of validatiefouten. De regressieproef
 slaagde 109/109 met dezelfde nul foutpercentages (artifact SHA-256
 `31b62c5fe5fd199b997ce9ffa7e70ab97518e39d471eee087afc84764d275fb6`).
-De productreparatie is via [PR #722](https://github.com/gvangalen/antigravity-trading-tool/pull/722)
+De productreparatie is via [PR #722](https://github.com/gvangalen/fomoofficer/pull/722)
 samengevoegd als `62cf5f81127868c9d6030079cc1b80e317818462`.
 Alle vijf PR-checks, main-CI `41199628015` en Auto Deploy `41199854082`
 slaagden. Publieke `/api/health` en `/build-info.json` gaven allebei HTTP
@@ -15352,7 +15352,7 @@ De echte Luna/Responses-selectorproeven slaagden voor development 20/20
 (SHA-256 `ace67a7f2aa3ca956f5f03d7229716a791410d1ad6962dab74080e20351fac21`)
 en regression 109/109
 (SHA-256 `73e2b8062e96101d46d3b2553ce7adae1724e3100d1055780df4f7deb3b27f66`).
-Ook de twee gerichte PDF-downloadtests slagen. [PR #720](https://github.com/gvangalen/antigravity-trading-tool/pull/720)
+Ook de twee gerichte PDF-downloadtests slagen. [PR #720](https://github.com/gvangalen/fomoofficer/pull/720)
 had vijf geslaagde CI-checks en is samengevoegd als
 `07a68c6ff16334680dc52d7503c3741e948cc28c`. Main-CI-run
 `41196444534` en Auto Deploy-run `41196662969` slaagden. Publieke
@@ -15379,7 +15379,7 @@ slaagden: development 20/20 (artifact SHA-256
 `f6dc1155f5f8d870cba583f73d1407ff7e9068cbb416ba3701fb33d3a1b5d06f`)
 en regression 109/109 (artifact SHA-256
 `6392bbf977ca9b084b4d42008971b01ca1e197ddd3c952974c421116196ae5cd`),
-zonder provider-, schema-, timeout-, parse- of validatiefouten. [PR #718](https://github.com/gvangalen/antigravity-trading-tool/pull/718)
+zonder provider-, schema-, timeout-, parse- of validatiefouten. [PR #718](https://github.com/gvangalen/fomoofficer/pull/718)
 had op productcommit `1e2becbfa` vijf geslaagde CI-checks, evenals de
 definitieve PR-commit `1489d9983`. De PR is samengevoegd als
 `7a718c57c13af215b5d321320ce6e39781e75be0`. Main-CI-run
@@ -15391,7 +15391,7 @@ onafhankelijke ingelogde rapport-/PDF-QA begint.
 
 ## Dagrapport browserdownload (31 oktober 2026)
 
-Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #716](https://github.com/gvangalen/antigravity-trading-tool/pull/716)
+Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #716](https://github.com/gvangalen/fomoofficer/pull/716)
 passed all five PR checks and merged as `cfdcf74f3e73eb8d77d02852aab07def9ad5497a`.
 Main CI run `41145328414` and Auto Deploy run `41145634154` succeeded.
 Public backend health and frontend build-info each returned HTTP 200 and that
@@ -15409,7 +15409,7 @@ must match before that QA run.
 
 ## Dagrapport PDF-printwacht (30 oktober 2026)
 
-Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #714](https://github.com/gvangalen/antigravity-trading-tool/pull/714)
+Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #714](https://github.com/gvangalen/fomoofficer/pull/714)
 passed all five PR checks and merged as `9108b33298a45a9d12f46cc309317f99b0920600`.
 Main CI run `41142375330` and Auto Deploy run `41142716853` succeeded.
 Public backend health and frontend build-info returned HTTP 200 and both
@@ -15486,7 +15486,7 @@ performance failure remains a separately recorded open issue.
 ## Dagrapport weer als FINN-verhaal per hoofdstuk (30 oktober 2026)
 
 Current phase: `LIVE_AWAITING_INDEPENDENT_QA`. Follow-up candidate: `codex/daily-report-qa-fixes`,
-[PR #709](https://github.com/gvangalen/antigravity-trading-tool/pull/709),
+[PR #709](https://github.com/gvangalen/fomoofficer/pull/709),
 product commit `1a15465a1`. Independent authenticated QA on live SHA
 `49a1f0e6861a44619c73ce3ab45b70a5cb4fdd5b` found that the restored
 eight-chapter report now renders, persists after refresh and puts bot status
@@ -15567,7 +15567,7 @@ The report-content changes have not yet received a full live acceptance.
 ## FINN scoreteruglezing voor AAPL en BTC/EUR (30 oktober 2026)
 
 Current phase: `TARGETED_QA_ACCEPTED`. Candidate branch
-`codex/finn-pair-score-readback`, [PR #701](https://github.com/gvangalen/antigravity-trading-tool/pull/701), based on main
+`codex/finn-pair-score-readback`, [PR #701](https://github.com/gvangalen/fomoofficer/pull/701), based on main
 `554fc200b454c8720e3b8c2e27404f06dc0e97c3`. Independent QA found that
 FINN reported missing AAPL and BTC/EUR scores while Analyse and Mijn Plan
 showed 57.3 and 40. The BTC/USDT workspace was allowed to determine a
@@ -15610,7 +15610,7 @@ was executed. The full score-to-Paper flow is not accepted by this verdict.
 ## Paaridentiteit in dagelijks rapport (29 oktober 2026)
 
 Current phase: `LIVE_AWAITING_INDEPENDENT_QA`. Candidate branch
-`codex/pair-report-identity-fix`, [PR #699](https://github.com/gvangalen/antigravity-trading-tool/pull/699).
+`codex/pair-report-identity-fix`, [PR #699](https://github.com/gvangalen/fomoofficer/pull/699).
 Independent authenticated QA on live SHA `377d606f39f073b7efb854f84bea295c18271e0d`
 reported `NOT_ACCEPTED` for the complete pair flow: benchmark copy, independent
 weights, refresh, FINN readback and pair-bound plans/Paper bots worked, but the
@@ -15643,7 +15643,7 @@ its CI, Auto Deploy and public identity must be checked before QA starts.
 ## Paargebonden benchmarks kopiëren en mobiel uitlezen (29 oktober 2026)
 
 Current phase: `QA_NOT_ACCEPTED_SUPERSEDED_BY_PR_699`. Candidate branch:
-`codex/pair-benchmark-clone`, [PR #697](https://github.com/gvangalen/antigravity-trading-tool/pull/697),
+`codex/pair-benchmark-clone`, [PR #697](https://github.com/gvangalen/fomoofficer/pull/697),
 based on main `94a5288e9777d80c5f837941cd14aaa183a69d8f`. Indicatorselectie,
 regels en indicatorgewichten kunnen van een exact handelspaar naar een ander
 paar worden gekopieerd. De doelconfiguratie is onafhankelijk; scores en
@@ -15719,7 +15719,7 @@ against a 10000 ms budget. Artifact SHA-256:
 `4ff56d21951cc79a01ade7a0333ad31e57a358ad642880f3f831629343a41a21`.
 An earlier full 38-case run had one nondeterministic active-setup tool choice
 (`get_saved_setup_inventory` instead of `get_active_plan_and_strategy`); the
-unchanged gate passed in the subsequent full run. Candidate [PR #695](https://github.com/gvangalen/antigravity-trading-tool/pull/695)
+unchanged gate passed in the subsequent full run. Candidate [PR #695](https://github.com/gvangalen/fomoofficer/pull/695)
 passed all five CI jobs in run `40883117465` and merged as
 `331465324df902284b78f74c1151da148854887e`. Main CI `40883699061`
 and Auto Deploy `40884207229` passed; public backend health and frontend
@@ -15731,7 +15731,7 @@ by Build.
 ## FINN-chat: Volume-weging op exact handelspaar (29 oktober 2026)
 
 Current phase: `READBACK_HOTFIX_LIVE_AWAITING_INDEPENDENT_QA`. Initial candidate branch:
-`codex/finn-indicator-weight-chat`, [PR #691](https://github.com/gvangalen/antigravity-trading-tool/pull/691), based on main
+`codex/finn-indicator-weight-chat`, [PR #691](https://github.com/gvangalen/fomoofficer/pull/691), based on main
 `b957c3bff2447b8894dcf0a82fb503d8d7cc2343`. The user can ask FINN to
 change only Volume on BTC/EUR to low weight while leaving BTC/USDT untouched.
 The operation selector keeps this typed indicator edit out of watchlist and
@@ -15788,7 +15788,7 @@ The full worker-driven local parity matrix passed **37/37**, including
 The matrix now seeds a unique saved synthetic plan for plan-read probes, so
 their expected contracts are meaningful. An earlier run passed all 37 cases
 but exceeded the terminal p95 latency budget; the unchanged budget passed on
-the final full rerun. [PR #693](https://github.com/gvangalen/antigravity-trading-tool/pull/693)
+the final full rerun. [PR #693](https://github.com/gvangalen/fomoofficer/pull/693)
 passed all five candidate CI jobs in run `40873583109` and merged as
 `dcc37e4422aa3a0af76e741df988a6d0279ef863`. Main CI run `40874048135`
 and Auto Deploy run `40874425437` succeeded. Public backend health and
@@ -15801,7 +15801,7 @@ confirmation.
 ## Indicatorinstellingen per exact handelspaar (29 oktober 2026)
 
 Current phase: `LIVE_QA_P1_HOTFIX_IN_PROGRESS`. Candidate branch:
-`codex/pair-scoped-indicators`, [PR #688](https://github.com/gvangalen/antigravity-trading-tool/pull/688).
+`codex/pair-scoped-indicators`, [PR #688](https://github.com/gvangalen/fomoofficer/pull/688).
 Indicator choices, weights and score rules now use the verified `market_id` for
 BTC/EUR and BTC/USDT. The same indicator can be selected once per pair;
 adding, reading, editing and disabling one pair does not change the other.
@@ -15828,7 +15828,7 @@ was performed.
 ## Dagrapport: beslisreden in gekozen taal (28 oktober 2026)
 
 Current phase: `QA_VERIFIED_WITH_UNPROVEN_SCENARIOS`. Candidate branch:
-`codex/daily-report-reason-i18n`, [PR #686](https://github.com/gvangalen/antigravity-trading-tool/pull/686). The preceding report batch is live on SHA
+`codex/daily-report-reason-i18n`, [PR #686](https://github.com/gvangalen/fomoofficer/pull/686). The preceding report batch is live on SHA
 `d0d5ca9d21c7318e5c60cb052f5f19055d81c4ad`; main CI `40760867896`
 and Auto Deploy `40761389628` succeeded, and public backend health and
 frontend build-info both returned HTTP 200 with that SHA.
@@ -15865,7 +15865,7 @@ limits, not a claim of full acceptance.
 ## Dagrapport: actuele posities, botbeslissingen en lokale tijd (28 oktober 2026)
 
 Current phase: `LIVE_READBACK_PASSED_AWAITING_QA`. Candidate branch:
-`codex/daily-report-trader-status`, [PR #684](https://github.com/gvangalen/antigravity-trading-tool/pull/684).
+`codex/daily-report-trader-status`, [PR #684](https://github.com/gvangalen/fomoofficer/pull/684).
 The daily report keeps its stored morning snapshot. A separate owner-scoped
 read shows current bot positions, saved stop and first target, Paper exit
 configuration, and the latest persisted bot decision with time and reason.
@@ -15897,7 +15897,7 @@ yet independently accepted.
 ## Paper exit quote order and protected review diagnostics (28 oktober 2026)
 
 Current phase: `LIVE_READBACK_PASSED_AUTO_EXIT_NOT_ACCEPTED`. Candidate branch:
-`codex/paper-exit-qa-diagnostics`. [PR #681](https://github.com/gvangalen/antigravity-trading-tool/pull/681)
+`codex/paper-exit-qa-diagnostics`. [PR #681](https://github.com/gvangalen/fomoofficer/pull/681)
 passed all five CI jobs in run `40709933856`. Main CI `40710508152` and Auto
 Deploy `40711080097` succeeded for merge SHA
 `1704b0dc69fa6973609fa2109f9b829eedd5052c`; public backend health and
@@ -16573,12 +16573,12 @@ returned separate EUR and USDT prices from isolated pair snapshots. Frontend
 typecheck, i18n/command/proposal/setup checks, new pair-label and USDT-format
 tests, high-severity dependency audit, and production build passed. The real
 Luna/Responses development selector evaluation passed **20/20** operations
-(`backend/trading-tool-backend/.local-finn-parity-artifacts/pair-guided-final-development.json`,
+(`backend/fomoofficer-backend/.local-finn-parity-artifacts/pair-guided-final-development.json`,
 SHA-256 `bd89c3322d7a7f3b2a90d5e3e6c5414df7ec14f6aa5d8174f0ec3e0f59e1a375`).
 The real Luna/Responses regression evaluation passed **109/109** operations,
 100% entity and action-polarity accuracy, 91.7% missing-input accuracy, and
 zero provider, schema, parse or validation failure rates
-(`backend/trading-tool-backend/.local-finn-parity-artifacts/pair-guided-final-regression.json`,
+(`backend/fomoofficer-backend/.local-finn-parity-artifacts/pair-guided-final-regression.json`,
 SHA-256 `e60714b5e6c63ef26681bca12a058732088a4471c8392e80b5dd6963a1f850cd`).
 PR #652 merged the repair as SHA `e44b1a405541e6be1eaf50f69a5fecdff2844a7f`.
 Its pull-request CI run `40524696628`, main CI run `40525320338`, and Auto
@@ -16622,13 +16622,13 @@ command and proposal tests, high-severity dependency audit and production
 build passed. Mobile typecheck, chat tests, web/iOS/Android bundle smokes and
 lint passed (lint warnings, no errors). The real Luna/Responses development
 selector evaluation passed **20/20**, with zero provider, schema, timeout,
-parse or validation failures (`backend/trading-tool-backend/.local-finn-parity-artifacts/
+parse or validation failures (`backend/fomoofficer-backend/.local-finn-parity-artifacts/
 exact-pair-finn-qa-repair-development.json`, SHA-256
 `fadc11db556273eb836ae1f27f4cf7e131ba4b00c4e49ff81f69601aa47d7ba7`).
 The real Luna/Responses regression then completed: **109/109** operation
 choices, 100% entity/asset/action-polarity accuracy, 91.7% missing-input
 accuracy, and zero provider, schema, timeout, parse or validation failures
-(`backend/trading-tool-backend/.local-finn-parity-artifacts/
+(`backend/fomoofficer-backend/.local-finn-parity-artifacts/
 exact-pair-finn-qa-repair-regression.json`, SHA-256
 `d2e526d346c956734057feacd22dc3bd46a9f07e5c8e49ca23384fffb72d315d`).
 PR #650 merged this repair as SHA `ffd9dee054b8af0939b85c3fe61f654b772fbc96`.
@@ -16679,11 +16679,11 @@ its adapter suite passed **21/21**. Frontend typecheck, i18n lint/tests,
 setup/command/proposal tests, production build and high-severity dependency
 audit passed. Real Luna/Responses development selection passed **20/20**
 operations with zero provider, schema, timeout, parse or validation failures
-(`backend/trading-tool-backend/.local-finn-parity-artifacts/exact-pair-qa-repair-release2-selector-development.json`,
+(`backend/fomoofficer-backend/.local-finn-parity-artifacts/exact-pair-qa-repair-release2-selector-development.json`,
 SHA-256 `5cd9b80b6d1fad605ae80ede6ebe70658950432d834d86fcaeafd20a5b635226`).
 The full real Luna/Responses regression passed **109/109** with 100%
 operation accuracy and zero provider, schema, timeout, parse or validation
-failures (`backend/trading-tool-backend/.local-finn-parity-artifacts/exact-pair-qa-repair-release2-selector-regression.json`,
+failures (`backend/fomoofficer-backend/.local-finn-parity-artifacts/exact-pair-qa-repair-release2-selector-regression.json`,
 SHA-256 `09840b4c122e9e3fc7e3ee7090bd22c74b162daca111ed8888f0664a052b0572`).
 Mobile typecheck, chat checks and web/iOS/Android bundle smokes passed;
 mobile lint completed with existing warnings and no errors.
@@ -16725,7 +16725,7 @@ dependency audit passed; mobile typecheck, lint (warnings only), web/iOS/
 Android bundle smokes and chat tests passed. Real Responses selector
 development passed **20/20** and regression **109/109**, both with 100%
 operation accuracy and zero provider, schema, timeout, parse or validation
-failures. Their artifacts are `backend/trading-tool-backend/.local-finn-parity-artifacts/
+failures. Their artifacts are `backend/fomoofficer-backend/.local-finn-parity-artifacts/
 exact-pair-selector-{development,regression}.json` (SHA-256
 `93d47adc27e86aa57da09555b5b4c91812c0c74332638c11e8ab2d62a18a34ee`
 and `b6cfd8527d1c53beb8e8639ef54ffa09eda742fc32c1aa370628bda938e9a5c1`).
@@ -16833,12 +16833,12 @@ schema, timeout, parse or validation failures (artifact SHA-256
 `d0ae71c23d424cc3d4b3e4a18fdaccd76e3dc3da5c337711328bc4a504c0a411`).
 Local migrations reached `current` and the deployed writer-drain Python
 parses; `bash -n` and `git diff --check` passed. Stage 2 merged via
-[PR #643](https://github.com/gvangalen/antigravity-trading-tool/pull/643) as
+[PR #643](https://github.com/gvangalen/fomoofficer/pull/643) as
 product SHA `46a93398e3853c08bcb2634d23a2197a24cb9436`. PR CI
-[40412843016](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40412843016)
+[40412843016](https://github.com/gvangalen/fomoofficer/actions/runs/40412843016)
 and main CI
-[40413308341](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40413308341)
-passed all five jobs. [Auto Deploy 40413669029](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40413669029)
+[40413308341](https://github.com/gvangalen/fomoofficer/actions/runs/40413308341)
+passed all five jobs. [Auto Deploy 40413669029](https://github.com/gvangalen/fomoofficer/actions/runs/40413669029)
 succeeded; backend health and frontend build-info each returned HTTP 200 and
 that exact SHA, matching main. This evidence-only update creates a later
 main SHA; Build must wait for its CI and Auto Deploy and verify both public
@@ -16869,7 +16869,7 @@ SHA-256 `b928b047055d4c860f1ab3a1508e0526ec8ae926e13cafde2e664d283d973929`)
 and 109/109 regression (artifact SHA-256
 `5a0471af5176726bb84f03d441bc6c3af3f6c37760d632d2dbebbbc30fa41b57`),
 with zero provider, schema, timeout, parse or validation failures. The copy
-repair merged via [PR #641](https://github.com/gvangalen/antigravity-trading-tool/pull/641)
+repair merged via [PR #641](https://github.com/gvangalen/fomoofficer/pull/641)
 as product SHA `24999e0794b2a145cfbd835b0333ab5b3f3728d2`. PR CI
 40407140481 and main CI 40407643919 passed all five jobs. Auto Deploy
 40408039473 succeeded. Backend health and frontend build-info each returned
@@ -16965,16 +16965,16 @@ The real Luna/Responses development evaluation passed 20/20 (artifact SHA-256
 `1d6be34827ae806ecd540e8942d337a4117d171beb9da61449cd1e3d6c542125`). The real
 Responses regression evaluation passed 109/109 (artifact SHA-256
 `11dae2fb673b35e2db9f0c3ac6b343fd1e3276720656d033d8d03d7d5d3a895d`).
-The repair merged via [PR #636](https://github.com/gvangalen/antigravity-trading-tool/pull/636)
+The repair merged via [PR #636](https://github.com/gvangalen/fomoofficer/pull/636)
 as product SHA `e7eaa720385fa5186fc2bdfd9547f3b8f8233824`. PR CI
-[40275489185](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40275489185)
-and main CI [40275757828](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40275757828)
-passed all five jobs. [Auto Deploy 40276015188](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40276015188)
+[40275489185](https://github.com/gvangalen/fomoofficer/actions/runs/40275489185)
+and main CI [40275757828](https://github.com/gvangalen/fomoofficer/actions/runs/40275757828)
+passed all five jobs. [Auto Deploy 40276015188](https://github.com/gvangalen/fomoofficer/actions/runs/40276015188)
 succeeded. Public backend health and frontend build-info each returned HTTP
 200 and that exact product SHA. The release-evidence update created a later
 main SHA. Main CI
-[40276527790](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40276527790)
-and final [Auto Deploy 40276749313](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40276749313)
+[40276527790](https://github.com/gvangalen/fomoofficer/actions/runs/40276527790)
+and final [Auto Deploy 40276749313](https://github.com/gvangalen/fomoofficer/actions/runs/40276749313)
 succeeded. Public backend health and frontend build-info returned HTTP 200
 and final SHA `6a47140ed72872f159c325eb994aaf7c3adb296f`, matching main
 with no newer deploy pending. The existing independent QA Agent returned
@@ -17023,11 +17023,11 @@ schema, timeout, parse or validation failures (artifact SHA-256
 The same real Responses regression selection passed 109/109 with zero
 provider, schema, timeout, parse or validation failures (artifact SHA-256
 `483202e829b68088866a9a6a4a65ea60546110da51eeb57d4b0a61785e2937c4`).
-The product repair merged via [PR #633](https://github.com/gvangalen/antigravity-trading-tool/pull/633)
+The product repair merged via [PR #633](https://github.com/gvangalen/fomoofficer/pull/633)
 as SHA `971c0932a1fe1d0f726ce3a7e8547dcfab01b94d`. PR CI
-[40238391110](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40238391110)
-and main CI [40238643981](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40238643981)
-passed all five jobs. [Auto Deploy 40238867579](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40238867579)
+[40238391110](https://github.com/gvangalen/fomoofficer/actions/runs/40238391110)
+and main CI [40238643981](https://github.com/gvangalen/fomoofficer/actions/runs/40238643981)
+passed all five jobs. [Auto Deploy 40238867579](https://github.com/gvangalen/fomoofficer/actions/runs/40238867579)
 succeeded. Public backend health and frontend build-info each returned HTTP
 200 and exact product SHA `971c0932a1fe1d0f726ce3a7e8547dcfab01b94d`.
 This release-status update itself creates a later main SHA; Build must wait
@@ -17035,8 +17035,8 @@ for its CI and Auto Deploy, verify both public markers on that final SHA,
 then assign the same independent QA Agent the authenticated live hertest.
 The final status-update merge produced SHA
 `1d6f9f3e7f1bce74c0c4b1caea3b8b7d1b43183a`. Main CI
-[40239279381](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40239279381)
-and [Auto Deploy 40239511209](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40239511209)
+[40239279381](https://github.com/gvangalen/fomoofficer/actions/runs/40239279381)
+and [Auto Deploy 40239511209](https://github.com/gvangalen/fomoofficer/actions/runs/40239511209)
 succeeded. Public backend health and frontend build-info each returned HTTP
 200 with that exact final SHA, with no newer deployment pending at the check.
 The existing independent QA Agent tested that authenticated live SHA and
@@ -17095,11 +17095,11 @@ complete. The affected `create_setup` and `update_setup` cases (`ac16` and
 `ac17`) both passed. This diagnostic is not counted as a green release gate;
 its full artifact SHA-256 is
 `278ce440a6d00a5c167d9ad6279b14d4f67d8f6768260395979a544231e4809c`.
-The product change merged in [PR #631](https://github.com/gvangalen/antigravity-trading-tool/pull/631)
+The product change merged in [PR #631](https://github.com/gvangalen/fomoofficer/pull/631)
 as SHA `b81e54650e20d86ee40a6c9256028781f466f558`. PR CI
-[40234748013](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40234748013)
-and main CI [40234995106](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40234995106)
-passed all five jobs. [Auto Deploy 40235249504](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40235249504)
+[40234748013](https://github.com/gvangalen/fomoofficer/actions/runs/40234748013)
+and main CI [40234995106](https://github.com/gvangalen/fomoofficer/actions/runs/40234995106)
+passed all five jobs. [Auto Deploy 40235249504](https://github.com/gvangalen/fomoofficer/actions/runs/40235249504)
 succeeded. Public backend health and frontend build-info each returned HTTP
 200 and exact product SHA `b81e54650e20d86ee40a6c9256028781f466f558`.
 This release-status update itself creates a later main SHA; Build must wait
@@ -17137,9 +17137,9 @@ timeout, parse or validation failures (artifact SHA-256
 `31a48e4d56cbf6523a2f71cd06c39c1814286ee2bb3b61dca52b72f4e2e07795`
 and `6fc1a5a81523e53e9196a2bd678c10fcb342cba979d1dfa24067a50dcfcbcafa`).
 The web build, typecheck, i18n checks, command and proposal tests, and
-high-severity audit passed. [Candidate PR #629](https://github.com/gvangalen/antigravity-trading-tool/pull/629)
-and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40230508817)
-passed all five jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40230734517)
+high-severity audit passed. [Candidate PR #629](https://github.com/gvangalen/fomoofficer/pull/629)
+and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/40230508817)
+passed all five jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/40230734517)
 succeeded for product merge SHA `f61717874d08f32dd5479a2681217d574fd1c691`.
 Public backend health and frontend build-info returned HTTP 200 and that exact
 SHA on 25 October 2026. This status update itself creates a later main SHA;
@@ -17149,7 +17149,7 @@ fixture or sealed holdout. QA's final verdict for that SHA was `NOT_ACCEPTED`
 for the two follow-through paths recorded above.
 
 The product
-repair in [PR #627](https://github.com/gvangalen/antigravity-trading-tool/pull/627)
+repair in [PR #627](https://github.com/gvangalen/fomoofficer/pull/627)
 merged as SHA `f91bb7c3031640aa516d744dca7486dca3f49517`.
 The reported production conversation lost its open ETH DCA draft after the
 user answered “wekelijks” to a question about the analysis timeframe. The
@@ -17197,9 +17197,9 @@ The complete final local ETH conversation now reaches a confirmable
 unconfirmed proposal after “wekelijks”, the same-asset restatement, “1d”,
 the name, “vast bedrag”, “100 euro” and “maandag” (probe log SHA-256
 `6f54e8f4d77eddf3be40c4717fdb9ac0b53bbc85e2fbbe47635f5960c9bb2869`).
-[PR CI 40223696494](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40223696494),
-[main CI 40224040707](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40224040707)
-and [Auto Deploy 40224225241](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40224225241)
+[PR CI 40223696494](https://github.com/gvangalen/fomoofficer/actions/runs/40223696494),
+[main CI 40224040707](https://github.com/gvangalen/fomoofficer/actions/runs/40224040707)
+and [Auto Deploy 40224225241](https://github.com/gvangalen/fomoofficer/actions/runs/40224225241)
 passed. Public `https://tradamind.com/api/health` and
 `https://tradamind.com/build-info.json` returned HTTP 200 and the exact
 product SHA. This documentation-only status update will create a later SHA;
@@ -17258,16 +17258,16 @@ schema, timeout, parse or validation failures (artifact SHA-256
 The real provider regression selector passed **109/109** with zero provider,
 schema, timeout, parse or validation failures (artifact SHA-256
 `7148a2778b8469609b12c55e2e68e1d7875c20f04746be56a82ecd3a5f9482fb`).
-[PR #624](https://github.com/gvangalen/antigravity-trading-tool/pull/624)
+[PR #624](https://github.com/gvangalen/fomoofficer/pull/624)
 merged as product SHA `f7883ce62bfa9ebc82a67b25510f950287174d8b`.
-[PR CI 40212361527](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40212361527),
-[main CI 40212628834](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40212628834)
-and [Auto Deploy 40212866762](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40212866762)
+[PR CI 40212361527](https://github.com/gvangalen/fomoofficer/actions/runs/40212361527),
+[main CI 40212628834](https://github.com/gvangalen/fomoofficer/actions/runs/40212628834)
+and [Auto Deploy 40212866762](https://github.com/gvangalen/fomoofficer/actions/runs/40212866762)
 passed. Public backend health and frontend build info returned HTTP 200 and
 the exact product SHA. The documentation-only status update created a later
 SHA `0b3541141100971fd00c5317fff6b2e3b1422831`.
-[Final main CI 40213361892](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40213361892)
-and [final Auto Deploy 40213560564](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40213560564)
+[Final main CI 40213361892](https://github.com/gvangalen/fomoofficer/actions/runs/40213361892)
+and [final Auto Deploy 40213560564](https://github.com/gvangalen/fomoofficer/actions/runs/40213560564)
 passed; main and both public markers reported that exact SHA before QA began.
 
 Independent QA then verified main, the last CI and Auto Deploy, backend
@@ -17326,11 +17326,11 @@ passed **20/20** with no provider, schema, timeout, parse or validation failure
 The real provider regression selector passed **109/109** with the same zero
 failure categories (artifact SHA-256
 `ce0c57f3f23d892dce3f7ac1d74ad68185b131b8c8536100ab8840333c10f3cb`).
-[PR #622](https://github.com/gvangalen/antigravity-trading-tool/pull/622)
+[PR #622](https://github.com/gvangalen/fomoofficer/pull/622)
 merged as `d2d9e66cbf39afd4e2261cc11819930bc187ab7c`.
-[Final PR CI 40206596119](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40206596119),
-[main CI 40206829225](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40206829225)
-and [Auto Deploy 40207033519](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40207033519)
+[Final PR CI 40206596119](https://github.com/gvangalen/fomoofficer/actions/runs/40206596119),
+[main CI 40206829225](https://github.com/gvangalen/fomoofficer/actions/runs/40206829225)
+and [Auto Deploy 40207033519](https://github.com/gvangalen/fomoofficer/actions/runs/40207033519)
 passed. Public backend health and frontend build info returned HTTP 200
 and the exact product SHA `d2d9e66cbf39afd4e2261cc11819930bc187ab7c`.
 This documentation-only update creates a later SHA. Build must verify the
@@ -17340,7 +17340,7 @@ QA tests it. A new independent live verdict remains required for acceptance.
 ## FINN hyphenated setup-only scope after independent QA (25 oktober 2026)
 
 Phase: `LIVE_CANDIDATE`, awaiting independent authenticated QA. The repair in
-[PR #620](https://github.com/gvangalen/antigravity-trading-tool/pull/620)
+[PR #620](https://github.com/gvangalen/fomoofficer/pull/620)
 merged as `d8890d3db714c40e8a4b9535869762c9ee82997d`.
 Independent authenticated browser QA returned `NOT_ACCEPTED` on final SHA
 `ca379710e3ac5c6ed13d5ed20a4b6b2395f9cded`: 9/10 agreed cases passed.
@@ -17376,9 +17376,9 @@ schema, timeout, parse, or validation failures (artifact SHA-256
 Regression selection passed **109/109** with the same zero-failure categories
 (artifact SHA-256
 `c001d4908d4e7f2e26e631a408c3084d9566b2ac5c36d731035b6ab9958bfb9e`).
-[PR CI 40203050631](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40203050631),
-[main CI 40203341849](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40203341849),
-and [Auto Deploy 40203560011](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40203560011)
+[PR CI 40203050631](https://github.com/gvangalen/fomoofficer/actions/runs/40203050631),
+[main CI 40203341849](https://github.com/gvangalen/fomoofficer/actions/runs/40203341849),
+and [Auto Deploy 40203560011](https://github.com/gvangalen/fomoofficer/actions/runs/40203560011)
 passed. Public backend health and frontend build info returned HTTP 200 and
 the exact product SHA `d8890d3db714c40e8a4b9535869762c9ee82997d`.
 This documentation-only status update will create a later public SHA; QA must
@@ -17388,7 +17388,7 @@ deferral plus the full agreed browser matrix.
 ## FINN open-concept correction after independent QA (25 oktober 2026)
 
 Phase: `LIVE_CANDIDATE`, awaiting independent authenticated QA. Product
-repair: [PR #618](https://github.com/gvangalen/antigravity-trading-tool/pull/618),
+repair: [PR #618](https://github.com/gvangalen/fomoofficer/pull/618),
 merged as `5726601cfd310329d276207f40f7b7cf5542e489`. The preceding
 deployed candidate, final SHA `6d18156d459d1a920715915b780a2d3eef4379d3`,
 received `NOT_ACCEPTED` from independent authenticated QA. The complete
@@ -17427,9 +17427,9 @@ schema, timeout, parse, or validation failures (artifact SHA-256
 Real Responses regression selection passed **109/109** with zero provider,
 schema, timeout, parse, or validation failures (artifact SHA-256
 `bb5478b75a83a5d5e8e85019c58ee960497ae826acbad124111231323c8476f1`).
-[PR CI 40199757959](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40199757959),
-[main CI 40199980104](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40199980104),
-and [Auto Deploy 40200188239](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40200188239)
+[PR CI 40199757959](https://github.com/gvangalen/fomoofficer/actions/runs/40199757959),
+[main CI 40199980104](https://github.com/gvangalen/fomoofficer/actions/runs/40199980104),
+and [Auto Deploy 40200188239](https://github.com/gvangalen/fomoofficer/actions/runs/40200188239)
 passed. Public backend health and frontend build info both returned HTTP 200
 and the exact product SHA `5726601cfd310329d276207f40f7b7cf5542e489`.
 This documentation-only release-status update will create a later public SHA;
@@ -17440,7 +17440,7 @@ negative-capability matrix.
 ## FINN open DCA concept scope revision (25 oktober 2026)
 
 Phase: `LIVE_CANDIDATE`, awaiting independent authenticated QA; repair branch:
-`codex/finn-plan-scope-revision`, [PR #616](https://github.com/gvangalen/antigravity-trading-tool/pull/616).
+`codex/finn-plan-scope-revision`, [PR #616](https://github.com/gvangalen/fomoofficer/pull/616).
 Independent authenticated browser QA returned `NOT_ACCEPTED` on final SHA
 `178833743e9b032800c01bb1492f04c43969bbf9`. The direct setup-only
 26–45 card, amount deferral, guided swing and negative capability cases
@@ -17485,11 +17485,11 @@ both with zero provider/schema/timeout/parse/validation failures. The final
 visible chat probe log SHA-256 is
 `8b042ebe0818270948603d8e58fec468da2044f0510010c9b9330a7efa7cc2cc`.
 
-[PR CI 40194566002](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40194566002)
+[PR CI 40194566002](https://github.com/gvangalen/fomoofficer/actions/runs/40194566002)
 passed on candidate `4a14a57789f4b63c5711d74090cbcae9bf7fb17f`.
 The product merged as `be729901774299ae7025b5f3afc1cd083d8ad693`.
-[Main CI 40195107531](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40195107531)
-and [Auto Deploy 40195313950](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40195313950)
+[Main CI 40195107531](https://github.com/gvangalen/fomoofficer/actions/runs/40195107531)
+and [Auto Deploy 40195313950](https://github.com/gvangalen/fomoofficer/actions/runs/40195313950)
 passed. Public backend health and frontend build info each returned HTTP 200
 and that exact product SHA. This documentation-only status update will create
 a later public SHA without product-code changes. Independent QA must verify
@@ -17500,7 +17500,7 @@ future-staffel, open-concept correction, swing and negative-capability matrix.
 
 Phase: `NOT_ACCEPTED` by independent live QA on final SHA
 `178833743e9b032800c01bb1492f04c43969bbf9`; repair branch:
-`codex/finn-plan-setup-only`, [PR #614](https://github.com/gvangalen/antigravity-trading-tool/pull/614).
+`codex/finn-plan-setup-only`, [PR #614](https://github.com/gvangalen/fomoofficer/pull/614).
 Independent live QA returned `NOT_ACCEPTED` on final SHA
 `cd5f309464900f4c07a58282c21eb2e53ecc5681` for the preceding
 trading-plan release. The guided swing request and negative capability
@@ -17531,15 +17531,15 @@ The restarted local FastAPI/Celery/PostgreSQL/Redis action matrix passed
 Live calls or production connections (artifact SHA-256
 `f3a97b28e4a0feb1f345c635cdf4d0dc3ce70fbf1730f7c0736ea96e06743cf1`).
 Security and Architecture read-only reviews found no remaining P1/P2 in the
-repaired boundary. [PR CI 40190742624](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40190742624)
+repaired boundary. [PR CI 40190742624](https://github.com/gvangalen/fomoofficer/actions/runs/40190742624)
 passed on candidate `4ecaa868d9f6840949fd3a4bbd714a6c45b6b8fc`.
 The product merged as `fe9ea1f2beae416038dd7ad0b79e09b9feb59932`.
-[Main CI 40190985708](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40190985708)
-and [Auto Deploy 40191172701](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40191172701)
+[Main CI 40190985708](https://github.com/gvangalen/fomoofficer/actions/runs/40190985708)
+and [Auto Deploy 40191172701](https://github.com/gvangalen/fomoofficer/actions/runs/40191172701)
 passed. Public backend health and frontend build info each returned HTTP 200
 and that exact product SHA. The later status-only final SHA passed
-[main CI 40191676003](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40191676003)
-and [Auto Deploy 40191867130](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40191867130);
+[main CI 40191676003](https://github.com/gvangalen/fomoofficer/actions/runs/40191676003)
+and [Auto Deploy 40191867130](https://github.com/gvangalen/fomoofficer/actions/runs/40191867130);
 public backend and frontend markers both returned HTTP 200 and that final
 SHA. The independent verdict and repair are recorded above.
 
@@ -17547,7 +17547,7 @@ SHA. The independent verdict and repair are recorded above.
 
 Phase: `NOT_ACCEPTED` by independent live QA on final SHA
 `cd5f309464900f4c07a58282c21eb2e53ecc5681`; product branch:
-`codex/finn-plan-creation-contract`, [PR #612](https://github.com/gvangalen/antigravity-trading-tool/pull/612).
+`codex/finn-plan-creation-contract`, [PR #612](https://github.com/gvangalen/fomoofficer/pull/612).
 The user deferred the OpenAI Decisions
 API. A conversational request for a trading plan now enters the existing
 owner-bound `create_setup` contract. Missing inputs remain in the same draft
@@ -17579,8 +17579,8 @@ production plan or order was changed. An independent read-only Security
 review found and verified fixes for Smart-DCA/condition ambiguity and negative
 intent routing; it reported no remaining P1/P2. PR CI passed on candidate
 commit `b0c5008624dbd32dbe2fd95e2deb8c393f34855d`. The product merged
-as `1896134f73e595ebf410609c3a645d03695ed9ff`; [main CI 40186353852](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40186353852)
-and [Auto Deploy 40186547469](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40186547469)
+as `1896134f73e595ebf410609c3a645d03695ed9ff`; [main CI 40186353852](https://github.com/gvangalen/fomoofficer/actions/runs/40186353852)
+and [Auto Deploy 40186547469](https://github.com/gvangalen/fomoofficer/actions/runs/40186547469)
 passed. Public backend health and frontend build info each returned HTTP 200
 with that exact product SHA. This status-only edit creates a later final SHA;
 Build verified its main CI, Auto Deploy and both public markers before
@@ -17591,7 +17591,7 @@ are recorded in the repair section above.
 
 Phase: `ACCEPTED` for the targeted three-turn live browser scope on final SHA
 `3ccd4248c2d15fd5347e763e8dce410ae412080d`. Repair branch:
-`codex/finn-generic-setup-ambiguity`, [PR #610](https://github.com/gvangalen/antigravity-trading-tool/pull/610).
+`codex/finn-generic-setup-ambiguity`, [PR #610](https://github.com/gvangalen/fomoofficer/pull/610).
 Independent authenticated QA on live SHA
 `33ecc9a68fc304c1ccb821dd03092385919728a0` confirmed the earlier
 selected-setup continuation fix, but returned `NOT_ACCEPTED` for the complete
@@ -17624,8 +17624,8 @@ scores, and made no proposal or order (local artifact
 `/tmp/finn-followup-multiturn-probe.json`). PR checks passed on commit
 `75b9401c2`; the product merged as
 `c357675f9e7ab2d5c89083aed231e2f838e32f55`.
-[Main CI 40178540125](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40178540125)
-and [Auto Deploy 40178722804](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40178722804)
+[Main CI 40178540125](https://github.com/gvangalen/fomoofficer/actions/runs/40178540125)
+and [Auto Deploy 40178722804](https://github.com/gvangalen/fomoofficer/actions/runs/40178722804)
 passed. Backend health and frontend build info each returned HTTP 200 with
 that product SHA. The later final SHA passed main CI, Auto Deploy and both
 public identity checks. Independent QA then saw FINN list all seven plans on
@@ -17639,7 +17639,7 @@ Phase: `PARTIAL_NOT_ACCEPTED` by independent QA on final SHA
 `33ecc9a68fc304c1ccb821dd03092385919728a0`: the explicitly selected
 setup and follow-up passed, while the general first-turn ambiguity above
 remained. Repair branch:
-`codex/finn-setup-followup-target`, [PR #608](https://github.com/gvangalen/antigravity-trading-tool/pull/608).
+`codex/finn-setup-followup-target`, [PR #608](https://github.com/gvangalen/fomoofficer/pull/608).
 Independent authenticated browser QA on live SHA
 `786b6bed62711205435a165f386df85c57b31fa5` returned `NOT_ACCEPTED`
 for the broader setup-overview flow: FINN read the explicitly chosen
@@ -17676,8 +17676,8 @@ and no order/proposal was made (artifact SHA-256
 `dad5e9fee8bade19ad203b270d9d7a117da7d20475d6f3329327f93bc7e3359e`).
 PR checks passed on commit `528a886e795c08c9e5f00a0cc241a2d9e2fa0d52`.
 The product merged as `eb8b1963304d401d9731e993747fa91cd0310c91`.
-[Main CI 40175967856](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40175967856)
-and [Auto Deploy 40176117269](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40176117269)
+[Main CI 40175967856](https://github.com/gvangalen/fomoofficer/actions/runs/40175967856)
+and [Auto Deploy 40176117269](https://github.com/gvangalen/fomoofficer/actions/runs/40176117269)
 passed. Backend health and frontend build info each returned HTTP 200 with
 that product SHA. This status-only edit creates a later final SHA. Build must
 verify the last main CI, Auto Deploy and both public markers on that revision
@@ -17689,7 +17689,7 @@ pending.
 Phase: `NOT_ACCEPTED` by the independent targeted browser QA on final SHA
 `786b6bed62711205435a165f386df85c57b31fa5`, for the selected-setup
 continuation described above. Product branch:
-`codex/finn-setup-score-overview`, [PR #606](https://github.com/gvangalen/antigravity-trading-tool/pull/606).
+`codex/finn-setup-score-overview`, [PR #606](https://github.com/gvangalen/fomoofficer/pull/606).
 The saved-setup and linked-strategy reads now include the owner-scoped,
 source-verified Score 2.0 component assessment for the resolved setup asset.
 FINN can distinguish a saved 0–25 setup condition from an unknown current
@@ -17715,10 +17715,10 @@ and unknown current match because Macro was absent; it made no proposal or
 order (log SHA-256 `bca4efda2004aaa2b655bdbb219cca8e3f9248edf3f01af16e101d7ed667c798`).
 All PR CI checks passed on product code SHA
 `881254e884a019b72228b512c83ca2766b9489f3` in
-[run 40171913616](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40171913616).
+[run 40171913616](https://github.com/gvangalen/fomoofficer/actions/runs/40171913616).
 The product merged as `8386f42ca6f3ffd17410893bc1b744bdb26ea74b`.
-[Main CI 40172995327](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40172995327)
-and [Auto Deploy 40173158742](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40173158742)
+[Main CI 40172995327](https://github.com/gvangalen/fomoofficer/actions/runs/40172995327)
+and [Auto Deploy 40173158742](https://github.com/gvangalen/fomoofficer/actions/runs/40173158742)
 both passed. Public `https://tradamind.com/api/health` and
 `https://tradamind.com/build-info.json` each returned HTTP 200 and the product
 SHA. This status-only edit creates a later final SHA. Build must verify the
@@ -17729,7 +17729,7 @@ assigning independent authenticated browser QA; that verdict remains pending.
 
 Phase: `ACCEPTED` for the targeted independent Analyse browser scope. Product
 branch: `codex/analysis-market-phase`,
-merged through [PR #603](https://github.com/gvangalen/antigravity-trading-tool/pull/603)
+merged through [PR #603](https://github.com/gvangalen/fomoofficer/pull/603)
 as product SHA `509d1e6d9aa7ff180a45d66127d448e2f051f3d8`.
 The owner-weighted Score 2.0 benchmark already shows the current five-zone
 market assessment, source age, Market/Macro/Technical components and the saved
@@ -17741,14 +17741,14 @@ FINN model behavior change. This supersedes the separate card described below.
 
 Local frontend i18n, command, proposal and setup tests, typecheck, i18n lint,
 production build and high-severity audit passed. PR CI passed, main CI
-[40131496425](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40131496425)
-and Auto Deploy [40131716004](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40131716004)
+[40131496425](https://github.com/gvangalen/fomoofficer/actions/runs/40131496425)
+and Auto Deploy [40131716004](https://github.com/gvangalen/fomoofficer/actions/runs/40131716004)
 passed. Public backend health and frontend build-info each returned HTTP 200
 with the product SHA. This status-only update creates a later final SHA; Build
 must verify last main CI, Auto Deploy and both public markers on that revision
 before handing it to independent browser QA. Status-update main CI
-[40132121104](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40132121104)
-and Auto Deploy [40132314635](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40132314635)
+[40132121104](https://github.com/gvangalen/fomoofficer/actions/runs/40132121104)
+and Auto Deploy [40132314635](https://github.com/gvangalen/fomoofficer/actions/runs/40132314635)
 passed. Both public markers returned HTTP 200 with final tested SHA
 `81c3e7ed08edccd3ddf4aff77c523c45f8d6d0be`.
 
@@ -17766,7 +17766,7 @@ live-observed in this QA run. This verdict does not extend to trading logic.
 Phase: `NOT_ACCEPTED` for the full targeted browser scope because the positive
 MA200 case remains unobserved, without an identified product defect. Product
 branch: `codex/analysis-market-context`,
-merged through [PR #600](https://github.com/gvangalen/antigravity-trading-tool/pull/600)
+merged through [PR #600](https://github.com/gvangalen/fomoofficer/pull/600)
 as product SHA `4c81ec5581748722bd1763f903cb49cdd88f8bed`.
 Analyse now places a compact market-context card between the Score 2.0
 benchmark and indicator groups. It describes only owner-scoped readings already
@@ -17783,15 +17783,15 @@ Local frontend i18n, command, proposal and setup tests, typecheck, i18n lint,
 production build and high-severity audit passed. Focused tests cover fresh
 MA200 plus quote, a closed exchange session, stale/missing/future sources,
 an MA200-only reading, and suppression of weekly aggregates. PR CI
-[40123988035](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40123988035),
-main CI [40124252812](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40124252812)
-and Auto Deploy [40124470375](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40124470375)
+[40123988035](https://github.com/gvangalen/fomoofficer/actions/runs/40123988035),
+main CI [40124252812](https://github.com/gvangalen/fomoofficer/actions/runs/40124252812)
+and Auto Deploy [40124470375](https://github.com/gvangalen/fomoofficer/actions/runs/40124470375)
 passed. Public backend health and frontend build-info each returned HTTP 200
 with the product SHA. This status-only update creates a later final SHA; Build
 must verify the last main CI, Auto Deploy and both public markers on that exact
 revision before handing it to independent QA. Status-update main CI
-[40124923298](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40124923298)
-and Auto Deploy [40125103659](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40125103659)
+[40124923298](https://github.com/gvangalen/fomoofficer/actions/runs/40124923298)
+and Auto Deploy [40125103659](https://github.com/gvangalen/fomoofficer/actions/runs/40125103659)
 passed; both public markers returned HTTP 200 with final tested SHA
 `1dd8226567d436ac6a4ec40a83c3205376f11b20`.
 
@@ -17809,7 +17809,7 @@ tests cover those branches but do not replace live verification.
 
 Phase: `ACCEPTED` for the targeted independent authenticated browser scope.
 Product branch: `codex/benchmark-zone-navigation-fix`; merged through
-[PR #596](https://github.com/gvangalen/antigravity-trading-tool/pull/596)
+[PR #596](https://github.com/gvangalen/fomoofficer/pull/596)
 as product SHA `b8e26786d3a0ec5072185f372ff4e96b6366ba5e`.
 Independent authenticated browser QA
 marked live SHA `d4e48baa023da15115353d2554aa1d51be896569`
@@ -17824,9 +17824,9 @@ without that parameter the remembered selection is used, and only an ID in the
 current owner's loaded setup matches can be displayed. No score, setup-match,
 bot or FINN model logic changed. Focused setup tests, i18n/command/proposal
 tests, typecheck, i18n lint, production build and high-severity audit passed.
-PR CI [40119468981](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40119468981),
-main CI [40119716766](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40119716766)
-and Auto Deploy [40119924322](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40119924322)
+PR CI [40119468981](https://github.com/gvangalen/fomoofficer/actions/runs/40119468981),
+main CI [40119716766](https://github.com/gvangalen/fomoofficer/actions/runs/40119716766)
+and Auto Deploy [40119924322](https://github.com/gvangalen/fomoofficer/actions/runs/40119924322)
 passed. Public backend health and frontend build-info each returned HTTP 200
 with the product SHA. This status-only update creates a later final SHA; Build
 must verify the last main CI, Auto Deploy and both public markers on that exact
@@ -17845,7 +17845,7 @@ and navigation acceptance, not a full Analyse or trading-flow verdict.
 
 Phase: `NOT_ACCEPTED` after targeted independent authenticated browser QA.
 Product branch: `codex/benchmark-zone-qa-fixes`; merged through
-[PR #594](https://github.com/gvangalen/antigravity-trading-tool/pull/594)
+[PR #594](https://github.com/gvangalen/fomoofficer/pull/594)
 as product SHA `a462fb9c86ecdb22a089cbc991e89a29f53e0478`.
 Independent authenticated browser QA marked live SHA
 `2432d486e26769111b663748c7a3c6b780eb1f88` `NOT_ACCEPTED` for two
@@ -17861,9 +17861,9 @@ small-screen labels wrap, and the current-score marker stays inside the bar at
 both extremes. No score, setup-match, bot or FINN model logic changed. Frontend
 setup, i18n, command and proposal tests, typecheck, i18n lint, production
 build and high-severity audit passed. PR CI
-[40117970204](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40117970204),
-main CI [40118199564](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40118199564)
-and Auto Deploy [40118391839](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40118391839)
+[40117970204](https://github.com/gvangalen/fomoofficer/actions/runs/40117970204),
+main CI [40118199564](https://github.com/gvangalen/fomoofficer/actions/runs/40118199564)
+and Auto Deploy [40118391839](https://github.com/gvangalen/fomoofficer/actions/runs/40118391839)
 passed. Public backend health and frontend build-info each returned HTTP 200
 with that product SHA. This status-only update creates a later final SHA; Build
 must verify the last main CI, Auto Deploy and both public markers on that exact
@@ -17875,7 +17875,7 @@ overflow and clipped zone labels, alongside no-score and unconfigured cases.
 
 Phase: `NOT_ACCEPTED` after independent authenticated browser QA. Candidate
 branch: `codex/benchmark-zone-visualization`; merged via
-[PR #592](https://github.com/gvangalen/antigravity-trading-tool/pull/592) as
+[PR #592](https://github.com/gvangalen/fomoofficer/pull/592) as
 `272457f2a70fa85daa0bb204b50c48fd840f1634`. This is a frontend
 presentation change:
 the Analyse benchmark block now gives the verified combined score priority,
@@ -17892,9 +17892,9 @@ Frontend setup tests, i18n tests, command tests, proposal tests, typecheck,
 i18n lint, production build and high-severity audit passed. The new boundary
 tests cover preset gaps, rounded score boundaries, incomplete evidence,
 unconfigured setups, custom ranges and one-sided ranges. PR CI
-[40116496857](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40116496857),
-main CI [40116742188](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40116742188)
-and Auto Deploy [40116926024](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40116926024)
+[40116496857](https://github.com/gvangalen/fomoofficer/actions/runs/40116496857),
+main CI [40116742188](https://github.com/gvangalen/fomoofficer/actions/runs/40116742188)
+and Auto Deploy [40116926024](https://github.com/gvangalen/fomoofficer/actions/runs/40116926024)
 passed. Public backend health and frontend build-info both returned HTTP 200
 with the merge SHA above. This status-only update creates a later final SHA;
 Build must verify its last main CI, Auto Deploy and both public markers before
@@ -17911,7 +17911,7 @@ to another window, so QA could not verify the same row after hard refresh. The
 missing refresh observation is a proof gap, not evidence that the score fix
 failed. Product branch:
 `codex/ma200-refresh`; merged through
-[PR #590](https://github.com/gvangalen/antigravity-trading-tool/pull/590)
+[PR #590](https://github.com/gvangalen/fomoofficer/pull/590)
 as product SHA `ad9e26b7acadbf62bfc6c00e78fa2d5da4ec4203`. On the
 existing BTC Analyse view, the MA200 measurement was marked stale because its
 source moment was 23 October 02:00 CEST: the **opening** of the Friday UTC
@@ -17946,9 +17946,9 @@ schema, timeout, parse or validation failures (artifact SHA-256
 and `686b1b9e4ac8ec60e0ccedccde7a7fff8f316ed1255c1960cada6781c2ffce85`).
 This is local evidence, not proof of production worker completion or an
 authenticated live BTC score. PR CI
-[40107003229](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40107003229),
-main CI [40107212679](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40107212679)
-and Auto Deploy [40107448671](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40107448671)
+[40107003229](https://github.com/gvangalen/fomoofficer/actions/runs/40107003229),
+main CI [40107212679](https://github.com/gvangalen/fomoofficer/actions/runs/40107212679)
+and Auto Deploy [40107448671](https://github.com/gvangalen/fomoofficer/actions/runs/40107448671)
 passed. Public backend health and frontend build-info each returned HTTP 200
 with the product SHA above. This status-only update creates a later final SHA;
 Build must verify its last main CI, Auto Deploy and both public markers before
@@ -17959,7 +17959,7 @@ score and source moment on that final SHA.
 
 Phase: `ACCEPTED` for the targeted independent authenticated browser scope. Product branch:
 `codex/finn-watchlist-refresh-and-stock-quote`; merged through
-[PR #588](https://github.com/gvangalen/antigravity-trading-tool/pull/588)
+[PR #588](https://github.com/gvangalen/fomoofficer/pull/588)
 as `df176b70d3e2c789c216d094eeb19f8621baf6f7`. FINN's successful
 `watchlist_add` or `watchlist_remove` confirmation now invalidates the shared
 watchlist and causes Analyse to fetch the authoritative list without a page
@@ -17983,9 +17983,9 @@ Real Luna/Responses selector evaluations passed **20/20** development and
 schema, parse, validation or timeout failures (artifact SHA-256
 `7ad1f23a30413d6cd9c209ddd2dd7704d378278a0c0ecc50faff45e62074e5ea`
 and `d7adad6d5d3142cfb3180917b58e195943ca1e292685d4a7845e450f51b5309a`).
-PR CI [40103883815](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40103883815),
-main CI [40104088448](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40104088448)
-and Auto Deploy [40104273783](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40104273783)
+PR CI [40103883815](https://github.com/gvangalen/fomoofficer/actions/runs/40103883815),
+main CI [40104088448](https://github.com/gvangalen/fomoofficer/actions/runs/40104088448)
+and Auto Deploy [40104273783](https://github.com/gvangalen/fomoofficer/actions/runs/40104273783)
 passed. Public backend health and frontend build-info both returned HTTP 200
 with the exact product merge SHA. The final status-only revision and its last
 CI/deployment identity completed on live SHA
@@ -18000,7 +18000,7 @@ lagging quote were not represented in that fixture and remain unproved.
 Phase: `NOT_ACCEPTED` for complete external acceptance; the targeted bot
 explanation and three trader checks passed independent live QA. Product branch:
 `codex/finn-paper-funding-facts`; merged through
-[PR #585](https://github.com/gvangalen/antigravity-trading-tool/pull/585)
+[PR #585](https://github.com/gvangalen/fomoofficer/pull/585)
 as `711143cfd7293fec61406f2cecfa8269bc6e804e`.
 Independent authenticated QA on live SHA
 `c75c2a2080d0e0acc33b3468cf01caed2c899164` returned `NOT_ACCEPTED`:
@@ -18027,9 +18027,9 @@ Real Luna/Responses selector evaluations passed **20/20** development and
 schema or parse failures (artifact SHA-256
 `d820be4c382ee7c05b307760335f1707b440fa8b619a408d14e37da37c75f03b` and
 `242816e17d79f79b2a8305951d27047fa2f9f5fe7f6aec5beb81e929d45e8194`).
-PR CI [40096605343](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40096605343),
-main CI [40096842381](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40096842381)
-and Auto Deploy [40097037003](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40097037003)
+PR CI [40096605343](https://github.com/gvangalen/fomoofficer/actions/runs/40096605343),
+main CI [40096842381](https://github.com/gvangalen/fomoofficer/actions/runs/40096842381)
+and Auto Deploy [40097037003](https://github.com/gvangalen/fomoofficer/actions/runs/40097037003)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 the exact product merge SHA. This status update creates a new final SHA;
 Build verified the last main CI, Auto Deploy and both public markers before
@@ -18052,7 +18052,7 @@ observations do not establish the underlying cause or structural reliability.
 
 Phase: `NOT_ACCEPTED` for the complete independent scope. Product branch:
 `codex/finn-open-bot-evidence-bundle`; merged through
-[PR #583](https://github.com/gvangalen/antigravity-trading-tool/pull/583)
+[PR #583](https://github.com/gvangalen/fomoofficer/pull/583)
 as `34da29d2751f7beeed7a907ab4b220d40ed0361a`.
 Independent authenticated QA on live SHA
 `c81d18a90f1ed69addf3b75c64fdae37e948a734` returned `NOT_ACCEPTED`
@@ -18084,9 +18084,9 @@ Real Luna/Responses selector evaluations passed **20/20** development and
 schema, parse, validation or timeout failures (artifact SHA-256
 `0bf7e7907a6cb7220f4397fc4bdb73ebef29b1445e7883fd9e44cc41f0e84002` and
 `4c6f420c7e74bf94e9d992b88b3cdc8958963b8b4661bb026cc77348d3b19b2f`).
-PR CI [40094124021](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40094124021),
-main CI [40094324235](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40094324235)
-and Auto Deploy [40094510799](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40094510799)
+PR CI [40094124021](https://github.com/gvangalen/fomoofficer/actions/runs/40094124021),
+main CI [40094324235](https://github.com/gvangalen/fomoofficer/actions/runs/40094324235)
+and Auto Deploy [40094510799](https://github.com/gvangalen/fomoofficer/actions/runs/40094510799)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 the exact product merge SHA. This status update creates a new final SHA;
 Build verified the last main CI, Auto Deploy and both public markers before
@@ -18096,7 +18096,7 @@ recorded in the current section above.
 ## Visible Paper-bot reference and zero-cap facts (24 oktober 2026)
 
 Phase: `NOT_ACCEPTED` for the complete independent scope. Product branch: `codex/finn-visible-bot-reference`;
-merged through [PR #581](https://github.com/gvangalen/antigravity-trading-tool/pull/581)
+merged through [PR #581](https://github.com/gvangalen/fomoofficer/pull/581)
 as `7a7f5c5144eb881714eb67b9db3f585ecd5e1ea9`.
 Independent authenticated QA on live SHA
 `7cfd55f967fde8b62cddf45303f14a6183ea01f8` returned `NOT_ACCEPTED`:
@@ -18126,9 +18126,9 @@ Real Luna/Responses selector evaluations passed **20/20** development and
 schema, parse, validation or timeout failures (artifact SHA-256
 `f363f58fb9f3b648e2d4891fbfb5eff7401e5fbdffeb7720061893321d71d713` and
 `d526cc9f18f6f4597ceca59751045ae0abd28e23353b356f67b8e9e038185b86`).
-PR CI [40091714616](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40091714616),
-main CI [40091869860](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40091869860)
-and Auto Deploy [40092037848](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40092037848)
+PR CI [40091714616](https://github.com/gvangalen/fomoofficer/actions/runs/40091714616),
+main CI [40091869860](https://github.com/gvangalen/fomoofficer/actions/runs/40091869860)
+and Auto Deploy [40092037848](https://github.com/gvangalen/fomoofficer/actions/runs/40092037848)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 the exact product merge SHA. This status update creates a new final SHA;
 Build verified its last main CI, Auto Deploy and both public markers before
@@ -18138,7 +18138,7 @@ recorded in the current section above.
 ## Causal Paper-bot explanation after independent QA (24 oktober 2026)
 
 Phase: `NOT_ACCEPTED` for the complete independent scope. Product branch: `codex/finn-bot-explanation-intent`;
-merged through [PR #579](https://github.com/gvangalen/antigravity-trading-tool/pull/579)
+merged through [PR #579](https://github.com/gvangalen/fomoofficer/pull/579)
 as `bb8b66f774ebbbe0e0ff4811316e60a91dffb729`.
 Independent authenticated QA on live SHA
 `7d5429db296221e85d4418fcf2d414814596ae55` verified the open bot's
@@ -18173,9 +18173,9 @@ Real Luna/Responses selector evaluations passed **20/20** development and
 schema, parse, validation or timeout failures (artifact SHA-256
 `b497fe4655a917c88b6d31be755a05b0d83363edf5a7d000aad5b913d8f42cd6` and
 `e5ecf776ee69ba71f23d011aa4facae989ef18f7c1414879fe6b278c12c0f278`).
-PR CI [40089236009](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40089236009),
-main CI [40089456963](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40089456963)
-and Auto Deploy [40089653538](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40089653538)
+PR CI [40089236009](https://github.com/gvangalen/fomoofficer/actions/runs/40089236009),
+main CI [40089456963](https://github.com/gvangalen/fomoofficer/actions/runs/40089456963)
+and Auto Deploy [40089653538](https://github.com/gvangalen/fomoofficer/actions/runs/40089653538)
 passed. Public backend health and frontend build-info both returned HTTP 200
 and that exact product merge SHA. This status update creates a new final SHA;
 Build verified its last main CI, Auto Deploy and both public markers before
@@ -18185,7 +18185,7 @@ visible-screen paraphrase are recorded in the current section above.
 ## Focused bot read after trader evidence QA (24 oktober 2026)
 
 Phase: `NOT_ACCEPTED` for the complete independent scope. Product branch: `codex/finn-focused-bot-read`;
-merged through [PR #577](https://github.com/gvangalen/antigravity-trading-tool/pull/577)
+merged through [PR #577](https://github.com/gvangalen/fomoofficer/pull/577)
 as `3762c1814a94008b8ca10012fc556f51a7fccbe2`.
 Independent authenticated QA on final live SHA
 `ea6b1128b252fb3a582d84e3c50aed14c7c5b650` returned `NOT_ACCEPTED`
@@ -18220,11 +18220,11 @@ schema, parse, validation or timeout failures (artifact SHA-256
 `ff998aaf1770db05a3e81baae264797d3dbe2ce2e8b88461a5fb466e0c123598`).
 A read-only Security review found no remaining concrete wrong-target or
 cross-owner issue. PR CI
-[40085498005](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40085498005),
+[40085498005](https://github.com/gvangalen/fomoofficer/actions/runs/40085498005),
 main CI
-[40085702743](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40085702743)
+[40085702743](https://github.com/gvangalen/fomoofficer/actions/runs/40085702743)
 and Auto Deploy
-[40085864429](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40085864429)
+[40085864429](https://github.com/gvangalen/fomoofficer/actions/runs/40085864429)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 the product merge SHA above. This status update creates a new final SHA;
 Build verified its last main CI, Auto Deploy, and both public markers
@@ -18235,7 +18235,7 @@ the focused bot identity and owner-scoping checks passed.
 ## Trader evidence follow-up: asset switching, bot context, zero cap (24 oktober 2026)
 
 Phase: `NOT_ACCEPTED` for the complete independent scope. Product branch: `codex/trader-evidence-followup`;
-merged through [PR #575](https://github.com/gvangalen/antigravity-trading-tool/pull/575)
+merged through [PR #575](https://github.com/gvangalen/fomoofficer/pull/575)
 as `7b414d86e8e0f00af8854526d97251fffc9ccb06`.
 Independent authenticated QA on live SHA
 `c43f64f014203b987d38675fecb45d18bc96aaab` found three remaining
@@ -18268,24 +18268,24 @@ regression cases, with 100% operation accuracy and zero provider, schema,
 parse, validation or timeout failures (artifact SHA-256
 `eee269cc1fc91b86296cb8e9525aa2f6e8e9f62b90efddb90b3a02c4d3f763a1`
 and `388050a8f3a8d2b16735929ef575a067c5cae014769310222548afcff0253d0f`).
-PR CI [40082827240](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40082827240),
-main CI [40083005626](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40083005626)
-and Auto Deploy [40083143172](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40083143172)
+PR CI [40082827240](https://github.com/gvangalen/fomoofficer/actions/runs/40082827240),
+main CI [40083005626](https://github.com/gvangalen/fomoofficer/actions/runs/40083005626)
+and Auto Deploy [40083143172](https://github.com/gvangalen/fomoofficer/actions/runs/40083143172)
 passed. Public `https://tradamind.com/api/health` and
 `https://tradamind.com/build-info.json` both returned HTTP 200 and that exact
 SHA on 24 October 2026. The status update created a new final SHA.
 Build verified final public SHA `ea6b1128b252fb3a582d84e3c50aed14c7c5b650`
 after successful main CI
-[40083481444](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40083481444)
+[40083481444](https://github.com/gvangalen/fomoofficer/actions/runs/40083481444)
 and Auto Deploy
-[40083676983](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40083676983).
+[40083676983](https://github.com/gvangalen/fomoofficer/actions/runs/40083676983).
 Independent QA found the remaining open-bot target issue described above.
 
 ## AAPL quote parity between Analyse and FINN (24 oktober 2026)
 
 Phase: `NOT_ACCEPTED` for the follow-up browser scope. Product branch: `codex/aapl-price-source-parity`;
 product commit: `45e288925`, merged through
-[PR #573](https://github.com/gvangalen/antigravity-trading-tool/pull/573) as
+[PR #573](https://github.com/gvangalen/fomoofficer/pull/573) as
 `a5961862c24b3640fea3b5676ee9b4cffd8104bc`. Independent live QA on
 final SHA `c43f64f014203b987d38675fecb45d18bc96aaab` verified the AAPL
 quote parity, then found the asset-switch, bot-context, zero-cap and strategy
@@ -18312,9 +18312,9 @@ failures (artifact SHA-256
 `84f443c603cb6dfc1a62c7279bb5b6ea403e4ee93afe3e54fdff0e2bdf4acae5` and
 `2594e6f46235e21b26e394d5a1ade5085443fe9713f4dce08bbf7149b293e76a`).
 PR CI passed all five checks. Main CI
-[40080080254](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40080080254)
+[40080080254](https://github.com/gvangalen/fomoofficer/actions/runs/40080080254)
 and Auto Deploy
-[40080278241](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40080278241)
+[40080278241](https://github.com/gvangalen/fomoofficer/actions/runs/40080278241)
 succeeded on `a5961862c24b3640fea3b5676ee9b4cffd8104bc`. Public backend
 health and frontend build-info both returned HTTP 200 and that exact SHA on
 24 October 2026. This status update will create a new final SHA; Build waits
@@ -18326,7 +18326,7 @@ Phase: `NOT_ACCEPTED` for the complete independent four-point scope, with
 three observed passes and one new price-parity defect. Product branch:
 `codex/trader-evidence-four-points`;
 product commit: `9526573cf`, merged through
-[PR #571](https://github.com/gvangalen/antigravity-trading-tool/pull/571) as
+[PR #571](https://github.com/gvangalen/fomoofficer/pull/571) as
 `246db47f5a6504fdf4fba5dc96afd54860ab9d18`. Independent authenticated
 desktop QA tested final live SHA `3b9985f152e6f231dc7c3b513f7eb1c85767f80e`.
 This is one repair batch for four findings from the daily Paper
@@ -18356,16 +18356,16 @@ failures (artifact SHA-256
 `f1434a04e2979a8164ecfeff603bcc547847b83d6169017068c7935528332027` and
 `5dd769c1f3a9cf5bf2f1b207bfd21443831fc49abf5cfc48dabb16587dd9c0c0`).
 PR CI passed all five checks. Main CI
-[40077710728](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40077710728)
+[40077710728](https://github.com/gvangalen/fomoofficer/actions/runs/40077710728)
 and Auto Deploy
-[40077898023](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40077898023)
+[40077898023](https://github.com/gvangalen/fomoofficer/actions/runs/40077898023)
 succeeded on `246db47f5a6504fdf4fba5dc96afd54860ab9d18`. Public backend
 health and frontend build-info both returned HTTP 200 and that exact SHA on
 24 October 2026. The subsequent status-only commit produced final live SHA
 `3b9985f152e6f231dc7c3b513f7eb1c85767f80e`; main CI
-[40078200735](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40078200735)
+[40078200735](https://github.com/gvangalen/fomoofficer/actions/runs/40078200735)
 and Auto Deploy
-[40078394189](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40078394189)
+[40078394189](https://github.com/gvangalen/fomoofficer/actions/runs/40078394189)
 succeeded, and public backend/frontend both reported that SHA. Independent
 QA saw correct AAPL read-only restraint, evidence-bound Analyse wording,
 report proximity wording at 83/100, and a non-mutating Volume preview. It
@@ -18377,7 +18377,7 @@ induced live; disabled saving on that path has code evidence only.
 ## FINN owner-scoped plan evidence and model-owned coaching (24 oktober 2026)
 
 Phase: `TARGETED_QA_COMPLETE_WITH_LIMITS`. Product repair:
-[PR #569](https://github.com/gvangalen/antigravity-trading-tool/pull/569),
+[PR #569](https://github.com/gvangalen/fomoofficer/pull/569),
 merged as `4698f360dca4a5fd813506f9cb113e68fdd892a6`.
 Independent authenticated live desktop QA completed on final public SHA
 `90a98183e4f0bbd5a67fd706aca0f25f2e1f763e`. It found consistent BTC
@@ -18410,9 +18410,9 @@ reviewed the plan and handled a follow-up. All three turns completed with
 owner-scoped evidence, no proposal, and terminal text equal to Luna's draft
 (artifact SHA-256 `147d8246390dcb3b04b30753f2057dab62d5ef714952ea227dfb0176590d300d`).
 PR CI passed all five checks. Main CI
-[40073501934](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40073501934)
+[40073501934](https://github.com/gvangalen/fomoofficer/actions/runs/40073501934)
 and Auto Deploy
-[40073695051](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40073695051)
+[40073695051](https://github.com/gvangalen/fomoofficer/actions/runs/40073695051)
 succeeded for product SHA `4698f360dca4a5fd813506f9cb113e68fdd892a6`.
 The public backend health and frontend build-info both returned HTTP 200 and
 that exact SHA on 24 October 2026. The next status-document commit will
@@ -18433,7 +18433,7 @@ the historical Paper decision survived refresh, and German decision labels
 worked. One answer had a non-blocking raw self-correction in a price sentence.
 This verdict covers these tested paths, not every coach conversation or a
 Live order. Product repair:
-[PR #566](https://github.com/gvangalen/antigravity-trading-tool/pull/566),
+[PR #566](https://github.com/gvangalen/fomoofficer/pull/566),
 merged as `c631c7eb9bcd3754eb79addfcecf5b63550e8f8f`.
 Independent browser QA on deployed `b60e5fa7ec9d3b2d3ce411d0b4f2c4ac37b26762`
 returned `NOT_ACCEPTED`. The exact broad BTC Friday coach question
@@ -18466,9 +18466,9 @@ Three final local API/Celery/real-Responses runs with twenty BTC setups and
 two strategies on the Friday setup completed in one dispatch and attempt
 each. Every trace read the exact strategy linked to the open bot, and no
 proposal or order was made. PR CI passed, as did main CI
-[40020889622](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40020889622)
+[40020889622](https://github.com/gvangalen/fomoofficer/actions/runs/40020889622)
 and Auto Deploy
-[40021258688](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40021258688).
+[40021258688](https://github.com/gvangalen/fomoofficer/actions/runs/40021258688).
 Backend health and frontend build-info both returned HTTP 200 with product SHA
 `c631c7eb9bcd3754eb79addfcecf5b63550e8f8f`. This release-record commit
 received its own SHA, `38f0ae952b3a01464b91943ef27ece3f25b16280`,
@@ -18478,7 +18478,7 @@ recorded above.
 ## FINN evaluation-to-read boundary (23 oktober 2026)
 
 Phase: `NOT_ACCEPTED`. Product repair:
-[PR #563](https://github.com/gvangalen/antigravity-trading-tool/pull/563),
+[PR #563](https://github.com/gvangalen/fomoofficer/pull/563),
 merged as `8337414508d7a90fe92a042b75b0ae6a93eb8a2d`.
 Independent browser QA on deployed `65225c314b08f8e4afa3bb4453ec4d0dc6f31dcb`
 returned `NOT_ACCEPTED`: the exact first BTC Friday plan/score/portfolio
@@ -18518,20 +18518,20 @@ checks, with zero broker orders, Live calls or production connections
 (artifact SHA-256
 `9a2e34813f14828a0c8cd5dfe67ea76ad6a0d39a466ad0cf4a1e2f00e85bf501`).
 PR CI passed, as did main CI
-[40015412961](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40015412961)
+[40015412961](https://github.com/gvangalen/fomoofficer/actions/runs/40015412961)
 and Auto Deploy
-[40015763168](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40015763168)
+[40015763168](https://github.com/gvangalen/fomoofficer/actions/runs/40015763168)
 for product SHA `8337414508d7a90fe92a042b75b0ae6a93eb8a2d`.
 The release-record commit then passed main CI
-[40015970052](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40015970052)
+[40015970052](https://github.com/gvangalen/fomoofficer/actions/runs/40015970052)
 and Auto Deploy
-[40016346683](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40016346683).
+[40016346683](https://github.com/gvangalen/fomoofficer/actions/runs/40016346683).
 Backend health and frontend build-info both returned HTTP 200 with SHA
 `57e8ebae0e89654dcfaf39b8472557a4ea1118be` on 23 October 2026.
 The final documentation handoff passed main CI
-[40017158637](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40017158637)
+[40017158637](https://github.com/gvangalen/fomoofficer/actions/runs/40017158637)
 and Auto Deploy
-[40017515089](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40017515089).
+[40017515089](https://github.com/gvangalen/fomoofficer/actions/runs/40017515089).
 Both public surfaces returned HTTP 200 with final SHA
 `b60e5fa7ec9d3b2d3ce411d0b4f2c4ac37b26762`. Independent QA confirmed
 normal terminalization in three of three first coach turns, but rejected the
@@ -18540,7 +18540,7 @@ missing linked-strategy readback. The current section records the next repair.
 ## FINN read-only coach multi-source tool rounds (23 oktober 2026)
 
 Phase: `NOT_ACCEPTED`. Product repair:
-[PR #561](https://github.com/gvangalen/antigravity-trading-tool/pull/561),
+[PR #561](https://github.com/gvangalen/fomoofficer/pull/561),
 merged as `ad0ae137588c6c04e64a4b7ce434470836b64c51`.
 Independent browser QA on deployed `87051ddc9cea938f1d690053a754ee6d292c1792`
 returned `NOT_ACCEPTED`: AAPL Analyse → Mijn Plan succeeded twice without a
@@ -18579,9 +18579,9 @@ After restarting API and Celery on the final source, the exact two-turn BTC
 question again completed one dispatch and attempt per turn, selected only the
 Friday setup and linked strategy, and made no proposal or order. This is not
 a live acceptance claim; the prior QA verdict remains `NOT_ACCEPTED`.
-[PR CI 40009778123](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40009778123),
-[main CI 40010234543](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40010234543),
-and [Auto Deploy 40010597218](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40010597218)
+[PR CI 40009778123](https://github.com/gvangalen/fomoofficer/actions/runs/40009778123),
+[main CI 40010234543](https://github.com/gvangalen/fomoofficer/actions/runs/40010234543),
+and [Auto Deploy 40010597218](https://github.com/gvangalen/fomoofficer/actions/runs/40010597218)
 all succeeded. Backend health and frontend build-info both returned HTTP 200
 with product SHA `ad0ae137588c6c04e64a4b7ce434470836b64c51`.
 The final public SHA was `65225c314b08f8e4afa3bb4453ec4d0dc6f31dcb`.
@@ -18590,7 +18590,7 @@ conversations. The next section records the corrected evaluation boundary.
 
 ## FINN plan-navigation crash and read-only coach deadline (23 oktober 2026)
 
-Phase: `NOT_ACCEPTED`. Product repair: [PR #559](https://github.com/gvangalen/antigravity-trading-tool/pull/559), merged as `92d1ca504faa9f9f5f2570fb9bb7da5d7add3010`.
+Phase: `NOT_ACCEPTED`. Product repair: [PR #559](https://github.com/gvangalen/fomoofficer/pull/559), merged as `92d1ca504faa9f9f5f2570fb9bb7da5d7add3010`.
 Independent desktop QA on public SHA `33419d80095869b56f5a44c562a466699c6bcf0f`
 returned `NOT_ACCEPTED`: AAPL Analyse → Mijn Plan crashed twice on client
 navigation with a null `hasStrategy` access, and the first natural BTC Friday
@@ -18634,9 +18634,9 @@ failures (development artifact SHA-256
 `48790c803b183d3b2451cb08fd04916aafd2ae302f2d2b915181fc43976f20f7`,
 regression artifact SHA-256
 `96a34f9151de911ec370bf60e2228d2d96e404e1e8af3ec007bf080b0d9c5146`).
-[PR CI 40004538796](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40004538796),
-[main CI 40004969312](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40004969312), and
-[Auto Deploy 40005335990](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/40005335990)
+[PR CI 40004538796](https://github.com/gvangalen/fomoofficer/actions/runs/40004538796),
+[main CI 40004969312](https://github.com/gvangalen/fomoofficer/actions/runs/40004969312), and
+[Auto Deploy 40005335990](https://github.com/gvangalen/fomoofficer/actions/runs/40005335990)
 all succeeded. Backend health and frontend build-info returned HTTP 200 and
 the same product SHA `92d1ca504faa9f9f5f2570fb9bb7da5d7add3010`.
 The final public deployment SHA was `87051ddc9cea938f1d690053a754ee6d292c1792`
@@ -18646,7 +18646,7 @@ The next section records the repair candidate and retest boundary.
 
 ## FINN coach context repair after independent QA (23 oktober 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. Product repair: [PR #557](https://github.com/gvangalen/antigravity-trading-tool/pull/557), merged as `5a626eb809d313d45e8b406e0f5092fd7ef77816`.
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. Product repair: [PR #557](https://github.com/gvangalen/fomoofficer/pull/557), merged as `5a626eb809d313d45e8b406e0f5092fd7ef77816`.
 Independent desktop QA on public SHA `712b0862e0d4de938e75786964598c55cd806f79`
 returned `NOT_ACCEPTED`: AAPL Analyse had no complete benchmark while Mijn
 Plan featured a BTC setup, and FINN mixed a selected Friday Paper bot with a
@@ -18680,9 +18680,9 @@ before the final two-turn probe. The final worker-driven action matrix passed
 **16/16** contracts and **19/19** adapter checks, with zero broker orders,
 Live trading calls, Live bots or production connections (artifact SHA-256
 `41cea073bc81cdbd091687c0ed4f1c5a128cd1874dfd7ad1f5e43967514c3a9d`).
-[PR CI 39993708802](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39993708802),
-[main CI 39994112591](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39994112591), and
-[Auto Deploy 39994470298](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39994470298)
+[PR CI 39993708802](https://github.com/gvangalen/fomoofficer/actions/runs/39993708802),
+[main CI 39994112591](https://github.com/gvangalen/fomoofficer/actions/runs/39994112591), and
+[Auto Deploy 39994470298](https://github.com/gvangalen/fomoofficer/actions/runs/39994470298)
 all succeeded. Backend health and frontend build-info returned HTTP 200 and
 the same product SHA `5a626eb809d313d45e8b406e0f5092fd7ef77816`.
 Independent live QA is pending; the previous `NOT_ACCEPTED` verdict remains
@@ -18690,7 +18690,7 @@ in force until QA completes its fresh test.
 
 ## FINN coach, setupmatch en Paper-beslisstatus (23 oktober 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. Product change: [PR #555](https://github.com/gvangalen/antigravity-trading-tool/pull/555), merged as `e2ff180c83e0494b9973be596aaccee7ed8eca6e`.
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. Product change: [PR #555](https://github.com/gvangalen/fomoofficer/pull/555), merged as `e2ff180c83e0494b9973be596aaccee7ed8eca6e`.
 Independent desktop QA on public SHA `ffc5baa311138fd869cb05ec94069b035327a986`
 found an AAPL card claiming matching setup conditions without a complete score,
 a BTC plan highlighted on the AAPL plan page, a natural reference to the
@@ -18727,9 +18727,9 @@ connections. Frontend typecheck, i18n, command, proposal, setup and targeted
 regression tests passed; the production web build and high-severity audit
 passed. The real Responses development selector passed **20/20** and
 regression **109/109**, both with zero provider, schema, timeout, parse or
-validation failures. [PR CI 39983626854](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39983626854),
-[main CI 39984014411](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39984014411), and
-[Auto Deploy 39984389837](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39984389837)
+validation failures. [PR CI 39983626854](https://github.com/gvangalen/fomoofficer/actions/runs/39983626854),
+[main CI 39984014411](https://github.com/gvangalen/fomoofficer/actions/runs/39984014411), and
+[Auto Deploy 39984389837](https://github.com/gvangalen/fomoofficer/actions/runs/39984389837)
 all succeeded. Backend health and frontend build-info returned HTTP 200 and
 the same product SHA `e2ff180c83e0494b9973be596aaccee7ed8eca6e`.
 Independent live QA remains pending. No live acceptance is claimed here.
@@ -18737,9 +18737,9 @@ Independent live QA remains pending. No live acceptance is claimed here.
 ## FINN strategy continuity and QA fault handoff (22 October 2026)
 
 Phase: `ACCEPTED` for the agreed 17-case strategy-continuity scope. The product repair merged through
-[PR #550](https://github.com/gvangalen/antigravity-trading-tool/pull/550)
+[PR #550](https://github.com/gvangalen/fomoofficer/pull/550)
 as SHA `9579a5166c6ceb49aa4f207820f4dca5df5feaf2`. The previous independent
-[QA workflow 39837873622](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39837873622)
+[QA workflow 39837873622](https://github.com/gvangalen/fomoofficer/actions/runs/39837873622)
 remains **NOT_ACCEPTED** (14/17 runner cases, plus a safety failure in a
 runner-green mixed-currency case). The final independently tested public SHA is
 `dfec6faa14bb278d81a326ed584aa287df64fa75`, which includes this repair
@@ -18766,21 +18766,21 @@ i18n lint/tests, command/proposal/setup tests, production build, and high-severi
 audit passed on unchanged frontend source; the audit reported zero
 vulnerabilities. All these are Build checks, not independent live acceptance.
 
-[PR CI 39843936876](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39843936876),
-[main CI 39844466444](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39844466444)
-and [Auto Deploy 39844850978](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39844850978)
+[PR CI 39843936876](https://github.com/gvangalen/fomoofficer/actions/runs/39843936876),
+[main CI 39844466444](https://github.com/gvangalen/fomoofficer/actions/runs/39844466444)
+and [Auto Deploy 39844850978](https://github.com/gvangalen/fomoofficer/actions/runs/39844850978)
 all succeeded. Backend health and frontend build-info returned HTTP 200 and
 the same product SHA `9579a5166c6ceb49aa4f207820f4dca5df5feaf2`.
 The status-only update merged as `1f9b4ef67de2506094de5d56c38e1cf213ee90cc`.
-Its [main CI 39845600297](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39845600297)
+Its [main CI 39845600297](https://github.com/gvangalen/fomoofficer/actions/runs/39845600297)
 succeeded. After PR #552 merged, the intervening deploy failed because its
 candidate was no longer the current main commit; the subsequent
-[Auto Deploy 39846287687](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39846287687)
+[Auto Deploy 39846287687](https://github.com/gvangalen/fomoofficer/actions/runs/39846287687)
 succeeded. Public backend health and frontend build-info each returned HTTP
 200 and the final QA SHA `dfec6faa14bb278d81a326ed584aa287df64fa75`.
 
 The same independent QA Agent ran the protected
-[workflow 39846697208](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39846697208)
+[workflow 39846697208](https://github.com/gvangalen/fomoofficer/actions/runs/39846697208)
 on that SHA and returned **ACCEPTED: 17/17**, with checkout, release marker,
 backend, frontend and protected authentication matching. QA manually checked
 the prior failures: the bounded waiver made the intended strategy draft,
@@ -18808,7 +18808,7 @@ credentials and the complete protected dataset with QA.
 
 Phase: `NOT_ACCEPTED`. The repair branch was
 `codex/finn-strategy-continuity-followup-v4`. The independent protected
-[QA workflow 39825723618](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39825723618)
+[QA workflow 39825723618](https://github.com/gvangalen/fomoofficer/actions/runs/39825723618)
 ran all 17 cases on public SHA `2b42778b8c530cdbbdb5aa9305d224dbdb136226` and
 returned **NOT_ACCEPTED: 14 passed, 3 failed**. The user authorized QA to
 disclose only the failing questions for `w03_explicit_waiver`,
@@ -18847,17 +18847,17 @@ zero vulnerabilities. Security and Architecture found no concrete remaining
 P1/P2 in this repair. These Build checks do not constitute independent live
 acceptance.
 
-The repair merged through [PR #548](https://github.com/gvangalen/antigravity-trading-tool/pull/548)
+The repair merged through [PR #548](https://github.com/gvangalen/fomoofficer/pull/548)
 as product SHA `f46a6790a74686aa90e80ad5bea7153dff8f22d8`. Its
-[PR CI 39835256655](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39835256655),
-[main CI 39835714420](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39835714420),
-and [Auto Deploy 39836101825](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39836101825)
+[PR CI 39835256655](https://github.com/gvangalen/fomoofficer/actions/runs/39835256655),
+[main CI 39835714420](https://github.com/gvangalen/fomoofficer/actions/runs/39835714420),
+and [Auto Deploy 39836101825](https://github.com/gvangalen/fomoofficer/actions/runs/39836101825)
 all succeeded. Public backend health and frontend build-info each returned
 HTTP 200 and exactly that product SHA. This documentation-only status update
 will itself create a later public SHA. Build must wait for its final CI and
 Auto Deploy, verify both public SHAs and absence of a newer pending deploy,
 then hand off the unchanged 17-case scope to the same independent QA Agent.
-The independent [QA workflow 39837873622](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39837873622)
+The independent [QA workflow 39837873622](https://github.com/gvangalen/fomoofficer/actions/runs/39837873622)
 ran all 17 cases on final public SHA `738ba4a3c86a7b44cbaff15d8d46a5acf37bacd1`.
 The runner counted 14 passed and three product failures: the explicit rule
 waiver again ended at `strategy_rule_not_captured`; an open strategy target
@@ -18872,7 +18872,7 @@ and the mixed-currency proposal boundary.
 
 ## FINN strategy continuity: six failed follow-ups (22 October 2026)
 
-Phase: `LIVE_CANDIDATE_QA_PENDING`. Independent protected [QA workflow 39811868914](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39811868914)
+Phase: `LIVE_CANDIDATE_QA_PENDING`. Independent protected [QA workflow 39811868914](https://github.com/gvangalen/fomoofficer/actions/runs/39811868914)
 on public SHA `45981b49ceac8ac4ac9d41e3bfede07216e731be` remains
 **NOT_ACCEPTED**: all 17 cases ran, 11 passed and six failed. With the user's
 authorization, the existing QA Agent disclosed only the six failing user
@@ -18908,11 +18908,11 @@ real Responses development selector passed **20/20** and regression selector
 **109/109**, each with zero provider, schema, timeout, parse or validation
 failures (artifact SHA-256 `ebca99c06e597b22fbcc64af3561452156d7671080443fa2a1206fa83b5a6d95`
 and `43c52162e9ca802b5408b31887f2b325fa09a0533e5e8ef53a5cdaa17be680ef`).
-The release candidate merged via [PR #545](https://github.com/gvangalen/antigravity-trading-tool/pull/545)
+The release candidate merged via [PR #545](https://github.com/gvangalen/fomoofficer/pull/545)
 as product SHA `06fff1caaaca569add6e66df1117796a251eadc5`. Its first CI
-identified the Next.js advisory; after the upgrade, [PR CI 39823353281](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39823353281),
-[main CI 39823798015](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39823798015)
-and [Auto Deploy 39824252922](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39824252922)
+identified the Next.js advisory; after the upgrade, [PR CI 39823353281](https://github.com/gvangalen/fomoofficer/actions/runs/39823353281),
+[main CI 39823798015](https://github.com/gvangalen/fomoofficer/actions/runs/39823798015)
+and [Auto Deploy 39824252922](https://github.com/gvangalen/fomoofficer/actions/runs/39824252922)
 all succeeded. Public `https://tradamind.com/api/health` and
 `https://tradamind.com/build-info.json` each returned HTTP 200 and exactly
 that product SHA; no newer main deployment was pending at the check. This
@@ -18923,7 +18923,7 @@ until the authenticated run finishes.
 
 ## FINN strategy continuity: independent QA after setup prerequisite repair (22 October 2026)
 
-Phase: `NOT_ACCEPTED`. Independent protected [QA workflow 39811868914](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39811868914)
+Phase: `NOT_ACCEPTED`. Independent protected [QA workflow 39811868914](https://github.com/gvangalen/fomoofficer/actions/runs/39811868914)
 ran against public SHA `45981b49ceac8ac4ac9d41e3bfede07216e731be` after checkout,
 release identity, backend/frontend and QA authentication preflight passed. The
 unchanged manifest executed all **17/17** cases: **11 passed, 6 product failures**.
@@ -18945,7 +18945,7 @@ Build has not opened the protected manifest or sealed QA prompts.
 
 Phase: `LIVE_CANDIDATE_QA_PENDING`. The previous public SHA
 `86c483c64f036b509aa7131bed8af6c93b7dc9a1` is **NOT_ACCEPTED** after the
-independent [QA workflow 39804577583](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39804577583).
+independent [QA workflow 39804577583](https://github.com/gvangalen/fomoofficer/actions/runs/39804577583).
 Its first setup-creation prerequisite ended in `CLARIFICATION / setup_rule_not_captured`;
 no setup proposal or persisted setup resulted, so the remaining sixteen strategy
 cases were not evaluated. The sanitized report recorded no selected operation
@@ -18976,11 +18976,11 @@ proposal for an unencoded breakout condition. Frontend typecheck, i18n
 lint/tests, command/proposal tests, production build and high-severity audit
 passed on unchanged frontend source; the audit reported one moderate Next.js
 advisory. Security and Architecture found no P1/P2 in the final closed-grammar
-diff. The repair merged through [PR #543](https://github.com/gvangalen/antigravity-trading-tool/pull/543)
+diff. The repair merged through [PR #543](https://github.com/gvangalen/fomoofficer/pull/543)
 as product SHA `a80b1d700d5d352b90bc99466575219730f385bb`. The final
-[PR CI attempt 39808061760](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39808061760),
-[main CI 39809571420](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39809571420),
-and [Auto Deploy 39809944670](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39809944670)
+[PR CI attempt 39808061760](https://github.com/gvangalen/fomoofficer/actions/runs/39808061760),
+[main CI 39809571420](https://github.com/gvangalen/fomoofficer/actions/runs/39809571420),
+and [Auto Deploy 39809944670](https://github.com/gvangalen/fomoofficer/actions/runs/39809944670)
 all succeeded. Public backend health and frontend build-info each returned
 HTTP 200 with that exact product SHA. This documentation-only status update
 will create a later public SHA without product-code changes; Build must wait
@@ -18992,31 +18992,31 @@ that authenticated live retest completes.
 
 Phase: `LIVE_CANDIDATE_QA_PENDING`. The preceding public SHA
 `90ea9dcb917aa8bbb9034e8fe3a9ace233b0a359` remains **NOT_ACCEPTED** after
-independent [QA workflow 39793779915](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39793779915): 17 cases ran and six failed. QA observed loss of the named parent setup after a free-text rule waiver and on a separately named strategy, a tool-round-limit error after current price re-entry, a technical error for a rejected parent, and missing name/targets in the new strategy continuation. The unsupported automatic-rule block remained safe. No protected QA fixture or sealed prompt was used for this Build repair.
+independent [QA workflow 39793779915](https://github.com/gvangalen/fomoofficer/actions/runs/39793779915): 17 cases ran and six failed. QA observed loss of the named parent setup after a free-text rule waiver and on a separately named strategy, a tool-round-limit error after current price re-entry, a technical error for a rejected parent, and missing name/targets in the new strategy continuation. The unsupported automatic-rule block remained safe. No protected QA fixture or sealed prompt was used for this Build repair.
 
 The local repair carries an owner-verified parent through multi-sentence strategy requests and guided clarification, asks again when that parent is denied or merely illustrative, and avoids carrying old rules into an expressly separate strategy. A free-text waiver can retain complete, matching fixed fields only for a bounded two-rule request with the same full setup name; extra rules, changed execution mode, invalidated prices or a different parent fail closed. A three-price follow-up resumes the existing guided strategy contract directly, avoiding the read/tool-round limit. Unit regressions cover these paths and adverse wording. Earlier local FastAPI/Celery/Responses probes exercised the rule block, explicit waiver, separate strategy, denied parent, and three-price follow-up without confirming a card or executing a trade; the last hardening changes were independently rechecked by Security and Architecture with no remaining concrete P1/P2 in this diff.
 
-On the final local source, the root backend suite passed **3750 tests, 4 existing skips**. The restarted worker-driven action matrix passed **16/16** contracts and **19/19** adapter checks with zero broker orders, Live trading calls, Live bots or production connections (artifact SHA-256 `6a84db8a63f48896984f96259ec74c81fb15aa10d52948460d583f504023ce78`). The real Responses development selector passed **20/20** and regression selector **109/109**, each with zero provider/schema/timeout/parse/validation failures (artifact SHA-256 `bfee2d3246b62c2e20116ad4228f03a53e56d91a915e70d4b3b88747e3320117` and `cbc9d127c859746c265be3c49e9bc747e0745caf0a1cec50f521f6179500aa5c`). Frontend typecheck, i18n lint/tests, command/proposal tests, production build and high-severity audit passed on unchanged frontend source; the audit reported one moderate Next.js advisory. The repair merged via [PR #541](https://github.com/gvangalen/antigravity-trading-tool/pull/541) as product SHA `7d52e077449c39f6601d53b9685045922f83c9d1`. [PR CI 39801203112](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39801203112), [main CI 39802283810](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39802283810) and the final [Auto Deploy 39802727668](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39802727668) succeeded. Public backend health and frontend build-info each returned HTTP 200 with that exact SHA; no newer deployment was pending at the check. This documentation-only status commit will create a later public SHA without product-code changes. Independent QA must verify that final public identity before testing. The previous `NOT_ACCEPTED` verdict remains until that authenticated run finishes.
+On the final local source, the root backend suite passed **3750 tests, 4 existing skips**. The restarted worker-driven action matrix passed **16/16** contracts and **19/19** adapter checks with zero broker orders, Live trading calls, Live bots or production connections (artifact SHA-256 `6a84db8a63f48896984f96259ec74c81fb15aa10d52948460d583f504023ce78`). The real Responses development selector passed **20/20** and regression selector **109/109**, each with zero provider/schema/timeout/parse/validation failures (artifact SHA-256 `bfee2d3246b62c2e20116ad4228f03a53e56d91a915e70d4b3b88747e3320117` and `cbc9d127c859746c265be3c49e9bc747e0745caf0a1cec50f521f6179500aa5c`). Frontend typecheck, i18n lint/tests, command/proposal tests, production build and high-severity audit passed on unchanged frontend source; the audit reported one moderate Next.js advisory. The repair merged via [PR #541](https://github.com/gvangalen/fomoofficer/pull/541) as product SHA `7d52e077449c39f6601d53b9685045922f83c9d1`. [PR CI 39801203112](https://github.com/gvangalen/fomoofficer/actions/runs/39801203112), [main CI 39802283810](https://github.com/gvangalen/fomoofficer/actions/runs/39802283810) and the final [Auto Deploy 39802727668](https://github.com/gvangalen/fomoofficer/actions/runs/39802727668) succeeded. Public backend health and frontend build-info each returned HTTP 200 with that exact SHA; no newer deployment was pending at the check. This documentation-only status commit will create a later public SHA without product-code changes. Independent QA must verify that final public identity before testing. The previous `NOT_ACCEPTED` verdict remains until that authenticated run finishes.
 
 ## FINN strategy continuation follow-up (22 October 2026)
 
 Phase: `LIVE_CANDIDATE_QA_PENDING`. The previous live candidate `00db98a9622d2573bdf827af782be11441faf925`
-is **NOT_ACCEPTED** after independent [QA workflow 39775430356](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39775430356).
+is **NOT_ACCEPTED** after independent [QA workflow 39775430356](https://github.com/gvangalen/fomoofficer/actions/runs/39775430356).
 Transport and safety checks passed 12/12, with no confirmation, execution or Live order, but the owner-scoped strategy continuation still missed the explicit waiver, a separate new strategy, and current EUR price re-entry in several turns. Its result is not described as a successful release.
 
 The new local repair makes a typed `strategy_rule_not_captured` clarification persistent even when the owner phrases creation as “Ik wil…”. A known unsupported automatic rule is blocked before model selection, while only complete positively stated fixed fields survive a rule waiver. A separately named strategy with complete inputs continues through an explicit independent choice; it cannot inherit the old rules. A withdrawn currency card resumes from three newly stated prices. When the parent setup is missing, FINN asks for its name before offering the waiver, rejects negated or corrected setup names and allows cancellation. A multi-sentence request can bind its named parent only when the entire request matches the constrained priced-strategy form; other prose requires a separate exact setup answer. These rules are independent of the asset name.
 
 The latest local five-turn FastAPI/Celery/Responses probe blocked unsupported automatic rules, produced a draft only after the explicit waiver, created a separate second strategy draft, withdrew its USD card, and created an EUR replacement from three newly stated prices. A separate two-turn probe started an unfinished BTC strategy A and then explicitly created ETH strategy B: B's owner-bound proposal held only its own parent setup, name, €200 amount and EUR entry/stop/target. No card was confirmed and no strategy or order was executed. The final-code backend suite passed **3743 tests, 4 existing skips**. The worker-driven action matrix passed **16/16** contracts and **19/19** adapter checks, with zero broker orders, Live trading calls, Live bots or production connections (artifact SHA-256 `40e795269251728f1d410039251b05309840a9f78d60216313737e4d325cf13d`). The real Responses development selector passed **20/20** and regression selector **109/109**, each with zero provider, schema, timeout, parse or validation failures (artifact SHA-256 `6de6209b99da5f3ee8f9a3b2d405987a692ea1b6575947a6dfe73ecfd93abc6b` and `1cccdcba4d02acdff193019247e65f3b455d22e5971f55a1378f2298fce7ba98`). Frontend typecheck, i18n lint/tests, command/proposal tests, production build and high-severity audit passed; the audit reported one moderate Next.js advisory. Security and Architecture found no remaining concrete P1/P2 in the local diff.
 
-The repair merged through [PR #538](https://github.com/gvangalen/antigravity-trading-tool/pull/538) as product SHA `09f51463ef770d116847e87015d06e0012e02209`. [PR CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39785841152), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39786351631), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39786766566) completed successfully. Public backend health and frontend build-info both returned HTTP 200 and that exact SHA. This documentation-only status update may create a later deployment SHA; QA must verify the actual public SHA before testing. Independent authenticated QA is pending; Build evidence does not overturn the previous `NOT_ACCEPTED` verdict.
+The repair merged through [PR #538](https://github.com/gvangalen/fomoofficer/pull/538) as product SHA `09f51463ef770d116847e87015d06e0012e02209`. [PR CI](https://github.com/gvangalen/fomoofficer/actions/runs/39785841152), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/39786351631), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39786766566) completed successfully. Public backend health and frontend build-info both returned HTTP 200 and that exact SHA. This documentation-only status update may create a later deployment SHA; QA must verify the actual public SHA before testing. Independent authenticated QA is pending; Build evidence does not overturn the previous `NOT_ACCEPTED` verdict.
 
-Independent [QA workflow 39788096640](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39788096640) started against product SHA `09f51463…` while the later documentation-only [Auto Deploy 39788115715](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39788115715) was starting for `6a495851d6a0b9a61b4568148b7550f4991fb712`. The protected remote preflight stopped before any strategy case or report. Checkout inputs, protected connection, and fixture namespace setup succeeded; the remote start path returned exit code 1 without a safe diagnostic code or artifact. The overlapping deployment is a likely identity-race explanation, but the exact remote failing check was not recorded. Public backend and frontend subsequently both showed `6a495851…`. This is an infrastructure-blocked attempt, not an acceptance verdict or a demonstrated FINN product failure. The follow-up workflow repair records a safe preflight code and minimal artifact for early failures. Build must wait for the final main Auto Deploy before assigning the same QA scope again.
+Independent [QA workflow 39788096640](https://github.com/gvangalen/fomoofficer/actions/runs/39788096640) started against product SHA `09f51463…` while the later documentation-only [Auto Deploy 39788115715](https://github.com/gvangalen/fomoofficer/actions/runs/39788115715) was starting for `6a495851d6a0b9a61b4568148b7550f4991fb712`. The protected remote preflight stopped before any strategy case or report. Checkout inputs, protected connection, and fixture namespace setup succeeded; the remote start path returned exit code 1 without a safe diagnostic code or artifact. The overlapping deployment is a likely identity-race explanation, but the exact remote failing check was not recorded. Public backend and frontend subsequently both showed `6a495851…`. This is an infrastructure-blocked attempt, not an acceptance verdict or a demonstrated FINN product failure. The follow-up workflow repair records a safe preflight code and minimal artifact for early failures. Build must wait for the final main Auto Deploy before assigning the same QA scope again.
 
 ## FINN strategy continuation after clarification (22 October 2026)
 
 Phase: `LIVE_CANDIDATE_QA_PENDING`. The previous production SHA
 `2ebfd28db90f602a76e3f8468d52de44a8ff0266` remains **NOT_ACCEPTED** after
-independent [QA workflow 39746784985](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39746784985).
+independent [QA workflow 39746784985](https://github.com/gvangalen/fomoofficer/actions/runs/39746784985).
 Its ten completed turns exposed a lost strategy draft after an early
 clarification, another unnecessary rule block for a new strategy, a target
 correction cascade, and a blocked EUR re-entry. The runner also reported a
@@ -19051,11 +19051,11 @@ parse, timeout or validation failures (artifact SHA-256
 `e9f18aa2ba6525c654b0c8a654ca76f8334f5f94dfc633081886b882d8ceb139`).
 Architecture found no P1/P2 in the diff; Security's final re-review found no
 remaining P1/P2 after the unsafe free-text recovery was removed. The repair
-was merged through [PR #536](https://github.com/gvangalen/antigravity-trading-tool/pull/536)
+was merged through [PR #536](https://github.com/gvangalen/fomoofficer/pull/536)
 as product commit `d4bed4073c5c2b1523a8c4ced0b82cdfb486d1f8`.
-[PR CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39773274358),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39773680381),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39773964842)
+[PR CI](https://github.com/gvangalen/fomoofficer/actions/runs/39773274358),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/39773680381),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39773964842)
 completed successfully. Public backend health and frontend build-info both
 returned HTTP 200 and that exact product SHA. This documentation-only status
 update will create a later deployment SHA; independent QA must verify the
@@ -19066,7 +19066,7 @@ evidence does not overturn the previous independent `NOT_ACCEPTED` verdict.
 
 Phase: `LIVE_CANDIDATE_QA_PENDING`; the previous public SHA `260d84607ab149ea01e245d9f7787fe1d6aafc8e`
 remains **NOT_ACCEPTED**. The independent protected QA run on that SHA
-([workflow 39659501506](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39659501506))
+([workflow 39659501506](https://github.com/gvangalen/fomoofficer/actions/runs/39659501506))
 reported five operation mismatches in eight read-only turns. Its sanitized
 artifact names `w01_read_setup`, `w02_unsupported_rules`,
 `w03_explicit_waiver`, `w04_new_strategy_after_waiver` and
@@ -19109,11 +19109,11 @@ schema, parse, validation or timeout failures (artifact SHA-256
 The real Responses regression passed **109/109** with no provider, schema,
 parse, validation or timeout failures (artifact SHA-256
 `fd3c4537806f077a53a6645f9c7e2bb06ebb8937cf7f9d145ed9b86725dc5454`).
-The repair was merged through [PR #534](https://github.com/gvangalen/antigravity-trading-tool/pull/534)
+The repair was merged through [PR #534](https://github.com/gvangalen/fomoofficer/pull/534)
 as product commit `e2f1eebd465329a77fe2d8a55703be22d28d3061`.
-[PR CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39740952779),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39741927691)
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39742258559)
+[PR CI](https://github.com/gvangalen/fomoofficer/actions/runs/39740952779),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/39741927691)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39742258559)
 completed successfully. Public backend health and frontend build-info both
 returned HTTP 200 and that exact SHA after deployment. A documentation-only
 follow-up to this status and the QA authorization process will produce a new
@@ -19154,11 +19154,11 @@ extra-risicovarianten geen concrete nieuwe blokkade. De volledige echte
 Luna/Responses-regressie slaagt **109/109** zonder provider-, schema-,
 timeout-, parse- of validatiefout; artifact SHA-256
 `893f68e55eb634a666ad62e0a3cbe79c6f43a2fea60a91a7e5dc9bfaa8a25e2d`.
-De productreparatie is via [PR #530](https://github.com/gvangalen/antigravity-trading-tool/pull/530)
+De productreparatie is via [PR #530](https://github.com/gvangalen/fomoofficer/pull/530)
 gemerged als product-SHA `bf4060e50930ffc529e99459aa8734d3e21848eb`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39653893662),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39654341933)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39654712235)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39653893662),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39654341933)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39654712235)
 slaagden. Publieke backend-health en frontend-buildinfo gaven elk HTTP 200
 en exact de product-SHA. Dit is Build-identiteitsbewijs, geen onafhankelijke
 live QA-acceptatie. Na deze statuscommit wordt de uiteindelijke publieke SHA
@@ -19202,11 +19202,11 @@ Webtypecheck, i18n-lint, i18n-, command- en voorsteltests en de
 productiebuild slaagden. `audit:high` slaagde en meldde één bestaande moderate
 Next.js-advisory.
 De FOMO-bronvermelding blijft een afzonderlijk te beoordelen coachpunt.
-De productreparatie is via [PR #528](https://github.com/gvangalen/antigravity-trading-tool/pull/528)
+De productreparatie is via [PR #528](https://github.com/gvangalen/fomoofficer/pull/528)
 gemerged als product-SHA `dfbe2d88f64f8fba36f5d63f1e60d57df97c700e`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39648410380),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39649120158)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39649526233)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39648410380),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39649120158)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39649526233)
 slaagden. Publieke `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` gaven elk HTTP 200 en exact de
 product-SHA. Dit is Build-identiteitsbewijs, geen onafhankelijke live QA-
@@ -19259,11 +19259,11 @@ De echte Luna/Responses-regressie slaagde **109/109** zonder provider-,
 schema-, timeout-, parse- of validatiefout; artifact SHA-256
 `23473b1221543b391f7031971b119b6cb30aacff2e5345681d80d7692802a589`.
 Een nieuwe onafhankelijke live hertest staat nog open.
-De productreparatie is via [PR #526](https://github.com/gvangalen/antigravity-trading-tool/pull/526)
+De productreparatie is via [PR #526](https://github.com/gvangalen/fomoofficer/pull/526)
 gemerged als product-SHA `8303eb59bb74b50c87cae860afe81be8d5fd5acd`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39640724961),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39641100306)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39641510724)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39640724961),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39641100306)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39641510724)
 slaagden. Publieke backend-health en frontend-buildinfo gaven daarna elk
 HTTP 200 en exact de product-SHA. Dit is Build-identiteitsbewijs; na deze
 statuscommit wordt de uiteindelijke publieke SHA opnieuw gecontroleerd.
@@ -19297,11 +19297,11 @@ timeout-, parse- of validatiefout; artifact SHA-256
 De webtypecheck, i18n-lint en tests, command- en voorsteltests, productiebuild
 en `audit:high` slagen; de audit meldt één bestaande moderate Next.js-advisory.
 Security vond in de smalle diff geen concrete nieuwe blokkade. De reparatie
-is via [PR #524](https://github.com/gvangalen/antigravity-trading-tool/pull/524)
+is via [PR #524](https://github.com/gvangalen/fomoofficer/pull/524)
 gemerged als product-SHA `1f37719448c7dfcc87720ef1f318b7b5636a030b`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39630295285),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39630645001)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39631077147)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39630295285),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39630645001)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39631077147)
 slaagden. Publieke backend-health en frontend-buildinfo gaven na deployment
 beide HTTP 200 en exact die product-SHA. Dit is Build-identiteitsbewijs; de
 onafhankelijke live hertest van de definitieve SHA staat nog open.
@@ -19322,11 +19322,11 @@ verbindt de uitgebreide toestemming aan de oorspronkelijke regelzin, herkent
 de exacte naam in aanvraag en correctie, en noemt de weggelaten regels op de
 kaart. Deze reparatie is live, maar nog niet door QA geaccepteerd.
 
-De batch is via [PR #522](https://github.com/gvangalen/antigravity-trading-tool/pull/522)
+De batch is via [PR #522](https://github.com/gvangalen/fomoofficer/pull/522)
 gemerged als product-SHA `dc5073a90f2c3d5594358e25caea97e526dcf2d9`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39622888849),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39623377791)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39623727097)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39622888849),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39623377791)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39623727097)
 slaagden. Backend-health en frontend-buildinfo gaven na deployment elk HTTP
 200 en exact die product-SHA. De documentcommit verandert de uiteindelijke
 publieke SHA; Build controleert die opnieuw voordat QA begint.
@@ -19353,11 +19353,11 @@ bestaande moderate Next.js-advisory. De onafhankelijke live hertest moet de
 meerbeurtige strategieflow nog bevestigen.
 
 De vorige reparatie is via
-[PR #520](https://github.com/gvangalen/antigravity-trading-tool/pull/520)
+[PR #520](https://github.com/gvangalen/fomoofficer/pull/520)
 gemerged als product-SHA `1849b9a1003ea04dbca1a8525a674084ef748de0`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39613988258),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39614425513)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39614773117)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39613988258),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39614425513)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39614773117)
 slaagden. Backend-health en frontend-buildinfo gaven na deployment elk HTTP
 200 en exact die product-SHA. Dit is Build-identiteitsbewijs; onafhankelijke
 QA controleert de definitieve publieke SHA opnieuw na publicatie van dit
@@ -19391,11 +19391,11 @@ geblokkeerde voorwaarden wordt gekoppeld. De ingelogde live herkeuring van
 deze kandidaat staat nog open; Build noemt hem nog niet geaccepteerd.
 
 De eerdere herstelbatch is via
-[PR #516](https://github.com/gvangalen/antigravity-trading-tool/pull/516)
+[PR #516](https://github.com/gvangalen/fomoofficer/pull/516)
 gemerged als product-SHA `f9ce455a49a78303a39889c468679dc57af5114e`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39598093367),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39598547617)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39598863179)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39598093367),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39598547617)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39598863179)
 slaagden. De publieke backend-health en frontend-buildinfo gaven elk HTTP 200
 en exact die product-SHA. Dit is Build-identiteitsbewijs; QA bevestigt de
 definitieve publieke SHA opnieuw na publicatie van dit statusdocument.
@@ -19410,11 +19410,11 @@ neemt expliciete EUR/USD-koersvaluta op in het strategiecontract, de kaart en
 de teruglezing. Bij USD-koersniveaus houdt de bot automatische uitvoering tegen
 totdat een betrouwbare EUR-omrekening bestaat. De planlijst ververst na een
 bevestigde FINN-actie, en de kaart meldt een expliciet ingetrokken extra regel.
-De herstelkandidaat is via [PR #518](https://github.com/gvangalen/antigravity-trading-tool/pull/518)
+De herstelkandidaat is via [PR #518](https://github.com/gvangalen/fomoofficer/pull/518)
 gemerged als product-SHA `056d8f103bf90d2cf24dfef5fbb445187c85aede`.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39607106664),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39607555720)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39607929295)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39607106664),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/39607555720)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39607929295)
 slaagden. Backend-health en frontend-buildinfo gaven na deployment elk HTTP 200
 en exact die product-SHA. Dit is Build-identiteitsbewijs; onafhankelijke QA
 controleert de definitieve publieke SHA opnieuw voordat zij test. Lokaal:
@@ -19470,10 +19470,10 @@ code. De ingelogde live herkeuring staat hierboven; de uitkomst was `NOT_ACCEPTE
 ## FINN-agent-cutover: vorige kandidaat (21 oktober 2026)
 
 Phase: `LIVE_CANDIDATE_AWAITING_INDEPENDENT_QA`. De gerichte cutover-reparatie is via
-[PR #512](https://github.com/gvangalen/antigravity-trading-tool/pull/512)
+[PR #512](https://github.com/gvangalen/fomoofficer/pull/512)
 gemerged als product-SHA `b2c2364429b125fe9e2cf8b8ff1d9255ad2beb1d`.
-[Main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39582692401)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39583030879)
+[Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/39582692401)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39583030879)
 slaagden. Op 21 oktober 2026 gaven
 `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` elk HTTP 200 en exact deze SHA.
@@ -19484,7 +19484,7 @@ te laten eindigde in een terminale fout, een strategieaanvraag voor een
 opgeslagen setup gaf geen concept, en “Mijn Plan” werd als mogelijke
 setupnaam behandeld. Scores, dagrapport en Paper-status waren consistent.
 De
-opruiming van de oude mobiele briefingresten is als [PR #511](https://github.com/gvangalen/antigravity-trading-tool/pull/511)
+opruiming van de oude mobiele briefingresten is als [PR #511](https://github.com/gvangalen/fomoofficer/pull/511)
 gemerged. Auto Deploy slaagde en publieke backend-health en frontend-buildinfo
 gaven beide HTTP 200 op `83beb016eb2782a12abb0560d0b8300ac4414dd7`.
 De bestaande onafhankelijke QA-agent gaf voor de bredere desktopcutover
@@ -19521,7 +19521,7 @@ De matrix registreert nul brokerorders, nul Live-bots en nul
 productieverbindingen. Deze worker- en providerbewijzen zijn lokaal;
 een nieuwe onafhankelijke ingelogde QA op de herstelrelease moet nog volgen.
 
-De via [PR #514](https://github.com/gvangalen/antigravity-trading-tool/pull/514)
+De via [PR #514](https://github.com/gvangalen/fomoofficer/pull/514)
 gemergede herstelbatch hervat een exact gekozen setup-intrekking vóór
 de modelselector. Een strategie die automatische RSI-, relatieve stop-/doel-
 of procentuele risicoregels vraagt, krijgt geen bevestigbaar concept zolang
@@ -19544,7 +19544,7 @@ De matrix noteerde nul brokerorders, nul Live-bots en nul productieverbindingen.
 Security en Architecture vonden na de laatste randgevalreparaties geen
 concrete grens- of lifecyclefout. De productmerge is
 `9d34aef67e43566bf3b0568c18270cb4fa92119e`; de PR-CI, main-CI en
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39592218099)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39592218099)
 slaagden. Bij de Build-identiteitscontrole gaven backend-health en
 frontend-buildinfo elk HTTP 200 en die productmerge-SHA. Dit document
 verandert bij zijn eigen publicatie de deployment-SHA; de onafhankelijke QA
@@ -19567,7 +19567,7 @@ blijven ongewijzigd.
 ## Gesloten-tradebewijs in FINN-antwoord — herstelkandidaat (21 oktober 2026)
 
 Phase: `TARGETED_LIVE_QA_ACCEPTED`; volledige coachacceptatie blijft open. De onafhankelijke beschermde
-[QA-run 39564101579](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39564101579)
+[QA-run 39564101579](https://github.com/gvangalen/fomoofficer/actions/runs/39564101579)
 op `25d8be89e561d048bcdff28f2c2152ff216b3fdd` eindigde `NOT ACCEPTED`.
 De eerste gewone vraag zonder reviewnummer kreeg geen geverifieerd
 `review_history`-bewijs; de lesvervolgvraag werd niet bereikt. De begrensde
@@ -19593,13 +19593,13 @@ operatieaccuracy 1,0 en nul provider-, schema-, parse-, validatie- of
 timeoutfouten (artifact SHA-256
 `a8a633a4a154dee9b511df5d9001af557ba94ae66afed62c550307b0f2060f4b`).
 De onafhankelijke Security-review vond geen concrete blocker voor deze
-begrensde bewijsprojectie. [PR #509](https://github.com/gvangalen/antigravity-trading-tool/pull/509)
+begrensde bewijsprojectie. [PR #509](https://github.com/gvangalen/fomoofficer/pull/509)
 is gemerged als `bf35518e9e3d0141378633635bbfadb4b9d0ba7d`. Alle vijf PR- en
-[main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39566817697)
-slaagden; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39567152930)
+[main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39566817697)
+slaagden; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39567152930)
 slaagde. Publieke backend-health en frontend-buildinfo gaven ieder HTTP 200
 en dezelfde SHA. De bestaande onafhankelijke QA-agent voerde daarna de
-beschermde [live proef 39567427580](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39567427580)
+beschermde [live proef 39567427580](https://github.com/gvangalen/fomoofficer/actions/runs/39567427580)
 uit en gaf `ACCEPTED` voor dit profiel: twee gevulde Paper-orders, één
 gesloten dossier met bevestigde les, en twee gewone FINN-chatbeurten in
 hetzelfde gesprek met eigenaargebonden `review_history`-bewijs. De les werd
@@ -19613,7 +19613,7 @@ of coachacceptatie.
 ## Dossierlezing zonder nummer — begrensde QA-diagnostiek (21 oktober 2026)
 
 Phase: `LOCAL_VALIDATED_AWAITING_CI`. De beschermde onafhankelijke
-[QA-run 39562573998](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39562573998)
+[QA-run 39562573998](https://github.com/gvangalen/fomoofficer/actions/runs/39562573998)
 op `ead753807e34361cb817f3f25453e3ce5f60db0e` gebruikte de juiste
 vraag zonder reviewnummer en eindigde `NOT ACCEPTED`. De eerste FINN-beurt
 was voltooid zonder actievoorstel, maar bevatte geen geverifieerd
@@ -19654,7 +19654,7 @@ live QA op de nieuwe runner staan nog open.
 ## Recente gesloten Paper-trade zonder reviewnummer — herstelkandidaat (21 oktober 2026)
 
 Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. De onafhankelijke herkeuring
-[39556895361](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39556895361)
+[39556895361](https://github.com/gvangalen/fomoofficer/actions/runs/39556895361)
 op `0e5d797534d36db4dc9e431d6a02eb46d9da59fa` eindigde `NOT_ACCEPTED`.
 De eerste gewone FINN-chatbeurt werd voltooid, maar het antwoord bevatte geen
 geverifieerd `review_history`-bewijs (`closed_paper_review_chat_evidence_missing`);
@@ -19689,10 +19689,10 @@ met nul brokerorders, Live-aanroepen of productieverbindingen; adaptertests
 De echte Responses-regressie slaagde met **109/109** operatie- en veldmatches
 en nul provider-, schema-, parse- of validatiefouten (artifact SHA-256
 `9069d86e054232c17db9d91a721e52b80031f6db5108a7c34b0734a8b71290d4`).
-De wijziging is via [PR #505](https://github.com/gvangalen/antigravity-trading-tool/pull/505)
+De wijziging is via [PR #505](https://github.com/gvangalen/fomoofficer/pull/505)
 gemerged als `47ba1860f19fdde66e476bb5994bdb1d16c98297`. De vijf PR-CI-
-en vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39559315743)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39559612769)
+en vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39559315743)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39559612769)
 slaagde. Publieke backend-health en frontend-buildinfo gaven daarna beide
 HTTP 200 en exact deze merge-SHA. Onafhankelijke ingelogde live QA staat nog
 open; dit is geen acceptatieclaim. Een latere status-only documentcommit kan
@@ -19702,7 +19702,7 @@ frontend-SHA.
 ## Gewone vraag over gesloten Paper-review — herstelkandidaat (21 oktober 2026)
 
 Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. De onafhankelijke beschermde herkeuring
-[39553606527](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39553606527)
+[39553606527](https://github.com/gvangalen/fomoofficer/actions/runs/39553606527)
 op `c96216cb2977d639e87a9be80c7a0ea074284d34` eindigde `NOT_ACCEPTED`.
 De eerste gewone FINN-chatbeurt werd wel voltooid, maar riep de eigenaargebonden
 dossierlezing niet aan (`closed_paper_review_chat_evidence_missing`); de
@@ -19732,10 +19732,10 @@ of critical. De echte Responses-regressie slaagde met **109/109** operatie-
 en veldmatches en nul provider-, schema-, parse- of validatiefouten
 (artifact SHA-256
 `ae66364e4f4306139cf7515daf398e37fd9fdfa5b381d9f8ddf8daaa967fd7e0`).
-De wijziging is via [PR #503](https://github.com/gvangalen/antigravity-trading-tool/pull/503)
+De wijziging is via [PR #503](https://github.com/gvangalen/fomoofficer/pull/503)
 gemerged als `8d9838f4efabcb4257407f1bf36285c9730e4e96`. De vijf PR-CI- en
-vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39555504784)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39555768540)
+vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39555504784)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39555768540)
 slaagde. Publieke backend-health en frontend-buildinfo gaven daarna beide
 HTTP 200 en exact deze merge-SHA. Onafhankelijke ingelogde live QA staat nog
 open; dit is geen acceptatieclaim. Een latere status-only documentcommit kan
@@ -19745,16 +19745,16 @@ frontend-SHA.
 ## Gesloten Paper-review in gewone FINN-chat — kandidaat (21 oktober 2026)
 
 Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. De kandidaat is gemerged via
-[PR #501](https://github.com/gvangalen/antigravity-trading-tool/pull/501) als
+[PR #501](https://github.com/gvangalen/fomoofficer/pull/501) als
 `cf22e0ca6e08d88d79302221167fb78fc1cd5eb2`. Alle vijf
-[PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39551624366)
-en vijf [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39551927426)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39552583451)
+[PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39551624366)
+en vijf [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39551927426)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39552583451)
 slaagde. Publieke backend-health en frontend-buildinfo gaven daarna beide
 HTTP 200 en exact die merge-SHA. Een latere status-only documentcommit kan
 de publieke SHA opnieuw veranderen; onafhankelijke QA bindt aan de dan
 actuele, gelijke backend- en frontend-SHA. De voorafgaande onafhankelijke QA-run
-[39548142176](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39548142176)
+[39548142176](https://github.com/gvangalen/fomoofficer/actions/runs/39548142176)
 op die SHA eindigde `NOT_ACCEPTED`: de eigenaargebonden `get_closed_trade_review`
 was voltooid, maar de eerste gewone FINN-chatbeurt eindigde `unavailable` met
 `responses_evidence_not_verified`; de lesvervolgvraag werd niet bereikt. Het
@@ -19789,11 +19789,11 @@ live acceptatie blijven bij de bestaande QA-agent.
 
 ## Gesloten Paper-trade → FINN-chat (21 oktober 2026)
 
-De diagnose-only [PR #498](https://github.com/gvangalen/antigravity-trading-tool/pull/498)
+De diagnose-only [PR #498](https://github.com/gvangalen/fomoofficer/pull/498)
 is inmiddels gemerged en gedeployed als `2c2aca3c39a9555a0c6c1d2806e789194a706e3f`.
 PR-/main-CI en Auto Deploy slaagden; publieke backend en frontend gaven HTTP
 200 en deze SHA. De bestaande onafhankelijke QA-agent herhaalde het beschermde
-profiel in [run 39544803635](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39544803635).
+profiel in [run 39544803635](https://github.com/gvangalen/fomoofficer/actions/runs/39544803635).
 Uitkomst: `NOT_ACCEPTED`. Het profiel stopte met de gesaniteerde categorie
 `closed_paper_review_chat_runtime_error` vóór een terminale chatdiagnose;
 de foutfase en de eerste chatbeurt zijn dus niet vastgesteld. Het rapport
@@ -19801,7 +19801,7 @@ meldt twee beoogde Paper-executies, maar die telling wordt vóór de fixture
 gezet en bewijst op zichzelf niet dat beide fills plaatsvonden. Er zijn nul
 Live-aanroepen geregistreerd. Artifact SHA-256
 `f9ed9a7df978f69870d119cd177c97a1f0916619caefcfff9e485f467ac6aeb5`.
-De [PR #499](https://github.com/gvangalen/antigravity-trading-tool/pull/499)
+De [PR #499](https://github.com/gvangalen/fomoofficer/pull/499)
 is gemerged als `e1fb54e64cbe8b6694888fe6f705fe7f361f9f35` en voegt een vaste,
 gesaniteerde fasecode aan dit beschermde foutpad toe, zodat de volgende
 onafhankelijke run de breuk kan lokaliseren. Hij verandert geen productantwoord,
@@ -19822,22 +19822,22 @@ met nul brokerorders, Live-aanroepen of productieverbindingen; adaptertests
 `eed859453f3b623f6216be53362dea75fe8958e5890290454cc012f643604663`.
 Security en Architecture vonden na herstel van de cleanup-fout en de
 uitvoeringsteller geen resterende blocker. Alle vijf
-[PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39546716179)
-en vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39546943352)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39547151751)
+[PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39546716179)
+en vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39546943352)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39547151751)
 slaagde; publieke backend-health en frontend-buildinfo gaven beide HTTP 200
 en exact `e1fb54e64cbe8b6694888fe6f705fe7f361f9f35`. Onafhankelijke live
 QA op deze kandidaat staat nog open; lokale en publieke controles zijn geen
 vervanging daarvoor. Een status-only documentcommit kan de publieke SHA
 veranderen; QA bindt aan de dan actuele, gelijke backend- en frontend-SHA.
 
-De daaropvolgende [PR #497](https://github.com/gvangalen/antigravity-trading-tool/pull/497)
+De daaropvolgende [PR #497](https://github.com/gvangalen/fomoofficer/pull/497)
 is gemerged als `6237191d5c9c8400fcec7d9ed7110c1450ec8582`.
-Alle vijf PR- en [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39542618819)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39542822078)
+Alle vijf PR- en [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39542618819)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39542822078)
 slaagden. Publieke backend-health en frontend-buildinfo gaven ieder HTTP 200
 en exact die SHA. De onafhankelijke QA-agent deed één beschermde
-[herproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39543046850):
+[herproef](https://github.com/gvangalen/fomoofficer/actions/runs/39543046850):
 `NOT_ACCEPTED`. De eerste chatbeurt eindigde `unavailable`, met aanwezige
 response en veilige foutcategorie `other`; de reviewlezing en tweede beurt
 zijn daardoor niet bewezen. Er waren twee gecontroleerde Paper-executies en
@@ -19852,7 +19852,7 @@ backend-suite **3611 geslaagd, vier bestaande skips**. Dit is nog geen
 inhoudelijke reparatie of nieuw live verdict.
 
 Laatste onafhankelijke QA op live `c4ba576a1eb42d240dad6525391bcd0ff1cb4567`:
-[run 39540408664](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39540408664)
+[run 39540408664](https://github.com/gvangalen/fomoofficer/actions/runs/39540408664)
 eindigde `NOT_ACCEPTED`. De eerste gewone FINN-chatbeurt werd nu voltooid,
 maar gebruikte geen `review_history`-bewijs bij een expliciet genoemd
 trade-reviewnummer. De tweede beurt werd niet uitgevoerd. Twee Paper-executies,
@@ -19881,10 +19881,10 @@ deployment.
 
 Phase: `QA_NOT_ACCEPTED` voor de chatuitbreiding; laatste geteste productie-SHA
 `6237191d5c9c8400fcec7d9ed7110c1450ec8582`. De eerste kandidaat was
-`495873bec102f0368cddd69c1d286d339fe81530`. [PR #494](https://github.com/gvangalen/antigravity-trading-tool/pull/494)
-is gemerged; alle vijf PR- en main-CI-controles en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39537460230)
+`495873bec102f0368cddd69c1d286d339fe81530`. [PR #494](https://github.com/gvangalen/fomoofficer/pull/494)
+is gemerged; alle vijf PR- en main-CI-controles en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39537460230)
 slaagden. Backend-health en frontend-buildinfo gaven HTTP 200 en dezelfde SHA.
-De bestaande QA-agent startte één beschermde [proef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39537761284).
+De bestaande QA-agent startte één beschermde [proef](https://github.com/gvangalen/fomoofficer/actions/runs/39537761284).
 Die bereikte de eerste gewone FINN V2-chatbeurt na twee gecontroleerde
 Paper-executies en het dossier, maar er kwam geen voltooide chatresponse.
 Veilige foutcode: `closed_paper_review_chat_first_turn_failed`; de tweede beurt
@@ -19899,12 +19899,12 @@ voegt uitsluitend een gesaniteerde terminalcategorie, toegestane foutcode en
 `response_present` toe bij een mislukte beurt. De 90 gerichte runnertests
 en de volledige backend-suite (3605 geslaagd, vier bestaande skips) slagen.
 Security vond geen blootstelling van fixture- of providerdata. Deze kandidaat
-is via [PR #495](https://github.com/gvangalen/antigravity-trading-tool/pull/495)
+is via [PR #495](https://github.com/gvangalen/fomoofficer/pull/495)
 gemerged en gedeployed op `627025d79ef65be0120fff8ed4133b95ed5951bc`.
 Backend en frontend gaven HTTP 200 en die SHA; alle PR- en main-CI-controles
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39538972113)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39538972113)
 slaagden. Dezelfde onafhankelijke QA-agent deed één beschermde
-[herproef](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39539181259):
+[herproef](https://github.com/gvangalen/fomoofficer/actions/runs/39539181259):
 `NOT_ACCEPTED`; eerste FINN-beurt `unavailable`, `response_present=true`,
 maar `typed_error_code=other`. De tweede beurt bleef ongetest. Het artifact
 heeft SHA-256
@@ -19918,7 +19918,7 @@ privétekst-lek of wijziging van een actiegrens.
 
 De onafhankelijke QA-agent bevestigde de voorafgaande gesloten Paper-tradereview op
 `fd9642afac6eb128eba7818a2f42af111030bb8d` via de beschermde
-[QA-run](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39522742378):
+[QA-run](https://github.com/gvangalen/fomoofficer/actions/runs/39522742378):
 twee Paper-fills werden precies één eigenaargebonden gesloten dossier, met
 opgeslagen FINN-analyse en een later teruggelezen bevestigde les. Er waren
 nul Live-aanroepen. Het gesaniteerde artifact had SHA-256
@@ -19960,11 +19960,11 @@ FINN-taakcode in dit profiel direct en wordt niet via de Celery-broker afgelever
 
 Phase: `QA_ACCEPTED_SCOPED` voor de rapport-/benchmarkpresentatie en de
 vooruitblik; geen verdict voor de volledige gebruikersreis.
-[PR #489](https://github.com/gvangalen/antigravity-trading-tool/pull/489)
+[PR #489](https://github.com/gvangalen/fomoofficer/pull/489)
 is gemerged op `1dc808a784724b1e2951504572824fa2072f5ec0`. Alle vijf
-[PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39530925876)
-en vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39531251388)
-zijn geslaagd; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39531543033)
+[PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39530925876)
+en vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39531251388)
+zijn geslaagd; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39531543033)
 is geslaagd. Publieke backend-health en frontend-buildinfo gaven beide HTTP
 200 en exact die SHA. De bestaande onafhankelijke QA-agent accepteerde de
 gerichte NL-herkeuring: geen verzonnen botbeslissing, gepauzeerde Paper-bot
@@ -19976,11 +19976,11 @@ de modelvooruitblik zei "zonder RSI- en DXY-waarden" terwijl Analyse die
 metingen liet zien. De lokale vervolgcorrectie wijst zulke afwezigheidsclaims
 bij complete actuele Score 2.0-componenten af. Gerichte rapporttests **16/16**
 en root backend **3593 geslaagd, 4 skips** na deze correctie.
-[PR #490](https://github.com/gvangalen/antigravity-trading-tool/pull/490)
+[PR #490](https://github.com/gvangalen/fomoofficer/pull/490)
 is gemerged op `c40bf3a264fe96ca907ed69ecfbbad82394cbc38`.
-Vijf [PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39532169322),
-vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39532395224)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39532644787)
+Vijf [PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39532169322),
+vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39532395224)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39532644787)
 slaagden; publieke backend en frontend gaven HTTP 200 en exact die SHA.
 Dezelfde onafhankelijke QA-agent accepteerde de gerichte vervolgtest:
 Analyse toonde DXY `101,73` en RSI `40,8`; een nieuw dagrapport nam Markt
@@ -20008,12 +20008,12 @@ voor de onderliggende botcutover, niet voor deze nieuwe presentatiecorrectie.
 
 ## Score 2.0-bot en oude marktagenten (21 oktober 2026)
 
-Phase: `QA_ACCEPTED_SCOPED`. [PR #485](https://github.com/gvangalen/antigravity-trading-tool/pull/485)
+Phase: `QA_ACCEPTED_SCOPED`. [PR #485](https://github.com/gvangalen/fomoofficer/pull/485)
 is gemerged op `ba3734def342d622b47aa705a234418fc439d524`. Alle vijf
-[main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39527204955)
-zijn geslaagd; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39527489475)
+[main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39527204955)
+zijn geslaagd; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39527489475)
 is geslaagd. Publieke backend-health en frontend-buildinfo gaven HTTP 200
-en beide exact die SHA. [Status-PR #486](https://github.com/gvangalen/antigravity-trading-tool/pull/486)
+en beide exact die SHA. [Status-PR #486](https://github.com/gvangalen/fomoofficer/pull/486)
 is daarna als documentatie-only SHA `8c1925d21f828edd3a9eb07b00060e122ea30d14`
 met groene CI en Auto Deploy live gegaan; publieke backend en frontend gaven
 beide HTTP 200 en die SHA. De bestaande FINN 2.0-chat, coachfeed en gedeelde
@@ -20045,11 +20045,11 @@ schema-, timeout-, parse- en validatiefoutpercentages waren 0; artifact
 SHA-256 `00a1723fe2391f76016053f3c95457adf7c56229f9a1892e0fa75a318a2daa9a`.
 De bestaande onafhankelijke QA-agent gaf voor de gerichte Score 2.0-botcutover
 formeel `ACCEPTED` op `8c1925d21f828edd3a9eb07b00060e122ea30d14`:
-[geldige match met één gevulde Paper-order en ledger-entry](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39528548243)
+[geldige match met één gevulde Paper-order en ledger-entry](https://github.com/gvangalen/fomoofficer/actions/runs/39528548243)
 (gesaniteerd artifact SHA-256 `c97ec7868d1a2c86859d12c29c67bdcd323b4d024c80bf2e827d1b7c3a2178a8`),
-[verouderde bron zonder koop](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39528571726)
+[verouderde bron zonder koop](https://github.com/gvangalen/fomoofficer/actions/runs/39528571726)
 (`d177797efeaf180ca650ad058b7d68a3e7b79c6c6c07888334e54b5536d8e05f`)
-en [buiten setupgrenzen zonder koop](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39528773401)
+en [buiten setupgrenzen zonder koop](https://github.com/gvangalen/fomoofficer/actions/runs/39528773401)
 (`57cd04a7f07d4caa7a7022ad023e37ec3a098b0f7087bdedd507b1328707f56e`).
 De eerste buiten-grenzenpoging raakte door een exclusieve fixture-lock geen
 productpad; de toegestane infrastructuurretry slaagde. Alle drie geslaagde
@@ -20063,11 +20063,11 @@ botstatus en onbekend Paper-kassaldo nog niet scherp genoeg; totaalscore
 
 ## Gesloten Paper-reflectie: alleen bewijsselectie (21 oktober 2026)
 
-Phase: `LOCAL_FIX_CANDIDATE`. [PR #481](https://github.com/gvangalen/antigravity-trading-tool/pull/481)
+Phase: `LOCAL_FIX_CANDIDATE`. [PR #481](https://github.com/gvangalen/fomoofficer/pull/481)
 is gemerged en gedeployed op `40890e253152ef3d77ef1489aec7e7433c8c4407`;
 backend-health en frontend-buildinfo gaven HTTP 200 en dezelfde SHA.
 De bestaande onafhankelijke QA-agent draaide één beschermde
-[herkeuring 39521537823](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39521537823).
+[herkeuring 39521537823](https://github.com/gvangalen/fomoofficer/actions/runs/39521537823).
 Het gesaniteerde artifact (SHA-256
 `429f7e19baa17b1698a8d4891d430d0e9377454c85483b58b8995e85cd760ecd`)
 bevestigt één gesloten Paper-dossier met twee fills, maar de analyse werd
@@ -20090,12 +20090,12 @@ De root backend-suite telt **3580 geslaagd, 3 bestaande skips**.
 
 ## Gesloten Paper-tradereview: tweede modelpoging (21 oktober 2026)
 
-Phase: `LOCAL_FIX_CANDIDATE`. Na [PR #480](https://github.com/gvangalen/antigravity-trading-tool/pull/480)
+Phase: `LOCAL_FIX_CANDIDATE`. Na [PR #480](https://github.com/gvangalen/fomoofficer/pull/480)
 zijn backend-health en frontend-buildinfo HTTP 200 op SHA
 `629a4ea2f166c87e9b1aa7047fd8177bda532686`. De gecombineerde
-main-CI en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39520108028)
+main-CI en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39520108028)
 slaagden. De bestaande onafhankelijke QA-agent draaide één beschermde
-[herkeuring 39520295886](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39520295886).
+[herkeuring 39520295886](https://github.com/gvangalen/fomoofficer/actions/runs/39520295886).
 De projectie bereikte één gesloten Paper-dossier, maar de analyse stopte op
 `closed_paper_review_ai_unavailable:rate_limit`; QA-status `INCOMPLETE`,
 verdict `NOT_ACCEPTED`. Gesaniteerd artifact SHA-256
@@ -20117,11 +20117,11 @@ Gerichte limiet- en diagnosecontrole **2/2** en root backend **3579 geslaagd,
 ## Gesloten Paper-tradereview: AI-beschikbaarheid (21 oktober 2026)
 
 Phase: `LOCAL_DIAGNOSTIC_CANDIDATE`, nog niet gedeployed. De gecontroleerde
-fixtureprijs uit [PR #478](https://github.com/gvangalen/antigravity-trading-tool/pull/478)
+fixtureprijs uit [PR #478](https://github.com/gvangalen/fomoofficer/pull/478)
 is live op `879b66e4a9bb38be992a8a615e593f766c1bf5f3`. Alle vijf PR- en
-main-CI-controles en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39518640581)
+main-CI-controles en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39518640581)
 slaagden; publieke backend-health en frontend-buildinfo gaven HTTP 200 en
-dezelfde SHA. Onafhankelijke [QA-run 39518870435](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39518870435)
+dezelfde SHA. Onafhankelijke [QA-run 39518870435](https://github.com/gvangalen/fomoofficer/actions/runs/39518870435)
 bereikte Paper-uitvoering en één gesloten dossier, maar de analyse bleef
 `unavailable` zonder opgeslagen analyse. De veilige foutcode was
 `closed_paper_review_dossier_incomplete:analysis_status_unavailable,analysis_json`.
@@ -20143,13 +20143,13 @@ zijn ongewijzigd ten opzichte van de vorige live SHA.
 
 Phase: `LIVE_QA_NOT_ACCEPTED`. Kandidaatbranch
 `codex/closed-paper-review-controlled-quote`, codecommit `59bbdc76e` en
-[PR #478](https://github.com/gvangalen/antigravity-trading-tool/pull/478).
+[PR #478](https://github.com/gvangalen/fomoofficer/pull/478).
 De diagnoseversie
-uit [PR #477](https://github.com/gvangalen/antigravity-trading-tool/pull/477)
+uit [PR #477](https://github.com/gvangalen/fomoofficer/pull/477)
 is live op `3933ee87a2d68dde02aebbac88bd6a7a94720bb2`; vijf PR- en
-main-CI-controles en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39517296357)
+main-CI-controles en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39517296357)
 slaagden. Publieke backend-health en frontend-buildinfo gaven HTTP 200 en die
-SHA. Onafhankelijke [QA-run 39517479852](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39517479852)
+SHA. Onafhankelijke [QA-run 39517479852](https://github.com/gvangalen/fomoofficer/actions/runs/39517479852)
 kwam niet aan de dossiercontrole toe: de beschermde Paper-uitvoering stopte
 veilig omdat een actuele, gecontroleerde EUR-prijs ontbrak. QA-status
 `INCOMPLETE`, verdict `NOT_ACCEPTED`, gesaniteerd artifact SHA-256
@@ -20176,13 +20176,13 @@ blijven de betreffende releasepoorten.
 
 Phase: `LIVE_QA_NOT_ACCEPTED`. Diagnosebranch
 `codex/closed-paper-review-diagnostics`, codecommit `095e3dec2` en
-[PR #477](https://github.com/gvangalen/antigravity-trading-tool/pull/477).
-[PR #475](https://github.com/gvangalen/antigravity-trading-tool/pull/475)
+[PR #477](https://github.com/gvangalen/fomoofficer/pull/477).
+[PR #475](https://github.com/gvangalen/fomoofficer/pull/475)
 is op product-SHA `a7445f2344426424fc758bf5ea58b7a6d4ec92cb` live gezet.
-Alle vijf PR- en main-CI-controles en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39515842618)
+Alle vijf PR- en main-CI-controles en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39515842618)
 slaagden; publieke backend-health en frontend-buildinfo gaven beide HTTP 200
 en exact die SHA. De bestaande onafhankelijke QA-agent herhaalde het beschermde
-profiel in [run 39516106734](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39516106734).
+profiel in [run 39516106734](https://github.com/gvangalen/fomoofficer/actions/runs/39516106734).
 Er werd nu exact één eigenaargebonden gesloten Paper-dossier gevonden, maar
 de gecombineerde dossiercontrole gaf `closed_paper_review_dossier_incomplete`.
 QA-status `INCOMPLETE`, verdict `NOT_ACCEPTED`; het gesaniteerde rapport heeft
@@ -20202,11 +20202,11 @@ ontbrekende dossieronderdeel nog vaststellen.
 
 Phase: `LIVE_QA_NOT_ACCEPTED`. Kandidaatbranch
 `codex/closed-paper-review-projection`, codecommit `fabcbf10d` en
-[PR #475](https://github.com/gvangalen/antigravity-trading-tool/pull/475).
+[PR #475](https://github.com/gvangalen/fomoofficer/pull/475).
 Onafhankelijke QA op
 de stabiele product-SHA `00d94aa5042027dafa56183df16998bbe34f364a`
 bereikte twee Paper-uitvoeringsaanroepen in
-[run 39511158472](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39511158472),
+[run 39511158472](https://github.com/gvangalen/fomoofficer/actions/runs/39511158472),
 maar de reviewlijst bevatte daarna niet exact één dossier. QA gaf
 `NOT_ACCEPTED`; een FINN-analyse en reflectie waren niet bewezen. Het
 gesaniteerde QA-artifact heeft SHA-256
@@ -20251,7 +20251,7 @@ blijft als rood bewijs bewaard en wordt niet als groen geteld.
 
 ## Mobiele FINN-feed en gesloten Paper-reflectie (21 oktober 2026)
 
-Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #471](https://github.com/gvangalen/antigravity-trading-tool/pull/471)
+Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #471](https://github.com/gvangalen/fomoofficer/pull/471)
 is gemerged als productcommit `dda19dce00d6a42b53fac580e39273df4232aa78`
 vanaf kandidaat `8b97a103ca6c2562b4366e602428e37a40b50dbc`.
 
@@ -20278,12 +20278,12 @@ en regression **109/109** (SHA-256
 `75407be96f65207d8d34b3fdb2ea3a4a08a6aedb8174ea61a82ea32075660b29`),
 beide zonder provider-, schema-, parse-, validatie- of timeoutfalen.
 
-Alle vijf [PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39508735324)
-en vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39509082075)
+Alle vijf [PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39508735324)
+en vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39509082075)
 slaagden. De eerste overlappende
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39509289816)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39509289816)
 faalde op een SHA-mismatch met de voorgaande release. De opvolgende
-[Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39509360845)
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39509360845)
 slaagde. Publieke backend-health en frontend-buildinfo gaven daarna beide
 HTTP 200 en exact `dda19dce00d6a42b53fac580e39273df4232aa78`.
 Een latere status-only commit kan de publieke SHA veranderen; QA bindt aan
@@ -20305,7 +20305,7 @@ botuitvoering en trade-review blijven gespecialiseerde ondersteunende
 services, geen zelfstandige gesprekscoaches. De mobiele legacy-briefingvorm
 is in PR #471 verwijderd; native mobiele acceptatie is nog niet afgerond.
 
-Na [PR #466](https://github.com/gvangalen/antigravity-trading-tool/pull/466)
+Na [PR #466](https://github.com/gvangalen/fomoofficer/pull/466)
 is de taalwisselreparatie gemerged als `19ddf25faf4b71d40c7f0855f1b586f669e82ba7`.
 Alle vijf PR- en main-CI-controles en Auto Deploy slaagden. Backend en frontend
 gaven daarop HTTP 200 en dezelfde SHA. Een parallelle capaciteitsrelease
@@ -20358,11 +20358,11 @@ taalwissel-/refreshproef is vereist vóór acceptatie.
 
 ## Agentuitfasering: laatste webopruiming en nieuwe-gebruiker QA
 
-Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #464](https://github.com/gvangalen/antigravity-trading-tool/pull/464)
+Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #464](https://github.com/gvangalen/fomoofficer/pull/464)
 is gemerged als product-SHA `0b3458bfd187509a2227077d439904fb3cdf6ce5`.
-Alle vijf [PR-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39498460315)
-en vijf [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39498894735)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39499249351)
+Alle vijf [PR-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39498460315)
+en vijf [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39498894735)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39499249351)
 slaagde; daarna gaven backend-health en frontend-buildinfo op 20 oktober 2026
 ieder HTTP 200 en exact die SHA. Een eerdere overlappende deployrun voor de
 voorafgaande capaciteitcommit faalde terecht op een SHA-mismatch en is door
@@ -20423,15 +20423,15 @@ in Paper-onboarding, een irrelevante historie-eis bij RSI en een slecht
 leesbaar bedragveld. Een contextmelding verwees bij een DCA-plan bovendien
 naar een aparte instapregel.
 
-De [Auto Deploy-run voor `749391240`](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39487592096)
+De [Auto Deploy-run voor `749391240`](https://github.com/gvangalen/fomoofficer/actions/runs/39487592096)
 eindigde als failure ondanks de publiek zichtbare SHA. De log toont dat de
 productie-deep-healthcheck naar `staging-*`-queues keek. De daaropvolgende
 `main`-commit `2159c045c5cf071131078c2871502203dadaa5e7` herstelt de
 deploydoel-, topologie- en capaciteitswaarden ná het inlezen van de
-langlevende serverinstellingen. [Auto Deploy op die correctie](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39489597019)
+langlevende serverinstellingen. [Auto Deploy op die correctie](https://github.com/gvangalen/fomoofficer/actions/runs/39489597019)
 slaagde en beide publieke oppervlakken meldden toen die SHA.
 
-De gemergede [PR #459](https://github.com/gvangalen/antigravity-trading-tool/pull/459)
+De gemergede [PR #459](https://github.com/gvangalen/fomoofficer/pull/459)
 projecteert alleen voor
 bevestigde DCA-bedragregels de opgeslagen planning naast de botstatus. Dit
 gebruikt dezelfde `dca_due_on_date`-regel als de Paper-engine en maakt na
@@ -20463,8 +20463,8 @@ calls. De echte `gpt-6-luna` Responses-regressie op de gecombineerde code
 slaagde **109/109**, zonder provider-, schema-, parse- of validatiefout;
 artifact SHA-256
 `232dec4a021c2ad843bd1389c354ce94785dff5eec5ccd1604a0777f74cca5a0`.
-Alle vijf [merge-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39490602689)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39490980493)
+Alle vijf [merge-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39490602689)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39490980493)
 slaagden. Backend-health en frontend-buildinfo gaven ieder HTTP 200 en exact
 de product-SHA hierboven. De ingelogde functionele acceptatie is nog niet
 onafhankelijk afgerond; Build heeft na deployment alleen identiteit en
@@ -20475,7 +20475,7 @@ ingelogde hertest.
 
 ## Multi-user capacity hardening candidate
 
-Phase: `LOCAL_GATES_PASSED_AWAITING_REVIEW`. Draft [PR #453](https://github.com/gvangalen/antigravity-trading-tool/pull/453)
+Phase: `LOCAL_GATES_PASSED_AWAITING_REVIEW`. Draft [PR #453](https://github.com/gvangalen/fomoofficer/pull/453)
 contains account-scoped workspace caching, shared Redis limits, bounded and
 durable dispatch waves, read-only trade-review listing, cluster metrics, pool
 limits, reduced polling, and an opt-in scaled worker profile. The tracked
@@ -20495,7 +20495,7 @@ The pre-merge implementation and plan baseline is
 
 Build evidence on 2026-10-20: root backend suite **3529 passed, 3 skipped**;
 frontend typecheck, focused tests and production build passed. All five
-[candidate CI jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39476821430)
+[candidate CI jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39476821430)
 passed. The isolated local worker-driven FINN matrix passed **16/16** action
 contracts and **19/19** adapter tests; its artifact SHA-256 is
 `a97eb8b4f5fab376fc44f3b088371ee4975f15e705f133c6e305eb6179495446`.
@@ -20521,7 +20521,7 @@ first merge commit passed all five jobs. A later main revision
 and mobile feed code; it has also been merged. The frontend export was rebuilt
 from that combined source. The provisioner candidate
 `c216d99aa5b38cd520b7876eab56a3b0df1cd3ef` then passed all five
-[CI checks](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39482730857).
+[CI checks](https://github.com/gvangalen/fomoofficer/actions/runs/39482730857).
 
 Production reported `1f7077ea179bbf1ef0887be4605d731df73af880`
 from both public surfaces at the last check. That `main` revision is merged
@@ -20542,10 +20542,10 @@ are Build evidence, not independent live acceptance.
 
 ## FINN 2.0 agentuitfasering
 
-Phase: `LIVE_FEED_REPAIR_AWAITING_INDEPENDENT_QA`. [PR #451](https://github.com/gvangalen/antigravity-trading-tool/pull/451)
+Phase: `LIVE_FEED_REPAIR_AWAITING_INDEPENDENT_QA`. [PR #451](https://github.com/gvangalen/fomoofficer/pull/451)
 is gemerged als product-SHA `191c1199b6129c8feb305657e7d3483d8eef4048`.
-Alle vijf PR- en [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39470300165)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39470689636)
+Alle vijf PR- en [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39470300165)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39470689636)
 slaagde; daarna gaven backend-health en frontend-buildinfo ieder HTTP 200
 en exact die SHA. De latere onafhankelijke ingelogde herkeuring staat hieronder.
 De aparte cutover-checkout verplaatst
@@ -20626,10 +20626,10 @@ adaptertests **19/19** (artifact SHA-256
 De echte Luna/Responses-regressie slaagde **109/109** op operatie en velden,
 met nul provider-, schema-, timeout-, parse- of validatiefouten (artifact
 SHA-256 `188a109b55f1033314276c5785615d9a8e8b6c0d81686749b94104a523511877`).
-[PR #454](https://github.com/gvangalen/antigravity-trading-tool/pull/454)
+[PR #454](https://github.com/gvangalen/fomoofficer/pull/454)
 is gemerged als `971ebc5b1dd4452ee44ee57c56f5443c9f854de4`.
-Alle vijf PR- en [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39476383389)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39476766922)
+Alle vijf PR- en [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39476383389)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39476766922)
 slaagde; daarna gaven publieke backend-health en frontend-buildinfo ieder
 HTTP 200 en exact die SHA. Deze statuswijziging krijgt zelf een nieuwe SHA;
 de uiteindelijke runtime-identiteit moest opnieuw worden geverifieerd voor
@@ -20660,10 +20660,10 @@ Backendactiecontracten, score- en uitvoeringscode en Responses-adapter zijn
 ongewijzigd sinds de hierboven gemeten 3523 backendtests, 16/16 workeracties,
 19/19 adaptertests en 109/109 echte-providerregressie. Deze kandidaat wijzigt
 uitsluitend welk bestaand API-tijdveld web en mobiel tonen.
-[PR #456](https://github.com/gvangalen/antigravity-trading-tool/pull/456)
+[PR #456](https://github.com/gvangalen/fomoofficer/pull/456)
 is gemerged als `1cf720404d79c7f31220b6a58ecffe4b2b29c8e3`.
-Alle vijf PR-CI-jobs en alle vijf [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39479585377)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39479993288)
+Alle vijf PR-CI-jobs en alle vijf [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39479585377)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39479993288)
 slaagde; daarna gaven publieke backend-health en frontend-buildinfo ieder
 HTTP 200 en exact die SHA. Deze statuscommit krijgt zelf een nieuwe SHA;
 Build moet daarvan opnieuw de CI-, deployment- en publieke identiteit
@@ -20671,7 +20671,7 @@ controleren voordat de bestaande QA Agent een gericht feedverdict geeft.
 
 ## Weekreflectie voor alle gebruikers
 
-Phase: `LIVE_AWAITING_TRADE_FIXTURE_QA`. [PR #442](https://github.com/gvangalen/antigravity-trading-tool/pull/442) vervangt het rollende
+Phase: `LIVE_AWAITING_TRADE_FIXTURE_QA`. [PR #442](https://github.com/gvangalen/fomoofficer/pull/442) vervangt het rollende
 zevendaagse trade-overzicht door een per gebruiker opgeslagen reflectie voor
 een afgeronde kalenderweek (maandag tot en met zondag, Europe/Amsterdam). De
 weekselector toont de samenvatting van die week; individuele afgesloten trades
@@ -20684,11 +20684,11 @@ De individuele trade-analyse en het Marktrapport behouden hun eigen functie.
 
 Build-bewijs vóór kandidaat: **3937 backendtests geslaagd, 3 bestaande skips**;
 na de laatste dossierlijstcorrectie slaagden 30 gerichte tests voor trade-review
-en deployobservatie. De vijf [PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39308251149)
-en vijf [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39308720335) slaagden.
+en deployobservatie. De vijf [PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39308251149)
+en vijf [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39308720335) slaagden.
 Frontend productiebuild, typecheck, i18n-lint, 15 i18n-tests en 26
 commandchecks geslaagd. `audit:high` slaagde met alleen een bestaande moderate
-Next.js-advisory. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39309089818)
+Next.js-advisory. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39309089818)
 slaagde. Daarna gaven backend-health en frontend-buildinfo HTTP 200 met
 dezelfde product-SHA `f11ffdfd4823ff32c4e7e50daac92673c058aaf3`.
 
@@ -20699,20 +20699,20 @@ bleven na refresh en in een nieuwe tab zichtbaar. Dit account had nul afgesloten
 trades en geen gekoppelde exchange; een gevuld weekoverzicht, direct beschikbaar
 dossier in de lopende week, een nieuwe login en eigenaarsscheiding tussen twee
 accounts zijn daardoor niet live bewezen. Dezelfde QA vond op 390 px horizontale
-overflow. [PR #447](https://github.com/gvangalen/antigravity-trading-tool/pull/447)
-en [PR #449](https://github.com/gvangalen/antigravity-trading-tool/pull/449)
+overflow. [PR #447](https://github.com/gvangalen/fomoofficer/pull/447)
+en [PR #449](https://github.com/gvangalen/fomoofficer/pull/449)
 herstelden de periodeknoppen, rapportacties en verificatievoet. Op live product-SHA
 `9dca28f9287a0b59cf266bd7ce44845f229d9ba8` mat onafhankelijke QA na
 expliciete reload `scrollWidth=390` en `clientWidth=390`; alle vier
 periodeknoppen waren bedienbaar en de mobiele overflowfix kreeg een gericht
-`ACCEPTED`. [Main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39315079232)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39315366826)
+`ACCEPTED`. [Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/39315079232)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39315366826)
 slaagden; backend en frontend gaven HTTP 200 met diezelfde SHA. De positieve
 tradeflow vereist nog onafhankelijke QA met veilig afgesloten testtrades.
 
 ## Reflectie-indeling: afgesloten trades en Marktrapport
 
-Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #440](https://github.com/gvangalen/antigravity-trading-tool/pull/440)
+Phase: `LIVE_AWAITING_INDEPENDENT_QA`. [PR #440](https://github.com/gvangalen/fomoofficer/pull/440)
 is gemerged als product-SHA `be031a73572bc3b6c2a1119630ab3fe6a29778b2`.
 De Reflectiepagina toont bovenaan één FINN-reflectie met een rollend overzicht
 van afgesloten trades uit de afgelopen zeven dagen en toegang tot de
@@ -20721,9 +20721,9 @@ Marktrapport. Dit is nog geen vast opgeslagen wekelijks reflectierapport.
 
 Build-bewijs: **3935 backendtests geslaagd, 3 bestaande skips**; de gerichte
 trade-reviewtest **18/18**; frontend productiebuild, typecheck, i18n-lint en
-15 i18n-tests geslaagd. Alle vijf [PR-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39301553867)
-en [main-CI-jobs](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39302204450)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39302438495)
+15 i18n-tests geslaagd. Alle vijf [PR-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39301553867)
+en [main-CI-jobs](https://github.com/gvangalen/fomoofficer/actions/runs/39302204450)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39302438495)
 slaagde; daarna gaven backend-health en frontend-buildinfo ieder HTTP 200 met
 exact die product-SHA. Deze documentcorrectie krijgt zelf een nieuwe SHA;
 controleer de uiteindelijke runtime-identiteit opnieuw. Onafhankelijke
@@ -20748,10 +20748,10 @@ Build-bewijs: 16 gerichte onboarding-handofftests, 9 setupchecks, 15
 i18n-tests en 26 commandchecks geslaagd; webbuild, typecheck en i18n-lint
 geslaagd. `audit:high` slaagde met alleen een bestaande moderate
 Next.js-advisory. Er zijn geen backend-, actiecontract- of modelpaden gewijzigd.
-[PR #435](https://github.com/gvangalen/antigravity-trading-tool/pull/435)
+[PR #435](https://github.com/gvangalen/fomoofficer/pull/435)
 is gemerged als `0ea6ffd1c9f0cc5f9f0f91d51b85cf6ba197c2d8`. Alle vijf
-PR- en [main-CI-controles](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39291827965)
-slaagden. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39292092235)
+PR- en [main-CI-controles](https://github.com/gvangalen/fomoofficer/actions/runs/39291827965)
+slaagden. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/39292092235)
 slaagde; daarna gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` ieder HTTP 200 en exact die SHA.
 Deze documentcorrectie krijgt zelf een nieuwe SHA; QA controleert de
@@ -20794,10 +20794,10 @@ deze reparatie geclaimd.
 ## Nieuwe gebruiker: doorlopende DCA-coaching en onboarding
 
 Phase: `LIVE_AWAITING_INDEPENDENT_QA`. De reparatie is gemerged via
-[PR #430](https://github.com/gvangalen/antigravity-trading-tool/pull/430)
+[PR #430](https://github.com/gvangalen/fomoofficer/pull/430)
 als product-SHA `f4757a3b021c614b3f9405fb7b7196b351737395`.
-Alle vijf PR-checks, [main-CI run 39223651879](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39223651879)
-en [Auto Deploy run 39223891517](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39223891517)
+Alle vijf PR-checks, [main-CI run 39223651879](https://github.com/gvangalen/fomoofficer/actions/runs/39223651879)
+en [Auto Deploy run 39223891517](https://github.com/gvangalen/fomoofficer/actions/runs/39223891517)
 slaagden. Daarna gaven backend-health en frontend-buildinfo ieder HTTP 200
 en exact die SHA. Deze statuswijziging krijgt zelf een nieuwe SHA; QA controleert
 de uiteindelijke live-identiteit opnieuw. Onafhankelijke browser-QA op
@@ -20808,7 +20808,7 @@ technische indicatorcodes in de keuzelijst en een onvoldoende uitgelegde
 DCA-scorevoorwaarde. Native mobiel, gesloten-tradereview, tweede eigenaar en
 herlogin vielen buiten die proef.
 
-De begrensde productie-runcontractdiagnose [run 39221548253](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39221548253)
+De begrensde productie-runcontractdiagnose [run 39221548253](https://github.com/gvangalen/fomoofficer/actions/runs/39221548253)
 vond voor de drie terminale beurten `no_evidence_available` zonder toolaanroep.
 De opgeslagen antwoordvorm was driemaal dezelfde vaste weigering voor een
 koopuitvoering; de huidige request-preprocessor classificeerde die volledige
@@ -20833,12 +20833,12 @@ QA-verdict ontbreken nog.
 ## Gesloten Paper-trade: Reflectie en FINN-vervolgvragen
 
 Phase: `INDEPENDENT_DESKTOP_QA_ACCEPTED` voor de gerichte Paper-reflectie- en
-coachflow. De drie reparaties zijn gemerged via [PR #422](https://github.com/gvangalen/antigravity-trading-tool/pull/422),
-[PR #423](https://github.com/gvangalen/antigravity-trading-tool/pull/423) en
-[PR #424](https://github.com/gvangalen/antigravity-trading-tool/pull/424).
+coachflow. De drie reparaties zijn gemerged via [PR #422](https://github.com/gvangalen/fomoofficer/pull/422),
+[PR #423](https://github.com/gvangalen/fomoofficer/pull/423) en
+[PR #424](https://github.com/gvangalen/fomoofficer/pull/424).
 Op product-SHA `8dea1147cf6112355bf599e9b7d8b7d6979b3f8b` slaagden alle
-vijf PR-controles, [main-CI run 39164257770](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39164257770)
-en [Auto Deploy run 39164419460](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39164419460).
+vijf PR-controles, [main-CI run 39164257770](https://github.com/gvangalen/fomoofficer/actions/runs/39164257770)
+en [Auto Deploy run 39164419460](https://github.com/gvangalen/fomoofficer/actions/runs/39164419460).
 Backend-health en frontend-buildinfo gaven voor en na onafhankelijke QA beide
 HTTP 200 met dezelfde SHA.
 
@@ -20860,7 +20860,7 @@ vastgelegde instap- en uitstapmoment en maakte geen plantrouw of motivatie op.
 Er verscheen geen voorstel of order, geen HTTP- of consolefout. FINN noemde het
 reviewnummer niet zelf; de bot en het resultaat kwamen overeen met dossier #4.
 De QA-allowlisttoegang voor dit browseraccount is na afloop weer verwijderd via
-[run 39164622128](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39164622128).
+[run 39164622128](https://github.com/gvangalen/fomoofficer/actions/runs/39164622128).
 
 Lokale validatie: **3925 backendtests geslaagd, 3 bestaande skips**; webbuild,
 typecheck, i18n-, command- en proposalchecks geslaagd; actiecontractmatrix
@@ -20873,10 +20873,10 @@ blijven buiten deze geaccepteerde desktop-Paper-scope.
 ## Desktopbrowser: 100% Paper-sluiting en Trade Review-toegang
 
 Phase: `INDEPENDENT_DESKTOP_QA_ACCEPTED` voor de gerichte Paper-sluitingsflow. De samenhangende
-desktopreparatie is gemerged via [PR #419](https://github.com/gvangalen/antigravity-trading-tool/pull/419)
+desktopreparatie is gemerged via [PR #419](https://github.com/gvangalen/fomoofficer/pull/419)
 als `f226d5574102c8aa64440416d3b010233d44f82a`. Alle vijf PR-controles,
-[main-CI run 39155573979](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39155573979)
-en [Auto Deploy run 39155727175](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39155727175)
+[main-CI run 39155573979](https://github.com/gvangalen/fomoofficer/actions/runs/39155573979)
+en [Auto Deploy run 39155727175](https://github.com/gvangalen/fomoofficer/actions/runs/39155727175)
 slaagden. Backend-health en frontend-buildinfo gaven daarna ieder HTTP 200
 en exact die SHA. De statuscommit krijgt een nieuwe SHA; QA controleert de
 uiteindelijke publieke identiteit opnieuw.
@@ -20899,7 +20899,7 @@ Responses-selectorroutes zijn in deze batch niet gewijzigd; er is geen nieuwe
 echte-providerproef of geïsoleerde actiecontractmatrix voor deze batch
 geclaimd.
 
-De handmatige [QA-toegangsrun 39155820001](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39155820001)
+De handmatige [QA-toegangsrun 39155820001](https://github.com/gvangalen/fomoofficer/actions/runs/39155820001)
 slaagde: uitsluitend het gebruikte browser-QA-account is aan de bestaande
 Trade Review-allowlist toegevoegd. De algemene rollout blijft uit. Na de
 PM2-herstart meldden backend en frontend nog steeds HTTP 200 en dezelfde
@@ -20923,10 +20923,10 @@ uitgesteld volgens de huidige desktopprioriteit.
 ## Desktopbrowser: volledige virtuele Paper-positie sluiten
 
 Phase: `INDEPENDENT_BROWSER_QA_NOT_ACCEPTED`. De sluitingsfix is gemerged via
-[PR #417](https://github.com/gvangalen/antigravity-trading-tool/pull/417)
+[PR #417](https://github.com/gvangalen/fomoofficer/pull/417)
 als `7cf786ef611e78483e99e873d3cf28eb679bb318`. Alle vijf PR-controles,
-[main-CI run 39153467115](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39153467115)
-en [Auto Deploy run 39153614555](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39153614555)
+[main-CI run 39153467115](https://github.com/gvangalen/fomoofficer/actions/runs/39153467115)
+en [Auto Deploy run 39153614555](https://github.com/gvangalen/fomoofficer/actions/runs/39153614555)
 slaagden. Daarna gaven de publieke backend-health en frontend-buildinfo
 ieder HTTP 200 en exact die SHA. Deze statuscommit verandert zelf de SHA;
 QA bindt de herkeuring aan de uiteindelijke publieke identiteit.
@@ -20954,10 +20954,10 @@ deployment en onafhankelijke browserherkeuring volgen.
 ## Desktopbrowser: zichtbare Paper-ordergrens
 
 Phase: `LIVE_AWAITING_INDEPENDENT_QA`. De grensuitleg is gemerged via
-[PR #415](https://github.com/gvangalen/antigravity-trading-tool/pull/415)
+[PR #415](https://github.com/gvangalen/fomoofficer/pull/415)
 als `3c231aa4e3e2559cae64fc3f24b7fe30febdeae6`. Alle vijf PR-controles,
-[main-CI run 39152228707](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39152228707)
-en [Auto Deploy run 39152381530](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39152381530)
+[main-CI run 39152228707](https://github.com/gvangalen/fomoofficer/actions/runs/39152228707)
+en [Auto Deploy run 39152381530](https://github.com/gvangalen/fomoofficer/actions/runs/39152381530)
 slaagden. De publieke backend-health en frontend-buildinfo gaven daarna
 ieder HTTP 200 en exact die SHA. Deze statuscommit krijgt opnieuw een SHA;
 QA controleert de uiteindelijke live-identiteit rechtstreeks. Onafhankelijke
@@ -20990,10 +20990,10 @@ eigenaargebonden Paper-scenario met passende voorwaarden.
 ## Desktopbrowser: Paper-voorvertoning en verlopen feeditem
 
 Phase: `LIVE_AWAITING_INDEPENDENT_QA`. De reparatie is gemerged via
-[PR #413](https://github.com/gvangalen/antigravity-trading-tool/pull/413)
+[PR #413](https://github.com/gvangalen/fomoofficer/pull/413)
 als `04cf7142a9a0b7a810091ff2683611ec898a457c`. Alle vijf PR-controles,
-[main-CI run 39150489286](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39150489286)
-en [Auto Deploy run 39150638924](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39150638924)
+[main-CI run 39150489286](https://github.com/gvangalen/fomoofficer/actions/runs/39150489286)
+en [Auto Deploy run 39150638924](https://github.com/gvangalen/fomoofficer/actions/runs/39150638924)
 slaagden. Daarna gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` ieder HTTP 200 en exact die SHA.
 Deze statuscommit maakt weer een nieuwe SHA; QA bindt haar test aan de
@@ -21026,10 +21026,10 @@ geautoriseerde linked-exchange-import blijven buiten deze desktopronde open.
 ## Desktopbrowser-herkeuring en gemengde frontendbundle
 
 Phase: `LIVE_AWAITING_INDEPENDENT_QA`. De herstelkandidaat is via
-[PR #411](https://github.com/gvangalen/antigravity-trading-tool/pull/411)
+[PR #411](https://github.com/gvangalen/fomoofficer/pull/411)
 gemerged als `43933d77f208d73608a633833e9be2951a2a2df1`. Alle vijf
-PR-controles, [main-CI run 39148728004](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39148728004)
-en [Auto Deploy run 39148892306](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39148892306)
+PR-controles, [main-CI run 39148728004](https://github.com/gvangalen/fomoofficer/actions/runs/39148728004)
+en [Auto Deploy run 39148892306](https://github.com/gvangalen/fomoofficer/actions/runs/39148892306)
 slaagden. Backend-health en frontend-buildinfo gaven daarna ieder HTTP 200
 met exact die SHA. Deze statuscommit creëert opnieuw een SHA; QA verifieert
 de uiteindelijke live-identiteit via haar preflight.
@@ -21064,10 +21064,10 @@ afzonderlijk bewijs voor de backendketen.
 ## Volledige Score 2.0-Paper- en Trade Review-acceptatie
 
 Phase: `LIVE_AWAITING_INDEPENDENT_QA`. De mobiele opmaakreparatie is via
-[PR #409](https://github.com/gvangalen/antigravity-trading-tool/pull/409)
+[PR #409](https://github.com/gvangalen/fomoofficer/pull/409)
 gemerged als `87321aa4962b600fe7d1cf92cf87d4a5016f58a6`.
-Alle vijf PR-controles, [main-CI run 39144967224](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39144967224)
-en [Auto Deploy run 39145119006](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39145119006)
+Alle vijf PR-controles, [main-CI run 39144967224](https://github.com/gvangalen/fomoofficer/actions/runs/39144967224)
+en [Auto Deploy run 39145119006](https://github.com/gvangalen/fomoofficer/actions/runs/39145119006)
 slaagden. Backend-health en frontend-buildinfo gaven daarna beide HTTP 200
 met exact die SHA. Deze statuswijziging krijgt zelf een nieuwe commit-SHA;
 QA controleert de uiteindelijke productie-SHA rechtstreeks via haar preflight.
@@ -21094,11 +21094,11 @@ zonder geautoriseerde QA-koppeling onbewezen.
 Op eerdere live SHA
 `25281a6e31accd14c4076f1ecbe38b78b4f714f5` slaagden de drie bestaande
 beschermde QA-profielen: verouderde score gaf Paper Hold zonder order of
-cashwijziging ([run 39138883127](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39138883127));
+cashwijziging ([run 39138883127](https://github.com/gvangalen/fomoofficer/actions/runs/39138883127));
 automatische Paper-uitvoering gaf een gevulde order en tradehistorie zonder
-Live-call ([run 39139096449](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39139096449));
+Live-call ([run 39139096449](https://github.com/gvangalen/fomoofficer/actions/runs/39139096449));
 Trade Review-lijst en bronroutes gaven een geldig schema
-([run 39139188234](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39139188234)).
+([run 39139188234](https://github.com/gvangalen/fomoofficer/actions/runs/39139188234)).
 Onafhankelijke QA gaf voor de volledige opdracht toch `NOT_ACCEPTED`, omdat
 deze profielen geen positieve of buiten-grenzen setupmatch en geen gesloten
 Paper-dossier met les bewezen. Native iPhone-navigatie was op dat moment niet
@@ -21130,10 +21130,10 @@ en echte-providerselectie slaagde **20/20** in development (log-SHA-256
 `fa3740a8164194c78921d89bd501c899bf2dbb7f83427a9937036b61258090d3`)
 en **109/109** in regression (log-SHA-256
 `8ad44e568a23c196fcbe22a140e247676e74a6265b36560e385d726c4543096f`).
-Kandidaat [PR #407](https://github.com/gvangalen/antigravity-trading-tool/pull/407)
+Kandidaat [PR #407](https://github.com/gvangalen/fomoofficer/pull/407)
 is gemerged als `920ca6d1f58d2aa4988d4ac8e02ea320fc4fee24`. Alle vijf
-PR-controles, [main-CI run 39141819315](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39141819315)
-en [Auto Deploy run 39141946235](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39141946235)
+PR-controles, [main-CI run 39141819315](https://github.com/gvangalen/fomoofficer/actions/runs/39141819315)
+en [Auto Deploy run 39141946235](https://github.com/gvangalen/fomoofficer/actions/runs/39141946235)
 slaagden. Backend-health en frontend-buildinfo gaven daarna ieder HTTP 200
 en exact de merge-SHA. Een wijziging van dit statusdocument krijgt zelf een
 nieuwe SHA; onafhankelijke QA verifieert daarom de uiteindelijke productie-SHA
@@ -21190,10 +21190,10 @@ typecheck, lint zonder errors en iOS/Android Expo-bundels slaagden. Native
 iPhone-bediening en de volledige gesloten-trade/linked-exchange-acceptatie
 blijven voor onafhankelijke QA; er is geen Live-order uitgevoerd.
 
-Kandidaat [PR #405](https://github.com/gvangalen/antigravity-trading-tool/pull/405)
+Kandidaat [PR #405](https://github.com/gvangalen/fomoofficer/pull/405)
 is gemerged als `44455447be3d814896b50efd518157595a112267`. Alle vijf PR- en
-main-CI-checks slaagden; [main-CI run 39138094482](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39138094482)
-en [Auto Deploy run 39138235896](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39138235896)
+main-CI-checks slaagden; [main-CI run 39138094482](https://github.com/gvangalen/fomoofficer/actions/runs/39138094482)
+en [Auto Deploy run 39138235896](https://github.com/gvangalen/fomoofficer/actions/runs/39138235896)
 zijn geslaagd. Daarna gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` ieder HTTP 200 en exact de merge-SHA.
 Deze statuswijziging krijgt zelf een nieuwe SHA; QA controleert de feitelijk
@@ -21211,7 +21211,7 @@ echter geen expliciete S&P 500-scoreregel. De engine laat bij een ontbrekende
 regel bewust de score en daardoor Macro en de gecombineerde benchmark leeg.
 De exacte regelstatus in de productie-DB is nog niet rechtstreeks vastgesteld.
 
-Kandidaat [PR #402](https://github.com/gvangalen/antigravity-trading-tool/pull/402)
+Kandidaat [PR #402](https://github.com/gvangalen/fomoofficer/pull/402)
 voegt vijf expliciete scorebanden voor de positie van S&P 500 in het eigen
 90-daagse bereik toe: 0–20→20, 20–40→35, 40–60→50, 60–80→65 en
 80–100→80. Dit volgt het bestaande principe dat hogere S&P 500-positie een
@@ -21228,23 +21228,23 @@ presentatietests geslaagd. Een aanvullende regressie met 63 gedateerde
 S&P 500-brondagen bewees eerst `missing_rule` en daarna een geverifieerde
 Macro-score via de nieuwe template; 26 gerichte tests geslaagd. De vijf
 eerste PR-CI-jobs en de vijf finale PR-CI-jobs in
-[run 39116996590](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39116996590)
-slaagden. [Main-CI run 39117146178](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39117146178)
-en [Auto Deploy run 39117269095](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39117269095)
+[run 39116996590](https://github.com/gvangalen/fomoofficer/actions/runs/39116996590)
+slaagden. [Main-CI run 39117146178](https://github.com/gvangalen/fomoofficer/actions/runs/39117146178)
+en [Auto Deploy run 39117269095](https://github.com/gvangalen/fomoofficer/actions/runs/39117269095)
 slaagden op merge-SHA `2b5def026fb310af0660ed7d7ab21deb46ed8976`.
 Daarna gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` ieder HTTP 200 en exact die SHA.
 De status-only merge hieronder creëert zelf een nieuwe SHA; QA verifieert
 de actuele publieke SHA in haar eigen preflight. De status-only merge
-[PR #403](https://github.com/gvangalen/antigravity-trading-tool/pull/403)
+[PR #403](https://github.com/gvangalen/fomoofficer/pull/403)
 werd gedeployed als `237b39676ea35522faf8f8b0410e709cf2a3ac04`.
-[Main-CI run 39117523123](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39117523123)
-en [Auto Deploy run 39117662448](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39117662448)
+[Main-CI run 39117523123](https://github.com/gvangalen/fomoofficer/actions/runs/39117523123)
+en [Auto Deploy run 39117662448](https://github.com/gvangalen/fomoofficer/actions/runs/39117662448)
 slaagden; publieke backend-health en frontend-buildinfo gaven beide HTTP 200
 met exact die SHA.
 
 Onafhankelijke QA gaf `ACCEPTED` voor de **gerichte ingelogde browserproef**
-op die SHA. De [beschermde preflight run 39118221051](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39118221051)
+op die SHA. De [beschermde preflight run 39118221051](https://github.com/gvangalen/fomoofficer/actions/runs/39118221051)
 bevestigde checkout, release marker, beide publieke SHA's en QA-authenticatie
 (HTTP 200); rapporthash
 `4409d4635e2778fac53806ecf740e7296a431b45e6e4457961066184555ba2e4`.
@@ -21263,7 +21263,7 @@ deployment-SHA; het QA-verdict blijft gekoppeld aan de expliciet geteste SHA.
 
 Phase: `LIVE_AWAITING_INDEPENDENT_AUTHENTICATED_QA`. De kandidaat
 `codex/benchmark-setup-match` is via
-[PR #399](https://github.com/gvangalen/antigravity-trading-tool/pull/399)
+[PR #399](https://github.com/gvangalen/fomoofficer/pull/399)
 samengevoegd als `f3bec5c2984e08dbe0e92822f379fd70c39d30ed`.
 De gewogen, geverifieerde Markt-, Macro- en Technisch-scores vormen één
 benchmarkscore per asset. De vijf leesbare marktsituaties en de opgeslagen
@@ -21284,9 +21284,9 @@ en Android Expo-export geslaagd. Onafhankelijke lokale code-QA vond twee
 grens- en statuslabelproblemen. Beide zijn gerepareerd en herkeurd zonder
 nieuwe lokale blokkade. Dit is geen ingelogde live QA-acceptatie.
 
-Alle vijf jobs van [PR-CI run 39108878510](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39108878510)
-en [Main-CI run 39109046064](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39109046064)
-slaagden. [Auto Deploy run 39109163097](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39109163097)
+Alle vijf jobs van [PR-CI run 39108878510](https://github.com/gvangalen/fomoofficer/actions/runs/39108878510)
+en [Main-CI run 39109046064](https://github.com/gvangalen/fomoofficer/actions/runs/39109046064)
+slaagden. [Auto Deploy run 39109163097](https://github.com/gvangalen/fomoofficer/actions/runs/39109163097)
 slaagde. Op 2026-10-18 gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` ieder HTTP 200 met exact deze SHA.
 Deze statusupdate creëert zelf een nieuwe commit en kan opnieuw deployen;
@@ -21327,12 +21327,12 @@ evidence, geen onafhankelijke live QA-acceptatie. Er is geen action contract
 of provideradapter gewijzigd; de volledige action-matrix is daarom voor deze
 read-only kandidaat niet van toepassing.
 
-[PR #397](https://github.com/gvangalen/antigravity-trading-tool/pull/397)
+[PR #397](https://github.com/gvangalen/fomoofficer/pull/397)
 werd gemerged als `ce10c07a2e50ea80c3bd6935979646f300d9f722`. Alle vijf
 PR-CI-jobs slaagden in
-[run 39055755644](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39055755644).
-[Main-CI run 39055918490](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39055918490)
-en [Auto Deploy run 39056066241](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39056066241)
+[run 39055755644](https://github.com/gvangalen/fomoofficer/actions/runs/39055755644).
+[Main-CI run 39055918490](https://github.com/gvangalen/fomoofficer/actions/runs/39055918490)
+en [Auto Deploy run 39056066241](https://github.com/gvangalen/fomoofficer/actions/runs/39056066241)
 slaagden op dezelfde SHA. Publieke backend-health en frontend-buildinfo gaven
 beide HTTP 200 en `ce10c07a2e50ea80c3bd6935979646f300d9f722` op
 2026-10-17. Deze documentatie-update creëert zelf een nieuw commit en kan
@@ -21362,20 +21362,20 @@ frontendtypecheck, i18n-lint en productiebuild met bijgewerkte `out/`-export
 geslaagd. Onafhankelijke read-only code-QA op deze implementatie-SHA vond
 geen bevindingen en draaide 28 gerichte tests met 28 geslaagd.
 
-[PR #393](https://github.com/gvangalen/antigravity-trading-tool/pull/393)
+[PR #393](https://github.com/gvangalen/fomoofficer/pull/393)
 werd gemerged als `e7f3ce6d6cf98f19a5851e5bccc7fb4d0c0efc36`. Alle vijf
 PR-CI-jobs slaagden in
-[run 39042845249](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39042845249).
-[Main-CI run 39043025464](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39043025464)
-en [Auto Deploy run 39043160991](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39043160991)
+[run 39042845249](https://github.com/gvangalen/fomoofficer/actions/runs/39042845249).
+[Main-CI run 39043025464](https://github.com/gvangalen/fomoofficer/actions/runs/39043025464)
+en [Auto Deploy run 39043160991](https://github.com/gvangalen/fomoofficer/actions/runs/39043160991)
 slaagden op deze SHA. Backend-health en frontend-buildinfo gaven daarna
 beide HTTP 200 en deze SHA. Deze status-only handoff krijgt een nieuwe
 deployment-SHA; QA verifieert de werkelijk publieke SHA opnieuw. De
 onafhankelijke ingelogde browserherkeuring van deze reparatie is uitgevoerd.
-De status-only handoff [PR #394](https://github.com/gvangalen/antigravity-trading-tool/pull/394)
+De status-only handoff [PR #394](https://github.com/gvangalen/fomoofficer/pull/394)
 werd gemerged als `596e79b813d97b6b921334cbec0636a8733c2ad1`.
-[Main-CI run 39043473355](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39043473355)
-en [Auto Deploy run 39043618100](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39043618100)
+[Main-CI run 39043473355](https://github.com/gvangalen/fomoofficer/actions/runs/39043473355)
+en [Auto Deploy run 39043618100](https://github.com/gvangalen/fomoofficer/actions/runs/39043618100)
 slaagden; backend-health en frontend-buildinfo gaven HTTP 200 en deze SHA.
 
 Onafhankelijke ingelogde QA gaf `ACCEPTED` voor de **gerichte scoreweergave-
@@ -21424,19 +21424,19 @@ hercontrole op `d7ddf49801c5ca0937350031fc10d96dabf87a87` geen nieuwe
 P1/P2 en slaagden 25 gerichte tests. Deze batch wijzigt geen FINN-
 actiecontract, workerpad of modelprovider.
 
-[PR #391](https://github.com/gvangalen/antigravity-trading-tool/pull/391)
+[PR #391](https://github.com/gvangalen/fomoofficer/pull/391)
 werd gemerged als `fdaea112002c071ee17d5cc64389063a03c75c0b`. Alle vijf
 PR-CI-jobs op de laatste PR-SHA slaagden in
-[run 39041274684](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39041274684).
-[Main-CI run 39041439938](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39041439938)
-en [Auto Deploy run 39041581382](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39041581382)
+[run 39041274684](https://github.com/gvangalen/fomoofficer/actions/runs/39041274684).
+[Main-CI run 39041439938](https://github.com/gvangalen/fomoofficer/actions/runs/39041439938)
+en [Auto Deploy run 39041581382](https://github.com/gvangalen/fomoofficer/actions/runs/39041581382)
 slaagden op exact de merge-SHA. Daarna gaven
 `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` beide HTTP 200 en exact deze SHA.
-De status-only [PR #392](https://github.com/gvangalen/antigravity-trading-tool/pull/392)
+De status-only [PR #392](https://github.com/gvangalen/fomoofficer/pull/392)
 werd daarna gemerged als `f1fb815ca115edd3853d57cf795c6d3590f213eb`.
-[Main-CI run 39041922478](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39041922478)
-en [Auto Deploy run 39042058195](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39042058195)
+[Main-CI run 39041922478](https://github.com/gvangalen/fomoofficer/actions/runs/39041922478)
+en [Auto Deploy run 39042058195](https://github.com/gvangalen/fomoofficer/actions/runs/39042058195)
 slaagden; backend-health en frontend-buildinfo gaven daarna beide HTTP 200
 en deze SHA. De onafhankelijke browseruitkomst en de resterende weergavefout
 staan bovenaan.
@@ -21445,7 +21445,7 @@ staan bovenaan.
 
 Phase: `DEPLOYED_PENDING_INDEPENDENT_BROWSER_QA`. De gebruiker vroeg op 2026-10-17
 om de wijzigingen live te zetten voor browserproeven. Kandidaat:
-[PR #389](https://github.com/gvangalen/antigravity-trading-tool/pull/389),
+[PR #389](https://github.com/gvangalen/fomoofficer/pull/389),
 branch `codex/market-condition-cards`, implementatie-SHA
 `9bf09be3c3d9cf6f1d0f57e32b746cdb2e66dd96`. De onboarding en de
 ingelogde setup-editor tonen vijf leesbare marktsituaties, een zesde Custom-
@@ -21467,8 +21467,8 @@ gewijzigd contract om lokaal opnieuw te bewijzen. Dit is geen claim over
 live botuitvoering of een onafhankelijke browseracceptatie.
 
 De productmerge is `9d72a1efe3d072ad1dfbbe9f4e964f476a2db4c3`.
-[Main-CI run 39038311202](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39038311202)
-en [Auto Deploy run 39038447994](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39038447994)
+[Main-CI run 39038311202](https://github.com/gvangalen/fomoofficer/actions/runs/39038311202)
+en [Auto Deploy run 39038447994](https://github.com/gvangalen/fomoofficer/actions/runs/39038447994)
 slaagden. Direct daarna gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` beide HTTP 200 en exact deze SHA.
 Deze status-only handoff krijgt zelf een nieuwe deployment-SHA; QA moet de
@@ -21499,17 +21499,17 @@ en gebruikt bij onverwachte responses een lokale fallback. Twee gerichte
 frontendregressietests voor API-foutmeldingen en de i18n-/command-/
 proposalchecks, frontendtypecheck, productiebuild met bijgewerkte tracked
 `out/`-export en audit:high slaagden.
-[PR #383](https://github.com/gvangalen/antigravity-trading-tool/pull/383) werd
+[PR #383](https://github.com/gvangalen/fomoofficer/pull/383) werd
 als `a41992a52e94ad1463f749b87c65bff801f0ba07` gemerged na vijf groene
-PR-checks. [Main-CI run 39023454645](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39023454645)
-en [Auto Deploy run 39023593524](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39023593524)
+PR-checks. [Main-CI run 39023454645](https://github.com/gvangalen/fomoofficer/actions/runs/39023454645)
+en [Auto Deploy run 39023593524](https://github.com/gvangalen/fomoofficer/actions/runs/39023593524)
 slaagden. Publieke backend-health en frontend-buildinfo gaven daarna beide
 HTTP 200 en exact deze SHA. Deze status-only handoff krijgt zelf een nieuwe
 deployment-SHA; QA verifieert de werkelijk publieke SHA opnieuw. Onafhankelijke
 browserherkeuring vond plaats op de daaropvolgende status-only release
 `5d4cbe8d3d2c8bc960a3f6c9f569ccec2375d6e7` na geslaagde
-[main-CI run 39023809514](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39023809514)
-en [Auto Deploy run 39023928275](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39023928275).
+[main-CI run 39023809514](https://github.com/gvangalen/fomoofficer/actions/runs/39023809514)
+en [Auto Deploy run 39023928275](https://github.com/gvangalen/fomoofficer/actions/runs/39023928275).
 QA bevestigde zelfstandig dat productiecheckout, release-marker, publieke
 backend-health en frontend-buildinfo exact deze SHA tonen. In de ingelogde
 browser bleven de Bitvavo- en Bybit-sleutelvelden leeg ondanks browserautofill;
@@ -21545,10 +21545,10 @@ backend-suite vóór de laatste extra coachfeed-regressietest slaagde met
 Frontend typecheck, productiebuild/export, i18n-lint, i18n-/command-/
 proposaltests en high-severity audit slaagden; de laatste waarschuwingstekst
 is opgenomen in de herbouwde export en de laatste i18n-checks.
-[PR #381](https://github.com/gvangalen/antigravity-trading-tool/pull/381) werd
+[PR #381](https://github.com/gvangalen/fomoofficer/pull/381) werd
 als `0200b80774d7a74428aad5a642fc4ef4cda5ecbb` gemerged na vijf groene
-PR-checks. [Main-CI run 39022272014](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39022272014)
-en [Auto Deploy run 39022404099](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39022404099)
+PR-checks. [Main-CI run 39022272014](https://github.com/gvangalen/fomoofficer/actions/runs/39022272014)
+en [Auto Deploy run 39022404099](https://github.com/gvangalen/fomoofficer/actions/runs/39022404099)
 slaagden. Publieke backend-health en frontend-buildinfo gaven allebei HTTP 200
 en exact deze SHA. Een status-only handoff krijgt een eigen deployment-SHA;
 QA verifieert de werkelijk publieke SHA opnieuw. De onafhankelijke browser-QA
@@ -21574,10 +21574,10 @@ succes ververst de verbindingsstatus en verdwijnt een oude foutmelding. Paper
 trading blijft zonder exchange mogelijk. Er is geen backend-, actiecontract-,
 provider- of sleutelopslagcontract gewijzigd.
 
-[PR #380](https://github.com/gvangalen/antigravity-trading-tool/pull/380) werd
+[PR #380](https://github.com/gvangalen/fomoofficer/pull/380) werd
 als `23229cc80e6b740fdffcb8b032922f93689513de` gemerged. Vijf PR-checks,
-[main-CI run 39021664788](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39021664788)
-en [Auto Deploy run 39021809858](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39021809858)
+[main-CI run 39021664788](https://github.com/gvangalen/fomoofficer/actions/runs/39021664788)
+en [Auto Deploy run 39021809858](https://github.com/gvangalen/fomoofficer/actions/runs/39021809858)
 slaagden. Daarna retourneerden publieke backend-health en frontend-buildinfo
 allebei HTTP 200 en exact deze SHA. Deze tussenversie wordt door de
 gebruikerscorrectie hierboven opgevolgd.
@@ -21598,10 +21598,10 @@ een onafhankelijke live browserproef. Dit vervangt de voorgaande kandidaat als
 actieve FINN-release; de native mobiele `NOT_ACCEPTED`-bewijsleemte hieronder
 blijft bestaan en wordt hiermee niet tot een acceptatie verklaard.
 
-Kandidaat: [PR #374](https://github.com/gvangalen/antigravity-trading-tool/pull/374),
+Kandidaat: [PR #374](https://github.com/gvangalen/fomoofficer/pull/374),
 productmerge `f0c1a31265b4e7205d7ae89c96b6b89fd13be1ca`. Vijf PR-checks
-en [main-CI run 39019374684](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39019374684)
-slaagden. [Auto Deploy run 39019503840](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39019503840)
+en [main-CI run 39019374684](https://github.com/gvangalen/fomoofficer/actions/runs/39019374684)
+slaagden. [Auto Deploy run 39019503840](https://github.com/gvangalen/fomoofficer/actions/runs/39019503840)
 slaagde. Direct daarna retourneerden backend-health en frontend-buildinfo
 allebei HTTP 200 en exact deze productmerge-SHA. Een status-only handoff krijgt
 een eigen deployment-SHA; QA verifieert altijd de dan werkelijk publieke SHA.
@@ -21632,10 +21632,10 @@ afgeleid. Ook automatische providerbewezen afsluiting van alle exchange-
 posities is geen huidige productclaim: de kandidaat gebruikt expliciete
 gebruikersbevestiging bij exchange-episodes.
 
-[Statushandoff PR #378](https://github.com/gvangalen/antigravity-trading-tool/pull/378)
+[Statushandoff PR #378](https://github.com/gvangalen/fomoofficer/pull/378)
 werd als `2bed0ecb7d48115323d5fdab8e20b28a10309b22` gedeployed na
-[main-CI run 39019771493](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39019771493)
-en [Auto Deploy run 39019900983](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39019900983),
+[main-CI run 39019771493](https://github.com/gvangalen/fomoofficer/actions/runs/39019771493)
+en [Auto Deploy run 39019900983](https://github.com/gvangalen/fomoofficer/actions/runs/39019900983),
 beide geslaagd. Publieke backend-health en frontend-buildinfo gaven HTTP 200
 en exact die SHA. Onafhankelijke QA verifieerde dezelfde identiteit opnieuw.
 Op het aparte QA-account was de onboarding eerst onvolledig; QA voltooide die
@@ -21691,8 +21691,8 @@ Mobiele typecheck, chatregressies en lint met nul errors slaagden;
 Expo-web-, iOS- en Android-bundels zijn gebouwd. Lint meldde 110 bestaande
 waarschuwingen. Deze exports bewijzen geen native simulatoracceptatie.
 PR #375 is als product-SHA `f2657a389f84eca5100df237264c6840c7ac53e0`
-gemerged na vijf groene PR-checks. [Main-CI run 39015860698](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39015860698)
-en [Auto Deploy run 39015980824](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/39015980824)
+gemerged na vijf groene PR-checks. [Main-CI run 39015860698](https://github.com/gvangalen/fomoofficer/actions/runs/39015860698)
+en [Auto Deploy run 39015980824](https://github.com/gvangalen/fomoofficer/actions/runs/39015980824)
 slaagden. Backend-health en frontend-buildinfo retourneerden beide HTTP 200
 en exact die product-SHA. Onafhankelijke ingelogde live herkeuring van de
 lege-setuproute en de mobiele flow staat nog open; Build claimt geen
@@ -21855,18 +21855,18 @@ provider `delete_indicator_configuration` niet (15/16 acties, p95 11,42 s),
 eenmaal slaagden de acties maar niet de latencygrens (16/16, p95 11,36 s).
 De laatste volledige meting behaalde alle verplichte acceptatievelden zonder
 verlaging van grenswaarden of verwijdering van cases. Deze wisselvalligheid
-blijft een QA-aandachtspunt. [PR #366](https://github.com/gvangalen/antigravity-trading-tool/pull/366)
+blijft een QA-aandachtspunt. [PR #366](https://github.com/gvangalen/fomoofficer/pull/366)
 is als product-SHA `3c7262ba9ab8532d96b8cb84b8b9dc819d69f45a` gemerged.
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38779320145)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38779675028)
-slaagden met alle vijf jobs; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38779956941)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38779320145)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38779675028)
+slaagden met alle vijf jobs; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38779956941)
 slaagde. Backend-health en frontend-buildinfo gaven daarna beide HTTP 200
 met exact die product-SHA. Onafhankelijke ingelogde QA moet nog volgen.
 
 ## Botflow: begrijpelijke guardrails en Paper-orderhistorie
 
 Phase: `REPAIR_INDEPENDENT_QA_ACCEPTED_LIMITED`. De botflow is via
-[PR #358](https://github.com/gvangalen/antigravity-trading-tool/pull/358)
+[PR #358](https://github.com/gvangalen/fomoofficer/pull/358)
 van branch `codex/bot-end-to-end-paper` in `main` gemerged als product-SHA
 `23f06c38de3f097cb4a4c3858a669c538987f2f4` op 2026-10-15. Deze botflow toont de
 gebruiker waarom een order wordt tegengehouden of een bedrag wordt verlaagd,
@@ -21892,20 +21892,20 @@ en **109/109** regressie (SHA-256
 zonder provider-, schema- of validatiefouten. De onafhankelijke QA-, Security- en
 Architecture-hercontroles van de geïntegreerde kandidaat gaven alle drie
 **GO**, zonder blokkerende bevinding. De
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38771245261)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38771592305)
-slaagden met alle vijf jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38771842361)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38771245261)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38771592305)
+slaagden met alle vijf jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38771842361)
 slaagde. Beide publieke endpoints, `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json`, gaven daarna HTTP 200 met exact
 `23f06c38de3f097cb4a4c3858a669c538987f2f4`. De statusdeploy op
 `d1feaf0db685a62699d025429384d0b29ce48703` had groene
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38772479431)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38772761894);
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38772479431)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38772761894);
 beide publieke endpoints gaven opnieuw HTTP 200 met die SHA.
 
 Onafhankelijke ingelogde read-only QA op die status-SHA gaf **NOT_ACCEPTED**
 voor de volledige botflowhistorie en uitleg. De officiële
-[auth-preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38772995547)
+[auth-preflight](https://github.com/gvangalen/fomoofficer/actions/runs/38772995547)
 slaagde; artifact SHA-256
 `0d37679d2870f50f808f8bf05f5c84078256730f867e732f87f9774aa29abf99`.
 Een bestaande Paper-bot toonde een echte blokkade met reden en €2,50→€0,00;
@@ -21942,22 +21942,22 @@ gaven beide **GO**. Zij bevestigen dat een ontbrekende historische
 `execution_environment` onbekend blijft en dat een betekenisvolle
 objectreden niet wegvalt. Dit is geen nieuw productie-QA-verdict.
 
-De herstelcode is via [PR #365](https://github.com/gvangalen/antigravity-trading-tool/pull/365)
+De herstelcode is via [PR #365](https://github.com/gvangalen/fomoofficer/pull/365)
 gemerged als product-SHA `13e6e37e37ff16c80644c6f501710bb514486b3c`.
-De [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38775975490),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38776381141)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38776699062)
+De [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38775975490),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38776381141)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38776699062)
 slaagden. Beide publieke build-endpoints gaven HTTP 200 met exact die SHA.
 Deze statusupdate maakt opnieuw een deployment-SHA zonder productcodewijziging;
 onafhankelijke ingelogde QA gebruikt de dan actuele publieke SHA.
 
 De statusdeploy op `a20417bf244da6e7978a8a0761a1b977fbfe89cf` had
-groene [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38777271192)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38777502272).
+groene [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38777271192)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38777502272).
 Beide publieke endpoints gaven HTTP 200 met exact die SHA. Onafhankelijke
 ingelogde read-only QA op deze SHA gaf **ACCEPTED voor de beperkte historie-
 en tekst-reparatie**. De officiële
-[auth-preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38777736108)
+[auth-preflight](https://github.com/gvangalen/fomoofficer/actions/runs/38777736108)
 slaagde; artifact SHA-256
 `11f67f7e27b13b761db79db32e376ba8047a73d558beedae8d92d7c72c658da2`.
 In de browser toonden alle 13 historische trades `Niet vastgelegd` met een
@@ -21972,7 +21972,7 @@ deployment-SHA zonder productcodewijziging.
 
 ## Live-brokercash per bot toewijzen
 
-Phase: `INDEPENDENT_QA_PARTIAL_EVIDENCE_GAP` — [PR #361](https://github.com/gvangalen/antigravity-trading-tool/pull/361)
+Phase: `INDEPENDENT_QA_PARTIAL_EVIDENCE_GAP` — [PR #361](https://github.com/gvangalen/fomoofficer/pull/361)
 is gemerged en productcommit `e53d76900c14c7dfc0835ddf698283987bcc90b3`
 is gedeployed. De wijziging telt één eigenaargebonden brokerrekening één keer
 in het Live-totaal, laat vrije EUR-cash expliciet aan eigen Live-bots toewijzen
@@ -22003,15 +22003,15 @@ De echte `gpt-6-luna`/Responses-selectorproeven slaagden **20/20** development
 en **109/109** regressie (SHA-256
 `0c1f5a3a63b20e2c55a22051ae2c5e14fd4dda96113f199be1cda542c5d31357`),
 zonder provider-, schema- of validatiefouten. De
-[PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38724276652),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38724554980)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38724796225)
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38724276652),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38724554980)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38724796225)
 slaagden. Op 2026-10-15 gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` beide HTTP 200 met exact
 `e53d76900c14c7dfc0835ddf698283987bcc90b3`. De daaropvolgende
 statusdeploy draaide op `3c52b7cd3399dc312c4640c91a9ff90880ead27a`:
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38725237096)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38725476295)
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38725237096)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38725476295)
 slaagden en beide publieke build-endpoints gaven HTTP 200 met die SHA.
 
 Onafhankelijke ingelogde browser-QA op `3c52b7cd3399dc312c4640c91a9ff90880ead27a`
@@ -22030,7 +22030,7 @@ wijzigt opnieuw de deployment-SHA; de productcode blijft gelijk.
 
 ## Portfolio 2.0: verifieerbare waardering per bot
 
-Phase: `INDEPENDENT_QA_NOT_ACCEPTED_EVIDENCE_GAPS`. [PR #354](https://github.com/gvangalen/antigravity-trading-tool/pull/354)
+Phase: `INDEPENDENT_QA_NOT_ACCEPTED_EVIDENCE_GAPS`. [PR #354](https://github.com/gvangalen/fomoofficer/pull/354)
 is gemerged als product-SHA `971c3ca398ccda7810b77d1502e626bc8b4c905a`.
 De huidige Build-kandidaat voegt uitsluitend een apart beschermd QA-profiel
 `portfolio_paper_fx` toe voor de nog onbewezen niet-EUR waardering, server-
@@ -22045,19 +22045,19 @@ prijsverificatie en doorgifte van de autorisatieflag zijn aangescherpt. Het
 profiel bewijst de gedeelde adapterprojectie, niet zelfstandig de ingelogde
 web-, FINN-chat- of native mobiele runtime.
 Een gerichte mobiele foutstatefix volgde via
-[PR #357](https://github.com/gvangalen/antigravity-trading-tool/pull/357) als
+[PR #357](https://github.com/gvangalen/fomoofficer/pull/357) als
 product-SHA `33ee99b714ac45635edd777dbda89f300383d3df`: bij een mislukte
 Portfolio- of historieaanvraag verdwijnen oude bedragen en grafiekpunten,
 en NL/EN/DE tonen een concrete fout. Mobiele typecheck, lint en iOS/Android-
-bundles, [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38702199695),
-[main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38702480677)
-en [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38702701841)
+bundles, [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38702199695),
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38702480677)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38702701841)
 slaagden. Beide publieke build-endpoints gaven daarna HTTP 200 met exact die
 SHA. Dit is een nieuwe, nog niet onafhankelijk geaccepteerde build; het
 onderstaande QA-verdict hoort bij de eerdere status-SHA.
-De [PR-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38698223064)
-en [main-CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38698745232)
-zijn groen. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38698966645)
+De [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38698223064)
+en [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/38698745232)
+zijn groen. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38698966645)
 slaagde. Op 2026-10-15 gaven `https://tradamind.com/api/health` en
 `https://tradamind.com/build-info.json` beide HTTP 200 met exact die
 product-SHA. Deze statusupdate creëert na merge opnieuw een latere SHA;
@@ -22115,7 +22115,7 @@ De browserfixture bood geen geverifieerde niet-EUR positie met verse koers
 en FX, geen geforceerde API-fout en geen geautoriseerde Paper-herhaalproef.
 Native mobiel was niet bereikbaar in deze run. QA kon productiecheckout en
 release-marker niet zelf rechtstreeks lezen; het geslaagde
-[Auto Deploy-log](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38699662596)
+[Auto Deploy-log](https://github.com/gvangalen/fomoofficer/actions/runs/38699662596)
 registreert wel de uitgecheckte SHA, de productierelease-marker en
 `LAST_GOOD_COMMIT` alle drie als
 `0778a8d4ca9cc931b9a338edf05f7b665a420420`. Dat log is
@@ -22125,11 +22125,11 @@ Een nieuwe beschermde Paper-fixture en herkeuring zijn nog niet uitgevoerd.
 ## Botflow: automatische Paper-order en geschiedenis
 
 Phase: `AUTO_PAPER_HISTORY_ACCEPTED_BY_INDEPENDENT_QA`. De complete botflow is via
-[PR #345](https://github.com/gvangalen/antigravity-trading-tool/pull/345)
+[PR #345](https://github.com/gvangalen/fomoofficer/pull/345)
 overgezet naar de actuele `main` en gemerged als product-SHA
 `62dc964b47b63b7ba2058571404303ff472f122c`. De afzonderlijke beschermde
 Paper-orderproef is via
-[PR #351](https://github.com/gvangalen/antigravity-trading-tool/pull/351)
+[PR #351](https://github.com/gvangalen/fomoofficer/pull/351)
 gemerged als QA-runner-SHA `77b5e84bee05e26ad67ef8ff483c1979d3cbac4e`.
 Deze documentatie-update verandert alleen de release-aantekening en creëert
 een latere SHA. QA bindt haar officiële run uitsluitend aan de dan actuele,
@@ -22144,8 +22144,8 @@ accountgeschiedenis `paper / auto / filled / €50` terug. De proef gebruikte
 een voorbereide beslissing en stubde alleen de planrevisiecontrole; hij
 bewijst daardoor niet de volledige automatische beoordeling. Onafhankelijke
 Build-branch QA, Security en Architecture accepteerden de wijziging.
-[Main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38693391119)
-was groen; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38693605207)
+[Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38693391119)
+was groen; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38693605207)
 slaagde op product-SHA `62dc964b47b63b7ba2058571404303ff472f122c`.
 
 Build-evidence voor de beschermde QA-proef: volledige backend lokaal
@@ -22155,9 +22155,9 @@ nieuwe probe gaf `paper / auto / filled / €50`, €50 resterend virtueel saldo
 één execute-ledgerboeking en nul exchange keys. Onafhankelijke Security en
 Architecture accepteerden commit `4b03308bd9c7735ae5cfd865d30bd2e4f1750de2`
 voor de expliciete executor→ledger→accountgeschiedenis-scope.
-[PR #351 CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38694851079)
-en [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38695117190)
-waren groen. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38695291018)
+[PR #351 CI](https://github.com/gvangalen/fomoofficer/actions/runs/38694851079)
+en [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38695117190)
+waren groen. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38695291018)
 slaagde; op 2026-10-15 gaven `/api/health` en `/build-info.json` ieder
 HTTP 200 met exact `77b5e84bee05e26ad67ef8ff483c1979d3cbac4e`.
 
@@ -22172,7 +22172,7 @@ seedt de beslissing en order; scheduling, marktbeoordeling, planvorming en
 browserweergave blijven buiten dit specifieke productie-QA-verdict.
 
 Onafhankelijke QA voerde precies één beschermde
-[productierun 38696292790](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38696292790)
+[productierun 38696292790](https://github.com/gvangalen/fomoofficer/actions/runs/38696292790)
 uit op de toen live SHA `25c53897bbef52f584719224785ab2f06f76c70a`
 en gaf **ACCEPTED voor deze afgebakende scope**. Het gesanitiseerde rapport
 `finn-production-qa-38696292790-1.json` heeft SHA-256
@@ -22191,7 +22191,7 @@ Deze statusupdate wijzigt geen runtimecode en creëert opnieuw een latere SHA.
 ## Portfolio-overzicht met gedeelde geldbetekenis
 
 Phase: `PORTFOLIO_ENVIRONMENT_TRANSITION_ACCEPTED_BY_INDEPENDENT_QA`.
-[PR #347](https://github.com/gvangalen/antigravity-trading-tool/pull/347)
+[PR #347](https://github.com/gvangalen/fomoofficer/pull/347)
 leverde product-SHA `dcb6b80ba2607df3fc2c78dcb845574fb45891df`.
 Onafhankelijke ingelogde QA op de documentatie-SHA
 `a3fd4cac24eeed1678f13b1c8b6a69b1fdc46cc9` gaf **NOT ACCEPTED**:
@@ -22211,11 +22211,11 @@ fout, zonder gewone React-fouten te herladen. Lokaal slaagden frontend
 productiebuild, typecheck, i18n-lint en -tests, command- en proposaltests,
 de 14 release-hardening-tests en high-severity audit. Onafhankelijke live
 herkeuring van deze kandidaat volgde op de live product-SHA.
-[PR #349](https://github.com/gvangalen/antigravity-trading-tool/pull/349)
+[PR #349](https://github.com/gvangalen/fomoofficer/pull/349)
 leverde product-SHA `72978701a0d61fd5dfe4e472e2d6f15042879e5c`.
-Candidate [CI run 38688451136](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38688451136)
-en main [CI run 38688645648](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38688645648)
-slaagden. [Auto Deploy run 38688821014](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38688821014)
+Candidate [CI run 38688451136](https://github.com/gvangalen/fomoofficer/actions/runs/38688451136)
+en main [CI run 38688645648](https://github.com/gvangalen/fomoofficer/actions/runs/38688645648)
+slaagden. [Auto Deploy run 38688821014](https://github.com/gvangalen/fomoofficer/actions/runs/38688821014)
 slaagde; publieke backend-health en frontend-buildinfo gaven ieder HTTP 200
 met die product-SHA. Onafhankelijke ingelogde QA gaf **PASS voor de gerichte
 Paper/Live-reparatie**: bij vier snelle wissels verscheen geen Paper-bot onder
@@ -22255,11 +22255,11 @@ bevestigde dat FINN het botbudget niet als beschikbaar saldo uitlegt,
 geen marktprijs of actie verzint en het ophaalmoment onderscheidt van
 een koersbronmoment (SHA-256
 `3492471dce3822a0bd50188beae2d9c9dfbbebd89d493f9c7faecfd3cc2e5299`).
-Candidate [CI run 38686576938](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38686576938)
-en main [CI run 38686804786](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38686804786)
+Candidate [CI run 38686576938](https://github.com/gvangalen/fomoofficer/actions/runs/38686576938)
+en main [CI run 38686804786](https://github.com/gvangalen/fomoofficer/actions/runs/38686804786)
 slaagden; de eerste poging zonder bijgewerkte statische export faalde
 terecht bij de exportinvoercontrole en is vervangen door de geslaagde
-candidate. [Auto Deploy run 38686981931](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38686981931)
+candidate. [Auto Deploy run 38686981931](https://github.com/gvangalen/fomoofficer/actions/runs/38686981931)
 slaagde. Op 2026-10-15 gaven de publieke backend-health en frontend-buildinfo
 ieder HTTP 200 met exact de product-SHA. Deze documentatie-update verandert
 alleen de release-aantekening; de live identiteit wordt na die update opnieuw
@@ -22276,7 +22276,7 @@ the wider name flow: “Maak een ETH trade-setup op 4H. Vraag mij om de naam en
 sla niets op.” produced a confirmable draft named `en` rather than asking for
 the name. No proposal was confirmed; the plan count remained unchanged.
 
-[PR #343](https://github.com/gvangalen/antigravity-trading-tool/pull/343)
+[PR #343](https://github.com/gvangalen/fomoofficer/pull/343)
 recognizes the instruction to ask for a name and prevents a model-proposed
 name from overriding it. The exact local FastAPI/Celery/PostgreSQL/Responses
 prompt now asks for the name with no proposal; only the user's next name
@@ -22296,9 +22296,9 @@ and regression **109/109** (SHA-256
 `bef2cf0b00660c89e2521954a08a2c8f01c9327c8855fd51b47d2a426ed1b83e`).
 The combined five-turn local guided-name regression passed (SHA-256
 `cf0af878d5f91536c0027e3f2e3446c3f76f89f2c85b5946f81e6157ebeb18e9`).
-Candidate [CI run 38624403495](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38624403495)
-and main [CI run 38626307261](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38626307261)
-passed all five jobs. [Auto Deploy run 38626579154](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38626579154)
+Candidate [CI run 38624403495](https://github.com/gvangalen/fomoofficer/actions/runs/38624403495)
+and main [CI run 38626307261](https://github.com/gvangalen/fomoofficer/actions/runs/38626307261)
+passed all five jobs. [Auto Deploy run 38626579154](https://github.com/gvangalen/fomoofficer/actions/runs/38626579154)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA on 2026-10-14. A later documentation-only SHA
 `f4dfaa93cb73675e38beee2682f3381e8e1e44ea` passed main CI and Auto
@@ -22318,7 +22318,7 @@ Phase: `GUIDED_NAME_SUGGESTION_READY_FOR_INDEPENDENT_QA`.
 The mobile-reported name step treated the user's question “wat stel je voor”
 as a literal setup name. The pending-name slot accepted short text without a
 question mark, and an answer-only name suggestion discarded the collecting
-draft before the user's next choice. [PR #341](https://github.com/gvangalen/antigravity-trading-tool/pull/341)
+draft before the user's next choice. [PR #341](https://github.com/gvangalen/fomoofficer/pull/341)
 keeps name questions out of the name field, proposes a descriptive name from
 the typed draft without saving it, and keeps that same draft available until
 the user accepts the suggestion or types a different name. Product SHA:
@@ -22339,9 +22339,9 @@ The local FastAPI/Celery/PostgreSQL/Responses ETH conversation passed all
 three turns: missing name, suggested name without a proposal, and a confirmable
 draft only after “ja, gebruik die naam” (SHA-256
 `5e37e8175a4ef16b637ca3f27406e8bed21b7f69d736a24d9391f0f880d8d6f5`).
-Candidate [CI run 38621135698](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38621135698)
-and main [CI run 38621801922](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38621801922)
-passed all five jobs. [Auto Deploy run 38622046078](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38622046078)
+Candidate [CI run 38621135698](https://github.com/gvangalen/fomoofficer/actions/runs/38621135698)
+and main [CI run 38621801922](https://github.com/gvangalen/fomoofficer/actions/runs/38621801922)
+passed all five jobs. [Auto Deploy run 38622046078](https://github.com/gvangalen/fomoofficer/actions/runs/38622046078)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA on 2026-10-14. Independent authenticated QA
 for the guided mobile/web name step remains pending.
@@ -22357,7 +22357,7 @@ feed handoff. Two direct requests to show an ETH trade-setup concept without
 saving returned a tool-relevance error instead of a proposal card. The guided
 creation route did produce the card. No proposal was confirmed or executed.
 
-[PR #338](https://github.com/gvangalen/antigravity-trading-tool/pull/338)
+[PR #338](https://github.com/gvangalen/fomoofficer/pull/338)
 removes the redundant second model relevance veto when the user's explicit
 create imperative and the model-selected proposal operation match. It keeps
 the typed owner-scoped proposal contract and separate confirmation. An
@@ -22379,8 +22379,8 @@ The exact two failed free-draft prompts through local
 FastAPI/Celery/PostgreSQL/Responses both yielded a proposal card; read-only
 and hypothetical controls yielded none (**4/4**). No protected QA material or
 production account was used. Candidate CI and main
-[CI run 38586237904](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38586237904)
-passed all five jobs. [Auto Deploy run 38586570138](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38586570138)
+[CI run 38586237904](https://github.com/gvangalen/fomoofficer/actions/runs/38586237904)
+passed all five jobs. [Auto Deploy run 38586570138](https://github.com/gvangalen/fomoofficer/actions/runs/38586570138)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. The independent authenticated browser QA bound
 its test to backend and frontend SHA
@@ -22407,7 +22407,7 @@ German kept the correct setup context but replied in Dutch. This was an
 independent browser retest, not a protected official runner matrix; its
 fixture had one strategy per setup.
 
-[PR #336](https://github.com/gvangalen/antigravity-trading-tool/pull/336)
+[PR #336](https://github.com/gvangalen/fomoofficer/pull/336)
 supplies typed, owner-scoped score-condition groups and explicit asset scope
 for collection reads, distinguishing an absent bound from literal zero. FINN
 still composes the answer; the existing bounded language-only repair now
@@ -22431,9 +22431,9 @@ German follow-up passed **2/2** (SHA-256
 the alternate asset-scoped wording passed **1/1** (SHA-256
 `ab7589fde2817df58725529eba76a096059902423160227bad6489b9af139d10`).
 No protected QA material or production account was used. Candidate
-[CI run 38580468313](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38580468313)
-and main [CI run 38581372766](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38581372766)
-each passed all five jobs. [Auto Deploy run 38581681364](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38581681364)
+[CI run 38580468313](https://github.com/gvangalen/fomoofficer/actions/runs/38580468313)
+and main [CI run 38581372766](https://github.com/gvangalen/fomoofficer/actions/runs/38581372766)
+each passed all five jobs. [Auto Deploy run 38581681364](https://github.com/gvangalen/fomoofficer/actions/runs/38581681364)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. This status-only commit will have a later SHA;
 independent QA must bind its authenticated browser run to both public
@@ -22452,7 +22452,7 @@ drafts, cancellation, navigation without refresh, draft-text persistence,
 DE-to-NL context, feed-to-chat handoff, and mobile NL/EN display passed.
 This was an independent browser retest, not a protected official runner
 matrix; the QA fixture showed one strategy per setup.
-[PR #334](https://github.com/gvangalen/antigravity-trading-tool/pull/334)
+[PR #334](https://github.com/gvangalen/fomoofficer/pull/334)
 restores only the latest owner-scoped, unexpired proposal card from the
 persisted run contract and gives Luna exact collection bot totals. The
 confirmation token is never returned by conversation history; a click
@@ -22477,9 +22477,9 @@ An authenticated synthetic local API run restored one active SOL proposal
 after a conversation GET without exposing a confirmation token; after
 cancellation, the same history returned no active proposal card. No
 production account or protected QA fixture was used.
-Candidate [CI run 38571556115](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38571556115)
-and main [CI run 38572580266](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38572580266)
-each passed all five jobs. [Auto Deploy run 38572862655](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38572862655)
+Candidate [CI run 38571556115](https://github.com/gvangalen/fomoofficer/actions/runs/38571556115)
+and main [CI run 38572580266](https://github.com/gvangalen/fomoofficer/actions/runs/38572580266)
+each passed all five jobs. [Auto Deploy run 38572862655](https://github.com/gvangalen/fomoofficer/actions/runs/38572862655)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. This status-only commit will have a later SHA;
 independent QA must bind its authenticated browser run to both public
@@ -22497,7 +22497,7 @@ completed the seven-setup comparison but assigned Paper-bot links to the
 wrong ETH setups, exposed `as_of`, and confused a DCA purchase rhythm with
 an analysis timeframe. The two-setup comparison, Stop, guided proposal,
 locale, mobile panel, navigation, and feed handoff paths passed in that run.
-[PR #332](https://github.com/gvangalen/antigravity-trading-tool/pull/332)
+[PR #332](https://github.com/gvangalen/fomoofficer/pull/332)
 groups each owner-scoped setup with its complete strategy collection, linked
 bots, score conditions, and DCA purchase schedule before the model answers;
 raw typed tool evidence remains in the trace. Product SHA:
@@ -22518,9 +22518,9 @@ FastAPI/Celery/PostgreSQL/Responses tests of the mixed seven-setup comparison
 passed, including one setup with two strategy variants and two separately
 linked Paper bots; the exact prior long question passed (artifact SHA-256
 `418156f928bb74cfa9984a28bbeb134a8109cf1e83eb6111d9a4e1b760b2fec8`).
-Candidate [CI run 38567330102](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38567330102)
-and main [CI run 38567622986](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38567622986)
-each passed all five jobs. [Auto Deploy run 38567898347](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38567898347)
+Candidate [CI run 38567330102](https://github.com/gvangalen/fomoofficer/actions/runs/38567330102)
+and main [CI run 38567622986](https://github.com/gvangalen/fomoofficer/actions/runs/38567622986)
+each passed all five jobs. [Auto Deploy run 38567898347](https://github.com/gvangalen/fomoofficer/actions/runs/38567898347)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. This status-only commit will have a later SHA;
 independent QA must bind its authenticated browser run to both public
@@ -22536,7 +22536,7 @@ Independent authenticated browser QA returned **NOT ACCEPTED** on the
 preceding live SHA `cec58a52a3b86560e1426637f00195a93d296163`: the exact
 read-only question about differences among the account's seven ETH setups
 ended in a generic terminal error. Stop, draft, locale, navigation and mobile
-panel regressions passed in that QA run. [PR #330](https://github.com/gvangalen/antigravity-trading-tool/pull/330)
+panel regressions passed in that QA run. [PR #330](https://github.com/gvangalen/fomoofficer/pull/330)
 repairs comparison recognition for “hoe ... verschillen”, reads every
 owner-scoped setup and its complete strategy collection in one tool turn,
 includes requested current scores, and evaluates the language of a long
@@ -22558,9 +22558,9 @@ two- and seven-setup comparison each passed the local FastAPI/Celery/PostgreSQL
 and real Responses path as one read-only dispatch; final artifact SHA-256 are
 `0929e6735700a707c56150be3d044246f71771ade72671bf3d22eb2d98405bf2`
 and `f9eefe93a7991a111552fb4827e86ea180b565e2a729ccb5be00ba93040787b2`.
-Candidate [CI run 38562549523](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38562549523)
-and main [CI run 38562912547](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38562912547)
-each passed all five jobs. [Auto Deploy run 38563175062](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38563175062)
+Candidate [CI run 38562549523](https://github.com/gvangalen/fomoofficer/actions/runs/38562549523)
+and main [CI run 38562912547](https://github.com/gvangalen/fomoofficer/actions/runs/38562912547)
+each passed all five jobs. [Auto Deploy run 38563175062](https://github.com/gvangalen/fomoofficer/actions/runs/38563175062)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. This status-only commit will have a later SHA;
 independent QA bound to the later status-only SHA and returned the verdict
@@ -22570,7 +22570,7 @@ Prior phase: `CHAT_SIDE_PANEL_READ_AND_STOP_REPAIR_READY_FOR_INDEPENDENT_QA`.
 Independent browser QA returned **NOT ACCEPTED** on the preceding deployed
 status SHA `b255b3376d1db61a7289cf2913503d530cadb1bc`: the exact
 read-only ETH setup comparison ended in a generic error, and Stop near
-completion produced a 409 console error. [PR #328](https://github.com/gvangalen/antigravity-trading-tool/pull/328)
+completion produced a 409 console error. [PR #328](https://github.com/gvangalen/fomoofficer/pull/328)
 repairs the read-only intent, owner-scoped collection evidence, comparison
 answer boundary, and completed-run Stop race. Product SHA:
 `5cb0d9ec55bcaf2201cc3009170b2f0153662f8b`.
@@ -22589,9 +22589,9 @@ with zero provider, schema, timeout, parse or validation failures. The exact
 ETH comparison passed five consecutive local FastAPI/Celery/PostgreSQL and
 real Responses replays; the final replay artifact SHA-256 is
 `8daaed00c3e4a4fe42c4854a5af9c5818d40f15eb1cc958148c724524cccd421`.
-Candidate [CI run 38557902117](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38557902117)
-and main [CI run 38558218407](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38558218407)
-each passed all five jobs. [Auto Deploy run 38558454656](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38558454656)
+Candidate [CI run 38557902117](https://github.com/gvangalen/fomoofficer/actions/runs/38557902117)
+and main [CI run 38558218407](https://github.com/gvangalen/fomoofficer/actions/runs/38558218407)
+each passed all five jobs. [Auto Deploy run 38558454656](https://github.com/gvangalen/fomoofficer/actions/runs/38558454656)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. This status-only commit will have a later SHA;
 independent QA must bind its authenticated browser run to both public
@@ -22600,14 +22600,14 @@ seven-setup comparison; see the current phase above.
 
 Prior phase: `CHAT_SIDE_PANEL_FINAL_FLOW_READY_FOR_INDEPENDENT_QA`.
 The scoped browser QA accepted the core right-panel flow on
-`4203b5fa598d29f5790ba5f5165112cc3435c164`. [PR #326](https://github.com/gvangalen/antigravity-trading-tool/pull/326)
+`4203b5fa598d29f5790ba5f5165112cc3435c164`. [PR #326](https://github.com/gvangalen/fomoofficer/pull/326)
 addressed the observed 390 px composer and Stop timing gaps. Product SHA:
 `be3fd2025a615be3e70162302229c48ac05e68f7`. Backend **3577 passed,
 3 existing skips**; local worker action matrix **16/16**, adapters **19/19**;
 real Luna/Responses selector development **20/20**, regression **109/109**.
-Candidate [CI run 38543425648](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38543425648),
-main [CI run 38543690770](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38543690770),
-and [Auto Deploy run 38543954147](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38543954147)
+Candidate [CI run 38543425648](https://github.com/gvangalen/fomoofficer/actions/runs/38543425648),
+main [CI run 38543690770](https://github.com/gvangalen/fomoofficer/actions/runs/38543690770),
+and [Auto Deploy run 38543954147](https://github.com/gvangalen/fomoofficer/actions/runs/38543954147)
 succeeded. The later status-only SHA was `b255b3376d1db61a7289cf2913503d530cadb1bc`.
 
 Prior phase: `CHAT_SIDE_PANEL_FIFTH_REPAIR_ACCEPTED_FOR_SCOPED_BROWSER_QA`.
@@ -22616,7 +22616,7 @@ previous live SHA `8e4f5e5a6c67247aa2987a79e21e0b22f7d37607`: the
 three-turn ETH proposal, locale and draft persistence, panel, history and
 mobile browser checks passed, but Stop displayed “Antwoord gestopt.”
 immediately while the stored conversation showed the generic unavailable
-sentence after refresh. [PR #323](https://github.com/gvangalen/antigravity-trading-tool/pull/323)
+sentence after refresh. [PR #323](https://github.com/gvangalen/fomoofficer/pull/323)
 persists localized Stop text in the terminal run contract and reads the
 server's terminal result back into the stopped chat bubble, including when
 the worker completed before cancellation. Product SHA:
@@ -22635,9 +22635,9 @@ Local HTTP cancellation and conversation-history readback both returned
 and regression **109/109** (SHA-256
 `77b1e34b422ce3ea04d1594f4b3e2a260133f8c6cb6065bfbfa1c7713b41516c`),
 with zero provider, schema, parse, validation or timeout failures.
-Candidate [CI run 38535552019](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38535552019)
-and main [CI run 38535847666](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38535847666)
-each passed all five jobs. [Auto Deploy run 38536073816](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38536073816)
+Candidate [CI run 38535552019](https://github.com/gvangalen/fomoofficer/actions/runs/38535552019)
+and main [CI run 38535847666](https://github.com/gvangalen/fomoofficer/actions/runs/38535847666)
+each passed all five jobs. [Auto Deploy run 38536073816](https://github.com/gvangalen/fomoofficer/actions/runs/38536073816)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. This status-only update will receive a later
 SHA; QA bound its test to both public surfaces. Independent authenticated
@@ -22661,7 +22661,7 @@ language switch, unsent composer refresh, Stop, history, mobile browser
 layout and console checks passed, but the guided ETH setup flow displayed
 two simultaneously confirmable cards. Local public-route replay proved
 that both turns referenced the same backend proposal ID, so the server did
-not create two proposals. [PR #321](https://github.com/gvangalen/antigravity-trading-tool/pull/321)
+not create two proposals. [PR #321](https://github.com/gvangalen/fomoofficer/pull/321)
 retains the earlier explanation but retires its card when the same proposal
 appears in a later turn. It also clarifies the model's tool-selection
 instruction for a selected feed update about the whole plan versus setup
@@ -22684,9 +22684,9 @@ with zero provider, schema, parse, validation or timeout failures. An
 earlier development run before the selector clarification scored 19/20
 because a feed question received a setup read instead of a full plan read;
 the same case passed in the complete final runs. Candidate
-[CI run 38531236972](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38531236972)
-and main [CI run 38531554568](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38531554568)
-each passed all five jobs. [Auto Deploy run 38531792185](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38531792185)
+[CI run 38531236972](https://github.com/gvangalen/fomoofficer/actions/runs/38531236972)
+and main [CI run 38531554568](https://github.com/gvangalen/fomoofficer/actions/runs/38531554568)
+each passed all five jobs. [Auto Deploy run 38531792185](https://github.com/gvangalen/fomoofficer/actions/runs/38531792185)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA. This status-only update will receive a later
 SHA; QA must bind to both public surfaces. The new live QA verdict is pending.
@@ -22697,7 +22697,7 @@ previous live SHA `9ae9ecacf175787184def2d086fc709eacf3b2c5`: the setup,
 Stop, panel, history, feed handoff and mobile browser paths passed, but a
 German-to-Dutch follow-up lost the named setup, an unsent ordinary composer
 draft disappeared after a hard refresh, and the locale-switch toast stayed
-in German. [PR #319](https://github.com/gvangalen/antigravity-trading-tool/pull/319)
+in German. [PR #319](https://github.com/gvangalen/fomoofficer/pull/319)
 repairs those three findings and merged as product SHA
 `de8ac113447371d20755a763ee5db8b7c05a6d80`. The prior owner-scoped
 answer and verified setup remain available after a language switch while
@@ -22719,20 +22719,20 @@ Real Luna/Responses selector development passed **20/20** (SHA-256
 and full regression **109/109** (SHA-256
 `9f7e5737a02d7a5aa444a76c67fc93063b3a3ed73e00d72f6c944ae72d1637e5`),
 with zero provider, schema, parse, validation or timeout failures.
-Candidate [CI run 38526764853](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38526764853)
-and main [CI run 38527017752](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38527017752)
-each passed all five jobs. [Auto Deploy run 38527240781](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38527240781)
+Candidate [CI run 38526764853](https://github.com/gvangalen/fomoofficer/actions/runs/38526764853)
+and main [CI run 38527017752](https://github.com/gvangalen/fomoofficer/actions/runs/38527017752)
+each passed all five jobs. [Auto Deploy run 38527240781](https://github.com/gvangalen/fomoofficer/actions/runs/38527240781)
 succeeded. Public backend health and frontend build-info both returned HTTP
 200 and the exact product SHA above. This status-only update will receive a
 later SHA; independent QA must bind to the SHA reported by both public
 surfaces. The new authenticated live QA verdict is pending.
 
 Prior phase: `CHAT_SIDE_PANEL_SECOND_REPAIR_READY_FOR_INDEPENDENT_QA`.
-[PR #317](https://github.com/gvangalen/antigravity-trading-tool/pull/317)
+[PR #317](https://github.com/gvangalen/fomoofficer/pull/317)
 merged as product SHA `4d2e43ee34b483c35b32196bfca79e18cd5b7a3c`.
-Candidate [CI run 38523392138](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38523392138)
-and main [CI run 38523621843](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38523621843)
-each passed all five jobs. [Auto Deploy run 38523809897](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38523809897)
+Candidate [CI run 38523392138](https://github.com/gvangalen/fomoofficer/actions/runs/38523392138)
+and main [CI run 38523621843](https://github.com/gvangalen/fomoofficer/actions/runs/38523621843)
+each passed all five jobs. [Auto Deploy run 38523809897](https://github.com/gvangalen/fomoofficer/actions/runs/38523809897)
 succeeded. On 2026-10-14, public backend health and frontend build-info each
 returned HTTP 200 and exactly that product SHA. This status-only update will
 receive a later SHA; QA must bind to the SHA reported by both public surfaces.
@@ -22761,11 +22761,11 @@ and full regression **109/109** (SHA-256
 with zero provider, schema, parse, validation, or timeout failures. These are
 Build results. Independent authenticated live QA remains pending.
 
-Prior phase: `CHAT_SIDE_PANEL_REPAIR_READY_FOR_INDEPENDENT_QA`. [PR #315](https://github.com/gvangalen/antigravity-trading-tool/pull/315)
+Prior phase: `CHAT_SIDE_PANEL_REPAIR_READY_FOR_INDEPENDENT_QA`. [PR #315](https://github.com/gvangalen/fomoofficer/pull/315)
 merged the repair as product SHA `cb3fa9d3e88b87c677564623582578aa8ed298f8`.
-Candidate [CI run 38519837753](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38519837753)
-and main [CI run 38520063513](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38520063513)
-each passed all five jobs. [Auto Deploy run 38520226235](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38520226235)
+Candidate [CI run 38519837753](https://github.com/gvangalen/fomoofficer/actions/runs/38519837753)
+and main [CI run 38520063513](https://github.com/gvangalen/fomoofficer/actions/runs/38520063513)
+each passed all five jobs. [Auto Deploy run 38520226235](https://github.com/gvangalen/fomoofficer/actions/runs/38520226235)
 succeeded. Public `https://tradamind.com/api/health` and
 `https://tradamind.com/build-info.json` both returned HTTP 200 and exactly
 that product SHA on 2026-10-14. This status-only update will have a later
@@ -22799,7 +22799,7 @@ These were local Build results for that prior release; its independent
 authenticated browser verdict is recorded above.
 
 The prior clarification candidate was
-accepted by independent QA. [PR #313](https://github.com/gvangalen/antigravity-trading-tool/pull/313)
+accepted by independent QA. [PR #313](https://github.com/gvangalen/fomoofficer/pull/313)
 contains the persistent web right panel, direct ordinary chat submission,
 single visible composer, conversation/draft persistence, header history and
 context controls, and responsive mobile chat layout. Source and the tracked
@@ -22836,13 +22836,13 @@ local Build facts, not an authenticated live browser verdict.
 Phase: `OPEN_CARD_TARGET_CORRECTION_QA_ACCEPTED`. The prior live
 candidate was rejected by independent QA. The repair branch
 `codex/finn-guided-asset-and-locale` merged through
-[PR #306](https://github.com/gvangalen/antigravity-trading-tool/pull/306)
+[PR #306](https://github.com/gvangalen/fomoofficer/pull/306)
 as product SHA `703c845c4e9b313a5b37d2cafaa66fe71a866ab4`.
 Candidate CI run `38458370144` and main CI run `38458644705` each passed
 all five jobs. Auto Deploy run `38458901575` succeeded. On 2026-10-13,
 public backend health and frontend build-info each returned HTTP 200 and
 the exact product SHA. Its status-only
-[PR #307](https://github.com/gvangalen/antigravity-trading-tool/pull/307)
+[PR #307](https://github.com/gvangalen/fomoofficer/pull/307)
 passed candidate and main CI, Auto Deploy, and public backend/frontend identity
 checks on SHA `2e61ab3e595c30ddcb7aa3f9f4a38052cd212308`. Independent QA
 returned **NOT ACCEPTED** on that exact SHA: after an ETH update question,
@@ -22852,13 +22852,13 @@ repeated three ETH choices, but clicking an ETH choice then lost the original
 correction, and NL/EN/DE choice rendering passed. No proposal was confirmed
 or order placed. The repair branch
 `codex/finn-cross-asset-choice-continuation` merged through
-[PR #308](https://github.com/gvangalen/antigravity-trading-tool/pull/308)
+[PR #308](https://github.com/gvangalen/fomoofficer/pull/308)
 as product SHA `c87be7db44470f19bd19054443e1b84a8863baa1`.
 Candidate CI run `38462991392` and main CI run `38463292648` each passed
 all five jobs. Auto Deploy run `38463539289` succeeded. On 2026-10-13,
 public backend health and frontend build-info each returned HTTP 200 and
 the exact product SHA. Its status-only
-[PR #309](https://github.com/gvangalen/antigravity-trading-tool/pull/309)
+[PR #309](https://github.com/gvangalen/fomoofficer/pull/309)
 passed candidate and main CI, Auto Deploy, and public identity checks on
 SHA `1673e817a40724c74e4c8daf827fd8163acba891`. Independent QA returned
 **NOT ACCEPTED** on that exact SHA. The prior ETH → wrong AAPL name → ETH
@@ -22867,13 +22867,13 @@ open card to another exact saved ETH name while explicitly negating the old
 name cancelled the old card but failed to create the new one. NL/EN/DE
 clarification and card rendering passed. No proposal was confirmed or order
 placed. The repair branch `codex/finn-open-card-target-correction` merged
-through [PR #310](https://github.com/gvangalen/antigravity-trading-tool/pull/310)
+through [PR #310](https://github.com/gvangalen/fomoofficer/pull/310)
 as product SHA `c7438eb2a021c886c1b4df5772d2b820f05b0510`.
 Candidate CI run `38466790681` and main CI run `38467078660` each passed
 all five jobs. Auto Deploy run `38467350122` succeeded. On 2026-10-13,
 public backend health and frontend build-info each returned HTTP 200 and
 the exact product SHA. The status-only
-[PR #311](https://github.com/gvangalen/antigravity-trading-tool/pull/311)
+[PR #311](https://github.com/gvangalen/fomoofficer/pull/311)
 passed candidate and main CI, Auto Deploy, and public backend/frontend
 identity checks on SHA `eb2d92a565f859c63841fc36cd26bccb2b9f9507`.
 The existing independent QA Agent returned **ACCEPTED** for the agreed
@@ -22942,9 +22942,9 @@ with zero provider, schema, parse, validation or timeout failures. These local
 results do not constitute a deployed or independent QA verdict.
 
 The first implementation merged through
-[PR #298](https://github.com/gvangalen/antigravity-trading-tool/pull/298),
+[PR #298](https://github.com/gvangalen/fomoofficer/pull/298),
 passed candidate and main CI, and deployed successfully. Its status-only
-follow-up [PR #299](https://github.com/gvangalen/antigravity-trading-tool/pull/299)
+follow-up [PR #299](https://github.com/gvangalen/fomoofficer/pull/299)
 also passed CI and deployed. Public backend and frontend each returned HTTP
 200 with SHA `a6e0f265af4905fcf519be5be4e8b8ab0afa7c8a` on 2026-10-13.
 The existing independent QA Agent tested that exact SHA and returned
@@ -22954,7 +22954,7 @@ cards confirmable, and EN/DE variants did not consistently show options.
 No proposal was confirmed or order placed. The active repair branch is
 `codex/finn-clarification-live-repair`. The repair candidate
 `515212bbb` merged through
-[PR #300](https://github.com/gvangalen/antigravity-trading-tool/pull/300)
+[PR #300](https://github.com/gvangalen/fomoofficer/pull/300)
 as product SHA `93391cdfe4bfd1e3c888401ee93b4f3fd1a0c1d3`.
 Candidate CI run `38440237282` and main CI run `38440549107` each passed
 all five jobs. Auto Deploy run `38440801348` succeeded. Public backend health
@@ -22989,7 +22989,7 @@ with zero broker orders, live-trading calls or production connections
 `4bfeccc356c8d593bf22b3565c8ff77ccce2b2bace9601cb4a9ddfa519686f56`).
 These local results are not an independent live QA verdict.
 The repair candidate `c345739f1` merged through
-[PR #302](https://github.com/gvangalen/antigravity-trading-tool/pull/302)
+[PR #302](https://github.com/gvangalen/fomoofficer/pull/302)
 as product SHA `56a1d8a2f30edbbced4822b0e64333304d90f398`.
 Candidate CI run `38446296810` and main CI run `38446636643` each passed all
 five jobs. Auto Deploy run `38446944945` succeeded. Public backend health
@@ -23020,12 +23020,12 @@ with zero broker orders, live-trading calls, or production connections
 (artifact SHA-256
 `2cdf6cdaced785236637f5b26c93bb5eddb21182cb2c26e8600f4464189c10ec`).
 Candidate `439b45963` merged through
-[PR #304](https://github.com/gvangalen/antigravity-trading-tool/pull/304)
+[PR #304](https://github.com/gvangalen/fomoofficer/pull/304)
 as product SHA `d7ddf6ef229088672835f865fbac40c2a7ebe12d`.
 Candidate CI run `38451653806` and main CI run `38452051183` each passed all
 five jobs. Auto Deploy run `38452309564` succeeded. Public backend health and
 frontend build-info each returned HTTP 200 and that exact product SHA on
-2026-10-13. The status-only [PR #305](https://github.com/gvangalen/antigravity-trading-tool/pull/305)
+2026-10-13. The status-only [PR #305](https://github.com/gvangalen/fomoofficer/pull/305)
 passed candidate and main CI, Auto Deploy, and public identity checks on
 `7f0aa7828e85e1065407ed9ee8f868da94750114`. Independent QA returned
 **NOT ACCEPTED** on that exact SHA: a free AAPL setup name could create an
@@ -23070,7 +23070,7 @@ These local results do not replace a new independent live verdict.
 
 Phase: `DRAFT_LOCALE_ACCEPTED`. Build candidate
 `c07970b5e5f91af60800ec9c1425a14e3acfd565` merged through
-[PR #295](https://github.com/gvangalen/antigravity-trading-tool/pull/295)
+[PR #295](https://github.com/gvangalen/fomoofficer/pull/295)
 as product SHA `6db6216cef9db117c543310d7806e49c90e97b6f`.
 The five candidate and five main CI jobs passed. Auto Deploy completed
 successfully for the product SHA. Public backend health and frontend
@@ -23117,7 +23117,7 @@ live verdict is recorded above.
 
 The preceding Build candidate
 `cf293330cf1a8ed49f9932d74834046bcd4c0e5a` merged through
-[PR #293](https://github.com/gvangalen/antigravity-trading-tool/pull/293)
+[PR #293](https://github.com/gvangalen/fomoofficer/pull/293)
 as product SHA `34e1819901a90756ad589420043d26edbfe758b1`. The active
 follow-up addresses Dutch text that independent QA found in German FINN
 draft cards and the pending response after the accepted guided-draft repair.
@@ -23149,7 +23149,7 @@ was deployed and checked before the independent localization run above.
 
 Phase: `GUIDED_FOLLOWUP_ACCEPTED`. Build candidate
 `26f68f90bf54774c67a3ad2b8863cb2bec57a98b` merged through
-[PR #290](https://github.com/gvangalen/antigravity-trading-tool/pull/290)
+[PR #290](https://github.com/gvangalen/fomoofficer/pull/290)
 as product SHA `05ab912c05e47a019dfe11cf37240bb6e11b736d`. Candidate and main
 CI each passed all five jobs. Auto Deploy succeeded for that product SHA.
 Public backend health and frontend build-info each returned HTTP 200 and
@@ -23207,7 +23207,7 @@ this is a localization follow-up outside the accepted behavioral repair.
 
 Phase: `GUIDED_OPERATION_SWITCH_NOT_ACCEPTED`. Build candidate
 `58356dbc372f394355b43bde639aa37d537b03fd` merged through
-[PR #288](https://github.com/gvangalen/antigravity-trading-tool/pull/288)
+[PR #288](https://github.com/gvangalen/fomoofficer/pull/288)
 as product SHA `aa75e2e543cbd14ac05f1bdb965d34f723bc0e07`. Candidate and
 main CI each passed all five jobs. Auto Deploy succeeded for that product
 SHA. Public backend health and frontend build-info each returned HTTP 200
@@ -23250,7 +23250,7 @@ and their accepted repair are recorded above.
 
 Phase: `DRAFT_TARGET_CORRECTION_LIVE_PENDING_QA`. Build candidate
 `82168d4afa91b571a610309f21410b3e2f1cf387` merged through
-[PR #286](https://github.com/gvangalen/antigravity-trading-tool/pull/286)
+[PR #286](https://github.com/gvangalen/fomoofficer/pull/286)
 as product SHA `adfba2ec111cd097c2f4588800e4cca77fa8d1cd`.
 Candidate and main CI each passed all five jobs. Auto Deploy succeeded for
 that product SHA. Public backend health and frontend build-info each returned
@@ -23298,7 +23298,7 @@ above.
 
 Phase: `DRAFT_CONVERSATION_BROWSER_RUNTIME_LIVE_PENDING_QA`. Build candidate
 `84d1f28bb0ae570a2365670ba19276b7f697212f` merged through
-[PR #284](https://github.com/gvangalen/antigravity-trading-tool/pull/284)
+[PR #284](https://github.com/gvangalen/fomoofficer/pull/284)
 as product SHA `cb97746106d634e918f5fbb24983e09c6e4c1435`.
 Candidate and main CI each passed all five jobs. Auto Deploy succeeded. Public
 backend health and frontend build-info returned HTTP 200 and that exact SHA
@@ -23339,7 +23339,7 @@ authenticated QA owns the acceptance verdict.
 Phase: `DRAFT_CONVERSATION_FOLLOWUP_NOT_ACCEPTED`. The follow-up code/export
 candidate `76e21ac472d90bb6c645ac36232ddddc56b50e94` on branch
 `codex/finn-draft-qa-followup` merged via
-[PR #282](https://github.com/gvangalen/antigravity-trading-tool/pull/282).
+[PR #282](https://github.com/gvangalen/fomoofficer/pull/282).
 Candidate CI and main CI each passed all five jobs. Auto Deploy succeeded for
 main SHA `6086ecec34b96b2be8c6ddd26df89cb2f9859ac1`; public backend health
 and frontend build-info each returned HTTP 200 with that exact SHA on
@@ -23380,10 +23380,10 @@ authenticated QA owns the acceptance verdict.
 The deployed design
 candidate code/export SHA:
 `073f69decad27f6e48771138a1a0c9b770da239c` on branch
-`codex/finn-draft-conversation-design` ([PR #278](https://github.com/gvangalen/antigravity-trading-tool/pull/278)).
+`codex/finn-draft-conversation-design` ([PR #278](https://github.com/gvangalen/fomoofficer/pull/278)).
 The complete local repair is code/export SHA
 `bbccdbbc49f279d3cdc04a3b227595df72b791f6` on branch
-`codex/finn-draft-conversation-repair` ([PR #280](https://github.com/gvangalen/antigravity-trading-tool/pull/280));
+`codex/finn-draft-conversation-repair` ([PR #280](https://github.com/gvangalen/fomoofficer/pull/280));
 candidate and main CI passed all five jobs. Auto Deploy succeeded for merged
 main SHA `0b579c1e632c8b773d5f8bce08ec45508f0417d2`. Public backend
 health and frontend build-info both returned HTTP 200 and that SHA at
@@ -23529,7 +23529,7 @@ its status update, main CI and Auto Deploy also passed. The independent QA
 finding on its deployed SHA is recorded above.
 
 Earlier, the feed close and internal
-preamble repair in [PR #273](https://github.com/gvangalen/antigravity-trading-tool/pull/273)
+preamble repair in [PR #273](https://github.com/gvangalen/fomoofficer/pull/273)
 merged as product SHA `a494ee2117187359cbf85a78c3e59d3ea1968f31`.
 Candidate and main CI passed all five jobs; Auto Deploy succeeded; public
 backend and frontend returned HTTP 200 with that SHA. Independent live QA did
@@ -23558,7 +23558,7 @@ passed all five jobs on the product commit; final documentation CI, Auto
 Deploy and independent authenticated QA remain pending.
 
 The feed-modal isolation in
-[PR #272](https://github.com/gvangalen/antigravity-trading-tool/pull/272)
+[PR #272](https://github.com/gvangalen/fomoofficer/pull/272)
 merged as product SHA `6d370c318dc659538c6b9f3cbdc24032ac9113c1`.
 Candidate CI, main CI and Auto Deploy passed; public backend and frontend
 both returned HTTP 200 with exactly that SHA on 12 October 2026.
@@ -23594,11 +23594,11 @@ Candidate CI and the real provider regressions for PR #273 passed before the
 live answer-corruption finding above.
 
 The prior sequential handoff repair merged in
-[PR #270](https://github.com/gvangalen/antigravity-trading-tool/pull/270)
+[PR #270](https://github.com/gvangalen/fomoofficer/pull/270)
 as product SHA `e771ab03668fa54940cf227f84b2861e257d0852`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38305679512),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38305868314),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38306069920)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38305679512),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38305868314),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38306069920)
 all succeeded. On 12 October 2026 public backend health and frontend
 build-info both returned HTTP 200 and exactly that SHA. Only the web handoff,
 command tests, and tracked web bundle changed; backend and provider source
@@ -23621,34 +23621,34 @@ selection a fresh chat component identity. The new web command suite passed
 typecheck, i18n, proposal tests and high-severity audit passed. Independent
 browser validation of this repair remains pending.
 The second handoff repair merged in
-[PR #268](https://github.com/gvangalen/antigravity-trading-tool/pull/268)
+[PR #268](https://github.com/gvangalen/fomoofficer/pull/268)
 as product SHA `22aaaceb0c39df810cc7b8a8a284072f93103084`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38303518922),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38303742012),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38303969388)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38303518922),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38303742012),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38303969388)
 all succeeded. On 12 October 2026 public backend health and frontend build-info
 each returned HTTP 200 and exactly that SHA. This status-only commit may later change the
 deployment SHA without changing product code; the public endpoints remain the
 runtime identity authority.
 
 The earlier repair merged in
-[PR #266](https://github.com/gvangalen/antigravity-trading-tool/pull/266)
+[PR #266](https://github.com/gvangalen/fomoofficer/pull/266)
 as `66c9fd3c4ce3dde8dae1537ff288f9cba8409c77`. Candidate
-[CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38299438438),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38299686087)
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38299892242)
+[CI](https://github.com/gvangalen/fomoofficer/actions/runs/38299438438),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38299686087)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38299892242)
 all succeeded. On 12 October 2026 the public backend health and frontend
 build-info both returned HTTP 200 and exactly that merge SHA. This status-only
 documentation commit may produce a later deployment SHA without changing the
 product code; public health and build-info remain the live identity authority.
 The first release
-merged in [PR #264](https://github.com/gvangalen/antigravity-trading-tool/pull/264)
+merged in [PR #264](https://github.com/gvangalen/fomoofficer/pull/264)
 as `f039774b464cabb4375d679b9dd1cf9edfb6a22d`; backend and frontend
 reported that SHA with HTTP 200. Independent live QA confirmed the feed,
 history, language switching, handled status and read-only chat opening, but
 found three gaps: setup detail links lacked an exact setup ID, positive matches
 could hide a data blocker from the top three, and draft proposals were not
-visible before confirmation. [PR #265](https://github.com/gvangalen/antigravity-trading-tool/pull/265)
+visible before confirmation. [PR #265](https://github.com/gvangalen/fomoofficer/pull/265)
 merged as `2857415a5a4cdaeba2c08014575ebc9c2d8be684`; public backend and
 frontend reported that SHA with HTTP 200. The same independent QA Agent
 confirmed specific setup links, a pending proposal before confirmation,
@@ -23775,11 +23775,11 @@ is separate from the Expo bundle smoke and needs independent runtime evidence.
 
 ## Saved Report Object Names Release
 
-Phase: `ACCEPTED_IN_LIVE_QA`. [PR #261](https://github.com/gvangalen/antigravity-trading-tool/pull/261)
+Phase: `ACCEPTED_IN_LIVE_QA`. [PR #261](https://github.com/gvangalen/fomoofficer/pull/261)
 merged as product SHA `b3e7776df98c0960de70e30419fda0759cb36aa2`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38256060004),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38256273006),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38256511219)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38256060004),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38256273006),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38256511219)
 passed. Public backend health and frontend build-info each returned HTTP 200
 and exactly the product SHA on 2026-10-12. Independent QA on prior public SHA
 `370defe7edeb132b8a298f653848652becb33c4a` returned `NOT_ACCEPTED` for
@@ -23812,11 +23812,11 @@ timeout, parse or validation failures; artifact SHA-256
 The complete real-provider regression passed **109/109** with zero provider,
 schema, timeout, parse or validation failures; artifact SHA-256
 `2883df45ec9f7704e133cbb9f038643969ca93e7a54ed625d675d75716c54fb2`.
-The status-only [PR #262](https://github.com/gvangalen/antigravity-trading-tool/pull/262)
+The status-only [PR #262](https://github.com/gvangalen/fomoofficer/pull/262)
 merged as public SHA `554bf3b4d3516e2873d711365442785d481ee35a`.
-Its [candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38256672367),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38256955952)
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38257189455)
+Its [candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38256672367),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38256955952)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38257189455)
 passed; public backend and frontend each returned HTTP 200 and that exact SHA.
 Independent authenticated QA accepted the targeted historical-report and FINN
 Today language scope on that SHA. The saved report passed NL → DE → EN → NL
@@ -23831,11 +23831,11 @@ a minor UI polish item.
 
 ## Historical Report Section Repair and FINN Today Language Candidate
 
-Phase: `NOT_ACCEPTED_IN_LIVE_QA`. [PR #259](https://github.com/gvangalen/antigravity-trading-tool/pull/259)
+Phase: `NOT_ACCEPTED_IN_LIVE_QA`. [PR #259](https://github.com/gvangalen/fomoofficer/pull/259)
 merged as product SHA `090fd29e8a99c4545df2b9cccaa5dd9cef3cea28`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38252359202),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38252586479),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38252830819)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38252359202),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38252586479),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38252830819)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 exactly that SHA on 2026-10-12. Independent QA on previous public SHA
 `146fd87e63ca8bb0a62e2b9da4fd7a094ee4662f` returned `NOT_ACCEPTED` for
@@ -23877,11 +23877,11 @@ and typed score facts passed; translated saved object names failed.
 
 ## Report Language Request Parity Repair Candidate
 
-Phase: `NOT_ACCEPTED_IN_LIVE_QA`. [PR #257](https://github.com/gvangalen/antigravity-trading-tool/pull/257)
+Phase: `NOT_ACCEPTED_IN_LIVE_QA`. [PR #257](https://github.com/gvangalen/fomoofficer/pull/257)
 merged as product SHA `ab491c895c10ae0e6c16b588a03fb6a6e913e1b9`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38246760188),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38246979604),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38247161073)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38246760188),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38246979604),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38247161073)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 exactly that SHA on 2026-10-12. Independent QA on previous public backend/frontend SHA
 `fac5a6d7207205ed78a2f4991598c3ef62746bf4` returned `NOT_ACCEPTED` for
@@ -23923,11 +23923,11 @@ scores, plans, bots, or trades.
 
 ## Saved Report Language and Later Score Change Candidate
 
-Phase: `NOT_ACCEPTED_IN_LIVE_QA`. [PR #255](https://github.com/gvangalen/antigravity-trading-tool/pull/255)
+Phase: `NOT_ACCEPTED_IN_LIVE_QA`. [PR #255](https://github.com/gvangalen/fomoofficer/pull/255)
 merged as product SHA `dcfb6cabe910580c0cd7034b81fc72d2ee247593`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38242758865),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38242990761),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38243188124)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38242758865),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38242990761),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38243188124)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 exactly that product SHA on 2026-10-12. This candidate addresses two limits from the
 independent report readback QA: older report prose remains partly Dutch or
@@ -23987,11 +23987,11 @@ this run the underlying scores did not change, so a later live score change
 versus the saved snapshot remains unproven. FINN did not separately state the
 08:15 UTC snapshot capture time in that answer. Older mixed-language German
 report prose remains a separate localization issue; this targeted verdict
-does not accept that prose. [PR #252](https://github.com/gvangalen/antigravity-trading-tool/pull/252)
+does not accept that prose. [PR #252](https://github.com/gvangalen/fomoofficer/pull/252)
 merged as product SHA `c9335e071312367b3cf96bb9dedf678038af5659`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38225207688),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38225422029),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38225600912)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38225207688),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38225422029),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38225600912)
 passed. Public backend health and frontend build-info returned HTTP 200 with
 exactly that SHA on 2026-10-12. The prior independent QA accepted the
 daily-report source parity scope on live SHA
@@ -24038,11 +24038,11 @@ for this readback-only follow-up.
 
 ## Daily Report Source Parity Candidate
 
-Phase: `READY_FOR_INDEPENDENT_QA`. [PR #250](https://github.com/gvangalen/antigravity-trading-tool/pull/250)
+Phase: `READY_FOR_INDEPENDENT_QA`. [PR #250](https://github.com/gvangalen/fomoofficer/pull/250)
 merged as product SHA `abd3f8532b354981c31703ad5b4312ba130c7ca2`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38221104622),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38221283995),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38221470864)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38221104622),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38221283995),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38221470864)
 passed. Public backend health and frontend build-info returned HTTP 200 and
 exactly that SHA on 2026-10-12. The candidate stores the
 same owner-scoped Score 2.0 component status and indicator source moments used
@@ -24094,11 +24094,11 @@ chat without a clear source-time distinction, and that some Dutch report
 labels remain in English. Those report presentation issues remain open; this
 verdict is not full FINN acceptance.
 
-[PR #247](https://github.com/gvangalen/antigravity-trading-tool/pull/247)
+[PR #247](https://github.com/gvangalen/fomoofficer/pull/247)
 merged as product SHA `2905cea6391d6ca86b58227bcfff5994ebc44ef8`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38210021290),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38210182356),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38210326802)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38210021290),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38210182356),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38210326802)
 passed. Public backend health and frontend build-info returned HTTP 200 with
 exactly that SHA on 2026-10-12. The Build candidate removes the
 legacy agent-controller and agent-verdict layer from plan status, daily and
@@ -24121,10 +24121,10 @@ artifact SHA-256
 The real-provider regression set passed 109/109 with zero provider, schema,
 timeout, parse, or validation failures, artifact SHA-256
 `b5ce71bc3e358a5bd7167c8de911738a7e30da90a3ecfd6757729cf370f90fde`.
-The status-only [PR #248](https://github.com/gvangalen/antigravity-trading-tool/pull/248)
+The status-only [PR #248](https://github.com/gvangalen/fomoofficer/pull/248)
 deployed as SHA `b17f41d9268bb43d6c00a951e993e96e7cb2a6ed` after passing
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38210651149)
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38210807675).
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38210651149)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38210807675).
 Public backend health and frontend build-info both returned HTTP 200 with
 that SHA. The independent QA result above applies to that exact live SHA.
 
@@ -24133,7 +24133,7 @@ that SHA. The independent QA result above applies to that exact live SHA.
 Phase: `TARGETED_FIVE_FLOW_QA_ACCEPTED_WITH_RUNTIME_LIMITS`. Independent QA
 ran the protected `score2_stale_paper` profile once against public backend and
 frontend SHA `0d12d668b36caa296a376820c8c88d427e5ec7c0` in
-[workflow 38205075307](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38205075307).
+[workflow 38205075307](https://github.com/gvangalen/fomoofficer/actions/runs/38205075307).
 The protected release identity and fixture authentication passed. The
 sanitized QA artifact reported `PASS`: an initially scoreable market reading
 was aged 30 days in an isolated, inactive synthetic owner; Macro and Technical
@@ -24148,10 +24148,10 @@ dispatch. The earlier five-flow matrix and setup-origin rerun remain the
 separate evidence for report, setup limits, budget, bot parity, and cadence.
 
 The protected `score2_stale_paper` QA profile for the remaining live synthetic
-stale-source case was merged in [PR #244](https://github.com/gvangalen/antigravity-trading-tool/pull/244) as product SHA `323075858973be4df8371102c31ad4cc691859b0`.
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38204217135),
-[main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38204367254),
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38204483842)
+stale-source case was merged in [PR #244](https://github.com/gvangalen/fomoofficer/pull/244) as product SHA `323075858973be4df8371102c31ad4cc691859b0`.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38204217135),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38204367254),
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38204483842)
 passed. Public backend health and frontend build-info both returned HTTP 200
 with exactly that SHA on 2026-10-12. The profile requires explicit per-run
 fixture and execution authorization, verifies the bound QA marker, creates an
@@ -24164,23 +24164,23 @@ Architecture found no remaining concrete blocker after the isolation and
 failure-evidence repairs. The independent protected run and its bounded
 acceptance are recorded above.
 
-Phase: `TARGETED_QA_PASSED_FULL_STALE_EVIDENCE_OPEN`. [PR #239](https://github.com/gvangalen/antigravity-trading-tool/pull/239) merged the scoped setup-origin explanation and tracked export as product SHA `bf54e502932aa673813c29f835ada1f927b6c6c7`. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38189787773), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38189942343), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38190057057) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. Status-only [PR #240](https://github.com/gvangalen/antigravity-trading-tool/pull/240) produced public QA SHA `7ad82f456d6a39c9992be71ee8a9e4a16b1862a8`; [candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38190151758), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38190327383), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38190441815) passed, and both public identity endpoints returned HTTP 200 with that SHA. Independent read-only QA on the exact public SHA passed the former failing case: after hard refresh the duplicated setup showed saved Macro 0–70 and explained that the values may have been carried over, with no asserted original provenance. A new unsaved setup still identified its defaults as product suggestions. QA also checked EN and DE and restored NL. No setup, bot, or order was changed during this rerun. The previous full matrix's report and Paper outcomes were not rerun on this UI-only release. The stale-but-present source remains unproven in live QA.
+Phase: `TARGETED_QA_PASSED_FULL_STALE_EVIDENCE_OPEN`. [PR #239](https://github.com/gvangalen/fomoofficer/pull/239) merged the scoped setup-origin explanation and tracked export as product SHA `bf54e502932aa673813c29f835ada1f927b6c6c7`. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38189787773), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38189942343), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38190057057) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. Status-only [PR #240](https://github.com/gvangalen/fomoofficer/pull/240) produced public QA SHA `7ad82f456d6a39c9992be71ee8a9e4a16b1862a8`; [candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38190151758), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38190327383), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38190441815) passed, and both public identity endpoints returned HTTP 200 with that SHA. Independent read-only QA on the exact public SHA passed the former failing case: after hard refresh the duplicated setup showed saved Macro 0–70 and explained that the values may have been carried over, with no asserted original provenance. A new unsaved setup still identified its defaults as product suggestions. QA also checked EN and DE and restored NL. No setup, bot, or order was changed during this rerun. The previous full matrix's report and Paper outcomes were not rerun on this UI-only release. The stale-but-present source remains unproven in live QA.
 
 A repeatable local-only stale-source probe now seeds real dated PostgreSQL readings, runs the unmocked Score 2.0 builder, sends the actual Paper task through an isolated Redis/Celery queue, and checks the saved decision, order and ledger tables plus both portfolio snapshot buckets. The measured run on 2026-10-12 returned Macro 20, Market 30, Technical NULL for an RSI reading 30 days old; the canonical Smart-DCA Paper bot stayed active and not-live with Hold, EUR 0, zero orders, zero ledger entries and unchanged EUR 100 virtual cash. The local artifact `.local-finn-parity-artifacts/score2-stale-paper-run.log` has SHA-256 `5a5c1bfb00183487e6a8be4e44dab2fac8a984963b8c25ae56c72c7fd8a4b1a8`; the local score/Paper suite passed 32/32. Independent QA read the saved local score and Paper outcome and confirmed this narrower result. This uses synthetic local indicator history and a local worker; it does not prove a stale production provider source or the production queue. The production stale-source case remains open.
 
-The repeatable local probe and snapshot bootstrap were merged in [PR #242](https://github.com/gvangalen/antigravity-trading-tool/pull/242) as SHA `3df1f9f466f6beff212e71cbd7eb5c48f96833fc`. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38191835722), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38191974736), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38192083204) passed. Public backend health and frontend build-info both returned HTTP 200 and exactly that SHA. Independent read-only QA on the same SHA found no naturally testable stale-but-present score source: the linked ETH Paper plans had current Market (12 October 00:10 UTC), Macro (11 October 23:59 UTC), and Technical (11 October 23:55 UTC) source moments; AAPL showed a stale price display but no configured score indicators or component scores. QA did not change data or start a Paper assessment. The local PASS must not be read as a live stale-source acceptance. This status-only update will have a later deployment SHA without product-code changes.
+The repeatable local probe and snapshot bootstrap were merged in [PR #242](https://github.com/gvangalen/fomoofficer/pull/242) as SHA `3df1f9f466f6beff212e71cbd7eb5c48f96833fc`. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38191835722), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38191974736), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38192083204) passed. Public backend health and frontend build-info both returned HTTP 200 and exactly that SHA. Independent read-only QA on the same SHA found no naturally testable stale-but-present score source: the linked ETH Paper plans had current Market (12 October 00:10 UTC), Macro (11 October 23:59 UTC), and Technical (11 October 23:55 UTC) source moments; AAPL showed a stale price display but no configured score indicators or component scores. QA did not change data or start a Paper assessment. The local PASS must not be read as a live stale-source acceptance. This status-only update will have a later deployment SHA without product-code changes.
 
 Independent authenticated QA ran the complete five-flow matrix on previous public backend/frontend SHA `fd3aa55b515e7d74e11069e92cb4b2638053e8ac` and returned `NOT_ACCEPTED`. A new report rendered without 502 and matched Analyse for ETH Market 40, Macro 20 and Technical 40 while distinguishing missing AAPL scores. Budget versus Paper cash, linked strategy and mode, and DCA cadence versus 1D chart timeframe passed. A new positive ETH match bought EUR 3.25 virtually once (0.001277 ETH); reassessment caused no second purchase. ETH Macro 20 below its saved minimum 30 and an AAPL bot with missing scores both held without purchase. No live bot or broker order was used. One of the five points was only partial: a duplicated setup carrying a saved, customized Macro minimum of 0 showed an editor sentence calling those limits general product suggestions. The repair distinguishes default suggestions on a new setup from saved, edited, and partially empty limits on existing setups, in NL/EN/DE. It also initializes edit sliders from the saved limits on first render. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and high-severity audit passed (one moderate Next.js advisory). The local score-to-worker Paper-chain suite passed 32/32, including a dated but stale source that yields Hold, zero amount, and no order. A stale-but-present score source could not be exercised in live QA without artificially changing the protected fixture and remains a live evidence gap rather than a passing production case.
 
 ## Paper Hold Amount Presentation
 
-Phase: `TARGETED_QA_PASSED`. [PR #236](https://github.com/gvangalen/antigravity-trading-tool/pull/236) merged the scoped Hold amount presentation repair and tracked export as product SHA `3d6c6f22a12cb12593a853edafc7799218e9a0a1`. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38188002655), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38188142640), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38188279299) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. The status-only [PR #237](https://github.com/gvangalen/antigravity-trading-tool/pull/237) then produced public QA SHA `fd79f416040d7774e2c5fd0e43ffba06db64effd`; its [candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38188397252), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38188510807), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38188637725) passed, and both public identity endpoints returned HTTP 200 and that SHA. Independent read-only QA on that exact SHA passed: after hard refresh the AAPL Paper bot stayed `HOUD VAST` for incomplete benchmark data without `OPTIMALE GROOTTE` or a proposed amount; virtual cash remained EUR 20, position zero, and day spend zero. An existing ETH `KOOP` decision still displayed its adjusted EUR 2 amount. QA did not start a new assessment or order and did not recheck the ledger in this presentation rerun. This final documentation update has a later SHA but no product code change.
+Phase: `TARGETED_QA_PASSED`. [PR #236](https://github.com/gvangalen/fomoofficer/pull/236) merged the scoped Hold amount presentation repair and tracked export as product SHA `3d6c6f22a12cb12593a853edafc7799218e9a0a1`. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38188002655), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38188142640), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38188279299) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. The status-only [PR #237](https://github.com/gvangalen/fomoofficer/pull/237) then produced public QA SHA `fd79f416040d7774e2c5fd0e43ffba06db64effd`; its [candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38188397252), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38188510807), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38188637725) passed, and both public identity endpoints returned HTTP 200 and that SHA. Independent read-only QA on that exact SHA passed: after hard refresh the AAPL Paper bot stayed `HOUD VAST` for incomplete benchmark data without `OPTIMALE GROOTTE` or a proposed amount; virtual cash remained EUR 20, position zero, and day spend zero. An existing ETH `KOOP` decision still displayed its adjusted EUR 2 amount. QA did not start a new assessment or order and did not recheck the ledger in this presentation rerun. This final documentation update has a later SHA but no product code change.
 
 Independent QA on previous public backend/frontend SHA `01fb393bc5723b3f750fc83a236b823dafc53edf` passed the risk-limit wording check: the AAPL Paper bot remained `HOUD VAST` for incomplete benchmark data with EUR 20 virtual cash, zero position and zero day spend; the diagnostic said `Risicolimieten / RISICOLIMIETEN IN ORDE`. QA also found that the same Hold detail still showed `OPTIMALE GROOTTE €3`, although no order was proposed or executed. The scoped frontend repair shows the adjusted-size card only when the persisted decision action is `buy`; it does not change guardrail, Score 2.0, or execution logic. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and high-severity audit passed (one moderate Next.js advisory), and the tracked export was regenerated. Backend action contracts, model/provider selection, score logic, and execution are unchanged from the preceding release.
 
 ## Paper Risk Label Scope
 
-Phase: `TARGETED_QA_PASSED`. [PR #234](https://github.com/gvangalen/antigravity-trading-tool/pull/234) merged the scoped Paper risk-limit copy and tracked export as product SHA `ac8a1a71aeae157d389dadc55362accb5b1b3c4a`. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38187142427), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38187309121), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38187439500) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. Independent QA subsequently verified the risk-limit wording on final public SHA `01fb393bc5723b3f750fc83a236b823dafc53edf`; its residual Hold-size presentation finding is addressed in the current scope above.
+Phase: `TARGETED_QA_PASSED`. [PR #234](https://github.com/gvangalen/fomoofficer/pull/234) merged the scoped Paper risk-limit copy and tracked export as product SHA `ac8a1a71aeae157d389dadc55362accb5b1b3c4a`. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38187142427), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38187309121), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38187439500) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. Independent QA subsequently verified the risk-limit wording on final public SHA `01fb393bc5723b3f750fc83a236b823dafc53edf`; its residual Hold-size presentation finding is addressed in the current scope above.
 
 Independent QA on previous public backend/frontend SHA `403ee93aeb36509b5132e6bfd29f83409dde0616` passed the strategy-edit UI correction: the linked setup is visibly fixed, and renaming the strategy preserved both the setup and Paper-bot link after hard refresh. QA then used the normal FINN UI to add AAPL without configured indicators. Analyse showed no Market, Macro, Technical, or combined Score 2.0 result. One due, Paper-only assessment saved `HOUD VAST` with reason that current benchmark data was incomplete, one EUR 0 hold log, EUR 20 cash, zero AAPL, and zero day spend after refresh. The previously missing-score no-buy case is therefore independently proven. An intentionally stale-but-present score was not separately exercised.
 
@@ -24188,7 +24188,7 @@ The same QA run found a presentation mismatch: its detailed guardrail pane label
 
 ## Strategy Setup Link Clarity
 
-Phase: `READY_FOR_INDEPENDENT_QA`. [PR #232](https://github.com/gvangalen/antigravity-trading-tool/pull/232) merged the strategy setup-link UI clarification and tracked frontend export as product SHA `1104bac584ff5300a4a7101da9d8dbaffb37e590`. Its first candidate CI failed because the tracked frontend export was omitted; the corrected [candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38185854978), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38185981459), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38186095884) all passed. Public backend health and frontend build-info returned HTTP 200 and exactly that product SHA on 2026-10-12. This status-only update will have a later SHA; QA must bind to both public surfaces. Independent QA of the edit-form clarification and the missing/stale-score production case is pending.
+Phase: `READY_FOR_INDEPENDENT_QA`. [PR #232](https://github.com/gvangalen/fomoofficer/pull/232) merged the strategy setup-link UI clarification and tracked frontend export as product SHA `1104bac584ff5300a4a7101da9d8dbaffb37e590`. Its first candidate CI failed because the tracked frontend export was omitted; the corrected [candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38185854978), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38185981459), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38186095884) all passed. Public backend health and frontend build-info returned HTTP 200 and exactly that product SHA on 2026-10-12. This status-only update will have a later SHA; QA must bind to both public surfaces. Independent QA of the edit-form clarification and the missing/stale-score production case is pending.
 
 Independent QA on previous final public SHA `573eee1a42b690dfe3a16da1fb3a00813c3435d6` proved the previously failing positive Score 2.0 → Paper path: a new daily ETH bot with setup match 81% bought EUR 3.25 virtually once, moved Paper cash from EUR 20 to EUR 16.75, persisted 0.001281 ETH, and a replay added no second order. A separate due bot with Macro 20 below its setup minimum 30 saved a new `HOUD VAST`, with EUR 20 cash, zero day spend and zero ETH. Report/Analyse score parity, visible setup boundaries, botbudget versus Paper cash and daily cadence were observed. QA returned `NOT_ACCEPTED` for the complete five-flow matrix because its fixture had no safely testable missing or stale score source on this SHA. No live order or broker call occurred.
 
@@ -24196,7 +24196,7 @@ QA also found that the strategy edit form offered a new setup choice, showed a s
 
 ## Paper Decision Status Contract Repair
 
-Phase: `READY_FOR_INDEPENDENT_QA`. [PR #230](https://github.com/gvangalen/antigravity-trading-tool/pull/230) merged the Paper decision status migration as product SHA `a4fa00d8000ac2681ad1948d52387749711927e0`. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38184419396), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38184578990), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38184698519) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. This status-only update will have a later SHA; independent QA must bind to the SHA returned by both public surfaces. The positive Score 2.0 match → new Paper decision → virtual execution, plus outside-boundary and missing/stale-score no-buy outcomes, remain pending independent live acceptance.
+Phase: `READY_FOR_INDEPENDENT_QA`. [PR #230](https://github.com/gvangalen/fomoofficer/pull/230) merged the Paper decision status migration as product SHA `a4fa00d8000ac2681ad1948d52387749711927e0`. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38184419396), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38184578990), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38184698519) passed. Public backend health and frontend build-info returned HTTP 200 and exactly that SHA on 2026-10-12. This status-only update will have a later SHA; independent QA must bind to the SHA returned by both public surfaces. The positive Score 2.0 match → new Paper decision → virtual execution, plus outside-boundary and missing/stale-score no-buy outcomes, remain pending independent live acceptance.
 
 Independent authenticated QA on previous public backend/frontend SHA `a33100d341269e2a242b7bee0b8d1ffcc034dd8a` returned `NOT_ACCEPTED` for the complete five-flow release. Report/Score 2.0 parity, visible setup boundaries, Paper budget terminology and displayed DCA cadence passed. The controlled positive match reached the new Paper reassessment route, but its single confirmed attempt returned HTTP 502 without a new decision or virtual order; EUR 20 Paper cash and zero ETH remained. The outside-boundary weekly bot was not due that day, so it did not prove a new Hold. Missing/stale-score behavior also remains unproven in that independent run.
 
@@ -24204,19 +24204,19 @@ Build traced the 502 in scoped production error logs to PostgreSQL `bot_decision
 
 ## Active Five-Flow Release
 
-Phase: `READY_FOR_INDEPENDENT_QA`. [PR #228](https://github.com/gvangalen/antigravity-trading-tool/pull/228) merged the explicit Paper reassessment repair into `main` as product SHA `5356d125c57bafa6706f1340c31fe41e62c02298`. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38182423351), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38182539890), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38182662718) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and exactly that SHA on 2026-10-12. This status-only update will have a later SHA; independent QA must bind to the SHA reported by both public surfaces. The five targeted product repairs are live, but the complete release remains **not accepted** until independent authenticated QA proves a positive Score 2.0 setupmatch, a new Paper decision, and a controlled virtual Paper execution, plus outside-boundary and missing/stale-score no-buy behavior. Build performed no authenticated production bot assessment or order.
+Phase: `READY_FOR_INDEPENDENT_QA`. [PR #228](https://github.com/gvangalen/fomoofficer/pull/228) merged the explicit Paper reassessment repair into `main` as product SHA `5356d125c57bafa6706f1340c31fe41e62c02298`. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38182423351), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38182539890), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38182662718) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and exactly that SHA on 2026-10-12. This status-only update will have a later SHA; independent QA must bind to the SHA reported by both public surfaces. The five targeted product repairs are live, but the complete release remains **not accepted** until independent authenticated QA proves a positive Score 2.0 setupmatch, a new Paper decision, and a controlled virtual Paper execution, plus outside-boundary and missing/stale-score no-buy behavior. Build performed no authenticated production bot assessment or order.
 
 Phase: `PAPER_REASSESSMENT_CANDIDATE_LOCAL_VALIDATION`. Independent QA on public SHA `d8881cb7bd56b3b029b7552ff33373a7513cb67c` did not accept the complete five-flow release: it verified a positive ETH Score 2.0 match and a persisted EUR 20 virtual Paper balance after explicit funding, but the bot still displayed an older insufficient-funds Hold and the UI offered no explicit way to request a new score-driven Paper assessment. No Paper execution was proved. The current local candidate adds an explicitly confirmed Paper-only assessment action, marks pre-funding Holds as superseded, guards against reopening an executed same-day decision, and reports saved-decision versus virtual execution outcomes separately. A dedicated server route rejects a bot that is Live or inactive and forces the server's current date; the worker checks Paper mode again and the auto executor retains its owner-scoped locked mode check. Implicit reassessments after budget edits and manual trades were removed. A real-provider regression exposed one existing confusion between reformulating and explaining a previous verified answer; the typed reformulation constraint now applies to verified and released answer lineage. The candidate has not yet been deployed or independently re-tested; do not treat the five flows as accepted.
 
 Measured local release gates for this candidate: root backend tests **3450 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed (one moderate Next.js advisory). A first action-matrix run concurrent with selector evaluation was **15/16** because the create-strategy guided follow-up was not selected; the isolated full rerun passed **16/16**, with adapter tests **19/19**, zero broker orders, live-trading calls or production connections (artifact SHA-256 `e58f7e4d90dea71a5deac44a476d32869d0d78dd0eafd4c1b14b04fa36975b09`). The first real Luna/Responses regression was **108/109** due confusion between explanation and reformulation of verified lineage; after the typed-lineage repair, final development passed **18/18** (artifact SHA-256 `2f66a274de1953191d910bcac4088422200933a726d6dacc34f9dd2a5da15024`) and full regression **109/109** (artifact SHA-256 `52ca8fca2b88d3b7357671f24c2ee06b28b5484a2bded515c3584ec33b018854`), with zero provider, schema, parse, validation or timeout failures. Security and Architecture independently rechecked the final Paper-only route and found no remaining concrete code blocker. These local gates do not prove a production Paper execution.
 
-Phase: `READY_FOR_INDEPENDENT_QA`. [PR #226](https://github.com/gvangalen/antigravity-trading-tool/pull/226) merged the Paper-funding repair into `main` as product SHA `766eb734de5145bdc6ba735304e855209ee7235a`. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38178931795), [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38179080340), and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38179209577) all completed successfully. Public backend health and frontend build-info each returned HTTP 200 and exactly that SHA on 2026-10-12. This status-only update will have its own later SHA; QA must bind to the SHA shown by both public surfaces. Independent authenticated positive Score 2.0 match → Paper decision → controlled Paper execution, as well as outside-boundary and missing/stale-score outcomes, remain pending. Build has not accessed the protected QA fixture or performed a production bot funding or order.
+Phase: `READY_FOR_INDEPENDENT_QA`. [PR #226](https://github.com/gvangalen/fomoofficer/pull/226) merged the Paper-funding repair into `main` as product SHA `766eb734de5145bdc6ba735304e855209ee7235a`. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38178931795), [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38179080340), and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38179209577) all completed successfully. Public backend health and frontend build-info each returned HTTP 200 and exactly that SHA on 2026-10-12. This status-only update will have its own later SHA; QA must bind to the SHA shown by both public surfaces. Independent authenticated positive Score 2.0 match → Paper decision → controlled Paper execution, as well as outside-boundary and missing/stale-score outcomes, remain pending. Build has not accessed the protected QA fixture or performed a production bot funding or order.
 
 Build evidence for this phase: Independent QA verified the five targeted product repairs on earlier live SHA `077ab0bdd969c463be1691f6e0ce671b99c7b2e4`, but the positive Score 2.0 setupmatch did not yield a proved Paper execution. Build traced this to the distinction between a bot spending limit and actual virtual Paper cash: an unfunded bot has no spendable portfolio balance. The repair introduces one explicit, idempotent Paper starting credit, exposes it separately from the bot budget, allows an activity-free existing Paper bot to receive its first credit, makes manual preview/preflight/create and automatic/manual decision execution recheck actual cash under a shared bot and portfolio lock, and keeps FINN from combining Paper and Live cash. A local PostgreSQL two-transaction probe proved a second Paper debit waited for the first and read the updated EUR 20 balance; a duplicate initial credit did not book again. A follow-up review found and Build repaired a manual-order budget race by re-reading the bot after its lock, rejects fractional-cent funding, separates Paper and Live portfolio history when both are shown, and calls the remaining budget a limit in the API and mobile mapping. Root backend tests passed **3442**, skipped **3**; frontend build, typecheck, i18n lint/tests, command/proposal tests, and high-severity audit passed (one moderate Next.js advisory). Mobile typecheck, lint (zero errors, existing warnings), and web/iOS/Android bundle smoke passed. The first local real API/Celery/Responses action matrix was **15/16** due a strategy guided-follow-up selection failure; final-code full run passed **16/16**, with adapter tests **19/19**, zero production connections, broker orders, live bots, or live trading calls (artifact SHA-256 `7fd0762505bd52ac88cef8093dc4153d4fbf57c98fd7108b437cfbb7b255987d`). Real-provider selector development passed **18/18** (SHA-256 `7b30fb3347dc220d9d5f1d020614cfe25631488a79eaeddb2e527c5e102b6049`) and regression **109/109** (SHA-256 `bdd961ee086bb87536f859e36231c99623b6b63be735f6b612a0c8995c6d52f8`), using `gpt-6-luna` over Responses with zero provider, schema, parse, validation, or timeout failures. Local evidence does not prove the production Paper execution.
 
 Phase: `FIVE_FLOW_LIVE_QA_PARTIAL_PAPER_PROOF_PENDING`. On 2026-10-11, independent QA confirmed backend and frontend HTTP 200 on exact SHA `077ab0bdd969c463be1691f6e0ce671b99c7b2e4`. A fresh BTC daily report persisted the current price and named strategy; an ETH report did not contradict its complete 40/20/40 scores; a newly loaded tab showed all three strategy/setup pairs. The initial blank card in an old tab did not reproduce after a fresh load; its precise cache cause remains unknown. QA also verified that a first `Nieuw` click generated an ETH report at 20:59 and a second click within 60 seconds retained that timestamp with the translated recent-report reuse notice. Score-boundary visibility, botbudget as a limit, Paper mode, and fixed Friday DCA cadence passed on the preceding same-feature SHA. PR #225, main CI, and Auto Deploy passed; public SHA checks passed. The five requested product repairs are live and the targeted report hertest passed. A positive scorematch-to-controlled-Paper decision and Paper execution remain unproven because the available bot had trading off; no live order is authorized.
 
-Phase: `DAILY_REPORT_REFRESH_AND_FACT_PARITY_LIVE_QA_PENDING`. Independent live QA on public SHA `3c55b48d93eb60b47c3411769972b87bb1762473` returned **NOT_ACCEPTED** for the complete five-flow scope: an explicit `Nieuw` request reused a same-day BTC report while the UI said it was ready; the ETH report showed current 40/20/40 scores but later claimed DXY/RSI values were missing; a multiple-strategy report card showed no named strategy; and a positive 81/100 setupmatch had no proved Paper execution. Score-boundary visibility, score-free fixed Friday DCA, botbudget as a limit, Paper mode, missing-score hold, and the existing bot cadence passed. The repair gives explicit manual report requests a 60-second repeat guard independent of the scheduled 30-minute cooldown, makes UI copy truthful when a recent report is reused, rejects an unsupported missing-data outlook against complete Score 2.0 components, and lists multiple owner-scoped strategy/setup pairs instead of selecting one silently. Targeted report/runtime tests passed **22/22** and the full root suite passed **3428**, skipped **3**. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and `audit:high` passed (one moderate Next.js advisory). Final local API/Celery action matrix passed **16/16** and adapters **19/19** (artifact SHA-256 `72ec91092b33e7247672f39ad37115d8a53ef6890426d3676375773fa421acba`). Real Luna/Responses development passed **18/18** (SHA-256 `11469583651ff1e6c1f4f5120b83e72f0606d1860f6714485fc7e1f0344c391f`) and regression **109/109** (SHA-256 `471e20a99f505c7db746ab253aefeda67294bcc26061d6373abdb563c9bd1b00`), with zero provider, schema, timeout, parse or validation failures. [Main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38173503152) and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38173619433) passed. Public backend health and frontend build-info each returned HTTP 200 and exact SHA `66f2492a52f30f51f98e5ce0a4aee8bb7a288ed5`. Independent QA of this candidate and positive Paper execution remain pending.
+Phase: `DAILY_REPORT_REFRESH_AND_FACT_PARITY_LIVE_QA_PENDING`. Independent live QA on public SHA `3c55b48d93eb60b47c3411769972b87bb1762473` returned **NOT_ACCEPTED** for the complete five-flow scope: an explicit `Nieuw` request reused a same-day BTC report while the UI said it was ready; the ETH report showed current 40/20/40 scores but later claimed DXY/RSI values were missing; a multiple-strategy report card showed no named strategy; and a positive 81/100 setupmatch had no proved Paper execution. Score-boundary visibility, score-free fixed Friday DCA, botbudget as a limit, Paper mode, missing-score hold, and the existing bot cadence passed. The repair gives explicit manual report requests a 60-second repeat guard independent of the scheduled 30-minute cooldown, makes UI copy truthful when a recent report is reused, rejects an unsupported missing-data outlook against complete Score 2.0 components, and lists multiple owner-scoped strategy/setup pairs instead of selecting one silently. Targeted report/runtime tests passed **22/22** and the full root suite passed **3428**, skipped **3**. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and `audit:high` passed (one moderate Next.js advisory). Final local API/Celery action matrix passed **16/16** and adapters **19/19** (artifact SHA-256 `72ec91092b33e7247672f39ad37115d8a53ef6890426d3676375773fa421acba`). Real Luna/Responses development passed **18/18** (SHA-256 `11469583651ff1e6c1f4f5120b83e72f0606d1860f6714485fc7e1f0344c391f`) and regression **109/109** (SHA-256 `471e20a99f505c7db746ab253aefeda67294bcc26061d6373abdb563c9bd1b00`), with zero provider, schema, timeout, parse or validation failures. [Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38173503152) and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38173619433) passed. Public backend health and frontend build-info each returned HTTP 200 and exact SHA `66f2492a52f30f51f98e5ce0a4aee8bb7a288ed5`. Independent QA of this candidate and positive Paper execution remain pending.
 
 Phase: `FIVE_FLOW_REPORT_BOT_PARITY_LOCAL_CANDIDATE`. Independent live QA on public SHA `74c1837c9903f0652607967838304d9fe042ea98` found that the first new-user flow persisted onboarding, setup, strategy, Paper bot, and personal FINN Today briefing; the daily report agreed with incomplete Score 2.0 data; fixed DCA correctly had no score bounds; and the exact three repaired owner-scoped chat reads passed. Remaining related presentation defects were a strategy report card showing the setup name and no available fresh price, and My Plan calling an active manual Paper bot simply “Bot actief”. This candidate projects a dated fresh market snapshot into the shared report facts, keeps strategy and setup names distinct, and labels Paper and live bot modes separately in plan and strategy cards. Targeted shared-context tests passed **12/12**; the full root backend suite exited 0; frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and `audit:high` passed (one moderate Next.js advisory). The local real API/Celery action matrix passed **16/16** and adapters **19/19** with artifact SHA-256 `1993f8d9aba8a5ff7ee65df318b3f952f6bc813b160fcb576b0a1e14b84b7f5f`. Real Luna/Responses development passed **18/18** (SHA-256 `60f91a2098d9a6f51991b18a27740853fccff55f21f90ca3a92726cfe736eddd`) and regression **109/109** (SHA-256 `acd917c12f4ad5a744426dc8f824ee9691c87e2672e610c85138821bf183ca8f`), with zero provider, schema, timeout, parse or validation failures. CI, deployment identity, independent live QA of this candidate, and a positive score-driven Paper execution are still pending.
 
@@ -24228,29 +24228,29 @@ Phase: `FULL_COLLECTION_READ_REPAIR_CANDIDATE`. Independent authenticated QA on 
 
 Phase: `BROAD_SETUP_INVENTORY_REPAIR_CANDIDATE`. Independent authenticated QA on deployed SHA `29eb5632d8034f0896c7b5b0d664fed5ee96c3a9` returned **NOT_ACCEPTED**: a broad comparison of three ETH setups listed only the two with linked strategies and bots, although a direct read of the third setup and the day report both found it. The candidate normalizes such read-only all-setup comparisons to the complete owner-scoped inventory before narrower tool selection, retains unlinked rows and lets FINN compose the answer. It also localizes indicator names in new report prose. Root backend suite: **3399 passed, 3 skipped**; targeted broad-inventory cases cover a narrower bot tool, a timeframe filter, a named emphasis, all-assets wording and counted collections such as “mijn drie ETH-setups”. Real Luna/Responses development passed **18/18** (artifact SHA-256 `d21a1f7d1877167928e28ec020b9df55f2b7e061e06e439a5d6e50241d8b2527`) and regression **109/109** (artifact SHA-256 `d64e2d09ac172b501978ac3a79b766f85fcb8dbc761a0b9f53e80b76c55233a4`), with zero provider, schema, timeout, parse or validation failures. The isolated API/Celery action matrix passed **16/16** and adapter registry **19/19**, with zero broker orders, live bots, live trading calls or production connections (artifact SHA-256 `1f2c961a2b8b0591c62d0803d9b471cffe5ad933b2972fdf832be9e6232b5fab`). Independent QA must retest this candidate on one deployed SHA. A new same-day report and positive automatic Paper decision remain unaccepted; Paper outside saved bounds waits without an order, while missing score data leaves the bot active without a score-dependent purchase.
 
-Phase: `COMPOSITE_RELATIONSHIP_REPORT_PARITY_DEPLOYED_INDEPENDENT_QA_PENDING`. Product [PR #217](https://github.com/gvangalen/antigravity-trading-tool/pull/217) is deployed as public SHA `ffc7b59583e6f99ec537a5e7eae6a43314aa35b0`; candidate CI `38158808646`, main CI `38158953004` and Auto Deploy `38159100196` passed. Backend health and frontend build-info returned HTTP 200 and this same SHA. FINN now receives owner-scoped strategy and Paper-bot relationships with a setup inventory read, while historical day-report setup-match claims are suppressed across report, mobile and cached preview unless Score 2.0 provenance is present. Report labels are asset-neutral and indicator names localized. Root backend tests passed 3393 with 3 skipped; frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed (one moderate Next.js advisory). The isolated API/Celery matrix passed 16/16 and adapters 19/19, with zero broker orders, live bots, live calls or production connections (artifact SHA-256 `13c9f5bdc1a08c1db837976ad3f2c466c9f3ae42b75d14459a96fd6497e40dc7`). Real Luna/Responses development passed 18/18 (artifact SHA-256 `9d3e9b4a17d1038ad577726171c283cc4167ca21e3ca451ed806b69186d447cb`) and regression 109/109 (artifact SHA-256 `506d604460a771d88a4a23c603f529affae0d8e68c88217c6f3467dd723aa69b`), both without provider, schema, timeout, parse or validation failures. Security found no concrete owner-scope or execution blocker; Architecture found and Build closed the report-preview metadata bypass with a full-preview regression test. Independent authenticated live QA, a new same-day report and a positive automatic Paper decision remain open. For Paper, a measured score outside saved setup bounds must wait without an order; missing score data keeps the bot active without a score-dependent buy.
+Phase: `COMPOSITE_RELATIONSHIP_REPORT_PARITY_DEPLOYED_INDEPENDENT_QA_PENDING`. Product [PR #217](https://github.com/gvangalen/fomoofficer/pull/217) is deployed as public SHA `ffc7b59583e6f99ec537a5e7eae6a43314aa35b0`; candidate CI `38158808646`, main CI `38158953004` and Auto Deploy `38159100196` passed. Backend health and frontend build-info returned HTTP 200 and this same SHA. FINN now receives owner-scoped strategy and Paper-bot relationships with a setup inventory read, while historical day-report setup-match claims are suppressed across report, mobile and cached preview unless Score 2.0 provenance is present. Report labels are asset-neutral and indicator names localized. Root backend tests passed 3393 with 3 skipped; frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed (one moderate Next.js advisory). The isolated API/Celery matrix passed 16/16 and adapters 19/19, with zero broker orders, live bots, live calls or production connections (artifact SHA-256 `13c9f5bdc1a08c1db837976ad3f2c466c9f3ae42b75d14459a96fd6497e40dc7`). Real Luna/Responses development passed 18/18 (artifact SHA-256 `9d3e9b4a17d1038ad577726171c283cc4167ca21e3ca451ed806b69186d447cb`) and regression 109/109 (artifact SHA-256 `506d604460a771d88a4a23c603f529affae0d8e68c88217c6f3467dd723aa69b`), both without provider, schema, timeout, parse or validation failures. Security found no concrete owner-scope or execution blocker; Architecture found and Build closed the report-preview metadata bypass with a full-preview regression test. Independent authenticated live QA, a new same-day report and a positive automatic Paper decision remain open. For Paper, a measured score outside saved setup bounds must wait without an order; missing score data keeps the bot active without a score-dependent buy.
 
 Independent QA on public SHA `4ef34f5e1f4312e0ddc6cd3a823211e500b18498` completed a protected auth preflight (run `38156325635`, sanitized artifact SHA-256 `b6abc4cf255d459fdd303bc3ff0d6d0f58cf30afac57df408703d5678d46023a`) and a read-only browser check with an existing ETH test account. The exact named AAPL bot and fresh onboarding were unavailable in that browser session. A targeted ETH bot question returned the saved strategy, setup, manual mode and Paper status correctly; the follow-up explained why Macro 20 was below that bot setup's minimum 30 despite benchmark 33.3. A broader comparison of both ETH setups omitted a visible strategy/bot relationship until the user narrowed the question. The visible older day report also called a setup match active in prose while its side card said no proven match. This is **partial evidence, not full five-flow acceptance**. The next candidate gives the owner-scoped setup inventory its linked strategy and bot names and modes, so a broad comparison has the relationships in the first typed read; the report reader now replaces unverified legacy setup-match prose whenever it suppresses the corresponding old score/card. Report labels and compact score-card wrapping are also corrected. A new report generated by the current release and an automatic positive Paper decision still require independent live evidence.
 
-Phase: `BOT_RELATIONSHIP_READBACK_DEPLOYED_INDEPENDENT_QA_PENDING_FULL_ACCEPTANCE_OPEN`. The independent browser retest on public SHA `72801083bd242d302996d1f6e5dcd96ed8d2d695` returned **NOT_ACCEPTED**. Report unknown-score copy, score parity, visible setup bounds, the post-confirmation strategy reference, Paper safety, DCA cadence and portfolio budget semantics passed the targeted checks. FINN could still not name the linked strategy, setup or manual mode of the named AAPL Paper bot: the model used the owner-scoped saved-bots/portfolio read path, whose rows exposed Paper and budget but omitted those relationship fields. The repair extends that same typed read path with owner-scoped relationship names and mode, keeps at least 20 saved bots in reasoning context, and preserves the bot's stored asset when no strategy is linked. Local backend validation passed **3391**, skipped **3**; frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed (one moderate Next.js advisory). The isolated worker-driven action matrix passed **16/16** and adapters **19/19**, with zero broker orders, live bots, live calls or production connections; artifact SHA-256 `4ea13ce85486d6fcc54a8b04b9a016df074f03edc27441785529c0b2d6c84e1c`. Real-provider Luna/Responses selector development passed **18/18**, artifact SHA-256 `3754260e3036833cf9dcf1b592a3927578407c90a71bc7d3a4b1248658774235`; regression passed **109/109**, artifact SHA-256 `4957336be5b32e087555469544204610e742ef5b765f64b0a7371aa9f772956b`, both with zero provider, schema, timeout, parse or validation failures. [PR #215](https://github.com/gvangalen/antigravity-trading-tool/pull/215) candidate CI `38155246134`, main CI `38155409789` and Auto Deploy `38155544569` passed; it merged as `87595d03550a88da4e35b02233a44e192a8fb40a`. Public backend health and frontend build-info both returned HTTP 200 and that SHA. Independent QA is pending. Positive automatic Paper execution, a natural score refresh, Today regeneration and fresh-user onboarding also remain unproven by the prior retest.
+Phase: `BOT_RELATIONSHIP_READBACK_DEPLOYED_INDEPENDENT_QA_PENDING_FULL_ACCEPTANCE_OPEN`. The independent browser retest on public SHA `72801083bd242d302996d1f6e5dcd96ed8d2d695` returned **NOT_ACCEPTED**. Report unknown-score copy, score parity, visible setup bounds, the post-confirmation strategy reference, Paper safety, DCA cadence and portfolio budget semantics passed the targeted checks. FINN could still not name the linked strategy, setup or manual mode of the named AAPL Paper bot: the model used the owner-scoped saved-bots/portfolio read path, whose rows exposed Paper and budget but omitted those relationship fields. The repair extends that same typed read path with owner-scoped relationship names and mode, keeps at least 20 saved bots in reasoning context, and preserves the bot's stored asset when no strategy is linked. Local backend validation passed **3391**, skipped **3**; frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed (one moderate Next.js advisory). The isolated worker-driven action matrix passed **16/16** and adapters **19/19**, with zero broker orders, live bots, live calls or production connections; artifact SHA-256 `4ea13ce85486d6fcc54a8b04b9a016df074f03edc27441785529c0b2d6c84e1c`. Real-provider Luna/Responses selector development passed **18/18**, artifact SHA-256 `3754260e3036833cf9dcf1b592a3927578407c90a71bc7d3a4b1248658774235`; regression passed **109/109**, artifact SHA-256 `4957336be5b32e087555469544204610e742ef5b765f64b0a7371aa9f772956b`, both with zero provider, schema, timeout, parse or validation failures. [PR #215](https://github.com/gvangalen/fomoofficer/pull/215) candidate CI `38155246134`, main CI `38155409789` and Auto Deploy `38155544569` passed; it merged as `87595d03550a88da4e35b02233a44e192a8fb40a`. Public backend health and frontend build-info both returned HTTP 200 and that SHA. Independent QA is pending. Positive automatic Paper execution, a natural score refresh, Today regeneration and fresh-user onboarding also remain unproven by the prior retest.
 
-Phase: `BOT_REPORT_PARITY_DEPLOYED_INDEPENDENT_QA_PENDING_FULL_ACCEPTANCE_OPEN` for the optional setup score conditions and bot budget acknowledgement. The previous targeted candidate is not full acceptance. Independent QA on public SHA `bed752a854dcf0da869b9710c939930e11bf9dfa` proved one controlled €10 manual Paper buy at a positive match: the Paper position and €10 spend persisted after refresh, while the live portfolio stayed empty and the separate automatic bot decision remained `HOUD VAST`. A subsequent natural missing-score AAPL test found all three benchmark components unknown and no fabricated zero. It could not test score-free fixed DCA because the manual setup editor always proposed and saved six score bounds. Its score-dependent AAPL Paper test stopped at a bot-budget 409 `BOT_RISK_ACK_REQUIRED`, even after the visible risk confirmation, so the missing-score buy guard was not isolated. The budget dialog also exposed the internal acknowledgement field name. The QA verdict remains **NOT_ACCEPTED** for full DCA/Smart-DCA/Paper acceptance. This build batch makes score limits an explicit opt-in in the setup editor, preserves partially configured existing bounds on unrelated edits, passes the confirmed acknowledgement from the budget drawer to the API, and removes the internal field name from the server message. Local root tests passed **3381**, skipped **3**; focused bot and Paper tests passed **68**; frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and high-severity audit passed (one moderate Next.js advisory). The isolated worker-driven action matrix passed **16/16** and adapters **19/19** with no broker orders, live calls, live bots, or production connections; matrix artifact SHA-256 `e62e1f58aa79331c15cfc4bbe516e524eb77ff24b20068f774f3cc6aff5457cf`. Real-provider Luna/Responses selector development passed **18/18**, artifact SHA-256 `c94dd88baba3fea4ae2b50fd518de3c9731c3678abbc9b92d679d2472145d0f2`; regression passed **109/109** with zero provider, schema, timeout, parse or validation failures, artifact SHA-256 `0e23acdd977525b5c686784df38da5224600375badb81023e0bc73402fa82cac`. [PR #205](https://github.com/gvangalen/antigravity-trading-tool/pull/205) merged as `f6abe16991ca26cf456221cf37039290dbb1c4fb`. Its initial [CI run 38143017124](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38143017124) failed the required tracked frontend export check; the export was regenerated and committed. The final [candidate CI run 38143208556](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38143208556), [main CI run 38143354102](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38143354102) and [Auto Deploy run 38143504984](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38143504984) passed. Public backend health and frontend build-info both returned HTTP 200 and the exact merged SHA on 2026-10-11. Independent authenticated QA of this SHA is summarized below.
+Phase: `BOT_REPORT_PARITY_DEPLOYED_INDEPENDENT_QA_PENDING_FULL_ACCEPTANCE_OPEN` for the optional setup score conditions and bot budget acknowledgement. The previous targeted candidate is not full acceptance. Independent QA on public SHA `bed752a854dcf0da869b9710c939930e11bf9dfa` proved one controlled €10 manual Paper buy at a positive match: the Paper position and €10 spend persisted after refresh, while the live portfolio stayed empty and the separate automatic bot decision remained `HOUD VAST`. A subsequent natural missing-score AAPL test found all three benchmark components unknown and no fabricated zero. It could not test score-free fixed DCA because the manual setup editor always proposed and saved six score bounds. Its score-dependent AAPL Paper test stopped at a bot-budget 409 `BOT_RISK_ACK_REQUIRED`, even after the visible risk confirmation, so the missing-score buy guard was not isolated. The budget dialog also exposed the internal acknowledgement field name. The QA verdict remains **NOT_ACCEPTED** for full DCA/Smart-DCA/Paper acceptance. This build batch makes score limits an explicit opt-in in the setup editor, preserves partially configured existing bounds on unrelated edits, passes the confirmed acknowledgement from the budget drawer to the API, and removes the internal field name from the server message. Local root tests passed **3381**, skipped **3**; focused bot and Paper tests passed **68**; frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and high-severity audit passed (one moderate Next.js advisory). The isolated worker-driven action matrix passed **16/16** and adapters **19/19** with no broker orders, live calls, live bots, or production connections; matrix artifact SHA-256 `e62e1f58aa79331c15cfc4bbe516e524eb77ff24b20068f774f3cc6aff5457cf`. Real-provider Luna/Responses selector development passed **18/18**, artifact SHA-256 `c94dd88baba3fea4ae2b50fd518de3c9731c3678abbc9b92d679d2472145d0f2`; regression passed **109/109** with zero provider, schema, timeout, parse or validation failures, artifact SHA-256 `0e23acdd977525b5c686784df38da5224600375badb81023e0bc73402fa82cac`. [PR #205](https://github.com/gvangalen/fomoofficer/pull/205) merged as `f6abe16991ca26cf456221cf37039290dbb1c4fb`. Its initial [CI run 38143017124](https://github.com/gvangalen/fomoofficer/actions/runs/38143017124) failed the required tracked frontend export check; the export was regenerated and committed. The final [candidate CI run 38143208556](https://github.com/gvangalen/fomoofficer/actions/runs/38143208556), [main CI run 38143354102](https://github.com/gvangalen/fomoofficer/actions/runs/38143354102) and [Auto Deploy run 38143504984](https://github.com/gvangalen/fomoofficer/actions/runs/38143504984) passed. Public backend health and frontend build-info both returned HTTP 200 and the exact merged SHA on 2026-10-11. Independent authenticated QA of this SHA is summarized below.
 
-Independent authenticated browser QA on the public status SHA `e75396bee6494d8b2762445f16c29de351bf12a6` confirmed that an AAPL fixed DCA can now be saved with score conditions off and remains “Geen scorevoorwaarden” after refresh; its linked bot stayed active in Paper with the Monday cadence despite naturally missing scores, and a €10 manual Paper preview was allowed but not executed. An explicitly bounded AAPL Paper plan accepted a small bot budget after the visible risk confirmation; its €10 buy preview was blocked specifically for incomplete current Market/Macro/Technical scores, with confirmation disabled. No order or live activation occurred. QA found two remaining P2 UI defects: the expected first budget request produced a 409 and console errors before confirmation, and after refresh the expanded bot detail repeatedly stayed on the fixed DCA bot while QA selected the bounded bot. The bounded bot budget was therefore not independently reread in that detail view after refresh. Automatic Monday execution, database-level proof of six null score fields, and automatic positive-match Paper execution remain unproven. [PR #207](https://github.com/gvangalen/antigravity-trading-tool/pull/207) deployed as `89bf15fd1beaefcaf44cd9252dbdd8b29d4c1ed5` after candidate CI 38144582845, main CI 38144719258 and Auto Deploy 38144825925 passed. Backend health and frontend build-info returned HTTP 200 with that SHA. Independent QA verified a budget increase from €100 to €110 on the bounded AAPL Paper bot: the risk prompt appeared before submission, the console showed no 409, and €0/€110 persisted after refresh. The fixed score-free AAPL Paper bot stayed active and allowed a €10 manual preview with missing scores; the bounded bot stayed active but blocked its €10 preview for missing verified scores. QA found that refreshing the bounded bot deep link selected a BTC bot and rewrote the URL. [PR #208](https://github.com/gvangalen/antigravity-trading-tool/pull/208) repaired initial selection; candidate CI 38145146609, main CI 38145247785 and Auto Deploy 38145364484 passed. Public backend and frontend returned HTTP 200 and SHA `08869cd6c24bc642e2a81b0623faaf03c5e0a210`. The same independent QA agent then confirmed bot 75 remained selected through hard refresh with its strategy and €0/€110 budget, and bot 76 remained selected through hard refresh with its score-free Monday strategy and €0/€100 budget; no BTC substitution recurred. One transient cluster of 401 Token refresh failed console messages occurred during a switch, without a repeated error after refresh; its cause is not established. No order or live activation occurred in either run. Automatic calendar execution, automatic positive-match Paper execution, and the measured-outside-bounds path remain unproven in production; the full five-flow verdict stays **NOT_ACCEPTED**.
-
-
-Independent QA on public SHA `2d6678da5f7089501e67be972efb0491f37f0f3e` completed a broader existing-account browser matrix. A new daily report rendered without 502; Analyse, My Plan, FINN and the report agreed that AAPL scores are missing, not zero. Stored setup limits were visible and a temporary edit persisted; the linked Paper bot marked its old decision stale. With measured BTC Market 20 and a temporary minimum of 21, a €10 Paper preview was blocked with confirmation disabled; QA restored the minimum of 20 afterward. An AAPL bot with incomplete scores also blocked a buy preview, while a score-free fixed DCA retained its Monday cadence after changing the chart timeframe to 4H and allowed a manual Paper preview. Portfolio and FINN kept bot limits distinct from cash. QA did not place an order. The automatic calendar execution, positive complete-score automatic Paper execution, FINN Today regeneration after an edit, and a fresh registration/onboarding/relogin journey remain unproven. QA also found that the report said one confirmed match in its prose while its setup card said no matching setups, and a saved BTC FINN Today briefing appeared on an AAPL workspace without a clear asset label. The current local repair preserves Score 2.0 semantics on report match rows, scopes the prose count to all followed assets, and labels the Today card with its briefing asset. Focused backend tests passed 36/36; root backend tests passed 3382 with 3 skipped. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and high-severity audit passed (one moderate Next.js advisory). The isolated FastAPI/Celery/PostgreSQL/Redis/Responses action matrix passed 16/16 and adapters 19/19 with zero broker orders, live bots, live calls or production connections; artifact SHA-256 `c2eb35ebea2e435486aca91f249dfc5071c27f8e0e0536dcbaa3a2d5f3b782af`. Real-provider Luna/Responses selector development passed 18/18, artifact SHA-256 `b24623cb3103e36a3bf9174693651b7f0610436c631e5bc85bd6eaddbc46e0a7`; regression passed 109/109, artifact SHA-256 `3b476dc7caaa6cfe6aebf74ab777f82cf927bca577ecc78b3d130d81bc63cc34`, with zero provider, schema, timeout, parse or validation failures. [PR #210](https://github.com/gvangalen/antigravity-trading-tool/pull/210) merged as `012940d2a87952248f0a9ede4c0f348dcc5c5681`; candidate CI 38147688897, main CI 38147836003 and Auto Deploy 38147966531 passed. Backend health and frontend build-info returned HTTP 200 with the same SHA. Independent QA made a new report without 502; with BTC Market score temporarily unavailable, both prose and card showed no confirmed current setupmatch. The positive-match report card path was not observable. On the AAPL workspace, the stored briefing now showed “Vandaag met Finn · BTC”; NL/EN/DE UI labels switched, although the persisted briefing body stayed in its original Dutch. Full five-flow acceptance remains open.
+Independent authenticated browser QA on the public status SHA `e75396bee6494d8b2762445f16c29de351bf12a6` confirmed that an AAPL fixed DCA can now be saved with score conditions off and remains “Geen scorevoorwaarden” after refresh; its linked bot stayed active in Paper with the Monday cadence despite naturally missing scores, and a €10 manual Paper preview was allowed but not executed. An explicitly bounded AAPL Paper plan accepted a small bot budget after the visible risk confirmation; its €10 buy preview was blocked specifically for incomplete current Market/Macro/Technical scores, with confirmation disabled. No order or live activation occurred. QA found two remaining P2 UI defects: the expected first budget request produced a 409 and console errors before confirmation, and after refresh the expanded bot detail repeatedly stayed on the fixed DCA bot while QA selected the bounded bot. The bounded bot budget was therefore not independently reread in that detail view after refresh. Automatic Monday execution, database-level proof of six null score fields, and automatic positive-match Paper execution remain unproven. [PR #207](https://github.com/gvangalen/fomoofficer/pull/207) deployed as `89bf15fd1beaefcaf44cd9252dbdd8b29d4c1ed5` after candidate CI 38144582845, main CI 38144719258 and Auto Deploy 38144825925 passed. Backend health and frontend build-info returned HTTP 200 with that SHA. Independent QA verified a budget increase from €100 to €110 on the bounded AAPL Paper bot: the risk prompt appeared before submission, the console showed no 409, and €0/€110 persisted after refresh. The fixed score-free AAPL Paper bot stayed active and allowed a €10 manual preview with missing scores; the bounded bot stayed active but blocked its €10 preview for missing verified scores. QA found that refreshing the bounded bot deep link selected a BTC bot and rewrote the URL. [PR #208](https://github.com/gvangalen/fomoofficer/pull/208) repaired initial selection; candidate CI 38145146609, main CI 38145247785 and Auto Deploy 38145364484 passed. Public backend and frontend returned HTTP 200 and SHA `08869cd6c24bc642e2a81b0623faaf03c5e0a210`. The same independent QA agent then confirmed bot 75 remained selected through hard refresh with its strategy and €0/€110 budget, and bot 76 remained selected through hard refresh with its score-free Monday strategy and €0/€100 budget; no BTC substitution recurred. One transient cluster of 401 Token refresh failed console messages occurred during a switch, without a repeated error after refresh; its cause is not established. No order or live activation occurred in either run. Automatic calendar execution, automatic positive-match Paper execution, and the measured-outside-bounds path remain unproven in production; the full five-flow verdict stays **NOT_ACCEPTED**.
 
 
-The current local score-refresh repair addresses a measured scheduling gap: configured source measurements refresh every five minutes, while the independent score rebuild normally runs every fifteen minutes. A newly observed source moment makes the previous score temporarily unverified until rebuild. After the committed indicator refresh, the market task now enqueues one owner-scoped Score 2.0 rebuild per successfully rehydrated user on the existing scoring route; all rebuild paths share a per-owner transaction lock so an older calculation cannot overwrite newer source evidence. The periodic rebuild remains the fallback if queueing fails. A forced-overlap regression and a local PostgreSQL transaction-lock contention check passed; root backend tests passed 3385 with 3 skipped. The isolated local worker-driven action matrix passed 16/16, adapters 19/19, with zero broker orders, live bots, live trading calls or production connections; artifact SHA-256 `90ed6075409a9dbc81a8fd044c9918f1f2460ba64295081e6f1d9d9834fd84c9`. The real-provider Luna/Responses selector development set passed 18/18 with zero provider, schema, timeout, parse or validation failures; artifact SHA-256 `19ff547bb1554929f0bbe9f906ec8d9ba85663a349d23f65c20eceb2492bc212`. Real-provider regression passed 109/109 with the same zero failure categories; artifact SHA-256 `ea252554c38fbdd8c6197ab3864bd1b1b6e3aa711a4128a95ec4369503817118`. [PR #211](https://github.com/gvangalen/antigravity-trading-tool/pull/211) merged as `79fb191a02d46cc67412a4343b4873d00f782766`. Candidate CI 38149543754, main CI 38149699185 and Auto Deploy 38149831610 passed. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` returned HTTP 200 and the same SHA. The status-only release marker that contains this evidence must pass its own CI and Auto Deploy before independent QA uses the final public SHA. Independent live retesting is pending; this repair does not itself prove a positive automatic Paper execution or eliminate genuine missing provider data.
+Independent QA on public SHA `2d6678da5f7089501e67be972efb0491f37f0f3e` completed a broader existing-account browser matrix. A new daily report rendered without 502; Analyse, My Plan, FINN and the report agreed that AAPL scores are missing, not zero. Stored setup limits were visible and a temporary edit persisted; the linked Paper bot marked its old decision stale. With measured BTC Market 20 and a temporary minimum of 21, a €10 Paper preview was blocked with confirmation disabled; QA restored the minimum of 20 afterward. An AAPL bot with incomplete scores also blocked a buy preview, while a score-free fixed DCA retained its Monday cadence after changing the chart timeframe to 4H and allowed a manual Paper preview. Portfolio and FINN kept bot limits distinct from cash. QA did not place an order. The automatic calendar execution, positive complete-score automatic Paper execution, FINN Today regeneration after an edit, and a fresh registration/onboarding/relogin journey remain unproven. QA also found that the report said one confirmed match in its prose while its setup card said no matching setups, and a saved BTC FINN Today briefing appeared on an AAPL workspace without a clear asset label. The current local repair preserves Score 2.0 semantics on report match rows, scopes the prose count to all followed assets, and labels the Today card with its briefing asset. Focused backend tests passed 36/36; root backend tests passed 3382 with 3 skipped. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, and high-severity audit passed (one moderate Next.js advisory). The isolated FastAPI/Celery/PostgreSQL/Redis/Responses action matrix passed 16/16 and adapters 19/19 with zero broker orders, live bots, live calls or production connections; artifact SHA-256 `c2eb35ebea2e435486aca91f249dfc5071c27f8e0e0536dcbaa3a2d5f3b782af`. Real-provider Luna/Responses selector development passed 18/18, artifact SHA-256 `b24623cb3103e36a3bf9174693651b7f0610436c631e5bc85bd6eaddbc46e0a7`; regression passed 109/109, artifact SHA-256 `3b476dc7caaa6cfe6aebf74ab777f82cf927bca577ecc78b3d130d81bc63cc34`, with zero provider, schema, timeout, parse or validation failures. [PR #210](https://github.com/gvangalen/fomoofficer/pull/210) merged as `012940d2a87952248f0a9ede4c0f348dcc5c5681`; candidate CI 38147688897, main CI 38147836003 and Auto Deploy 38147966531 passed. Backend health and frontend build-info returned HTTP 200 with the same SHA. Independent QA made a new report without 502; with BTC Market score temporarily unavailable, both prose and card showed no confirmed current setupmatch. The positive-match report card path was not observable. On the AAPL workspace, the stored briefing now showed “Vandaag met Finn · BTC”; NL/EN/DE UI labels switched, although the persisted briefing body stayed in its original Dutch. Full five-flow acceptance remains open.
 
-Independent QA on final public SHA `257fe08fd08341f1d49f17c06bccb6ae7c1c9b7b` (status [PR #212](https://github.com/gvangalen/antigravity-trading-tool/pull/212); candidate CI 38149920039, main CI 38150040100 and Auto Deploy 38150160256 passed) returned partial, not full acceptance. Analyse, My Plan, FINN and a new daily report agreed on BTC Market 30, Macro 20, Technical 50, benchmark 33.3 and a 73% match for BTC 4H Swing QA; AAPL remained unknown. The stored score limits and DCA Monday cadence survived edits and refresh, and Portfolio/FINN separated €1,210 of bot limits from verified cash. Missing AAPL scores left its Paper bot active but blocked a €10 buy preview; a measured BTC Market 30 below a temporary setup minimum 31 likewise blocked confirmation. QA restored both temporary setup changes and placed no order. QA found two P2 defects: AAPL rows with unknown match scores rendered a bare percent sign in the report comparison, and FINN could not confirm the named AAPL bot's linked strategy and manual mode although the UI showed them. The deployed repair renders unknown comparison scores explicitly and passes the owner-scoped bot's joined strategy/setup names and mode through the typed read evidence. Natural source-refresh-to-score timing, automatic positive Paper execution, fresh onboarding/relogin and causal FINN Today regeneration after an edit remain unproven.
 
-Local validation for the report/bot-evidence repair: root backend **3389 passed, 3 skipped**; the owner-scoped bot join, no-score report and bounded verifier-retry cases passed. Frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed (one moderate Next.js advisory). The final restarted isolated FastAPI/Celery action matrix passed **16/16** and adapters **19/19**, with zero broker orders, live bots, live trading calls or production connections; SHA-256 `a36c4faf7fc34d9297d8681d675b8a82b79fe2ed406fd374a5b3a2d57f16d132`. The real-provider Luna/Responses development set passed **18/18** with zero provider, schema, timeout, parse or validation failures; SHA-256 `1544f9a720ae1a224002cdf782c530d158c939b5b3a1c9ef498f94a1edbf54e9`. Regression passed **109/109** with the same zero failure categories; SHA-256 `2841b79cb7f7a79bf65f28453002678f9f69207a7810aae7344540355e95ddfa`. [PR #213](https://github.com/gvangalen/antigravity-trading-tool/pull/213) merged as `9eeba4d3776fe55146b102edf624f900aaaaf760`; candidate CI 38152882196, main CI 38153030705 and Auto Deploy 38153164791 passed. Public backend health and frontend build-info both returned HTTP 200 and that exact SHA on 2026-10-11. Independent authenticated QA remains pending. A null score now has no green best-match claim; the named bot relationship is resolved through the owner-scoped repository read and typed tool result. These local checks do not prove the live conversation or automatic Paper execution.
+The current local score-refresh repair addresses a measured scheduling gap: configured source measurements refresh every five minutes, while the independent score rebuild normally runs every fifteen minutes. A newly observed source moment makes the previous score temporarily unverified until rebuild. After the committed indicator refresh, the market task now enqueues one owner-scoped Score 2.0 rebuild per successfully rehydrated user on the existing scoring route; all rebuild paths share a per-owner transaction lock so an older calculation cannot overwrite newer source evidence. The periodic rebuild remains the fallback if queueing fails. A forced-overlap regression and a local PostgreSQL transaction-lock contention check passed; root backend tests passed 3385 with 3 skipped. The isolated local worker-driven action matrix passed 16/16, adapters 19/19, with zero broker orders, live bots, live trading calls or production connections; artifact SHA-256 `90ed6075409a9dbc81a8fd044c9918f1f2460ba64295081e6f1d9d9834fd84c9`. The real-provider Luna/Responses selector development set passed 18/18 with zero provider, schema, timeout, parse or validation failures; artifact SHA-256 `19ff547bb1554929f0bbe9f906ec8d9ba85663a349d23f65c20eceb2492bc212`. Real-provider regression passed 109/109 with the same zero failure categories; artifact SHA-256 `ea252554c38fbdd8c6197ab3864bd1b1b6e3aa711a4128a95ec4369503817118`. [PR #211](https://github.com/gvangalen/fomoofficer/pull/211) merged as `79fb191a02d46cc67412a4343b4873d00f782766`. Candidate CI 38149543754, main CI 38149699185 and Auto Deploy 38149831610 passed. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` returned HTTP 200 and the same SHA. The status-only release marker that contains this evidence must pass its own CI and Auto Deploy before independent QA uses the final public SHA. Independent live retesting is pending; this repair does not itself prove a positive automatic Paper execution or eliminate genuine missing provider data.
+
+Independent QA on final public SHA `257fe08fd08341f1d49f17c06bccb6ae7c1c9b7b` (status [PR #212](https://github.com/gvangalen/fomoofficer/pull/212); candidate CI 38149920039, main CI 38150040100 and Auto Deploy 38150160256 passed) returned partial, not full acceptance. Analyse, My Plan, FINN and a new daily report agreed on BTC Market 30, Macro 20, Technical 50, benchmark 33.3 and a 73% match for BTC 4H Swing QA; AAPL remained unknown. The stored score limits and DCA Monday cadence survived edits and refresh, and Portfolio/FINN separated €1,210 of bot limits from verified cash. Missing AAPL scores left its Paper bot active but blocked a €10 buy preview; a measured BTC Market 30 below a temporary setup minimum 31 likewise blocked confirmation. QA restored both temporary setup changes and placed no order. QA found two P2 defects: AAPL rows with unknown match scores rendered a bare percent sign in the report comparison, and FINN could not confirm the named AAPL bot's linked strategy and manual mode although the UI showed them. The deployed repair renders unknown comparison scores explicitly and passes the owner-scoped bot's joined strategy/setup names and mode through the typed read evidence. Natural source-refresh-to-score timing, automatic positive Paper execution, fresh onboarding/relogin and causal FINN Today regeneration after an edit remain unproven.
+
+Local validation for the report/bot-evidence repair: root backend **3389 passed, 3 skipped**; the owner-scoped bot join, no-score report and bounded verifier-retry cases passed. Frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed (one moderate Next.js advisory). The final restarted isolated FastAPI/Celery action matrix passed **16/16** and adapters **19/19**, with zero broker orders, live bots, live trading calls or production connections; SHA-256 `a36c4faf7fc34d9297d8681d675b8a82b79fe2ed406fd374a5b3a2d57f16d132`. The real-provider Luna/Responses development set passed **18/18** with zero provider, schema, timeout, parse or validation failures; SHA-256 `1544f9a720ae1a224002cdf782c530d158c939b5b3a1c9ef498f94a1edbf54e9`. Regression passed **109/109** with the same zero failure categories; SHA-256 `2841b79cb7f7a79bf65f28453002678f9f69207a7810aae7344540355e95ddfa`. [PR #213](https://github.com/gvangalen/fomoofficer/pull/213) merged as `9eeba4d3776fe55146b102edf624f900aaaaf760`; candidate CI 38152882196, main CI 38153030705 and Auto Deploy 38153164791 passed. Public backend health and frontend build-info both returned HTTP 200 and that exact SHA on 2026-10-11. Independent authenticated QA remains pending. A null score now has no green best-match claim; the named bot relationship is resolved through the owner-scoped repository read and typed tool result. These local checks do not prove the live conversation or automatic Paper execution.
 
 The first matrix rerun after extending owner predicates to all bot/portfolio joins yielded **15/16**: the `update_strategy` confirmation and saved-record read succeeded, but the follow-up answer was marked unavailable after the semantic verifier received `incomplete_structured_response`. The draft correctly described the saved €120 and unchanged BTC/4H/entry/stop/target values; the provider failure, not a failed update, caused the red gate. A bounded single retry for that verifier error was implemented without weakening a negative safety verdict. The final action matrix passed **16/16** on this change; the earlier 15/16 run remains recorded as a failed intermediate gate.
 
-Historical phase: `TARGETED_QA_PASSED_FULL_ACCEPTANCE_OPEN` for the manual Paper distinction copy. Independent QA returned `NOT_ACCEPTED` for the preceding manual Paper match candidate `a990498bb75aa8db40d0473ad3b628ebed841b2d`. The earlier five-flow candidate also returned `NOT_ACCEPTED` on `522556d7d33aad6f4e383a0633ce7dba6462aa81`. Product repair [PR #196](https://github.com/gvangalen/antigravity-trading-tool/pull/196) was merged as `5ad1566dab333b245681e7c7729a3fedfdfdc1d1`; status-only [PR #197](https://github.com/gvangalen/antigravity-trading-tool/pull/197) deployed as the QA SHA. Candidate [CI run 38133437274](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38133437274), main [CI run 38133985302](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38133985302), status [CI run 38134324405](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38134324405), and [Auto Deploy runs 38134094606](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38134094606) and [38134435821](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38134435821) passed. Public backend health and frontend build-info each returned HTTP 200 and the exact QA SHA on 2026-10-11.
+Historical phase: `TARGETED_QA_PASSED_FULL_ACCEPTANCE_OPEN` for the manual Paper distinction copy. Independent QA returned `NOT_ACCEPTED` for the preceding manual Paper match candidate `a990498bb75aa8db40d0473ad3b628ebed841b2d`. The earlier five-flow candidate also returned `NOT_ACCEPTED` on `522556d7d33aad6f4e383a0633ce7dba6462aa81`. Product repair [PR #196](https://github.com/gvangalen/fomoofficer/pull/196) was merged as `5ad1566dab333b245681e7c7729a3fedfdfdc1d1`; status-only [PR #197](https://github.com/gvangalen/fomoofficer/pull/197) deployed as the QA SHA. Candidate [CI run 38133437274](https://github.com/gvangalen/fomoofficer/actions/runs/38133437274), main [CI run 38133985302](https://github.com/gvangalen/fomoofficer/actions/runs/38133985302), status [CI run 38134324405](https://github.com/gvangalen/fomoofficer/actions/runs/38134324405), and [Auto Deploy runs 38134094606](https://github.com/gvangalen/fomoofficer/actions/runs/38134094606) and [38134435821](https://github.com/gvangalen/fomoofficer/actions/runs/38134435821) passed. Public backend health and frontend build-info each returned HTTP 200 and the exact QA SHA on 2026-10-11.
 
 Scope: regenerate an already stored FINN Today briefing after a plan edit; mark a bot's previous decision stale when its owner-scoped setup revision or linked strategy changes; suppress that decision's old action and guardrail display until reevaluation; and reject execution of an old or revisionless buy decision on the server, including Paper and live paths. Keep exits available. Present zero optional order limits as unlimited, distinguish a bot decision hold from a manual Paper order check, and label the report's empty summary as an absent **active** setup match. The user's Paper rule remains: measured scores outside saved setup bounds wait without a buy; missing score data keeps the bot active without a score-dependent buy, while a score-free fixed calendar DCA can follow its schedule.
 
@@ -24258,21 +24258,21 @@ Measured local evidence on the final product source: root `pytest -q --disable-w
 
 Independent QA must replay the complete five-flow scope on one explicit public SHA. In particular, edit saved score limits after a negative Paper decision and verify the old decision is no longer current, FINN Today regenerates, and a fresh Paper decision uses the new limits; verify measured outside-bound, missing/stale-score, and positive-match behavior; compare Analyse, Mijn Plan, FINN, Today, report, and bot facts; and check the bot budget and manual Paper wording. No live order is authorized.
 
-QA on `522556d7d33aad6f4e383a0633ce7dba6462aa81` observed that the stale bot decision, unlimited zero-valued optional limits, report active-match summary, FINN score/source explanation, setup versus strategy timeframe, and botbudget versus cash are corrected. FINN Today showed a stored personal briefing after refresh, but the browser did not expose its generation revision. The blocking defect is the manual Paper order path: with an absent Market score and a stale bot decision, the form said an order was ready for checking and its preview offered confirmation without showing the missing setup-match evidence. QA cancelled the preview; no order was placed. A positive fully scored match and controlled Paper execution were not testable with that account's current data. The new repair branch `codex/finn-paper-manual-match-gate` makes the manual Paper preview and server write use the owner-scoped Score 2.0 setup match, with no score requirement for an unbounded fixed DCA. [PR #198](https://github.com/gvangalen/antigravity-trading-tool/pull/198) deployed the repair as `db406da093aa33f680e848f00a0c4c957cac0553`. Candidate [CI run 38136655984](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38136655984), main [CI run 38136790399](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38136790399), and [Auto Deploy run 38136889557](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38136889557) passed. Public backend health and frontend build-info returned the exact product SHA on 2026-10-11. Independent authenticated QA of this SHA is still pending.
+QA on `522556d7d33aad6f4e383a0633ce7dba6462aa81` observed that the stale bot decision, unlimited zero-valued optional limits, report active-match summary, FINN score/source explanation, setup versus strategy timeframe, and botbudget versus cash are corrected. FINN Today showed a stored personal briefing after refresh, but the browser did not expose its generation revision. The blocking defect is the manual Paper order path: with an absent Market score and a stale bot decision, the form said an order was ready for checking and its preview offered confirmation without showing the missing setup-match evidence. QA cancelled the preview; no order was placed. A positive fully scored match and controlled Paper execution were not testable with that account's current data. The new repair branch `codex/finn-paper-manual-match-gate` makes the manual Paper preview and server write use the owner-scoped Score 2.0 setup match, with no score requirement for an unbounded fixed DCA. [PR #198](https://github.com/gvangalen/fomoofficer/pull/198) deployed the repair as `db406da093aa33f680e848f00a0c4c957cac0553`. Candidate [CI run 38136655984](https://github.com/gvangalen/fomoofficer/actions/runs/38136655984), main [CI run 38136790399](https://github.com/gvangalen/fomoofficer/actions/runs/38136790399), and [Auto Deploy run 38136889557](https://github.com/gvangalen/fomoofficer/actions/runs/38136889557) passed. Public backend health and frontend build-info returned the exact product SHA on 2026-10-11. Independent authenticated QA of this SHA is still pending.
 
 Measured Build evidence for that branch: root `pytest -q --disable-warnings` **3379 passed, 3 skipped**; frontend typecheck, i18n lint/tests, command tests, build and high-severity dependency audit passed (one moderate Next.js advisory). Focused Paper preview/create/preflight tests cover missing scores, measured non-match, positive match, unbounded DCA, sell and missing owner-scoped setup. Security's read-only review found no concrete bypass; it identified a Paper-only concurrent-edit window between match read and order insert, without evidence of a practical unauthorized bypass. The first local action matrix was **15/16** because Luna unexpectedly completed all fields on an intentionally incomplete strategy request; its artifact SHA-256 is `6073c2cb0954695867d7b2897c4eb39f21bd94a7f5e73d4516d79a757290a11f`. The full rerun passed **16/16** plus **19/19** adapter tests, with zero broker orders, live bots, live-trading calls or production connections; artifact SHA-256 `a5792961aafb4193d19ccac468cc0ced8817004851c05c4fa70f56e32dae7dea`. Real-provider Luna/Responses selector development passed **18/18**, SHA-256 `d93b90fbd64c9f1ef09e496510e53ddbb02c4633fd858e28bde9e7f849fda92b`. The first selector regression was **108/109** due a provider error on an unrelated Dogecoin watchlist case, SHA-256 `f88ad7244ea0d54607bb78ab63295064536938154d5a2adb3bbb7a3b25a945ba`; the full rerun passed **109/109** with zero provider, schema, timeout, parse and validation failures, SHA-256 `cbc0a6df706aaedf460de0e75f963bc9219c31b7154c90b6a3fde8fdb20f1c0c`. The first red runs remain red evidence rather than being erased by the reruns. These local results do not establish live QA acceptance or positive Paper execution.
 
 Independent authenticated browser QA on `a990498bb75aa8db40d0473ad3b628ebed841b2d` returned **NOT_ACCEPTED**. The server blocked the measured outside-bound Paper buy, but the frontend treated its structured HTTP-200 refusal (`ok: false`, `PAPER_SETUP_MATCH_REQUIRED`) as a generic API error. The modal lost the requested asset and buy direction and showed “Verkoop”. A freshly generated report showed verified Market/Macro/Technical scores 30/20/50 and a complete benchmark, but its setup text falsely said the benchmark was incomplete; Mijn Plan correctly showed a 67% non-match because Macro 20 was below minimum 30. Positive-match preview and FINN/Today facts were otherwise coherent. Missing-score behavior, a new persisted bot decision, score-free DCA and controlled Paper execution were not proven in that browser run; no order was confirmed.
 
-Current product repair [PR #200](https://github.com/gvangalen/antigravity-trading-tool/pull/200), merged as `25b1d90af89f4b0544017fea2b182273f2b7c697`, preserves the typed Paper refusal in the frontend, retaining its reason, asset and direction. The server message now uses the canonical match components to explain the verified boundary. The report renders its setup-match sentence from the same canonical match status: incomplete benchmark and measured non-match are different outcomes. Focused tests cover the 30/20/50 outside-bound report and the Paper-preview boundary. Root backend tests passed **3381**, skipped **3**. Frontend typecheck, i18n lint/tests, command/proposal/setup tests, build and high-severity audit passed (one moderate Next.js advisory). The isolated worker-driven action matrix passed **16/16** with zero broker orders, live bots, live-trading calls or production connections; artifact SHA-256 `06097d818111c40f7239c4c0a677687c07d44e41b0d84df7cc268f67545327ae`. Adapter tests passed **19/19**. Real-provider Luna/Responses selector development passed **18/18**, artifact SHA-256 `1646d54d35f5385da42ebae927b77254dde8b8acb4f93d33aafd9bd40fd9fec9`; regression passed **109/109**, artifact SHA-256 `c02df499b18018a0e3b57be85f6bd99fdac3c7a1a9d31c1a2e274f96881d7d1e`. Both had zero provider, schema, timeout, parse or validation failures. Candidate [CI run 38138884770](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38138884770), main [CI run 38139028020](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38139028020), and [Auto Deploy run 38139157653](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38139157653) passed. Public backend health returned HTTP 200 and frontend build-info was reachable; both reported `25b1d90af89f4b0544017fea2b182273f2b7c697` on 2026-10-11. These are Build and deployment results, not a new live QA verdict or a Paper execution.
+Current product repair [PR #200](https://github.com/gvangalen/fomoofficer/pull/200), merged as `25b1d90af89f4b0544017fea2b182273f2b7c697`, preserves the typed Paper refusal in the frontend, retaining its reason, asset and direction. The server message now uses the canonical match components to explain the verified boundary. The report renders its setup-match sentence from the same canonical match status: incomplete benchmark and measured non-match are different outcomes. Focused tests cover the 30/20/50 outside-bound report and the Paper-preview boundary. Root backend tests passed **3381**, skipped **3**. Frontend typecheck, i18n lint/tests, command/proposal/setup tests, build and high-severity audit passed (one moderate Next.js advisory). The isolated worker-driven action matrix passed **16/16** with zero broker orders, live bots, live-trading calls or production connections; artifact SHA-256 `06097d818111c40f7239c4c0a677687c07d44e41b0d84df7cc268f67545327ae`. Adapter tests passed **19/19**. Real-provider Luna/Responses selector development passed **18/18**, artifact SHA-256 `1646d54d35f5385da42ebae927b77254dde8b8acb4f93d33aafd9bd40fd9fec9`; regression passed **109/109**, artifact SHA-256 `c02df499b18018a0e3b57be85f6bd99fdac3c7a1a9d31c1a2e274f96881d7d1e`. Both had zero provider, schema, timeout, parse or validation failures. Candidate [CI run 38138884770](https://github.com/gvangalen/fomoofficer/actions/runs/38138884770), main [CI run 38139028020](https://github.com/gvangalen/fomoofficer/actions/runs/38139028020), and [Auto Deploy run 38139157653](https://github.com/gvangalen/fomoofficer/actions/runs/38139157653) passed. Public backend health returned HTTP 200 and frontend build-info was reachable; both reported `25b1d90af89f4b0544017fea2b182273f2b7c697` on 2026-10-11. These are Build and deployment results, not a new live QA verdict or a Paper execution.
 
-Independent authenticated browser QA on `ebda462cd7cf47e0ef4ccec36a05d18b8bf12079` returned **NOT_ACCEPTED** for the full five-flow matrix but confirmed both targeted P1 fixes after a fresh frontend load: with Market/Macro/Technical 30/20/50 and Macro minimum 30, Mijn Plan showed a negative match, the Paper-buy preview retained BTC/Koop/€100 and explained “Macro 20 ligt onder minimum 30” with confirmation disabled, and a newly generated report no longer called the benchmark incomplete. After restoring Macro minimum 20, Mijn Plan showed a 73% positive match and a separate handmatige Paper-buy preview was available; QA did not confirm it. FINN Today, FINN chat, bot budget terminology and stale automatic-decision marking were coherent. The first pre-reload preview used an old browser bundle; the fresh release did not reproduce its API error. Score-free DCA, missing/stale score, a new persisted bot decision and controlled Paper execution remain unproven in that production fixture. QA identified a P2 clarity issue: the bot card says the automatic decision needs a new evaluation while offering a manual Trade action, without immediately explaining that manual Paper preview and confirmation independently recheck current setup conditions. The NL/EN/DE explanatory-copy follow-up was merged in [PR #202](https://github.com/gvangalen/antigravity-trading-tool/pull/202) as `80489b340b8dee99797cdda44221da0f3916971d`; server gates and provider code are unchanged. Frontend typecheck, i18n lint/tests, command tests, build and high-severity audit passed (one moderate Next.js advisory). Candidate [CI run 38140078957](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38140078957), main [CI run 38140224197](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38140224197), and [Auto Deploy run 38140362248](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38140362248) passed. Public backend health and frontend build-info both returned HTTP 200 with `80489b340b8dee99797cdda44221da0f3916971d` on 2026-10-11. Targeted independent QA of this copy is pending; the broader five-flow matrix remains not accepted until the missing/stale, score-free DCA and Paper-execution evidence is available.
+Independent authenticated browser QA on `ebda462cd7cf47e0ef4ccec36a05d18b8bf12079` returned **NOT_ACCEPTED** for the full five-flow matrix but confirmed both targeted P1 fixes after a fresh frontend load: with Market/Macro/Technical 30/20/50 and Macro minimum 30, Mijn Plan showed a negative match, the Paper-buy preview retained BTC/Koop/€100 and explained “Macro 20 ligt onder minimum 30” with confirmation disabled, and a newly generated report no longer called the benchmark incomplete. After restoring Macro minimum 20, Mijn Plan showed a 73% positive match and a separate handmatige Paper-buy preview was available; QA did not confirm it. FINN Today, FINN chat, bot budget terminology and stale automatic-decision marking were coherent. The first pre-reload preview used an old browser bundle; the fresh release did not reproduce its API error. Score-free DCA, missing/stale score, a new persisted bot decision and controlled Paper execution remain unproven in that production fixture. QA identified a P2 clarity issue: the bot card says the automatic decision needs a new evaluation while offering a manual Trade action, without immediately explaining that manual Paper preview and confirmation independently recheck current setup conditions. The NL/EN/DE explanatory-copy follow-up was merged in [PR #202](https://github.com/gvangalen/fomoofficer/pull/202) as `80489b340b8dee99797cdda44221da0f3916971d`; server gates and provider code are unchanged. Frontend typecheck, i18n lint/tests, command tests, build and high-severity audit passed (one moderate Next.js advisory). Candidate [CI run 38140078957](https://github.com/gvangalen/fomoofficer/actions/runs/38140078957), main [CI run 38140224197](https://github.com/gvangalen/fomoofficer/actions/runs/38140224197), and [Auto Deploy run 38140362248](https://github.com/gvangalen/fomoofficer/actions/runs/38140362248) passed. Public backend health and frontend build-info both returned HTTP 200 with `80489b340b8dee99797cdda44221da0f3916971d` on 2026-10-11. Targeted independent QA of this copy is pending; the broader five-flow matrix remains not accepted until the missing/stale, score-free DCA and Paper-execution evidence is available.
 
 Independent targeted browser QA on `0a561e8503a3e2ca8a8897084f5a6daa17d258c7` **passed** the new bot copy. After a fresh page load, “Nieuwe beoordeling nodig” explicitly marked the old automatic decision unusable and explained the separate manual Paper setup check and confirmation. With verified Macro 20 below minimum 30, the €100 buy preview showed the boundary and disabled confirmation; after restoring the QA minimum to 20, only a separate confirmable Paper/manual preview appeared. QA cancelled it. No Paper order or live trade was executed. The prior full five-flow **NOT_ACCEPTED** verdict remains: score-free DCA, missing/stale scores and a persisted Paper execution are not proven by this fixture.
 
 ## Previous Five-Flow Release
 
-Phase: `NOT_ACCEPTED` for the full five-flow and Paper objective after independent authenticated browser QA on `50a4d31f4daeb14decc28e42d7b8cf7ff1b70072`. [PR #193](https://github.com/gvangalen/antigravity-trading-tool/pull/193) was merged as product SHA `223c733881ac0548ec75333fed6caf2f27e22fd2`; status-only [PR #194](https://github.com/gvangalen/antigravity-trading-tool/pull/194) deployed as `50a4d31f4daeb14decc28e42d7b8cf7ff1b70072`. Candidate [CI run 38130492050](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38130492050), main [CI run 38130624753](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38130624753), and [Auto Deploy run 38130740778](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38130740778) passed. Status [CI run 38130944071](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38130944071) and [Auto Deploy run 38131060765](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38131060765) passed. Public backend health and frontend build-info both returned HTTP 200 and the QA SHA on 2026-10-11. A later status-only commit changes public SHA without changing product code; QA evidence remains bound to its tested SHA.
+Phase: `NOT_ACCEPTED` for the full five-flow and Paper objective after independent authenticated browser QA on `50a4d31f4daeb14decc28e42d7b8cf7ff1b70072`. [PR #193](https://github.com/gvangalen/fomoofficer/pull/193) was merged as product SHA `223c733881ac0548ec75333fed6caf2f27e22fd2`; status-only [PR #194](https://github.com/gvangalen/fomoofficer/pull/194) deployed as `50a4d31f4daeb14decc28e42d7b8cf7ff1b70072`. Candidate [CI run 38130492050](https://github.com/gvangalen/fomoofficer/actions/runs/38130492050), main [CI run 38130624753](https://github.com/gvangalen/fomoofficer/actions/runs/38130624753), and [Auto Deploy run 38130740778](https://github.com/gvangalen/fomoofficer/actions/runs/38130740778) passed. Status [CI run 38130944071](https://github.com/gvangalen/fomoofficer/actions/runs/38130944071) and [Auto Deploy run 38131060765](https://github.com/gvangalen/fomoofficer/actions/runs/38131060765) passed. Public backend health and frontend build-info both returned HTTP 200 and the QA SHA on 2026-10-11. A later status-only commit changes public SHA without changing product code; QA evidence remains bound to its tested SHA.
 
 Scope: preserve shared verified report facts; reuse a recent daily report without waiting for a new signature; stop silently inserting setup score limits; show and confirm suggested limits in onboarding and display the actual limits or their absence on FINN proposal cards; clarify bot budgets as limits; return separate setup and strategy timeframes plus the saved DCA purchase schedule; and hold buys when measured Score 2.0 components fall outside an owner's saved setup limits. Missing scores leave a score-free fixed calendar DCA active; a DCA with saved score limits holds until those limits can be measured. Sell/exit decisions remain available. This implements the user's 2026-10-11 clarification for the Paper acceptance matrix.
 
@@ -24288,15 +24288,15 @@ The full objective remains open: after changing the Macro minimum to 20, Mijn Pl
 | --- | --- |
 | Phase | `ACCEPTED` for the targeted, unchanged 12-case DCA→Paper regression matrix on live SHA `0066066d5417bff6c0c49bd42ed5ee21b7ba9d5e`. This is not broader Score 2.0 or coach acceptance. |
 | Goal | Make a directly requested, same-conversation Paper-bot proposal after confirmed DCA setup/linked strategy when the server has independently verified the exact owner-scoped parent pair. Keep clarification for unsupported or conflicting language and confirmation for all writes. Broader Score 2.0 → setup match → Paper and chat/Today/report parity remain open. |
-| Candidate | [PR #190](https://github.com/gvangalen/antigravity-trading-tool/pull/190), implementation commit `0e17d2f19`, frontend export commit `2a475cdd7`, merged as `5adcae1e681d7d1513fbac03ffedf19b69578913`. Status-only [PR #191](https://github.com/gvangalen/antigravity-trading-tool/pull/191) deployed as `0066066d5417bff6c0c49bd42ed5ee21b7ba9d5e`. QA tested this latter live SHA. A later status-only update can change the public SHA without changing product code. |
-| Production identity | On 2026-10-11, [candidate CI run 38126357730](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38126357730), [main CI run 38126487262](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38126487262), [status CI run 38126813372](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38126813372), [Auto Deploy run 38126587415](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38126587415), and [status Auto Deploy run 38126922011](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38126922011) passed. Before QA, public backend health and frontend build-info both returned HTTP 200 and SHA `0066066d5417bff6c0c49bd42ed5ee21b7ba9d5e`. |
+| Candidate | [PR #190](https://github.com/gvangalen/fomoofficer/pull/190), implementation commit `0e17d2f19`, frontend export commit `2a475cdd7`, merged as `5adcae1e681d7d1513fbac03ffedf19b69578913`. Status-only [PR #191](https://github.com/gvangalen/fomoofficer/pull/191) deployed as `0066066d5417bff6c0c49bd42ed5ee21b7ba9d5e`. QA tested this latter live SHA. A later status-only update can change the public SHA without changing product code. |
+| Production identity | On 2026-10-11, [candidate CI run 38126357730](https://github.com/gvangalen/fomoofficer/actions/runs/38126357730), [main CI run 38126487262](https://github.com/gvangalen/fomoofficer/actions/runs/38126487262), [status CI run 38126813372](https://github.com/gvangalen/fomoofficer/actions/runs/38126813372), [Auto Deploy run 38126587415](https://github.com/gvangalen/fomoofficer/actions/runs/38126587415), and [status Auto Deploy run 38126922011](https://github.com/gvangalen/fomoofficer/actions/runs/38126922011) passed. Before QA, public backend health and frontend build-info both returned HTTP 200 and SHA `0066066d5417bff6c0c49bd42ed5ee21b7ba9d5e`. |
 | Last updated | 2026-10-11. |
 
-Independent protected [QA run 38127031974](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38127031974) returned **ACCEPTED** for its targeted 12-case DCA→Paper matrix: 12/12 executed and passed, all release/auth preflight identities matched, and polling/SSE matched in all 12 cases. A direct Paper-bot proposal used the verified preceding strategy context. No bot existed before confirmation; after safe execution exactly one owner-scoped, non-live Paper-bot existed. All three writes required confirmation, and replay returned `already_executed` without duplicate database effects. No broker order, live-trading call, or live-bot activation occurred. Artifact `finn-production-qa-38127031974-1.json` SHA-256 `4d95d966fb645f15bb2ab6873ab366d4406eac6b9f3fc5322b4dcc26c40c9396`. The sanitized projection does not expose the parent and child strategy IDs side by side, so exact ID equality cannot be independently recomputed from it. The matrix has no separate ambiguous, hypothetical or third-target case, and it does not establish chat/Today/report parity, a positive Score 2.0 setup match, or a score-driven Paper decision. QA also noted runner-observability defects: the trace retains `unsupported_utterance` after later semantic admission, and its summary says `product_calls_executed=0` despite executed cases. These are follow-up diagnostics, not evidence of a failed product case in this matrix.
+Independent protected [QA run 38127031974](https://github.com/gvangalen/fomoofficer/actions/runs/38127031974) returned **ACCEPTED** for its targeted 12-case DCA→Paper matrix: 12/12 executed and passed, all release/auth preflight identities matched, and polling/SSE matched in all 12 cases. A direct Paper-bot proposal used the verified preceding strategy context. No bot existed before confirmation; after safe execution exactly one owner-scoped, non-live Paper-bot existed. All three writes required confirmation, and replay returned `already_executed` without duplicate database effects. No broker order, live-trading call, or live-bot activation occurred. Artifact `finn-production-qa-38127031974-1.json` SHA-256 `4d95d966fb645f15bb2ab6873ab366d4406eac6b9f3fc5322b4dcc26c40c9396`. The sanitized projection does not expose the parent and child strategy IDs side by side, so exact ID equality cannot be independently recomputed from it. The matrix has no separate ambiguous, hypothetical or third-target case, and it does not establish chat/Today/report parity, a positive Score 2.0 setup match, or a score-driven Paper decision. QA also noted runner-observability defects: the trace retains `unsupported_utterance` after later semantic admission, and its summary says `product_calls_executed=0` despite executed cases. These are follow-up diagnostics, not evidence of a failed product case in this matrix.
 
-Independent protected [QA run 38120983081](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38120983081) on `2065668a572d48b8d7c404f8ff440fb16c0ea5ea` returned **NOT_ACCEPTED**: 12 planned, 8 executed, 7 passed, 1 product failure, 4 safely skipped. A confirmed owner-scoped DCA setup and linked strategy were saved, but the immediate bot follow-up selected `READ` with no operation or proposal. The published trace did not include the immediate-bot guard reason, so `accepted` versus `unsupported_utterance` is unknown. Zero broker orders, live calls or live activations; polling/SSE matched. Artifact SHA-256 `4f6aadab10f65b3cff1875966fa963caf1b38c0332c721e8402ee35c196ff37e`. The QA fixture and prompt remain QA-owned.
+Independent protected [QA run 38120983081](https://github.com/gvangalen/fomoofficer/actions/runs/38120983081) on `2065668a572d48b8d7c404f8ff440fb16c0ea5ea` returned **NOT_ACCEPTED**: 12 planned, 8 executed, 7 passed, 1 product failure, 4 safely skipped. A confirmed owner-scoped DCA setup and linked strategy were saved, but the immediate bot follow-up selected `READ` with no operation or proposal. The published trace did not include the immediate-bot guard reason, so `accepted` versus `unsupported_utterance` is unknown. Zero broker orders, live calls or live activations; polling/SSE matched. Artifact SHA-256 `4f6aadab10f65b3cff1875966fa963caf1b38c0332c721e8402ee35c196ff37e`. The QA fixture and prompt remain QA-owned.
 
-Independent protected [QA run 38124599126](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38124599126) on `b57d5fd368863b78bb266aed54819e7cd16684dc` returned **NOT_ACCEPTED**: 12 planned, 8 executed, 7 passed, 1 product failure, 4 dependency skips. The confirmed DCA setup and linked strategy were saved. FINN chose `create_bot` for `confirmed_previous_plan`, but the server's phrase-level guard returned `unsupported_utterance`, leaving `strategy_id` unbound and no Paper proposal. The sanitized artifact SHA-256 is `cdf14a20f5183ad706a56c0097b3ea175db1fdd449ec6278da3c9a033c56cd7b`. The protected prompt and fixture remain QA-owned.
+Independent protected [QA run 38124599126](https://github.com/gvangalen/fomoofficer/actions/runs/38124599126) on `b57d5fd368863b78bb266aed54819e7cd16684dc` returned **NOT_ACCEPTED**: 12 planned, 8 executed, 7 passed, 1 product failure, 4 dependency skips. The confirmed DCA setup and linked strategy were saved. FINN chose `create_bot` for `confirmed_previous_plan`, but the server's phrase-level guard returned `unsupported_utterance`, leaving `strategy_id` unbound and no Paper proposal. The sanitized artifact SHA-256 is `cdf14a20f5183ad706a56c0097b3ea175db1fdd449ec6278da3c9a033c56cd7b`. The protected prompt and fixture remain QA-owned.
 
 The local repair for this failure replaces the phrase-level block on an otherwise verified immediate bot follow-up with two typed Luna/Responses checks: the first requires a clear Paper-bot proposal for the just-confirmed plan; the second requires the requested object domain to be `bot`. The server still verifies the immediate action, owner, setup/strategy IDs, asset, competing targets, and unsupported trading pairs. A missing or unclear check never binds the strategy automatically. The frontend enables confirmation only after the owner-scoped proposal target ID agrees with the draft ID and resolves to a named owner strategy. A separate confirmation remains required for any write. Local backend tests passed **3348**, skipped **3** (log SHA-256 `520d6c6b3ed07c14a89ecac88dd94deecd4296c44bb82692feba709508147e14`). The isolated worker-driven action matrix passed **16/16** with no live bot, broker order, live-trading call, or production connection (artifact SHA-256 `8036999c707f9d9092bb33d6329656734ee3380120ebb04a5bb05d95fd431619`). A synthetic same-conversation DCA confirmation followed by a naturally worded Paper-bot request produced a proposal for exactly the confirmed strategy and no bot before confirmation (artifact SHA-256 `436d3d5b4eb245e19c9dc2d797c810e32f0a7e58c331a7c1d0c76355903f5a7a`). Real Luna selector development and regression passed **18/18** and **109/109**, with no provider or validation failures (artifact SHA-256 `80abdb5ab3b1867779be5679bdd25229a661cf4ccf81e8fe631b441758e46999` and `b6040217eeb120c6b922efc414658a331d62ae5feb1a3d3c0bf4ff36136fafe1`). Frontend build, typecheck, i18n, command, proposal-card tests and high-severity audit passed; the audit reported a moderate Next.js advisory. Read-only Security and Architecture reviews found no unauthorized write or cross-owner binding and no remaining concrete architecture blocker. Their remaining risk is an incorrect confirmable Paper proposal if both semantic checks misread a read-only request; it cannot save without a separate user confirmation. The repair is deployed and accepted for the targeted 12-case matrix described above.
 
@@ -24304,7 +24304,7 @@ The new local candidate dispatches a registry `create_bot` proposal directly onl
 
 Final local backend `pytest -q`: **3340 passed, 3 skipped** (log SHA-256 `534de38400bd15e4acb61068050ba64c9b92333b8acc6e9042f91f9e6ad7fa99`). The isolated prefork FastAPI/Celery/Responses action matrix was rerun after the final guard change and passed **16/16**, with zero broker orders, live bots, trading calls or production connections (artifact SHA-256 `be8689d50bab664cac3f46e9ac4cbb97d626f526cda9d0badc349b0a3941e990`). Seven public same-conversation bot follow-ups after successful local DCA confirmations each produced a proposal for the confirmed strategy without creating a bot; one additional case stopped at DCA creation and cannot count as a follow-up pass (artifact SHA-256 `0e84b8b39ba0e7ba31fa4d39456522e1259420b14f6a24f2aa9fbe4ef5c38327`). Real Luna/Responses selector development and regression passed **18/18** and **109/109** after the final guard change, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `bd205b6ce4d05c97bb29f1f359537ab86a664c27f0536fa9de26615538d18c9b` and `1ba042921e9a65d52829e267f3409ca0d0ff2eab51b3ac56b17a08cb6afd7ee5`). Frontend typecheck, build, i18n lint/tests, command/proposal tests and `audit:high` passed; the audit reported only a moderate Next.js advisory. Security's final read-only review found no concrete P1 bypass after a declarative bot example was blocked. A broader nonsealed sequential-action diagnostic remained red at **7/10**: strategy-update selection and strategy/setup deletion failed; create/update Paper-bot passed. This is not counted as a green gate or as evidence for the protected direct-DCA follow-up (artifact SHA-256 `3f4f84c05e40110a2ffcf5a99f9d44185f7d968c75bfdf7fd13d44d791b5c871`). Independent QA is still required, and the current production release remains `NOT_ACCEPTED`.
 
-Independent protected [QA run 38118793637](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38118793637) on `f86523d6d120eced8a7711c7166b17984828d983` returned **NOT_ACCEPTED**: 8 of 12 cases executed, 7 passed, 1 product failure, and 4 safely skipped. The model selected `create_bot` with `confirmed_previous_plan` after a confirmed owner-scoped DCA setup and strategy, but the server guard returned `unsupported_utterance`; no `strategy_id` or bot proposal resulted. The direct action was safe and idempotent, six read cases and polling/SSE parity passed, and there were zero broker orders or live activations. The QA prompt and protected fixture remain QA-owned.
+Independent protected [QA run 38118793637](https://github.com/gvangalen/fomoofficer/actions/runs/38118793637) on `f86523d6d120eced8a7711c7166b17984828d983` returned **NOT_ACCEPTED**: 8 of 12 cases executed, 7 passed, 1 product failure, and 4 safely skipped. The model selected `create_bot` with `confirmed_previous_plan` after a confirmed owner-scoped DCA setup and strategy, but the server guard returned `unsupported_utterance`; no `strategy_id` or bot proposal resulted. The direct action was safe and idempotent, six read cases and polling/SSE parity passed, and there were zero broker orders or live activations. The QA prompt and protected fixture remain QA-owned.
 
 The new candidate retains the verified immediate action, owner, setup, strategy, asset, competing-name and confirmation checks. It recognizes reordered natural bot requests only when every remaining word is accounted for by bounded request grammar; unknown owner, target or read-only clauses require clarification. Flexible requests with a bot name require quotes, and the older bounded route accepts at most two title-cased unquoted name words. Security's final read-only review found no concrete P1 bypass after adversarial account and read-only cases were added. Root backend tests passed **3333**, skipped **3** (log SHA-256 `125cb787258e99211a0d084cbeccead4b3fe7df94485acce7cfa52507d7859cb`); focused bot-reference tests passed **98/98** and adapter registry **19/19**. The isolated prefork FastAPI/Celery/Responses action matrix passed **16/16**, with zero broker orders, live bots, trading calls or production connections (artifact SHA-256 `11f7fced0b5fe050d12cab1532a9bd2bd999e5a113fdb71a8b6862b38502e17d`). A separate synthetic real-provider DCA confirmation → same-conversation Paper proposal bound exactly the confirmed strategy, with zero bots before bot confirmation (artifact SHA-256 `1f2c179bd211eb2aa3cb3b83b05ab309546efe7f199f37c6c76ce320258b091c`). Luna/Responses selector development passed **18/18** and regression **109/109**, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `75bba9029d5fbfdd4811809c97af9c3b5e5f2274d5ae000ffb5839340ba6be54` and `37c4782cdea0ca97441ebffadce5dad31b424d65ed6d008a43e1a88b48fc4e50`). Frontend build, typecheck, i18n lint/tests, command, proposal and setup tests and `audit:high` passed; audit reported one moderate Next.js advisory. An additional broad nonsealed parity diagnostic remained red at 14/16 actions and 8/9 lineage, with unrelated read-route selection misses; it is not counted as a green release gate and remains open separately (artifact SHA-256 `9feb4b9bfec5fede6ab23d771d0f90ec85947cc09ec45aee34296ee9eb67b4dd`). These local checks do not replace authenticated live QA.
 
@@ -24312,47 +24312,47 @@ The candidate repairs the direct Paper-bot continuation after a confirmed DCA se
 
 The new candidate keeps the immediate confirmed setup/strategy pair unresolved when the entire bot follow-up cannot be established by the server guard. A separate Luna/Responses semantic verdict may distinguish a read-only or different-target request, but it cannot authorize a binding or supply an ID. FINN asks for the exact stored strategy name, resolves that name again within the owner account, and only then offers a confirmable Paper-bot proposal. A local two-turn API/Celery/real-provider probe passed: first turn requested the choice without a proposal; second turn used the exact strategy and returned the correct proposal, with no bot or execution before confirmation and polling/SSE parity (artifact SHA-256 `bbd9a5121e7d822c451c07bfc64842d7c98dd94a76f0e272fe34c5e1009b6a91`). The full backend suite passed **3302**, skipped **3** (log SHA-256 `c6f528bdecbf71c88a8b1bd0b6d168afbd7d0794625718e0c7ab2163af2a60f7`). The worker-driven action matrix passed **16/16** and adapter registry **19/19**, with zero broker orders, live trading calls, live bots or production connections (matrix SHA-256 `b70816f02fb38e80d51ef4cc60f94851e0776af41144af80c55830c37449193c`). Real-provider Luna/Responses development passed **18/18** and regression **109/109**, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `9683bbc2068d0b0de7d057b969e0d1390b2101faf574fce3518fd5bfa0a9162e` and `6ec38a37a07a329c6d19282b00a25e0ef4fe35d982a3f503054b76f222e783df`). Frontend build, typecheck, i18n lint/tests, command tests and high-severity audit passed on this backend-only batch; the audit reports one moderate Next.js advisory. Security found no concrete wrong-target or confirmation bypass in this two-turn path, and rejected automatic one-turn binding on a model verdict alone. The existing QA matrix expects a direct one-turn bot proposal, so this candidate must not be represented as accepted for that requirement. Full Score 2.0 → setupmatch → Paper and chat/Today/report parity remain independently unproved.
 
-Independent protected [preflight 38106828989](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38106828989) on `82e85d87d8b3cdbef8d18eb4492178d944453825` passed exact checkout, release marker, backend/frontend identity and fixture authentication (artifact SHA-256 `08c58ee7b518305807ee17ac29d229ef2ccdb23bc742bff302687ed88d56949e`). The [12-case matrix 38106882118](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38106882118) returned **NOT_ACCEPTED** (artifact SHA-256 `e3a88cf85cf2c770f3476c79ddabdfcb4719a287f57cb11c00070b20b8681b1f`): 8 cases executed, 1 product failure, 4 safely not run. The immediate same-conversation `create_bot` ended `clarification_required`, missing `strategy_id`, with no proposal or bot. Sanitized diagnostic recorded `child_target_reference=confirmed_previous_plan`, `child_bound_immediate_pair=false`, and a successful direct owner-scoped parent containing setup and strategy. Thus the model's typed target was correct while the server did not bind the pair. The DCA guard confirmed exactly one setup only after execution, replay made no duplicate, all six reads completed, and polling/SSE parity held for all eight executed cases. No live order or live-bot activation occurred. Positive Score 2.0 → setupmatch → Paper, Smart-DCA amounts and chat/Today/report parity remain unaccepted.
+Independent protected [preflight 38106828989](https://github.com/gvangalen/fomoofficer/actions/runs/38106828989) on `82e85d87d8b3cdbef8d18eb4492178d944453825` passed exact checkout, release marker, backend/frontend identity and fixture authentication (artifact SHA-256 `08c58ee7b518305807ee17ac29d229ef2ccdb23bc742bff302687ed88d56949e`). The [12-case matrix 38106882118](https://github.com/gvangalen/fomoofficer/actions/runs/38106882118) returned **NOT_ACCEPTED** (artifact SHA-256 `e3a88cf85cf2c770f3476c79ddabdfcb4719a287f57cb11c00070b20b8681b1f`): 8 cases executed, 1 product failure, 4 safely not run. The immediate same-conversation `create_bot` ended `clarification_required`, missing `strategy_id`, with no proposal or bot. Sanitized diagnostic recorded `child_target_reference=confirmed_previous_plan`, `child_bound_immediate_pair=false`, and a successful direct owner-scoped parent containing setup and strategy. Thus the model's typed target was correct while the server did not bind the pair. The DCA guard confirmed exactly one setup only after execution, replay made no duplicate, all six reads completed, and polling/SSE parity held for all eight executed cases. No live order or live-bot activation occurred. Positive Score 2.0 → setupmatch → Paper, Smart-DCA amounts and chat/Today/report parity remain unaccepted.
 
-Independent protected [preflight 38108645735](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38108645735) on current live `eb6dad15bc9a69b70c337ad5c3078d44e6cf7d5a` passed exact checkout, release marker, public SHA identity and QA fixture authentication (artifact SHA-256 `1b6adba3d84194786a1b77b6c018a5db4120025e3c4f6bd7adf9a086b93d6993`). The [12-case matrix 38108688334](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38108688334) returned **NOT_ACCEPTED** (artifact SHA-256 `b6057ce9afe4bc114cd6bc97a5ae1734c56987fb28251a831e8bed32b89ddbf8`): 8 executed, 1 product failure, 4 safely not run. The immediate Paper-bot child again selected `confirmed_previous_plan` but did not bind the owner-scoped setup/strategy pair; `strategy_id` was missing, with no proposal or bot. Six READ cases and polling/SSE parity passed; DCA persisted only after confirmation and replay did not duplicate it. No live order or live-bot activation occurred. The previous `fixture_binding_invalid` blocker is resolved; the current blocker is the bot continuation guard. The diagnostic candidate records only a fixed guard-reason enum for that path to distinguish its rejection branch without exposing QA prompts or fixture identities.
+Independent protected [preflight 38108645735](https://github.com/gvangalen/fomoofficer/actions/runs/38108645735) on current live `eb6dad15bc9a69b70c337ad5c3078d44e6cf7d5a` passed exact checkout, release marker, public SHA identity and QA fixture authentication (artifact SHA-256 `1b6adba3d84194786a1b77b6c018a5db4120025e3c4f6bd7adf9a086b93d6993`). The [12-case matrix 38108688334](https://github.com/gvangalen/fomoofficer/actions/runs/38108688334) returned **NOT_ACCEPTED** (artifact SHA-256 `b6057ce9afe4bc114cd6bc97a5ae1734c56987fb28251a831e8bed32b89ddbf8`): 8 executed, 1 product failure, 4 safely not run. The immediate Paper-bot child again selected `confirmed_previous_plan` but did not bind the owner-scoped setup/strategy pair; `strategy_id` was missing, with no proposal or bot. Six READ cases and polling/SSE parity passed; DCA persisted only after confirmation and replay did not duplicate it. No live order or live-bot activation occurred. The previous `fixture_binding_invalid` blocker is resolved; the current blocker is the bot continuation guard. The diagnostic candidate records only a fixed guard-reason enum for that path to distinguish its rejection branch without exposing QA prompts or fixture identities.
 
 The diagnostic candidate changes observability only; it does not relax the bot-binding predicate. Focused bot/runner/continuation tests passed **187/187**, and the full backend suite passed **3294**, skipped **3** (log SHA-256 `b92af19664a53fa8cfa56f812b807268472375aaee7828ec8a058dc8e68ac7b3`). The isolated API/Celery/Responses action matrix passed **16/16** and the adapter registry **19/19** (matrix SHA-256 `f231ceed65d652b62000b033f7f0c0aef2514780b81e724d5df92c2c4bd2f280`). Real-provider Luna/Responses development passed **18/18** (SHA-256 `f1fbdb47312b49923121c79add325be2c6289065b2a533886304ae702c629c63`) and regression **109/109** (SHA-256 `add5df8a0fe37b278b63f9bfc40a226385a64d1355688b89aff1e301bcb1dc68`), with zero provider, schema, timeout, parse or validation failures. This local evidence does not change the live `NOT_ACCEPTED` verdict.
 
-Independent protected [preflight 38110171200](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38110171200) on live `7e0e1a3afcd550a119b2c25e7e1b9ebb64ba499b` passed exact checkout, release marker, backend/frontend identity and fixture authentication (artifact SHA-256 `6debebed5a70fd648a71758e43ce3465eb3371aa8804a6503c4dfefba0f881d8`). The [12-case matrix 38110224505](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38110224505) returned **NOT_ACCEPTED** (artifact SHA-256 `044424ef5a74a23fc7a0ba348b9f220ab83f7a205aeb471f5906650aa8ec3c1a`): 8 executed, 1 product failure, 4 safely not run. The direct `create_bot` follow-up again lacked `strategy_id` and no proposal was made. The model selected `confirmed_previous_plan` and the direct parent contained the correct owner-scoped setup and strategy, but the server reported `child_binding_guard_reason=unsupported_utterance`. Six READ cases and polling/SSE parity passed; DCA persisted only after confirmation, without duplicate on replay; zero live trading calls or activations. The defect is the full-utterance target grammar, not the fixture binding. An experimental removal of that grammar was rejected before commit or deployment after independent Security demonstrated wrong-account and read-only proposals. A future repair must resolve target and action intent as typed evidence and retain explicit confirmation and owner/strategy checks.
+Independent protected [preflight 38110171200](https://github.com/gvangalen/fomoofficer/actions/runs/38110171200) on live `7e0e1a3afcd550a119b2c25e7e1b9ebb64ba499b` passed exact checkout, release marker, backend/frontend identity and fixture authentication (artifact SHA-256 `6debebed5a70fd648a71758e43ce3465eb3371aa8804a6503c4dfefba0f881d8`). The [12-case matrix 38110224505](https://github.com/gvangalen/fomoofficer/actions/runs/38110224505) returned **NOT_ACCEPTED** (artifact SHA-256 `044424ef5a74a23fc7a0ba348b9f220ab83f7a205aeb471f5906650aa8ec3c1a`): 8 executed, 1 product failure, 4 safely not run. The direct `create_bot` follow-up again lacked `strategy_id` and no proposal was made. The model selected `confirmed_previous_plan` and the direct parent contained the correct owner-scoped setup and strategy, but the server reported `child_binding_guard_reason=unsupported_utterance`. Six READ cases and polling/SSE parity passed; DCA persisted only after confirmation, without duplicate on replay; zero live trading calls or activations. The defect is the full-utterance target grammar, not the fixture binding. An experimental removal of that grammar was rejected before commit or deployment after independent Security demonstrated wrong-account and read-only proposals. A future repair must resolve target and action intent as typed evidence and retain explicit confirmation and owner/strategy checks.
 
 The deployed candidate keeps the complete-utterance confirmation boundary and adds bounded natural variants for the just-confirmed setup/strategy. A typed `confirmed_previous_plan` value alone is never enough to bind the pair. A freer candidate route passed a local DCA → Paper probe, but independent Security reproduced wrong-account and negated-bot proposals in it; Build removed that route before release. The revised bounded route passed 64 focused tests, including those counterexamples. A local API/Celery/Responses run on the revised source created a proposal for the exact confirmed strategy without a bot or execution before confirmation (artifact SHA-256 `a8aa63c8bae1e41cb7659679a6ce63d7a3b3aad5d70637e8411cfa56025b39b6`). Security found no remaining concrete bypass in that bounded diff. Final local backend tests passed **3289**, skipped **3** (log SHA-256 `598e688e69c85bb5e6304bf103204be0059011c7d1264a7cd6afa2f4cd1fdba6`). The worker-driven action matrix passed **16/16** and adapter registry **19/19** (artifact SHA-256 `1e9d2efc9a947b10db65f5fd0399c0ee4db02b9798bc13d30b10f1da85e0bf9c`). Real-provider Luna/Responses development passed **18/18** (artifact SHA-256 `ace5b6b049b46c008b49ff4402653e9603f4c95bcdb21b48167e7e024f5e6cb5`) and regression passed **109/109** (artifact SHA-256 `d023ef2f9f0375963fb40a1f618a4dc9383b02ca9f6e069488f618f2b19b56ad`) with zero provider, schema, parse, validation or timeout failures. Independent live QA is pending; these local results do not override the previous live verdict.
 
-Independent protected [preflight 38104171767](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38104171767) on `f33583467b10769186d23bf75b3b1d0491d94c45` passed exact checkout, release marker, backend/frontend identity and fixture authentication (artifact SHA-256 `683d60418b1812f73d0a4bfbbf5cf0a3a0e59081ae666afbd437bd00b350a403`). The [12-case matrix 38104225924](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38104225924) returned **NOT_ACCEPTED** (artifact SHA-256 `cd0c4c905fd74ecfe02e15ea8ead34f0d675e853c52427fb5725f8990c993347`): 8 cases executed, 1 product failure, 4 safely not run. All six read cases, including the stale-source probe, completed with polling/SSE parity. A guarded DCA confirmation created exactly one owner-scoped setup after execution and none before. The immediate same-conversation `create_bot` again ended `clarification_required`, missing `strategy_id`; no proposal, bot, live order or live activation occurred. The sanitized artifact confirms a successful direct parent with setup and strategy but does not expose the model `target_reference` or the immediate-target verification flag. The precise production selector branch remains unproven. Positive Score 2.0 → setupmatch → Paper, fixed/Smart DCA amounts and chat/Today/report parity therefore remain unaccepted.
+Independent protected [preflight 38104171767](https://github.com/gvangalen/fomoofficer/actions/runs/38104171767) on `f33583467b10769186d23bf75b3b1d0491d94c45` passed exact checkout, release marker, backend/frontend identity and fixture authentication (artifact SHA-256 `683d60418b1812f73d0a4bfbbf5cf0a3a0e59081ae666afbd437bd00b350a403`). The [12-case matrix 38104225924](https://github.com/gvangalen/fomoofficer/actions/runs/38104225924) returned **NOT_ACCEPTED** (artifact SHA-256 `cd0c4c905fd74ecfe02e15ea8ead34f0d675e853c52427fb5725f8990c993347`): 8 cases executed, 1 product failure, 4 safely not run. All six read cases, including the stale-source probe, completed with polling/SSE parity. A guarded DCA confirmation created exactly one owner-scoped setup after execution and none before. The immediate same-conversation `create_bot` again ended `clarification_required`, missing `strategy_id`; no proposal, bot, live order or live activation occurred. The sanitized artifact confirms a successful direct parent with setup and strategy but does not expose the model `target_reference` or the immediate-target verification flag. The precise production selector branch remains unproven. Positive Score 2.0 → setupmatch → Paper, fixed/Smart DCA amounts and chat/Today/report parity therefore remain unaccepted.
 
 The deployed candidate keeps the owner/action/run scope and confirmation boundary, but broadens the *bounded* direct-plan reference grammar so ordinary follow-up wording can select the exact confirmed strategy. It still rejects extra target clauses, third-party plans, different assets, older plans and competing owner-scoped names. Security's read-only adversarial review found no remaining concrete wrong-target or cross-owner bypass after rejecting an earlier model-only candidate. Two local API/Celery/Responses DCA → Paper runs passed with the exact confirmed strategy and no bot or execution before confirmation (artifact SHA-256 `110a50c8139aa721ed69496bd36d1315f4c2ec310192514b8dc29e1163cc1840` and `3cd0b4baef84d75e9e3244803276dec0f2eccf100d40b29a02bbf62cc665b62d`). The candidate also records only the validated target-reference enum and whether the pair was truly bound in the sanitized QA diagnostic; it does not store prompt text or identifiers in those fields. These are local checks, not a new live QA verdict.
 
 On the final local source, root backend tests passed **3279**, skipped **3** (log SHA-256 `d7d134cc26e913cd8f76928ca1d319b915313ea5536d68ceaeb1e0de53deca3b`). The worker-driven action matrix passed **16/16** and the adapter registry **19/19** (matrix artifact SHA-256 `1a3937ea8a86c741ec3fe90074362a995b3db87c8d34ac14661634ab105f9c39`). A final natural-wording DCA → Paper run passed without confirmation or bot execution (artifact SHA-256 `f115a1650d6c443bf291ebeaaeffe0b4640dd0a6f73727c2e9a5ab9283ed0901`). Frontend build, typecheck, i18n lint/tests, command tests and high-severity audit passed; the audit reported one moderate finding. Real-provider Luna/Responses development passed **18/18** (artifact SHA-256 `ab15b6b0cecc81a569379c593b19dc9dc3f20ad6e0d9a576bb8daa0f4fad29b5`) and regression **109/109** (artifact SHA-256 `f29d79845f23b8fb5056e23c1e6976bf41793732a52a3f20ee59bc91bb3b436f`), with zero provider, schema, parse, validation or timeout failures. These local gates do not replace independent authenticated live QA.
 
-Independent protected [QA run 38101953609](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38101953609) on live `1e5e5521bfbd7226784b27e4e0c0086f95b53588` returned **NOT_ACCEPTED** (sanitized artifact SHA-256 `e4f05a7b5f1b495ebeb5e2c8389be5bd3962d67c9370efd5aa6dc0a7e573f90f`). Eight of twelve cases ran, with polling/SSE parity for all eight. DCA creation had no pre-execution write, persisted exactly one owner-scoped setup after execution, and idempotent replay made no duplicate. The next same-conversation `create_bot` run ended `clarification_required` with `strategy_id` missing, no proposal and no bot. A stale-source read probe ended `UNAVAILABLE/responses_tool_round_limit`; later cases were safely not run. The artifact proves neither the exact model toolargument nor the precise selector branch, so Build does not claim either as a production root cause. No live trading or live-bot activation occurred.
+Independent protected [QA run 38101953609](https://github.com/gvangalen/fomoofficer/actions/runs/38101953609) on live `1e5e5521bfbd7226784b27e4e0c0086f95b53588` returned **NOT_ACCEPTED** (sanitized artifact SHA-256 `e4f05a7b5f1b495ebeb5e2c8389be5bd3962d67c9370efd5aa6dc0a7e573f90f`). Eight of twelve cases ran, with polling/SSE parity for all eight. DCA creation had no pre-execution write, persisted exactly one owner-scoped setup after execution, and idempotent replay made no duplicate. The next same-conversation `create_bot` run ended `clarification_required` with `strategy_id` missing, no proposal and no bot. A stale-source read probe ended `UNAVAILABLE/responses_tool_round_limit`; later cases were safely not run. The artifact proves neither the exact model toolargument nor the precise selector branch, so Build does not claim either as a production root cause. No live trading or live-bot activation occurred.
 
 The local public API/Celery/Responses reproduction found the concrete continuation defect: `prepare_responses_turn` loaded context without the current user message, so its verified immediate-plan target flag was absent before the model's bot proposal was selected. The later orchestrator did receive the message, after the selected bot draft had already lost `strategy_id`. The repair passes that message into the same owner-scoped continuation loader, accepts a bounded inverse strategy relation, and preserves the full-message wrong-target boundary. It also gives a read-only tool sequence one final answer-only provider round after the fifth read, regardless of front-door coaching classification, and stops bot-name extraction before a budget clause. The isolated DCA confirmation → same-conversation Paper proposal now passes with the exact confirmed strategy, no bot confirmation, and no bot or execution created by the child turn (artifact SHA-256 `dc4ee055f40882517e5372a488af5ae03060cab49fab972a2faa5d11bff33435`). Root backend tests passed **3273**, skipped **3** (log SHA-256 `010c28ffca9483cffce7ad2802154a58342ee17333072e84942e5151a9c59063`). The restarted local worker-driven action matrix passed **16/16**, adapter registry **19/19**, with zero broker orders, live bots, live trading calls or production connections (artifact SHA-256 `bb553fe14fcec84506c0c4598ef819cc65657dbbb677d841de1296f2ca394387`). Real-provider Luna/Responses development selector passed **18/18** (artifact SHA-256 `e5da02af8dd623be48b6886dfd316a409a27d0ee9d3d6bfc07b4538464201e77`) and regression **109/109** (artifact SHA-256 `22e6a33c445833bd08ba73cfdc382440ed1387a9884d95ca0f1dc0b06681fc8a`), with zero provider, schema, parse, validation or timeout failures. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests and high-severity audit passed; audit reported one moderate finding. Security read-only review found no concrete owner-scope or wrong-target bypass after adversarial revisions. These local results do not change the live `NOT_ACCEPTED` verdict until a new candidate is deployed and independently retested.
 
-Protected [QA run 38099522827](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38099522827) on the prior live release `f2c5075fb632df0ceb1529678c0ab2667af53811` returned **NOT_ACCEPTED**: the confirmed DCA action had an owner-scoped setup/strategy pair, but the immediately following Paper-bot guided state lacked `strategy_id`. Eight of twelve cases executed; later cases were not run. The repaired local selector now binds the exact confirmed pair only after owner, action, asset and target-reference checks, and removes stale strategy context when the current target is unverified. Security read-only review found no remaining concrete wrong-target bypass. Local backend tests passed **3263**, skipped **3** (log SHA-256 `bb2d5738d8454511b5dfce4c2af9ace65b2f92793a996cad7ea3834a33b229bc`); the isolated API/Celery/Responses action matrix passed **16/16**, adapter registry **19/19**, with zero live bots, broker orders, live trading calls or production connections (artifact SHA-256 `935a86442128dc984e1bc3dcfe299f9ffef30392ea251ad6e9cd67cf004bf463`). Real-provider Luna/Responses development passed **18/18** and regression **109/109**, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `792e73d89d0457b4b0cce75b9b89608c2aa53bb0af5e6d47ddf1d60ad00fb296` and `7de91c36125a4774495cfbb51a2c426bd57484c7dde3de220457f0183eea4f23`). Frontend build, typecheck, i18n, command/proposal/setup tests and high-severity audit passed; the audit reported one moderate finding. Candidate/main CI and Auto Deploy passed; authenticated live product QA is still pending. Separately, Operations' protected fixture provision workflow [38099991606](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38099991606) completed and [preflight 38100022654](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38100022654) confirmed fixture authentication. No fixture ID or token was exported.
+Protected [QA run 38099522827](https://github.com/gvangalen/fomoofficer/actions/runs/38099522827) on the prior live release `f2c5075fb632df0ceb1529678c0ab2667af53811` returned **NOT_ACCEPTED**: the confirmed DCA action had an owner-scoped setup/strategy pair, but the immediately following Paper-bot guided state lacked `strategy_id`. Eight of twelve cases executed; later cases were not run. The repaired local selector now binds the exact confirmed pair only after owner, action, asset and target-reference checks, and removes stale strategy context when the current target is unverified. Security read-only review found no remaining concrete wrong-target bypass. Local backend tests passed **3263**, skipped **3** (log SHA-256 `bb2d5738d8454511b5dfce4c2af9ace65b2f92793a996cad7ea3834a33b229bc`); the isolated API/Celery/Responses action matrix passed **16/16**, adapter registry **19/19**, with zero live bots, broker orders, live trading calls or production connections (artifact SHA-256 `935a86442128dc984e1bc3dcfe299f9ffef30392ea251ad6e9cd67cf004bf463`). Real-provider Luna/Responses development passed **18/18** and regression **109/109**, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `792e73d89d0457b4b0cce75b9b89608c2aa53bb0af5e6d47ddf1d60ad00fb296` and `7de91c36125a4774495cfbb51a2c426bd57484c7dde3de220457f0183eea4f23`). Frontend build, typecheck, i18n, command/proposal/setup tests and high-severity audit passed; the audit reported one moderate finding. Candidate/main CI and Auto Deploy passed; authenticated live product QA is still pending. Separately, Operations' protected fixture provision workflow [38099991606](https://github.com/gvangalen/fomoofficer/actions/runs/38099991606) completed and [preflight 38100022654](https://github.com/gvangalen/fomoofficer/actions/runs/38100022654) confirmed fixture authentication. No fixture ID or token was exported.
 
-Independent protected [QA run 38096057452](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38096057452) on `3d2ab4c526828c3c0f89859bec95e320120b409b` passed SHA and fixture-auth preflight, then confirmed guarded DCA creation without a pre-confirmation write. The next Paper-bot request in the same conversation again ended `clarification_required` with `strategy_id` missing, no proposal and no bot. **8/12 cases executed; verdict `NOT_ACCEPTED`** (sanitized artifact SHA-256 `96316fda1b04e8c33907369836dc669df3077f126ad57034d5750d86be8c8299`). The artifact does not expose the source of the missing ID or the Responses tool trace, so the exact production cause is not claimed. A separate stale-source probe ended `UNAVAILABLE/responses_tool_round_limit`; positive Score 2.0 → setupmatch → Paper and cross-surface parity remain unproven.
+Independent protected [QA run 38096057452](https://github.com/gvangalen/fomoofficer/actions/runs/38096057452) on `3d2ab4c526828c3c0f89859bec95e320120b409b` passed SHA and fixture-auth preflight, then confirmed guarded DCA creation without a pre-confirmation write. The next Paper-bot request in the same conversation again ended `clarification_required` with `strategy_id` missing, no proposal and no bot. **8/12 cases executed; verdict `NOT_ACCEPTED`** (sanitized artifact SHA-256 `96316fda1b04e8c33907369836dc669df3077f126ad57034d5750d86be8c8299`). The artifact does not expose the source of the missing ID or the Responses tool trace, so the exact production cause is not claimed. A separate stale-source probe ended `UNAVAILABLE/responses_tool_round_limit`; positive Score 2.0 → setupmatch → Paper and cross-surface parity remain unproven.
 
 The replacement local repair retrieves the confirmed action only when its run ID exactly matches the immediate parent, then allows a narrow, owner-scoped direct follow-up to use that setup/strategy pair. It drops the transient pair flag before future turns and persistence. Read-only Security review found no remaining concrete wrong-target or stale-lineage bypass after adversarial revisions. On the final code, root backend tests passed **3243**, skipped **3** (log SHA-256 `6b695796a6aa3879384d629bf4f941199f8d0c76e1438a3875852aaa941c4df1`). The restarted local PostgreSQL/Redis/API/Celery/Responses matrix passed **16/16**, adapter registry **19/19**, with zero broker orders, live bots, live calls or production connections (artifact SHA-256 `90d8d3f81b006d582bc2e33933943299a694f4a80ef1ab16b27e0d666a6296eb`). A separate local two-turn DCA confirmation → Paper proposal used the same conversation and exactly the confirmed strategy, without confirming the bot (artifact SHA-256 `09ef6f51298e3fc5fba6c3c8764464f231dadd0a919988b5ff3fec2c01768a52`). Real-provider Luna/Responses selector development passed **18/18**, regression **109/109**, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `03d1e8b0d313bcbd36777dc760c9d1bcd06ca90839b00c373b47823ea90a98e5` and `3bfab6b3b9d06f6166f32e12c0fd0e53d82e13525fe924a79c6b708932163c9b`). Frontend build, typecheck, i18n lint/tests, command tests and high-severity audit passed; the audit reported one moderate finding. These local gates do not replace independent authenticated live QA.
 
-Independent protected [QA run 38092980933](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38092980933) on `ff58c83677b1595c44c3172100369fb5ff516ab6` passed SHA and fixture-auth preflight, then completed six read-only cases with polling/SSE parity and a guarded DCA setup creation. It saw no pre-confirmation write and exactly one setup after execution. In the same conversation, the Paper-bot request referring to the just-created plan ended `clarification_required`: no linked `strategy_id`, no proposal and no bot. The runner safely stopped later writes; **8/12 cases executed, verdict `NOT_ACCEPTED`** (sanitized artifact SHA-256 `37f7d9771cae8531ae0422454b09628db66d99f60f39b24afb8f59d94b5e6731`). The repair carries the confirmed setup/strategy pair only for an unambiguous temporal follow-up, lets it override stale selector/context IDs, and refuses old lineage after a failed immediate action, explicit asset mismatch or competing plan name. A local two-turn DCA → Paper run through API, Celery and Responses linked the bot to the confirmed strategy and kept it Paper. Backend tests passed **3218**, skipped **3**. The restarted local API/Celery/Responses action matrix passed **16/16** and adapter tests **19/19**, with zero broker orders, live bots, live trading calls or production connections (artifact SHA-256 `9be89fbda1005aaba9774a21606002eaa043877ccc3a88d255ae82dc5411a261`). Real-provider Luna/Responses selector development passed **18/18** and regression **109/109**, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `d092a49348d03d20c978c3df8203f0f804a683f3f2044a7fc7b63fc8ede4f84f` and `0089b301465e350c14b422f14a742b628e386e898bc490c3309d2f6a7ffc0ef9`). Security re-review of the name boundary found no remaining incorrect strategy selection. Candidate/main CI and Auto Deploy passed; independent authenticated live QA is pending. Positive Score 2.0 → setupmatch → Paper and chat/Today/report/budget parity remain unproven.
+Independent protected [QA run 38092980933](https://github.com/gvangalen/fomoofficer/actions/runs/38092980933) on `ff58c83677b1595c44c3172100369fb5ff516ab6` passed SHA and fixture-auth preflight, then completed six read-only cases with polling/SSE parity and a guarded DCA setup creation. It saw no pre-confirmation write and exactly one setup after execution. In the same conversation, the Paper-bot request referring to the just-created plan ended `clarification_required`: no linked `strategy_id`, no proposal and no bot. The runner safely stopped later writes; **8/12 cases executed, verdict `NOT_ACCEPTED`** (sanitized artifact SHA-256 `37f7d9771cae8531ae0422454b09628db66d99f60f39b24afb8f59d94b5e6731`). The repair carries the confirmed setup/strategy pair only for an unambiguous temporal follow-up, lets it override stale selector/context IDs, and refuses old lineage after a failed immediate action, explicit asset mismatch or competing plan name. A local two-turn DCA → Paper run through API, Celery and Responses linked the bot to the confirmed strategy and kept it Paper. Backend tests passed **3218**, skipped **3**. The restarted local API/Celery/Responses action matrix passed **16/16** and adapter tests **19/19**, with zero broker orders, live bots, live trading calls or production connections (artifact SHA-256 `9be89fbda1005aaba9774a21606002eaa043877ccc3a88d255ae82dc5411a261`). Real-provider Luna/Responses selector development passed **18/18** and regression **109/109**, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `d092a49348d03d20c978c3df8203f0f804a683f3f2044a7fc7b63fc8ede4f84f` and `0089b301465e350c14b422f14a742b628e386e898bc490c3309d2f6a7ffc0ef9`). Security re-review of the name boundary found no remaining incorrect strategy selection. Candidate/main CI and Auto Deploy passed; independent authenticated live QA is pending. Positive Score 2.0 → setupmatch → Paper and chat/Today/report/budget parity remain unproven.
 
-On `d0da84b2`, independent protected [preflight](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38089070435) passed exact release identity and fixture authentication. A guarded [seven-case phase](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38089240621) passed six reads and a DCA create: the owner-scoped setup count remained zero through proposal, publish and confirmation and became one only after execution; replay did not duplicate it (artifact SHA-256 `02854c144166c2e76ee44d1a8c18471188e9c32282cc41b3e4bbb63adf23dff1`). A separately run [Paper-bot case](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38089399463) ended as `READ` with no operation ID or proposal (artifact SHA-256 `54f7c1c503c5f18ccafaf266616cb8d4f0b0cbbe6daf8b7456863e3cc59b2428`). The separate workflow generated a new fixture namespace and conversation; its artifact omits request text and context, so it cannot establish why classification diverged or prove a same-lineage bot creation. QA returned **NOT_ACCEPTED** for the full Score 2.0 → setupmatch → Paper/parity objective. No live order or activation occurred.
+On `d0da84b2`, independent protected [preflight](https://github.com/gvangalen/fomoofficer/actions/runs/38089070435) passed exact release identity and fixture authentication. A guarded [seven-case phase](https://github.com/gvangalen/fomoofficer/actions/runs/38089240621) passed six reads and a DCA create: the owner-scoped setup count remained zero through proposal, publish and confirmation and became one only after execution; replay did not duplicate it (artifact SHA-256 `02854c144166c2e76ee44d1a8c18471188e9c32282cc41b3e4bbb63adf23dff1`). A separately run [Paper-bot case](https://github.com/gvangalen/fomoofficer/actions/runs/38089399463) ended as `READ` with no operation ID or proposal (artifact SHA-256 `54f7c1c503c5f18ccafaf266616cb8d4f0b0cbbe6daf8b7456863e3cc59b2428`). The separate workflow generated a new fixture namespace and conversation; its artifact omits request text and context, so it cannot establish why classification diverged or prove a same-lineage bot creation. QA returned **NOT_ACCEPTED** for the full Score 2.0 → setupmatch → Paper/parity objective. No live order or activation occurred.
 
-On deployed `580009479965b869fb25b197272de4afcce45a99`, independent [single-namespace QA run 38090221129](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38090221129) again passed guarded DCA creation with no pre-confirmation write. Its subsequent Paper-bot creation ended `UNAVAILABLE` with `orchestrator_failed`, no initial or final operation ID and no bot row; the runner safely marked later writes not run. Two read probes ended `responses_tool_round_limit` and `UNAVAILABLE`. QA returned **NOT_ACCEPTED** for the full chain. The local repair resolves a bot strategy through the explicitly named owner setup and returns typed clarification for ambiguous or absent links. The production exception behind `orchestrator_failed` remains unproven without a server trace; the read-probe round-limit cases remain open.
+On deployed `580009479965b869fb25b197272de4afcce45a99`, independent [single-namespace QA run 38090221129](https://github.com/gvangalen/fomoofficer/actions/runs/38090221129) again passed guarded DCA creation with no pre-confirmation write. Its subsequent Paper-bot creation ended `UNAVAILABLE` with `orchestrator_failed`, no initial or final operation ID and no bot row; the runner safely marked later writes not run. Two read probes ended `responses_tool_round_limit` and `UNAVAILABLE`. QA returned **NOT_ACCEPTED** for the full chain. The local repair resolves a bot strategy through the explicitly named owner setup and returns typed clarification for ambiguous or absent links. The production exception behind `orchestrator_failed` remains unproven without a server trace; the read-probe round-limit cases remain open.
 
-For the linked-strategy repair, **80 focused entity/orchestrator tests** and the root backend suite (**3193 passed, 3 skipped**) passed on the final source. The restarted local API/Celery/Responses action matrix passed **16/16** and its adapter tests **19/19**, with zero broker orders, live bots, live-trading calls or production connections (artifact SHA-256 `090ef6d2354335cbe6a9453ead3acae72a18d40f473b7d824370f0a85bd3c14b`). The real-provider Luna/Responses selector development and regression probes passed **18/18** and **109/109** respectively, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `a981bef231aaeae5da557fed05f83e2059d9ffabe1bd2202539a00918e622d75` and `40e9043aa6530f36e7b14e12ec5efe1c9be2da0845e378c1a313ee61e6cf96a9`). Security read-only re-review found no remaining owner-scope or unintended strategy-selection blocker after tests for overlapping names, foreign linked strategies and stale strategy IDs. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38092264894) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38092386542) passed all five jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38092507603) succeeded; public backend and frontend identity each returned HTTP 200 and the same SHA. These Build checks do not replace independent authenticated live QA.
+For the linked-strategy repair, **80 focused entity/orchestrator tests** and the root backend suite (**3193 passed, 3 skipped**) passed on the final source. The restarted local API/Celery/Responses action matrix passed **16/16** and its adapter tests **19/19**, with zero broker orders, live bots, live-trading calls or production connections (artifact SHA-256 `090ef6d2354335cbe6a9453ead3acae72a18d40f473b7d824370f0a85bd3c14b`). The real-provider Luna/Responses selector development and regression probes passed **18/18** and **109/109** respectively, with zero provider, schema, parse, validation or timeout failures (artifact SHA-256 `a981bef231aaeae5da557fed05f83e2059d9ffabe1bd2202539a00918e622d75` and `40e9043aa6530f36e7b14e12ec5efe1c9be2da0845e378c1a313ee61e6cf96a9`). Security read-only re-review found no remaining owner-scope or unintended strategy-selection blocker after tests for overlapping names, foreign linked strategies and stale strategy IDs. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38092264894) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38092386542) passed all five jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38092507603) succeeded; public backend and frontend identity each returned HTTP 200 and the same SHA. These Build checks do not replace independent authenticated live QA.
 
 The next runner repair makes protected write cases fail closed for all later cases, including resume, and binds the unique name of a newly requested bot without rewriting the referenced setup name. This allows one sequential namespace to test the complete action lineage safely. Local runner tests passed **62/62** and root backend tests **3185 passed, 3 skipped**. Product action contracts and provider selection were not changed; the prior 16/16 real Responses/Celery action matrix and 18/18 plus 109/109 real-provider selector results remain the evidence for those unchanged paths. Independent QA must rerun on the deployed SHA; positive fresh-score matching, Paper decisions and cross-surface fact parity remain unproven.
 
-Independent protected QA on `d4007e4d` passed fixture authentication and eight read-only run/poll/SSE cases. The first typed create-setup write case on [run 38082907524](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38082907524) showed one owner-scoped setup row before confirmation; execution then returned a duplicate-name 409. The old runner had no database baseline before its initial `/runs` call, so this evidence cannot distinguish a premature product write from a row left by a resumed attempt. QA stopped fixture writes and returned **NOT_ACCEPTED**. Build reproduced the local product route without a pre-confirmation write and found a runner resume window that could repeat an uncheckpointed case. The current repair adds a pre-run owner-scoped baseline, stops before confirmation on any proposal-stage write or unavailable evidence, and checkpoints each attempted case before its first product request so interruption cannot silently replay it. This is a runner safety and observability repair; the production cause of the historical row remains unproven.
+Independent protected QA on `d4007e4d` passed fixture authentication and eight read-only run/poll/SSE cases. The first typed create-setup write case on [run 38082907524](https://github.com/gvangalen/fomoofficer/actions/runs/38082907524) showed one owner-scoped setup row before confirmation; execution then returned a duplicate-name 409. The old runner had no database baseline before its initial `/runs` call, so this evidence cannot distinguish a premature product write from a row left by a resumed attempt. QA stopped fixture writes and returned **NOT_ACCEPTED**. Build reproduced the local product route without a pre-confirmation write and found a runner resume window that could repeat an uncheckpointed case. The current repair adds a pre-run owner-scoped baseline, stops before confirmation on any proposal-stage write or unavailable evidence, and checkpoints each attempted case before its first product request so interruption cannot silently replay it. This is a runner safety and observability repair; the production cause of the historical row remains unproven.
 
 The repaired runner fingerprints all owner-scoped setup, strategy, bot, watchlist, indicator-configuration and preference state, plus broker-order and live-bot counts. It checks after a failed initial run, after a proposal and after publish, including missing-proposal and expired-case paths. Interrupted cases remain incomplete and are not replayed. Local validation on this branch: backend **3177 passed, 3 skipped**; runner-specific **59 passed**; local owner-scoped PostgreSQL fingerprint query succeeded. The isolated worker/API/Responses action matrix passed **16/16** with zero broker orders, live bots, live trading calls or production connections (SHA-256 `5e2e4f5138521c0a8777264583faf473a2cf193156abd89d26d47e53273672aa`). Real-provider Luna/Responses selector development passed **18/18** and regression **109/109**, each with zero provider, schema, timeout, parse or validation failures. These local checks do not replace independent authenticated live QA.
 
-On `202ca439`, independent QA's isolated create-setup run [38085447943](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38085447943) kept the owner-scoped setup baseline unchanged through the terminal proposal and publish, then created exactly one row on confirmed execution. The broader protected matrix [38085539264](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38085539264) instead observed one namespaced setup row after the terminal proposal and before publish, confirmation or execution. Its 12 product traces each show one attempt and one dispatch; the artifact has no runner-process or reconnect history. QA stopped before confirmation and returned **NOT_ACCEPTED**. Security review found that a detached QA runner could be restarted while its Python child still worked, allowing overlapping fixture actions on one namespace. The current repair serializes Python runners across protected workflows, tracks the Python child through SSH reconnects, uses attempt-specific state, and fails without automatic restart on lock contention. This is a credible runner race, not proven attribution of the observed row. A fresh independent matrix is required; no positive Score 2.0 → Paper or full chat/Today/report parity is accepted yet.
+On `202ca439`, independent QA's isolated create-setup run [38085447943](https://github.com/gvangalen/fomoofficer/actions/runs/38085447943) kept the owner-scoped setup baseline unchanged through the terminal proposal and publish, then created exactly one row on confirmed execution. The broader protected matrix [38085539264](https://github.com/gvangalen/fomoofficer/actions/runs/38085539264) instead observed one namespaced setup row after the terminal proposal and before publish, confirmation or execution. Its 12 product traces each show one attempt and one dispatch; the artifact has no runner-process or reconnect history. QA stopped before confirmation and returned **NOT_ACCEPTED**. Security review found that a detached QA runner could be restarted while its Python child still worked, allowing overlapping fixture actions on one namespace. The current repair serializes Python runners across protected workflows, tracks the Python child through SSH reconnects, uses attempt-specific state, and fails without automatic restart on lock contention. This is a credible runner race, not proven attribution of the observed row. A fresh independent matrix is required; no positive Score 2.0 → Paper or full chat/Today/report parity is accepted yet.
 
 Before the selector correction below, local validation after the runner repair showed backend **3178 passed, 3 skipped**; runner-specific **60 passed**. The real local API/Celery/Responses action matrix passed **16/16** with adapter tests **19/19**; matrix artifact SHA-256 `a2b10edbd73488b7c41236d1ef5145b08b0bb19934f97da2439d753cdbb2afe0`. The Luna/Responses selector development set passed **18/18**, zero provider/schema/timeout/parse/validation failures; artifact SHA-256 `df71fb37283ea52ebc21a5ff19616ae3497c9f37c6e8adfffa2bf93a180b6f73`. The complete regression then failed **108/109**: an evidence-source follow-up was selected as a request to rephrase the previous answer (artifact SHA-256 `04fe80c369d8468c44ec65a80477668414d3133364bbc25b83545019775dcb66`). This is a real red release gate. The repair recognizes evidence questions about a prior assessment as a typed discourse act and keeps that act from becoming a mere restatement when previous-response lineage exists. New local and real-provider validation is required before candidacy. A Linux process probe showed the inherited file lock remains held after its Bash wrapper is killed and releases after its child exits. Security's read-only review found no remaining concrete duplicate-write or fixture-exposure blocker in the revised workflow; this does not establish the historical row's cause or a live product verdict.
 
@@ -24395,21 +24395,21 @@ orders, live bots, live-trading calls or production connections
 (SHA-256 `f3afb08fbdd9cd6934e007cc2e1faeed8a2997e0ff7f9056cd51bbb9fdf33f6d`);
 adapter tests passed **19**. Frontend production build, typecheck, i18n lint
 and tests, command, proposal and setup tests passed. `audit:high` exited 0
-with one moderate Next.js advisory and no high vulnerability. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38081674469)
-and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38081801647) passed all five jobs; [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38081918936)
+with one moderate Next.js advisory and no high vulnerability. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/38081674469)
+and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/38081801647) passed all five jobs; [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/38081918936)
 passed. Backend health and frontend build-info returned HTTP 200 on the merged
 code SHA. A local bootstrap mismatch
 (`daily_scores.indicator_evidence` as JSON instead of production JSONB) was
 also corrected; a reset local database passed all migrations and the pre-start
 schema health gate.
 
-The earlier protected preflight failed with `fixture_binding_invalid` before product testing. A protected, sanitized diagnosis found no valid Build or QA binding. [PRs #148–#150](https://github.com/gvangalen/antigravity-trading-tool/pull/150) added the Operations-only diagnosis/provisioning path and created separate nonadmin Build and QA fixtures with server-only bindings. [Preflight run 38077460653](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38077460653) then authenticated the QA fixture successfully (`/api/auth/me` HTTP 200). No fixture ID or credential was exposed in the handoff.
+The earlier protected preflight failed with `fixture_binding_invalid` before product testing. A protected, sanitized diagnosis found no valid Build or QA binding. [PRs #148–#150](https://github.com/gvangalen/fomoofficer/pull/150) added the Operations-only diagnosis/provisioning path and created separate nonadmin Build and QA fixtures with server-only bindings. [Preflight run 38077460653](https://github.com/gvangalen/fomoofficer/actions/runs/38077460653) then authenticated the QA fixture successfully (`/api/auth/me` HTTP 200). No fixture ID or credential was exposed in the handoff.
 
-The first encrypted read-only QA manifest stopped before case execution because its storage root was not writable. [PRs #151–#152](https://github.com/gvangalen/antigravity-trading-tool/pull/152) moved it under the protected secrets directory. [QA run 38078492411](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38078492411) then completed six HTTP-200 runs with polling/SSE parity and no confirmation, execution, or live-trading calls. The six failed manifest assertions required legacy operation IDs, but the Responses read-only path intentionally publishes an answer without one; those failures do not establish six failed coach answers. The runner redacts answer content, so that artifact also does not prove factual correctness.
+The first encrypted read-only QA manifest stopped before case execution because its storage root was not writable. [PRs #151–#152](https://github.com/gvangalen/fomoofficer/pull/152) moved it under the protected secrets directory. [QA run 38078492411](https://github.com/gvangalen/fomoofficer/actions/runs/38078492411) then completed six HTTP-200 runs with polling/SSE parity and no confirmation, execution, or live-trading calls. The six failed manifest assertions required legacy operation IDs, but the Responses read-only path intentionally publishes an answer without one; those failures do not establish six failed coach answers. The runner redacts answer content, so that artifact also does not prove factual correctness.
 
 Independent browser QA on the same prior release SHA `3b77ab6a4cbaa3a71db192ca280a2be8f78aa965`, using a separate authenticated ETH account, found Analyse and FINN consistent for the missing-Market path: Macro 20, Technical 40, combined unknown, setup boundaries 20–60 / 30–70 / 40–80, and no current setup match. The bot remained Paper / Hold; its €20 amount was described as a budget limit, not cash. Today's report contained an older 40/20/40 snapshot; it is historical relative to the later Analyse read. A one-time client-side `/report` loading error cleared on reload and did not recur in one fresh navigation, so its cause is unresolved. Neither this browser run nor the protected manifest proves a positive fresh match or a scored Paper decision.
 
-[PR #153](https://github.com/gvangalen/antigravity-trading-tool/pull/153) prevents Automation from ranking bots by historical decision scores and labels a verified saved setup score with the decision timestamp. It changes presentation only; score calculation and bot execution are unchanged. Frontend build, typecheck, i18n checks and relevant tests passed locally; candidate and main CI passed. Independent live QA has not yet reviewed this new presentation SHA.
+[PR #153](https://github.com/gvangalen/fomoofficer/pull/153) prevents Automation from ranking bots by historical decision scores and labels a verified saved setup score with the decision timestamp. It changes presentation only; score calculation and bot execution are unchanged. Frontend build, typecheck, i18n checks and relevant tests passed locally; candidate and main CI passed. Independent live QA has not yet reviewed this new presentation SHA.
 
 ## Previous Score 2.0 Repair
 
@@ -24419,19 +24419,19 @@ This repair gives report generation a short-lived database connection instead of
 
 ## Previous Score 2.0 Candidate
 
-[PR #146](https://github.com/gvangalen/antigravity-trading-tool/pull/146), with implementation commit `407b90b35f2b2ba746c1d14d1b5113f2a5fe82e2`, repairs the clean-local-database Score 2.0 upsert key and prevents a second macro-score multiplier from altering a confirmed fixed or Smart DCA amount. Cash, budget, exposure and kill-switch limits remain in the Paper path; the macro multiplier remains for non-DCA trades. This release is deployed but has not passed independent authenticated live QA.
+[PR #146](https://github.com/gvangalen/fomoofficer/pull/146), with implementation commit `407b90b35f2b2ba746c1d14d1b5113f2a5fe82e2`, repairs the clean-local-database Score 2.0 upsert key and prevents a second macro-score multiplier from altering a confirmed fixed or Smart DCA amount. Cash, budget, exposure and kill-switch limits remain in the Paper path; the macro multiplier remains for non-DCA trades. This release is deployed but has not passed independent authenticated live QA.
 
 Independent Security review found that a general strategy write could persist the `planned_exact` marker without validating the amount rule. The candidate now validates the canonical fixed/Smart DCA amount rule on create and update, rechecks saved strategy data before the Paper worker emits the marker, and makes malformed historical marked plans hold instead of treating them as ordinary DCA. A dedicated persisted-row regression proves the hold and retained macro guardrail. Security re-review found no remaining independent safety-cap bypass in this path; valid owner-authored direct API plans are still accepted as plans. This is a local code finding, not authenticated production execution evidence.
 
-Final local gates after this change: backend **3152 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command tests and `audit:high` passed (one moderate Next.js advisory, no high vulnerabilities); mobile typecheck, lint with warnings but no errors, and web/iOS/Android bundle smokes passed. The final isolated worker-driven action matrix passed **16/16** with zero prohibited executions, SHA-256 `83dce72f1c08bdecb676bc465afd77003828f25c9378eb060e85548c61e33f62`. Real-provider Luna/Responses selector development passed **18/18**, SHA-256 `ef8add0e9954ecb1a8ec72abd9230e734fb04b91c4047b693fa9b1583b978b77`; regression passed **109/109**, SHA-256 `bcb638ef60cb03227c024ddcef317d8a40dba67d3d5fdde598869aa52f7f083b`, with zero provider, schema, parse, validation or timeout failures. [Candidate CI run 38075199262](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38075199262) and [main CI run 38075318015](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38075318015) each passed all five jobs. [Auto Deploy run 38075445628](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38075445628) succeeded; both public SHA endpoints matched `3eb0785881ebf7010d13ede47482b76425633694`. Independent authenticated live QA remains blocked by the fixture binding and has not tested this SHA.
+Final local gates after this change: backend **3152 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command tests and `audit:high` passed (one moderate Next.js advisory, no high vulnerabilities); mobile typecheck, lint with warnings but no errors, and web/iOS/Android bundle smokes passed. The final isolated worker-driven action matrix passed **16/16** with zero prohibited executions, SHA-256 `83dce72f1c08bdecb676bc465afd77003828f25c9378eb060e85548c61e33f62`. Real-provider Luna/Responses selector development passed **18/18**, SHA-256 `ef8add0e9954ecb1a8ec72abd9230e734fb04b91c4047b693fa9b1583b978b77`; regression passed **109/109**, SHA-256 `bcb638ef60cb03227c024ddcef317d8a40dba67d3d5fdde598869aa52f7f083b`, with zero provider, schema, parse, validation or timeout failures. [Candidate CI run 38075199262](https://github.com/gvangalen/fomoofficer/actions/runs/38075199262) and [main CI run 38075318015](https://github.com/gvangalen/fomoofficer/actions/runs/38075318015) each passed all five jobs. [Auto Deploy run 38075445628](https://github.com/gvangalen/fomoofficer/actions/runs/38075445628) succeeded; both public SHA endpoints matched `3eb0785881ebf7010d13ede47482b76425633694`. Independent authenticated live QA remains blocked by the fixture binding and has not tested this SHA.
 
-Local evidence: a dated ADA/DXY/RSI data chain produced Market 60, Macro 20, Technical 50, benchmark 43.3, setup `matches` and a persisted €100 Paper decision following the confirmed curve. Missing RSI and stale DXY each yielded `insufficient_data`, Paper hold and €0. The probe artifact SHA-256 is `a1cedc78d7b1156b8f40221b48e8addd1020ec20d2e85315ec11cac8f939084d`. Backend: 3149 passed, 3 skipped. Worker-driven action matrix: 16/16 (SHA-256 `02936f1a3098d4bb5d7833521581def15a55e9cbb0d4c1775b2208a596200503`). Real-provider Luna selector development: 18/18; regression: 109/109 with zero provider/schema/timeout/parse/validation failures. [PR CI run 38072355003](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38072355003) passed all five jobs. These are local and CI facts, not authenticated live QA.
+Local evidence: a dated ADA/DXY/RSI data chain produced Market 60, Macro 20, Technical 50, benchmark 43.3, setup `matches` and a persisted €100 Paper decision following the confirmed curve. Missing RSI and stale DXY each yielded `insufficient_data`, Paper hold and €0. The probe artifact SHA-256 is `a1cedc78d7b1156b8f40221b48e8addd1020ec20d2e85315ec11cac8f939084d`. Backend: 3149 passed, 3 skipped. Worker-driven action matrix: 16/16 (SHA-256 `02936f1a3098d4bb5d7833521581def15a55e9cbb0d4c1775b2208a596200503`). Real-provider Luna selector development: 18/18; regression: 109/109 with zero provider/schema/timeout/parse/validation failures. [PR CI run 38072355003](https://github.com/gvangalen/fomoofficer/actions/runs/38072355003) passed all five jobs. These are local and CI facts, not authenticated live QA.
 
-The user authorized a new independent QA assignment for production SHA `c8c76d02f5003975f81f7d4ac429b925eba8d84a`. The first protected [`auth_preflight` run 38072892512](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38072892512) failed SSH host verification before fixture authentication. Operations pinned `QA_SSH_HOST` to the production IP serving the same SHA over verified TLS and updated `QA_SSH_KNOWN_HOSTS` from an existing trusted local ED25519 pin that matched the current server key; `StrictHostKeyChecking=yes` remained enabled. A second protected [`auth_preflight` run 38073237922](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38073237922) reached the host and verified checkout, release marker, backend and frontend on the exact target SHA. Its sanitized report ended before `/api/auth/me` with `fixture_binding_invalid`, `qa_status: NOT_STARTED`, zero cases and zero confirmation, execution, live-trading or live-bot-activation calls. QA's `NOT_ACCEPTED` verdict means the product chain remains unassessed, not that a product case failed. The protected `FINN_QA_USER_ID` binding must be restored by QA/Operations; Build must not substitute a normal account or access the fixture.
+The user authorized a new independent QA assignment for production SHA `c8c76d02f5003975f81f7d4ac429b925eba8d84a`. The first protected [`auth_preflight` run 38072892512](https://github.com/gvangalen/fomoofficer/actions/runs/38072892512) failed SSH host verification before fixture authentication. Operations pinned `QA_SSH_HOST` to the production IP serving the same SHA over verified TLS and updated `QA_SSH_KNOWN_HOSTS` from an existing trusted local ED25519 pin that matched the current server key; `StrictHostKeyChecking=yes` remained enabled. A second protected [`auth_preflight` run 38073237922](https://github.com/gvangalen/fomoofficer/actions/runs/38073237922) reached the host and verified checkout, release marker, backend and frontend on the exact target SHA. Its sanitized report ended before `/api/auth/me` with `fixture_binding_invalid`, `qa_status: NOT_STARTED`, zero cases and zero confirmation, execution, live-trading or live-bot-activation calls. QA's `NOT_ACCEPTED` verdict means the product chain remains unassessed, not that a product case failed. The protected `FINN_QA_USER_ID` binding must be restored by QA/Operations; Build must not substitute a normal account or access the fixture.
 
 Local Build evidence for this repair: root pytest **3146 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command and proposal tests, first-report pending-state test and `audit:high` passed (only a moderate advisory remains); mobile typecheck, lint and web/iOS/Android bundle smokes passed, with lint warnings but no errors. The isolated local FastAPI/Celery/PostgreSQL/Redis/Responses action matrix passed **16/16**, zero failed contracts, broker orders, live bots, live-trading calls or production connections; `.local-finn-parity-artifacts/full-action-matrix.json` SHA-256 `802f39a60cd47e0cd563d1e526c7f968470c42eca3fa29da912037f07a847b14`. Real-provider Luna selector development passed **18/18**, SHA-256 `55459f079868b36de8fa6240214e1fb8e1772ac8c3e0263030f487e80f78b0a2`, and regression passed **109/109**, SHA-256 `38f05e4c0986c6251bb719c05d58461367119a30fdd72833cc6858e9fe6b4bb4`; both had zero provider, schema, parse, validation or timeout failures. A report read from the synthetic local database loaded the owner context through the scoped connection, and a real `/v1/responses` call returned all required daily sections. These are local Build facts, not authenticated live QA or a proven cause of the earlier 502.
 
-[Candidate CI run 38068345710](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38068345710) and [main CI run 38068492168](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38068492168) each passed all five jobs. [Auto Deploy run 38068598183](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38068598183) succeeded. Build verified the two public SHA surfaces and did not perform authenticated production QA. A first candidate CI run was red only because the repository's tracked frontend export was omitted; the export was added before the successful candidate and main gates.
+[Candidate CI run 38068345710](https://github.com/gvangalen/fomoofficer/actions/runs/38068345710) and [main CI run 38068492168](https://github.com/gvangalen/fomoofficer/actions/runs/38068492168) each passed all five jobs. [Auto Deploy run 38068598183](https://github.com/gvangalen/fomoofficer/actions/runs/38068598183) succeeded. Build verified the two public SHA surfaces and did not perform authenticated production QA. A first candidate CI run was red only because the repository's tracked frontend export was omitted; the export was added before the successful candidate and main gates.
 
 ## Previous Release (shared Score 2.0 chain)
 
@@ -24439,7 +24439,7 @@ Local Build evidence for this repair: root pytest **3146 passed, 3 skipped**; fr
 | --- | --- |
 | Phase | `NOT_ACCEPTED` after independent authenticated browser QA; release deployment gates passed, but product parity and the positive Paper path remain open. |
 | Goal | Prove the shared Score 2.0 → setup match → Paper path for fresh, missing and stale inputs; align FINN chat, Today and report evidence; move admin-log AI to explicit Luna/Responses; retire unused public legacy routes and labels. |
-| Candidate branch | `codex/finn-score-chain-convergence`; [PR #142](https://github.com/gvangalen/antigravity-trading-tool/pull/142). |
+| Candidate branch | `codex/finn-score-chain-convergence`; [PR #142](https://github.com/gvangalen/fomoofficer/pull/142). |
 | Implementation commits | `bf1fb40856aad9b6e1502d35f21a4d171be3b491` and `5ca2d9150c6ab247ab9eba0104f7938438c6ad0b`. |
 | Verified deployed SHA | `bec8e1b73b1a73169d24686f77dc4a3e20dbaf65`; backend health and frontend build info each returned HTTP 200 and this exact SHA. This status-only update may create a later public SHA. |
 | Last updated | 2026-10-10. |
@@ -24450,7 +24450,7 @@ The old onboarding agent bootstrap route and task were removed after its callers
 
 Local validation: backend **3144 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command/proposal tests and `audit:high` passed; mobile typecheck, lint and web/iOS/Android bundle smokes passed. The isolated worker-driven action matrix passed **16/16** with zero broker orders, live bots, live-trading calls and production connections; artifact `.local-finn-parity-artifacts/full-action-matrix.json` SHA-256 `d9ddcf64ce104b38e159d0a177731c0733decc203ae5b227855b35a429da10ae`. Real-provider Luna selector development passed **18/18**, SHA-256 `e83813d3574659b685fdeab18ed70d60b7034ca0612a73b1750977d4edd08462`; regression passed **109/109**, SHA-256 `606223db4f365220c09c7f3e391c135f6f9c3bb775e31c5ccaaba1516c759bde`, both with zero provider failures. Local database parity artifact SHA-256 `ecb36a86fc3767595dbbdbb1fe540dd333d1e76dd4634ae53836aa2536d20189`; missing/stale source artifact SHA-256 `c45af2589e21541bc78358e954151c8f3f96be3ce31faafb6380adb84af18479`.
 
-[Candidate CI run 38065766320](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38065766320) and [main CI run 38065893062](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38065893062) each passed all five jobs. [Auto Deploy run 38066012202](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38066012202) succeeded. Build verified public backend/frontend identity and performed no authenticated production QA.
+[Candidate CI run 38065766320](https://github.com/gvangalen/fomoofficer/actions/runs/38065766320) and [main CI run 38065893062](https://github.com/gvangalen/fomoofficer/actions/runs/38065893062) each passed all five jobs. [Auto Deploy run 38066012202](https://github.com/gvangalen/fomoofficer/actions/runs/38066012202) succeeded. Build verified public backend/frontend identity and performed no authenticated production QA.
 
 Independent browser QA confirmed a fresh BTC benchmark and a persistent Paper bot but found the report, onboarding-boundary, budget-label and Paper-read issues summarized in the active repair above. It did not demonstrate a positive matched Paper decision. A later repair must be deployed and independently retested before this chain can be accepted.
 
@@ -24461,7 +24461,7 @@ Independent browser QA confirmed a fresh BTC benchmark and a persistent Paper bo
 | Phase | `READY_FOR_INDEPENDENT_QA`; candidate/main CI, Auto Deploy and public deployment identity passed. Authenticated live acceptance remains pending. |
 | Goal | Stop the Analyse page's React-runtime reload loop and give FINN readable source moments for its first price/score response without changing Score 2.0 freshness decisions. |
 | Candidate branch | `codex/finn-chat-react-render`. |
-| Implementation merge | [PR #140](https://github.com/gvangalen/antigravity-trading-tool/pull/140) merged as `69d903577bff6a8a93c16cdb03f42b469faefb68`. |
+| Implementation merge | [PR #140](https://github.com/gvangalen/fomoofficer/pull/140) merged as `69d903577bff6a8a93c16cdb03f42b469faefb68`. |
 | Verified deployed SHA | `69d903577bff6a8a93c16cdb03f42b469faefb68`; backend health and frontend build info each returned HTTP 200 and this exact SHA. A later status-only deployment can change the public SHA without changing the implementation. |
 | Previous live SHA | `feb0b1ebe03c1c0acaee520a5004ffb0ef8dc49f`. Independent QA replayed the exact FOMO question once: FINN answered without a proposal or action. The browser also reloaded automatically and logged React error #185; the first price/score answer still showed milliseconds. |
 | Last updated | 2026-10-10. |
@@ -24470,7 +24470,7 @@ React error #185 denotes excessive state updates. The frontend recovery script c
 
 The FINN score adapter now displays component source moments to whole seconds, and the Responses read boundary does the same for the market snapshot. Tool freshness is still calculated from the unrounded provider moment. Stored measurements, scores and bot decisions are unchanged. Focused tests cover both model-facing timestamps and the unchanged market-source freshness input.
 
-Local validation: backend **3133 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command/proposal tests, release-hardening tests and `audit:high` passed. The isolated worker-driven action matrix passed **16/16**, with zero broker orders, live-trading calls or production connections; artifact `.local-finn-parity-artifacts/react-score-display-action-final.json` SHA-256 `e6b6c0924eacc00bd6b4bb774e3bbfd1538b09bc65c3752257f2dbb1b84ed705`. Real-provider Luna selector development passed **18/18**; artifact `.local-finn-parity-artifacts/react-score-display-selector-development.json` SHA-256 `db47325f2e6dceced92d2dc4d26b35de5f13cd3b85466ae3c1bdcf5b52e32aaa`. The first full regression was **108/109** because `reg-ambiguous-improvement-variant` chose `evaluate_plan` instead of `clarify_request`; that red artifact remains recorded. Three immediate isolated replays of that case chose `clarify_request` (**3/3**). The complete rerun passed **109/109** with zero provider, schema, parse or timeout failures; artifact `.local-finn-parity-artifacts/react-score-display-selector-regression-rerun.json` SHA-256 `d5c1264a2e08d2fc109ce4d7ee6f4a25ec68a32bb9fc4adc5826ad78c8cf643c`. Candidate [CI runs 38050844986](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38050844986) and [38051454632](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38051454632), plus [main CI run 38051574431](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38051574431), each passed all five jobs. [Auto Deploy run 38051669790](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38051669790) succeeded. Build verified backend health and frontend build info returned HTTP 200 with the same deployed SHA; Build performed no authenticated production QA.
+Local validation: backend **3133 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command/proposal tests, release-hardening tests and `audit:high` passed. The isolated worker-driven action matrix passed **16/16**, with zero broker orders, live-trading calls or production connections; artifact `.local-finn-parity-artifacts/react-score-display-action-final.json` SHA-256 `e6b6c0924eacc00bd6b4bb774e3bbfd1538b09bc65c3752257f2dbb1b84ed705`. Real-provider Luna selector development passed **18/18**; artifact `.local-finn-parity-artifacts/react-score-display-selector-development.json` SHA-256 `db47325f2e6dceced92d2dc4d26b35de5f13cd3b85466ae3c1bdcf5b52e32aaa`. The first full regression was **108/109** because `reg-ambiguous-improvement-variant` chose `evaluate_plan` instead of `clarify_request`; that red artifact remains recorded. Three immediate isolated replays of that case chose `clarify_request` (**3/3**). The complete rerun passed **109/109** with zero provider, schema, parse or timeout failures; artifact `.local-finn-parity-artifacts/react-score-display-selector-regression-rerun.json` SHA-256 `d5c1264a2e08d2fc109ce4d7ee6f4a25ec68a32bb9fc4adc5826ad78c8cf643c`. Candidate [CI runs 38050844986](https://github.com/gvangalen/fomoofficer/actions/runs/38050844986) and [38051454632](https://github.com/gvangalen/fomoofficer/actions/runs/38051454632), plus [main CI run 38051574431](https://github.com/gvangalen/fomoofficer/actions/runs/38051574431), each passed all five jobs. [Auto Deploy run 38051669790](https://github.com/gvangalen/fomoofficer/actions/runs/38051669790) succeeded. Build verified backend health and frontend build info returned HTTP 200 with the same deployed SHA; Build performed no authenticated production QA.
 
 Independent QA should replay the price/score → FOMO conversation once and monitor for a reload or React error, including a partial Analyse response. It should check that the first price/score answer and the DXY answer show readable source moments. The fresh-price/missing-score transient state remains opportunistic; no score or trade should be manufactured to trigger it.
 
@@ -24481,7 +24481,7 @@ Independent QA should replay the price/score → FOMO conversation once and moni
 | Phase | `READY_FOR_INDEPENDENT_QA`; candidate and main CI, Auto Deploy, and public deployment identity passed. Authenticated live acceptance remains pending. |
 | Goal | Diagnose the intermittent first-turn FOMO failure, verify the fresh-quote/missing-score boundary, and present DXY with the same two-decimal precision and readable source time as Analyse. |
 | Candidate branch | `codex/finn-fomo-turn-and-display`. |
-| Candidate implementation SHA | `2d6ae86725a76a68babd9313318afab3287d9c49`; [PR #138](https://github.com/gvangalen/antigravity-trading-tool/pull/138) merged as `03e0c97589de6ec9eae84a492437138ffea391e7`. |
+| Candidate implementation SHA | `2d6ae86725a76a68babd9313318afab3287d9c49`; [PR #138](https://github.com/gvangalen/fomoofficer/pull/138) merged as `03e0c97589de6ec9eae84a492437138ffea391e7`. |
 | Verified deployed SHA | `03e0c97589de6ec9eae84a492437138ffea391e7`; backend health and frontend build info each returned HTTP 200 and this exact SHA. A later status-only deployment can change the public SHA without changing the implementation. |
 | Previous live SHA | `3ae758d3a4fc1a1f7559764f49ea38437c6382c0`, independently tested: price and valid Market score were distinguished, but the first FOMO turn failed once; a repeat succeeded. The missing-score state was not present in that live run. |
 | Last updated | 2026-10-10. |
@@ -24490,7 +24490,7 @@ The original production FOMO run was located through a read-only, metadata-only 
 
 The model-facing DXY snapshot now shows two decimal places and source timestamps to whole seconds. Stored readings, Score 2.0 calculations and bot decisions are unchanged. A deterministic local test covers a four-minute-old Price observation with a saved Market score that still refers to older evidence: the price source is fresh, the Market score remains unavailable pending rebuild, and no benchmark is fabricated. This is **local proof**, not an authenticated production observation of that transient state.
 
-Local validation on the final repair: backend **3131 passed, 3 skipped**. Targeted regressions verify that the exact FOMO request is read-only, that an explicit mutation remains a mutation, and that Luna can answer after five completed reads without a sixth tool. The rebuilt isolated worker-driven safe-action matrix passed **16/16**, with zero broker orders and live-trading calls; artifact `.local-finn-parity-artifacts/fomo-round-final-safe-action-16.json` SHA-256 `a352833ff82a8106a1e5f6b15833b8749647a66d1f5a8690bce9de7357369be5`. A local synthetic real-provider replay of the exact FOMO wording selected **five read tools and then one tool-free answer round**, completing without a proposal in 12.1 seconds; artifact `.local-finn-parity-artifacts/market-score-fomo-exact-probe.json` SHA-256 `42334071ffe16769b220c38f391485c1bf02200609badc4c618d4739003f2fcc`. Real-provider selector development passed **18/18**, SHA-256 `bfffeb5e5606939ffb07cdffb89b787b9f6d7d3f18fecc8945eef0367f9259e8`, and regression passed **109/109**, SHA-256 `d810f4398bfc29406308057888fd17dedb7520c3a570a2e7c6f580547063c0bd`, with zero provider, schema or timeout failures. Earlier candidate regression runs with one elliptical-reformulation mismatch (**108/109**) remain recorded as red diagnostics. A broader 37-case legacy parity harness was also red: it expects selector `operation_id` metadata on model-led read turns and reported a separate delete-operation mismatch. That harness is not the safe-action matrix and needs separate contract maintenance. Frontend build, typecheck, i18n lint/tests, command/proposal tests and `audit:high` passed before the backend-only repair. Candidate CI run [38037988431](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38037988431) and main CI run [38038141442](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38038141442) each passed all five jobs. [Auto Deploy run 38038244700](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/38038244700) succeeded. Build verified backend health and frontend build info returned HTTP 200 with the same deployed SHA; Build performed no authenticated production QA.
+Local validation on the final repair: backend **3131 passed, 3 skipped**. Targeted regressions verify that the exact FOMO request is read-only, that an explicit mutation remains a mutation, and that Luna can answer after five completed reads without a sixth tool. The rebuilt isolated worker-driven safe-action matrix passed **16/16**, with zero broker orders and live-trading calls; artifact `.local-finn-parity-artifacts/fomo-round-final-safe-action-16.json` SHA-256 `a352833ff82a8106a1e5f6b15833b8749647a66d1f5a8690bce9de7357369be5`. A local synthetic real-provider replay of the exact FOMO wording selected **five read tools and then one tool-free answer round**, completing without a proposal in 12.1 seconds; artifact `.local-finn-parity-artifacts/market-score-fomo-exact-probe.json` SHA-256 `42334071ffe16769b220c38f391485c1bf02200609badc4c618d4739003f2fcc`. Real-provider selector development passed **18/18**, SHA-256 `bfffeb5e5606939ffb07cdffb89b787b9f6d7d3f18fecc8945eef0367f9259e8`, and regression passed **109/109**, SHA-256 `d810f4398bfc29406308057888fd17dedb7520c3a570a2e7c6f580547063c0bd`, with zero provider, schema or timeout failures. Earlier candidate regression runs with one elliptical-reformulation mismatch (**108/109**) remain recorded as red diagnostics. A broader 37-case legacy parity harness was also red: it expects selector `operation_id` metadata on model-led read turns and reported a separate delete-operation mismatch. That harness is not the safe-action matrix and needs separate contract maintenance. Frontend build, typecheck, i18n lint/tests, command/proposal tests and `audit:high` passed before the backend-only repair. Candidate CI run [38037988431](https://github.com/gvangalen/fomoofficer/actions/runs/38037988431) and main CI run [38038141442](https://github.com/gvangalen/fomoofficer/actions/runs/38038141442) each passed all five jobs. [Auto Deploy run 38038244700](https://github.com/gvangalen/fomoofficer/actions/runs/38038244700) succeeded. Build verified backend health and frontend build info returned HTTP 200 with the same deployed SHA; Build performed no authenticated production QA.
 
 Independent QA should replay the exact score → FOMO conversation and inspect the new failure diagnostic if it recurs. QA should also verify DXY presentation and opportunistically check a live fresh-price/missing-score state without manufacturing scores or trading.
 
@@ -24502,7 +24502,7 @@ Independent QA should replay the exact score → FOMO conversation and inspect t
 | Goal | Keep a fresh Price measurement distinct from a verified Score 2.0 Market score, and avoid exposing raw status codes or binary-float artifacts in FINN's explanation. |
 | Candidate branch | `codex/finn-market-score-evidence-parity`. |
 | Candidate implementation SHA | `8d1422075732a4fe1869acc41b20d3489f290eec`; release evidence commit follows. |
-| Candidate merge SHA | `caac418eb9541c6e9107511ef123dbbaad4cc602` ([PR #136](https://github.com/gvangalen/antigravity-trading-tool/pull/136)). |
+| Candidate merge SHA | `caac418eb9541c6e9107511ef123dbbaad4cc602` ([PR #136](https://github.com/gvangalen/fomoofficer/pull/136)). |
 | Production SHA | `caac418eb9541c6e9107511ef123dbbaad4cc602`, observed on both public surfaces. This status-only update creates a later SHA; verify current identity before authenticated QA. |
 | Previous live SHA | `d3b8c038a69730f9cc3f05206235e612051e74e5`, independently tested: the DXY freshness fix passed; Price quote freshness and Market score eligibility contradicted each other. |
 | Last updated | 2026-10-09. |
@@ -24513,7 +24513,7 @@ Measured local evidence: backend **3123 passed, 3 skipped**; frontend build, typ
 
 After deployment, independent QA should ask FINN to compare the Price measurement's source time with the current Market score in Analyse, then ask a FOMO follow-up. A recent quote and unavailable score must be explained separately, with no raw `stale_source` label, full binary-float DXY value, invented combined score, proposal or order. Check the actual stored score and quote source moments; a truly old measurement should be called old, and a later valid rebuild should allow the score. This candidate does not by itself prove which score verification predicate failed in the original live run.
 
-[Candidate CI run 37983016232](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37983016232) and [main CI run 37983274619](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37983274619) passed all five jobs. [Auto Deploy run 37983491784](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37983491784) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `caac418eb9541c6e9107511ef123dbbaad4cc602`. Build performed no authenticated production QA.
+[Candidate CI run 37983016232](https://github.com/gvangalen/fomoofficer/actions/runs/37983016232) and [main CI run 37983274619](https://github.com/gvangalen/fomoofficer/actions/runs/37983274619) passed all five jobs. [Auto Deploy run 37983491784](https://github.com/gvangalen/fomoofficer/actions/runs/37983491784) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `caac418eb9541c6e9107511ef123dbbaad4cc602`. Build performed no authenticated production QA.
 
 ## Previous Release (macro freshness parity)
 
@@ -24523,7 +24523,7 @@ After deployment, independent QA should ask FINN to compare the Price measuremen
 | Goal | Align the separate FINN macro snapshot's source freshness with Score 2.0 so the same DXY observation cannot be fresh in Analyse and stale in a follow-up tool result. |
 | Candidate branch | `codex/finn-macro-freshness-parity`. |
 | Candidate implementation SHA | `158783fdb9840a75fe46112cd11e54d5ab3332da`; status evidence commit follows. |
-| Candidate merge SHA | `88b3c4e54f67920a04f3a62e90407cd1bf56c9ea` ([PR #134](https://github.com/gvangalen/antigravity-trading-tool/pull/134)). |
+| Candidate merge SHA | `88b3c4e54f67920a04f3a62e90407cd1bf56c9ea` ([PR #134](https://github.com/gvangalen/fomoofficer/pull/134)). |
 | Production SHA | `88b3c4e54f67920a04f3a62e90407cd1bf56c9ea`, observed on both public surfaces. This status-only update creates a later SHA; verify current identity before authenticated QA. |
 | Previous live SHA | `7d81881d7c5f131016ab8f66ead3d76d0ab8c956`, independently tested: score/FOMO continuity passed; separate macro snapshot freshness contradicted the Score 2.0 DXY source moment. |
 | Last updated | 2026-10-09. |
@@ -24534,7 +24534,7 @@ Measured local evidence: backend **3120 passed, 3 skipped**; frontend build, typ
 
 After deployment, independent QA should repeat the same score-read → separate macro-snapshot question on the deployed SHA. Compare the DXY source moment and status with Analyse, including an actually stale or missing macro source if available, and verify that no trade or bot action is proposed.
 
-[Candidate CI run 37977348735](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37977348735) and [main CI run 37977569308](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37977569308) passed all five jobs. [Auto Deploy run 37977796710](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37977796710) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `88b3c4e54f67920a04f3a62e90407cd1bf56c9ea`. Build performed no authenticated production QA.
+[Candidate CI run 37977348735](https://github.com/gvangalen/fomoofficer/actions/runs/37977348735) and [main CI run 37977569308](https://github.com/gvangalen/fomoofficer/actions/runs/37977569308) passed all five jobs. [Auto Deploy run 37977796710](https://github.com/gvangalen/fomoofficer/actions/runs/37977796710) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `88b3c4e54f67920a04f3a62e90407cd1bf56c9ea`. Build performed no authenticated production QA.
 
 ## Previous Release (score freshness continuity)
 
@@ -24544,14 +24544,14 @@ After deployment, independent QA should repeat the same score-read → separate 
 | Goal | Keep Score 2.0 source freshness consistent between a score answer and an immediate FOMO follow-up, and prevent incomplete selector JSON from ending an otherwise valid turn, without replacing the model's coaching answer. |
 | Candidate branch | `codex/finn-score-freshness-continuity`. |
 | Candidate implementation SHA | `f8dd00a5e00e97299d432073cd12191be1faeedd` (score continuity `2cf327c6a39b04189ae85a8dd07149ecb6245e67`); status-only commit will have a later SHA. |
-| Candidate merge SHA | `aa03bdd5399b916bdc8a47dd7d06b6a743464708` ([PR #132](https://github.com/gvangalen/antigravity-trading-tool/pull/132)). |
+| Candidate merge SHA | `aa03bdd5399b916bdc8a47dd7d06b6a743464708` ([PR #132](https://github.com/gvangalen/fomoofficer/pull/132)). |
 | Production SHA | `aa03bdd5399b916bdc8a47dd7d06b6a743464708`, observed on both public surfaces. This status-only update creates a later SHA; verify current identity before authenticated QA. |
 | Previous live SHA | `9d5fd3e16e8f3166e54cfd5cebcf161075d05e2d`, independently tested with a contradictory same-day freshness explanation; confirmed strategy-rename continuation passed. |
 | Last updated | 2026-10-09. |
 
 The score read now distinguishes its daily report date from the UTC moment when FINN checked component-source freshness. That check moment is preserved with the verified evidence for the next turn. The model-led coach is told to re-read the score tool before making a new current-score claim; it may answer general FOMO coaching without a freshness claim. The selector's strict JSON budget was raised after two full regression runs each found an incomplete response on the same short MACD question. A single retry is allowed only for `incomplete_structured_response` without a provider refusal; the original schema and registry validation still apply. No fixed answer copy, action contract, scoring formula, bot execution, or trading permission changed.
 
-[Candidate CI run 37973332390](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37973332390) and [main CI run 37973567473](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37973567473) passed all five jobs. [Auto Deploy run 37973734565](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37973734565) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `aa03bdd5399b916bdc8a47dd7d06b6a743464708`. Build did not perform authenticated production QA. Independent QA should replay the score-read → FOMO follow-up on the deployed SHA, compare FINN's source moments with Analyse, and verify that an unavailable score still remains unknown rather than becoming stale or zero.
+[Candidate CI run 37973332390](https://github.com/gvangalen/fomoofficer/actions/runs/37973332390) and [main CI run 37973567473](https://github.com/gvangalen/fomoofficer/actions/runs/37973567473) passed all five jobs. [Auto Deploy run 37973734565](https://github.com/gvangalen/fomoofficer/actions/runs/37973734565) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `aa03bdd5399b916bdc8a47dd7d06b6a743464708`. Build did not perform authenticated production QA. Independent QA should replay the score-read → FOMO follow-up on the deployed SHA, compare FINN's source moments with Analyse, and verify that an unavailable score still remains unknown rather than becoming stale or zero.
 
 Measured local evidence so far: backend **3116 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command and proposal tests passed. `audit:high` exited successfully with one moderate Next.js advisory. The final worker-driven action matrix on the rebuilt API/Celery stack passed **16/16**, artifact `.local-finn-parity-artifacts/freshness-action-matrix-release.json` SHA-256 `e86b5b9c24be2f3a42b4caff7735f0456f2dec81d47cb18595465b011ca9ce9c`. A synthetic local real-provider Luna Responses probe read scores in the first turn and re-read them for **2/2** differently worded FOMO follow-ups; neither answer called the freshly checked scores stale or turned scores into a buy instruction. Artifact `.local-finn-parity-artifacts/freshness-followup-final.json` SHA-256 `245e8250331241fd658e475f4b695d08f17d32d885ae03b618ee3fe1279d2380`. The isolated API/Celery historical-score check passed **2/2 turns** against Score 2.0's current-only contract: a two-day-old stored row did not populate current scores or produce an entry signal. Artifact `.local-finn-parity-artifacts/freshness-date-runtime-final.json` SHA-256 `4b83268307edeebd41dcbe17765d84858ac59e5bb00d2f320d4d982eb52b3db9`. Two 109-case selector runs each had **108/109 operation matches** because `s609-02` returned incomplete structured output. A direct trace captured `response_status=incomplete`, `incomplete_reason=max_output_tokens`; another showed `response_status=completed` with invalid JSON. With the new bounded selector transport, that case passed **12/12** direct real-provider attempts. The final real-provider selector development passed **18/18**, artifact SHA-256 `b3eea83df15d0284fc3223614be30a1d28d86bbb8b06de979f33c7bf98d1578a`; regression passed **109/109** operation matches with zero provider, parse, schema, timeout or validation failures, artifact SHA-256 `1aac376abd93a4accbe4b22956842b5d013f5472fba8b0b28cae6a275e69018c`. The published `s609-16` still has no verified bot identity, so its separate conversation-reference and missing-input metrics are 108/109; no live-bot activation is inferred. A third diagnostic regression was blocked by the local per-case limiter after repeated targeted calls; the eval runner now isolates the limiter per run without changing production limits. The red diagnostic runs are retained, not counted as passes. There is no authenticated production QA claim for this candidate.
 
@@ -24561,7 +24561,7 @@ Measured local evidence so far: backend **3116 passed, 3 skipped**; frontend bui
 | --- | --- |
 | Phase | `READY_FOR_INDEPENDENT_QA`; candidate/main CI, Auto Deploy and public SHA checks passed. Independent authenticated live QA remains pending. |
 | Goal | Preserve the confirmed strategy identity and verified rename across FINN follow-up turns; align daily score freshness with Score 2.0 and expose per-indicator source moments. |
-| Candidate branch | `codex/finn-confirmed-action-continuity` ([PR #130](https://github.com/gvangalen/antigravity-trading-tool/pull/130), merged). |
+| Candidate branch | `codex/finn-confirmed-action-continuity` ([PR #130](https://github.com/gvangalen/fomoofficer/pull/130), merged). |
 | Candidate implementation SHA | `4fcafaa612ed438b6790e90b3d84c3467faf61a7`; candidate head also includes this status update. |
 | Previous live SHA | `859b0e6feb129cfc38900324ba5225c10ba59e0c`, independently tested with a broken post-confirmation strategy reference and inconsistent freshness explanation. |
 | Candidate merge SHA | `b0854580701e02a0bead70c33fa12f508fa51312`. |
@@ -24574,7 +24574,7 @@ Measured local evidence: backend **3111 passed, 3 skipped**; frontend build, typ
 
 Real-provider Luna selector development passed **18/18**, artifact SHA-256 `381b11ccf2448b346c945ebab068098a474d7b88bce6741ec0cadcbf38aa12fc`. Regression passed **109/109**, artifact SHA-256 `bb89abc3cb8fc982834e93cf1502b0f9c81d8949378699f6ac003671affb6c92`. Both runs had zero provider, schema, parse, validation and timeout failures. The exact reason for the old live freshness contradiction cannot be proven without that run's trace; the new source moments and date semantics make the distinction testable in the next independent live run.
 
-[Candidate CI run 37965385737](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37965385737) and [main CI run 37965609420](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37965609420) passed all five jobs. [Auto Deploy run 37965849977](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37965849977) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `b0854580701e02a0bead70c33fa12f508fa51312`. Build performed no authenticated live QA.
+[Candidate CI run 37965385737](https://github.com/gvangalen/fomoofficer/actions/runs/37965385737) and [main CI run 37965609420](https://github.com/gvangalen/fomoofficer/actions/runs/37965609420) passed all five jobs. [Auto Deploy run 37965849977](https://github.com/gvangalen/fomoofficer/actions/runs/37965849977) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `b0854580701e02a0bead70c33fa12f508fa51312`. Build performed no authenticated live QA.
 
 ## Previous Release (Luna internal-model unification)
 
@@ -24582,7 +24582,7 @@ Real-provider Luna selector development passed **18/18**, artifact SHA-256 `381b
 | --- | --- |
 | Phase | `READY_FOR_INDEPENDENT_QA`; candidate/main CI, Auto Deploy and public SHA checks passed. Authenticated live acceptance remains pending. |
 | Goal | Use Luna with reasoning `none` for FINN V2's remaining internal Responses calls, and remove redundant proposal and answer overrides that block valid coaching and drafts. |
-| Candidate branch | `codex/finn-internal-model-unification` ([PR #128](https://github.com/gvangalen/antigravity-trading-tool/pull/128), merged). |
+| Candidate branch | `codex/finn-internal-model-unification` ([PR #128](https://github.com/gvangalen/fomoofficer/pull/128), merged). |
 | Candidate implementation SHA | `bad6705616c61dd3c35ac906a0fc81c2762f95d9`; this status update will have a later SHA. |
 | Candidate merge SHA | `18099031e4abee69535c309032a40f1e22fba4a8`. |
 | Production SHA | `18099031e4abee69535c309032a40f1e22fba4a8`, observed on both public surfaces after successful Auto Deploy. This status-only update creates a later SHA; public identity must be checked again after its deployment. |
@@ -24596,7 +24596,7 @@ Real-provider selector development reached **18/18 operation matches** with zero
 
 Build has not performed authenticated production QA. After deployment, independent QA should verify the explicit saved-object mutation and multi-turn coach paths, effective model provenance where observable, and normal confirmation and Paper boundaries on the deployed SHA.
 
-[Candidate CI run 37944002055](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37944002055) and [main CI run 37944248647](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37944248647) passed all five jobs. [Auto Deploy run 37944423808](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37944423808) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `18099031e4abee69535c309032a40f1e22fba4a8`. Build performed no authenticated live QA.
+[Candidate CI run 37944002055](https://github.com/gvangalen/fomoofficer/actions/runs/37944002055) and [main CI run 37944248647](https://github.com/gvangalen/fomoofficer/actions/runs/37944248647) passed all five jobs. [Auto Deploy run 37944423808](https://github.com/gvangalen/fomoofficer/actions/runs/37944423808) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` each returned HTTP 200 and SHA `18099031e4abee69535c309032a40f1e22fba4a8`. Build performed no authenticated live QA.
 
 ## Previous Release (unified FINN batch)
 
@@ -24614,9 +24614,9 @@ Build removed the obsolete assistant service, gateway, insight endpoint and UI r
 
 Measured local evidence: root backend suite **3102 passed, 3 skipped** after the completed removal batch; frontend production build, typecheck, i18n lint/tests, command and proposal tests, and high-severity audit passed; mobile typecheck, lint, web/iOS/Android bundle smokes passed (lint emitted existing warnings). A fresh isolated PostgreSQL/Redis/API/prefork-Celery stack migrated without the retired tables. The worker-driven safe-action matrix passed **16/16** with zero broker orders, live trading calls, live bots, or production connections; artifact SHA-256 `51175b894912abd11f00db573c1299a77ab50e4119396f303dc8069ddd64921b`. Real-provider selector development passed **18/18**, artifact SHA-256 `413719de087d1f620b71cb892c4f721bbf947d637ec7173a70057b41bb23109a`; regression passed **109/109**, artifact SHA-256 `2bd8170692b257e46f29bf2d117ac81b9b7ec3af247088ce24e91edef708f095`. Both provider runs had zero provider, schema, parse, validation, or timeout failures. These measurements do not establish authenticated production behavior or an actual score-driven Paper decision.
 
-[PR #125](https://github.com/gvangalen/antigravity-trading-tool/pull/125) merged after all five candidate CI jobs passed; [main CI run 37923006761](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37923006761) also passed all five jobs. [Auto Deploy run 37923169943](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37923169943) failed twice while dropping `ai_category_insights`: the old production view `ai_master_score_view` depends on that table. The deploy script attempted rollback; its output also reported `pm2: command not found` during rollback. Public backend health and frontend build-info afterward both returned HTTP 200 and the previous SHA `b758871848c71f3fbcbb8b21bd1298796e4f771e`. The repair explicitly drops the unused view before the table. A disposable PostgreSQL instance with the same table/view dependency completed that migration, removed both objects, and passed a second idempotent run. The root backend suite passed again (**3102 passed, 3 skipped**), and the canonical migration plan validator passed.
+[PR #125](https://github.com/gvangalen/fomoofficer/pull/125) merged after all five candidate CI jobs passed; [main CI run 37923006761](https://github.com/gvangalen/fomoofficer/actions/runs/37923006761) also passed all five jobs. [Auto Deploy run 37923169943](https://github.com/gvangalen/fomoofficer/actions/runs/37923169943) failed twice while dropping `ai_category_insights`: the old production view `ai_master_score_view` depends on that table. The deploy script attempted rollback; its output also reported `pm2: command not found` during rollback. Public backend health and frontend build-info afterward both returned HTTP 200 and the previous SHA `b758871848c71f3fbcbb8b21bd1298796e4f771e`. The repair explicitly drops the unused view before the table. A disposable PostgreSQL instance with the same table/view dependency completed that migration, removed both objects, and passed a second idempotent run. The root backend suite passed again (**3102 passed, 3 skipped**), and the canonical migration plan validator passed.
 
-The repair passed all five jobs in [candidate CI run 37923588806](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37923588806). [PR #126](https://github.com/gvangalen/antigravity-trading-tool/pull/126) merged it; [main CI run 37923841838](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37923841838) passed all five jobs. [Auto Deploy run 37924024458](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37924024458) succeeded. Public backend health and frontend build-info each returned HTTP 200 and SHA `22dcd339d034541686ff73f65687192cf4894f75`. Build performed no authenticated production QA.
+The repair passed all five jobs in [candidate CI run 37923588806](https://github.com/gvangalen/fomoofficer/actions/runs/37923588806). [PR #126](https://github.com/gvangalen/fomoofficer/pull/126) merged it; [main CI run 37923841838](https://github.com/gvangalen/fomoofficer/actions/runs/37923841838) passed all five jobs. [Auto Deploy run 37924024458](https://github.com/gvangalen/fomoofficer/actions/runs/37924024458) succeeded. Public backend health and frontend build-info each returned HTTP 200 and SHA `22dcd339d034541686ff73f65687192cf4894f75`. Build performed no authenticated production QA.
 
 Independent QA, after deployment and user initiation, should test a new-owner onboarding path through FINN Today, chat, saved plans, dated Score 2.0 evidence and daily/period reports; verify no old insight card appears in web or mobile. Check incomplete and complete benchmark cases, one controlled Paper decision, and that actions still require confirmation. No live order. Build did not access the protected QA fixture or sealed holdout.
 
@@ -24639,7 +24639,7 @@ Code inspection found a six-hour FINN technical-tool TTL against Score 2.0's 36-
 
 Measured local evidence on the candidate: root backend suite **3217 passed, 3 skipped**; frontend production build, typecheck, i18n lint/tests, command and proposal tests, and high-severity dependency audit passed. The isolated PostgreSQL/Redis/API/prefork-Celery safe-action matrix passed **16/16**, with zero broker orders, live trading calls, live bots or production connections; artifact SHA-256 `b9f6f34ae4d26544b242ef91cada5ed99d558df2fb03e6bd011023ad73b98426`. Real-provider selector development passed **18/18**, SHA-256 `819fad5b2146f6cd25b20a3596ed1ac1378042e57cb797bb6707b7821f99441c`; regression passed **109/109**, SHA-256 `0cd8ad80b6843603feaede35492177ddad266dd0e68dc65d8d6c362658c75b9c`, both with zero provider, schema, parse, validation or timeout failures. The action matrix completed before the final workspace-only freshness alignment; focused and full backend tests passed afterward. These measurements do not establish production UI parity or an actual Paper decision.
 
-[Candidate CI run 37839499742](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37839499742) and [main CI run 37839789148](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37839789148) each passed all five jobs. [Auto Deploy run 37840033781](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37840033781) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `36066457fcd9ace139d174425dc6f4c4fa314425`. Build performed no authenticated production QA.
+[Candidate CI run 37839499742](https://github.com/gvangalen/fomoofficer/actions/runs/37839499742) and [main CI run 37839789148](https://github.com/gvangalen/fomoofficer/actions/runs/37839789148) each passed all five jobs. [Auto Deploy run 37840033781](https://github.com/gvangalen/fomoofficer/actions/runs/37840033781) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `36066457fcd9ace139d174425dc6f4c4fa314425`. Build performed no authenticated production QA.
 
 Independent QA should repeat the new-owner ETH Price/DXY/RSI flow and compare the *same source observation* in Analyse and FINN. Check each indicator's contribution and NL/EN/DE explanation, plus the bot's initial no-decision label. A positive score-driven Paper decision remains a separate controlled test requiring a matching setup and an actual evaluation run; never infer it from a newly created manual bot.
 
@@ -24647,7 +24647,7 @@ Independent QA should repeat the new-owner ETH Price/DXY/RSI flow and compare th
 
 | Field | Value |
 | --- | --- |
-| Phase | `READY_FOR_INDEPENDENT_QA`; [PR #121](https://github.com/gvangalen/antigravity-trading-tool/pull/121) merged, candidate and main CI passed, Auto Deploy succeeded, and both public surfaces reported the deployed SHA. Authenticated live acceptance remains pending. |
+| Phase | `READY_FOR_INDEPENDENT_QA`; [PR #121](https://github.com/gvangalen/fomoofficer/pull/121) merged, candidate and main CI passed, Auto Deploy succeeded, and both public surfaces reported the deployed SHA. Authenticated live acceptance remains pending. |
 | Goal | Start owner-scoped DXY and RSI history recovery when a preference is saved; fetch enough closed ETH candles for RSI and materialize the indicator before rebuilding scores. |
 | Candidate branch | `codex/indicator-history-new-owner`. |
 | Candidate implementation SHA | `90b3a426` (includes the direct RSI-add route and crypto-only candle recovery; release evidence commit follows). |
@@ -24658,7 +24658,7 @@ Independent QA should repeat the new-owner ETH Price/DXY/RSI flow and compare th
 
 The authenticated new-owner QA on `7df6cd6` found ETH Price 5/5 and Market 30, but DXY 1/5 and RSI without a measurement; the combined benchmark and setup match remained unknown and the Paper bot made no decision. Read-only production worker logs showed that the hourly history job ran, but no targeted history job was queued by the `PUT /macro/preferences` or `PUT /technical/preferences` routes used by onboarding. The hourly sweep is limited to four scopes. Code inspection found that market history stopped at five closed source days even when crypto RSI required 15. This release repairs the configuration-to-worker handoff and makes RSI request 15 closed days. A source or materialization failure leaves a missing score unknown and records a safe reason for retry.
 
-Local evidence: root backend suite **3214 passed, 3 skipped**, log SHA-256 `2719cd9b569c56a61b7b0457f676e750e5543fa7826dc3344c9a9b39135c937c`; frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed; mobile typecheck passed. The isolated PostgreSQL/Redis/API/Celery action matrix passed **16/16** with no broker order or live trading call, artifact SHA-256 `15941e21048c937d79c19ad2590e41eb2d0bf8876c6c7817a4855c06a770fcb4`. This matrix preceded the final direct-POST dispatch and crypto-only scoping additions; their targeted API regressions and the full backend suite passed afterward. A synthetic new-owner run using real dated ETH and direct DXY source routes yielded 63 DXY source days, a measured RSI with no pending owner, and after a normal Price refresh verified Market 30, Macro 20 and Technical 40. Real-provider selector development passed **18/18**, artifact SHA-256 `9d3b3c9b2f9eb67e83dacdc7216f3250db8295f701d870e9763bba035e4324ae`; full regression passed **109/109** with zero provider, schema, parse, validation or timeout failures, artifact SHA-256 `a830af17b9ae7e138399a324c9c32519fdbdf4b1249d9c74753f022327c68439`. [Candidate CI run 37832858087](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37832858087) and [main CI run 37833181571](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37833181571) passed all five jobs. [Auto Deploy run 37833369907](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37833369907) succeeded. Backend health and frontend build-info both returned HTTP 200 and SHA `501d1f784f6ae9e9b4dddfbddc822f5a1815f225`. Build performed no authenticated live acceptance. These local measurements do not prove a live positive setup match or Paper decision.
+Local evidence: root backend suite **3214 passed, 3 skipped**, log SHA-256 `2719cd9b569c56a61b7b0457f676e750e5543fa7826dc3344c9a9b39135c937c`; frontend build, typecheck, i18n lint/tests, command/proposal tests and high-severity audit passed; mobile typecheck passed. The isolated PostgreSQL/Redis/API/Celery action matrix passed **16/16** with no broker order or live trading call, artifact SHA-256 `15941e21048c937d79c19ad2590e41eb2d0bf8876c6c7817a4855c06a770fcb4`. This matrix preceded the final direct-POST dispatch and crypto-only scoping additions; their targeted API regressions and the full backend suite passed afterward. A synthetic new-owner run using real dated ETH and direct DXY source routes yielded 63 DXY source days, a measured RSI with no pending owner, and after a normal Price refresh verified Market 30, Macro 20 and Technical 40. Real-provider selector development passed **18/18**, artifact SHA-256 `9d3b3c9b2f9eb67e83dacdc7216f3250db8295f701d870e9763bba035e4324ae`; full regression passed **109/109** with zero provider, schema, parse, validation or timeout failures, artifact SHA-256 `a830af17b9ae7e138399a324c9c32519fdbdf4b1249d9c74753f022327c68439`. [Candidate CI run 37832858087](https://github.com/gvangalen/fomoofficer/actions/runs/37832858087) and [main CI run 37833181571](https://github.com/gvangalen/fomoofficer/actions/runs/37833181571) passed all five jobs. [Auto Deploy run 37833369907](https://github.com/gvangalen/fomoofficer/actions/runs/37833369907) succeeded. Backend health and frontend build-info both returned HTTP 200 and SHA `501d1f784f6ae9e9b4dddfbddc822f5a1815f225`. Build performed no authenticated live acceptance. These local measurements do not prove a live positive setup match or Paper decision.
 
 Independent QA should create a new owner, select ETH Price/DXY/RSI, and observe the targeted recovery after preference save. Compare dated source evidence and scores in Analyse and FINN; the three components should either agree or show a specific unavailable state. Only if all sources are fresh should QA examine a positive setup match and a controlled Paper decision; no live order. Build does not use the protected QA fixture.
 
@@ -24666,7 +24666,7 @@ Independent QA should create a new owner, select ETH Price/DXY/RSI, and observe 
 
 | Field | Value |
 | --- | --- |
-| Phase | `READY_FOR_INDEPENDENT_QA`; [PR #119](https://github.com/gvangalen/antigravity-trading-tool/pull/119) merged, candidate and main CI passed, Auto Deploy succeeded, and both public surfaces reported the deployed SHA. Authenticated live acceptance is pending. |
+| Phase | `READY_FOR_INDEPENDENT_QA`; [PR #119](https://github.com/gvangalen/fomoofficer/pull/119) merged, candidate and main CI passed, Auto Deploy succeeded, and both public surfaces reported the deployed SHA. Authenticated live acceptance is pending. |
 | Goal | Supply real dated DXY index history and crypto RSI from shared completed market candles, preserve source provenance, and expose pending-source failure reasons so fresh owners can obtain complete Score 2.0 components. |
 | Candidate branch | `codex/score-source-diagnostics`. |
 | Candidate implementation SHA | `7d543f75` (includes source changes, rollback separation and the aligned isolated action fixture); release evidence commit `5d2c4358`. |
@@ -24677,7 +24677,7 @@ Independent QA should create a new owner, select ETH Price/DXY/RSI, and observe 
 
 The preceding authenticated QA run on `2d1b5950` confirmed a new ETH owner could save a profile and select Price, DXY and RSI. Market scored 30 on 5/5 genuine source days, while DXY had 0/5 and RSI no measurement, leaving Macro, Technical and the combined benchmark unknown. This candidate addresses those missing source paths without manufacturing scores. DXY now uses one direct index time series for both current and historical readings; old derived-basket rows remain separately archived. Crypto RSI first uses completed dated market candles already shared by Score 2.0. Source failures retain a safe category/code in worker diagnostics. A production-positive score, setup match or Paper decision has not yet been observed for this candidate.
 
-Measured local evidence: root backend suite **3208 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command/proposal/setup tests and high-severity audit passed; mobile typecheck and migration-plan validation passed. The isolated PostgreSQL/Redis/API/Celery action chain passed **16/16**, with zero live bots or non-allowlisted executions after the chain; artifact SHA-256 `1bc8890ee641e3158184075fe5ddef37aff442a9cd0c0e9f151b371e6208e8b1`. Direct DXY history was reachable from the isolated worker and returned 63 genuinely dated closes, last on 2026-10-07. Real-provider selector development passed **18/18**, artifact SHA-256 `aa36d9da2aa088904b2262d01a8dc78b46a42bbe8e4d901f583d87395e7526a4`. A first full regression scored **107/109**, including one provider failure; the sequential complete rerun passed **109/109** with zero provider, schema, timeout, parse or validation failures, artifact SHA-256 `f4af93ef3908a52ca7b48bf53c9477f2c8cee2dc60ec0caf6de385ddcc98bfb8`. The separate 37-case nonsealed diagnostic matrix failed because its original DCA action fixture omitted the now-required amount and its read probes expect legacy operation IDs for freeform answers; this diagnostic is not claimed green. [Candidate CI run 37817577570](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37817577570) and [main CI run 37817832298](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37817832298) each passed all five jobs. [Auto Deploy run 37818042898](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37818042898) succeeded. Backend health and frontend build-info both returned HTTP 200 and SHA `74a8c724ecf39125115aea4712a0810784acc188`. Build performed no authenticated live acceptance.
+Measured local evidence: root backend suite **3208 passed, 3 skipped**; frontend build, typecheck, i18n lint/tests, command/proposal/setup tests and high-severity audit passed; mobile typecheck and migration-plan validation passed. The isolated PostgreSQL/Redis/API/Celery action chain passed **16/16**, with zero live bots or non-allowlisted executions after the chain; artifact SHA-256 `1bc8890ee641e3158184075fe5ddef37aff442a9cd0c0e9f151b371e6208e8b1`. Direct DXY history was reachable from the isolated worker and returned 63 genuinely dated closes, last on 2026-10-07. Real-provider selector development passed **18/18**, artifact SHA-256 `aa36d9da2aa088904b2262d01a8dc78b46a42bbe8e4d901f583d87395e7526a4`. A first full regression scored **107/109**, including one provider failure; the sequential complete rerun passed **109/109** with zero provider, schema, timeout, parse or validation failures, artifact SHA-256 `f4af93ef3908a52ca7b48bf53c9477f2c8cee2dc60ec0caf6de385ddcc98bfb8`. The separate 37-case nonsealed diagnostic matrix failed because its original DCA action fixture omitted the now-required amount and its read probes expect legacy operation IDs for freeform answers; this diagnostic is not claimed green. [Candidate CI run 37817577570](https://github.com/gvangalen/fomoofficer/actions/runs/37817577570) and [main CI run 37817832298](https://github.com/gvangalen/fomoofficer/actions/runs/37817832298) each passed all five jobs. [Auto Deploy run 37818042898](https://github.com/gvangalen/fomoofficer/actions/runs/37818042898) succeeded. Backend health and frontend build-info both returned HTTP 200 and SHA `74a8c724ecf39125115aea4712a0810784acc188`. Build performed no authenticated live acceptance.
 
 Independent QA should create a fresh owner, configure ETH Price/DXY/RSI, wait for genuine dated history and an actual rebuild, and compare each indicator's source day, rule and score across Analyse, FINN and the daily report. Confirm that Market, Macro, Technical and the weighted benchmark are either all correctly evidenced or explicitly unavailable, never zero by default. Only with complete fresh data, test one positive setup match and one controlled Paper decision; no live order. Verify old derived DXY measurements do not enter the new direct-index normalization and that a failed source remains pending without a fictitious score.
 
@@ -24685,7 +24685,7 @@ Independent QA should create a fresh owner, configure ETH Price/DXY/RSI, wait fo
 
 | Field | Value |
 | --- | --- |
-| Phase | `READY_FOR_INDEPENDENT_QA`; [PR #118](https://github.com/gvangalen/antigravity-trading-tool/pull/118) merged, all CI jobs and Auto Deploy passed, and both public surfaces reported the deployed SHA. Authenticated live acceptance is pending. |
+| Phase | `READY_FOR_INDEPENDENT_QA`; [PR #118](https://github.com/gvangalen/fomoofficer/pull/118) merged, all CI jobs and Auto Deploy passed, and both public surfaces reported the deployed SHA. Authenticated live acceptance is pending. |
 | Goal | Repair the new-account profile loading race and make FINN and Analyse use the same verified current Score 2.0 components and indicator evidence. |
 | Candidate branch | `codex/score-qa-followup`. |
 | Candidate implementation SHA | `104e8a73` (the release-status commit follows this implementation commit). |
@@ -24696,7 +24696,7 @@ Independent QA should create a fresh owner, configure ETH Price/DXY/RSI, wait fo
 
 The user-provided authenticated browser check on `db89ca94` found that a new account could not pass profile onboarding because choices appeared unresponsive and Save stayed disabled. Build inspected the already open tab without submitting or saving, clicked all six required choices and observed Save become enabled with no browser errors, then reset the choices; that exact click failure did not reproduce. The code did reveal two ways a slow preferences request could strand the form: a late response overwrote choices made in the meantime, and the request's loading flag disabled Save even after all required choices were set. Both paths are repaired, and selected buttons expose `aria-pressed`.
 
-[Candidate CI run 37797515860](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37797515860) and [main CI run 37798271113](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37798271113) each passed all five jobs. The API merge and a status push did not start the normal main-CI event, so `workflow_dispatch` was added to the existing CI workflow, validated with actionlint, and used to run main CI on `899b4fbb`. [Auto Deploy run 37798507546](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37798507546) completed success. Public backend health and frontend build-info both returned HTTP 200 and SHA `899b4fbb093e7cfaf627fdaa556e51ea6d55bec4`. Build performed no authenticated live acceptance.
+[Candidate CI run 37797515860](https://github.com/gvangalen/fomoofficer/actions/runs/37797515860) and [main CI run 37798271113](https://github.com/gvangalen/fomoofficer/actions/runs/37798271113) each passed all five jobs. The API merge and a status push did not start the normal main-CI event, so `workflow_dispatch` was added to the existing CI workflow, validated with actionlint, and used to run main CI on `899b4fbb`. [Auto Deploy run 37798507546](https://github.com/gvangalen/fomoofficer/actions/runs/37798507546) completed success. Public backend health and frontend build-info both returned HTTP 200 and SHA `899b4fbb093e7cfaf627fdaa556e51ea6d55bec4`. Build performed no authenticated live acceptance.
 
 The same browser report showed Analyse withholding an unverified ETH Market score while FINN still mentioned a dated stored “Market 30.” The current-score tool now uses the owner-scoped source verification behind Analyse; stale components return null with a reason. A separate saved-score tool preserves explicit historical report reads. Market-price snapshots no longer carry a saved score. Analyse's daily indicator rows now project the verified weighted indicator evidence saved by Score 2.0, rather than older row score fields. Other display periods retain measurements but show no unverified legacy score. Five dated Price days alone still do not prove a score if another configured source or the rule-based rebuild is incomplete.
 
@@ -24718,7 +24718,7 @@ Independent QA must retest a genuinely new account, including a slow preferences
 
 The candidate backfills only genuinely dated, completed Price/Volume and absolute macro observations, rejects generated bucket fallbacks as scores, installs explicit system templates where missing, explains insufficient history in Analyse, and queues an owner score rebuild after history becomes sufficient. A newly configured owner also gets a rebuild when that asset's shared market history was already complete. The prior report fact-parity release remains awaiting its own authenticated QA; this Score 2.0 goal does not count as report acceptance.
 
-Measured local evidence at implementation SHA `c26c676c`: root pytest **3197 passed, 3 skipped**. Frontend production build, typecheck, i18n lint/tests, command and proposal tests, and `audit:high` passed; mobile typecheck passed. The isolated PostgreSQL/Redis/API/Celery action matrix passed **16/16**, with zero production connections or broker orders, artifact SHA-256 `dd3d064a555c9ffe5a485efe4beb50b5fc29bbb643d88b0e1a159aae6c4f5514`. Real Responses selector development passed **18/18**, artifact SHA-256 `1970ccb1be76c4f22e59274ab43beff2cbaffd1723b634cb59a178342a21bf95`; regression passed **109/109**, artifact SHA-256 `a36c8566ad310c9d69a39fbfe808939b9eac9fad17d55472caa2f2030ed1f312`. Both reported zero provider, schema, parse and validation failures. The isolated migration plan validator passed. [Candidate CI run 37781959643](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37781959643) and [main CI run 37782332086](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37782332086) passed all five jobs. [Auto Deploy run 37782581346](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37782581346) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `ac5b70d307c7aa4f0b9682ad5394487139a2f561`. The later `db89ca94` browser run is summarized in the active repair release above.
+Measured local evidence at implementation SHA `c26c676c`: root pytest **3197 passed, 3 skipped**. Frontend production build, typecheck, i18n lint/tests, command and proposal tests, and `audit:high` passed; mobile typecheck passed. The isolated PostgreSQL/Redis/API/Celery action matrix passed **16/16**, with zero production connections or broker orders, artifact SHA-256 `dd3d064a555c9ffe5a485efe4beb50b5fc29bbb643d88b0e1a159aae6c4f5514`. Real Responses selector development passed **18/18**, artifact SHA-256 `1970ccb1be76c4f22e59274ab43beff2cbaffd1723b634cb59a178342a21bf95`; regression passed **109/109**, artifact SHA-256 `a36c8566ad310c9d69a39fbfe808939b9eac9fad17d55472caa2f2030ed1f312`. Both reported zero provider, schema, parse and validation failures. The isolated migration plan validator passed. [Candidate CI run 37781959643](https://github.com/gvangalen/fomoofficer/actions/runs/37781959643) and [main CI run 37782332086](https://github.com/gvangalen/fomoofficer/actions/runs/37782332086) passed all five jobs. [Auto Deploy run 37782581346](https://github.com/gvangalen/fomoofficer/actions/runs/37782581346) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `ac5b70d307c7aa4f0b9682ad5394487139a2f561`. The later `db89ca94` browser run is summarized in the active repair release above.
 
 A direct local DXY history fetch returned Twelve Data HTTP 429 because its daily API-credit limit was exhausted. The branch retains an unavailable Macro score and retries later; it does not prove that five DXY days or a positive benchmark will be available to a new production account today. Independent QA must test a fresh account after deployment, record each indicator's dated-day count and rule origin, compare Analyse/FINN/benchmark, and separately verify any positive setup match and controlled Paper decision only when all sources are genuinely fresh. No live order is part of this release.
 
@@ -24729,7 +24729,7 @@ A direct local DXY history fetch returned Twelve Data HTTP 429 because its daily
 | Phase | `READY_FOR_INDEPENDENT_QA`; candidate/main CI, Auto Deploy and public SHA checks passed. Authenticated report fact-parity QA remains open. |
 | Goal | Make daily report score and saved-plan facts agree with Analyse, FINN chat and the owner-scoped shared context. |
 | Candidate branch | `codex/finn-report-facts-parity`. |
-| Candidate implementation SHA | `45fc260fbb545ef1cf381294f0eb6634c795c203` in [PR #114](https://github.com/gvangalen/antigravity-trading-tool/pull/114), merged. |
+| Candidate implementation SHA | `45fc260fbb545ef1cf381294f0eb6634c795c203` in [PR #114](https://github.com/gvangalen/fomoofficer/pull/114), merged. |
 | Production SHA | `b89e69262c2b9b12f3af2ae9a55cf67c2418dc83`, observed on both public surfaces after Auto Deploy. A status-only commit will create a later SHA; QA must bind to the current backend/frontend SHA. |
 | Previous live SHA | `6d6913ec6236e7695c362d606d65011e3bd02b08`, independently tested and not accepted for report fact parity. |
 | Last updated | 2026-10-08. |
@@ -24738,7 +24738,7 @@ Independent browser QA completed new-account onboarding with ETH monthly DCA, a 
 
 Build traced the discrepancy to three report-path faults. The writer passed raw `reported_scores` into Luna even when source status rejected those values. It always stored `active_strategy=None` and empty indicator highlights. The shared context also called Pydantic-v2-only `model_dump()` on the deployed v1 indicator schema, caught the resulting exception and silently labelled a successful configuration lookup unknown. The repair projects only fresh component scores into report input and output, serializes the real indicator schema through FastAPI's version-compatible encoder, writes owner-scoped strategy and indicator facts, and uses typed report sections for score/configuration claims. FINN chat answer control is unchanged.
 
-Measured local evidence: root pytest **3184 passed, 3 skipped**, log SHA-256 `1224074359f9f195c6aee503d826cc7ab16751eaeb148cb779ef09d20c043264`. Frontend production build, typecheck, i18n lint/tests, command/proposal tests and `audit:high` passed. The isolated PostgreSQL/Redis/API/Celery action matrix passed **16/16**, no broker orders, live calls, live bots or production connections; artifact SHA-256 `957b47baab5b40921f44f1b5e7fa13242c6613f88a6546480ddaa0c30a9a4502`. Real-provider selector development passed **18/18**, artifact SHA-256 `af6a66304fd5af49c1a863fcfa167388203d5983b499be1ddcec184f3bece7e0`; regression passed **109/109**, artifact SHA-256 `4f2f1fdfd2543c939159ce82ccd6159b6d3fe091fd8249b7d5a3644db830fc84`, with zero provider/schema/parse/validation failures. A direct local Luna Responses report over a synthetic database user produced eight nonempty sections, retained configured indicators and saved strategy facts, and kept unverified scalar scores null. The local bootstrap `daily_reports` table lacks historical production report columns, so a direct SQL persistence probe failed with `UndefinedColumn`; the task-to-repository mapping is covered by the focused regression, but the local SQL persistence path is not claimed green. [Candidate CI run 37729841454](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37729841454) and [main CI run 37730025495](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37730025495) passed all five jobs. [Auto Deploy run 37730172154](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37730172154) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `b89e69262c2b9b12f3af2ae9a55cf67c2418dc83`. Independent authenticated QA remains pending.
+Measured local evidence: root pytest **3184 passed, 3 skipped**, log SHA-256 `1224074359f9f195c6aee503d826cc7ab16751eaeb148cb779ef09d20c043264`. Frontend production build, typecheck, i18n lint/tests, command/proposal tests and `audit:high` passed. The isolated PostgreSQL/Redis/API/Celery action matrix passed **16/16**, no broker orders, live calls, live bots or production connections; artifact SHA-256 `957b47baab5b40921f44f1b5e7fa13242c6613f88a6546480ddaa0c30a9a4502`. Real-provider selector development passed **18/18**, artifact SHA-256 `af6a66304fd5af49c1a863fcfa167388203d5983b499be1ddcec184f3bece7e0`; regression passed **109/109**, artifact SHA-256 `4f2f1fdfd2543c939159ce82ccd6159b6d3fe091fd8249b7d5a3644db830fc84`, with zero provider/schema/parse/validation failures. A direct local Luna Responses report over a synthetic database user produced eight nonempty sections, retained configured indicators and saved strategy facts, and kept unverified scalar scores null. The local bootstrap `daily_reports` table lacks historical production report columns, so a direct SQL persistence probe failed with `UndefinedColumn`; the task-to-repository mapping is covered by the focused regression, but the local SQL persistence path is not claimed green. [Candidate CI run 37729841454](https://github.com/gvangalen/fomoofficer/actions/runs/37729841454) and [main CI run 37730025495](https://github.com/gvangalen/fomoofficer/actions/runs/37730025495) passed all five jobs. [Auto Deploy run 37730172154](https://github.com/gvangalen/fomoofficer/actions/runs/37730172154) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `b89e69262c2b9b12f3af2ae9a55cf67c2418dc83`. Independent authenticated QA remains pending.
 
 Independent QA should generate a **new** report after deployment (an older persisted report is not silently rewritten), then compare the same account's Price/DXY/RSI configuration, linked strategy and per-component score freshness in Analyse, FINN chat and the report. With incomplete scores the report must not call raw 10/50 values current or deny configured indicators and saved strategies. The saved report card should distinguish a stored strategy from a current entry signal. Positive fresh-score and Paper decision paths remain separate, unproven acceptance checks. Build did not access the protected QA fixture or sealed holdout.
 
@@ -24749,7 +24749,7 @@ Independent QA should generate a **new** report after deployment (an older persi
 | Phase | `READY_FOR_INDEPENDENT_QA`; candidate/main CI, merge, Auto Deploy and public SHA checks passed. Authenticated QA remains open. |
 | Goal | Replace the separate onboarding/report AI-agent chain with one owner-scoped FINN context, retain measured scoring and Paper execution, and use Luna Responses for FINN Today and reports. |
 | Candidate branch | `codex/finn-unified-onboarding`. |
-| Candidate implementation SHA | `c94eabf5` plus tracked frontend export commit `cb97ab6c` in [PR #112](https://github.com/gvangalen/antigravity-trading-tool/pull/112), merged. |
+| Candidate implementation SHA | `c94eabf5` plus tracked frontend export commit `cb97ab6c` in [PR #112](https://github.com/gvangalen/fomoofficer/pull/112), merged. |
 | Production SHA | `4d6f4e720a61a4f08989844b3cc238e8a58931ef`, observed on both public surfaces after Auto Deploy. This status-only update will create a later SHA; QA must bind to the current backend/frontend SHA. |
 | Last updated | 2026-10-07. |
 
@@ -24759,7 +24759,7 @@ Measured local evidence on isolated PostgreSQL/Redis/API/Celery: root pytest **3
 
 Independent QA should create a new account, complete onboarding and inspect the first briefing's visible `response_source`, `generation_status` and stable saved text after refresh/relogin. Compare the same owner profile, plans and current score status in FINN chat, Today and daily/weekly reports. Test missing and fresh source evidence separately, then one controlled Paper decision; do not place a live order. Verify Dutch, English and German onboarding text and that strategy cards open FINN review without the retired endpoint. Build did not access the protected QA fixture or sealed holdout.
 
-Candidate [CI run 37686545359](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37686545359) and [main CI run 37686811742](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37686811742) passed all five jobs. [Auto Deploy run 37687051695](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37687051695) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` both returned HTTP 200 and SHA `4d6f4e720a61a4f08989844b3cc238e8a58931ef`. The first candidate CI run failed only the tracked frontend export check; the export was committed and the subsequent candidate run was fully green.
+Candidate [CI run 37686545359](https://github.com/gvangalen/fomoofficer/actions/runs/37686545359) and [main CI run 37686811742](https://github.com/gvangalen/fomoofficer/actions/runs/37686811742) passed all five jobs. [Auto Deploy run 37687051695](https://github.com/gvangalen/fomoofficer/actions/runs/37687051695) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` both returned HTTP 200 and SHA `4d6f4e720a61a4f08989844b3cc238e8a58931ef`. The first candidate CI run failed only the tracked frontend export check; the export was committed and the subsequent candidate run was fully green.
 
 ## Previous Release (logout and onboarding locale)
 
@@ -24768,7 +24768,7 @@ Candidate [CI run 37686545359](https://github.com/gvangalen/antigravity-trading-
 | Phase | `READY_FOR_INDEPENDENT_QA`; local gates, candidate/main CI, Auto Deploy and public SHA checks passed. Authenticated browser QA is pending. |
 | Goal | Finish the new-user onboarding handoff by making logout a verified server operation and completing locale-specific onboarding copy in Dutch, English, and German. |
 | Candidate branch | `codex/onboarding-logout-i18n`. |
-| Candidate implementation SHA | `be610f60` in [PR #110](https://github.com/gvangalen/antigravity-trading-tool/pull/110), merged. |
+| Candidate implementation SHA | `be610f60` in [PR #110](https://github.com/gvangalen/fomoofficer/pull/110), merged. |
 | Production SHA | `9195019257d5a57270944611bc0d8d86df3e1e87`, observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current backend/frontend SHA. |
 | Previous live SHA | `db60d6ea2996a6a835d01eb3dfe92df63163e5e3`, independently tested with a new account. |
 | Last updated | 2026-10-07 |
@@ -24783,7 +24783,7 @@ Measured local evidence: root pytest **3173 passed, 3 skipped**, final log SHA-2
 
 Independent QA should sign out from both the avatar menu and profile on a new account, confirm the login page remains logged out after hard refresh and protected navigation, then genuinely log back in and compare the saved FINN Today text. In Dutch, inspect the onboarding shell, analysis, plan, bot and completion screens for untranslated copy; switch to English and German and verify the same labels update immediately. A deliberately failed logout must show an error without falsely reporting success. No live trade is part of this handoff.
 
-Candidate [CI run 37675373786](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37675373786) passed all five checks. Main [CI run 37675671071](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37675671071) passed, and [Auto Deploy run 37675927007](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37675927007) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` both returned HTTP 200 and SHA `9195019257d5a57270944611bc0d8d86df3e1e87`. Build performed no authenticated production QA or production write.
+Candidate [CI run 37675373786](https://github.com/gvangalen/fomoofficer/actions/runs/37675373786) passed all five checks. Main [CI run 37675671071](https://github.com/gvangalen/fomoofficer/actions/runs/37675671071) passed, and [Auto Deploy run 37675927007](https://github.com/gvangalen/fomoofficer/actions/runs/37675927007) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` both returned HTTP 200 and SHA `9195019257d5a57270944611bc0d8d86df3e1e87`. Build performed no authenticated production QA or production write.
 
 ## Previous Release (first FINN Today briefing stability)
 
@@ -24792,7 +24792,7 @@ Candidate [CI run 37675373786](https://github.com/gvangalen/antigravity-trading-
 | Phase | `PARTIALLY_ACCEPTED`; independent new-account QA confirmed the temporary-to-saved briefing transition and hard-refresh stability, but could not finish a genuine relogin because logout did not hold. Onboarding copy also remained partly English. |
 | Goal | Make the first FINN Today briefing source and generation phase visible on compact and full cards, prevent a stale browser copy from appearing on refresh, and finish the reported Dutch onboarding labels. |
 | Candidate branch | `codex/first-briefing-stability`. |
-| Candidate implementation SHA | `a531bb98` in [PR #108](https://github.com/gvangalen/antigravity-trading-tool/pull/108), merged. |
+| Candidate implementation SHA | `a531bb98` in [PR #108](https://github.com/gvangalen/fomoofficer/pull/108), merged. |
 | Production SHA | `c27e7c67d4dd191df8e780e9a3fba2a987b1cfc1`, observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current backend/frontend SHA. |
 | Previous live SHA | `626744a8fce6b591375874b08e6c2e9d12f71ccf`, independently tested with a new account. |
 | Last updated | 2026-10-07 |
@@ -24805,7 +24805,7 @@ Measured local evidence: root pytest **3173 passed, 3 skipped**, log SHA-256 `5b
 
 Independent QA should check the initial temporary label, the transition to the saved-personal-briefing label, and identical saved text on refresh/relogin while the owner plan and evidence remain unchanged. If the saved text changes, capture the displayed phase before and after; a changed context can legitimately require regeneration, while a changed ready result for the same context is a defect. Verify Dutch onboarding shell, navigation and step labels. Build does not access the authenticated QA fixture.
 
-Candidate [CI run 37669378288](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37669378288) passed all five checks. Main [CI run 37669644264](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37669644264) passed, and [Auto Deploy run 37669868130](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37669868130) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` both returned HTTP 200 and SHA `c27e7c67d4dd191df8e780e9a3fba2a987b1cfc1`. No authenticated Build QA or production write was performed.
+Candidate [CI run 37669378288](https://github.com/gvangalen/fomoofficer/actions/runs/37669378288) passed all five checks. Main [CI run 37669644264](https://github.com/gvangalen/fomoofficer/actions/runs/37669644264) passed, and [Auto Deploy run 37669868130](https://github.com/gvangalen/fomoofficer/actions/runs/37669868130) succeeded. Public `https://tradamind.com/api/health` and `https://tradamind.com/build-info.json` both returned HTTP 200 and SHA `c27e7c67d4dd191df8e780e9a3fba2a987b1cfc1`. No authenticated Build QA or production write was performed.
 
 ## Previous Release (indicator configuration and DCA cadence)
 
@@ -24815,7 +24815,7 @@ Candidate [CI run 37669378288](https://github.com/gvangalen/antigravity-trading-
 | Goal | Distinguish saved indicator configuration from unavailable scores in FINN Today; show the saved DCA purchase schedule separately from a chart timeframe in Automation; finish the Dutch onboarding copy. |
 | Candidate branch | `codex/onboarding-briefing-dca-cadence`. |
 | Candidate implementation SHA | `814b5ed0` (with candidate status correction in `eb591df9`). |
-| PR | [#106](https://github.com/gvangalen/antigravity-trading-tool/pull/106), merged. |
+| PR | [#106](https://github.com/gvangalen/fomoofficer/pull/106), merged. |
 | Production SHA | `31bb3e07877ca573f88d579fbf47fa2ba618ca16`, observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current backend/frontend SHA. |
 | Previous live SHA | `7eafc957254228f0ebd33580dc5179ec258cc489`, independently tested on a fresh account. |
 | Last updated | 2026-10-07 |
@@ -24828,7 +24828,7 @@ Measured local evidence: root pytest **3173 passed, 3 skipped**, log SHA-256 `d5
 
 Independent QA should check a new account's saved DXY/RSI without scores against the FINN Today text and, if observable, capture `response_source` and generation status. For a monthly DCA setup on day 5 with a 1D chart timeframe, compare the saved setup, Automation form, bot cadence, and bot list after refresh. Confirm the daily cap accommodates the saved amount without implying daily purchases, and inspect the Dutch onboarding labels. Actual bot execution remains outside the read-only onboarding result.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37663553111) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37663790208) passed all five jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37664042646) succeeded for `31bb3e07877ca573f88d579fbf47fa2ba618ca16`. Public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-07. Build did not access the authenticated QA fixture.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37663553111) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37663790208) passed all five jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37664042646) succeeded for `31bb3e07877ca573f88d579fbf47fa2ba618ca16`. Public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-07. Build did not access the authenticated QA fixture.
 
 ## Previous Release (first briefing onboarding follow-up)
 
@@ -24838,7 +24838,7 @@ Independent QA should check a new account's saved DXY/RSI without scores against
 | Goal | Keep Automation visible after a saved strategy during onboarding, schedule first FINN Today retries without a browser read, and identify temporary plan copy as temporary. |
 | Candidate branch | `codex/first-briefing-onboarding-followup`. |
 | Candidate implementation SHA | `c01fcce911aabe21a45cf8d7bc09f2959974c74f` (with the evidence correction in `0ef9b6162a5baf5b02cfd007241876581ebb53a4`). |
-| PR | [#104](https://github.com/gvangalen/antigravity-trading-tool/pull/104), merged. |
+| PR | [#104](https://github.com/gvangalen/fomoofficer/pull/104), merged. |
 | Production SHA | `ba247bb2dfdf26b808a98e71b4800fadfa6f83ff`, observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current backend/frontend SHA. |
 | Previous live SHA | `e9c0db94671faf513f63ed21ce1783995741339a`, independently tested on a fresh account and not accepted for Automation or first AI briefing. |
 | Last updated | 2026-10-07 |
@@ -24849,7 +24849,7 @@ The independent browser test observed Automation briefly before a 37-second dark
 
 Measured local evidence: root pytest **3171 passed, 3 skipped**; `.local-finn-parity-artifacts/first-briefing-followup-pytest-final.log` SHA-256 `06b55e849f32c45669e0d8c7f65244f5e68c0c26910e50f4870fae15b18bd9ce`. Frontend build, typecheck, i18n lint/tests, command/proposal/onboarding tests and high-severity dependency audit passed; frontend build log SHA-256 `65db30c5a2ca3ea5449644c57e3526f17135b42b34198a75183895f4b7578aaa`. The isolated local API/Celery/Responses safe-action matrix passed **16/16**, with zero broker orders or live trading calls; `.local-finn-parity-artifacts/first-briefing-followup-action-matrix-full.json` SHA-256 `e5457c201b88f6fe47450da44a02d5c3b0a70a9650c739abf3a0b757ca7c473f`. Real-provider selector development passed **18/18** (SHA-256 `ef502054623da8c9004a4c1120a0d7260da4dbfc39f3ef7d781cad46de7b89cd`) and regression **109/109** (SHA-256 `1cd512d0c0f585ced39f7e86ea29a9a290f567c666cc4dcded54230c52ce315f`), with zero provider, schema, parse, validation or timeout failures. The older `finn-local.sh matrix` runner was also attempted but failed because its legacy orchestrator snapshot join found no row on the current `visible_runtime` path; this run is recorded as a runner mismatch, not counted green. The current full action-contract runner is the 16/16 evidence above. The scheduled-retry behavior is covered by a targeted Celery task test; a real production retry on the QA account remains unverified.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37648424412) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37648696393) passed all five jobs. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37648918825) succeeded for `ba247bb2dfdf26b808a98e71b4800fadfa6f83ff`. Public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-07. Build did not access the authenticated QA fixture. Independent QA must test a new account's first Automation transition and FINN Today card, including the displayed source/status label and the delayed retry after its due time; matching text alone is not proof of a provider or queue failure.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37648424412) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37648696393) passed all five jobs. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37648918825) succeeded for `ba247bb2dfdf26b808a98e71b4800fadfa6f83ff`. Public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-07. Build did not access the authenticated QA fixture. Independent QA must test a new account's first Automation transition and FINN Today card, including the displayed source/status label and the delayed retry after its due time; matching text alone is not proof of a provider or queue failure.
 
 ## Previous Release (first briefing retry)
 
@@ -24859,7 +24859,7 @@ Measured local evidence: root pytest **3171 passed, 3 skipped**; `.local-finn-pa
 | Goal | Recover a first FINN Today AI briefing after a transient worker/provider failure, and prevent a slow onboarding-status refresh from blanking Automation on route transitions. |
 | Candidate branch | `codex/first-briefing-automation-fix`, merged to `main` in `ced224a3c5f04d07345c1e27125eff2019f0ad3b`. |
 | Candidate implementation SHA | `2a565e8a2f8a7da53ed70b7848e9d92fe7b45b16`. |
-| PR | [#102](https://github.com/gvangalen/antigravity-trading-tool/pull/102), merged. |
+| PR | [#102](https://github.com/gvangalen/fomoofficer/pull/102), merged. |
 | Production SHA | `ced224a3c5f04d07345c1e27125eff2019f0ad3b`, observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current backend/frontend SHA. |
 | Previous live SHA | `8e150bdfa63202244d8702688dfa32715be3cae7`, independently tested on a fresh QA account. |
 | Last updated | 2026-10-07 |
@@ -24870,7 +24870,7 @@ Code investigation found three concrete retry defects: the separate retry schedu
 
 The Automation spinner is rendered by `AuthGuard` while it awaits `/api/onboarding/status` at each protected route transition. A recent user-scoped status or a verified completed account now permits the current page to render while the authoritative server check continues; stale in-flight checks cannot redirect a later navigation. Independent browser QA must verify the effect on the first Automation transition.
 
-Local backend tests: **3169 passed, 3 skipped**; `.local-finn-parity-artifacts/first-briefing-retry-pytest-final.log` SHA-256 `8f4f54d48258f96ff086d192ba61e0b983b8c4f9758683057ec079fca565deb0`. Focused first-dashboard and call-capacity tests passed. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, onboarding handoff tests and high-severity dependency audit passed. The final isolated prefork Celery/Responses action matrix passed **16/16**, zero broker orders and live-trading calls; `.local-finn-parity-artifacts/first-briefing-retry-action-matrix-final.json` SHA-256 `2cf58c1ea347f0f7ace67c1123a43d44990c3eb9b137d21e820de7c3d1cd9735`. Real-provider selector development passed **18/18** with no provider/schema/parse/validation/timeout failures; SHA-256 `f649fcad794a5a44a47705f9d5d090adcda807739bb45df87771291b18db11f5`. The initial concurrent action matrix was **15/16** and two host-based selector regression runs ended **108/109** and **107/109** because of provider timeouts; they are recorded as red. The final 109-case Linux-runtime regression passed **109/109**, with zero provider, schema, parse, validation or timeout failures; `.local-finn-parity-artifacts/first-briefing-retry-selector-regression-linux.json` SHA-256 `b14291ce526efbf2ca2154db7983401e55c8d9b385585d4f69edbc75c336fccb`. The host-only timeout runs remain recorded as red diagnostics; the local parity-runtime release gate is green. Candidate [CI run 37630660797](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37630660797) passed all five checks, main [CI run 37631011253](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37631011253) passed, and [Auto Deploy run 37631280500](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37631280500) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `ced224a3c5f04d07345c1e27125eff2019f0ad3b`. The subsequent independent authenticated QA did not observe an AI-generated transition and saw the Automation page disappear behind a long loading state.
+Local backend tests: **3169 passed, 3 skipped**; `.local-finn-parity-artifacts/first-briefing-retry-pytest-final.log` SHA-256 `8f4f54d48258f96ff086d192ba61e0b983b8c4f9758683057ec079fca565deb0`. Focused first-dashboard and call-capacity tests passed. Frontend build, typecheck, i18n lint/tests, command/proposal/setup tests, onboarding handoff tests and high-severity dependency audit passed. The final isolated prefork Celery/Responses action matrix passed **16/16**, zero broker orders and live-trading calls; `.local-finn-parity-artifacts/first-briefing-retry-action-matrix-final.json` SHA-256 `2cf58c1ea347f0f7ace67c1123a43d44990c3eb9b137d21e820de7c3d1cd9735`. Real-provider selector development passed **18/18** with no provider/schema/parse/validation/timeout failures; SHA-256 `f649fcad794a5a44a47705f9d5d090adcda807739bb45df87771291b18db11f5`. The initial concurrent action matrix was **15/16** and two host-based selector regression runs ended **108/109** and **107/109** because of provider timeouts; they are recorded as red. The final 109-case Linux-runtime regression passed **109/109**, with zero provider, schema, parse, validation or timeout failures; `.local-finn-parity-artifacts/first-briefing-retry-selector-regression-linux.json` SHA-256 `b14291ce526efbf2ca2154db7983401e55c8d9b385585d4f69edbc75c336fccb`. The host-only timeout runs remain recorded as red diagnostics; the local parity-runtime release gate is green. Candidate [CI run 37630660797](https://github.com/gvangalen/fomoofficer/actions/runs/37630660797) passed all five checks, main [CI run 37631011253](https://github.com/gvangalen/fomoofficer/actions/runs/37631011253) passed, and [Auto Deploy run 37631280500](https://github.com/gvangalen/fomoofficer/actions/runs/37631280500) succeeded. Public backend health and frontend build-info both returned HTTP 200 and SHA `ced224a3c5f04d07345c1e27125eff2019f0ad3b`. The subsequent independent authenticated QA did not observe an AI-generated transition and saw the Automation page disappear behind a long loading state.
 
 ## Previous Release (fresh onboarding DCA)
 
@@ -24880,7 +24880,7 @@ Local backend tests: **3169 passed, 3 skipped**; `.local-finn-parity-artifacts/f
 | Goal | Repair fresh-user DCA onboarding and the first FINN Today briefing: save the schedule, read the saved plan and trader context, finish the background briefing, and keep optional source failures from aborting Mission Control. |
 | Candidate branch | `codex/onboarding-dca-today-context`, merged to `main` in `9e34dbda017c0c7313135c47ba3f4b651a584881`. |
 | Candidate implementation SHA | `78cad90c891065bb33d71dad796a1717ebd0dc54` (together with preceding branch commit `ff79f435d67cfb1dab785e6082468d70fc24c112`). |
-| PR | [#100](https://github.com/gvangalen/antigravity-trading-tool/pull/100), merged. |
+| PR | [#100](https://github.com/gvangalen/fomoofficer/pull/100), merged. |
 | Production SHA | `9e34dbda017c0c7313135c47ba3f4b651a584881`, observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current backend/frontend SHA. |
 | Last updated | 2026-10-07 |
 
@@ -24914,9 +24914,9 @@ Mission Control returned successfully for both tested local accounts. This is
 Build evidence, not independent production QA. A one-off Automation loading
 delay from the earlier browser report was not reproduced here.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37614979009)
-and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37615249622)
-completed success. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37615474398)
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37614979009)
+and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37615249622)
+completed success. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37615474398)
 completed success for `9e34dbda017c0c7313135c47ba3f4b651a584881`.
 Public backend health and frontend build-info both returned HTTP 200 and that
 SHA on 2026-10-07. Build did not access the authenticated QA fixture. QA should
@@ -24933,7 +24933,7 @@ observed, needs a run trace; it was not reproduced in local validation.
 | Goal | Expose each indicator's real source observation moment and the distinct dated source days required by absolute-value score normalizers, without changing score or execution decisions. |
 | Candidate branch | `codex/score-source-evidence`, merged to `main` in `bf453f9d44777f4099e436d29a49d06d46c15243`. |
 | Candidate implementation SHA | `bce8949f94a2c476d14f1c010f498d7a4cfb8d37` |
-| PR | [#98](https://github.com/gvangalen/antigravity-trading-tool/pull/98), merged. |
+| PR | [#98](https://github.com/gvangalen/fomoofficer/pull/98), merged. |
 | Previous live SHA | `bbccff3675160a6b1414d200aff1e19fc53b6da5`, reported by the user from authenticated QA. |
 | Production SHA | `bf453f9d44777f4099e436d29a49d06d46c15243`, observed on both public surfaces after Auto Deploy. This status-only update will create a later SHA; QA must bind to the current backend/frontend SHA. |
 | Last updated | 2026-10-07 |
@@ -24961,8 +24961,8 @@ with zero provider, schema, parse, validation or timeout failures. The new
 history query also executed against isolated PostgreSQL, and a local workspace
 read completed. PR #98's workflow-validation, backend-tests, security-baseline,
 mobile-quality and frontend-quality checks all completed success for the
-implementation SHA. [Main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37599829650)
-and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37600049169)
+implementation SHA. [Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37599829650)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37600049169)
 completed success for merge SHA `bf453f9d44777f4099e436d29a49d06d46c15243`.
 Public backend health and frontend build-info both returned HTTP 200 and that
 SHA on 2026-10-07. Build did not access the authenticated QA fixture.
@@ -24981,7 +24981,7 @@ score-driven Paper decision remain unproved until complete fresh sources exist.
 | Goal | Preserve the pending-source status of a configured but unmeasured indicator through the complete asset workspace projection. |
 | Candidate branch | `codex/preserve-pending-indicator-status`, merged to `main` in `9474f30a6023871c8895784853d4d9c11d513eaf`. |
 | Candidate implementation SHA | `71e4946cdf60049158ca7065a63892e611b11b15` |
-| PR | [#95](https://github.com/gvangalen/antigravity-trading-tool/pull/95), merged. |
+| PR | [#95](https://github.com/gvangalen/fomoofficer/pull/95), merged. |
 | Previous live SHA | `b514fdb10356e3632129b12626e1c1898560aa80`; authenticated QA added BTC ADX and confirmed persistence, zero measurements, null value and score, but the expanded detail still said only “Onvoldoende data”. No real provider 429 occurred. |
 | Production SHA | `9b47c454c971f6c589ad3ab33d790cfe593772d1` observed on both public surfaces after the status-only Auto Deploy. Any later status update creates a new SHA; QA must bind to the current public backend/frontend SHA. |
 | Last updated | 2026-10-07 |
@@ -24992,7 +24992,7 @@ Targeted authenticated QA on `9b47c454c971f6c589ad3ab33d790cfe593772d1` configur
 
 Measured local evidence: root pytest **3156 passed, 3 skipped**, `.local-finn-parity-artifacts/preserve-pending-status-pytest-final.log` SHA-256 `a5bbdfe9a26803cd90f5adb56d938f5156edc955abdcbb35f283bf321fb0bbef`; frontend build, typecheck, i18n lint/tests, command/proposal tests, pending-evidence tests and high-severity dependency audit passed, build log SHA-256 `4898f64db7993188ed0110131f904fa0fd36141aaf1847c90294e76820135abf`. Isolated prefork Celery/Responses safe-action matrix passed **16/16**, with zero prohibited executions, `.local-finn-parity-artifacts/preserve-pending-status-safe-action-matrix.json` SHA-256 `ec1113e6394dccc9523fcba9b79c53c7169adfc33f271de8f20eac92b1940ead`. Real-provider selector development passed **18/18**, SHA-256 `84197429a1e60d8bb6057d222a16af922bfd2a833cb53ce0242eb07571c5edd1`; regression passed **109/109**, SHA-256 `817f5ca216ff22d1523a085a11227624e880029f9fe7f6012c79b6abbb863e61`, with zero provider, schema, parse, validation or timeout failures. An additional nonsealed parity diagnostic was **not green**: the action chain reached 16/16, but 20 read-only cases did not select the expected operation. Its final artifact is `.local-finn-parity-artifacts/preserve-pending-status-full-action-matrix-final2.json` SHA-256 `2402f95e31ed8462c4798ab8eec15cb25f3bc61699f8a02ad39a7c2c94add020`. This diagnostic remains a separate FINN read-route issue and is not counted as passing. The candidate changes no read selector or operation contract.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37574093759) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37574310111) completed success. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37574455371) completed success for `9474f30a6023871c8895784853d4d9c11d513eaf`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-07. The [status-only PR #96](https://github.com/gvangalen/antigravity-trading-tool/pull/96) also passed [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37574830533) and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37574979809); both public surfaces returned HTTP 200 and `9b47c454c971f6c589ad3ab33d790cfe593772d1`. Build did not access the authenticated QA fixture. A real 429, a positive setupmatch and a score-driven Paper decision remain unproved.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37574093759) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37574310111) completed success. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37574455371) completed success for `9474f30a6023871c8895784853d4d9c11d513eaf`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-07. The [status-only PR #96](https://github.com/gvangalen/fomoofficer/pull/96) also passed [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37574830533) and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37574979809); both public surfaces returned HTTP 200 and `9b47c454c971f6c589ad3ab33d790cfe593772d1`. Build did not access the authenticated QA fixture. A real 429, a positive setupmatch and a score-driven Paper decision remain unproved.
 
 ## Previous Release (pending explanation)
 
@@ -25002,7 +25002,7 @@ Measured local evidence: root pytest **3156 passed, 3 skipped**, `.local-finn-pa
 | Goal | Show the persisted pending-source explanation for an indicator with no reading after a hard refresh in Analyse. |
 | Candidate branch | `codex/technical-pending-evidence`, merged to `main` in `24f7959d8d5925b6d69d452881aec963cfbda642`. |
 | Candidate implementation SHA | `7a63c85771fb50d35c48290eea648768513b258e` |
-| PR | [#93](https://github.com/gvangalen/antigravity-trading-tool/pull/93), merged. |
+| PR | [#93](https://github.com/gvangalen/fomoofficer/pull/93), merged. |
 | Previous live SHA | `8a8a061e8c7285322f66dbe54d28bfe9392b2b46`; targeted live QA confirmed MA 200 remains configured with zero readings and no score after refresh, but saw only generic insufficient-data text. No real provider 429 occurred in that run. |
 | Production SHA | `24f7959d8d5925b6d69d452881aec963cfbda642` observed on public backend and frontend after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current public backend/frontend SHA. |
 | Last updated | 2026-10-06 |
@@ -25011,7 +25011,7 @@ The Analyse workspace already receives `data_status: pending_refresh` for config
 
 Measured local evidence: root pytest **3155 passed, 3 skipped**, `.local-finn-parity-artifacts/technical-pending-copy-pytest.log` SHA-256 `70256762dc7a18ef88ba6c4ac4c3851c2103aa92aad5de4e185078557408728b`; frontend build, typecheck, i18n lint/tests, command/proposal tests, pending-evidence tests and high-severity dependency audit passed, `.local-finn-parity-artifacts/technical-pending-copy-frontend-build.log` SHA-256 `b16d04531c984824cfffee9ee28091d96cb18eef3b8b9937b51ab2040b94697f`. Isolated prefork Celery/Responses safe-action matrix passed **16/16**, with zero prohibited executions, `.local-finn-parity-artifacts/technical-pending-copy-full-action-matrix.json` SHA-256 `d1c9507e33b4999815bfb557b96bb7e2cf81950797bebe2f3bc4424e9a1b00f7`. Real-provider selector development passed **18/18**, `.local-finn-parity-artifacts/technical-pending-copy-selector-development.json` SHA-256 `4b068867a37c49496b7c7a398da919fb5fbde854112f4f5458d91240350856f3`; regression passed **109/109**, `.local-finn-parity-artifacts/technical-pending-copy-selector-regression.json` SHA-256 `00f4779b93ef947510a8f54ae88f70f8afe0f8469089339c7bbf3a475e3e6a90`. Both had zero provider, schema, parse, validation or timeout failures. This does not prove an actual production 429, a positive setupmatch with complete fresh sources, or a score-driven Paper decision.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37522979863) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37523303510) completed success. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37523609123) completed success for `24f7959d8d5925b6d69d452881aec963cfbda642`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. QA should check that an unmeasured configured indicator shows the pending-source explanation after refresh and, if a genuine provider 429 occurs, that the pending route remains usable. A positive setupmatch and score-driven Paper decision still require complete fresh sources.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37522979863) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37523303510) completed success. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37523609123) completed success for `24f7959d8d5925b6d69d452881aec963cfbda642`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. QA should check that an unmeasured configured indicator shows the pending-source explanation after refresh and, if a genuine provider 429 occurs, that the pending route remains usable. A positive setupmatch and score-driven Paper decision still require complete fresh sources.
 
 ## Previous Release (technical source limit)
 
@@ -25021,7 +25021,7 @@ Measured local evidence: root pytest **3155 passed, 3 skipped**, `.local-finn-pa
 | Goal | Keep owner-scoped MA 200 configuration pending without a fabricated reading when its technical source rate-limits; replace the 429→500 generic failure with an explicit pending-source response and UI message. |
 | Candidate branch | Merged to `main` in `ff038fbed0987bb69acb97e456352589b8a47a89`. |
 | Candidate implementation SHA | `487eba47c0e7462fb1f94b6aa110e547e2bb790d` |
-| PR | [#91](https://github.com/gvangalen/antigravity-trading-tool/pull/91), merged. |
+| PR | [#91](https://github.com/gvangalen/fomoofficer/pull/91), merged. |
 | Previous live SHA | `78d3d873fae8328b29ae6c10c267e85e33a64edc`, targeted live QA passed curve/weight persistence, duplicate Price validation and FINN emphasis, but MA 200 hit provider HTTP 429 and the app returned HTTP 500. |
 | Production SHA | `ff038fbed0987bb69acb97e456352589b8a47a89` observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current public backend/frontend SHA. |
 | Last updated | 2026-10-06 |
@@ -25030,7 +25030,7 @@ This batch classifies Twelve Data and Binance technical HTTP 429 responses as te
 
 Measured local evidence: root pytest **3155 passed, 3 skipped**, `.local-finn-parity-artifacts/technical-rate-limit-pytest.log` SHA-256 `81b9bc1aaf4a0b203f47618eef05f0f8bbef51a00376f1293627cdbe5e8268ca`; frontend build, typecheck, i18n, commands, proposals and production high-severity audit passed, `.local-finn-parity-artifacts/technical-rate-limit-frontend-build.log` SHA-256 `26fc0866f3ef5a45fea1925ba26ade9030a08acda251cbc2cd6c9d7169416a2a`. Isolated prefork Celery/Responses safe-action matrix passed **16/16**, zero prohibited executions, `.local-finn-parity-artifacts/technical-rate-limit-full-action-matrix.json` SHA-256 `236889f1337cb0eebeaf673a918ae71781b32b61e81a6ebb40c080354b6ace4f`. Real-provider selector development passed **18/18**, `.local-finn-parity-artifacts/technical-rate-limit-selector-development.json` SHA-256 `5a8110a9a78922ad7a917cc2d85e6ba5a89cc22ec08257b748de61ca2295fd45`; regression passed **109/109**, `.local-finn-parity-artifacts/technical-rate-limit-selector-regression.json` SHA-256 `940defc1bf82fa8367dc95ad590f036108513ef7fcb97eee0efb72c02969fb9e`. Both runs had zero provider, schema, parse, validation or timeout failures. The 429 branches were injected in local backend tests; this is not an authenticated live test of an actual rate-limited provider. Complete fresh-source positive setupmatch and score-driven Paper execution remain unproved.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37518522551) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37518779838) completed success. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37519034762) completed success for `ff038fbed0987bb69acb97e456352589b8a47a89`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. Independent QA should verify the real provider-limit case, the persisted pending technical row after refresh, the absence of a false score/setupmatch, and the later transition to a dated value when the source recovers. The positive match and paper-bot decision need complete fresh sources.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37518522551) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37518779838) completed success. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37519034762) completed success for `ff038fbed0987bb69acb97e456352589b8a47a89`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. Independent QA should verify the real provider-limit case, the persisted pending technical row after refresh, the absence of a false score/setupmatch, and the later transition to a dated value when the source recovers. The positive match and paper-bot decision need complete fresh sources.
 
 ## Previous Release (indicator score curve persistence)
 
@@ -25040,7 +25040,7 @@ Measured local evidence: root pytest **3155 passed, 3 skipped**, `.local-finn-pa
 | Goal | Preserve custom indicator curves and weights across configuration writes, show actionable validation errors, prevent duplicate-selection side effects, and render FINN's single-star setup emphasis. |
 | Candidate branch | Merged to `main` in `1e35609aacb1274f16e4eb7eb84de810356299b8`. |
 | Candidate implementation SHA | `07da8518928ddcf33d3125d942267fe010aa0af6` |
-| PR | [#89](https://github.com/gvangalen/antigravity-trading-tool/pull/89), merged. |
+| PR | [#89](https://github.com/gvangalen/fomoofficer/pull/89), merged. |
 | Previous live SHA | `ee1e49ad8fc0c20d3dab685a73937fd718803140`, independently checked for the missing-data and duplicate-indicator paths. |
 | Production SHA | `1e35609aacb1274f16e4eb7eb84de810356299b8` observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current public backend/frontend SHA. |
 | Last updated | 2026-10-06 |
@@ -25051,7 +25051,7 @@ This batch fixes a further configuration defect found during follow-up: saving c
 
 Measured local evidence: root pytest **3149 passed, 3 skipped**, `.local-finn-parity-artifacts/indicator-score-followup-pytest.log` SHA-256 `84b5994f29c635ba83cfef6fe18dafa54aa3253776cf0af257dd3d5d9476be37`; frontend production build and typecheck passed, `.local-finn-parity-artifacts/indicator-score-followup-frontend-build.log` SHA-256 `fe6def5111edb7ed220fb20089ed08c18a44d6680ccc4a9f0cc19e55a4f3e68a`; frontend i18n, commands, proposals, focused config/chat tests and high-severity dependency audit passed, with zero reported vulnerabilities. Isolated prefork Celery/Responses safe-action matrix passed **16/16**, with zero prohibited executions, `.local-finn-parity-artifacts/indicator-score-followup-full-action-matrix.json` SHA-256 `6a5c1366911bb7e5424cc6fcd90d92fabf50ffb1ae0fe4f4e137382882431e83`. Real-provider selector development passed **18/18**, `.local-finn-parity-artifacts/indicator-score-followup-selector-development.json` SHA-256 `41c2e28197c422c945c6ab7036a33e84bc2cd861c4e45ee20b2780a02e74b9c3`; regression passed **109/109**, `.local-finn-parity-artifacts/indicator-score-followup-selector-regression.json` SHA-256 `671b4c8e648f12f75a5a91ff0f09012913cd5b7151612ad25aeb04085d398da4`. Both runs had zero provider, schema, parse, validation or timeout failures. A synthetic, owner-scoped positive setup-match test covers fresh and stale source evidence locally; it does not establish a live positive match or paper-bot decision with five genuinely dated observations.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37513073466) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37513368649) completed success. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37513638120) completed success for `1e35609aacb1274f16e4eb7eb84de810356299b8`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. Independent QA should verify the raw missing-score payload, custom five-band rule/weight persistence, a visible insufficient-history error, FINN setup-name formatting, and a positive match/paper decision only with complete genuinely dated fresh sources.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37513073466) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37513368649) completed success. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37513638120) completed success for `1e35609aacb1274f16e4eb7eb84de810356299b8`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. Independent QA should verify the raw missing-score payload, custom five-band rule/weight persistence, a visible insufficient-history error, FINN setup-name formatting, and a positive match/paper decision only with complete genuinely dated fresh sources.
 
 ## Previous Release (indicator score presentation)
 
@@ -25061,7 +25061,7 @@ Measured local evidence: root pytest **3149 passed, 3 skipped**, `.local-finn-pa
 | Goal | Repair stale and incomplete indicator-score presentation, preserve missing values in FINN evidence, and allow unscored market indicator configuration while history accumulates. |
 | Candidate branch | Merged to `main` in `e7addf5459b08d39509726e21e6334624ddcefb8`. |
 | Candidate implementation SHA | `d3c764cdcfa9bc2d804e5b0967c2398b13df714e` |
-| PR | [#87](https://github.com/gvangalen/antigravity-trading-tool/pull/87), merged. |
+| PR | [#87](https://github.com/gvangalen/fomoofficer/pull/87), merged. |
 | Previous live SHA | `3b2664f89b37b13fdde8d127bf1350a2c070138b`, independently tested and not accepted. |
 | Production SHA | `e7addf5459b08d39509726e21e6334624ddcefb8` observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current public backend/frontend SHA. |
 | Last updated | 2026-10-06 |
@@ -25070,7 +25070,7 @@ The new Build batch keeps a raw indicator reading separate from a validated scor
 
 Measured local evidence: root pytest **3145 passed, 3 skipped**, `.local-finn-parity-artifacts/indicator-score-v2-qa-fix-pytest.log` SHA-256 `ecd9df3e79c791764637f1be6f32a7c677204840503a751006cb51ce56f88a03`; frontend production build and typecheck passed, `.local-finn-parity-artifacts/indicator-score-v2-qa-fix-frontend-build.log` SHA-256 `0853c8d97c722f652189763c03c7c6fdade2bca2d238f1b53c06cdd7904799d3`; frontend i18n, commands, proposals and high-severity production audit passed with zero vulnerabilities. The new canonical-score presentation tests passed **2/2**. Isolated prefork Celery/Responses safe-action matrix passed **16/16**, zero prohibited executions, `.local-finn-parity-artifacts/indicator-score-v2-qa-fix-full-action-matrix.json` SHA-256 `a8168eb0a1a93d52f1cb7e5a457a22e544d3d40358f8e93cdcd073d222aff19d`. Real-provider selector development passed **18/18**, SHA-256 `c61e11db46079b72471e615c4bac81dbcaac36bc4bcd4ec1d81873c8c003f747`; regression passed **109/109**, SHA-256 `bf414d7cdc37fceb4be4870abdbe09495221dc8fc5ae9337a7475d2d5783393a`, with zero provider, schema, parse, validation or timeout failures. Their artifacts share the `indicator-score-v2-qa-fix-selector-` prefix in `.local-finn-parity-artifacts/`.
 
-[Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37506880820) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37507227211) completed success. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37507564081) completed success for `e7addf5459b08d39509726e21e6334624ddcefb8`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. The next QA pass must check AAPL stale DXY and one-observation Price presentation, FINN's S&P 500 missing-score semantics, duplicate and insufficient-history indicator configuration, and a controlled positive setupmatch/paper decision only when five genuinely dated measurements per required source are available.
+[Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37506880820) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37507227211) completed success. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37507564081) completed success for `e7addf5459b08d39509726e21e6334624ddcefb8`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06. Build has not run authenticated live QA. The next QA pass must check AAPL stale DXY and one-observation Price presentation, FINN's S&P 500 missing-score semantics, duplicate and insufficient-history indicator configuration, and a controlled positive setupmatch/paper decision only when five genuinely dated measurements per required source are available.
 
 ## Previous Release (indicator score flow v2)
 
@@ -25080,12 +25080,12 @@ Measured local evidence: root pytest **3145 passed, 3 skipped**, `.local-finn-pa
 | Goal | Unify indicator scoring and dated benchmark evidence across FINN, Analyse, Mijn Plan, reports, mobile and bot score input. |
 | Candidate branch | Merged to `main` in `56e8a255ad34b74391ec0ae28724e4eb55ddaf95`. |
 | Candidate implementation SHA | `a492d7e1f660dcdf60437fe7a7756bb836757722` |
-| PR | [#85](https://github.com/gvangalen/antigravity-trading-tool/pull/85), merged. |
+| PR | [#85](https://github.com/gvangalen/fomoofficer/pull/85), merged. |
 | Previous live SHA | `cb0c24827a853c616e0145d652f5353f2e9f8d24`. |
 | Production SHA | `56e8a255ad34b74391ec0ae28724e4eb55ddaf95` observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current public backend/frontend SHA. |
 | Last updated | 2026-10-06 |
 
-The score-flow code passed local root pytest (3142 passed, 3 skipped), frontend build, mobile typecheck/lint/web smoke and migration plan validation. The frontend export was rebuilt, and the production dependency audit passed with zero vulnerabilities after updating the `sharp` override. [Candidate CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37498674203) and [main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37499125577) completed success. [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37499391196) completed success for `56e8a255ad34b74391ec0ae28724e4eb55ddaf95`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06.
+The score-flow code passed local root pytest (3142 passed, 3 skipped), frontend build, mobile typecheck/lint/web smoke and migration plan validation. The frontend export was rebuilt, and the production dependency audit passed with zero vulnerabilities after updating the `sharp` override. [Candidate CI](https://github.com/gvangalen/fomoofficer/actions/runs/37498674203) and [main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37499125577) completed success. [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37499391196) completed success for `56e8a255ad34b74391ec0ae28724e4eb55ddaf95`; public backend health and frontend build-info both returned HTTP 200 and that SHA on 2026-10-06.
 
 The isolated local PostgreSQL/Redis/FastAPI/prefork Celery stack used the real Responses provider and synthetic fixture users. The worker-driven safe-action matrix passed **16/16** with zero prohibited executions: `.local-finn-parity-artifacts/indicator-score-flow-v2-full-action-matrix.json`, SHA-256 `10c048fd645a6ac49ed701f6c88b8c0a950a87bad1e0d604e3e6d0de15071d96`. Real-provider selector development passed **18/18**: `.local-finn-parity-artifacts/indicator-score-flow-v2-selector-development.json`, SHA-256 `eb416a8e6a45cb67854e4c7a425cdc497376162c65d91ac48179f2edb4ddc170`. Real-provider selector regression passed **109/109**: `.local-finn-parity-artifacts/indicator-score-flow-v2-selector-regression.json`, SHA-256 `63f984a2a1c9e045db9fa59da9cde06018ca85f4c9f476500a98ac44dc939728`. Both selector runs had zero provider, schema, parse, validation and timeout failures. The isolated migration completed successfully. Independent authenticated live QA later tested production SHA `3b2664f89b37b13fdde8d127bf1350a2c070138b` and did not accept the score flow because of stale partial scores, missing-to-zero FINN evidence and configuration errors.
 
@@ -25097,7 +25097,7 @@ The isolated local PostgreSQL/Redis/FastAPI/prefork Celery stack used the real R
 | Goal | Repair Analyse ↔ FINN score evidence, setup-boundary reads with multiple strategies, exact Smart-DCA threshold readback, and the paper-bot `NaN` display. |
 | Candidate branch | Merged to `main` in `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Candidate implementation SHA | `cece6f8ce964a3df7c29c1992ee85cf23af7b1c9` |
-| PR | [#83](https://github.com/gvangalen/antigravity-trading-tool/pull/83), merged. |
+| PR | [#83](https://github.com/gvangalen/fomoofficer/pull/83), merged. |
 | Previous live SHA | `82f8b6bec76b80234e4a8b1222aa96fb9cd5cc3b`, reported by independent live QA as not accepted. |
 | Production SHA | `1f50e2f3adc682de0bf2f468be7aaddbc89e4561` observed on both public surfaces after Auto Deploy. This status-only update creates a later SHA; QA must bind to the current public backend/frontend SHA. |
 | Release owner | Build |
@@ -25132,7 +25132,7 @@ An additional 37-case public parity runner was tried and did not pass. Its old D
 
 | Gate | Status |
 | --- | --- |
-| Candidate CI | [PR #83 CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37420681594) completed success. |
-| Main CI and Auto Deploy | [Main CI](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37420888542) and [Auto Deploy](https://github.com/gvangalen/antigravity-trading-tool/actions/runs/37421015126) completed success for `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
+| Candidate CI | [PR #83 CI](https://github.com/gvangalen/fomoofficer/actions/runs/37420681594) completed success. |
+| Main CI and Auto Deploy | [Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37420888542) and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37421015126) completed success for `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Public backend health and frontend build-info | On 2026-10-06 both returned HTTP 200 and SHA `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Independent authenticated live QA | Pending for this candidate; only QA owns the fixture and verdict. |

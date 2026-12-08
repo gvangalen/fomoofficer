@@ -3,8 +3,8 @@ set -euo pipefail
 
 REPO_ROOT="${1:-$(cd "$(dirname "$0")/../.." && pwd)}"
 STATE_DIR="${REPO_ROOT}/ops/deploy/.runtime-deps"
-BACKEND_REQUIREMENTS="${REPO_ROOT}/backend/trading-tool-backend/backend/requirements.txt"
-FRONTEND_DIR="${REPO_ROOT}/frontend/trading-tool-frontend"
+BACKEND_REQUIREMENTS="${REPO_ROOT}/backend/fomoofficer-backend/backend/requirements.txt"
+FRONTEND_DIR="${REPO_ROOT}/frontend/fomoofficer-web"
 FRONTEND_LOCKFILE="${FRONTEND_DIR}/package-lock.json"
 
 mkdir -p "${STATE_DIR}"

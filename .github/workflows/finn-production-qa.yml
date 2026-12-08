@@ -131,7 +131,7 @@ concurrency:
 jobs:
   production-qa:
     if: >
-      (github.repository == 'gvangalen/antigravity-trading-tool' || github.repository == 'gvangalen/fomoofficer') &&
+      github.repository == 'gvangalen/fomoofficer' &&
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -432,7 +432,7 @@ jobs:
           QA_HOST: ${{ secrets.QA_SSH_HOST || secrets.HOST || secrets.SERVER_IP }}
           QA_KEY: ${{ secrets.QA_SSH_PRIVATE_KEY || secrets.SSH_PRIVATE_KEY || secrets.DEPLOY_SSH_KEY }}
           QA_KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
-          QA_REMOTE_DIR: ${{ vars.QA_REMOTE_DIR || '/home/ubuntu/antigravity-trading-tool' }}
+          QA_REMOTE_DIR: ${{ vars.QA_REMOTE_DIR || '/home/ubuntu/fomoofficer' }}
         run: |
           set -euo pipefail
           if [ -z "${QA_HOST:-}" ] || [ -z "${QA_KEY:-}" ] || [ -z "${QA_KNOWN_HOSTS:-}" ]; then
@@ -491,16 +491,16 @@ jobs:
           remote_state_dir="/tmp/finn-production-qa-${workflow_attempt_id}"
           remote_report="${remote_state_dir}/${report_name}"
           remote_bundle="${remote_state_dir}/manifest.bundle"
-          control_plane_runner=".qa-control-plane/backend/trading-tool-backend/backend/scripts/run_finn_production_qa.py"
+          control_plane_runner=".qa-control-plane/backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py"
           remote_runner="${remote_state_dir}/runner.py"
           runner_sha256="$(sha256sum "$control_plane_runner" | awk '{print $1}')"
-          control_plane_browser_helper=".qa-control-plane/backend/trading-tool-backend/backend/scripts/qa_protected_browser.py"
-          control_plane_watchlist_probe=".qa-control-plane/backend/trading-tool-backend/backend/scripts/probe_protected_watchlist_ui.py"
+          control_plane_browser_helper=".qa-control-plane/backend/fomoofficer-backend/backend/scripts/qa_protected_browser.py"
+          control_plane_watchlist_probe=".qa-control-plane/backend/fomoofficer-backend/backend/scripts/probe_protected_watchlist_ui.py"
           remote_browser_helper="${remote_state_dir}/qa_protected_browser.py"
           remote_watchlist_probe="${remote_state_dir}/probe_protected_watchlist_ui.py"
           browser_helper_sha256="$(sha256sum "$control_plane_browser_helper" | awk '{print $1}')"
           watchlist_probe_sha256="$(sha256sum "$control_plane_watchlist_probe" | awk '{print $1}')"
-          control_plane_schema_probe=".qa-control-plane/backend/trading-tool-backend/backend/scripts/probe_protected_trader_strategy_schema.py"
+          control_plane_schema_probe=".qa-control-plane/backend/fomoofficer-backend/backend/scripts/probe_protected_trader_strategy_schema.py"
           remote_schema_probe="${remote_state_dir}/strategy_schema_probe.py"
           schema_probe_sha256="$(sha256sum "$control_plane_schema_probe" | awk '{print $1}')"
           ssh_opts=(
@@ -862,7 +862,7 @@ jobs:
             printf '%s\n' "\$lock_status" > "$state_dir/runner.exit"
             exit "\$lock_status"
           fi
-          PYTHONPATH=backend/trading-tool-backend python3 $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log" 2>&1 &
+          PYTHONPATH=backend/fomoofficer-backend python3 $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log" 2>&1 &
           runner_child="\$!"
           printf '%s\n' "\$runner_child" > "$state_dir/runner.child.pid"
           wait "\$runner_child"
