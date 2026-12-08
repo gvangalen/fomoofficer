@@ -48,7 +48,7 @@ At inventory time the repository was `gvangalen/antigravity-trading-tool`, with 
 
 These three path changes are live on SHA `b8243d7c`; the old checkout remains available for rollback:
 
-| Current path | Required callers before a physical move |
+| Padwijziging | Aangepaste koppelingen |
 | --- | --- |
 | `frontend/trading-tool-frontend` → `frontend/fomoofficer-web` | CI working directories/cache paths/export check, deploy and rollback paths, protected QA, frontend scripts and documented local commands. |
 | `backend/trading-tool-backend` → `backend/fomoofficer-backend` | `PYTHONPATH`, pytest config, CI/provider scripts, deploy and rollback, Celery/PM2 startup and protected QA control-plane paths. |
