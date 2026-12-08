@@ -8,10 +8,13 @@ permissions:
 
 jobs:
   audit:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5.1.0
+        with:
+          ref: main
       - name: Audit aggregate legacy-origin traffic
         shell: bash
         env:
