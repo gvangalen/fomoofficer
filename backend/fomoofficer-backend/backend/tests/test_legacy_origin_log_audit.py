@@ -10,11 +10,21 @@ spec.loader.exec_module(audit)
 
 
 def test_log_must_be_isolated_to_old_vhost():
-    old = "# configuration file /etc/nginx/sites-enabled/old:\nserver {\nserver_name tradamind.com;\naccess_log /var/log/nginx/old.log;\n}\n"
-    new = "# configuration file /etc/nginx/sites-enabled/new:\nserver {\nserver_name fomoofficer.com;\naccess_log /var/log/nginx/new.log;\n}\n"
+    old = "# configuration file /etc/nginx/sites-enabled/old:\nserver {\nlisten 443 ssl;\nserver_name tradamind.com;\naccess_log /var/log/nginx/old.log;\n}\n"
+    new = "# configuration file /etc/nginx/sites-enabled/new:\nserver {\nlisten 443 ssl;\nserver_name fomoofficer.com;\naccess_log /var/log/nginx/new.log;\n}\n"
     assert audit.configured_log(old + new) == Path("/var/log/nginx/old.log")
     assert audit.configured_log(old.replace("old.log", "new.log") + new) is None
     assert audit.configured_log(old.replace("access_log /var/log/nginx/old.log;", "") + new) is None
+    shared_file = (
+        "# configuration file /etc/nginx/nginx.conf:\n"
+        "http { access_log /var/log/nginx/shared.log;\n"
+        "server { listen 443 ssl; server_name tradamind.com; }\n"
+        "server { listen 443 ssl; server_name fomoofficer.com; }\n}\n"
+    )
+    assert audit.configured_log(shared_file) is None
+    other_vhost_log = old.replace("access_log /var/log/nginx/old.log;", "") + new.replace("new.log", "old.log")
+    assert audit.configured_log(other_vhost_log) is None
+    assert audit.configured_log(old.replace("server_name tradamind.com;", "# server_name tradamind.com;")) is None
 
 
 def test_summary_emits_only_counts_and_bounds(tmp_path):
@@ -28,8 +38,11 @@ def test_summary_emits_only_counts_and_bounds(tmp_path):
         encoding="utf-8",
     )
     result = audit.summarize(log, now=now)
-    assert result == {"status": "measured", "window_days": 7,
+    assert result == {"status": "sampled", "lookback_days": 7,
+                      "first_observed_day": "2026-12-08", "last_observed_day": "2026-12-08",
                       "other_api_requests": 1, "health_requests": 1, "web_requests": 1}
     assert "secret" not in str(result)
     log.write_text('custom log format without a request line\n', encoding="utf-8")
     assert audit.summarize(log, now=now) == {"status": "unsupported_log_format"}
+    log.write_text('', encoding="utf-8")
+    assert audit.summarize(log, now=now) == {"status": "no_recent_log_entries"}

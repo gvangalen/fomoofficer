@@ -13,23 +13,71 @@ from collections import Counter
 from pathlib import Path
 
 
-OLD_SERVER = re.compile(r"\bserver_name\s+tradamind\.com(?:\s|;)")
+OLD_NAMES = {"tradamind.com", "www.tradamind.com"}
 LOG_DIRECTIVE = re.compile(r"(?m)^\s*access_log\s+([^\s;]+)")
+SERVER_NAMES = re.compile(r"(?m)^\s*server_name\s+([^;]+);")
+HTTPS_LISTEN = re.compile(r"(?m)^\s*listen\s+443(?:\s|;)")
 REQUEST = re.compile(r'^\S+ \S+ \S+ \[([^\]]+)\] "[A-Z]+ ([^ ]+) HTTP/[0-9.]+"')
 MAX_FILES = 15
 MAX_COMPRESSED_BYTES = 50_000_000
 MAX_LINES = 1_000_000
 
 
+def _server_blocks(config_body: str):
+    # Strip comments before looking for directives; ambiguous brace syntax
+    # fails closed rather than attributing another vhost's log to the old one.
+    clean = "\n".join(line.split("#", 1)[0] for line in config_body.splitlines())
+    blocks = []
+    for start in re.finditer(r"\bserver\s*\{", clean):
+        opening = clean.find("{", start.start())
+        depth = 0
+        for index in range(opening, len(clean)):
+            if clean[index] == "{":
+                depth += 1
+            elif clean[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    block = clean[opening:index + 1]
+                    top = []
+                    level = 0
+                    for char in block:
+                        if char == "{":
+                            level += 1
+                            top.append(" ")
+                        elif char == "}":
+                            level -= 1
+                            top.append(" ")
+                        else:
+                            top.append(char if level == 1 else " ")
+                    blocks.append((block, "".join(top)))
+                    break
+        else:
+            return []
+    return blocks
+
+
 def configured_log(config: str) -> Path | None:
     parts = re.split(r"(?m)^# configuration file ([^:]+):\s*$", config)
     sections = list(zip(parts[1::2], parts[2::2]))
-    old_sections = [body for _path, body in sections if OLD_SERVER.search(body)]
-    if len(old_sections) != 1:
+    blocks = [block for _path, body in sections for block in _server_blocks(body)]
+    old_https = []
+    for full, top in blocks:
+        names = SERVER_NAMES.findall(top)
+        if not HTTPS_LISTEN.search(top) or not names:
+            continue
+        parsed_names = set(" ".join(names).split())
+        if "tradamind.com" in parsed_names:
+            if not parsed_names <= OLD_NAMES:
+                return None
+            old_https.append((full, top))
+    if len(old_https) != 1:
         return None
-    old_logs = LOG_DIRECTIVE.findall(old_sections[0])
+    full, top = old_https[0]
+    old_logs = LOG_DIRECTIVE.findall(top)
     if len(old_logs) != 1 or old_logs[0] == "off":
         return None
+    if LOG_DIRECTIVE.findall(full) != old_logs:
+        return None  # A location override would make the API log ambiguous.
     path = old_logs[0]
     if not path.startswith("/var/log/nginx/") or "$" in path:
         return None
@@ -48,6 +96,8 @@ def summarize(log_path: Path, *, now: dt.datetime) -> dict:
     counts = Counter()
     earliest = now - dt.timedelta(days=7)
     lines = 0
+    first_observed = None
+    last_observed = None
     for path in files:
         opener = gzip.open if path.suffix == ".gz" else open
         with opener(path, "rt", encoding="utf-8", errors="replace") as handle:
@@ -61,9 +111,11 @@ def summarize(log_path: Path, *, now: dt.datetime) -> dict:
                 try:
                     stamp = dt.datetime.strptime(match[1], "%d/%b/%Y:%H:%M:%S %z")
                 except ValueError:
-                    continue
+                    return {"status": "unsupported_log_format"}
                 if not earliest <= stamp <= now:
                     continue
+                first_observed = stamp if first_observed is None else min(first_observed, stamp)
+                last_observed = stamp if last_observed is None else max(last_observed, stamp)
                 path_only = match[2].split("?", 1)[0]
                 if path_only in {"/api/health", "/api/system/health"}:
                     counts["health"] += 1
@@ -71,7 +123,11 @@ def summarize(log_path: Path, *, now: dt.datetime) -> dict:
                     counts["other_api"] += 1
                 else:
                     counts["web"] += 1
-    return {"status": "measured", "window_days": 7,
+    if first_observed is None or last_observed is None:
+        return {"status": "no_recent_log_entries"}
+    return {"status": "sampled", "lookback_days": 7,
+            "first_observed_day": first_observed.date().isoformat(),
+            "last_observed_day": last_observed.date().isoformat(),
             "other_api_requests": counts["other_api"],
             "health_requests": counts["health"], "web_requests": counts["web"]}
 
