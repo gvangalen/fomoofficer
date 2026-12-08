@@ -7,6 +7,7 @@ Status: public domain and active project-path cutover live on 8 December 2026. T
 - Public product: Fomo Officer, assistant: CFO, canonical web origin: `https://fomoofficer.com`.
 - `tradamind.com` remains registered through the cutover for old links and older mobile API clients. Cookies cannot move between these two registrable domains; users sign in again on the new origin.
 - The old web origin now returns a temporary redirect to the same path on `fomoofficer.com`. Its `/api/` endpoint stays on the backend for older clients. Keep the old registration and certificate until legacy API use is retired and renewal/links have been audited.
+- The manual `Legacy Origin Log Audit` workflow samples up to seven days of a dedicated HTTPS Nginx log for `tradamind.com` and prints aggregate request counts without addresses, paths, or query strings. Shared/inherited logs return `no_isolated_legacy_log`; an empty or too-new log is inconclusive, not proof of zero old-client use. Even a sampled zero count is not a complete mobile/PWA retirement decision.
 - Preserve existing `finn_*` Python/database identifiers, API payload keys, migrations, stored client keys, mobile `X-Tradamind-Client` header, and native bundle IDs until there is an explicit versioned migration. These are compatibility contracts rather than display names.
 - `Tradamind BV` is the currently recorded legal company name. Product branding does not establish a legal-entity name change.
 

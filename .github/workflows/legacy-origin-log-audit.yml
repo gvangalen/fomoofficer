@@ -1,0 +1,44 @@
+name: Legacy Origin Log Audit
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify audited code matches dispatch commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Audit aggregate legacy-origin traffic
+        shell: bash
+        env:
+          QA_HOST: ${{ secrets.QA_SSH_HOST || secrets.HOST || secrets.SERVER_IP }}
+          QA_KEY: ${{ secrets.QA_SSH_PRIVATE_KEY || secrets.SSH_PRIVATE_KEY || secrets.DEPLOY_SSH_KEY }}
+          QA_KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [ -z "${QA_HOST:-}" ] || [ -z "${QA_KEY:-}" ] || [ -z "${QA_KNOWN_HOSTS:-}" ]; then
+            echo 'Pinned production SSH connection is unavailable.' >&2
+            exit 1
+          fi
+          printf '%s\n' "$QA_KEY" > "$RUNNER_TEMP/legacy-audit-key"
+          printf '%s\n' "$QA_KNOWN_HOSTS" > "$RUNNER_TEMP/legacy-audit-known-hosts"
+          chmod 600 "$RUNNER_TEMP/legacy-audit-key" "$RUNNER_TEMP/legacy-audit-known-hosts"
+          ssh-keygen -F "$QA_HOST" -f "$RUNNER_TEMP/legacy-audit-known-hosts" >/dev/null
+          ssh -i "$RUNNER_TEMP/legacy-audit-key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=10 \
+            -o "UserKnownHostsFile=$RUNNER_TEMP/legacy-audit-known-hosts" \
+            "ubuntu@$QA_HOST" 'sudo -n python3 -' < ops/qa/legacy_origin_log_audit.py
