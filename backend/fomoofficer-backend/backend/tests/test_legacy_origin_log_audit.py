@@ -41,6 +41,8 @@ def test_log_must_be_isolated_to_old_vhost():
     assert audit.configured_log(old + wildcard) is None
     regex_www = split_www.replace("www.tradamind.com", r"~^www\.tradamind\.com$")
     assert audit.configured_log(old + regex_www) is None
+    obfuscated_regex = split_www.replace("www.tradamind.com", r"~^www\.trada[m]ind\.com$")
+    assert audit.configured_log(old + obfuscated_regex) is None
 
 
 def test_summary_emits_only_counts_and_bounds(tmp_path):

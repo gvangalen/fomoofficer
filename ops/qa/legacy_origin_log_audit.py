@@ -66,6 +66,8 @@ def configured_log(config: str) -> Path | None:
         if not HTTPS_LISTEN.search(top) or not names:
             continue
         parsed_names = set(" ".join(names).split())
+        if any(name.startswith("~") for name in parsed_names):
+            return None  # Regex names cannot be proven disjoint from the old host.
         # Regex names may escape the dot (tradamind\\.com); any unfamiliar
         # old-brand hostname must make this single-log audit inconclusive.
         if "tradamind" in top.lower():
