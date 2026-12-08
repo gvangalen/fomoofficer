@@ -5,8 +5,8 @@ export const FALLBACK_FINN_REPORT_OPTIONS = [
     key: "today",
     label: "Today",
     eyebrow: "Daily reflection",
-    prompt: "Give me my Finn report for today",
-    empty: "No Finn activity is available yet.",
+    prompt: "Give me my CFO report for today",
+    empty: "No CFO activity is available yet.",
   },
 ];
 
