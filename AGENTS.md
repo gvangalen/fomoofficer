@@ -4,7 +4,7 @@ Status: canonical
 
 ## Purpose
 
-This repository contains the Tradamind product across four active surfaces:
+This repository contains the Fomo Officer product across four active surfaces:
 
 - backend: FastAPI application, services, background jobs, tests
 - frontend: Next.js web application
