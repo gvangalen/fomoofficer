@@ -13,7 +13,7 @@ class PushService:
     def __init__(self):
         self.public_key = os.getenv("VAPID_PUBLIC_KEY")
         self.private_key = os.getenv("VAPID_PRIVATE_KEY")
-        self.email = "mailto:admin@tradamind.com"
+        self.email = "mailto:noreply@fomoofficer.com"
 
     def send_notification(self, subscription: PushSubscription, data: dict):
         """Sends a single web push notification."""

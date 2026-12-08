@@ -60,7 +60,7 @@ The original local checkout at `/Users/gvangalen/Documents/antigravity-trading-t
 
 - Domain delegation, DNS, certificate and HTTPS are complete. The Oracle host has `/etc/nginx/sites-available/fomoofficer` enabled; the old web origin redirects to the new site while its API remains active.
 - New-domain login, refresh/logout, and a received password-reset email were exercised. An independent owner-isolation and full dual-domain mobile/browser matrix remains open.
-- Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
+- Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app. The VAPID contact address now uses the active Fomo Officer mailbox, while existing subscription keys stay unchanged.
 - The capacity harness and owner-canary examples are being moved to the canonical production origin. This does not authorize a capacity run; the existing fixture, latency and operator gates still apply.
 - Public-facing report/PDF/email/push copy and artwork review for all locales.
 - The internal folders and active Oracle checkout are migrated. The old checkout and dirty original local worktree should be retained until their consumers and any uncommitted changes are inventoried; no blanket deletion is authorized by this release.
