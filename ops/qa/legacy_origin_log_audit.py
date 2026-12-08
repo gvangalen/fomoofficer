@@ -66,7 +66,7 @@ def configured_log(config: str) -> Path | None:
         if not HTTPS_LISTEN.search(top) or not names:
             continue
         parsed_names = set(" ".join(names).split())
-        if "tradamind.com" in parsed_names:
+        if parsed_names & OLD_NAMES:
             if not parsed_names <= OLD_NAMES:
                 return None
             old_https.append((full, top))
@@ -125,11 +125,15 @@ def summarize(log_path: Path, *, now: dt.datetime) -> dict:
                     counts["web"] += 1
     if first_observed is None or last_observed is None:
         return {"status": "no_recent_log_entries"}
-    return {"status": "sampled", "lookback_days": 7,
+    sufficiently_spread = (first_observed <= earliest + dt.timedelta(days=1)
+                           and last_observed >= now - dt.timedelta(days=1))
+    return {"status": "sampled" if sufficiently_spread else "short_observation",
+            "lookback_days": 7,
             "first_observed_day": first_observed.date().isoformat(),
             "last_observed_day": last_observed.date().isoformat(),
-            "other_api_requests": counts["other_api"],
-            "health_requests": counts["health"], "web_requests": counts["web"]}
+            "other_api_requests_observed": counts["other_api"],
+            "health_requests_observed": counts["health"],
+            "web_requests_observed": counts["web"]}
 
 
 def main() -> None:
