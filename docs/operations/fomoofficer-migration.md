@@ -1,6 +1,6 @@
 # Fomo Officer / CFO migration inventory
 
-Status: in progress, 7 December 2026. This is a migration inventory, not a live release verdict.
+Status: in progress, 8 December 2026. This is a migration inventory, not a live release verdict.
 
 ## Target and compatibility boundary
 
@@ -37,10 +37,23 @@ At inventory time the repository was `gvangalen/antigravity-trading-tool`, with 
 
 ## Cleanup classification
 
+- **Completed in the rebrand branch:** npm package identities are `fomoofficer-web` and `fomoofficer-mobile`, with matching lockfiles. The old web/backend READMEs that described separate repositories, Vercel and SQLite were replaced with the verified monorepo entry points. Package identity changes do not rename a directory or native app ID.
 - **Retain:** tracked `frontend/out` is a required generated deployment artifact; rebuild it from source after visual changes. Historical migrations, `finn_*` storage schemas and old mobile protocol identifiers remain active compatibility data.
-- **Candidate only:** old logo/image files with no source reference may still be linked from installed PWAs, native packages or external pages. Inventory URL and app references before removal.
+- **Candidate only:** several `frontend/public/tradamind*` and generic logo files have no direct source reference in the current frontend, but may still be requested by installed PWAs, native packages or external pages. Do not remove them based on source grep alone; use access logs and the shipped manifest first. `icon-192x192.png` still has source references.
 - **Candidate only:** files containing `legacy`, `deprecated`, `TODO` or `FIXME` are not dead-code evidence. Removal requires route/import/task reachability plus behavior tests.
 - **Known operational debt:** the original working tree is far behind main and contains local changes; the new isolated worktree must not be used to overwrite it.
+
+## Directory rename dependencies
+
+The product-facing names can change without moving these three paths. Moving them requires one atomic CI/deploy/QA transition:
+
+| Current path | Required callers before a physical move |
+| --- | --- |
+| `frontend/trading-tool-frontend` | CI working directories/cache paths/export check, deploy and rollback paths, protected QA, frontend scripts and documented local commands. |
+| `backend/trading-tool-backend` | `PYTHONPATH`, pytest config, CI/provider scripts, deploy and rollback, Celery/PM2 startup and protected QA control-plane paths. |
+| `/home/ubuntu/antigravity-trading-tool` | GitHub deploy/QA workflow remote directory, server checkout, rollback markers, PM2 and operational scripts. Keep stable for first domain release. |
+
+The original local checkout at `/Users/gvangalen/Documents/antigravity-trading-tool` has uncommitted changes and many linked worktrees. A filesystem rename before repairing those Git worktree pointers would strand the checkouts. The rebrand worktree is isolated; the original checkout remains untouched.
 
 ## Remaining acceptance gaps
 
