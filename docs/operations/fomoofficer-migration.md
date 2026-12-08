@@ -23,18 +23,18 @@ Status: public domain and active project-path cutover live on 8 December 2026. T
 
 ## Open GitHub branches and pull requests
 
-At inventory time the repository was `gvangalen/antigravity-trading-tool`, with eight open PRs and no open issues. Classify them by current main and release status before closing or rebasing:
+On 8 December, the renamed repository had eight open PRs. Two were closed after comparison with current `main`; six remain open and must be reviewed on their own merits before rebasing or merging:
 
 | PR | Subject | Disposition to verify |
 | --- | --- | --- |
-| #1595 | Paper bot-cash completion | Active repair; preserve and finish QA separately. |
-| #1512 | Retained plan-review QA evidence | Determine whether its exact-run evidence is still needed. |
-| #1477 | Personal plan/bot evidence | Compare with current shared-context release. |
-| #1408 | Ledger BTC watch-only portfolio | Dependent on #1407; review product need and branch dependency. |
-| #1407 | One-off Paper order/owner reserve | Review execution boundary and release status. |
-| #1326 | Selected feed evidence QA | Compare with current merged feed journey. |
-| #1234 | AAPL release evidence | Check whether protected release evidence is archived elsewhere. |
-| #1193 | Smart DCA exact-pair guidance | Compare with current Smart DCA behavior and tests. |
+| #1595 | Paper bot-cash completion | Open: active repair, with a separate live verdict still needed. |
+| #1512 | Retained plan-review QA evidence | Open: exact-run fixture recovery; preserve until the protected child is resolved. |
+| #1477 | Personal plan/bot evidence | Open: unmerged product changes; compare with the current shared-context behavior before any rebase. |
+| #1408 | Ledger BTC watch-only portfolio | Open: depends on #1407 and a provider pilot; feature remains off. |
+| #1407 | One-off Paper order/owner reserve | Open: distinct financial-state work; requires its own safety and release review. |
+| #1326 | Selected feed evidence QA | Closed: the current journey requires actual `read_linked_strategies` evidence and has passed on that contract; this older alternative is obsolete. |
+| #1234 | AAPL release evidence | Closed: `git cherry main` found its documentation patch already represented in `main`. |
+| #1193 | Smart DCA exact-pair guidance | Open: distinct unmerged guidance flow; retain for product review. |
 
 ## Cleanup classification
 
@@ -60,7 +60,8 @@ The original local checkout at `/Users/gvangalen/Documents/antigravity-trading-t
 
 - Domain delegation, DNS, certificate and HTTPS are complete. The Oracle host has `/etc/nginx/sites-available/fomoofficer` enabled; the old web origin redirects to the new site while its API remains active.
 - New-domain login, refresh/logout, and a received password-reset email were exercised. An independent owner-isolation and full dual-domain mobile/browser matrix remains open.
-- Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
+- Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app. The VAPID contact address now uses the active Fomo Officer mailbox, while existing subscription keys stay unchanged.
+- The capacity harness and owner-canary examples are being moved to the canonical production origin. This does not authorize a capacity run; the existing fixture, latency and operator gates still apply.
 - Public-facing report/PDF/email/push copy and artwork review for all locales.
 - The internal folders and active Oracle checkout are migrated. The old checkout and dirty original local worktree should be retained until their consumers and any uncommitted changes are inventoried; no blanket deletion is authorized by this release.
 - Active runtime and dependency evidence for each proposed code deletion.

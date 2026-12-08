@@ -12,7 +12,7 @@ Run from the repository root after confirming the deployed SHA and migrations:
 
 ```bash
 python3 ops/load/active_users.py \
-  --base-url https://tradamind.com \
+  --base-url https://fomoofficer.com \
   --fixtures /secure/path/load-fixtures.json \
   --stages 100:120,500:120,1000:300 \
   --max-workspace-p95-ms 2000 --max-finn-p95-ms 1000 \
@@ -30,7 +30,7 @@ client duration, app duration and trace ID, without tokens or response bodies.
 
 To locate latency outside the app, install `nginx_capacity_timing.conf` once
 in the production Nginx `http` context and add the following directive to the
-actual `tradamind.com` `/api/` location for the bounded run. First inspect
+actual `fomoofficer.com` `/api/` location for the bounded run. First inspect
 `nginx -T` and copy every effective standard `access_log` directive, including
 its path, format and options, into that location. Defining a log inside a
 location replaces inherited access logs. The current production config was
@@ -54,7 +54,7 @@ separate delay before Nginx from proxy/upstream delay. Compare
 to locate the remaining wait. The operator should also sample generator FD
 and socket counts and host CPU during the stage.
 
-The harness accepts the exact production origin `https://tradamind.com` with
+The harness accepts the exact production origin `https://fomoofficer.com` with
 `--allow-production`, or a loopback origin for local checks. Before each stage
 it verifies `/api/auth/me` returns the expected account ID and email for every
 fixture. The default profile mixes authenticated workspace, FINN conversation,
@@ -114,7 +114,7 @@ Run `python -m backend.scripts.probe_capacity_owner_canary seed` from
 port and name, plus `--allow-production --apply` in production. It refuses
 accounts with existing watchlist or FINN content, then inserts distinct XRP
 and ADA watchlist rows and one visible, provider-free FINN conversation per
-owner. Run `python3 ops/load/owner_canary.py --base-url https://tradamind.com
+owner. Run `python3 ops/load/owner_canary.py --base-url https://fomoofficer.com
 --fixtures /secure/path/two-owner-tokens.json --campaign CAMPAIGN
 --allow-production` from the repo root. The probe reads each owner's identity,
 workspace asset without a caller-supplied watchlist, and conversation list;
