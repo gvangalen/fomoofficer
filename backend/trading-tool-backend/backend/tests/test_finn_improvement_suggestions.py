@@ -29,7 +29,7 @@ def test_setup_and_indicator_suggestions_are_factual_and_pair_scoped():
         "suggestion_kind": "indicators", "trading_pair": "BTC/EUR",
         "affected_categories": ["macro"]})
     assert "Macro" in indicator["nl"]["body"]
-    assert "FINN heeft niets gewijzigd" in indicator["nl"]["body"]
+    assert "CFO heeft niets gewijzigd" in indicator["nl"]["body"]
 
 
 @pytest.mark.parametrize("status,components,expected", [

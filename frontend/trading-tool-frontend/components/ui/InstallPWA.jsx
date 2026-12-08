@@ -9,7 +9,6 @@ const DISMISS_KEY = "pwa-prompt-dismissed";
 const SESSION_DISMISS_KEY = "pwa-prompt-dismissed-session";
 const INSTALL_KEY = "pwa-installed";
 const DISMISS_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
-const COOKIE_DOMAIN = ".tradamind.com";
 
 function getCookieOptions() {
   if (typeof window === "undefined") {
@@ -17,12 +16,10 @@ function getCookieOptions() {
   }
 
   const hostname = window.location.hostname;
-  const sharedDomain =
-    hostname === "tradamind.com" || hostname.endsWith(".tradamind.com")
-      ? `; domain=${COOKIE_DOMAIN}`
-      : "";
+  const sharedDomain = ["tradamind.com", "fomoofficer.com"]
+    .find((domain) => hostname === domain || hostname.endsWith(`.${domain}`));
 
-  return `path=/; max-age=31536000; samesite=lax${sharedDomain}`;
+  return `path=/; max-age=31536000; samesite=lax${sharedDomain ? `; domain=.${sharedDomain}` : ""}`;
 }
 
 function readCookie(name) {

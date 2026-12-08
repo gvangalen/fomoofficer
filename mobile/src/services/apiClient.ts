@@ -23,7 +23,7 @@ function resolveDevApiBaseUrl() {
   return 'http://127.0.0.1:8000';
 }
 
-const DEFAULT_API_BASE_URL = __DEV__ ? resolveDevApiBaseUrl() : 'https://tradamind.com';
+const DEFAULT_API_BASE_URL = __DEV__ ? resolveDevApiBaseUrl() : 'https://fomoofficer.com';
 const USE_COOKIE_CREDENTIALS = Platform.OS === 'web';
 
 function webCsrfToken(): string | null {
@@ -39,11 +39,11 @@ declare const process: {
 const configuredApiBaseUrl = process.env?.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 const forceRemoteDevApi = process.env?.EXPO_PUBLIC_DEV_REMOTE_API === '1';
 
-function isRemoteTradamindUrl(value: string | undefined) {
+function isRemoteProductionUrl(value: string | undefined) {
   if (!value) return false;
 
   try {
-    return /(^|\.)tradamind\.com$/i.test(new URL(value).hostname);
+    return /(^|\.)(tradamind|fomoofficer)\.com$/i.test(new URL(value).hostname);
   } catch {
     return false;
   }
@@ -58,7 +58,7 @@ function resolveApiBaseUrl() {
     return configuredApiBaseUrl;
   }
 
-  if (configuredApiBaseUrl && !isRemoteTradamindUrl(configuredApiBaseUrl)) {
+  if (configuredApiBaseUrl && !isRemoteProductionUrl(configuredApiBaseUrl)) {
     return configuredApiBaseUrl;
   }
 

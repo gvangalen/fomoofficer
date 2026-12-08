@@ -299,7 +299,7 @@ async def _translate_payload_once_with_ai(payload: Dict[str, Any], target_locale
         "The source may mix Dutch, English, and German. Do not retain grammar or words from other languages "
         "unless they are an asset ticker, product name, or proper noun. "
         if is_report else
-        f"Translate the following Tradamind/Finn JSON payload into natural {response_language_name(target_locale)}. "
+        f"Translate the following Fomo Officer/CFO JSON payload into natural {response_language_name(target_locale)}. "
     )
     prompt = (
         instruction + "\nRules:\n"
@@ -397,7 +397,7 @@ async def translate_text_if_needed(text: Any, target_locale: str, *, allow_ai_tr
         return text
 
     prompt = (
-        f"Translate the following Tradamind/Finn trading product text into natural {response_language_name(normalized_locale)}.\n"
+        f"Translate the following Fomo Officer/CFO trading product text into natural {response_language_name(normalized_locale)}.\n"
         "Rules:\n"
         "- Keep the meaning exactly the same.\n"
         "- Keep bullet points, line breaks, numbers, ids, percentages, and asset tickers exactly intact.\n"

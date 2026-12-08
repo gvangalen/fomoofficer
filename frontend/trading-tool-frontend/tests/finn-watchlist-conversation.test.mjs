@@ -17,6 +17,7 @@ test('confirmed watchlist addition offers read-only advice for the exact trading
   assert.match(usdt.choices[0].reply, /BTC\/USDT/);
   assert.doesNotMatch(usdt.choices[0].reply, /BTC\/EUR/);
   assert.match(usdt.choices[0].reply, /wijzig of sla niets op/i);
+  assert.equal(usdt.choices[0].label, 'Bespreek indicatoren met CFO');
   assert.equal(usdt.choices[0].action, undefined);
   assert.equal(watchlistNextStepAfterConfirmedAdd('watchlist_remove', { asset: 'BTC', quote_currency: 'USDT' }), null);
   assert.equal(watchlistNextStepAfterConfirmedAdd('watchlist_add', { asset: '' }), null);

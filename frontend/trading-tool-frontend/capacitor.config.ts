@@ -2,7 +2,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.tradamind.app',
-  appName: 'TradaMind',
+  appName: 'Fomo Officer',
   webDir: 'out',
   server: {
     androidScheme: 'https'

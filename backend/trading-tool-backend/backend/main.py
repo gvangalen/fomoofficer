@@ -61,16 +61,15 @@ def _is_trusted_same_origin_request(request) -> bool:
     expected_origin = f"{expected_scheme}://{expected_host}"
     sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
 
-    if request_origin and request_origin == expected_origin:
-        return True
+    if request_origin:
+        return request_origin == expected_origin
 
     if request_referer:
         parsed = urlparse(request_referer)
         referer_origin = f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme and parsed.netloc else ""
-        if referer_origin == expected_origin:
-            return True
+        return referer_origin == expected_origin
 
-    if sec_fetch_site in {"same-origin", "same-site"}:
+    if sec_fetch_site == "same-origin":
         return True
 
     return False
@@ -183,6 +182,8 @@ allow_origins = [
     "https://143.47.186.148",
     "https://tradamind.com",
     "https://www.tradamind.com",
+    "https://fomoofficer.com",
+    "https://www.fomoofficer.com",
     "capacitor://localhost",
     "ionic://localhost",
 ]
@@ -191,7 +192,7 @@ allow_origins.extend(extra_cors_origins)
 allow_origins = list(dict.fromkeys(origin for origin in allow_origins if origin))
 
 default_allow_origin_regex = (
-    r"^https://(www\.)?tradamind\.com$|"
+    r"^https://(www\.)?(tradamind|fomoofficer)\.com$|"
     r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$|"
     r"^https?://143\.47\.186\.148(:\d+)?$|"
     r"^(capacitor|ionic)://localhost$"

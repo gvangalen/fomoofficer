@@ -64,7 +64,7 @@ function getStepMeta(symbol) {
     },
     conclusion: {
       id: "conclusion",
-      label: "FINN Conclusion",
+      label: "CFO Conclusion",
       icon: Sparkles,
       eyebrow: "Step 4",
       description: `Combine market, macro and technical into one working bias and next step.`,
@@ -371,7 +371,7 @@ export default function MarketAnalysisWorkflow({ initialStep = "market" }) {
                 Market Analysis Workflow
               </h3>
               <p className="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
-                One routine across market, macro and technical with a final FINN conclusion.
+                One routine across market, macro and technical with a final CFO conclusion.
               </p>
             </div>
             <div className="inline-flex items-center gap-2 self-start rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300">
@@ -622,7 +622,7 @@ export default function MarketAnalysisWorkflow({ initialStep = "market" }) {
 
       {activeStep === "conclusion" ? (
         <SectionShell
-          title="FINN Conclusion"
+          title="CFO Conclusion"
           description="A combined working bias built from the current market, macro and technical layers."
         >
           <div className="grid gap-6 xl:grid-cols-[1.3fr_0.7fr]">

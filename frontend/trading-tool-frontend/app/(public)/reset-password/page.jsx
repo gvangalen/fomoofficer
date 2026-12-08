@@ -8,6 +8,7 @@ import { Eye, EyeOff, Lock, ShieldCheck } from "lucide-react";
 import { useModal } from "@/components/modal/ModalProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { apiResetPassword, apiValidateResetPasswordToken } from "@/lib/api/auth";
+import { BRANDING } from "@/lib/branding";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -83,11 +84,11 @@ function ResetPasswordContent() {
         <div className="text-center mb-10">
           <div className="flex items-center justify-center gap-4 mb-10 scale-110 group">
             <div className="relative">
-              <img src="/tradamind_icon_v2.png" alt="TM" className="h-20 w-20 object-contain rounded-2xl transition-all duration-500" />
+              <img src="/fomoofficer-icon.svg" alt="CFO" className="h-20 w-20 object-contain rounded-2xl transition-all duration-500" />
             </div>
             <div className="flex flex-col items-start justify-center text-left">
               <div className="text-3xl font-black text-slate-900 tracking-tight leading-none mb-1.5">
-                Tradamind
+                {BRANDING.APP_NAME}
               </div>
               <div className="flex items-center gap-1.5 text-blue-600 mb-2">
                 <div className="animate-pulse-soft">

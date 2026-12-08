@@ -252,7 +252,7 @@ export const assistantChatStream = async (
           if (signal.aborted) return;
           if (refresh.success) continue;
         }
-        const error = new Error('FINN authentication required');
+        const error = new Error('CFO authentication required');
         error.status = 401;
         throw error;
       }
@@ -323,7 +323,7 @@ export const assistantChatStream = async (
       }
 
       if (!receivedEnvelope) {
-        throw new Error(`FINN stream ended without a response (trace ${traceId})`);
+        throw new Error(`CFO stream ended without a response (trace ${traceId})`);
       }
 
       // If we finished successfully, clear abort controller reference and break

@@ -15,8 +15,9 @@ const STALE_APP_RECOVERY_VERSION =
 export const metadata = {
   title: `${BRANDING.APP_NAME} — ${BRANDING.APP_SLOGAN} Trading Discipline Engine`,
   description: BRANDING.META_DESCRIPTION,
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://tradamind.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://fomoofficer.com"),
   manifest: "/manifest.json",
+  icons: { icon: "/fomoofficer-icon-48.png", apple: "/fomoofficer-icon-192.png" },
   alternates: {
     canonical: "/",
   },
@@ -175,7 +176,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang={fallbackLocale} suppressHydrationWarning>
       <head>
-        <link rel="apple-touch-icon" href="/icon-192x192.png" />
+        <link rel="apple-touch-icon" href="/fomoofficer-icon-192.png" />
         <StaleAppRecoveryScript />
         <script dangerouslySetInnerHTML={{ __html: getLocaleBootScript() }} />
       </head>

@@ -103,7 +103,7 @@ export function LoginScreen() {
               keyboardType="email-address"
               onChangeText={setEmail}
               onSubmitEditing={() => password.length > 0 && handleLogin()}
-              placeholder="you@tradamind.com"
+              placeholder="you@example.com"
               placeholderTextColor={theme.colors.textDim}
               returnKeyType="next"
               style={styles.input}

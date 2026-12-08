@@ -88,7 +88,7 @@ function getRecentConversationTitle(messages = []) {
     return latestAssistantMessage.text;
   }
 
-  return "Verdergaan met FINN";
+  return "Verdergaan met CFO";
 }
 
 function formatRecentConversationTime(timestamp) {
@@ -1311,7 +1311,7 @@ function AIAssistantContent({
             },
           }
         : null;
-      const terminalText = verified?.content || "Ik kan deze FINN V2-run nu niet veilig afronden.";
+      const terminalText = verified?.content || "Ik kan deze CFO-run nu niet veilig afronden.";
       const requiresNamedTargetReview = [
         "delete_setup", "delete_strategy", "delete_bot", "deactivate_bot",
         "activate_paper_bot", "activate_live_bot",
@@ -1444,7 +1444,7 @@ function AIAssistantContent({
       console.warn("FINN V2 terminal polling exhausted", { run_id: runId });
       await refreshProposalCards();
       setMessages((prev) => prev.map((message) => message.streamId === streamId
-        ? { ...message, text: "FINN kon dit antwoord niet afronden. Probeer het opnieuw.", isError: true, isComplete: true }
+        ? { ...message, text: "CFO kon dit antwoord niet afronden. Probeer het opnieuw.", isError: true, isComplete: true }
         : message));
       activeStreamIdRef.current = null;
       if (pendingRunRef.current?.streamId === streamId) pendingRunRef.current = null;
@@ -1572,7 +1572,7 @@ function AIAssistantContent({
     if (!nextQuery.trim()) return;
     if (!skipWatchlistGuidance) pendingWatchlistReplacementRef.current = null;
     if (shouldBlockFinnSubmission({ isAuthenticated: Boolean(user?.id), assetStatus })) {
-      showSnackbar("FINN wacht nog op je accountcontext. Probeer het zo opnieuw.", "warning");
+      showSnackbar("CFO wacht nog op je accountcontext. Probeer het zo opnieuw.", "warning");
       return;
     }
 
@@ -1975,7 +1975,7 @@ function AIAssistantContent({
         }
         if (latestProposal.expires_at && Date.parse(latestProposal.expires_at) <= Date.now()) {
           retireProposalCards(new Set([action.proposal_id]));
-          showSnackbar(at("draftCards.manualTradeExpired", "Dit voorstel is verlopen. Vraag FINN om een nieuw voorstel met actuele gegevens."), "info");
+          showSnackbar(at("draftCards.manualTradeExpired", "Dit voorstel is verlopen. Vraag CFO om een nieuw voorstel met actuele gegevens."), "info");
           return;
         }
         const reviewedName = action.display_context?.review_target_name;
@@ -1990,7 +1990,7 @@ function AIAssistantContent({
         }
         if (reviewedName && latestProposal.review_target_name !== reviewedName) {
           retireProposalCards(new Set([action.proposal_id]));
-          showSnackbar("Dit voorstel verwijst niet meer naar dezelfde naam. Vraag FINN om een nieuw voorstel.", "info");
+          showSnackbar("Dit voorstel verwijst niet meer naar dezelfde naam. Vraag CFO om een nieuw voorstel.", "info");
           return;
         }
         const result = await confirmAndExecuteFinnV2Proposal(
@@ -1999,7 +1999,7 @@ function AIAssistantContent({
         const execution = result?.execution || {};
         if (!["succeeded", "already_executed"].includes(execution.status)) {
           if (execution.task_continuation?.step === "strategy" && /^\d+$/.test(String(execution.task_continuation.setup_id || ""))) {
-            throw new Error(`Setup ${execution.task_continuation.setup_id} is opgeslagen; de strategie kon nog niet worden opgeslagen. Vraag FINN om deze stap opnieuw te proberen met dezelfde setup.`);
+            throw new Error(`Setup ${execution.task_continuation.setup_id} is opgeslagen; de strategie kon nog niet worden opgeslagen. Vraag CFO om deze stap opnieuw te proberen met dezelfde setup.`);
           }
           throw new Error(publicFinnExecutionError(execution.error_codes?.[0]));
         }
@@ -2141,7 +2141,7 @@ function AIAssistantContent({
         }
         return;
       }
-      throw new Error("Dit oudere actievoorstel kan niet meer worden bevestigd. Vraag FINN om een nieuw voorstel.");
+      throw new Error("Dit oudere actievoorstel kan niet meer worden bevestigd. Vraag CFO om een nieuw voorstel.");
     } catch (err) {
       console.error("Finn action failed", err);
       setMessages(prev => [...prev, {
@@ -2599,13 +2599,13 @@ function AIAssistantContent({
         <div className="mt-4 min-w-0 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900 dark:bg-blue-950/20">
           <h3 className="text-sm font-bold text-slate-950 dark:text-white">{at("draftCards.manualTradeTitle", "Handmatig tradeplan · {asset}/{quote}", { asset: plan.asset, quote })}</h3>
           <p className="mt-1 text-xs text-slate-700 dark:text-slate-300">{plan.level_source === "market_derived"
-            ? at("draftCards.manualTradeMarketBody", "FINN berekende deze niveaus uit afgeronde dagkoersen tot {time}. Controleer het voorstel; dit plan plaatst geen order.", { time: plan.source_evidence?.source_observed_at || "–" })
+            ? at("draftCards.manualTradeMarketBody", "CFO berekende deze niveaus uit afgeronde dagkoersen tot {time}. Controleer het voorstel; dit plan plaatst geen order.", { time: plan.source_evidence?.source_observed_at || "–" })
             : at("draftCards.manualTradeBody", "Deze niveaus en hoeveelheden komen uit jouw input. Dit plan plaatst geen order en activeert geen bot.")}</p>
           {plan.level_source === "market_derived" ? <p className="mt-2 text-xs font-semibold text-slate-800 dark:text-slate-100">{
             plan.source_evidence?.owner_context?.recommendation === "wait"
               ? at("draftCards.manualTradeAdviceWait", "Advies: wachten. De profiel- of setupbeoordeling geeft nu geen bevestigde match. Je kunt dit scenario als plan bewaren; er wordt niets uitgevoerd.")
               : plan.source_evidence?.owner_context?.recommendation === "reduced_risk"
-                ? at("draftCards.manualTradeAdviceReduced", "Advies: voorzichtig beoordelen. FINN halveerde het opgegeven maximale verlies als risicobudget en berekende daaruit de hoeveelheid.")
+                ? at("draftCards.manualTradeAdviceReduced", "Advies: voorzichtig beoordelen. CFO halveerde het opgegeven maximale verlies als risicobudget en berekende daaruit de hoeveelheid.")
                 : at("draftCards.manualTradeAdviceReview", "Advies: beoordeel dit plan. De actuele benchmark past bij je opgeslagen setup; dat is op zichzelf geen instapsignaal.")
           }</p> : null}
           <dl className="mt-3 divide-y divide-blue-100 text-xs dark:divide-blue-900/50">
@@ -2717,7 +2717,7 @@ function AIAssistantContent({
           <div className="rounded-xl border border-blue-100 dark:border-blue-900/40 bg-white/80 dark:bg-slate-950/35 px-3 py-2">
             <div className="text-[8px] font-black uppercase tracking-[0.22em] text-blue-500 dark:text-blue-300">{uiText.context}</div>
             <p className="mt-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-              {contextParts.length > 0 ? contextParts.join(" · ") : "FINN voorstel"}
+              {contextParts.length > 0 ? contextParts.join(" · ") : "CFO voorstel"}
             </p>
           </div>
           <div className="rounded-xl border border-blue-100 dark:border-blue-900/40 bg-white/80 dark:bg-slate-950/35 px-3 py-2">
@@ -2796,7 +2796,7 @@ function AIAssistantContent({
     .filter(Boolean)
     .join(" · ");
   const compactFinnHeader = [
-    "FINN",
+    "CFO",
     workspaceContextLabel,
     String(displayedContextInstrument).toUpperCase(),
   ].filter(Boolean);
@@ -2938,7 +2938,7 @@ function AIAssistantContent({
             {isSimpleFinnModal ? (
               <>
                 <h2 className="text-sm font-black text-foreground dark:text-slate-100 tracking-tight">
-                  FINN
+                  CFO
                 </h2>
                 <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                   <span>{compactFinnHeader[1]}</span>
@@ -2962,7 +2962,7 @@ function AIAssistantContent({
             ) : (
               <>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-black text-foreground dark:text-slate-100 tracking-tight">FINN</h2>
+                  <h2 className="text-sm font-black text-foreground dark:text-slate-100 tracking-tight">CFO</h2>
                       {!previewSectionsOnly ? (
                         <span className="text-[9px] font-black uppercase tracking-widest bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded">{finnModeLabel}</span>
                       ) : null}
@@ -3078,7 +3078,7 @@ function AIAssistantContent({
                     }`}
                   >
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">
-                      {session.title || "FINN gesprek"}
+                      {session.title || "CFO gesprek"}
                     </span>
                     <span className="shrink-0 text-[10px] font-semibold text-slate-400 dark:text-slate-500">
                       {formatRecentConversationTime(session.updated_at)}
@@ -3145,7 +3145,7 @@ function AIAssistantContent({
                 </p>
                 {m.role === "assistant" && m.isComplete !== false && m.memoryOffer && m.memoryOfferId && !m.memoryOfferDismissed && !m.isError && (
                   <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-sm dark:border-blue-900 dark:bg-blue-950/20">
-                    <p className="text-slate-700 dark:text-slate-200">{at("draftCards.memoryOfferPrompt", "Wil je dat FINN deze voorkeur onthoudt? Je kunt het voorstel daarna aanpassen of afwijzen.")}</p>
+                    <p className="text-slate-700 dark:text-slate-200">{at("draftCards.memoryOfferPrompt", "Wil je dat CFO deze voorkeur onthoudt? Je kunt het voorstel daarna aanpassen of afwijzen.")}</p>
                     <p className="mt-1 font-medium text-slate-900 dark:text-white">{m.memoryOffer}</p>
                     <button type="button" disabled={loading || executingAction}
                       onClick={() => handleChat(m.memoryOffer, false, {}, null, false,

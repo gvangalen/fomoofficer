@@ -98,7 +98,7 @@ class AdminLogService:
         ]
 
         system_role = (
-            "You are an expert system reliability engineer. Analyze the following application logs for Tradamind. "
+            "You are an expert system reliability engineer. Analyze the following application logs for Fomo Officer. "
             "Identify the root cause of recent errors and suggest clear, actionable fixes. "
             "Return a structured JSON report."
         )

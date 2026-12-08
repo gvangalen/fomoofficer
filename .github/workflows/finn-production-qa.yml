@@ -9,6 +9,14 @@ name: FINN Production QA
         description: Full, already-live release SHA to validate
         required: true
         type: string
+      qa_base_url:
+        description: Exact public origin under test; the new origin currently supports auth preflight only
+        required: true
+        default: https://tradamind.com
+        type: choice
+        options:
+          - https://tradamind.com
+          - https://fomoofficer.com
       qa_profile:
         description: QA scope selected by the user-approved QA goal
         required: true
@@ -123,7 +131,7 @@ concurrency:
 jobs:
   production-qa:
     if: >
-      github.repository == 'gvangalen/antigravity-trading-tool' &&
+      (github.repository == 'gvangalen/antigravity-trading-tool' || github.repository == 'gvangalen/fomoofficer') &&
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -153,6 +161,7 @@ jobs:
         env:
           RELEASE_SHA: ${{ inputs.release_sha }}
           QA_PROFILE: ${{ inputs.qa_profile }}
+          QA_BASE_URL: ${{ inputs.qa_base_url }}
           MANIFEST_ID: ${{ inputs.manifest_id }}
           RUN_LABEL: ${{ inputs.run_label }}
           MANIFEST_BUNDLE: ${{ inputs.manifest_bundle }}
@@ -161,6 +170,11 @@ jobs:
         run: |
           set -uo pipefail
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$QA_BASE_URL" =~ ^https://(tradamind|fomoofficer)\.com$ ]]
+          if [ "$QA_BASE_URL" = "https://fomoofficer.com" ] && [ "$QA_PROFILE" != "auth_preflight" ]; then
+            echo "New-domain QA currently supports auth_preflight only." >&2
+            exit 1
+          fi
           [[ "$QA_PROFILE" =~ ^(auth_preflight|watchlist_browser_ui|watchlist_context_audit|manual_trade_source_audit|manual_trade_fixture_preflight|manual_trade_fixture_prepare|manual_trade_temporary_matrix|manual_trade_temporary_diagnose|manual_trade_temporary_cleanup|trade_review_preflight|manifest_key|manifest_version|targeted_regression|runtime_acceptance|action_contract_acceptance|full_release_acceptance|safety|latency|score2_stale_paper|score2_positive_paper|score2_outside_paper|score2_exact_eur_paper|score2_exact_usdt_paper|score2_weekly_smart_dca_paper|score2_finn_weekly_smart_dca_chain|trader_pair_score_continuity|trader_account_state_readback|aapl_paper_quote_coach|aapl_stale_quote_read|aapl_paper_bot_crud|aapl_bot_proposal_diagnose|aapl_closed_market_journey|smart_dca_journey|aapl_paper_quote_fixture_audit|aapl_paper_quote_fixture_cleanup|trader_source_time_parity|trader_paper_exit_reconciliation|trader_paper_exit_review_chain|trader_paper_exit_fixture_audit|trader_paper_exit_review_fixture_audit|trader_paper_exit_review_fixture_cleanup|trader_pair_fixture_cleanup|setup_strategy_journey_fixture_audit|setup_strategy_journey_fixture_cleanup|trader_strategy_schema_audit|closed_paper_trade_review|closed_paper_trade_review_chat|auto_paper_trade_history|portfolio_paper_fx|portfolio_paper_fx_schema|typed_entry_paper|coach_feed_triggers|coach_feed_journey|plan_review_journey|plan_review_journey_fixture_audit|plan_review_journey_fixture_cleanup|plan_review_journey_new_run_audit|plan_review_journey_new_run_cleanup|plan_review_journey_1510_audit|setup_strategy_journey|pair_context_journey|pair_context_journey_fixture_audit|pair_context_journey_fixture_cleanup|confirmed_lesson_pair_journey|confirmed_lesson_pair_fixture_audit|confirmed_lesson_pair_fixture_cleanup|finn_learning_memory_journey|finn_learning_memory_fixture_audit|finn_learning_memory_fixture_cleanup|finn_advice_paper_result_journey|finn_advice_paper_result_fixture_audit|finn_advice_paper_result_fixture_cleanup)$ ]]
           [[ "$MANIFEST_ID" =~ ^[a-z0-9][a-z0-9._-]{0,80}$ ]]
           [[ "$RUN_LABEL" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$ ]]
@@ -459,6 +473,7 @@ jobs:
         env:
           RELEASE_SHA: ${{ inputs.release_sha }}
           QA_PROFILE: ${{ inputs.qa_profile }}
+          QA_BASE_URL: ${{ inputs.qa_base_url }}
           MANIFEST_ID: ${{ inputs.manifest_id }}
           RUN_LABEL: ${{ inputs.run_label }}
           MANIFEST_BUNDLE: ${{ inputs.manifest_bundle }}
@@ -536,7 +551,7 @@ jobs:
           else
             remote_bundle=""
           fi
-          remote_command=$(printf 'bash -s -- %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q' "$RELEASE_SHA" "$QA_PROFILE" "$MANIFEST_ID" "$RUN_LABEL" "$QA_REMOTE_DIR" "$remote_report" "$workflow_attempt_id" "$remote_bundle" "$ALLOW_FIXTURE_ACTIONS" "$ALLOW_SAFE_FIXTURE_EXECUTION" "$FINN_QA_FIXTURE_NAMESPACE" "$remote_runner" "$runner_sha256" "$QA_RUNNER_REVISION" "$remote_state_dir" "$remote_schema_probe" "$schema_probe_sha256" "$remote_browser_helper" "$browser_helper_sha256" "$remote_watchlist_probe" "$watchlist_probe_sha256")
+          remote_command=$(printf 'bash -s -- %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q %q' "$RELEASE_SHA" "$QA_PROFILE" "$MANIFEST_ID" "$RUN_LABEL" "$QA_REMOTE_DIR" "$remote_report" "$workflow_attempt_id" "$remote_bundle" "$ALLOW_FIXTURE_ACTIONS" "$ALLOW_SAFE_FIXTURE_EXECUTION" "$FINN_QA_FIXTURE_NAMESPACE" "$remote_runner" "$runner_sha256" "$QA_RUNNER_REVISION" "$remote_state_dir" "$remote_schema_probe" "$schema_probe_sha256" "$remote_browser_helper" "$browser_helper_sha256" "$remote_watchlist_probe" "$watchlist_probe_sha256" "$QA_BASE_URL")
           failure_stage="remote_bootstrap"
           # shellcheck disable=SC2029 # The SSH arguments are intentionally constructed by this protected runner.
           ssh "${ssh_opts[@]}" "ubuntu@${QA_HOST}" "$remote_command" <<'REMOTE'
@@ -563,6 +578,7 @@ jobs:
           browser_helper_sha256="${19}"
           watchlist_probe_path="${20}"
           watchlist_probe_sha256="${21}"
+          qa_base_url="${22}"
           fail_preflight() {
             printf '%s\n' "$1" > "$state_dir/preflight_status"
             printf '%s\n' "$1" >&2
@@ -749,6 +765,7 @@ jobs:
           fi
           runner_args=(
               --release-sha "$release_sha" \
+              --base-url "$qa_base_url" \
               --profile "$qa_profile" \
               --manifest-id "$manifest_id" \
               --run-label "$run_label" \

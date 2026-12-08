@@ -32,12 +32,12 @@ class FinnV2ReasoningFallbackService:
             observation = "De gevraagde financiële bewerking is herkend, maar heeft geen toegestane uitvoeringsadapter."
             mode = "UNAVAILABLE"
         elif operation_id == "activate_bot":
-            answer = "Ik herken dit als een verzoek om een bot te activeren, maar FINN kan een live-bot niet impliciet activeren."
+            answer = "Ik herken dit als een verzoek om een bot te activeren, maar CFO kan een live-bot niet impliciet activeren."
             observation = "De activatie blijft geblokkeerd totdat de bestaande voorstel- en bevestigingsgrens expliciet is doorlopen."
             mode = "UNAVAILABLE"
         else:
             concept = plan.get("referenced_entities", {}).get("concept") or "dit financiële begrip"
-            answer = f"{concept} is een algemeen financieel analysebegrip. FINN kan het uitleggen, maar trekt zonder jouw bewijs geen persoonlijke conclusie."
+            answer = f"{concept} is een algemeen financieel analysebegrip. CFO kan het uitleggen, maar trekt zonder jouw bewijs geen persoonlijke conclusie."
             observation = "Dit is algemene educatie en gebruikt geen persoonlijke accountgegevens."
             mode = "READ"
         return ReasoningResult(
@@ -1804,7 +1804,7 @@ class FinnV2ReasoningFallbackService:
             title="Leg toetsbare plan-evidence vast",
             instruction=(
                 "Leg één concrete beslisregel en de uitkomst van een beoordeling vast; "
-                "FINN kan daarna beoordelen hoe sterk die regel wordt onderbouwd."
+                "CFO kan daarna beoordelen hoe sterk die regel wordt onderbouwd."
             ),
             operation_type=None,
             target_entity_type=None,

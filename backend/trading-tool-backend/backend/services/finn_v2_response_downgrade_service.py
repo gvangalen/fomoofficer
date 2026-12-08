@@ -114,7 +114,7 @@ class FinnV2ResponseDowngradeService:
             uncertainty_codes=list(dict.fromkeys([*draft.uncertainty_codes, "evidence_limitation_after_repair"])),
             next_step={
                 "title": "Vul beoordelingscontext aan",
-                "instruction": "Selecteer of lever de ontbrekende beoordelingscontext aan; FINN kan daarna dezelfde evaluatie opnieuw begrensd controleren.",
+                "instruction": "Selecteer of lever de ontbrekende beoordelingscontext aan; CFO kan daarna dezelfde evaluatie opnieuw begrensd controleren.",
                 "requires_confirmation": False,
             },
             follow_up_question=None,

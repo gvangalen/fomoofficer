@@ -6,10 +6,10 @@ export const IS_NATIVE_APP = !isServer && (
   !!window.Capacitor?.isNativePlatform?.() ||
   (!!window.Capacitor && window.location.hostname === 'localhost')
 );
-const isTradamindWeb = !isServer && window.location.hostname.includes('tradamind.com');
+const isProductionWeb = !isServer && /(^|\.)(fomoofficer|tradamind)\.com$/i.test(window.location.hostname);
 
 export const API_BASE_URL = IS_NATIVE_APP
   ? (process.env.NEXT_PUBLIC_MOBILE_API_BASE_URL || 'https://tradamind.com')
-  : isTradamindWeb
+  : isProductionWeb
     ? window.location.origin
     : (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000');

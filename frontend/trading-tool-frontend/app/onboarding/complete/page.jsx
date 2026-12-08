@@ -78,7 +78,7 @@ export default function OnboardingCompletePage() {
       <div className="mx-auto mb-10 max-w-2xl rounded-3xl border border-blue-100 bg-blue-50 p-6 text-left shadow-sm">
         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-blue-600">
           <Sparkles size={14} />
-          {t?.traderProfile?.onboardingComplete?.finnSays || "Today with FINN"}
+          {t?.traderProfile?.onboardingComplete?.finnSays || "Today with CFO"}
         </div>
         <p className="mt-3 text-sm font-semibold leading-relaxed text-slate-700">
           {t?.traderProfile?.onboardingComplete?.finnBody ||
@@ -95,7 +95,7 @@ export default function OnboardingCompletePage() {
           </span>
           <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700">
             <Sparkles size={12} />
-            {t?.traderProfile?.onboardingComplete?.chips?.askFinn || "Ask FINN"}
+            {t?.traderProfile?.onboardingComplete?.chips?.askFinn || "Ask CFO"}
           </span>
         </div>
       </div>

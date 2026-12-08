@@ -5,8 +5,9 @@
  */
 
 export const BRANDING = {
-  APP_NAME: "Tradamind",
+  APP_NAME: "Fomo Officer",
   APP_SLOGAN: "Professional",
+  // The legal entity remains unchanged until its registered name changes.
   COMPANY_NAME: "Tradamind BV",
   
   // Mission statement used in the Sidebar / Footer
@@ -20,6 +21,6 @@ export const BRANDING = {
   META_DESCRIPTION: "Premium Trading Dashboard for automated strategies and market intelligence.",
   
   // Logo & Assets
-  LOGO_ICON: "/tradamind_icon_v2.png",
-  LOGO_FULL: "/tradamind_icon_v2.png",
+  LOGO_ICON: "/fomoofficer-icon.svg",
+  LOGO_FULL: "/fomoofficer-icon.svg",
 };

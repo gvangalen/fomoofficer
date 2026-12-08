@@ -12,7 +12,7 @@ export function ChatBubble({ message }: ChatBubbleProps) {
 
   return (
     <View style={[styles.bubble, isUser ? styles.userBubble : styles.assistantBubble]}>
-      <Text style={styles.label}>{isUser ? 'You' : 'Tradamind AI'}</Text>
+      <Text style={styles.label}>{isUser ? 'You' : 'Fomo Officer AI'}</Text>
       <Text style={styles.content}>{message.content}</Text>
     </View>
   );

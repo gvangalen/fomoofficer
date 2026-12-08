@@ -410,7 +410,7 @@ export default function AdminTelemetryPage() {
         </div>
       </div>
 
-      <SectionCard title={copy.finnV2?.title || "FINN 2.0"} subtitle={copy.finnV2?.subtitle || "Runtime activity in the last 24 hours"}>
+      <SectionCard title={copy.finnV2?.title || "CFO"} subtitle={copy.finnV2?.subtitle || "Runtime activity in the last 24 hours"}>
         {finnV2 ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
             {[
@@ -428,7 +428,7 @@ export default function AdminTelemetryPage() {
             ))}
             <p className="col-span-full text-xs text-slate-500">{copy.finnV2?.runtimeMode || "Runtime mode"}: {finnV2.runtime_mode}</p>
           </div>
-        ) : <p className="text-sm text-slate-500">{copy.finnV2?.unavailableMessage || "FINN 2.0 metrics are temporarily unavailable."}</p>}
+        ) : <p className="text-sm text-slate-500">{copy.finnV2?.unavailableMessage || "CFO metrics are temporarily unavailable."}</p>}
       </SectionCard>
 
       <SectionCard

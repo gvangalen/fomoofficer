@@ -28,7 +28,7 @@ test('processing turns are read until their owner-scoped run completes', async (
 test('a run-id mismatch cannot become another conversation answer', async () => {
   await assert.rejects(
     pollFinnRun('run-1', async () => ({ run_id: 'run-2', status: 'completed' }), undefined, 1, 0),
-    /identity changed/,
+    /Dit gesprek kon niet veilig worden vervolgd/,
   );
 });
 

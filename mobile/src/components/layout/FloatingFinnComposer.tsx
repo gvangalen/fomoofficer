@@ -41,7 +41,7 @@ export function FloatingFinnComposer() {
         </View>
         <View style={styles.copy}>
           <Text style={[styles.placeholder, { color: colors.textDim }]} numberOfLines={1}>
-            {language === 'nl' ? 'Vraag FINN over jouw plan...' : language === 'de' ? 'Frag FINN zu deinem Plan...' : 'Ask FINN about your plan...'}
+            {language === 'nl' ? 'Vraag CFO over jouw plan...' : language === 'de' ? 'Frag CFO zu deinem Plan...' : 'Ask CFO about your plan...'}
           </Text>
         </View>
         <View style={[styles.sendPill, { backgroundColor: colors.textDim }]}>

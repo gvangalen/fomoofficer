@@ -132,7 +132,7 @@ export default function OnboardingPage() {
               </h1>
               <p className="mt-3 text-sm font-medium leading-7 text-slate-500 dark:text-slate-400">
                 {onboardingPageCopy?.description ||
-                  "FINN guides you through the same workspaces you will use every day: Analysis, My Plan and Automation. Reflection stays outside onboarding and fills itself later."}
+                  "CFO guides you through the same workspaces you will use every day: Analysis, My Plan and Automation. Reflection stays outside onboarding and fills itself later."}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
@@ -167,7 +167,7 @@ export default function OnboardingPage() {
                 {onboardingPageCopy?.completeEyebrow || "Onboarding complete"}
               </div>
               <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-slate-50">
-                {onboardingPageCopy?.completeTitle || "You are ready to work with FINN"}
+                {onboardingPageCopy?.completeTitle || "You are ready to work with CFO"}
               </h2>
               <p className="mt-3 text-sm font-medium leading-7 text-slate-600 dark:text-slate-400">
                 {onboardingCompletionDescription(onboardingPageCopy, status) ||
@@ -188,7 +188,7 @@ export default function OnboardingPage() {
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-3xl">
               <div className="text-[10px] font-black uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">
-                {onboardingPageCopy?.phaseEyebrow || "FINN guides this phase"}
+                {onboardingPageCopy?.phaseEyebrow || "CFO guides this phase"}
               </div>
               <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-slate-50">
                 {activePhase.title}
@@ -223,7 +223,7 @@ export default function OnboardingPage() {
               </Link>
               <p className="text-center text-[11px] font-bold leading-relaxed text-slate-500 dark:text-slate-400">
                 {onboardingPageCopy?.helper ||
-                  "FINN will explain the current action inside the workspace and highlight the right place to continue."}
+                  "CFO will explain the current action inside the workspace and highlight the right place to continue."}
               </p>
             </div>
           </div>
