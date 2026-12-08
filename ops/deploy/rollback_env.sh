@@ -9,7 +9,8 @@ if [ -z "$ENVIRONMENT" ]; then
   exit 1
 fi
 
-REMOTE_DIR="${REMOTE_DIR:-/home/ubuntu/antigravity-trading-tool}"
+REMOTE_DIR="${REMOTE_DIR:-/home/ubuntu/fomoofficer}"
+RELEASE_REMOTE_DIR="$REMOTE_DIR"
 NODE_BIN="${NODE_BIN:-/home/ubuntu/.nvm/versions/node/v20.19.5/bin}"
 
 case "$ENVIRONMENT" in
@@ -39,6 +40,7 @@ CURRENT_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)"
 
 export PATH="$NODE_BIN:$PATH"
 export APP_ENV="$ENVIRONMENT"
+export REMOTE_DIR
 export BACKEND_PORT
 export FRONTEND_PORT
 cd "$REMOTE_DIR"
@@ -51,6 +53,7 @@ fi
 # A secret file can contain stale deploy selections; the rollback target owns
 # its environment, topology and release identity.
 export APP_ENV="$ENVIRONMENT"
+export REMOTE_DIR="$RELEASE_REMOTE_DIR"
 export BACKEND_PORT
 export FRONTEND_PORT
 
@@ -63,14 +66,22 @@ if [ -z "$ROLLBACK_COMMIT" ]; then
   fi
 fi
 
+if git cat-file -e "$ROLLBACK_COMMIT:backend/fomoofficer-backend/backend/engine/trading_bot_execution.py" 2>/dev/null; then
+  TARGET_BACKEND_DIR="backend/fomoofficer-backend"
+  TARGET_FRONTEND_DIR="frontend/fomoofficer-web"
+else
+  TARGET_BACKEND_DIR="backend/trading-tool-backend"
+  TARGET_FRONTEND_DIR="frontend/trading-tool-frontend"
+fi
+
 # Once Paper exits have their own per-position identity, older bot code can no
 # longer use the former date-wide ON CONFLICT arbiter. Keep the new schema and
 # require a forward repair rather than restarting an incompatible old worker.
-if [ -f backend/trading-tool-backend/backend/scripts/paper_exit_migration_state.py ]; then
-  paper_exit_schema_state="$(cd backend/trading-tool-backend && \
+if [ -f backend/fomoofficer-backend/backend/scripts/paper_exit_migration_state.py ]; then
+  paper_exit_schema_state="$(cd backend/fomoofficer-backend && \
     python3 -m backend.scripts.paper_exit_migration_state | tail -n 1)"
   if [ "$paper_exit_schema_state" = current ]; then
-    if ! git show "$ROLLBACK_COMMIT:backend/trading-tool-backend/backend/engine/trading_bot_execution.py" \
+    if ! git show "$ROLLBACK_COMMIT:$TARGET_BACKEND_DIR/backend/engine/trading_bot_execution.py" \
         | grep -F "WHERE decision_kind = 'assessment' DO UPDATE SET" >/dev/null; then
       echo "❌ Rollback target cannot write assessments against the Paper exit schema. Deploy a forward fix." >&2
       exit 1
@@ -83,11 +94,11 @@ fi
 
 # The exact-market cutover removes the old date-wide score arbiter. A worker
 # from before that cutover would fail every daily score UPSERT after rollback.
-if [ -f backend/trading-tool-backend/backend/scripts/trading_market_migration_state.py ]; then
-  market_identity_schema_state="$(cd backend/trading-tool-backend && \
+if [ -f backend/fomoofficer-backend/backend/scripts/trading_market_migration_state.py ]; then
+  market_identity_schema_state="$(cd backend/fomoofficer-backend && \
     python3 -m backend.scripts.trading_market_migration_state | tail -n 1)"
   if [ "$market_identity_schema_state" = current ]; then
-    if ! git show "$ROLLBACK_COMMIT:backend/trading-tool-backend/backend/celery_task/store_daily_scores_task.py" \
+    if ! git show "$ROLLBACK_COMMIT:$TARGET_BACKEND_DIR/backend/celery_task/store_daily_scores_task.py" \
         | grep -F 'ON CONFLICT (user_id, symbol, report_date) WHERE market_id IS NULL' >/dev/null; then
       echo "❌ Rollback target cannot write daily scores against the exact-market schema. Deploy a forward fix." >&2
       exit 1
@@ -101,8 +112,8 @@ fi
 echo "↩️ Rolling ${ENVIRONMENT} back to ${ROLLBACK_COMMIT}..."
 PRE_ROLLBACK_FRONTEND_STATIC="$(mktemp -d /tmp/tradamind-rollback-static.XXXXXX)"
 trap 'rm -rf "$PRE_ROLLBACK_FRONTEND_STATIC"' EXIT
-if [ -d frontend/trading-tool-frontend/out/_next/static ]; then
-  cp -R frontend/trading-tool-frontend/out/_next/static/. "$PRE_ROLLBACK_FRONTEND_STATIC/"
+if [ -d frontend/fomoofficer-web/out/_next/static ]; then
+  cp -R frontend/fomoofficer-web/out/_next/static/. "$PRE_ROLLBACK_FRONTEND_STATIC/"
 fi
 for attempt in $(seq 1 5); do
   rm -f .git/index.lock .git/refs/remotes/origin/main.lock .git/refs/remotes/origin/main .git/refs/remotes/origin/develop.lock .git/refs/remotes/origin/develop
@@ -113,8 +124,8 @@ for attempt in $(seq 1 5); do
   sleep 2
 done
 git reset --hard "$ROLLBACK_COMMIT"
-mkdir -p frontend/trading-tool-frontend/out/_next/static
-cp -Rn "$PRE_ROLLBACK_FRONTEND_STATIC/." frontend/trading-tool-frontend/out/_next/static/
+mkdir -p "$TARGET_FRONTEND_DIR/out/_next/static"
+cp -Rn "$PRE_ROLLBACK_FRONTEND_STATIC/." "$TARGET_FRONTEND_DIR/out/_next/static/"
 write_release_metadata() {
   local metadata_path="ops/deploy/.release_metadata.env"
   local temporary_path="${metadata_path}.tmp.$$"
@@ -126,12 +137,12 @@ write_release_metadata() {
 write_release_metadata
 export TRADAMIND_BUILD_COMMIT_SHA="$(git rev-parse HEAD)"
 
-cd frontend/trading-tool-frontend
+cd "$TARGET_FRONTEND_DIR"
 rm -rf .next
 # A tab can still use the export that was live before rollback. Preserve its
 # hashed chunks alongside the restored commit's export during navigation.
 if [ ! -f out/index.html ]; then
-  echo "❌ Prebuilt frontend export missing during rollback: frontend/trading-tool-frontend/out/index.html" >&2
+  echo "❌ Prebuilt frontend export missing during rollback: $TARGET_FRONTEND_DIR/out/index.html" >&2
   exit 1
 fi
 printf '{"service":"frontend","commit_sha":"%s","build_time":"%s"}\n' \

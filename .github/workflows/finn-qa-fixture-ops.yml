@@ -19,7 +19,7 @@ permissions:
 jobs:
   diagnose:
     if: >
-      (github.repository == 'gvangalen/antigravity-trading-tool' || github.repository == 'gvangalen/fomoofficer') &&
+      github.repository == 'gvangalen/fomoofficer' &&
       github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -45,11 +45,11 @@ jobs:
           set +x
           mode="$1"
           if [ "$mode" = diagnose-coach-runs ]; then
-            cd /home/ubuntu/antigravity-trading-tool
+            cd /home/ubuntu/fomoofficer
             set -a
             source "$HOME/.secrets/trading.env"
             set +a
-            PYTHONPATH=backend/trading-tool-backend python3 - <<'PY'
+            PYTHONPATH=backend/fomoofficer-backend python3 - <<'PY'
           from datetime import datetime, timezone
           import os
           import json
@@ -132,11 +132,11 @@ jobs:
             exit
           fi
           if [ "$mode" = provision ]; then
-            cd /home/ubuntu/antigravity-trading-tool
+            cd /home/ubuntu/fomoofficer
             set -a
             source "$HOME/.secrets/trading.env"
             set +a
-            PYTHONPATH=backend/trading-tool-backend python3 ops/qa/provision_finn_qa_fixture.py
+            PYTHONPATH=backend/fomoofficer-backend python3 ops/qa/provision_finn_qa_fixture.py
             exit
           fi
           if [ "$mode" = diagnose-manifest ]; then

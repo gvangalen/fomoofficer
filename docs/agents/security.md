@@ -42,7 +42,7 @@ Use that document as a canonical security and architecture rerun reference when 
 
 Working directory:
 
-- `/Users/gvangalen/Documents/antigravity-trading-tool/frontend/trading-tool-frontend`
+- `/Users/gvangalen/Documents/fomoofficer/frontend/fomoofficer-web`
 
 Verified commands from repository configuration:
 
@@ -61,9 +61,9 @@ Verified command:
 
 Documented targeted regression slices include tests such as:
 
-- `backend/trading-tool-backend/backend/tests/test_security_phase8.py`
-- `backend/trading-tool-backend/backend/tests/test_security_phase9.py`
-- `backend/trading-tool-backend/backend/tests/test_security_phase10.py`
+- `backend/fomoofficer-backend/backend/tests/test_security_phase8.py`
+- `backend/fomoofficer-backend/backend/tests/test_security_phase9.py`
+- `backend/fomoofficer-backend/backend/tests/test_security_phase10.py`
 
 These test files exist and may be used directly when the task calls for targeted security verification.
 

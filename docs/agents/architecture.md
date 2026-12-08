@@ -51,15 +51,15 @@ Additional architecture context exists in `docs/operations`, but actual code and
 
 The following documented architecture-oriented regression slice is grounded in existing test files and may be used when relevant:
 
-- `backend/trading-tool-backend/backend/tests/test_phase2_portfolio_execution_invariants.py`
-- `backend/trading-tool-backend/backend/tests/test_celery_dispatcher.py`
-- `backend/trading-tool-backend/backend/tests/test_celery_queue_policy.py`
-- `backend/trading-tool-backend/backend/tests/test_system_health_service.py`
-- `backend/trading-tool-backend/backend/tests/test_platform_hardening.py`
-- `backend/trading-tool-backend/backend/tests/test_runtime_reliability_hardening.py`
-- `backend/trading-tool-backend/backend/tests/test_platform_phase2_scale_observability.py`
-- `backend/trading-tool-backend/backend/tests/test_frontend_cache_polling_policy.py`
-- `backend/trading-tool-backend/backend/tests/test_platform_hardening_docs_status.py`
+- `backend/fomoofficer-backend/backend/tests/test_phase2_portfolio_execution_invariants.py`
+- `backend/fomoofficer-backend/backend/tests/test_celery_dispatcher.py`
+- `backend/fomoofficer-backend/backend/tests/test_celery_queue_policy.py`
+- `backend/fomoofficer-backend/backend/tests/test_system_health_service.py`
+- `backend/fomoofficer-backend/backend/tests/test_platform_hardening.py`
+- `backend/fomoofficer-backend/backend/tests/test_runtime_reliability_hardening.py`
+- `backend/fomoofficer-backend/backend/tests/test_platform_phase2_scale_observability.py`
+- `backend/fomoofficer-backend/backend/tests/test_frontend_cache_polling_policy.py`
+- `backend/fomoofficer-backend/backend/tests/test_platform_hardening_docs_status.py`
 
 ## Core Architecture Questions
 

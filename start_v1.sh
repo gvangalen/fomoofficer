@@ -2,8 +2,8 @@
 
 # --- CONFIGURATIE ---
 PROJECT_ROOT="/Users/gvangalen/Antigravity-Trading-Tool"
-BACKEND_DIR="$PROJECT_ROOT/backend/trading-tool-backend"
-FRONTEND_DIR="$PROJECT_ROOT/frontend/trading-tool-frontend"
+BACKEND_DIR="$PROJECT_ROOT/backend/fomoofficer-backend"
+FRONTEND_DIR="$PROJECT_ROOT/frontend/fomoofficer-web"
 
 echo "🚀 Starten van Tradamind Trading Tool V1..."
 

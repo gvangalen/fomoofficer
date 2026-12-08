@@ -54,7 +54,7 @@ Representative documented targeted suites exist in `docs/operations`, but they a
 
 Working directory:
 
-- `/Users/gvangalen/Documents/antigravity-trading-tool/frontend/trading-tool-frontend`
+- `/Users/gvangalen/Documents/fomoofficer/frontend/fomoofficer-web`
 
 Verified commands:
 
@@ -68,7 +68,7 @@ Verified commands:
 
 Working directory:
 
-- `/Users/gvangalen/Documents/antigravity-trading-tool/mobile`
+- `/Users/gvangalen/Documents/fomoofficer/mobile`
 
 Current status:
 

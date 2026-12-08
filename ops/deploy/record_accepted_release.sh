@@ -6,7 +6,7 @@ set -euo pipefail
 # release again, but never a different checkout.
 ENVIRONMENT="${1:-}"
 CANDIDATE_COMMIT="${2:-}"
-REMOTE_DIR="${REMOTE_DIR:-/home/ubuntu/antigravity-trading-tool}"
+REMOTE_DIR="${REMOTE_DIR:-/home/ubuntu/fomoofficer}"
 CANONICAL_DEPLOY_STATE_DIR="${CANONICAL_DEPLOY_STATE_DIR:-/home/ubuntu/ops/deploy}"
 
 if [ "$ENVIRONMENT" != "production" ] || [ -z "$CANDIDATE_COMMIT" ]; then

@@ -18,8 +18,8 @@ Status: live domain cutover in progress, 8 December 2026. This is a migration in
    MijnDomein has an active `noreply@fomoofficer.com` mailbox. SMTP STARTTLS and IMAP authentication passed on 8 December. A real password reset message arrived with Fomo Officer subject and an HTTPS link to the new domain; token validation, password reset, new-password login and single-use rejection passed. Temporary application test accounts were deactivated. The user's existing account successfully opened its data on the new origin. The old API still returned HTTP 200 after the web redirect.
    The protected workflow can select the new origin for `auth_preflight` only. Other profiles still contain old-origin reads and must not be reported as new-domain acceptance.
 4. Release display branding on web, mobile and generated frontend export. Validate NL/EN/DE text, install manifest, mail and reports. Replace old artwork only after an approved new asset exists.
-5. The GitHub repository is now `gvangalen/fomoofficer`; CI and Auto Deploy remain active, and local and Oracle `origin` remotes resolve its `main` SHA. Keep `/home/ubuntu/antigravity-trading-tool` as the stable server checkout path; deploy, rollback, PM2, QA and fixture operations still reference it. Move that path only in a separate atomic release that updates and tests every caller. This change sets the production deploy default `EXTERNAL_BASE_URL` to `https://fomoofficer.com` for smoke checks and report printing. Verify the next CI and Auto Deploy on the new repository name and SHA. The protected report records `base_url` so an old-origin run cannot be mistaken for new-origin evidence.
-6. Move the local project folder only after linked worktrees and the dirty original checkout have a safe `git worktree repair` or standalone-clone migration. Never move or delete the dirty checkout as cleanup.
+5. The GitHub repository is now `gvangalen/fomoofficer`. The first renamed-repository release is live on SHA `c4ee186232d96086581ee4a455ee3a85368c2c15`; CI, Auto Deploy, backend health, frontend build-info, old web redirect, old API compatibility, and the new report-print route were checked on 8 December. The production deploy default `EXTERNAL_BASE_URL` and effective `REPORT_PRINT_BASE_URL` are `https://fomoofficer.com`. The protected report records `base_url` so an old-origin run cannot be mistaken for new-origin evidence.
+6. A separate clean local clone exists at `/Users/gvangalen/Documents/fomoofficer`. The dirty original checkout and its linked worktrees remain untouched. On the active Oracle host `134.98.150.125`, a second checkout was prepared at `/home/ubuntu/fomoofficer` from the exact live SHA, with private backend environment files in both old and new internal path layouts for a safe rollback. The old checkout remains active until the internal path release passes CI, deploy, PM2 and public SHA checks. Do not treat the obsolete Oracle address in the old local deploy helper as the production host.
 
 ## Open GitHub branches and pull requests
 
@@ -42,17 +42,17 @@ At inventory time the repository was `gvangalen/antigravity-trading-tool`, with 
 - **Retain:** tracked `frontend/out` is a required generated deployment artifact; rebuild it from source after visual changes. Historical migrations, `finn_*` storage schemas and old mobile protocol identifiers remain active compatibility data.
 - **Candidate only:** several `frontend/public/tradamind*` and generic logo files have no direct source reference in the current frontend, but may still be requested by installed PWAs, native packages or external pages. Do not remove them based on source grep alone; use access logs and the shipped manifest first. `icon-192x192.png` still has source references.
 - **Candidate only:** files containing `legacy`, `deprecated`, `TODO` or `FIXME` are not dead-code evidence. Removal requires route/import/task reachability plus behavior tests.
-- **Known operational debt:** the original working tree is far behind main and contains local changes; the new isolated worktree must not be used to overwrite it.
+- **Known operational debt:** the original working tree is far behind main and contains local changes; the new isolated worktree must not be used to overwrite it. Historical `TRADAMIND_*` environment variables and compatibility endpoint names remain until their consumers are migrated.
 
 ## Directory rename dependencies
 
-The product-facing names can change without moving these three paths. Moving them requires one atomic CI/deploy/QA transition:
+The physical move of these three paths is prepared in a separate release. The old layout remains the rollback target until that release is verified:
 
 | Current path | Required callers before a physical move |
 | --- | --- |
-| `frontend/trading-tool-frontend` | CI working directories/cache paths/export check, deploy and rollback paths, protected QA, frontend scripts and documented local commands. |
-| `backend/trading-tool-backend` | `PYTHONPATH`, pytest config, CI/provider scripts, deploy and rollback, Celery/PM2 startup and protected QA control-plane paths. |
-| `/home/ubuntu/antigravity-trading-tool` | GitHub deploy/QA workflow remote directory, server checkout, rollback markers, PM2 and operational scripts. Keep stable for first domain release. |
+| `frontend/trading-tool-frontend` → `frontend/fomoofficer-web` | CI working directories/cache paths/export check, deploy and rollback paths, protected QA, frontend scripts and documented local commands. |
+| `backend/trading-tool-backend` → `backend/fomoofficer-backend` | `PYTHONPATH`, pytest config, CI/provider scripts, deploy and rollback, Celery/PM2 startup and protected QA control-plane paths. |
+| `/home/ubuntu/antigravity-trading-tool` → `/home/ubuntu/fomoofficer` | GitHub deploy/QA workflow remote directory, server checkout, rollback markers, PM2 and operational scripts. The old checkout is retained until rollback compatibility and new runtime are verified. |
 
 The original local checkout at `/Users/gvangalen/Documents/antigravity-trading-tool` has uncommitted changes and many linked worktrees. A filesystem rename before repairing those Git worktree pointers would strand the checkouts. The rebrand worktree is isolated; the original checkout remains untouched.
 
@@ -62,5 +62,5 @@ The original local checkout at `/Users/gvangalen/Documents/antigravity-trading-t
 - New-domain login, refresh/logout, and a received password-reset email were exercised. An independent owner-isolation and full dual-domain mobile/browser matrix remains open.
 - Native installed-app identity and push subscription migration; changing bundle IDs creates a separate app.
 - Public-facing report/PDF/email/push copy and artwork review for all locales.
-- Local and Oracle folder migration after worktree and deploy safety checks. The GitHub repo rename is complete.
+- Internal folder and active Oracle checkout migration are prepared but require a separate reviewed release. The GitHub repo rename and clean local clone are complete.
 - Active runtime and dependency evidence for each proposed code deletion.

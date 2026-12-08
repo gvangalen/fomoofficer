@@ -110,7 +110,7 @@ For workspace and FINN conversation lists, create **two** new accounts with
 the capacity provisioner, explicitly passing `--count 2` to `plan`, `create`,
 `issue`, and `deactivate`; issue their tokens into a private 0700 directory.
 Run `python -m backend.scripts.probe_capacity_owner_canary seed` from
-`backend/trading-tool-backend` with the same campaign and verified DB host,
+`backend/fomoofficer-backend` with the same campaign and verified DB host,
 port and name, plus `--allow-production --apply` in production. It refuses
 accounts with existing watchlist or FINN content, then inserts distinct XRP
 and ADA watchlist rows and one visible, provider-free FINN conversation per
@@ -174,7 +174,7 @@ two-owner content canary provide separate evidence for those surfaces.
 ## Prepare distinct fixture accounts
 
 `backend/scripts/provision_capacity_fixtures.py` creates at most 1000 marked
-accounts in the selected database. Run it from `backend/trading-tool-backend`
+accounts in the selected database. Run it from `backend/fomoofficer-backend`
 with the target database and JWT environment loaded and `PYTHONPATH=.`. It
 requires the expected database host, port and name on every command. Production
 requires `--allow-production`; mutating actions also require `--apply`. First

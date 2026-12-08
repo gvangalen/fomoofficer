@@ -69,10 +69,22 @@ jobs:
         shell: bash
         env:
           DEPLOY_KEY: ${{ steps.deploy-inputs.outputs.deploy_key }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
+          SERVER_IP: ${{ steps.deploy-inputs.outputs.server_ip }}
         run: |
           set -euo pipefail
           printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/tradamind-deploy-key"
           chmod 600 "$RUNNER_TEMP/tradamind-deploy-key"
+          if [ -z "${DEPLOY_KNOWN_HOSTS:-}" ]; then
+            echo "❌ Missing pinned Oracle host key in QA_SSH_KNOWN_HOSTS." >&2
+            exit 1
+          fi
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/fomoofficer-deploy-known-hosts"
+          chmod 600 "$RUNNER_TEMP/fomoofficer-deploy-known-hosts"
+          ssh-keygen -F "$SERVER_IP" -f "$RUNNER_TEMP/fomoofficer-deploy-known-hosts" >/dev/null || {
+            echo "❌ Pinned Oracle host key does not cover the deploy host." >&2
+            exit 1
+          }
 
       - name: Verify tracked frontend export
         shell: bash
@@ -87,17 +99,17 @@ jobs:
           # Match CI: a lockfile-only update may produce an identical export.
           frontend_source_changed="$(
             printf '%s\n' "$changed_files" |
-            grep '^frontend/trading-tool-frontend/' |
-            grep -v '^frontend/trading-tool-frontend/out/' |
-            grep -Ev '^frontend/trading-tool-frontend/(package(-lock)?\.json)$' |
+            grep '^frontend/fomoofficer-web/' |
+            grep -v '^frontend/fomoofficer-web/out/' |
+            grep -Ev '^frontend/fomoofficer-web/(package(-lock)?\.json)$' |
             grep -Ev '\.bak$' || true
           )"
-          frontend_export_changed="$(printf '%s\n' "$changed_files" | grep '^frontend/trading-tool-frontend/out/' || true)"
+          frontend_export_changed="$(printf '%s\n' "$changed_files" | grep '^frontend/fomoofficer-web/out/' || true)"
 
           if [ -n "$frontend_source_changed" ] && [ -z "$frontend_export_changed" ]; then
             echo "Frontend source changed, but the tracked frontend export was not updated:" >&2
             printf '%s\n' "$frontend_source_changed" >&2
-            echo "Run npm run build in frontend/trading-tool-frontend and commit out/ before deploying." >&2
+            echo "Run npm run build in frontend/fomoofficer-web and commit out/ before deploying." >&2
             exit 1
           fi
 
@@ -106,6 +118,7 @@ jobs:
         env:
           SERVER_IP: ${{ steps.deploy-inputs.outputs.server_ip }}
           SSH_KEY: ${{ runner.temp }}/tradamind-deploy-key
+          SSH_KNOWN_HOSTS_FILE: ${{ runner.temp }}/fomoofficer-deploy-known-hosts
           DEPLOY_GIT_TOKEN: ${{ github.token }}
           SKIP_GIT_PUSH: "true"
         run: |

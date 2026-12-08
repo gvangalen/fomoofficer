@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { coachFeedDiscussionPrompt, coachFeedQuoteCurrency, coachFeedDraftWasEdited } from '../src/services/coachFeedDiscussion.ts';
-import { coachFeedDiscussionQuestion } from '../../frontend/trading-tool-frontend/lib/finnCommandSearch.js';
+import { coachFeedDiscussionQuestion } from '../../frontend/fomoofficer-web/lib/finnCommandSearch.js';
 
 test('edited mobile feed question is marked separately from the default prompt', () => {
   assert.equal(coachFeedDraftWasEdited('feed-1', 'Bespreek BTC/USDT', 'Bespreek BTC/USDT'), false);
