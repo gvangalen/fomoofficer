@@ -432,7 +432,7 @@ jobs:
           QA_HOST: ${{ secrets.QA_SSH_HOST || secrets.HOST || secrets.SERVER_IP }}
           QA_KEY: ${{ secrets.QA_SSH_PRIVATE_KEY || secrets.SSH_PRIVATE_KEY || secrets.DEPLOY_SSH_KEY }}
           QA_KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
-          QA_REMOTE_DIR: ${{ vars.QA_REMOTE_DIR || '/home/ubuntu/fomoofficer' }}
+          QA_REMOTE_DIR: /home/ubuntu/fomoofficer
         run: |
           set -euo pipefail
           if [ -z "${QA_HOST:-}" ] || [ -z "${QA_KEY:-}" ] || [ -z "${QA_KNOWN_HOSTS:-}" ]; then

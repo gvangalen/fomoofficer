@@ -11,6 +11,7 @@ if [ -z "$ENVIRONMENT" ] || [ -z "$BRANCH" ]; then
 fi
 
 SSH_KEY="${SSH_KEY:-$HOME/Documents/market_dashboard/Oracle_Keys/ssh-key-2025-05-06.pem}"
+SSH_KNOWN_HOSTS_FILE="${SSH_KNOWN_HOSTS_FILE:-$HOME/.ssh/known_hosts}"
 SERVER_IP="${SERVER_IP:-}"
 REMOTE_DIR="${REMOTE_DIR:-/home/ubuntu/fomoofficer}"
 NODE_BIN="${NODE_BIN:-/home/ubuntu/.nvm/versions/node/v20.19.5/bin}"
@@ -72,12 +73,12 @@ BACKEND_RECOVERY_LISTEN_ATTEMPTS="${BACKEND_RECOVERY_LISTEN_ATTEMPTS:-180}"
 BACKEND_RECOVERY_HEALTH_ATTEMPTS="${BACKEND_RECOVERY_HEALTH_ATTEMPTS:-90}"
 SSH_ARGS=(
   -i "$SSH_KEY"
-  -o StrictHostKeyChecking=no
+  -o "UserKnownHostsFile=$SSH_KNOWN_HOSTS_FILE"
+  -o StrictHostKeyChecking=yes
   -o ConnectTimeout=20
   -o ServerAliveInterval=30
   -o ServerAliveCountMax=20
 )
-
 lower_bool() {
   printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]'
 }
@@ -135,6 +136,10 @@ if [ -z "$SERVER_IP" ]; then
   echo "SERVER_IP is required for $ENVIRONMENT deploy." >&2
   exit 1
 fi
+if [ ! -s "$SSH_KNOWN_HOSTS_FILE" ] || ! ssh-keygen -F "$SERVER_IP" -f "$SSH_KNOWN_HOSTS_FILE" >/dev/null; then
+  echo "Pinned SSH host key for deployment host is missing." >&2
+  exit 1
+fi
 
 if [ "$TRADAMIND_WORKER_TOPOLOGY" = scaled ]; then
   HOST_MEMORY_KB="$(ssh "${SSH_ARGS[@]}" "ubuntu@$SERVER_IP" "awk '/^MemTotal:/ { print \$2 }' /proc/meminfo")"
@@ -184,7 +189,7 @@ if [ -z "$REMOTE_LAST_GOOD" ]; then
   exit 1
 fi
 ROLLBACK_COMMIT="$REMOTE_LAST_GOOD"
-ROLLBACK_COMMAND="ssh -i \"$SSH_KEY\" ubuntu@$SERVER_IP 'cd $REMOTE_DIR && REMOTE_DIR=$REMOTE_DIR NODE_BIN=$NODE_BIN ENVIRONMENT=$ENVIRONMENT bash ./ops/deploy/rollback_env.sh $ENVIRONMENT $ROLLBACK_COMMIT'"
+ROLLBACK_COMMAND="ssh -i \"$SSH_KEY\" -o UserKnownHostsFile=\"$SSH_KNOWN_HOSTS_FILE\" -o StrictHostKeyChecking=yes ubuntu@$SERVER_IP 'cd $REMOTE_DIR && REMOTE_DIR=$REMOTE_DIR NODE_BIN=$NODE_BIN ENVIRONMENT=$ENVIRONMENT bash ./ops/deploy/rollback_env.sh $ENVIRONMENT $ROLLBACK_COMMIT'"
 
 echo "🌐 2. Deploying ${ENVIRONMENT} commit ${TARGET_COMMIT}..."
 echo "🧭 Previous known-good commit: ${ROLLBACK_COMMIT}"
@@ -327,6 +332,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   # A long-lived secrets file may still contain values from another environment;
   # restore the validated deploy selections after sourcing it.
   export APP_ENV=$ENVIRONMENT
+  export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
   export DB_CONNECTION_BUDGET=$DB_CONNECTION_BUDGET
@@ -353,6 +359,9 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   }
   if [ -d frontend/fomoofficer-web/out/_next/static ]; then
     cp -R frontend/fomoofficer-web/out/_next/static/. \"\$PREVIOUS_FRONTEND_STATIC/\"
+  elif [ -d frontend/trading-tool-frontend/out/_next/static ]; then
+    # First layout cutover: keep chunks requested by tabs opened on the old export.
+    cp -R frontend/trading-tool-frontend/out/_next/static/. \"\$PREVIOUS_FRONTEND_STATIC/\"
   fi
   git cat-file -e '$TARGET_COMMIT_FULL^{commit}'
   git reset --hard '$TARGET_COMMIT_FULL'
