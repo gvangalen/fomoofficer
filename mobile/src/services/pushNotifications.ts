@@ -100,7 +100,7 @@ export function routeForNotification(data: MobileNotificationData): Notification
   const type = data.type ?? '';
   const symbol = data.symbol ?? '';
   const title = data.title ?? notificationTitle(type, symbol);
-  const description = data.description ?? 'Open de context en vraag FINN om uitleg voordat je actie neemt.';
+  const description = data.description ?? 'Open de context en vraag CFO om uitleg voordat je actie neemt.';
 
   if (type === 'bot_action_ready') {
     return {
