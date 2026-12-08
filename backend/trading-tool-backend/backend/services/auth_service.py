@@ -160,7 +160,9 @@ class AuthService:
             "user": self._user_out(user)
         }
 
-    async def request_password_reset(self, data: ForgotPasswordRequest) -> None:
+    async def request_password_reset(
+        self, data: ForgotPasswordRequest, *, base_url: str | None = None
+    ) -> None:
         locale = resolve_supported_locale(data.locale)
         user = await self.repository.get_by_email(data.email)
         if not user or not user.is_active:
@@ -181,7 +183,8 @@ class AuthService:
             locale=locale,
         )
 
-        reset_url = f"{PASSWORD_RESET_BASE_URL}/reset-password?token={raw_token}"
+        reset_origin = (base_url or PASSWORD_RESET_BASE_URL).rstrip("/")
+        reset_url = f"{reset_origin}/reset-password?token={raw_token}"
         copy = self._password_reset_copy(locale)
         body = copy["body"].format(
             reset_url=reset_url,

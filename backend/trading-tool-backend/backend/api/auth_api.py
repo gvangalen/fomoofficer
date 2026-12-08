@@ -72,6 +72,16 @@ def _cookie_settings_for(request: Request, *, csrf: bool = False) -> dict:
             break
     return settings
 
+
+def _password_reset_base_url_for(request: Request) -> str | None:
+    """Use a fixed HTTPS origin for each public host, never an arbitrary Host header."""
+    hostname = (request.url.hostname or "").lower()
+    if hostname in {"fomoofficer.com", "www.fomoofficer.com"}:
+        return "https://fomoofficer.com"
+    if hostname in {"tradamind.com", "www.tradamind.com"}:
+        return "https://tradamind.com"
+    return None
+
 auth_rate_limiter = SharedRateLimiter(requests_limit=10, window_seconds=300, namespace="auth")
 AUTH_LOGIN_EMAIL_LIMIT = 6
 AUTH_LOGIN_IP_LIMIT = 20
@@ -201,7 +211,9 @@ async def forgot_password(
 ):
     try:
         _apply_auth_reset_rate_limit(request, body.email)
-        await service.request_password_reset(body)
+        await service.request_password_reset(
+            body, base_url=_password_reset_base_url_for(request)
+        )
         return {
             "success": True,
             "message": "Als het account bestaat, is er een resetmail verstuurd.",

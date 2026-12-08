@@ -1,3 +1,6 @@
+import asyncio
+from types import SimpleNamespace
+
 from starlette.requests import Request
 
 from backend.api import auth_api
@@ -26,3 +29,24 @@ def test_same_site_header_cannot_override_foreign_origin():
     assert _is_trusted_same_origin_request(
         _request("fomoofficer.com", {"origin": "https://fomoofficer.com", "sec-fetch-site": "same-origin"})
     )
+
+
+def test_reset_link_uses_only_exact_public_host():
+    assert auth_api._password_reset_base_url_for(_request("fomoofficer.com")) == "https://fomoofficer.com"
+    assert auth_api._password_reset_base_url_for(_request("www.fomoofficer.com")) == "https://fomoofficer.com"
+    assert auth_api._password_reset_base_url_for(_request("tradamind.com")) == "https://tradamind.com"
+    assert auth_api._password_reset_base_url_for(_request("notfomoofficer.com")) is None
+    assert auth_api._password_reset_base_url_for(_request("evil.fomoofficer.com")) is None
+
+
+def test_forgot_password_passes_canonical_origin_to_mail_service(monkeypatch):
+    calls = []
+
+    class Service:
+        async def request_password_reset(self, body, *, base_url):
+            calls.append((body.email, base_url))
+
+    monkeypatch.setattr(auth_api, "_apply_auth_reset_rate_limit", lambda *_: None)
+    body = SimpleNamespace(email="person@example.com")
+    asyncio.run(auth_api.forgot_password(body, _request("www.fomoofficer.com"), Service()))
+    assert calls == [("person@example.com", "https://fomoofficer.com")]

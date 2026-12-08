@@ -286,14 +286,17 @@ def test_password_reset_request_creates_single_use_token_and_sends_localized_ema
     )
 
     service = AuthService(repo)
-    asyncio.run(service.request_password_reset(SimpleNamespace(email=user.email, locale="en")))
+    asyncio.run(service.request_password_reset(
+        SimpleNamespace(email=user.email, locale="en"),
+        base_url="https://fomoofficer.com",
+    ))
 
     stored = repo.password_reset_tokens["hash:reset-token"]
     assert stored.user_id == user.id
     assert stored.locale == "en"
     assert sent["receiver"] == user.email
     assert "Reset your Fomo Officer password" == sent["subject"]
-    assert "/reset-password?token=reset-token" in sent["body"]
+    assert "https://fomoofficer.com/reset-password?token=reset-token" in sent["body"]
 
 
 def test_password_reset_validation_rejects_used_or_expired_tokens(monkeypatch):
