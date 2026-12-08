@@ -336,14 +336,14 @@ def test_enabled_review_resource_stop_gates_are_concrete():
 def test_capacity_load_origin_rejects_unapproved_token_destinations():
     validate = runpy.run_path(str(fixtures.REPO_ROOT / "ops/load/active_users.py"))["validate_base_url"]
     assert validate("http://127.0.0.1:8000", allow_production=False) == "http://127.0.0.1:8000"
-    assert validate("https://tradamind.com/", allow_production=True) == "https://tradamind.com"
-    for url in ("http://tradamind.com", "https://api.tradamind.com",
-                "https://tradamimd.com", "https://tradamind.com.evil.test",
-                "https://tradamind.com@evil.test", "https://tradamind.com/path"):
+    assert validate("https://fomoofficer.com/", allow_production=True) == "https://fomoofficer.com"
+    for url in ("http://fomoofficer.com", "https://api.fomoofficer.com",
+                "https://fomoofficer.com.evil.test", "https://fomoofficer.com@evil.test",
+                "https://fomoofficer.com/path", "https://tradamind.com"):
         with pytest.raises(ValueError):
             validate(url, allow_production=True)
     with pytest.raises(ValueError):
-        validate("https://tradamind.com", allow_production=False)
+        validate("https://fomoofficer.com", allow_production=False)
 
 
 def test_capacity_load_identity_and_error_gate():
@@ -839,7 +839,7 @@ def test_capacity_load_rejects_nonfinite_production_latency_gate(monkeypatch):
 
     harness = runpy.run_path(str(fixtures.REPO_ROOT / "ops/load/active_users.py"))
     monkeypatch.setattr(sys, "argv", [
-        "active_users.py", "--base-url", "https://tradamind.com",
+        "active_users.py", "--base-url", "https://fomoofficer.com",
         "--fixtures", "/missing-private-file", "--stages", "100:1",
         "--allow-production", "--max-workspace-p95-ms", "nan",
         "--max-finn-p95-ms", "1000", "--max-reviews-p95-ms", "1000",

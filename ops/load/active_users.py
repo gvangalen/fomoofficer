@@ -25,7 +25,7 @@ ROUTES = (
     ("finn_conversations", "GET", "/api/assistant/v2/conversations", 2),
     ("trade_reviews", "GET", "/api/bot/trade-reviews?limit=20", 1),
 )
-PRODUCTION_ORIGIN = "https://tradamind.com"
+PRODUCTION_ORIGIN = "https://fomoofficer.com"
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
