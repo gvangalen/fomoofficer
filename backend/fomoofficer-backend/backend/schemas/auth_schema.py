@@ -13,7 +13,16 @@ class RegisterRequest(BaseModel):
     first_name: str
     last_name: Optional[str] = None
     email: EmailStr
+    locale: Optional[str] = None
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str
     password: str
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
     locale: Optional[str] = None
 
 

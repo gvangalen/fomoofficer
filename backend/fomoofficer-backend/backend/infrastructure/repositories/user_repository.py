@@ -2,10 +2,10 @@ from datetime import datetime
 from copy import deepcopy
 from typing import Optional
 
-from sqlalchemy import select, func, update
+from sqlalchemy import select, func, update, delete, null
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.infrastructure.models import User, AuthRefreshSession, AuthPasswordResetToken
+from backend.infrastructure.models import User, AuthRefreshSession, AuthPasswordResetToken, AuthEmailVerificationToken
 
 class UserRepository:
     def __init__(self, db: AsyncSession):
@@ -31,12 +31,14 @@ class UserRepository:
         first_name: str,
         last_name: Optional[str],
         ai_preferences: Optional[dict] = None,
+        require_email_verification: bool = False,
     ) -> User:
         new_user = User(
             email=email,
             password_hash=password_hash,
             role=role,
-            is_active=True,
+            is_active=not require_email_verification,
+            email_verified_at=null() if require_email_verification else None,
             first_name=first_name,
             last_name=last_name,
             ai_preferences=deepcopy(ai_preferences or {}),
@@ -217,6 +219,60 @@ class UserRepository:
         await self.db.commit()
         await self.db.refresh(token)
         return token
+
+    async def create_email_verification_token(
+        self, *, user_id: int, token_hash: str, expires_at: datetime
+    ) -> AuthEmailVerificationToken:
+        await self.db.execute(
+            delete(AuthEmailVerificationToken).where(
+                AuthEmailVerificationToken.user_id == user_id,
+                AuthEmailVerificationToken.expires_at <= datetime.utcnow(),
+            )
+        )
+        token = AuthEmailVerificationToken(
+            user_id=user_id, token_hash=token_hash, expires_at=expires_at
+        )
+        self.db.add(token)
+        await self.db.commit()
+        return token
+
+    async def revoke_email_verification_tokens(self, user_id: int, now: datetime) -> None:
+        await self.db.execute(
+            update(AuthEmailVerificationToken)
+            .where(AuthEmailVerificationToken.user_id == user_id,
+                   AuthEmailVerificationToken.used_at.is_(None),
+                   AuthEmailVerificationToken.revoked_at.is_(None))
+            .values(revoked_at=now)
+        )
+        await self.db.commit()
+
+    async def verify_email_token(self, token_hash: str, password_hash: str, now: datetime) -> bool:
+        # A conditional update makes consumption single-use even for concurrent clicks.
+        result = await self.db.execute(
+            update(AuthEmailVerificationToken)
+            .where(AuthEmailVerificationToken.token_hash == token_hash,
+                   AuthEmailVerificationToken.used_at.is_(None),
+                   AuthEmailVerificationToken.revoked_at.is_(None),
+                   AuthEmailVerificationToken.expires_at > now)
+            .values(used_at=now)
+            .returning(AuthEmailVerificationToken.user_id)
+        )
+        user_id = result.scalar_one_or_none()
+        if user_id is None:
+            await self.db.rollback()
+            return False
+        activated = await self.db.execute(
+            update(User)
+            .where(User.id == user_id, User.email_verified_at.is_(None),
+                   User.email_verification_blocked_at.is_(None), User.is_active.is_(False))
+            .values(email_verified_at=now, password_hash=password_hash, is_active=True)
+            .returning(User.id)
+        )
+        if activated.scalar_one_or_none() is None:
+            await self.db.rollback()
+            return False
+        await self.db.commit()
+        return True
 
     async def get_password_reset_token(self, token_hash: str) -> Optional[AuthPasswordResetToken]:
         result = await self.db.execute(

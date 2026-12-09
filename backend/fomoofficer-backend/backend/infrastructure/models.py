@@ -13,6 +13,8 @@ class User(Base):
     password_hash = Column(String, nullable=False)
     role = Column(String, default="user")
     is_active = Column(Boolean, default=True)
+    email_verified_at = Column(DateTime, nullable=True, server_default=text("CURRENT_TIMESTAMP"))
+    email_verification_blocked_at = Column(DateTime, nullable=True)
     first_name = Column(String)
     last_name = Column(String)
     last_login_at = Column(DateTime)
@@ -66,6 +68,18 @@ class AuthPasswordResetToken(Base):
     used_at = Column(DateTime, nullable=True)
     revoked_at = Column(DateTime, nullable=True)
     revoked_reason = Column(String, nullable=True)
+
+
+class AuthEmailVerificationToken(Base):
+    __tablename__ = "auth_email_verification_tokens"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    token_hash = Column(String, unique=True, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    used_at = Column(DateTime, nullable=True)
+    revoked_at = Column(DateTime, nullable=True)
 
 class AiUsageLog(Base):
     __tablename__ = 'ai_usage_logs'

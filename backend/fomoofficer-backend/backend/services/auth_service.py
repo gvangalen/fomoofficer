@@ -1,4 +1,5 @@
 import logging
+import asyncio
 import os
 import secrets
 import uuid
@@ -19,12 +20,15 @@ from backend.schemas.auth_schema import (
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     UserOut,
+    VerifyEmailRequest,
 )
 
 logger = logging.getLogger(__name__)
 PASSWORD_RESET_EXPIRE_MINUTES = int(os.getenv("PASSWORD_RESET_EXPIRE_MINUTES", "60"))
+EMAIL_VERIFICATION_EXPIRE_HOURS = 24
 PASSWORD_RESET_BASE_URL = os.getenv("PASSWORD_RESET_BASE_URL") or os.getenv(
     "FRONTEND_URL", "http://localhost:3000"
 ).split(",")[0].strip().rstrip("/")
@@ -56,6 +60,11 @@ PASSWORD_RESET_COPY = {
             "Wenn du das nicht angefordert hast, kannst du diese E-Mail ignorieren."
         ),
     },
+}
+EMAIL_VERIFICATION_COPY = {
+    "nl": ("Bevestig je Fomo Officer-account", "Open deze link, kies zelf je wachtwoord en bevestig je e-mailadres:\n{url}\n\nDe link is 24 uur geldig en werkt één keer. Heb je geen account aangevraagd? Negeer deze mail."),
+    "en": ("Verify your Fomo Officer account", "Open this link, choose your own password and confirm your email address:\n{url}\n\nThe link is valid for 24 hours and works once. If you did not sign up, ignore this email."),
+    "de": ("Bestätige dein Fomo-Officer-Konto", "Öffne diesen Link, wähle selbst ein Passwort und bestätige deine E-Mail-Adresse:\n{url}\n\nDer Link ist 24 Stunden gültig und funktioniert einmalig. Wenn du dich nicht registriert hast, ignoriere diese E-Mail."),
 }
 
 class AuthService:
@@ -108,26 +117,63 @@ class AuthService:
         )
         return refresh_token, refresh_jti
 
-    async def register_user(self, data: RegisterRequest) -> UserOut:
+    async def register_user(self, data: RegisterRequest, *, base_url: str | None = None) -> None:
         existing = await self.repository.get_by_email(data.email)
         if existing:
-            raise ValueError("E-mail bestaat al")
+            if existing.email_verified_at is None and existing.email_verification_blocked_at is None:
+                await self._safe_send_email_verification(existing, resolve_supported_locale(data.locale), base_url=base_url)
+            return
 
-        count = await self.repository.count_users()
-        role = "admin" if count == 0 else "user"
-        hashed_pw = hash_password(data.password)
         locale = resolve_supported_locale(data.locale)
+        # A requester must never choose the password for someone else's email.
+        unusable_password = hash_password(secrets.token_urlsafe(32))
 
         new_user = await self.repository.create_user(
             email=data.email,
-            password_hash=hashed_pw,
-            role=role,
+            password_hash=unusable_password,
+            role="user",
             first_name=data.first_name,
             last_name=data.last_name,
             ai_preferences={"locale": locale},
+            require_email_verification=True,
         )
 
-        return self._user_out(new_user)
+        await self._safe_send_email_verification(new_user, locale, base_url=base_url)
+
+    async def _safe_send_email_verification(self, user, locale: str, *, base_url: str | None = None) -> None:
+        try:
+            await self._send_email_verification(user, locale, base_url=base_url)
+        except Exception:
+            # Keep the pending account and any older links usable for retry.
+            logger.exception("Email verification delivery failed")
+
+    async def _send_email_verification(self, user, locale: str, *, base_url: str | None = None) -> None:
+        now = self._db_utc_now()
+        raw_token = secrets.token_urlsafe(32)
+        await self.repository.create_email_verification_token(
+            user_id=user.id,
+            token_hash=hash_token(raw_token),
+            expires_at=now + timedelta(hours=EMAIL_VERIFICATION_EXPIRE_HOURS),
+        )
+        origin = (base_url or PASSWORD_RESET_BASE_URL).rstrip("/")
+        # Fragment tokens never reach the static web server or its request logs.
+        url = f"{origin}/verify-email#token={raw_token}"
+        subject, body = EMAIL_VERIFICATION_COPY.get(locale, EMAIL_VERIFICATION_COPY[DEFAULT_LOCALE])
+        await asyncio.to_thread(send_email, subject, body.format(url=url), user.email)
+
+    async def resend_email_verification(self, data: ResendVerificationRequest, *, base_url: str | None = None) -> None:
+        user = await self.repository.get_by_email(data.email)
+        if not user or user.email_verified_at is not None or user.email_verification_blocked_at is not None:
+            return
+        await self._safe_send_email_verification(user, resolve_supported_locale(data.locale), base_url=base_url)
+
+    async def verify_email(self, data: VerifyEmailRequest) -> bool:
+        if (not data.token or len(data.token) > 256
+                or len(data.password) < 8 or len(data.password.encode("utf-8")) > 72):
+            return False
+        return await self.repository.verify_email_token(
+            hash_token(data.token), hash_password(data.password), self._db_utc_now()
+        )
 
     async def login_user(self, data: LoginRequest):
         user = await self.repository.get_by_email(data.email)
@@ -136,7 +182,7 @@ class AuthService:
             logger.warning(f"❌ Login mislukt: Gebruiker {data.email} niet gevonden in de database.")
             raise ValueError("Onjuiste inloggegevens")
             
-        if not user.is_active:
+        if not user.is_active or user.email_verified_at is None:
             logger.warning(f"❌ Login mislukt: Gebruiker {data.email} is niet actief.")
             raise ValueError("Onjuiste inloggegevens")
 
@@ -281,7 +327,7 @@ class AuthService:
             raise ValueError("Refresh token verlopen")
 
         user = await self.repository.get_by_id(user_id)
-        if not user or not user.is_active:
+        if not user or not user.is_active or user.email_verified_at is None:
             raise ValueError("Gebruiker niet gevonden of niet actief")
 
         new_refresh_token, new_refresh_jti = await self._issue_refresh_session(user)

@@ -8,7 +8,7 @@ from backend.api import auth_api
 
 
 def test_registration_preserves_rate_limit_status(monkeypatch):
-    def rate_limited(_request):
+    def rate_limited(_request, _email):
         raise HTTPException(status_code=429, detail="Te veel registratiepogingen.")
 
     monkeypatch.setattr(auth_api, "_apply_auth_register_rate_limit", rate_limited)
