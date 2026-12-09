@@ -76,3 +76,12 @@ def test_exchange_valuation_requires_current_two_sided_quote():
         ExchangeService.verified_eur_ticker_price(
             {"symbol": "USDT/EUR:EUR", "last": 0.9, "bid": 0.899, "ask": 0.901}, "USDT"
         )
+
+
+def test_exact_live_ticker_never_substitutes_another_quote_or_derivative():
+    ticker = {"symbol": "BTC/USDT", "last": 90000, "bid": 89990, "ask": 90010}
+    assert ExchangeService.verified_spot_ticker_price(ticker, "BTC", "USDT") == 90000
+    with pytest.raises(ValueError, match="spot EUR pair"):
+        ExchangeService.verified_spot_ticker_price(ticker, "BTC", "EUR")
+    with pytest.raises(ValueError, match="spot USDT pair"):
+        ExchangeService.verified_spot_ticker_price({**ticker, "symbol": "BTC/USDT:USDT"}, "BTC", "USDT")

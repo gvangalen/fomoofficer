@@ -15,6 +15,42 @@ def test_reconciliation_rejects_non_spot_or_wrong_pair(symbol):
     assert not reconciliation.is_expected_eur_pair(symbol, "BTC")
 
 
+def test_exact_spot_identity_keeps_usdt_and_eur_separate():
+    assert reconciliation.is_expected_spot_pair("BTC/USDT", "BTC", "USDT")
+    assert reconciliation.is_expected_spot_pair("BTC-EUR", "BTC", "EUR")
+    assert not reconciliation.is_expected_spot_pair("BTC/EUR", "BTC", "USDT")
+    assert not reconciliation.is_expected_spot_pair("BTC/USDT:USDT", "BTC", "USDT")
+    assert not reconciliation.is_expected_spot_pair("BTC/USDT", "BTC", "")
+
+
+@pytest.mark.parametrize("quote,venue,expected_settled", [
+    ("EUR", "TEST-EXCHANGE", 1), ("USDT", "TEST-EXCHANGE", 0),
+    ("EUR", "OTHER-EXCHANGE", 0),
+])
+def test_exact_live_reconciliation_requires_active_eur_market_and_keeps_market_id(
+    monkeypatch, quote, venue, expected_settled,
+):
+    connection = _Connection()
+    connection.market_id = 123
+    connection.market_asset_symbol = "BTC"
+    connection.market_quote_currency = quote
+    connection.market_venue = venue
+    connection.market_active = True
+    ledger = []
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _exchange_order(
+        status="closed", filled=0.001, average=50000, cost=50,
+    ))
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **fields: ledger.append(fields))
+
+    result = reconciliation.reconcile_live_orders()
+
+    assert result["settled"] == expected_settled
+    assert bool(ledger) == bool(expected_settled)
+    if ledger:
+        assert ledger[0]["market_id"] == 123
+
+
 class _Cursor:
     def __init__(self, connection):
         self.connection = connection
@@ -33,6 +69,9 @@ class _Cursor:
                 44, 1, 9, None, "BTC", "buy", "test-exchange",
                 "exchange-55", "BTC/EUR", 0.001, 50000,
                 self.connection.executed_qty, self.connection.executed_price,
+                self.connection.market_id, self.connection.market_asset_symbol,
+                self.connection.market_quote_currency, self.connection.market_venue,
+                self.connection.market_active,
             )] if self.connection.status == "sent" else []
         elif "for update" in normalized:
             self.rows = [(self.connection.status, self.connection.executed_qty, self.connection.executed_price)]
@@ -71,6 +110,11 @@ class _Connection:
         self.execution_writes = 0
         self.retry_advances = 0
         self.commits = 0
+        self.market_id = None
+        self.market_asset_symbol = None
+        self.market_quote_currency = None
+        self.market_venue = None
+        self.market_active = None
 
     def cursor(self):
         return _Cursor(self)
@@ -238,11 +282,12 @@ def test_unknown_exchange_status_does_not_starve_newer_order(monkeypatch):
         def execute(self, sql, params=None):
             normalized = " ".join(sql.split()).lower()
             if "from bot_orders" in normalized:
-                assert "coalesce(updated_at, created_at)" in normalized
+                assert "coalesce(o.updated_at, o.created_at)" in normalized
                 order_id = min(self.connection.attempts, key=self.connection.attempts.get)
                 self.rows = [(
                     order_id, 1, 9, None, "BTC", "buy", "test-exchange",
                     f"exchange-{order_id}", "BTC/EUR", 0.001, 50000, 0, None,
+                    None, None, None, None, None,
                 )]
             elif "update bot_orders set updated_at" in normalized:
                 self.connection.attempts[params[0]] = self.connection.next_attempt

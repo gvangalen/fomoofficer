@@ -10,12 +10,18 @@ logger = logging.getLogger(__name__)
 
 class ExchangeService:
     @staticmethod
-    def verified_eur_ticker_price(ticker: Dict[str, Any], asset: str, max_age_seconds: int = 300) -> float:
+    def verified_spot_ticker_price(
+        ticker: Dict[str, Any], asset: str, quote_currency: str,
+        max_age_seconds: int = 300,
+    ) -> float:
         if not isinstance(ticker, dict):
             raise ValueError("Missing exchange ticker")
+        quote = str(quote_currency or "").strip().upper()
+        if quote not in {"EUR", "USD", "USDT"}:
+            raise ValueError("Unsupported exchange quote currency")
         pair = str(ticker.get("symbol") or "").strip().upper().replace("-", "/")
-        if pair != f"{str(asset or '').strip().upper()}/EUR":
-            raise ValueError("Exchange ticker is not the expected spot EUR pair")
+        if pair != f"{str(asset or '').strip().upper()}/{quote}":
+            raise ValueError(f"Exchange ticker is not the expected spot {quote} pair")
         last = float(ticker.get("last") or 0)
         bid = float(ticker.get("bid") or 0)
         ask = float(ticker.get("ask") or 0)
@@ -30,6 +36,10 @@ class ExchangeService:
             if not math.isfinite(age_seconds) or age_seconds < -60 or age_seconds > max_age_seconds:
                 raise ValueError("Exchange quote is stale")
         return last
+
+    @staticmethod
+    def verified_eur_ticker_price(ticker: Dict[str, Any], asset: str, max_age_seconds: int = 300) -> float:
+        return ExchangeService.verified_spot_ticker_price(ticker, asset, "EUR", max_age_seconds)
 
     @staticmethod
     async def get_client(exchange_name: str, api_key: str, api_secret: str, api_passphrase: str = None) -> Any:

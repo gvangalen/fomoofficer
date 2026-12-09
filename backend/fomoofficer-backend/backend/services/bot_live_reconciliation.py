@@ -14,9 +14,16 @@ logger = logging.getLogger(__name__)
 TERMINAL_STATUSES = {"closed", "canceled", "cancelled", "expired", "rejected"}
 
 
-def is_expected_eur_pair(exchange_symbol: str, base_symbol: str) -> bool:
+def is_expected_spot_pair(exchange_symbol: str, base_symbol: str, quote_currency: str) -> bool:
+    quote = str(quote_currency or "").strip().upper()
+    if quote not in {"EUR", "USD", "USDT"}:
+        return False
     pair = str(exchange_symbol or "").strip().upper().replace("-", "/")
-    return pair == f"{str(base_symbol or '').strip().upper()}/EUR"
+    return pair == f"{str(base_symbol or '').strip().upper()}/{quote}"
+
+
+def is_expected_eur_pair(exchange_symbol: str, base_symbol: str) -> bool:
+    return is_expected_spot_pair(exchange_symbol, base_symbol, "EUR")
 
 
 def _fetch_exchange_order(conn, row: dict) -> dict:
@@ -48,20 +55,25 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
     try:
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT id, user_id, bot_id, decision_id, symbol, side, exchange_name,
-                       exchange_order_id, exchange_symbol, COALESCE(estimated_qty, quantity) AS submitted_qty, estimated_price_eur,
-                       executed_qty, executed_price_eur
-                FROM bot_orders
-                WHERE execution_environment='live' AND status='sent'
-                  AND exchange_order_id IS NOT NULL
-                  AND (%s IS NULL OR user_id=%s)
-                  AND (%s IS NULL OR id=%s)
-                ORDER BY COALESCE(updated_at, created_at) ASC, id ASC LIMIT %s
+                SELECT o.id, o.user_id, o.bot_id, o.decision_id, o.symbol, o.side, o.exchange_name,
+                       o.exchange_order_id, o.exchange_symbol, COALESCE(o.estimated_qty, o.quantity) AS submitted_qty,
+                       o.estimated_price_eur, o.executed_qty, o.executed_price_eur,
+                       o.market_id, tm.asset_symbol AS market_asset_symbol,
+                       tm.quote_currency AS market_quote_currency, tm.venue AS market_venue,
+                       tm.is_active AS market_active
+                FROM bot_orders o
+                LEFT JOIN trading_markets tm ON tm.id=o.market_id
+                WHERE o.execution_environment='live' AND o.status='sent'
+                  AND o.exchange_order_id IS NOT NULL
+                  AND (%s IS NULL OR o.user_id=%s)
+                  AND (%s IS NULL OR o.id=%s)
+                ORDER BY COALESCE(o.updated_at, o.created_at) ASC, o.id ASC LIMIT %s
             """, (user_id, user_id, order_id, order_id, max(1, min(limit, 200))))
             rows = [dict(zip(
                 ("id", "user_id", "bot_id", "decision_id", "symbol", "side", "exchange_name",
                  "exchange_order_id", "exchange_symbol", "submitted_qty", "estimated_price_eur",
-                 "executed_qty", "executed_price_eur"), value
+                 "executed_qty", "executed_price_eur", "market_id", "market_asset_symbol",
+                 "market_quote_currency", "market_venue", "market_active"), value
             )) for value in cur.fetchall()]
         conn.commit()
 
@@ -69,6 +81,13 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
             processed += 1
             try:
                 exchange_order = _fetch_exchange_order(conn, row)
+                if row["market_id"] is not None and (
+                    not row["market_active"]
+                    or str(row["market_asset_symbol"] or "").upper() != str(row["symbol"] or "").upper()
+                    or str(row["market_quote_currency"] or "").upper() != "EUR"
+                    or str(row["market_venue"] or "").upper() != str(row["exchange_name"] or "").upper()
+                ):
+                    raise RuntimeError("Live exact market is not a verified active EUR pair")
                 if (str(exchange_order.get("id") or "") != str(row["exchange_order_id"])
                         or str(exchange_order.get("side") or "").lower() != str(row["side"] or "").lower()
                         or not is_expected_eur_pair(exchange_order.get("symbol"), row["symbol"])
@@ -156,6 +175,7 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                             cash_delta_eur=-cash if side == "buy" else cash,
                             qty_delta=new_qty if side == "buy" else -new_qty,
                             price_eur=cash / Decimal(str(new_qty)), note="Exchange confirmed fill",
+                            market_id=row["market_id"],
                             fill_sequence=fill_sequence,
                             meta={"exchange_order_id": row["exchange_order_id"], "exchange_status": status,
                                   "cumulative_filled_qty": filled_qty},
