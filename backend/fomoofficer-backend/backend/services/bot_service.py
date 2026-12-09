@@ -1067,6 +1067,11 @@ class BotService:
         if "cadence" in updates or merged.get("cadence") != existing.get("cadence"):
             updates["cadence"] = merged.get("cadence")
         pressure_event = self._bot_update_pressure_event(existing, merged, updates)
+        if pressure_event and risk_acknowledged and expected_updated_at is None:
+            raise HTTPException(409, {
+                "code": "BOT_CONFIG_REVISION_REQUIRED",
+                "message": "Vernieuw de botinstellingen voordat je deze risicowijziging bevestigt.",
+            })
         if pressure_event and not risk_acknowledged:
             raise HTTPException(
                 409,

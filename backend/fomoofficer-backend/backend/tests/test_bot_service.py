@@ -617,7 +617,7 @@ def test_existing_unused_paper_bot_can_receive_one_explicit_initial_credit(monke
                     "is_live": False, "is_active": True, "paper_initial_cash_eur": 0,
                     "budget_total_eur": 100, "budget_daily_limit_eur": 20,
                     "budget_min_order_eur": 1, "budget_max_order_eur": 20,
-                    "base_currency": "EUR"}
+                    "base_currency": "EUR", "updated_at": datetime(2026, 12, 8, tzinfo=timezone.utc)}
 
         async def can_seed_existing_paper_bot(self, **_fields):
             events.append("eligibility")
@@ -636,6 +636,7 @@ def test_existing_unused_paper_bot_can_receive_one_explicit_initial_credit(monke
     service.repository = Repo()
     asyncio.run(service.update_bot_config(41, BotConfigUpdateSchema(
         paper_initial_cash_eur=25, risk_acknowledged=True,
+        expected_updated_at=datetime(2026, 12, 8, tzinfo=timezone.utc),
     ), user_id=7))
 
     assert events == ["account_lock", "bot_lock", "eligibility", ("update", 25), ("credit", "ETH", 25)]
@@ -2614,6 +2615,35 @@ def test_direct_live_activation_is_challenged_before_write(monkeypatch):
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "BOT_RISK_ACK_REQUIRED"
     assert "live bot geactiveerd" in exc.value.detail["behavioral_event"]["reasons"]
+    assert not repo.updated
+
+
+def test_risk_acknowledgement_without_bot_revision_is_rejected(monkeypatch):
+    service = BotService(_FakeSession())
+    class Repo:
+        updated = False
+        async def lock_live_account(self, _user_id):
+            pass
+        async def lock_bot_config(self, _user_id, _bot_id):
+            pass
+        async def get_bot_config(self, _user_id, _bot_id):
+            return {"id": 9, "symbol": "BTC", "is_live": True, "is_active": False,
+                    "mode": "auto", "updated_at": datetime(2026, 12, 8, tzinfo=timezone.utc)}
+        async def update_bot_config(self, *_args):
+            self.updated = True
+
+    async def validate(*_args, **_kwargs):
+        pass
+
+    repo = Repo()
+    service.repository = repo
+    monkeypatch.setattr(service, "validate_bot_payload", validate)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.update_bot_config(
+            9, BotConfigUpdateSchema(is_active=True, risk_acknowledged=True), 7,
+        ))
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "BOT_CONFIG_REVISION_REQUIRED"
     assert not repo.updated
 
 

@@ -155,6 +155,10 @@ export default function BotFocusView({
 
   async function toggleActivity() {
     if (!activeBot || changingActivity) return;
+    if (activeBot.is_live && !activeBot.is_active) {
+      onOpenSettings("general", activeBot);
+      return;
+    }
     setChangingActivity(true);
     setActivityError("");
     try {

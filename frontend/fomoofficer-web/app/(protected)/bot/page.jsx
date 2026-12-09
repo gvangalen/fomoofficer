@@ -612,7 +612,12 @@ function BotPageInner() {
       return;
     }
     if (type === "pause") { await updateBot(bot.id, { is_active: false }); showSnackbar(copy.pauseSuccess, "info"); return; }
-    if (type === "resume") { await updateBot(bot.id, { is_active: true }); showSnackbar(copy.resumeSuccess, "success"); return; }
+    if (type === "resume") {
+      if (bot.is_live) { setDrawer({ type: "edit-bot", bot }); return; }
+      await updateBot(bot.id, { is_active: true });
+      showSnackbar(copy.resumeSuccess, "success");
+      return;
+    }
     if (type === "delete") {
       openConfirm({
         title: `${copy.deleteTitlePrefix} – ${bot.name}`,
