@@ -21,7 +21,7 @@ export default function AuthGuard({ children }) {
   const verifiedUserId = useRef(null);
 
   // Routes that don't need auth
-  const publicRoutes = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/print", "/daily-report"];
+  const publicRoutes = ["/", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/print", "/daily-report"];
   const isPublicRoute = publicRoutes.includes(pathname)
     || pathname.startsWith("/public/")
     || pathname === "/print/daily";

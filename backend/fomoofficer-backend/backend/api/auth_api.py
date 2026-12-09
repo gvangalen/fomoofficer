@@ -16,8 +16,10 @@ from backend.schemas.auth_schema import (
     PasswordResetValidationOut,
     RefreshRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     UserOut,
+    VerifyEmailRequest,
 )
 from backend.infrastructure.repositories.user_repository import UserRepository
 from backend.services.auth_service import AuthService
@@ -82,11 +84,20 @@ def _password_reset_base_url_for(request: Request) -> str | None:
         return "https://tradamind.com"
     return None
 
+
+def _verification_base_url_for(request: Request) -> str | None:
+    # Old-domain signups receive the new canonical app link.
+    hostname = (request.url.hostname or "").lower()
+    if hostname in {"fomoofficer.com", "www.fomoofficer.com", "api.fomoofficer.com", "tradamind.com", "www.tradamind.com", "api.tradamind.com"}:
+        return "https://fomoofficer.com"
+    return None
+
 auth_rate_limiter = SharedRateLimiter(requests_limit=10, window_seconds=300, namespace="auth")
 AUTH_LOGIN_EMAIL_LIMIT = 6
 AUTH_LOGIN_IP_LIMIT = 20
 AUTH_REFRESH_IP_LIMIT = 30
 AUTH_REGISTER_IP_LIMIT = 10
+AUTH_VERIFICATION_EMAIL_LIMIT = 3
 AUTH_RESET_IP_LIMIT = 8
 AUTH_FORGOT_EMAIL_LIMIT = 5
 CSRF_COOKIE_NAME = "csrf_token"
@@ -134,13 +145,23 @@ def _apply_auth_refresh_rate_limit(raw_request: Request) -> None:
     )
 
 
-def _apply_auth_register_rate_limit(raw_request: Request) -> None:
+def _apply_auth_verification_email_rate_limit(email: str) -> None:
+    auth_rate_limiter.check_rate_limit(
+        f"auth_verification_email:{email.lower()}",
+        limit=AUTH_VERIFICATION_EMAIL_LIMIT,
+        detail="Te veel verificatieverzoeken. Wacht kort en probeer opnieuw.",
+    )
+
+
+def _apply_auth_register_rate_limit(raw_request: Request, email: str | None = None) -> None:
     ip_addr = client_ip(raw_request)
     auth_rate_limiter.check_rate_limit(
         f"auth_register_ip:{ip_addr}",
         limit=AUTH_REGISTER_IP_LIMIT,
         detail="Te veel registratiepogingen. Wacht kort en probeer opnieuw.",
     )
+    if email:
+        _apply_auth_verification_email_rate_limit(email)
 
 
 def _apply_auth_reset_rate_limit(raw_request: Request, email: Optional[str] = None) -> None:
@@ -181,26 +202,52 @@ async def get_auth_service(db: AsyncSession = Depends(get_db)):
 # 🧪 REGISTER
 # =========================================================
 
-@router.post("/auth/register", response_model=UserOut)
+@router.post("/auth/register")
 async def register_user(
     body: RegisterRequest,
     request: Request,
     service: AuthService = Depends(get_auth_service)
 ):
     try:
-        _apply_auth_register_rate_limit(request)
-        user = await service.register_user(body)
-        sys_logger.log_info(f"User registered: {body.email}", source="auth", endpoint="/auth/register")
-        return user
+        _apply_auth_register_rate_limit(request, body.email)
+        await service.register_user(body, base_url=_verification_base_url_for(request))
+        return {"success": True, "message": "Als het adres beschikbaar is, ontvang je een bevestigingsmail."}
     except HTTPException:
         raise
     except ValueError as e:
-        sys_logger.log_warning(f"Registration failed: {str(e)}", source="auth", endpoint="/auth/register", metadata={"email": body.email})
+        sys_logger.log_warning(f"Registration failed: {str(e)}", source="auth", endpoint="/auth/register")
         raise _safe_auth_error("Registratie mislukt.", 400)
     except Exception as e:
-        sys_logger.log_error(f"Critical registration error: {str(e)}", source="auth", endpoint="/auth/register", metadata={"email": body.email})
+        sys_logger.log_error("Critical registration error", source="auth", endpoint="/auth/register")
         logger.exception("❌ Error opgetreden bij registratie")
         raise HTTPException(status_code=500, detail="Gebruiker kan niet worden aangemaakt")
+
+
+@router.post("/auth/verify-email")
+async def verify_email(
+    body: VerifyEmailRequest,
+    request: Request,
+    service: AuthService = Depends(get_auth_service),
+):
+    _apply_auth_reset_rate_limit(request)
+    if not await service.verify_email(body):
+        raise _safe_auth_error("Bevestigingslink ongeldig of verlopen.", 400)
+    return {"success": True}
+
+
+@router.post("/auth/verify-email/resend")
+async def resend_email_verification(
+    body: ResendVerificationRequest,
+    request: Request,
+    service: AuthService = Depends(get_auth_service),
+):
+    _apply_auth_reset_rate_limit(request, body.email)
+    _apply_auth_verification_email_rate_limit(body.email)
+    try:
+        await service.resend_email_verification(body, base_url=_verification_base_url_for(request))
+    except Exception:
+        logger.exception("Error during email verification resend")
+    return {"success": True, "message": "Als bevestiging nodig is, ontvang je een nieuwe link."}
 
 
 @router.post("/auth/forgot-password")

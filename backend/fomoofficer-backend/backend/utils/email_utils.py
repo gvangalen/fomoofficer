@@ -24,7 +24,7 @@ def send_email_with_attachment(subject: str, body: str, attachment_path: str):
         part['Content-Disposition'] = f'attachment; filename="{os.path.basename(attachment_path)}"'
         msg.attach(part)
 
-    with smtplib.SMTP(host, port) as server:
+    with smtplib.SMTP(host, port, timeout=10) as server:
         server.starttls()
         server.login(username, password)
         server.send_message(msg)
@@ -50,7 +50,7 @@ def send_email(subject: str, body: str, receiver: str, *, html_body: str | None 
     if html_body:
         msg.attach(MIMEText(html_body, "html", "utf-8"))
 
-    with smtplib.SMTP(host, port) as server:
+    with smtplib.SMTP(host, port, timeout=10) as server:
         server.starttls()
         server.login(username, password)
         server.send_message(msg)

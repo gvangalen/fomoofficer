@@ -2,6 +2,7 @@ import asyncio
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+import pytest
 
 from backend.services.auth_service import AuthService
 
@@ -13,6 +14,7 @@ class _FakeRepo:
         self.refresh_sessions = {}
         self.refresh_by_hash = {}
         self.password_reset_tokens = {}
+        self.email_verification_tokens = {}
         self.last_login_updates = []
 
     async def get_by_email(self, email):
@@ -25,7 +27,8 @@ class _FakeRepo:
         return len(self.users_by_id)
 
     async def create_user(self, **kwargs):
-        user = SimpleNamespace(id=len(self.users_by_id) + 1, is_active=True, ai_plan="basis", ai_requests_limit_day=25, ai_requests_used_day=0, **kwargs)
+        require_verification = kwargs.pop("require_email_verification", False)
+        user = SimpleNamespace(id=len(self.users_by_id) + 1, is_active=not require_verification, email_verified_at=None if require_verification else datetime.now(timezone.utc), email_verification_blocked_at=None, ai_plan="basis", ai_requests_limit_day=25, ai_requests_used_day=0, **kwargs)
         self.users_by_id[user.id] = user
         self.users_by_email[user.email] = user
         return user
@@ -110,6 +113,29 @@ class _FakeRepo:
         token.used_at = used_at
         token.revoked_reason = "used"
 
+    async def create_email_verification_token(self, *, user_id, token_hash, expires_at):
+        token = SimpleNamespace(user_id=user_id, token_hash=token_hash, expires_at=expires_at, used_at=None, revoked_at=None)
+        self.email_verification_tokens[token_hash] = token
+        return token
+
+    async def revoke_email_verification_tokens(self, user_id, now):
+        for token in self.email_verification_tokens.values():
+            if token.user_id == user_id and token.used_at is None and token.revoked_at is None:
+                token.revoked_at = now
+
+    async def verify_email_token(self, token_hash, password_hash, now):
+        token = self.email_verification_tokens.get(token_hash)
+        if not token or token.used_at is not None or token.revoked_at is not None or token.expires_at <= now:
+            return False
+        user = self.users_by_id[token.user_id]
+        if user.email_verified_at is not None or user.email_verification_blocked_at is not None or user.is_active:
+            return False
+        token.used_at = now
+        user.email_verified_at = now
+        user.password_hash = password_hash
+        user.is_active = True
+        return True
+
 
 def _user(user_id=7, email="henk@example.com", password_hash="hashed-password", role="user"):
     return SimpleNamespace(
@@ -118,6 +144,8 @@ def _user(user_id=7, email="henk@example.com", password_hash="hashed-password", 
         password_hash=password_hash,
         role=role,
         is_active=True,
+        email_verified_at=datetime.now(timezone.utc),
+        email_verification_blocked_at=None,
         first_name="Henk",
         last_name="QA",
         ai_plan="basis",
@@ -380,3 +408,120 @@ def test_password_reset_migration_exists():
     assert "CREATE TABLE IF NOT EXISTS auth_password_reset_tokens" in source
     assert "token_hash VARCHAR NOT NULL UNIQUE" in source
     assert "used_at TIMESTAMPTZ" in source
+
+
+def test_registration_requires_email_confirmation_and_never_grants_admin(monkeypatch):
+    from backend.services import auth_service as auth_service_module
+
+    repo = _FakeRepo()
+    sent = []
+    monkeypatch.setattr(auth_service_module, "hash_password", lambda value: f"hashed:{value}")
+    monkeypatch.setattr(auth_service_module, "hash_token", lambda value: f"hash:{value}")
+    monkeypatch.setattr(auth_service_module.secrets, "token_urlsafe", lambda _: "one-time-token")
+    monkeypatch.setattr(auth_service_module, "send_email", lambda *args: sent.append(args))
+    monkeypatch.setattr(auth_service_module, "verify_password", lambda *args: True)
+    service = AuthService(repo)
+    request = SimpleNamespace(email="new@example.com", first_name="New", last_name=None, locale="nl")
+
+    assert asyncio.run(service.register_user(request, base_url="https://fomoofficer.com")) is None
+    user = repo.users_by_email[request.email]
+    assert user.role == "user"
+    assert user.is_active is False
+    assert user.email_verified_at is None
+    assert len(sent) == 1
+    assert "https://fomoofficer.com/verify-email#token=one-time-token" in sent[0][1]
+    assert "one-time-token" not in repo.email_verification_tokens
+
+    with pytest.raises(ValueError, match="Onjuiste inloggegevens"):
+        asyncio.run(service.login_user(SimpleNamespace(email=request.email, password="attacker-password")))
+
+    assert asyncio.run(service.verify_email(SimpleNamespace(token="one-time-token", password="owner-password"))) is True
+    assert user.email_verified_at is not None
+    assert user.password_hash == "hashed:owner-password"
+    assert asyncio.run(service.verify_email(SimpleNamespace(token="one-time-token", password="owner-password"))) is False
+    assert asyncio.run(service.register_user(request, base_url="https://fomoofficer.com")) is None
+    assert len(sent) == 1
+
+
+def test_resend_preserves_old_email_link_and_is_generic_for_existing_users(monkeypatch):
+    from backend.services import auth_service as auth_service_module
+
+    repo = _FakeRepo()
+    user = _user()
+    user.email_verified_at = None
+    user.is_active = False
+    repo.users_by_id[user.id] = user
+    repo.users_by_email[user.email] = user
+    sent = []
+    tokens = iter(["first-token", "second-token"])
+    monkeypatch.setattr(auth_service_module.secrets, "token_urlsafe", lambda _: next(tokens))
+    monkeypatch.setattr(auth_service_module, "hash_token", lambda value: f"hash:{value}")
+    monkeypatch.setattr(auth_service_module, "send_email", lambda *args: sent.append(args))
+    service = AuthService(repo)
+    request = SimpleNamespace(email=user.email, locale="en")
+
+    asyncio.run(service.resend_email_verification(request, base_url="https://fomoofficer.com"))
+    asyncio.run(service.resend_email_verification(request, base_url="https://fomoofficer.com"))
+    assert asyncio.run(service.verify_email(SimpleNamespace(token="first-token", password="owner-password"))) is True
+    assert asyncio.run(service.verify_email(SimpleNamespace(token="second-token", password="owner-password"))) is False
+    assert len(sent) == 2
+    asyncio.run(service.resend_email_verification(request, base_url="https://fomoofficer.com"))
+    asyncio.run(service.resend_email_verification(SimpleNamespace(email="absent@example.com", locale="en")))
+    assert len(sent) == 2
+
+
+def test_email_verification_migration_only_backfills_once():
+    source = (Path(__file__).resolve().parents[1] / "scripts" / "migrations" / "2026_12_09_auth_email_verification.py").read_text()
+    assert "IF NOT EXISTS" in source
+    assert "TIMESTAMP DEFAULT CURRENT_TIMESTAMP" in source
+
+
+def test_registration_can_retry_after_email_delivery_failure(monkeypatch):
+    from backend.services import auth_service as auth_service_module
+
+    repo = _FakeRepo()
+    deliveries = []
+    monkeypatch.setattr(auth_service_module, "hash_password", lambda value: f"hashed:{value}")
+    monkeypatch.setattr(auth_service_module, "hash_token", lambda value: f"hash:{value}")
+    tokens = iter(["unusable-password", "failed-token", "retry-token"])
+    monkeypatch.setattr(auth_service_module.secrets, "token_urlsafe", lambda _: next(tokens))
+
+    def send(*args):
+        deliveries.append(args)
+        if len(deliveries) == 1:
+            raise OSError("temporary SMTP failure")
+
+    monkeypatch.setattr(auth_service_module, "send_email", send)
+    service = AuthService(repo)
+    request = SimpleNamespace(email="retry@example.com", first_name="Retry", last_name=None, locale="nl")
+
+    assert asyncio.run(service.register_user(request, base_url="https://fomoofficer.com")) is None
+    assert repo.users_by_email[request.email].is_active is False
+    assert asyncio.run(service.register_user(request, base_url="https://fomoofficer.com")) is None
+    assert len(deliveries) == 2
+    assert "retry-token" in deliveries[1][1]
+
+
+def test_admin_blocked_pending_account_cannot_verify_or_resend(monkeypatch):
+    from backend.services import auth_service as auth_service_module
+
+    repo = _FakeRepo()
+    user = _user()
+    user.email_verified_at = None
+    user.is_active = False
+    repo.users_by_id[user.id] = user
+    repo.users_by_email[user.email] = user
+    monkeypatch.setattr(auth_service_module, "hash_token", lambda value: f"hash:{value}")
+    token = asyncio.run(repo.create_email_verification_token(
+        user_id=user.id,
+        token_hash="hash:prior-token",
+        expires_at=AuthService._db_utc_now() + timedelta(hours=1),
+    ))
+    user.email_verification_blocked_at = datetime.now(timezone.utc)
+    service = AuthService(repo)
+
+    assert asyncio.run(service.verify_email(SimpleNamespace(token="prior-token", password="owner-password"))) is False
+    assert user.is_active is False
+    assert token.used_at is None
+    asyncio.run(service.resend_email_verification(SimpleNamespace(email=user.email, locale="nl")))
+    assert len(repo.email_verification_tokens) == 1

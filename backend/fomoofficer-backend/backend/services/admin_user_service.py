@@ -1,4 +1,4 @@
-from datetime import timezone
+from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
 from sqlalchemy import select, update, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -289,6 +289,20 @@ class AdminUserService:
             
             if not filtered_updates:
                 return None
+
+            locked = await self.db.execute(
+                select(User).where(User.id == user_id).with_for_update()
+            )
+            target = locked.scalars().first()
+            if target is None:
+                return None
+            if target.email_verified_at is None:
+                if filtered_updates.get("is_active") is True or (
+                    "role" in filtered_updates and filtered_updates["role"] != "user"
+                ):
+                    raise ValueError("Verify email before activating or promoting this account")
+                if filtered_updates.get("is_active") is False:
+                    filtered_updates["email_verification_blocked_at"] = datetime.now(timezone.utc).replace(tzinfo=None)
 
             stmt = (
                 update(User)

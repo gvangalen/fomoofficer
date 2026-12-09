@@ -3,13 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, UserPlus, User, ShieldCheck } from "lucide-react";
+import { Mail, UserPlus, User, ShieldCheck } from "lucide-react";
 
 import { API_BASE_URL } from "@/lib/config";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useModal } from "@/components/modal/ModalProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
-import { clearOnboardingStatusCache, getOnboardingStatus } from "@/lib/api/onboarding";
+import { getOnboardingStatus } from "@/lib/api/onboarding";
 import { BRANDING } from "@/lib/branding";
 
 async function resolvePostRegisterDestination() {
@@ -36,16 +36,15 @@ async function resolvePostRegisterDestination() {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { login, isAuthenticated, sessionChecked } = useAuth();
+  const { isAuthenticated, sessionChecked } = useAuth();
   const { showSnackbar } = useModal();
   const { t, locale } = useTranslation();
 
   const [name, setName] = useState(""); 
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [registrationError, setRegistrationError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
   // voorkomt dubbele redirects zoals bij login
   const redirected = useRef(false);
@@ -63,16 +62,6 @@ export default function RegisterPage() {
   const handleRegister = async (e) => {
     e.preventDefault();
 
-    if (password.length < 8) {
-      showSnackbar(t?.auth?.passwordTooShort, "danger");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      showSnackbar(t?.auth?.passwordMismatch, "danger");
-      return;
-    }
-
     setLoading(true);
     setRegistrationError("");
 
@@ -85,7 +74,6 @@ export default function RegisterPage() {
         body: JSON.stringify({
           first_name: name,
           email,
-          password,
           locale,
         }),
       });
@@ -100,20 +88,8 @@ export default function RegisterPage() {
         return;
       }
 
+      setSubmitted(true);
       showSnackbar(t?.auth?.registerSuccess, "success");
-
-      // 2️⃣ Automatisch inloggen
-      const loginRes = await login(email, password, locale);
-
-      if (!loginRes.success) {
-        showSnackbar(t?.auth?.registerManualLogin, "info");
-        router.replace("/login");
-        return;
-      }
-
-      clearOnboardingStatusCache();
-      const destination = await resolvePostRegisterDestination();
-      router.replace(destination);
     } catch (err) {
       console.error("❌ Register fout:", err);
       setRegistrationError(typeof navigator !== "undefined" && !navigator.onLine
@@ -162,11 +138,19 @@ export default function RegisterPage() {
             {t?.auth?.brandRegisterDescription}
           </p>
           <p className="mt-4 text-sm font-semibold text-slate-500">
-            {t?.auth?.betaNoVerification}
+            {t?.auth?.registrationVerificationInfo}
           </p>
         </div>
 
-        <form onSubmit={handleRegister} className="space-y-6">
+        {submitted ? (
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-5 text-sm text-blue-900">
+            <p>{t?.auth?.registerSuccess}</p>
+            <p className="mt-3">{t?.auth?.registrationCheckSpam}</p>
+            <Link href="/verify-email" className="mt-4 inline-block font-bold text-blue-700 underline">
+              {t?.auth?.resendVerificationLink}
+            </Link>
+          </div>
+        ) : <form onSubmit={handleRegister} className="space-y-6">
           {registrationError && (
             <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
               {registrationError}
@@ -215,59 +199,10 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {/* Wachtwoord */}
-          <div className="space-y-3">
-            <label className="metric-label ml-1">
-              {t?.auth?.password}
-            </label>
-            <div className="relative group">
-              <Lock 
-                size={18} 
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors z-10" 
-              />
-              <input
-                type="password"
-                required
-                minLength={8}
-                className="trade-input pr-14"
-                placeholder="•••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </div>
-
-          {/* Bevestig wachtwoord */}
-          <div className="space-y-3">
-            <label className="metric-label ml-1">
-              {t?.auth?.confirmPassword}
-            </label>
-            <div className="relative group">
-              <Lock 
-                size={18} 
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors z-10" 
-              />
-              <input
-                type="password"
-                required
-                minLength={8}
-                className="trade-input pr-14"
-                placeholder="•••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </div>
-            {confirmPassword && password !== confirmPassword ? (
-              <p className="text-sm font-semibold text-red-500 ml-1">
-                {t?.auth?.passwordMismatch}
-              </p>
-            ) : null}
-          </div>
-
           {/* Submit */}
           <button
             type="submit"
-            disabled={loading || password !== confirmPassword}
+            disabled={loading}
             className="btn-primary w-full flex items-center justify-center gap-3 py-5 text-[13px] mt-4"
           >
             {loading ? (
@@ -279,7 +214,7 @@ export default function RegisterPage() {
               </>
             )}
           </button>
-        </form>
+        </form>}
 
         <div className="text-center mt-10 pt-8 border-t-2 border-slate-50">
           <p className="metric-label text-slate-400 mb-0 lowercase normal-case tracking-normal">

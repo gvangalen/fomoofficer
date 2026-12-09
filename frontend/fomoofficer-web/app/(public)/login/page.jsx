@@ -235,6 +235,11 @@ function LoginPageContent() {
               {t?.auth?.forgotPassword}
             </Link>
           </p>
+          <p className="mt-3 text-sm font-semibold text-slate-500">
+            <Link href="/verify-email" className="text-blue-600 hover:underline">
+              {t?.auth?.resendVerificationLink}
+            </Link>
+          </p>
         </div>
       </div>
     </div>
