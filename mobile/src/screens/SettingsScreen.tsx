@@ -26,7 +26,7 @@ const exchangeCopy = {
   nl: {
     title: 'Bitvavo koppelen', connected: 'Bitvavo-sleutel opgeslagen; leestoegang getest', disconnected: 'Geen beurs gekoppeld',
     unknown: 'Verbindingsstatus onbekend', retry: 'Status opnieuw controleren',
-    description: 'Maak een API-sleutel aan bij Bitvavo met lezen en handelen. Schakel opnemen uit en beperk de sleutel tot het uitgaande server-IP 134.98.150.125. De sleutel wordt alleen naar onze server gestuurd en niet op je telefoon bewaard. Koppelen test alleen leestoegang; handelsrechten zijn hiermee niet bevestigd. Koppelen geeft geen toestemming voor een order.',
+    description: 'Gebruik voor deze eerste controle een Bitvavo API-sleutel met alleen leesrecht. Schakel handelen en opnemen uit en beperk de sleutel tot het uitgaande server-IP 134.98.150.125. De sleutel wordt alleen naar onze server gestuurd en niet op je telefoon bewaard. Koppelen test leestoegang; het geeft geen toestemming voor een order. Voor Live-handel volgt later een aparte sleutel- en ordercontrole.',
     key: 'API-sleutel', secret: 'API-geheim', connect: 'Koppelen', disconnect: 'Ontkoppelen',
     checking: 'Verbinding controleren…', failed: 'De koppeling is niet gelukt. Controleer de sleutel, rechten en IP-beperking.',
     disconnectFailed: 'Ontkoppelen is niet gelukt. Controleer of er nog een open Live-order is.',
@@ -36,7 +36,7 @@ const exchangeCopy = {
   en: {
     title: 'Connect Bitvavo', connected: 'Bitvavo key saved; read access tested', disconnected: 'No exchange connected',
     unknown: 'Connection status unknown', retry: 'Check status again',
-    description: 'Create a Bitvavo API key with read and trade permissions. Disable withdrawals and restrict the key to the outbound server IP 134.98.150.125. The key is sent only to our server and is not stored on your phone. Connecting tests read access only; trade permission is not confirmed. Connecting does not authorize an order.',
+    description: 'For this first check, use a Bitvavo API key with read access only. Disable trading and withdrawals and restrict the key to the outbound server IP 134.98.150.125. The key is sent only to our server and is not stored on your phone. Connecting tests read access; it does not authorize an order. Live trading will require a separate key and order review later.',
     key: 'API key', secret: 'API secret', connect: 'Connect', disconnect: 'Disconnect',
     checking: 'Checking connection…', failed: 'Connection failed. Check the key, permissions and IP restriction.',
     disconnectFailed: 'Disconnect failed. Check whether a Live order is still open.',
@@ -46,7 +46,7 @@ const exchangeCopy = {
   de: {
     title: 'Bitvavo verbinden', connected: 'Bitvavo-Schlüssel gespeichert; Lesezugriff geprüft', disconnected: 'Keine Börse verbunden',
     unknown: 'Verbindungsstatus unbekannt', retry: 'Status erneut prüfen',
-    description: 'Erstelle bei Bitvavo einen API-Schlüssel mit Lese- und Handelsrechten. Deaktiviere Auszahlungen und beschränke ihn auf die ausgehende Server-IP 134.98.150.125. Der Schlüssel wird nur an unseren Server gesendet und nicht auf dem Telefon gespeichert. Die Verbindung prüft nur den Lesezugriff; Handelsrechte sind nicht bestätigt. Die Verbindung autorisiert keine Order.',
+    description: 'Verwende für diese erste Prüfung einen Bitvavo API-Schlüssel nur mit Leserechten. Deaktiviere Handel und Auszahlungen und beschränke ihn auf die ausgehende Server-IP 134.98.150.125. Der Schlüssel wird nur an unseren Server gesendet und nicht auf dem Telefon gespeichert. Die Verbindung prüft den Lesezugriff und autorisiert keine Order. Für Live-Handel folgt später eine separate Schlüssel- und Orderprüfung.',
     key: 'API-Schlüssel', secret: 'API-Geheimnis', connect: 'Verbinden', disconnect: 'Trennen',
     checking: 'Verbindung prüfen…', failed: 'Verbindung fehlgeschlagen. Prüfe Schlüssel, Rechte und IP-Beschränkung.',
     disconnectFailed: 'Trennen fehlgeschlagen. Prüfe, ob noch eine Live-Order offen ist.',
