@@ -8,6 +8,8 @@ The product owner confirmed that the iPhone app must support **both Paper and Li
 
 Current gap: mobile shows both portfolio environments and can edit bot configuration, but it does not yet expose the full Live order preflight/confirmation path. The CFO `manual_order` and `activate_live_bot` proposal operations are blocked by the backend execution gate. The guarded bot order API also returns `EXACT_MARKET_EXECUTION_PENDING` for a Live bot bound to a `market_id`. This is an intentional fail-closed product boundary, not a mobile display bug. Exact-pair routing, exchange-side order identity, broker reconciliation and safety validation must be completed before a native Live order workflow can use that API. A visible mobile Live workflow then needs signed-device QA before the release can claim Live trading support.
 
+Preparation on this draft branch now persists the selected execution exchange, explicit EUR spot pair, and real limit order type with a unique sending intent before exchange I/O. It validates the exact active spot market, precision and limits reported by the connected exchange, and rejects a response for another pair without retrying. This is mock-tested only. The exact-market Live gate remains active. Before lifting it, preflight and preview must bind the owner, current bot/setup/decision revision, exchange, pair, side, quantity, EUR price and one-use idempotency key; exchange fees and net partial fills must be booked correctly; uncertain exchange outcomes need a read-only recovery path. Non-EUR Live orders additionally require quote-native cost and FX provenance storage.
+
 ## Current candidate
 
 - The Expo app has an iOS bundle identifier, version/build number, opaque 1024 px icon, and EAS preview/production profiles.

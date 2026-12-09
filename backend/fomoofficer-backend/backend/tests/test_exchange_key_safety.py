@@ -87,3 +87,54 @@ def test_exact_live_ticker_never_substitutes_another_quote_or_derivative():
         ExchangeService.verified_spot_ticker_price({**ticker, "symbol": "BTC/USDT:USDT"}, "BTC", "USDT")
     with pytest.raises(ValueError, match="timestamp is missing"):
         ExchangeService.verified_spot_ticker_price(ticker, "BTC", "USDT", require_timestamp=True)
+
+
+@pytest.mark.parametrize("market_change,amount,price", [
+    ({"spot": False, "contract": True}, 0.001, 50000),
+    ({"active": False}, 0.001, 50000),
+    ({"quote": "USDT"}, 0.001, 50000),
+    ({"symbol": "BTC/EUR:EUR"}, 0.001, 50000),
+    ({"limits": {"cost": {"min": 100}}}, 0.001, 50000),
+    ({}, 0.00015, 50000),
+    ({}, 0.001, 50000.005),
+])
+def test_exact_live_spot_order_market_fails_closed_on_exchange_mismatch(
+    market_change, amount, price,
+):
+    class Client:
+        async def load_markets(self):
+            market = {"symbol": "BTC/EUR", "base": "BTC", "quote": "EUR",
+                      "spot": True, "active": True, "contract": False,
+                      "limits": {"cost": {"min": 10}}}
+            market.update(market_change)
+            return {"BTC/EUR": market}
+
+        def amount_to_precision(self, _pair, value):
+            return f"{value:.4f}"
+
+        def price_to_precision(self, _pair, value):
+            return f"{value:.2f}"
+
+    with pytest.raises(ValueError):
+        asyncio.run(ExchangeService.require_exact_spot_order_market(
+            Client(), "BTC", "EUR", amount, price,
+        ))
+
+
+def test_exact_live_spot_order_market_accepts_verified_eur_pair():
+    class Client:
+        async def load_markets(self):
+            return {"BTC/EUR": {"symbol": "BTC/EUR", "base": "BTC", "quote": "EUR",
+                                "spot": True, "active": True, "contract": False,
+                                "limits": {"amount": {"min": 0.0001},
+                                           "cost": {"min": 10, "max": 500}}}}
+
+        def amount_to_precision(self, _pair, value):
+            return f"{value:.4f}"
+
+        def price_to_precision(self, _pair, value):
+            return f"{value:.2f}"
+
+    assert asyncio.run(ExchangeService.require_exact_spot_order_market(
+        Client(), "BTC", "EUR", 0.001, 50000,
+    )) == "BTC/EUR"

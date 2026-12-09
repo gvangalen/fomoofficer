@@ -888,7 +888,9 @@ def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_ex
     class PairRepo(_ManualOrderRepo):
         async def get_bot_config(self, user_id, bot_id):
             bot = await super().get_bot_config(user_id, bot_id)
-            bot.update(market_id=123, is_live=True, is_active=True)
+            bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
+                       market_asset_symbol="BTC", quote_currency="EUR", market_active=True,
+                       is_live=True, is_active=True)
             return bot
 
     service = BotService(_FakeSession())
@@ -896,6 +898,7 @@ def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_ex
     service.repository = repo
     payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR",
         idempotency_key="pair-bound-manual", risk_acknowledged=True,
     )
 
@@ -905,6 +908,42 @@ def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_ex
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "EXACT_MARKET_EXECUTION_PENDING"
     assert repo.created_orders == 0
+
+
+@pytest.mark.parametrize("change,price_currency,code", [
+    ({"strategy_market_id": 124}, "EUR", "LIVE_MARKET_IDENTITY_MISMATCH"),
+    ({"setup_market_id": None}, "EUR", "LIVE_MARKET_IDENTITY_INCOMPLETE"),
+    ({"market_active": False}, "EUR", "LIVE_MARKET_IDENTITY_MISMATCH"),
+    ({"market_asset_symbol": "ETH"}, "EUR", "LIVE_MARKET_IDENTITY_MISMATCH"),
+    ({"quote_currency": "USDT"}, "USDT", "LIVE_NON_EUR_SETTLEMENT_PENDING"),
+    ({}, None, "LIVE_PRICE_CURRENCY_REQUIRED"),
+])
+def test_exact_live_eur_pair_requires_one_active_bot_strategy_setup_market(change, price_currency, code):
+    bot = {"market_id": 123, "strategy_market_id": 123, "setup_market_id": 123,
+           "market_asset_symbol": "BTC", "symbol": "BTC", "quote_currency": "EUR",
+           "market_active": True, "venue": "BINANCE"}
+    bot.update(change)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency=price_currency,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        BotService._exact_live_eur_pair(bot, payload)
+
+    assert exc.value.detail["code"] == code
+
+
+def test_exact_live_eur_pair_does_not_confuse_analysis_venue_with_execution_venue():
+    bot = {"market_id": 123, "strategy_market_id": 123, "setup_market_id": 123,
+           "market_asset_symbol": "BTC", "symbol": "BTC", "quote_currency": "EUR",
+           "market_active": True, "venue": "BINANCE"}
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR",
+    )
+
+    assert BotService._exact_live_eur_pair(bot, payload) == "BTC/EUR"
 
 
 @pytest.mark.parametrize("route", ["preview_manual_order", "create_manual_order"])
@@ -2752,6 +2791,123 @@ def test_live_manual_order_replay_does_not_submit_and_open_order_blocks_new_key(
     assert exc.value.status_code == 409
     assert repo.created_orders == 0
 
+
+def test_live_exchange_response_wrong_pair_keeps_frozen_intent_unknown(monkeypatch):
+    class Session(_FakeSession):
+        async def rollback(self):
+            pass
+
+    class Repo(_ManualOrderRepo):
+        def __init__(self):
+            super().__init__()
+            self.intent = None
+            self.exchange_details = None
+
+        async def create_manual_order(self, *args, **kwargs):
+            self.intent = kwargs
+            return 51, True
+
+        async def set_exchange_order_details(self, *args):
+            self.exchange_details = args
+
+    service = BotService(Session())
+    repo = Repo()
+    service.repository = repo
+    async def active_keys(_user_id):
+        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
+    async def allowed(*_args, **_kwargs):
+        return {"allowed": True}
+    async def preflight(*_args):
+        return {"ok": True}
+    async def cash(*_args):
+        return 1000
+    async def client(*_args):
+        class Client:
+            async def load_markets(self):
+                return {"BTC/EUR": {"symbol": "BTC/EUR", "base": "BTC", "quote": "EUR",
+                                    "spot": True, "active": True, "contract": False,
+                                    "limits": {"cost": {"min": 10}}}}
+            def amount_to_precision(self, _pair, value):
+                return f"{value:.4f}"
+            def price_to_precision(self, _pair, value):
+                return f"{value:.2f}"
+            async def close(self):
+                pass
+        return Client()
+    submissions = []
+    async def wrong_pair(*_args, **_kwargs):
+        submissions.append((_args, _kwargs))
+        return {"id": "exchange-51", "symbol": "BTC/USDT"}
+    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+    service._require_manual_order_bot_symbol = lambda *_args: None
+    service._paper_manual_buy_match = allowed
+    service._live_missing_indicator_buy_ack = allowed
+    service.require_live_manual_order_preflight_context = preflight
+    service._actual_cash_for_order = cash
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", client)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", wrong_pair)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="wrong-pair-51", risk_acknowledged=True,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.create_manual_order(payload, user_id=1))
+
+    assert exc.value.detail["code"] == "LIVE_ORDER_STATE_UNKNOWN"
+    assert repo.intent["exchange_symbol"] == "BTC/EUR"
+    assert repo.intent["exchange_name"] == "bitvavo"
+    assert len(submissions) == 1
+    assert submissions[0][0][1] == "BTC/EUR"
+    assert repo.exchange_details[-1] == "unknown_exchange_state"
+    assert repo.exchange_details[-2] == "BTC/EUR"
+
+
+def test_live_order_does_not_create_intent_or_exchange_order_for_unverified_spot_market(monkeypatch):
+    service = BotService(_FakeSession())
+    repo = _ManualOrderRepo()
+    service.repository = repo
+    async def active_keys(_user_id):
+        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
+    async def allowed(*_args, **_kwargs):
+        return {"allowed": True}
+    async def preflight(*_args):
+        return {"ok": True}
+    async def cash(*_args):
+        return 1000
+    class Client:
+        closed = False
+        async def close(self):
+            self.closed = True
+    client_instance = Client()
+    async def client(*_args):
+        return client_instance
+    async def missing_market(*_args):
+        raise ValueError("BTC/EUR is not active on this exchange")
+    submissions = []
+    async def submit(*args, **kwargs):
+        submissions.append((args, kwargs))
+    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+    service._require_manual_order_bot_symbol = lambda *_args: None
+    service._paper_manual_buy_match = allowed
+    service._live_missing_indicator_buy_ack = allowed
+    service.require_live_manual_order_preflight_context = preflight
+    service._actual_cash_for_order = cash
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", client)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.require_exact_spot_order_market", missing_market)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", submit)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="unverified-market-51", risk_acknowledged=True,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.create_manual_order(payload, user_id=1))
+
+    assert exc.value.detail["code"] == "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED"
+    assert repo.created_orders == 0
+    assert submissions == []
+    assert client_instance.closed
 
 def test_live_manual_order_checks_exchange_keys_before_order_insert():
     service = BotService(_FakeSession())
