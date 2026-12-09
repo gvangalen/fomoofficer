@@ -98,10 +98,13 @@ def diagnostic_shape(config: str) -> dict:
     old_https = []
     old_http = 0
     new_https = 0
+    unclassified_old_reference = False
     for source, body in sections:
         for full, top in _server_blocks(body):
             names = " ".join(SERVER_NAMES.findall(top)).split()
-            has_old = "tradamind" in top.lower()
+            has_old = any("tradamind" in name.lower() for name in names)
+            if "tradamind" in top.lower() and not has_old:
+                unclassified_old_reference = True
             has_new = "fomoofficer.com" in names or "www.fomoofficer.com" in names
             if has_old and HTTPS_LISTEN.search(top):
                 if source == "/etc/nginx/sites-enabled/fomoofficer":
@@ -129,6 +132,7 @@ def diagnostic_shape(config: str) -> dict:
         "old_https_shapes": old_https[:3],
         "old_http_vhosts": min(old_http, 3),
         "new_https_vhosts": min(new_https, 3),
+        "unclassified_old_reference": unclassified_old_reference,
     }
 
 

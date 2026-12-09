@@ -70,7 +70,7 @@ def test_summary_emits_only_counts_and_bounds(tmp_path):
 def test_diagnostic_shape_uses_only_fixed_categories():
     config = (
         "# configuration file /etc/nginx/sites-enabled/fomoofficer:\n"
-        "server { listen 80; server_name tradamind.com www.tradamind.com; }\n"
+        "server {\nlisten 80;\nserver_name tradamind.com www.tradamind.com;\n}\n"
         "server {\nlisten 443 ssl;\nserver_name tradamind.com www.tradamind.com;\n"
         "location /api/ { proxy_pass http://127.0.0.1:8000/private?token=secret; }\n"
         "}\n"
@@ -85,6 +85,16 @@ def test_diagnostic_shape_uses_only_fixed_categories():
             "nested_access_logs": 0, "api_location_present": True,
         }],
         "old_http_vhosts": 1, "new_https_vhosts": 1,
+        "unclassified_old_reference": False,
     }
     assert "secret" not in str(shape)
     assert "127.0.0.1" not in str(shape)
+    new_vhost_legacy_log = config.replace(
+        "server_name fomoofficer.com www.fomoofficer.com;",
+        "server_name fomoofficer.com www.fomoofficer.com;\n"
+        "access_log /var/log/nginx/tradamind-access.log;",
+    )
+    with_legacy_log = audit.diagnostic_shape(new_vhost_legacy_log)
+    assert with_legacy_log["old_https_vhosts"] == 1
+    assert with_legacy_log["new_https_vhosts"] == 1
+    assert with_legacy_log["unclassified_old_reference"] is True
