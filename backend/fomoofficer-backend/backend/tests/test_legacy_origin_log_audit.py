@@ -98,3 +98,21 @@ def test_diagnostic_shape_uses_only_fixed_categories():
     assert with_legacy_log["old_https_vhosts"] == 1
     assert with_legacy_log["new_https_vhosts"] == 1
     assert with_legacy_log["unclassified_old_reference"] is True
+
+
+def test_privacy_minimal_category_log_is_counted_without_request_details(tmp_path):
+    now = dt.datetime(2026, 12, 9, 6, tzinfo=dt.timezone.utc)
+    log = tmp_path / "category.log"
+    log.write_text(
+        "2026-12-09T05:30:00+00:00 api\n"
+        "2026-12-09T05:31:00+00:00 health\n"
+        "2026-12-09T05:32:00+00:00 web\n",
+        encoding="utf-8",
+    )
+    result = audit.summarize(log, now=now)
+    assert result["status"] == "short_observation"
+    assert result["other_api_requests_observed"] == 1
+    assert result["health_requests_observed"] == 1
+    assert result["web_requests_observed"] == 1
+    log.write_text("2026-12-09T05:30:00+00:00 api /private?token=secret\n", encoding="utf-8")
+    assert audit.summarize(log, now=now) == {"status": "unsupported_log_format"}
