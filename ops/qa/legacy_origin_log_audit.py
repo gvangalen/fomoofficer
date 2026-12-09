@@ -91,6 +91,47 @@ def configured_log(config: str) -> Path | None:
     return Path(path)
 
 
+def diagnostic_shape(config: str) -> dict:
+    """Describe only allowlisted Nginx structure, never config or log contents."""
+    parts = re.split(r"(?m)^# configuration file ([^:]+):\s*$", config)
+    sections = list(zip(parts[1::2], parts[2::2]))
+    old_https = []
+    old_http = 0
+    new_https = 0
+    for source, body in sections:
+        for full, top in _server_blocks(body):
+            names = " ".join(SERVER_NAMES.findall(top)).split()
+            has_old = "tradamind" in top.lower()
+            has_new = "fomoofficer.com" in names or "www.fomoofficer.com" in names
+            if has_old and HTTPS_LISTEN.search(top):
+                if source == "/etc/nginx/sites-enabled/fomoofficer":
+                    source_kind = "fomoofficer_site"
+                elif source == "/etc/nginx/sites-enabled/default":
+                    source_kind = "default_site"
+                else:
+                    source_kind = "other"
+                top_logs = LOG_DIRECTIVE.findall(top)
+                old_https.append({
+                    "source_kind": source_kind,
+                    "apex_name": "tradamind.com" in names,
+                    "www_name": "www.tradamind.com" in names,
+                    "other_name": any(name not in OLD_NAMES for name in names),
+                    "top_access_logs": min(len(top_logs), 3),
+                    "nested_access_logs": min(len(LOG_DIRECTIVE.findall(full)) - len(top_logs), 3),
+                    "api_location_present": bool(re.search(r"\blocation\s+(?:\^~\s+)?/api/", full)),
+                })
+            elif has_old and re.search(r"(?m)^\s*listen\s+(?:80|[^;\s]+:80)(?:\s|;)", top):
+                old_http += 1
+            if has_new and HTTPS_LISTEN.search(top):
+                new_https += 1
+    return {
+        "old_https_vhosts": min(len(old_https), 3),
+        "old_https_shapes": old_https[:3],
+        "old_http_vhosts": min(old_http, 3),
+        "new_https_vhosts": min(new_https, 3),
+    }
+
+
 def summarize(log_path: Path, *, now: dt.datetime) -> dict:
     files = [log_path, *sorted(log_path.parent.glob(log_path.name + ".*"))]
     files = [path for path in files if path.is_file()]
@@ -144,7 +185,7 @@ def main() -> None:
     config = subprocess.run(["nginx", "-T"], capture_output=True, text=True, check=True).stdout
     log_path = configured_log(config)
     if log_path is None:
-        result = {"status": "no_isolated_legacy_log"}
+        result = {"status": "no_isolated_legacy_log", "shape": diagnostic_shape(config)}
     else:
         result = summarize(log_path, now=dt.datetime.now(dt.timezone.utc))
     print(json.dumps(result, sort_keys=True))

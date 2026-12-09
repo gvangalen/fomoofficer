@@ -65,3 +65,26 @@ def test_summary_emits_only_counts_and_bounds(tmp_path):
     assert audit.summarize(log, now=now) == {"status": "unsupported_log_format"}
     log.write_text('', encoding="utf-8")
     assert audit.summarize(log, now=now) == {"status": "no_recent_log_entries"}
+
+
+def test_diagnostic_shape_uses_only_fixed_categories():
+    config = (
+        "# configuration file /etc/nginx/sites-enabled/fomoofficer:\n"
+        "server { listen 80; server_name tradamind.com www.tradamind.com; }\n"
+        "server {\nlisten 443 ssl;\nserver_name tradamind.com www.tradamind.com;\n"
+        "location /api/ { proxy_pass http://127.0.0.1:8000/private?token=secret; }\n"
+        "}\n"
+        "server {\nlisten 443 ssl;\nserver_name fomoofficer.com www.fomoofficer.com;\n}\n"
+    )
+    shape = audit.diagnostic_shape(config)
+    assert shape == {
+        "old_https_vhosts": 1,
+        "old_https_shapes": [{
+            "source_kind": "fomoofficer_site", "apex_name": True,
+            "www_name": True, "other_name": False, "top_access_logs": 0,
+            "nested_access_logs": 0, "api_location_present": True,
+        }],
+        "old_http_vhosts": 1, "new_https_vhosts": 1,
+    }
+    assert "secret" not in str(shape)
+    assert "127.0.0.1" not in str(shape)
