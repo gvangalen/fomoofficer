@@ -22,6 +22,7 @@ import { useTranslation } from "@/app/providers/I18nProvider";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { BRANDING } from "@/lib/branding";
 import AvatarMenu from "./AvatarMenu";
+import BrandMark from "./BrandMark";
 import { useAuth as useAuthHook } from "@/components/auth/AuthProvider"; 
 
 export default function NavBar() {
@@ -106,7 +107,7 @@ export default function NavBar() {
             <Menu size={24} />
           </button>
           <Link href={analysisHref} className="flex items-center gap-3 group">
-            <img src="/fomoofficer-icon.svg" alt="CFO" className="h-10 w-10 object-contain rounded-xl group-hover:scale-105 transition-transform" />
+            <BrandMark className="h-9 w-9 text-slate-950 dark:text-white" />
             <div className="flex flex-col justify-center">
               <div className="text-sm font-black text-slate-900 dark:text-white tracking-tight leading-none mb-0.5 group-hover:text-blue-600 transition-colors">
                 {BRANDING.APP_NAME}
@@ -160,7 +161,7 @@ export default function NavBar() {
             >
               <div className="p-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <img src="/fomoofficer-icon.svg" alt="CFO" className="h-12 w-12 object-contain rounded-xl" />
+                  <BrandMark className="h-10 w-10 text-slate-950 dark:text-white" />
                   <div className="flex flex-col justify-center">
                     <div className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1">
                       {BRANDING.APP_NAME}
@@ -206,11 +207,7 @@ function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref
       >
         <div className="flex items-center gap-2.5">
           <div className="relative">
-            <img 
-              src="/fomoofficer-icon.svg"
-              alt="CFO"
-              className="h-9 w-9 object-contain"
-            />
+            <BrandMark className="h-9 w-9 text-slate-950 dark:text-white" />
           </div>
           <div className="flex flex-col justify-center">
             <div className="text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-none transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
