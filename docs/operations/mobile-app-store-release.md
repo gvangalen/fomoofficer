@@ -6,7 +6,7 @@ Status: candidate work in progress. This document does not declare App Store rea
 
 The product owner confirmed that the iPhone app must support **both Paper and Live** trading. A Paper-only submission is not the intended release. The native app and backend must therefore be accepted separately for each environment, including bot configuration, explicit risk acknowledgement, exchange connection, portfolio attribution, order preflight, order confirmation, reconciliation, and account deletion with open exposure. No real Live order may be used merely to pass App Store QA.
 
-Current gap: mobile shows both portfolio environments and can edit bot configuration, but it does not yet expose the full Live order preflight/confirmation path. The CFO `manual_order` and `activate_live_bot` proposal operations are blocked by the backend execution gate. A visible mobile Live workflow must use the existing guarded bot order API and pass signed-device QA before the release can claim Live trading support.
+Current gap: mobile shows both portfolio environments and can edit bot configuration, but it does not yet expose the full Live order preflight/confirmation path. The CFO `manual_order` and `activate_live_bot` proposal operations are blocked by the backend execution gate. The guarded bot order API also returns `EXACT_MARKET_EXECUTION_PENDING` for a Live bot bound to a `market_id`. This is an intentional fail-closed product boundary, not a mobile display bug. Exact-pair routing, exchange-side order identity, broker reconciliation and safety validation must be completed before a native Live order workflow can use that API. A visible mobile Live workflow then needs signed-device QA before the release can claim Live trading support.
 
 ## Current candidate
 

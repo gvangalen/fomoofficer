@@ -2575,6 +2575,80 @@ def test_bot_update_pressure_event_detects_budget_live_and_mode_risk():
     assert any("mode verhoogd" in reason for reason in event["reasons"])
 
 
+def test_paused_live_bot_activation_requires_risk_acknowledgement():
+    service = BotService(_FakeSession())
+    existing = {"id": 9, "symbol": "BTC", "is_live": True, "is_active": False, "mode": "auto"}
+    updates = {"is_active": True}
+    event = service._bot_update_pressure_event(existing, {**existing, **updates}, updates)
+    assert event["severity"] == "high"
+    assert "live bot geactiveerd" in event["reasons"]
+    assert service._bot_update_pressure_event(
+        {**existing, "is_live": False}, {**existing, "is_live": False, **updates}, updates,
+    ) is None
+
+
+def test_direct_live_activation_is_challenged_before_write(monkeypatch):
+    service = BotService(_FakeSession())
+    class Repo:
+        updated = False
+        async def lock_live_account(self, _user_id):
+            pass
+        async def lock_bot_config(self, _user_id, _bot_id):
+            pass
+        async def get_bot_config(self, _user_id, _bot_id):
+            return {"id": 9, "symbol": "BTC", "is_live": True, "is_active": False,
+                    "mode": "auto", "updated_at": datetime(2026, 12, 8, tzinfo=timezone.utc)}
+        async def update_bot_config(self, *_args):
+            self.updated = True
+
+    async def validate(*_args, **_kwargs):
+        pass
+
+    repo = Repo()
+    service.repository = repo
+    monkeypatch.setattr(service, "validate_bot_payload", validate)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.update_bot_config(
+            9, BotConfigUpdateSchema(is_active=True), 7,
+        ))
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "BOT_RISK_ACK_REQUIRED"
+    assert "live bot geactiveerd" in exc.value.detail["behavioral_event"]["reasons"]
+    assert not repo.updated
+
+
+def test_bot_config_update_rejects_stale_revision_before_validation(monkeypatch):
+    service = BotService(_FakeSession())
+    current = datetime(2026, 12, 8, 12, 0, tzinfo=timezone.utc)
+    class Repo:
+        updated = False
+        async def lock_live_account(self, _user_id):
+            pass
+        async def lock_bot_config(self, _user_id, _bot_id):
+            pass
+        async def get_bot_config(self, _user_id, _bot_id):
+            return {"id": 9, "updated_at": current}
+        async def update_bot_config(self, *_args):
+            self.updated = True
+
+    async def unexpected_validation(*_args, **_kwargs):
+        pytest.fail("stale bot config reached validation")
+
+    repo = Repo()
+    service.repository = repo
+    monkeypatch.setattr(service, "validate_bot_payload", unexpected_validation)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.update_bot_config(
+            9, BotConfigUpdateSchema(
+                is_active=True, risk_acknowledged=True,
+                expected_updated_at=current - timedelta(seconds=1),
+            ), 7,
+        ))
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "BOT_CONFIG_CHANGED"
+    assert not repo.updated
+
+
 def test_setting_positive_caps_from_unlimited_does_not_require_risk_acknowledgement():
     service = BotService(_FakeSession())
     existing = {

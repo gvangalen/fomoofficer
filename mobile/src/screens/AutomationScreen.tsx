@@ -23,6 +23,7 @@ import { translate, translateFinnTag } from '../i18n';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import { trackAssistantEvent } from '../services/assistantAnalytics';
 import { botRiskAcknowledgement, botUpdateErrorMessage } from '../services/botRiskAcknowledgement';
+import { formatBotMoneyInput, parseBotMoneyInput } from '../services/botMoneyInput';
 import { mapBotDecision } from '../services/dataMappers';
 import { intelligenceApi, mobileApi, type MobileOverviewResponse } from '../services/tradamindApi';
 import { triggerHaptic } from '../utils/haptics';
@@ -31,6 +32,7 @@ type UnknownRecord = Record<string, unknown>;
 type AutomationFilter = 'all' | 'active' | 'paused';
 
 type AutomationBot = {
+  updatedAt: string | null;
   budgetDailyLimit: number;
   budgetMinOrder: number;
   budgetMaxOrder: number;
@@ -146,6 +148,10 @@ export function AutomationScreen() {
   async function editBot(bot: AutomationBot) {
     setBotActionItem(null);
     await triggerHaptic('selection');
+    if (configsResource.isStale || configsResource.loading || configsResource.refreshing || !bot.updatedAt) {
+      await configsResource.refresh();
+      return;
+    }
     setBotEditItem(bot);
   }
 
@@ -286,6 +292,7 @@ export function AutomationScreen() {
         {botEditItem ? (
           <AutomationBotEditSheet
             bot={botEditItem}
+            configFresh={!configsResource.isStale && !configsResource.loading && !configsResource.refreshing}
             onAskFinn={() =>
               openFinn({
                 prefill: `Help me edit bot ${botEditItem.name} for ${botEditItem.symbol}. Review execution mode, risk settings and budget, then suggest the smallest safe config change.`,
@@ -487,11 +494,13 @@ function AutomationBotDetailSheet({
 
 function AutomationBotEditSheet({
   bot,
+  configFresh,
   onAskFinn,
   onClose,
   onSaved,
 }: {
   bot: AutomationBot;
+  configFresh: boolean;
   onAskFinn: () => void;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -502,12 +511,12 @@ function AutomationBotEditSheet({
   const [mode, setMode] = useState(bot.mode || 'auto');
   const [isActive, setIsActive] = useState(bot.isActive);
   const [isLive, setIsLive] = useState(bot.isLive);
-  const [budgetTotal, setBudgetTotal] = useState(formatPlainNumber(bot.budgetTotal));
-  const [budgetDailyLimit, setBudgetDailyLimit] = useState(formatPlainNumber(bot.budgetDailyLimit));
-  const [budgetMinOrder, setBudgetMinOrder] = useState(formatPlainNumber(bot.budgetMinOrder));
-  const [budgetMaxOrder, setBudgetMaxOrder] = useState(formatPlainNumber(bot.budgetMaxOrder));
+  const [budgetTotal, setBudgetTotal] = useState(formatBotMoneyInput(bot.budgetTotal));
+  const [budgetDailyLimit, setBudgetDailyLimit] = useState(formatBotMoneyInput(bot.budgetDailyLimit));
+  const [budgetMinOrder, setBudgetMinOrder] = useState(formatBotMoneyInput(bot.budgetMinOrder));
+  const [budgetMaxOrder, setBudgetMaxOrder] = useState(formatBotMoneyInput(bot.budgetMaxOrder));
   const [riskProfile, setRiskProfile] = useState(bot.riskProfile || 'balanced');
-  const [maxExposure, setMaxExposure] = useState(formatPlainNumber(bot.maxAssetExposurePct));
+  const [maxExposure, setMaxExposure] = useState(formatBotMoneyInput(bot.maxAssetExposurePct));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [riskConfirmation, setRiskConfirmation] = useState<{
@@ -520,12 +529,12 @@ function AutomationBotEditSheet({
     setMode(bot.mode || 'auto');
     setIsActive(bot.isActive);
     setIsLive(bot.isLive);
-    setBudgetTotal(formatPlainNumber(bot.budgetTotal));
-    setBudgetDailyLimit(formatPlainNumber(bot.budgetDailyLimit));
-    setBudgetMinOrder(formatPlainNumber(bot.budgetMinOrder));
-    setBudgetMaxOrder(formatPlainNumber(bot.budgetMaxOrder));
+    setBudgetTotal(formatBotMoneyInput(bot.budgetTotal));
+    setBudgetDailyLimit(formatBotMoneyInput(bot.budgetDailyLimit));
+    setBudgetMinOrder(formatBotMoneyInput(bot.budgetMinOrder));
+    setBudgetMaxOrder(formatBotMoneyInput(bot.budgetMaxOrder));
     setRiskProfile(bot.riskProfile || 'balanced');
-    setMaxExposure(formatPlainNumber(bot.maxAssetExposurePct));
+    setMaxExposure(formatBotMoneyInput(bot.maxAssetExposurePct));
     setError(null);
     setRiskConfirmation(null);
   }, [bot]);
@@ -536,12 +545,16 @@ function AutomationBotEditSheet({
     budgetMinOrder, budgetMaxOrder, riskProfile, maxExposure]);
 
   async function handleSave() {
+    if (!configFresh || !bot.updatedAt) {
+      setError('Botinstellingen konden niet worden ververst. Vernieuw de pagina en probeer het opnieuw.');
+      return;
+    }
     const trimmedName = name.trim();
-    const parsedBudget = parseEuroInput(budgetTotal);
-    const parsedDailyLimit = parseEuroInput(budgetDailyLimit);
-    const parsedMinOrder = parseEuroInput(budgetMinOrder);
-    const parsedMaxOrder = parseEuroInput(budgetMaxOrder);
-    const parsedMaxExposure = parseEuroInput(maxExposure);
+    const parsedBudget = parseBotMoneyInput(budgetTotal);
+    const parsedDailyLimit = parseBotMoneyInput(budgetDailyLimit);
+    const parsedMinOrder = parseBotMoneyInput(budgetMinOrder);
+    const parsedMaxOrder = parseBotMoneyInput(budgetMaxOrder);
+    const parsedMaxExposure = parseBotMoneyInput(maxExposure);
 
     if (!trimmedName) {
       setError('Botnaam mag niet leeg zijn.');
@@ -585,6 +598,7 @@ function AutomationBotEditSheet({
     }
 
     const payload = {
+        expected_updated_at: bot.updatedAt,
         name: trimmedName,
         mode,
         is_active: isActive,
@@ -618,6 +632,11 @@ function AutomationBotEditSheet({
 
   async function confirmRiskIncrease() {
     if (!riskConfirmation || saving) return;
+    if (!configFresh) {
+      setError('Botinstellingen konden niet worden ververst. Vernieuw de pagina en probeer het opnieuw.');
+      setRiskConfirmation(null);
+      return;
+    }
     const { payload } = riskConfirmation;
     setSaving(true);
     setError(null);
@@ -1287,6 +1306,7 @@ function mapAutomationBots(configs: UnknownRecord[], portfolios: UnknownRecord[]
         readNumber(portfolio, ['position_value_eur', 'value_eur', 'invested_eur'], 0),
       ),
       id,
+      updatedAt: readString(config, ['updated_at'], '') || null,
       isActive: readBool(config, ['is_active', 'active'], false),
       isLive: readBool(config, ['is_live', 'live'], false),
       maxAssetExposurePct: readNumber(budget, ['max_asset_exposure_pct'], readNumber(config, ['max_asset_exposure_pct'], 100)),
@@ -1309,6 +1329,7 @@ function mapOverviewAutomationBots(overview?: MobileOverviewResponse): Automatio
     budgetTotal: 0,
     exposure: bot.position_value_eur ?? bot.invested_eur ?? 0,
     id: bot.bot_id,
+    updatedAt: null,
     isActive: bot.is_active,
     isLive: bot.is_live,
     maxAssetExposurePct: 100,
@@ -1457,22 +1478,6 @@ function formatAutomationCheckedAt(value?: string | null) {
   const diffMin = Math.max(1, Math.round(diffMs / 60000));
   if (diffMin < 60) return `${diffMin} min geleden`;
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function parseEuroInput(value: string) {
-  const normalized = value.replace(/\./g, '').replace(',', '.').replace(/[^\d.-]/g, '').trim();
-  if (!normalized) return 0;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-function formatPlainNumber(value: number) {
-  if (!Number.isFinite(value) || value === 0) return '';
-  return value.toLocaleString('nl-NL', {
-    maximumFractionDigits: value >= 100 ? 0 : 2,
-    minimumFractionDigits: 0,
-    useGrouping: false,
-  });
 }
 
 function formatEUR(value: number) {

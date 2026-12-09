@@ -1018,6 +1018,19 @@ class BotService:
         # same effective configuration that the UPDATE will persist.
         updates = payload.dict(exclude_unset=True, exclude_none=True)
         risk_acknowledged = bool(updates.pop("risk_acknowledged", False))
+        expected_updated_at = updates.pop("expected_updated_at", None)
+        if expected_updated_at is not None:
+            current_updated_at = existing.get("updated_at")
+            expected_utc = (expected_updated_at.replace(tzinfo=timezone.utc)
+                            if expected_updated_at.tzinfo is None else expected_updated_at.astimezone(timezone.utc))
+            current_utc = (current_updated_at.replace(tzinfo=timezone.utc)
+                           if current_updated_at is not None and current_updated_at.tzinfo is None
+                           else current_updated_at.astimezone(timezone.utc) if current_updated_at is not None else None)
+            if current_utc != expected_utc:
+                raise HTTPException(409, {
+                    "code": "BOT_CONFIG_CHANGED",
+                    "message": "De botinstellingen zijn intussen gewijzigd. Vernieuw de pagina en controleer je wijziging opnieuw.",
+                })
         # Handle aliases
         if "total_eur" in updates: updates["budget_total_eur"] = updates.pop("total_eur")
         if "daily_limit_eur" in updates: updates["budget_daily_limit_eur"] = updates.pop("daily_limit_eur")
@@ -1139,6 +1152,8 @@ class BotService:
 
         if "is_live" in updates and not bool(existing.get("is_live")) and bool(merged.get("is_live")):
             reasons.append("bot naar live trading gezet")
+        if "is_active" in updates and not bool(existing.get("is_active")) and bool(merged.get("is_active")) and bool(merged.get("is_live")):
+            reasons.append("live bot geactiveerd")
 
         mode_order = {"manual": 0, "semi-auto": 1, "auto": 2}
         if "mode" in updates:
