@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import bindparam, text
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
+import hashlib
 import json
 
 from backend.services.platform_metrics import increment_execution_safety_counter
@@ -11,6 +12,25 @@ from backend.infrastructure.repositories.market_data_repository import MarketDat
 class BotRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    async def exact_live_order_context_hash(self, user_id: int, bot_id: int) -> str:
+        """Fingerprint every persisted execution parent, including rows without revisions."""
+        result = await self.session.execute(text("""
+            SELECT to_jsonb(b) AS bot, to_jsonb(s) AS strategy,
+                   to_jsonb(st) AS setup, to_jsonb(tm) AS market
+            FROM bot_configs b
+            JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
+            JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
+            JOIN trading_markets tm ON tm.id=b.market_id
+            WHERE b.id=:bot_id AND b.user_id=:user_id
+              AND s.market_id=b.market_id AND st.market_id=b.market_id
+            LIMIT 1
+        """), {"user_id": user_id, "bot_id": bot_id})
+        row = result.mappings().first()
+        if row is None:
+            raise LookupError("exact_live_order_context_missing")
+        canonical = json.dumps(dict(row), sort_keys=True, separators=(",", ":"), default=str)
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     async def lock_bot_config(self, user_id: int, bot_id: int) -> None:
         await self.session.execute(text("""
