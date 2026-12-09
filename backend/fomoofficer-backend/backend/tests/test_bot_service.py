@@ -883,7 +883,7 @@ def test_live_manual_order_rejects_asset_outside_bot_before_exchange():
     assert repo.created_orders == 0
 
 
-@pytest.mark.parametrize("route", ["preview_manual_order", "preflight_manual_order", "create_manual_order"])
+@pytest.mark.parametrize("route", ["preview_manual_order", "create_manual_order"])
 def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_execution(route):
     class PairRepo(_ManualOrderRepo):
         async def get_bot_config(self, user_id, bot_id):
@@ -907,6 +907,148 @@ def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_ex
 
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "EXACT_MARKET_EXECUTION_PENDING"
+    assert repo.created_orders == 0
+
+
+def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(monkeypatch):
+    class PairRepo(_ManualOrderRepo):
+        async def get_bot_config(self, user_id, bot_id):
+            bot = await super().get_bot_config(user_id, bot_id)
+            bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
+                       market_asset_symbol="BTC", quote_currency="EUR", market_active=True)
+            return bot
+
+    class Client:
+        closed = 0
+        async def load_markets(self):
+            return {"BTC/EUR": {"symbol": "BTC/EUR", "base": "BTC", "quote": "EUR",
+                                "spot": True, "active": True,
+                                "limits": {"amount": {"min": 0.0001}, "cost": {"min": 5}}}}
+        def amount_to_precision(self, pair, amount):
+            assert pair == "BTC/EUR"
+            return str(amount)
+        def price_to_precision(self, pair, price):
+            assert pair == "BTC/EUR"
+            return str(price)
+        async def fetch_ticker(self, pair):
+            assert pair == "BTC/EUR"
+            return {"symbol": pair, "last": 50000, "bid": 49999, "ask": 50001,
+                    "timestamp": int(datetime.now(timezone.utc).timestamp() * 1000)}
+        async def close(self):
+            self.closed += 1
+
+    service = BotService(_FakeSession())
+    repo = PairRepo()
+    service.repository = repo
+    _attach_live_portfolio_context(service, repo)
+    async def active_keys(_user_id):
+        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
+    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+    async def preflight(_user_id, _bot_id, token):
+        return {"token": token, "decision_id": 1,
+                "verified": {"live_preflight": True, "fresh_decision_context": True}}
+    service.require_recent_live_preflight = preflight
+    client = Client()
+    async def get_client(*_args):
+        return client
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", get_client)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="pair-read-only-preflight",
+        risk_acknowledged=True, live_preflight_token="preflight-ok",
+    )
+
+    result = asyncio.run(service.preflight_manual_order(payload, user_id=7))
+
+    assert result["ok"] is False
+    assert result["blocked"] is True
+    assert result["code"] == "EXACT_MARKET_EXECUTION_PENDING"
+    assert result["exchange_pair"] == "BTC/EUR"
+    assert result["live_market_price"]["source"] == "verified_bitvavo_eur_ticker"
+    assert result["live_market_price"]["market_timestamp"]
+    assert result["exchange_order_created"] is False
+    assert repo.created_orders == 0
+    assert client.closed == 1
+
+
+def test_pair_bound_live_preflight_rejects_unsupported_exchange_before_order():
+    class PairRepo(_ManualOrderRepo):
+        async def get_bot_config(self, user_id, bot_id):
+            bot = await super().get_bot_config(user_id, bot_id)
+            bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
+                       market_asset_symbol="BTC", quote_currency="EUR", market_active=True)
+            return bot
+
+    service = BotService(_FakeSession())
+    repo = PairRepo()
+    service.repository = repo
+    async def active_keys(_user_id):
+        return [SimpleNamespace(exchange_name="bybit", api_key="test", api_secret="test", api_passphrase=None)]
+    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+    async def preflight(_user_id, _bot_id, token):
+        return {"token": token, "decision_id": 1}
+    service.require_recent_live_preflight = preflight
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="pair-unsupported-preflight",
+        risk_acknowledged=True, live_preflight_token="preflight-ok",
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.preflight_manual_order(payload, user_id=7))
+    assert exc.value.detail["code"] == "LIVE_EXCHANGE_ADAPTER_UNSUPPORTED"
+    assert repo.created_orders == 0
+
+
+@pytest.mark.parametrize("ticker", [
+    {"symbol": "BTC/USDT", "last": 50000, "bid": 49999, "ask": 50001, "timestamp": 1},
+    {"symbol": "BTC/EUR", "last": 50000, "bid": 49999, "ask": 50001},
+])
+def test_pair_bound_live_preflight_rejects_wrong_or_undated_ticker(monkeypatch, ticker):
+    class PairRepo(_ManualOrderRepo):
+        async def get_bot_config(self, user_id, bot_id):
+            bot = await super().get_bot_config(user_id, bot_id)
+            bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
+                       market_asset_symbol="BTC", quote_currency="EUR", market_active=True)
+            return bot
+    class Client:
+        closed = False
+        async def load_markets(self):
+            return {"BTC/EUR": {"symbol": "BTC/EUR", "base": "BTC", "quote": "EUR",
+                                "spot": True, "active": True}}
+        def amount_to_precision(self, _pair, amount):
+            return str(amount)
+        def price_to_precision(self, _pair, price):
+            return str(price)
+        async def fetch_ticker(self, pair):
+            assert pair == "BTC/EUR"
+            return ticker
+        async def close(self):
+            self.closed = True
+
+    service = BotService(_FakeSession())
+    repo = PairRepo()
+    service.repository = repo
+    async def active_keys(_user_id):
+        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
+    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+    async def preflight(_user_id, _bot_id, token):
+        return {"token": token, "decision_id": 1}
+    service.require_recent_live_preflight = preflight
+    client = Client()
+    async def get_client(*_args):
+        return client
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", get_client)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="pair-invalid-ticker-preflight",
+        risk_acknowledged=True, live_preflight_token="preflight-ok",
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.preflight_manual_order(payload, user_id=7))
+    assert exc.value.detail["code"] == "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED"
+    assert client.closed is True
     assert repo.created_orders == 0
 
 

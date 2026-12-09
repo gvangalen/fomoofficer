@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { formatNumber, getIntlLocale } from "@/lib/i18n";
+import { canConfirmManualOrder, isManualOrderExecutionBlocked } from "@/lib/bot/manualOrderReadiness.mjs";
 
 const fmt = (value, locale, digits = 2) => {
   const num = Number(value);
@@ -184,7 +185,7 @@ export default function OrderPreviewModal({
 
   const isLive = Boolean(preview?.is_live);
   const isLivePreflight = preview?.mode === "manual_order_preflight" || isLive;
-  const isBlocked = Boolean(preview?.blocked || preview?.ok === false);
+  const isBlocked = isManualOrderExecutionBlocked(preview);
   const requiresSetupBlockAck = preview?.code === "LIVE_SETUP_BLOCK_ACK_REQUIRED";
   const requiresIndicatorAck = ["PAPER_INDICATOR_ACK_REQUIRED", "LIVE_INDICATOR_ACK_REQUIRED"].includes(preview?.code);
   const isBuy = preview?.side === "buy";
@@ -282,9 +283,11 @@ export default function OrderPreviewModal({
     });
   }, [behavioralFriction, isLive, liveIntentConfirmed, preview?.bot_id, preview?.decision_id, preview?.symbol, preview?.trace_id, preview?.profile_habit_alignment]);
 
-  const canConfirm = !loading && !isBlocked && (!isLive || liveIntentConfirmed);
+  const canConfirm = canConfirmManualOrder(preview, liveIntentConfirmed, loading);
   const primaryButtonLabel = loading
     ? copy.busy
+    : isBlocked && isLive
+      ? copy.noOrderPossible
     : isLive
       ? copy.placeLiveOrder
       : copy.confirmOrder;

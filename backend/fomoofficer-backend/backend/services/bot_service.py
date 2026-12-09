@@ -1636,24 +1636,64 @@ class BotService:
                 "message": "Live preflight hoort niet bij de huidige bot-beslissing. Voer preflight opnieuw uit.",
                 "safe_next_step": "Doe live preflight voor de nieuwste bot-beslissing.",
             })
-        try:
-            market_price = await self.require_fresh_live_market_price(payload.symbol)
-        except HTTPException as market_error:
+        exchange_pair = None
+        if bot.get("market_id") is not None:
+            exchange_pair = self._exact_live_eur_pair(bot, payload)
+            key = await self._single_live_exchange_key(user_id)
+            if str(key.exchange_name or "").lower() != "bitvavo":
+                raise HTTPException(409, {
+                    "code": "LIVE_EXCHANGE_ADAPTER_UNSUPPORTED",
+                    "message": "Dit EUR-handelspaar kan alleen via een ondersteunde beurs worden gecontroleerd.",
+                })
+            client = None
             try:
-                key = await self._single_live_exchange_key(user_id)
                 client = await ExchangeService.get_client(
                     key.exchange_name, key.api_key, key.api_secret, key.api_passphrase,
                 )
-                ticker = await ExchangeService.fetch_ticker(client, payload.symbol)
+                confirmed_pair = await ExchangeService.require_exact_spot_order_market(
+                    client, payload.symbol, "EUR", payload.quantity, payload.price,
+                )
+                if confirmed_pair != exchange_pair:
+                    raise ValueError("Execution market differs from owner-bound pair")
+                ticker = await client.fetch_ticker(exchange_pair)
                 reference = ExchangeService.verified_spot_ticker_price(
                     ticker, payload.symbol, "EUR", require_timestamp=True,
                 )
-                market_price = {
-                    "symbol": payload.symbol, "market_price": reference,
-                    "source": "verified_exchange_eur_ticker",
-                }
-            except Exception:
-                raise market_error
+                market_timestamp = datetime.fromtimestamp(
+                    int(ticker["timestamp"]) / 1000, tz=timezone.utc,
+                ).isoformat()
+            except Exception as exc:
+                raise HTTPException(409, {
+                    "code": "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED",
+                    "message": "Bitvavo heeft dit exacte EUR-spotpaar, de ordergrootte of de actuele koers niet bevestigd.",
+                }) from exc
+            finally:
+                if client is not None:
+                    await client.close()
+            market_price = {
+                "symbol": payload.symbol, "market_price": reference,
+                "market_timestamp": market_timestamp,
+                "source": "verified_bitvavo_eur_ticker", "exchange_pair": exchange_pair,
+            }
+        else:
+            try:
+                market_price = await self.require_fresh_live_market_price(payload.symbol)
+            except HTTPException as market_error:
+                try:
+                    key = await self._single_live_exchange_key(user_id)
+                    client = await ExchangeService.get_client(
+                        key.exchange_name, key.api_key, key.api_secret, key.api_passphrase,
+                    )
+                    ticker = await ExchangeService.fetch_ticker(client, payload.symbol)
+                    reference = ExchangeService.verified_spot_ticker_price(
+                        ticker, payload.symbol, "EUR", require_timestamp=True,
+                    )
+                    market_price = {
+                        "symbol": payload.symbol, "market_price": reference,
+                        "source": "verified_exchange_eur_ticker",
+                    }
+                except Exception:
+                    raise market_error
         reference_price = float(market_price["market_price"])
         if not isfinite(reference_price) or reference_price <= 0 or abs(payload.price - reference_price) / reference_price > 0.03:
             raise HTTPException(409, {
@@ -1671,6 +1711,7 @@ class BotService:
             "decision_freshness": decision_freshness,
             "live_preflight": preflight,
             "live_market_price": market_price,
+            "exchange_pair": exchange_pair,
             "live_order_guardrails": live_order_guardrails,
         }
 
@@ -2727,7 +2768,7 @@ class BotService:
             raise HTTPException(404, "Bot niet gevonden")
         if not bot.get("is_active", True):
             raise HTTPException(409, "Deze bot is gepauzeerd. Hervat de bot voordat je een order voorbereidt.")
-        self._require_manual_order_bot_symbol(bot, payload)
+        self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_read=True)
 
         notional = round(payload.quantity * payload.price, 2)
         if notional <= 0:
@@ -2777,7 +2818,12 @@ class BotService:
             await self._require_live_sell_balance(user_id, payload.symbol, payload.quantity)
 
         result = {
-            "ok": True,
+            "ok": bot.get("market_id") is None or not bot.get("is_live"),
+            "blocked": bool(bot.get("is_live") and bot.get("market_id") is not None),
+            "code": ("EXACT_MARKET_EXECUTION_PENDING"
+                     if bot.get("is_live") and bot.get("market_id") is not None else None),
+            "message": ("Het EUR-handelspaar is gecontroleerd. Live-orderbevestiging is nog niet beschikbaar."
+                        if bot.get("is_live") and bot.get("market_id") is not None else None),
             "mode": "manual_order_preflight",
             "not_persisted": True,
             "exchange_order_created": False,
@@ -2792,6 +2838,7 @@ class BotService:
             "live_preflight": live_context.get("live_preflight"),
             "decision_freshness": live_context.get("decision_freshness"),
             "live_market_price": live_context.get("live_market_price"),
+            "exchange_pair": live_context.get("exchange_pair"),
             "live_order_guardrails": live_context.get("live_order_guardrails"),
             "bot_guardrails": bot_guardrails,
             "trace_id": trace_id,
@@ -2837,12 +2884,15 @@ class BotService:
                 )
         return result
 
-    def _require_manual_order_bot_symbol(self, bot: Dict[str, Any], payload: BotManualOrderSchema) -> None:
+    def _require_manual_order_bot_symbol(self, bot: Dict[str, Any], payload: BotManualOrderSchema,
+                                         *, allow_exact_live_read: bool = False) -> None:
         # Live pair routing still needs an exchange-specific execution contract.
         # Paper orders settle in virtual EUR and already bind their preview to
         # the bot's exact market quote, FX source and owner-scoped score match.
         if bot.get("is_live") and bot.get("market_id") is not None:
             self._exact_live_eur_pair(bot, payload)
+            if allow_exact_live_read:
+                return
             raise HTTPException(409, {
                 "code": "EXACT_MARKET_EXECUTION_PENDING",
                 "message": "Handmatige Live-orders voor dit handelspaar zijn nog niet beschikbaar.",
