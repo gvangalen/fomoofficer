@@ -59,6 +59,12 @@ def test_included_location_log_cannot_bypass_category_measurement():
     )
     with pytest.raises(install.PreflightError, match="unsupported_quoted_comment"):
         install._modified_source(quoted_hash, include_reader=lambda _path: "access_log off;")
+    escaped_hash = source.replace(
+        "include /etc/nginx/snippets/legacy-api.conf;",
+        r"set $dummy \#; include /etc/nginx/snippets/legacy-api.conf;",
+    )
+    with pytest.raises(install.PreflightError, match="unsupported_escape_syntax"):
+        install._modified_source(escaped_hash, include_reader=lambda _path: "access_log off;")
 
 
 def test_log_rotation_requires_daily_compressed_bounded_window():
@@ -67,6 +73,8 @@ def test_log_rotation_requires_daily_compressed_bounded_window():
     assert not install._rotation_verified(valid.replace("rotate 14", "rotate 30"))
     assert not install._rotation_verified(valid.replace("daily", "weekly"))
     assert not install._rotation_verified(valid.replace("compress", "delaycompress"))
+    assert not install._rotation_verified(valid.replace(" rotate 14", " rotate 14\n size 100M"))
+    assert not install._rotation_verified(valid.replace(" rotate 14", " rotate 14\n minsize 100M"))
 
 
 def test_health_failure_restores_old_vhost_and_removes_format(tmp_path, monkeypatch):

@@ -97,7 +97,9 @@ def _strip_comments_strict(raw: str) -> str:
             result[index] = " "
         elif escaped:
             escaped = False
-        elif char == "\\" and quote:
+        elif char == "\\":
+            if not quote:
+                raise PreflightError("unsupported_escape_syntax")
             escaped = True
         elif char == quote:
             quote = None
@@ -179,7 +181,8 @@ def _rotation_verified(raw: str) -> bool:
     rotations = re.findall(r"(?m)^\s*rotate\s+(\d+)\s*$", body)
     return (len(rotations) == 1 and 7 <= int(rotations[0]) <= 14
             and bool(re.search(r"(?m)^\s*daily\s*$", body))
-            and bool(re.search(r"(?m)^\s*compress\s*$", body)))
+            and bool(re.search(r"(?m)^\s*compress\s*$", body))
+            and not re.search(r"(?m)^\s*(?:size|minsize|maxsize)\b", body))
 
 
 def _preflight():
