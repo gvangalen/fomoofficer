@@ -24,6 +24,42 @@ import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 
 type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'session' | 'delete' | null;
 
+const accountDeletionCopy = {
+  nl: {
+    title: 'Account verwijderen',
+    pending: 'Verzoek in behandeling',
+    menu: 'Vraag verwijdering van je gegevens aan',
+    received: 'Je verwijderverzoek is ontvangen. Je account blijft beschikbaar terwijl we het veilig afhandelen.',
+    failed: 'Het verzoek is niet opgeslagen. Controleer je wachtwoord en probeer opnieuw.',
+    pendingDetail: 'Je verwijderverzoek is ontvangen. We controleren eerst lopende bots en orders voordat we je account en gegevens verwijderen. Je ontvangt bericht wanneer dit is afgerond.',
+    description: 'Vraag verwijdering van je account en bijbehorende gegevens aan. Stop zelf eerst lopende bots en orders. We bevestigen de afronding per e-mail.',
+    password: 'Je wachtwoord',
+    submit: 'Verwijdering aanvragen',
+  },
+  en: {
+    title: 'Delete account',
+    pending: 'Request pending',
+    menu: 'Request deletion of your data',
+    received: 'Your deletion request was received. Your account remains available while we process it safely.',
+    failed: 'The request was not saved. Check your password and try again.',
+    pendingDetail: 'Your deletion request was received. We first check active bots and orders before deleting your account and data. We will notify you when this is complete.',
+    description: 'Request deletion of your account and associated data. First stop any active bots and orders. We will confirm completion by email.',
+    password: 'Your password',
+    submit: 'Request deletion',
+  },
+  de: {
+    title: 'Konto löschen',
+    pending: 'Antrag in Bearbeitung',
+    menu: 'Löschung deiner Daten beantragen',
+    received: 'Dein Löschantrag ist eingegangen. Dein Konto bleibt verfügbar, während wir ihn sicher bearbeiten.',
+    failed: 'Der Antrag wurde nicht gespeichert. Prüfe dein Passwort und versuche es erneut.',
+    pendingDetail: 'Dein Löschantrag ist eingegangen. Wir prüfen zuerst laufende Bots und Aufträge, bevor wir dein Konto und deine Daten löschen. Du erhältst eine Nachricht, sobald dies abgeschlossen ist.',
+    description: 'Beantrage die Löschung deines Kontos und der zugehörigen Daten. Stoppe zuerst laufende Bots und Aufträge. Wir bestätigen den Abschluss per E-Mail.',
+    password: 'Dein Passwort',
+    submit: 'Löschung beantragen',
+  },
+} as const;
+
 export function SettingsScreen() {
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const { openFinn } = useFinnOverlay();
@@ -38,6 +74,7 @@ export function SettingsScreen() {
   const [deletionBusy, setDeletionBusy] = useState(false);
   const [deletionMessage, setDeletionMessage] = useState('');
   const labels = preferenceLabels(language);
+  const deletionCopy = accountDeletionCopy[language];
   const colors = preferenceColors(appearance);
   const fetchHealth = useCallback(() => authApi.health(), []);
   const healthResource = useApiResource({
@@ -96,13 +133,9 @@ export function SettingsScreen() {
       setDeletionPassword('');
       setDeletionConfirmation('');
       await refreshUser();
-      setDeletionMessage(language === 'nl'
-        ? 'Je verwijderverzoek is ontvangen. Je account blijft beschikbaar terwijl we het veilig afhandelen.'
-        : 'Your deletion request was received. Your account remains available while we process it safely.');
+      setDeletionMessage(deletionCopy.received);
     } catch {
-      setDeletionMessage(language === 'nl'
-        ? 'Het verzoek is niet opgeslagen. Controleer je wachtwoord en probeer opnieuw.'
-        : 'The request was not saved. Check your password and try again.');
+      setDeletionMessage(deletionCopy.failed);
     } finally {
       setDeletionBusy(false);
     }
@@ -181,10 +214,10 @@ export function SettingsScreen() {
         <MenuRow
           colors={colors}
           icon="×"
-          title={language === 'nl' ? 'Account verwijderen' : 'Delete account'}
+          title={deletionCopy.title}
           subtitle={user?.deletion_requested_at
-            ? (language === 'nl' ? 'Verzoek in behandeling' : 'Request pending')
-            : (language === 'nl' ? 'Vraag verwijdering van je gegevens aan' : 'Request deletion of your data')}
+            ? deletionCopy.pending
+            : deletionCopy.menu}
           onPress={() => setSheet('delete')}
         />
       </CardShell>
@@ -288,26 +321,22 @@ export function SettingsScreen() {
 
       <BottomSheet
         visible={sheet === 'delete'}
-        title={language === 'nl' ? 'Account verwijderen' : 'Delete account'}
+        title={deletionCopy.title}
         onClose={() => setSheet(null)}
         allowClose={!deletionBusy}
       >
         {user?.deletion_requested_at ? (
           <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>
-            {language === 'nl'
-              ? 'Je verwijderverzoek is ontvangen. We controleren eerst lopende bots en orders voordat we je account en gegevens verwijderen. Je ontvangt bericht wanneer dit is afgerond.'
-              : 'Your deletion request was received. We first check active bots and orders before deleting your account and data. We will notify you when this is complete.'}
+            {deletionCopy.pendingDetail}
           </Text>
         ) : (
           <>
             <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>
-              {language === 'nl'
-                ? 'Vraag verwijdering van je account en bijbehorende gegevens aan. Stop zelf eerst lopende bots en orders. We bevestigen de afronding per e-mail.'
-                : 'Request deletion of your account and associated data. First stop any active bots and orders. We will confirm completion by email.'}
+              {deletionCopy.description}
             </Text>
             <TextInput
               autoCapitalize="none"
-              placeholder={language === 'nl' ? 'Je wachtwoord' : 'Your password'}
+              placeholder={deletionCopy.password}
               placeholderTextColor={colors.textDim}
               secureTextEntry
               style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
@@ -328,7 +357,7 @@ export function SettingsScreen() {
               style={({ pressed }) => [styles.logoutButton, (deletionBusy || !deletionPassword || deletionConfirmation !== 'DELETE') && styles.disabled, pressed && styles.pressed]}
             >
               {deletionBusy ? <ActivityIndicator color={theme.colors.white} /> : (
-                <Text style={styles.logoutText}>{language === 'nl' ? 'Verwijdering aanvragen' : 'Request deletion'}</Text>
+                <Text style={styles.logoutText}>{deletionCopy.submit}</Text>
               )}
             </Pressable>
           </>
