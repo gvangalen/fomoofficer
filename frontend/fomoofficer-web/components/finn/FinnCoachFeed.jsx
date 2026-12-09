@@ -190,11 +190,11 @@ export default function FinnCoachFeed({ onDiscuss }) {
   const initialLoadPending = sessionChecked && Boolean(user?.id) && !error &&
     (itemsOwner !== user.id || itemsLocale !== locale);
   return (
-    <section aria-label={copy.title} className="rounded-[28px] border border-slate-200/80 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-[#0f172a] lg:px-7 lg:py-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
+    <section aria-label={copy.title} className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 dark:border-slate-800 dark:bg-[#0f172a] lg:px-6 lg:py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-blue-50 p-2.5 text-blue-600 dark:bg-blue-950/40"><Bell size={20} aria-hidden="true" /></span>
-          <h2 className="text-xl font-bold text-slate-950 dark:text-slate-50">{copy.title}</h2>
+          <span className="text-blue-600 dark:text-blue-400"><Bell size={18} aria-hidden="true" /></span>
+          <h2 className="text-lg font-semibold text-slate-950 dark:text-slate-50">{copy.title}</h2>
         </div>
         <button type="button" onClick={() => setHistory((value) => !value)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:underline">
           {history ? copy.active : copy.all}<ArrowRight size={16} aria-hidden="true" />
@@ -220,12 +220,12 @@ export default function FinnCoachFeed({ onDiscuss }) {
             : isReport || item.subject_type === "report" ? FileText : Bell;
           const detailsLabel = coachFeedDestinationLabel(item, copy);
           return (
-            <article key={item.id} className={`grid gap-x-3 sm:grid-cols-[40px_minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 ${history ? "grid-cols-[36px_minmax(0,1fr)] gap-y-2 py-4" : "grid-cols-[26px_minmax(0,1fr)_auto] gap-y-1 py-3"}`}>
-              <Icon size={history ? 27 : 23} strokeWidth={1.8} className="mt-1 text-slate-900 dark:text-slate-100 sm:mt-0" aria-hidden="true" />
+            <article key={item.id} className={`grid gap-x-3 sm:grid-cols-[28px_minmax(0,1fr)_auto] sm:items-center sm:gap-x-4 ${history ? "grid-cols-[28px_minmax(0,1fr)] gap-y-2 py-3" : "grid-cols-[26px_minmax(0,1fr)_auto] gap-y-1 py-3"}`}>
+              <Icon size={18} strokeWidth={1.8} className="mt-1 text-slate-500 dark:text-slate-300 sm:mt-0" aria-hidden="true" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {item.status === "unread" ? <span className="size-2.5 shrink-0 rounded-full bg-blue-600"><span className="sr-only">{copy.unread}</span></span> : null}
-                  <h3 className="text-base font-bold text-slate-950 dark:text-slate-50">{title}</h3>
+                  <h3 className="text-sm font-semibold text-slate-950 dark:text-slate-50">{title}</h3>
                   {presentation.badge ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{presentation.badge}</span> : null}
                 </div>
                 {presentation.description ? <p className={`mt-0.5 text-sm text-slate-600 dark:text-slate-300 ${history ? "line-clamp-2" : "line-clamp-1"}`}>{presentation.description}</p> : null}
