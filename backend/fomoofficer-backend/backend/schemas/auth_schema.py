@@ -35,6 +35,10 @@ class ResetPasswordRequest(BaseModel):
     token: str
     password: str
 
+class AccountDeletionRequest(BaseModel):
+    password: str
+    confirmation: str
+
 
 class PasswordResetValidationOut(BaseModel):
     valid: bool
@@ -44,6 +48,7 @@ class UserOut(BaseModel):
     email: EmailStr
     role: str
     is_active: bool
+    deletion_requested_at: Optional[str] = None
     first_name: Optional[str]
     last_name: Optional[str]
     ai_plan: Optional[str]

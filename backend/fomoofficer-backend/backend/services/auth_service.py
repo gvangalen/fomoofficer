@@ -78,6 +78,8 @@ class AuthService:
             email=user.email,
             role=user.role,
             is_active=user.is_active,
+            deletion_requested_at=(getattr(user, "deletion_requested_at", None).isoformat()
+                                   if getattr(user, "deletion_requested_at", None) else None),
             first_name=user.first_name,
             last_name=user.last_name,
             ai_plan=user.ai_plan,
@@ -291,6 +293,19 @@ class AuthService:
         if not user:
             raise ValueError("Gebruiker niet gevonden")
         return self._user_out(user)
+
+    async def request_account_deletion(self, user_id: int, password: str) -> datetime:
+        if not password or len(password) > 1024:
+            raise ValueError("invalid_password")
+        user = await self.repository.get_by_id_for_update(user_id)
+        if not user or not user.is_active or user.role != "user":
+            raise ValueError("account_not_eligible")
+        if not verify_password(password, user.password_hash):
+            raise ValueError("invalid_password")
+        if user.deletion_requested_at is None:
+            user.deletion_requested_at = self._db_utc_now()
+            await self.repository.db.commit()
+        return user.deletion_requested_at
 
     async def refresh_access_token(self, refresh_token: str) -> dict:
         try:

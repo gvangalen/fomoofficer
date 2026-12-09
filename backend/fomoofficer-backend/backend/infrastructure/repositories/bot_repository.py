@@ -76,12 +76,15 @@ class BotRepository:
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
               b.budget_max_order_eur, b.max_asset_exposure_pct, """ + base_currency_select + """, b.last_run,
               COALESCE(s.symbol, s.data->>'symbol', st.symbol) AS symbol, b.market_id,
-              tm.quote_currency, tm.provider_symbol, tm.tradingview_symbol,
+              tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
+              tm.is_active AS market_active, tm.provider_symbol, tm.tradingview_symbol,
               b.created_at, b.updated_at,
-              s.id AS strategy_id, s.name AS strategy_name, s.setup_type AS setup_type,
+              s.id AS strategy_id, s.market_id AS strategy_market_id,
+              s.name AS strategy_name, s.setup_type AS setup_type,
               s.execution_mode, s.base_amount, s.decision_curve,
               s.data->>'dca_amount_semantics' AS dca_amount_semantics,
-              st.id AS setup_id, st.name AS setup_name, st.symbol AS setup_symbol,
+              st.id AS setup_id, st.market_id AS setup_market_id,
+              st.name AS setup_name, st.symbol AS setup_symbol,
               COALESCE(s.timeframe, s.data->>'timeframe', st.timeframe) AS timeframe,
               st.timeframe AS setup_timeframe,
               st.dca_frequency, st.dca_trigger_mode, st.dca_day, st.dca_month_day
@@ -104,12 +107,15 @@ class BotRepository:
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
               b.budget_max_order_eur, b.max_asset_exposure_pct, """ + base_currency_select + """, b.last_run,
               COALESCE(s.symbol, s.data->>'symbol', st.symbol) AS symbol, b.market_id,
-              tm.quote_currency, tm.provider_symbol, tm.tradingview_symbol,
+              tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
+              tm.is_active AS market_active, tm.provider_symbol, tm.tradingview_symbol,
               b.created_at, b.updated_at,
-              s.id AS strategy_id, s.name AS strategy_name, s.setup_type AS setup_type,
+              s.id AS strategy_id, s.market_id AS strategy_market_id,
+              s.name AS strategy_name, s.setup_type AS setup_type,
               s.execution_mode, s.base_amount, s.decision_curve,
               s.data->>'dca_amount_semantics' AS dca_amount_semantics,
-              st.id AS setup_id, st.name AS setup_name, st.symbol AS setup_symbol,
+              st.id AS setup_id, st.market_id AS setup_market_id,
+              st.name AS setup_name, st.symbol AS setup_symbol,
               COALESCE(s.timeframe, s.data->>'timeframe', st.timeframe) AS timeframe,
               st.timeframe AS setup_timeframe,
               st.dca_frequency, st.dca_trigger_mode, st.dca_day, st.dca_month_day
@@ -299,20 +305,21 @@ class BotRepository:
         status: str = "filled",
         is_live: bool = False,
         exchange_name: Optional[str] = None,
+        exchange_symbol: Optional[str] = None,
     ) -> tuple[int, bool]:
         query = text("""
             INSERT INTO bot_orders (
                 user_id, bot_id, decision_id, symbol, market_id, side, order_type,
                 estimated_qty, estimated_price_eur, quote_amount_eur,
                 executed_qty, executed_price_eur, status, idempotency_key,
-                execution_environment, exchange_name, created_at, updated_at
+                execution_environment, exchange_name, exchange_symbol, created_at, updated_at
             )
             VALUES (:user_id,:bot_id,NULL,:symbol,
                     (SELECT market_id FROM bot_configs WHERE id=:bot_id AND user_id=:user_id),
-                    :side,'market',:quantity,:price,:quote_amount_eur,
+                    :side,:order_type,:quantity,:price,:quote_amount_eur,
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:quantity AS numeric) ELSE NULL END,
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:price AS numeric) ELSE NULL END,
-                    :status,:idempotency_key,:execution_environment,:exchange_name,NOW(),NOW())
+                    :status,:idempotency_key,:execution_environment,:exchange_name,:exchange_symbol,NOW(),NOW())
             ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
             RETURNING id
         """)
@@ -327,7 +334,9 @@ class BotRepository:
             "status": status,
             "idempotency_key": idempotency_key,
             "execution_environment": "live" if is_live else "paper",
+            "order_type": "limit" if is_live else "market",
             "exchange_name": exchange_name,
+            "exchange_symbol": exchange_symbol,
         })
         row = result.fetchone()
         if row:
@@ -381,8 +390,9 @@ class BotRepository:
         exchange_order_id: Optional[str], exchange_symbol: str, status: str,
     ) -> None:
         await self.session.execute(text("""
-            UPDATE bot_orders SET exchange_name=:exchange_name,
-                exchange_order_id=:exchange_order_id, exchange_symbol=:exchange_symbol,
+            UPDATE bot_orders SET exchange_name=COALESCE(exchange_name,:exchange_name),
+                exchange_order_id=:exchange_order_id,
+                exchange_symbol=COALESCE(exchange_symbol,:exchange_symbol),
                 status=:status, updated_at=NOW()
             WHERE user_id=:user_id AND id=:order_id AND execution_environment='live'
         """), {

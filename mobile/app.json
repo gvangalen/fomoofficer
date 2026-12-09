@@ -1,10 +1,11 @@
 {
   "expo": {
     "name": "Fomo Officer",
-    "slug": "mobile",
+    "slug": "fomoofficer",
     "version": "1.0.0",
+    "scheme": "fomoofficer",
     "orientation": "portrait",
-    "icon": "./assets/fomoofficer-icon.png",
+    "icon": "./assets/appstore-icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
@@ -13,7 +14,12 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "com.fomoofficer.app",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -28,7 +34,8 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-notifications"
+      "expo-notifications",
+      "./plugins/with-ios-pod-deployment-target"
     ]
   }
 }

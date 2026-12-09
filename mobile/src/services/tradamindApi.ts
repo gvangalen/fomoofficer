@@ -97,6 +97,7 @@ export type PortfolioOverviewData = {
 };
 
 export type PortfolioOverviewResponse = { data: PortfolioOverviewData; as_of: string | null };
+export type ExchangeConnectionStatus = { exchange: string; is_connected: boolean; message: string | null };
 export type PortfolioValueHistory = {
   environment: 'paper' | 'live';
   currency: 'EUR';
@@ -636,6 +637,20 @@ export const intelligenceApi = {
 
   exchangeBalances() {
     return apiClient.get<PortfolioResponse>('/api/exchange/balances');
+  },
+
+  exchangeConnections() {
+    return apiClient.get<ExchangeConnectionStatus[]>('/api/exchange/status');
+  },
+
+  connectBitvavo(apiKey: string, apiSecret: string) {
+    return apiClient.post<{ status: string }>('/api/exchange/keys', {
+      exchange_name: 'bitvavo', api_key: apiKey, api_secret: apiSecret,
+    });
+  },
+
+  disconnectBitvavo() {
+    return apiClient.delete<{ status: string }>('/api/exchange/keys/bitvavo');
   },
 
   balanceHistory(options?: { bucket?: string; limit?: number; is_live?: boolean | null }) {

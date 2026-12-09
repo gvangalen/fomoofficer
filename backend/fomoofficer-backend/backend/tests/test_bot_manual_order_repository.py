@@ -24,7 +24,8 @@ def test_paper_order_insert_and_replay_use_canonical_bot_orders_columns():
                 estimated_qty NUMERIC, executed_price_eur NUMERIC,
                 executed_qty NUMERIC, status TEXT, created_at TEXT,
                 updated_at TEXT, idempotency_key TEXT,
-                execution_environment TEXT, exchange_name TEXT, exchange_order_id TEXT
+                execution_environment TEXT, exchange_name TEXT,
+                exchange_symbol TEXT, exchange_order_id TEXT
             )
         """))
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, market_id INTEGER)"))
@@ -60,9 +61,10 @@ def test_paper_order_insert_and_replay_use_canonical_bot_orders_columns():
         assert row["limit_price"] == 100
         assert row["quote_amount_eur"] == 100
         stored = connection.execute(text("""
-            SELECT executed_qty, executed_price_eur, status, market_id FROM bot_orders WHERE id=:id
+            SELECT executed_qty, executed_price_eur, status, market_id,
+                   order_type, exchange_symbol FROM bot_orders WHERE id=:id
         """), {"id": first[0]}).one()
-        assert tuple(stored) == (0.9975, 100, "filled", 43)
+        assert tuple(stored) == (0.9975, 100, "filled", 43, "market", None)
 
 
 def test_paper_execution_ledger_keeps_the_order_pair():

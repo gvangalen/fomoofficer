@@ -404,6 +404,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   run_migration backend/scripts/migrations/2026_06_24_mobile_push_tokens.py
   run_migration backend/scripts/migrations/2026_06_28_auth_password_reset_tokens.py
   run_migration backend/scripts/migrations/2026_12_09_auth_email_verification.py
+  run_migration backend/scripts/migrations/2026_12_10_account_deletion_request.py
   run_migration backend/scripts/migrations/2026_07_20_finn_response_trace_index.py
   run_migration backend/scripts/migrations/2026_08_05_asset_catalog.py
   run_migration backend/scripts/migrations/2026_08_05_asset_catalog_provider_routing.py

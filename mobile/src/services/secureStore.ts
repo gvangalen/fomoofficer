@@ -40,7 +40,12 @@ function assertNativeSecureStoreAvailable() {
 
 export async function getItemAsync(key: string) {
   if (hasNativeSecureStore()) {
-    return ExpoSecureStore.getItemAsync(key);
+    try {
+      return await ExpoSecureStore.getItemAsync(key);
+    } catch (error) {
+      if (!__DEV__) throw error;
+      return nativeDevFallback.get(key) ?? null;
+    }
   }
 
   if (Platform.OS === 'web') {
@@ -54,7 +59,12 @@ export async function getItemAsync(key: string) {
 
 export async function setItemAsync(key: string, value: string) {
   if (hasNativeSecureStore()) {
-    await ExpoSecureStore.setItemAsync(key, value);
+    try {
+      await ExpoSecureStore.setItemAsync(key, value);
+    } catch (error) {
+      if (!__DEV__) throw error;
+      nativeDevFallback.set(key, value);
+    }
     return;
   }
 
@@ -70,7 +80,12 @@ export async function setItemAsync(key: string, value: string) {
 
 export async function deleteItemAsync(key: string) {
   if (hasNativeSecureStore()) {
-    await ExpoSecureStore.deleteItemAsync(key);
+    try {
+      await ExpoSecureStore.deleteItemAsync(key);
+    } catch (error) {
+      if (!__DEV__) throw error;
+      nativeDevFallback.delete(key);
+    }
     return;
   }
 

@@ -68,7 +68,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const nextUser = await authApi.me();
       const token = await getAccessToken();
 
       if (!token) {
@@ -80,10 +79,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         setUser(null);
-        setError('Authentication required');
+        setError(null);
         return;
       }
 
+      const nextUser = await authApi.me();
       setUser(nextUser);
       setError(null);
 

@@ -5,6 +5,7 @@ export type MobileUser = {
   email: string;
   role: string;
   is_active: boolean;
+  deletion_requested_at?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   ai_plan?: string | null;
@@ -45,6 +46,33 @@ export const authApi = {
     });
   },
 
+  register(firstName: string, email: string, locale: string) {
+    return apiClient.request<{ success: boolean; message: string }>('/api/auth/register', {
+      body: { first_name: firstName, email, locale },
+      method: 'POST',
+      skipAuth: true,
+      skipRefresh: true,
+    });
+  },
+
+  requestPasswordReset(email: string, locale: string) {
+    return apiClient.request<{ success: boolean; message: string }>('/api/auth/forgot-password', {
+      body: { email, locale },
+      method: 'POST',
+      skipAuth: true,
+      skipRefresh: true,
+    });
+  },
+
+  resendVerification(email: string, locale: string) {
+    return apiClient.request<{ success: boolean; message: string }>('/api/auth/verify-email/resend', {
+      body: { email, locale },
+      method: 'POST',
+      skipAuth: true,
+      skipRefresh: true,
+    });
+  },
+
   me() {
     return apiClient.get<MobileUser>('/api/auth/me');
   },
@@ -54,5 +82,12 @@ export const authApi = {
       method: 'POST',
       skipRefresh: true,
     });
+  },
+
+  requestAccountDeletion(password: string) {
+    return apiClient.request<{ success: boolean; status: string; requested_at: string }>(
+      '/api/auth/account-deletion/request',
+      { body: { password, confirmation: 'DELETE' }, method: 'POST' },
+    );
   },
 };
