@@ -12,7 +12,7 @@ class ExchangeService:
     @staticmethod
     def verified_spot_ticker_price(
         ticker: Dict[str, Any], asset: str, quote_currency: str,
-        max_age_seconds: int = 300,
+        max_age_seconds: int = 300, *, require_timestamp: bool = False,
     ) -> float:
         if not isinstance(ticker, dict):
             raise ValueError("Missing exchange ticker")
@@ -31,6 +31,8 @@ class ExchangeService:
         if bid > ask or (ask - bid) / midpoint > 0.05 or abs(last - midpoint) / midpoint > 0.05:
             raise ValueError("Exchange quote is too wide or inconsistent")
         timestamp = ticker.get("timestamp")
+        if require_timestamp and timestamp is None:
+            raise ValueError("Exchange quote timestamp is missing")
         if timestamp is not None:
             age_seconds = time.time() - float(timestamp) / 1000
             if not math.isfinite(age_seconds) or age_seconds < -60 or age_seconds > max_age_seconds:

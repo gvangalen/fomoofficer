@@ -58,11 +58,8 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                 SELECT o.id, o.user_id, o.bot_id, o.decision_id, o.symbol, o.side, o.exchange_name,
                        o.exchange_order_id, o.exchange_symbol, COALESCE(o.estimated_qty, o.quantity) AS submitted_qty,
                        o.estimated_price_eur, o.executed_qty, o.executed_price_eur,
-                       o.market_id, tm.asset_symbol AS market_asset_symbol,
-                       tm.quote_currency AS market_quote_currency, tm.venue AS market_venue,
-                       tm.is_active AS market_active
+                       o.market_id
                 FROM bot_orders o
-                LEFT JOIN trading_markets tm ON tm.id=o.market_id
                 WHERE o.execution_environment='live' AND o.status='sent'
                   AND o.exchange_order_id IS NOT NULL
                   AND (%s IS NULL OR o.user_id=%s)
@@ -72,8 +69,7 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
             rows = [dict(zip(
                 ("id", "user_id", "bot_id", "decision_id", "symbol", "side", "exchange_name",
                  "exchange_order_id", "exchange_symbol", "submitted_qty", "estimated_price_eur",
-                 "executed_qty", "executed_price_eur", "market_id", "market_asset_symbol",
-                 "market_quote_currency", "market_venue", "market_active"), value
+                 "executed_qty", "executed_price_eur", "market_id"), value
             )) for value in cur.fetchall()]
         conn.commit()
 
@@ -81,13 +77,9 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
             processed += 1
             try:
                 exchange_order = _fetch_exchange_order(conn, row)
-                if row["market_id"] is not None and (
-                    not row["market_active"]
-                    or str(row["market_asset_symbol"] or "").upper() != str(row["symbol"] or "").upper()
-                    or str(row["market_quote_currency"] or "").upper() != "EUR"
-                    or str(row["market_venue"] or "").upper() != str(row["exchange_name"] or "").upper()
-                ):
-                    raise RuntimeError("Live exact market is not a verified active EUR pair")
+                # The exchange venue and pair were frozen on bot_orders before
+                # submission. A later catalog edit or deactivation must never
+                # prevent settlement of a fill that the exchange already made.
                 if (str(exchange_order.get("id") or "") != str(row["exchange_order_id"])
                         or str(exchange_order.get("side") or "").lower() != str(row["side"] or "").lower()
                         or not is_expected_eur_pair(exchange_order.get("symbol"), row["symbol"])

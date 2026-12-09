@@ -1643,7 +1643,9 @@ class BotService:
                     key.exchange_name, key.api_key, key.api_secret, key.api_passphrase,
                 )
                 ticker = await ExchangeService.fetch_ticker(client, payload.symbol)
-                reference = ExchangeService.verified_eur_ticker_price(ticker, payload.symbol)
+                reference = ExchangeService.verified_spot_ticker_price(
+                    ticker, payload.symbol, "EUR", require_timestamp=True,
+                )
                 market_price = {
                     "symbol": payload.symbol, "market_price": reference,
                     "source": "verified_exchange_eur_ticker",

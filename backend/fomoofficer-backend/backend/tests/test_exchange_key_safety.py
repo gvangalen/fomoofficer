@@ -85,3 +85,5 @@ def test_exact_live_ticker_never_substitutes_another_quote_or_derivative():
         ExchangeService.verified_spot_ticker_price(ticker, "BTC", "EUR")
     with pytest.raises(ValueError, match="spot USDT pair"):
         ExchangeService.verified_spot_ticker_price({**ticker, "symbol": "BTC/USDT:USDT"}, "BTC", "USDT")
+    with pytest.raises(ValueError, match="timestamp is missing"):
+        ExchangeService.verified_spot_ticker_price(ticker, "BTC", "USDT", require_timestamp=True)

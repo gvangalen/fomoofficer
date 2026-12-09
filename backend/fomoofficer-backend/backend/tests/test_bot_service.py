@@ -3258,7 +3258,8 @@ def test_live_manual_preflight_uses_verified_eur_ticker_when_market_data_is_usdt
     async def client(*_args):
         return object()
     async def ticker(_client, _symbol):
-        return {"symbol": "BTC/EUR", "last": 50000, "bid": 49999, "ask": 50001}
+        return {"symbol": "BTC/EUR", "last": 50000, "bid": 49999, "ask": 50001,
+                "timestamp": int(datetime.now(timezone.utc).timestamp() * 1000)}
     async def preflight(_user_id, _bot_id, token):
         return {"token": token, "decision_id": 1}
     service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
