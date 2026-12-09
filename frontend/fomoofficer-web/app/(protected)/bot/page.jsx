@@ -622,15 +622,15 @@ function BotPageInner() {
         const challenge = getBotRiskAcknowledgement(error);
         if (!bot.is_live || !challenge) throw error;
         openConfirm({
-          title: `Live-bot activeren – ${bot.name}`,
-          statusLabel: "Live trading",
+          title: `${copy.liveResumeTitle} – ${bot.name}`,
+          statusLabel: copy.liveResumeStatus,
           tone: "danger",
           context: <p>{bot.symbol} · {bot.name}</p>,
           impact: <p>{challenge.behavioralEvent?.reasons?.join("; ") || challenge.message}</p>,
-          safety: <p>Controleer de botinstellingen voordat je Live-activatie bevestigt.</p>,
-          consequence: <p>Na activering mag de bot weer binnen zijn ingestelde grenzen handelen.</p>,
-          confirmText: "Live-bot activeren",
-          busyText: "Live-bot activeren...",
+          safety: <p>{copy.liveResumeSafety}</p>,
+          consequence: <p>{copy.liveResumeConsequence}</p>,
+          confirmText: copy.liveResumeTitle,
+          busyText: copy.liveResumeBusy,
           onConfirm: async () => {
             await updateBot(bot.id, { ...payload, risk_acknowledged: true });
             showSnackbar(copy.resumeSuccess, "success");
