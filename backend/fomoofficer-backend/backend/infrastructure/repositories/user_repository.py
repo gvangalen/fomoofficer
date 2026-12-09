@@ -15,6 +15,10 @@ class UserRepository:
         result = await self.db.execute(select(User).where(User.id == user_id))
         return result.scalars().first()
 
+    async def get_by_id_for_update(self, user_id: int) -> Optional[User]:
+        result = await self.db.execute(select(User).where(User.id == user_id).with_for_update())
+        return result.scalars().first()
+
     async def get_by_email(self, email: str) -> Optional[User]:
         result = await self.db.execute(select(User).where(User.email == email))
         return result.scalars().first()

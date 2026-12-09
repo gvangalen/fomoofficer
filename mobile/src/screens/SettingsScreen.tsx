@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NavigationProp } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
 import { CardShell } from '../components/cards/CardShell';
@@ -22,7 +22,7 @@ import {
 import { triggerHaptic } from '../utils/haptics';
 import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 
-type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'session' | null;
+type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'session' | 'delete' | null;
 
 export function SettingsScreen() {
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
@@ -33,6 +33,10 @@ export function SettingsScreen() {
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState('');
   const [pushLoading, setPushLoading] = useState(false);
+  const [deletionPassword, setDeletionPassword] = useState('');
+  const [deletionConfirmation, setDeletionConfirmation] = useState('');
+  const [deletionBusy, setDeletionBusy] = useState(false);
+  const [deletionMessage, setDeletionMessage] = useState('');
   const labels = preferenceLabels(language);
   const colors = preferenceColors(appearance);
   const fetchHealth = useCallback(() => authApi.health(), []);
@@ -80,6 +84,27 @@ export function SettingsScreen() {
       setPushStatus(error instanceof Error ? error.message : 'Push unsubscribe failed.');
     } finally {
       setPushLoading(false);
+    }
+  }
+
+  async function handleAccountDeletionRequest() {
+    if (!deletionPassword || deletionConfirmation !== 'DELETE' || deletionBusy) return;
+    setDeletionBusy(true);
+    setDeletionMessage('');
+    try {
+      await authApi.requestAccountDeletion(deletionPassword);
+      setDeletionPassword('');
+      setDeletionConfirmation('');
+      await refreshUser();
+      setDeletionMessage(language === 'nl'
+        ? 'Je verwijderverzoek is ontvangen. Je account blijft beschikbaar terwijl we het veilig afhandelen.'
+        : 'Your deletion request was received. Your account remains available while we process it safely.');
+    } catch {
+      setDeletionMessage(language === 'nl'
+        ? 'Het verzoek is niet opgeslagen. Controleer je wachtwoord en probeer opnieuw.'
+        : 'The request was not saved. Check your password and try again.');
+    } finally {
+      setDeletionBusy(false);
     }
   }
 
@@ -152,6 +177,15 @@ export function SettingsScreen() {
           title={labels.session}
           subtitle={healthResource.isStale ? labels.sessionChecking : labels.sessionActive}
           onPress={() => setSheet('session')}
+        />
+        <MenuRow
+          colors={colors}
+          icon="×"
+          title={language === 'nl' ? 'Account verwijderen' : 'Delete account'}
+          subtitle={user?.deletion_requested_at
+            ? (language === 'nl' ? 'Verzoek in behandeling' : 'Request pending')
+            : (language === 'nl' ? 'Vraag verwijdering van je gegevens aan' : 'Request deletion of your data')}
+          onPress={() => setSheet('delete')}
         />
       </CardShell>
 
@@ -250,6 +284,56 @@ export function SettingsScreen() {
         >
           {loading ? <ActivityIndicator color={theme.colors.white} /> : <Text style={styles.logoutText}>{labels.logout}</Text>}
         </Pressable>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheet === 'delete'}
+        title={language === 'nl' ? 'Account verwijderen' : 'Delete account'}
+        onClose={() => setSheet(null)}
+        allowClose={!deletionBusy}
+      >
+        {user?.deletion_requested_at ? (
+          <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>
+            {language === 'nl'
+              ? 'Je verwijderverzoek is ontvangen. We controleren eerst lopende bots en orders voordat we je account en gegevens verwijderen. Je ontvangt bericht wanneer dit is afgerond.'
+              : 'Your deletion request was received. We first check active bots and orders before deleting your account and data. We will notify you when this is complete.'}
+          </Text>
+        ) : (
+          <>
+            <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>
+              {language === 'nl'
+                ? 'Vraag verwijdering van je account en bijbehorende gegevens aan. Stop zelf eerst lopende bots en orders. We bevestigen de afronding per e-mail.'
+                : 'Request deletion of your account and associated data. First stop any active bots and orders. We will confirm completion by email.'}
+            </Text>
+            <TextInput
+              autoCapitalize="none"
+              placeholder={language === 'nl' ? 'Je wachtwoord' : 'Your password'}
+              placeholderTextColor={colors.textDim}
+              secureTextEntry
+              style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
+              value={deletionPassword}
+              onChangeText={setDeletionPassword}
+            />
+            <TextInput
+              autoCapitalize="characters"
+              placeholder="DELETE"
+              placeholderTextColor={colors.textDim}
+              style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
+              value={deletionConfirmation}
+              onChangeText={setDeletionConfirmation}
+            />
+            <Pressable
+              disabled={deletionBusy || !deletionPassword || deletionConfirmation !== 'DELETE'}
+              onPress={handleAccountDeletionRequest}
+              style={({ pressed }) => [styles.logoutButton, (deletionBusy || !deletionPassword || deletionConfirmation !== 'DELETE') && styles.disabled, pressed && styles.pressed]}
+            >
+              {deletionBusy ? <ActivityIndicator color={theme.colors.white} /> : (
+                <Text style={styles.logoutText}>{language === 'nl' ? 'Verwijdering aanvragen' : 'Request deletion'}</Text>
+              )}
+            </Pressable>
+          </>
+        )}
+        {deletionMessage ? <Text style={[styles.sheetCopy, { color: colors.textSoft }]}>{deletionMessage}</Text> : null}
       </BottomSheet>
     </ScreenContainer>
   );
@@ -397,6 +481,14 @@ function userInitials(firstName?: string | null, lastName?: string | null, email
 }
 
 const styles = StyleSheet.create({
+  deletionInput: {
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    fontSize: theme.typography.body,
+    marginTop: theme.spacing.md,
+    minHeight: 50,
+    paddingHorizontal: theme.spacing.md,
+  },
   avatarLarge: {
     alignItems: 'center',
     backgroundColor: theme.colors.accentSoft,
