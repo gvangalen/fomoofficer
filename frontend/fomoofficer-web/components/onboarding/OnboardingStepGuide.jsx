@@ -62,8 +62,8 @@ export default function OnboardingStepGuide({
   };
 
   return (
-    <div className="mb-10 overflow-hidden rounded-[2rem] border border-blue-100 bg-blue-50/70 shadow-sm">
-      <div className="flex flex-col gap-6 p-8 lg:flex-row lg:items-center lg:justify-between">
+    <div className="mb-6 overflow-hidden rounded-2xl border border-blue-100 bg-blue-50/70">
+      <div className="flex flex-col gap-5 p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-3xl">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <div className="text-[10px] font-black uppercase tracking-[0.3em] text-blue-600">
@@ -76,7 +76,7 @@ export default function OnboardingStepGuide({
               </span>
             ) : null}
           </div>
-          <h2 className="text-2xl font-black tracking-tight text-slate-900">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
             {copy.title}
           </h2>
           <p className="mt-3 text-[15px] font-medium leading-relaxed text-slate-600">

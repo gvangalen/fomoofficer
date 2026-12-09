@@ -30,6 +30,8 @@ import WorkspaceCanvas from "@/components/workspaces/WorkspaceCanvas";
 import AIAssistant from "@/components/ui/AIAssistant";
 import FinnCoachFeed from "@/components/finn/FinnCoachFeed";
 import AvatarMenu from "@/components/ui/AvatarMenu";
+import BrandMark from "@/components/ui/BrandMark";
+import { BRANDING } from "@/lib/branding";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
@@ -73,8 +75,6 @@ export default function FinnWorkspaceShell({ children }) {
     () => getWorkflowMeta(pathname, isAnalysisV3, workspaceCopy, isOnboardingRoute),
     [isAnalysisV3, isOnboardingRoute, pathname, workspaceCopy],
   );
-  const userName = user?.first_name || "Trader";
-  const shellStatus = t?.ui?.shell?.appSlogan || "Professional";
   const currentAsset =
     assetStatus === "loading"
       ? "Loading asset"
@@ -249,36 +249,16 @@ export default function FinnWorkspaceShell({ children }) {
             <div className={isOnboardingRoute ? "px-4 py-4 lg:px-8 lg:py-5" : "px-4 py-3 lg:px-8"}>
               {isOnboardingRoute ? (
                 <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
-                        <Bot size={24} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h1 className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">CFO</h1>
-                          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                            {shellStatus}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] font-black uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">
-                          {userName} · {activeWorkflow.label} · {currentAsset}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.22em] text-blue-700 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300">
-                        {onboardingHeaderCopy.eyebrow || "Guided onboarding"}
-                      </span>
-                      <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                        {onboardingHeaderCopy.flowLabel || "Analysis -> Plan -> Automation"}
-                      </span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <BrandMark className="h-9 w-9 shrink-0 text-slate-950 dark:text-white" />
+                    <div className="min-w-0">
+                      <p className="truncate text-lg font-bold tracking-tight text-slate-950 dark:text-slate-50">{BRANDING.APP_NAME}</p>
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{onboardingHeaderCopy.eyebrow || "Guided onboarding"} · {activeWorkflow.label}</p>
                     </div>
                   </div>
-                  <div className="hidden items-center gap-3 lg:flex">
-                    <div className="rounded-full border-2 border-slate-100 p-0.5 shadow-sm dark:border-slate-800">
-                      <AvatarMenu />
-                    </div>
+                  <div className="hidden items-center gap-4 lg:flex">
+                    {selectedAsset ? <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{selectedAsset}</span> : null}
+                    <AvatarMenu />
                   </div>
                 </div>
               ) : (
@@ -303,7 +283,7 @@ export default function FinnWorkspaceShell({ children }) {
                 <FinnCoachFeed key={user?.id || "anonymous"} onDiscuss={discussFeedItem} />
               ) : null}
 
-              <section className={`border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-[#06101f] ${isOnboardingRoute ? "rounded-[28px] p-5 lg:p-6" : "rounded-2xl p-4 lg:p-6"}`}>
+              {isOnboardingRoute ? children : <section className="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-[#06101f] lg:p-6">
                 <div className="mb-4 flex flex-col gap-3 border-b border-slate-100 pb-4 dark:border-slate-800 lg:flex-row lg:items-end lg:justify-between">
                   <div>
                     <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">
@@ -329,7 +309,7 @@ export default function FinnWorkspaceShell({ children }) {
                 <WorkspaceSteps steps={activeWorkflow.steps} />
 
                 <div>{children}</div>
-              </section>
+              </section>}
 
               {!chatOpen ? <div aria-hidden className={`${isOnboardingRoute ? "h-32 lg:h-40" : "h-40 lg:h-48"} shrink-0`} /> : null}
             </div>

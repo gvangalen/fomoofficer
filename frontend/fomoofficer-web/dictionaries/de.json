@@ -1346,8 +1346,8 @@
     },
     "onboardingPage": {
       "eyebrow": "Geführtes Onboarding",
-      "title": "Richte den echten Produktfluss Schritt für Schritt ein",
-      "description": "CFO hilft dir, Profil, Analyse und erstes Setup einzurichten. Strategie und Bot kannst du später hinzufügen.",
+      "title": "Erstelle deinen Tradingplan Schritt für Schritt",
+      "description": "CFO lernt dich kennen, hilft dir bei der Assetwahl und beim ersten Plan. Automatisieren kannst du später.",
       "activeAssetLabel": "Asset",
       "phasesCompleteLabel": "Phasen abgeschlossen",
       "readyLabel": "Bereit",
@@ -1362,10 +1362,10 @@
       "completeDescriptionWithBot": "Dein Profil, deine Analyse, dein Setup und dein Bot sind gespeichert. Deine Strategie kannst du unter Mein Plan ansehen oder bearbeiten.",
       "completeDescriptionWithStrategyAndBot": "Dein Profil, deine Analyse, dein Setup, deine Strategie und dein Bot sind gespeichert. Deinen Plan und Bot findest du jederzeit wieder.",
       "completeCta": "Zu Analysis",
-      "phaseEyebrow": "CFO führt durch diese Phase",
+      "phaseEyebrow": "Dein nächster Schritt",
       "checklistLabel": "Checkliste",
-      "openStepCta": "Schritt öffnen",
-      "helper": "CFO erklärt die aktuelle Aktion im Workspace und markiert die richtige Stelle, an der du weitermachen kannst.",
+      "openStepCta": "Weiter",
+      "helper": "CFO hilft dir bei diesem Schritt und zeigt dir, was du ausfüllen musst.",
       "tokenLabels": {
         "profile": {
           "profile_preferences": "Profilpräferenzen"

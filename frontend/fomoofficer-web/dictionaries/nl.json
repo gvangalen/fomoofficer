@@ -1342,8 +1342,8 @@
     },
     "onboardingPage": {
       "eyebrow": "Begeleide onboarding",
-      "title": "Zet de echte productflow stap voor stap klaar",
-      "description": "CFO helpt je profiel, analyse en eerste setup in te richten. Een strategie en bot kun je later toevoegen.",
+      "title": "Maak jouw tradingplan stap voor stap",
+      "description": "CFO leert je kennen, helpt je een asset kiezen en een eerste plan maken. Automatiseren kan later.",
       "activeAssetLabel": "Asset",
       "phasesCompleteLabel": "fases voltooid",
       "readyLabel": "Klaar",
@@ -1358,10 +1358,10 @@
       "completeDescriptionWithBot": "Je profiel, analyse, setup en bot zijn opgeslagen. Je kunt je strategie bekijken of aanpassen in Mijn Plan.",
       "completeDescriptionWithStrategyAndBot": "Je profiel, analyse, setup, strategie en bot zijn opgeslagen. Je kunt je plan en bot altijd terugvinden.",
       "completeCta": "Ga naar Analyse",
-      "phaseEyebrow": "CFO begeleidt deze fase",
+      "phaseEyebrow": "Jouw volgende stap",
       "checklistLabel": "Checklist",
-      "openStepCta": "Open stap",
-      "helper": "CFO legt in de werkruimte uit wat de huidige actie is en markeert waar je verder moet gaan.",
+      "openStepCta": "Ga verder",
+      "helper": "CFO helpt je bij deze stap en laat zien wat je moet invullen.",
       "tokenLabels": {
         "profile": {
           "profile_preferences": "Profielvoorkeuren"

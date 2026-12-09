@@ -118,55 +118,58 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 py-8">
-      <section className="overflow-hidden rounded-[32px] border border-slate-200/80 bg-white shadow-[0_24px_80px_-45px_rgba(37,99,235,0.35)] dark:border-slate-800 dark:bg-[#0f172a]">
-        <div className="border-b border-slate-100 px-8 py-6 dark:border-slate-800">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 py-5 lg:py-7">
+      <section className="overflow-hidden rounded-2xl bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] text-white">
+        <div className="px-6 py-6 sm:px-8 sm:py-9">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-blue-200">
                 <Sparkles size={13} />
                 {onboardingPageCopy?.eyebrow || "Guided onboarding"}
               </div>
-              <h1 className="mt-3 text-4xl font-black tracking-tight text-slate-950 dark:text-slate-50">
+              <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
                 {onboardingPageCopy?.title || "Set up the real product flow, step by step"}
               </h1>
-              <p className="mt-3 text-sm font-medium leading-7 text-slate-500 dark:text-slate-400">
+              <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300">
                 {onboardingPageCopy?.description ||
                   "CFO guides you through the same workspaces you will use every day: Analysis, My Plan and Automation. Reflection stays outside onboarding and fills itself later."}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                  {onboardingPageCopy?.activeAssetLabel || "Asset"}: {activeAsset || "BTC"}
-                </span>
-                <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                {activeAsset ? <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white">
+                  {onboardingPageCopy?.activeAssetLabel || "Asset"}: {activeAsset}
+                </span> : null}
+                <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white">
                   {completedCount}/{requiredPhases.length} {onboardingPageCopy?.phasesCompleteLabel || "phases complete"}
                 </span>
               </div>
             </div>
-
-            <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-full border-8 border-blue-100 bg-blue-50 text-center dark:border-blue-950/40 dark:bg-blue-950/20">
-              <div>
-                <div className="text-4xl font-black tracking-tight text-blue-700 dark:text-blue-300">
-                  {progressPercent}%
-                </div>
-                <div className="text-[10px] font-black uppercase tracking-[0.26em] text-blue-600 dark:text-blue-400">
-                  {onboardingPageCopy?.readyLabel || "Ready"}
-                </div>
-              </div>
+            <div className="w-full max-w-[176px] shrink-0">
+              <div className="flex items-end justify-between"><span className="text-3xl font-bold">{progressPercent}%</span><span className="text-xs font-semibold text-blue-200">{onboardingPageCopy?.readyLabel || "Ready"}</span></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-[#a8baff]" style={{ width: `${progressPercent}%` }} /></div>
             </div>
           </div>
         </div>
-
+        <ol className="grid grid-cols-2 gap-px border-t border-white/15 bg-white/15 lg:grid-cols-4">
+          {phases.map((phase, index) => {
+            const Icon = phase.icon;
+            return <li key={phase.key} aria-current={phase.key === currentPhase ? "step" : undefined} className={`flex min-w-0 items-center gap-2 bg-[#18294c] px-3 py-3 sm:gap-3 sm:px-5 sm:py-4 ${phase.key === currentPhase ? "ring-1 ring-inset ring-blue-300/50" : ""} ${!phase.unlocked && !phase.complete ? "opacity-65" : ""}`}>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${phase.complete ? "bg-emerald-400/20 text-emerald-200" : phase.key === currentPhase ? "bg-blue-300/20 text-blue-100" : "bg-white/10 text-slate-300"}`}>
+                {phase.complete ? <CheckCircle2 size={17} /> : <Icon size={17} />}
+              </span>
+              <span className="min-w-0"><span className="block text-[10px] font-semibold uppercase tracking-widest text-blue-200">0{index + 1}</span><span className="block truncate text-xs font-semibold text-white sm:text-sm">{phase.title}</span></span>
+            </li>;
+          })}
+        </ol>
       </section>
 
       {onboardingComplete ? (
-        <section className="rounded-[32px] border border-emerald-200 bg-white p-8 shadow-[0_20px_60px_-40px_rgba(16,185,129,0.35)] dark:border-emerald-900/50 dark:bg-[#0f172a]">
+        <section className="rounded-2xl border border-emerald-200 bg-white p-6 dark:border-emerald-900/50 dark:bg-[#0f172a] sm:p-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-3xl">
               <div className="text-[10px] font-black uppercase tracking-[0.28em] text-emerald-600 dark:text-emerald-400">
                 {onboardingPageCopy?.completeEyebrow || "Onboarding complete"}
               </div>
-              <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-slate-50">
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
                 {onboardingPageCopy?.completeTitle || "You are ready to work with CFO"}
               </h2>
               <p className="mt-3 text-sm font-medium leading-7 text-slate-600 dark:text-slate-400">
@@ -176,7 +179,7 @@ export default function OnboardingPage() {
             </div>
             <Link
               href={activeAsset ? `/asset?symbol=${encodeURIComponent(activeAsset)}` : "/asset"}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-4 text-[11px] font-black uppercase tracking-[0.22em] text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
               {onboardingPageCopy?.completeCta || "Go to Analysis"}
               <ArrowRight size={14} />
@@ -184,39 +187,27 @@ export default function OnboardingPage() {
           </div>
         </section>
       ) : (
-        <section className="rounded-[32px] border border-blue-200 bg-white p-8 shadow-[0_20px_70px_-45px_rgba(37,99,235,0.35)] dark:border-blue-900/40 dark:bg-[#0f172a]">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0f172a] sm:p-8">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-3xl">
               <div className="text-[10px] font-black uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">
                 {onboardingPageCopy?.phaseEyebrow || "CFO guides this phase"}
               </div>
-              <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-slate-50">
-                {activePhase.title}
-              </h2>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">{activePhase.title}</h2>
+                <Link href={nextRoute} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 lg:hidden">
+                  {onboardingPageCopy?.openStepCta || overviewCopy?.openStep || "Open step"}<ArrowRight size={13} />
+                </Link>
+              </div>
               <p className="mt-3 text-sm font-medium leading-7 text-slate-600 dark:text-slate-400">
                 {activePhase.description}
               </p>
-              {activePhase.missing.length > 0 ? (
-                <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50 px-5 py-4 dark:border-blue-900/40 dark:bg-blue-950/20">
-                  <div className="text-[10px] font-black uppercase tracking-[0.22em] text-blue-600 dark:text-blue-400">
-                    {onboardingPageCopy?.checklistLabel || "Checklist"}
-                  </div>
-                  <ul className="mt-3 space-y-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    {activePhase.missing.map((token) => (
-                      <li key={token} className="flex items-start gap-3">
-                        <span className="mt-1 inline-flex h-2 w-2 rounded-full bg-blue-500" />
-                        <span>{tokenLabel(activePhase.key, token)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
             </div>
 
-            <div className="flex w-full flex-col gap-3 lg:w-auto lg:min-w-[240px]">
+            <div className="hidden w-full flex-col gap-3 lg:flex lg:w-auto lg:min-w-[240px]">
               <Link
                 href={nextRoute}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-4 text-[11px] font-black uppercase tracking-[0.22em] text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
               >
                 {onboardingPageCopy?.openStepCta || overviewCopy?.openStep || "Open step"}
                 <ArrowRight size={14} />
@@ -227,6 +218,21 @@ export default function OnboardingPage() {
               </p>
             </div>
           </div>
+          {activePhase.missing.length > 0 ? (
+            <div className="mt-5 max-w-2xl rounded-xl border border-blue-100 bg-blue-50 px-5 py-4 dark:border-blue-900/40 dark:bg-blue-950/20">
+              <div className="text-[10px] font-black uppercase tracking-[0.22em] text-blue-600 dark:text-blue-400">
+                {onboardingPageCopy?.checklistLabel || "Checklist"}
+              </div>
+              <ul className="mt-3 space-y-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
+                {activePhase.missing.map((token) => (
+                  <li key={token} className="flex items-start gap-3">
+                    <span className="mt-1 inline-flex h-2 w-2 rounded-full bg-blue-500" />
+                    <span>{tokenLabel(activePhase.key, token)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </section>
       )}
     </div>

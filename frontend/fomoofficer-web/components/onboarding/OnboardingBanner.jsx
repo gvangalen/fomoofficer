@@ -132,11 +132,11 @@ export default function OnboardingBanner({ step, phaseStatusOverrides = {}, phas
     : bannerCopy?.stepLabels?.[step] || STEP_LABELS[step] || stepPhase;
 
   return (
-    <div className="mb-10 overflow-hidden rounded-[30px] border border-blue-100 bg-white shadow-[0_16px_50px_-35px_rgba(37,99,235,0.28)] dark:border-slate-800 dark:bg-[#0f172a]">
+    <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0f172a]">
       <div className="border-b border-slate-100 px-6 py-5 dark:border-slate-800">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="flex items-start gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-300">
               {isPhaseComplete ? <CheckCircle2 size={20} /> : <Icon size={20} />}
             </div>
             <div className="min-w-0">
@@ -144,7 +144,7 @@ export default function OnboardingBanner({ step, phaseStatusOverrides = {}, phas
                 <Sparkles size={12} />
                 {bannerCopy?.eyebrow || "Guided onboarding"}
               </div>
-              <h3 className="mt-2 text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">
+              <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
                 {headline}
               </h3>
               <p className="mt-2 max-w-3xl text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
@@ -153,7 +153,7 @@ export default function OnboardingBanner({ step, phaseStatusOverrides = {}, phas
             </div>
           </div>
 
-          <div className="rounded-[24px] border border-blue-100 bg-blue-50/70 p-5 dark:border-blue-900/40 dark:bg-blue-950/20">
+          <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-5 dark:border-blue-900/40 dark:bg-blue-950/20">
             <div className="flex items-center justify-between gap-3">
               <div className="text-[10px] font-black uppercase tracking-[0.24em] text-blue-600 dark:text-blue-300">
                 {bannerCopy?.progressLabel || "Progress"}
@@ -192,7 +192,7 @@ export default function OnboardingBanner({ step, phaseStatusOverrides = {}, phas
         </div>
       </div>
 
-      <div className="grid gap-px bg-slate-100 dark:bg-slate-800 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px bg-slate-100 dark:bg-slate-800 lg:grid-cols-4">
         {phaseOrder.map((phase, index) => {
           const phaseMeta = PHASE_META[phase];
           const PhaseIcon = phaseMeta.icon;
@@ -206,7 +206,7 @@ export default function OnboardingBanner({ step, phaseStatusOverrides = {}, phas
             <>
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                     complete
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
                       : active
@@ -238,11 +238,11 @@ export default function OnboardingBanner({ step, phaseStatusOverrides = {}, phas
           );
           const canOpen = !active && (complete || unlocked);
           return canOpen ? (
-            <Link key={phase} href={phaseHref(phase)} className="bg-white px-4 py-4 transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:bg-[#06101f] dark:hover:bg-blue-950/20">
+            <Link key={phase} href={phaseHref(phase)} className="min-w-0 bg-white px-3 py-3 transition hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 dark:bg-[#06101f] dark:hover:bg-blue-950/20 sm:px-4 sm:py-4">
               {phaseContent}
             </Link>
           ) : (
-            <div key={phase} className="bg-white px-4 py-4 dark:bg-[#06101f]">{phaseContent}</div>
+            <div key={phase} className="min-w-0 bg-white px-3 py-3 dark:bg-[#06101f] sm:px-4 sm:py-4">{phaseContent}</div>
           );
         })}
       </div>

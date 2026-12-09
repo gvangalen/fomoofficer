@@ -12,7 +12,8 @@ test("the public web and mobile entry points introduce CFO under the Fomo Office
   }
   const shell = read("components/finn/FinnWorkspaceShell.jsx");
   assert.doesNotMatch(shell, />FINN<\/h1>/);
-  assert.match(shell, />CFO<\/h1>/);
+  assert.match(shell, /BRANDING\.APP_NAME/);
+  assert.match(shell, /<BrandMark/);
   assert.match(read("components/workflows/MyPlanWorkflow.jsx"), /CFO planadvies/);
   assert.match(read("components/workflows/MarketAnalysisWorkflow.jsx"), /CFO Conclusion/);
   assert.match(read("../../mobile/src/i18n/index.ts"), /Updates van CFO/);
