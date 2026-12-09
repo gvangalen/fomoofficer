@@ -77,9 +77,9 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
             processed += 1
             try:
                 exchange_order = _fetch_exchange_order(conn, row)
-                # The exchange venue and pair were frozen on bot_orders before
-                # submission. A later catalog edit or deactivation must never
-                # prevent settlement of a fill that the exchange already made.
+                # Settle from the exchange identity stored on the order. The
+                # exact-market submit path must persist it before exchange I/O;
+                # a later catalog edit must never prevent settlement of a fill.
                 if (str(exchange_order.get("id") or "") != str(row["exchange_order_id"])
                         or str(exchange_order.get("side") or "").lower() != str(row["side"] or "").lower()
                         or not is_expected_eur_pair(exchange_order.get("symbol"), row["symbol"])
