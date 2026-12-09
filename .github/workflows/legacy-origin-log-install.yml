@@ -1,0 +1,85 @@
+name: Legacy Origin Category Log Install
+
+"on":
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Inspect guards or install the privacy-minimal category log
+        required: true
+        type: choice
+        default: dry_run
+        options:
+          - dry_run
+          - apply
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-deploy-production
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify script commit and mode
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          [[ "$MODE" = dry_run || "$MODE" = apply ]]
+      - name: Inspect or install old-origin category log
+        shell: bash
+        env:
+          QA_HOST: ${{ secrets.QA_SSH_HOST || secrets.HOST || secrets.SERVER_IP }}
+          QA_KEY: ${{ secrets.QA_SSH_PRIVATE_KEY || secrets.SSH_PRIVATE_KEY || secrets.DEPLOY_SSH_KEY }}
+          QA_KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
+          EXPECTED_SHA: ${{ github.sha }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          set +x
+          [[ "$MODE" = dry_run || "$MODE" = apply ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [ -z "${QA_HOST:-}" ] || [ -z "${QA_KEY:-}" ] || [ -z "${QA_KNOWN_HOSTS:-}" ]; then
+            echo 'Pinned production SSH connection is unavailable.' >&2
+            exit 1
+          fi
+          printf '%s\n' "$QA_KEY" > "$RUNNER_TEMP/legacy-install-key"
+          printf '%s\n' "$QA_KNOWN_HOSTS" > "$RUNNER_TEMP/legacy-install-known-hosts"
+          chmod 600 "$RUNNER_TEMP/legacy-install-key" "$RUNNER_TEMP/legacy-install-known-hosts"
+          ssh-keygen -F "$QA_HOST" -f "$RUNNER_TEMP/legacy-install-known-hosts" >/dev/null
+          ssh_args=(-i "$RUNNER_TEMP/legacy-install-key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=10
+            -o "UserKnownHostsFile=$RUNNER_TEMP/legacy-install-known-hosts")
+          remote_sha="$(ssh "${ssh_args[@]}" "ubuntu@$QA_HOST" \
+            'git -C /home/ubuntu/fomoofficer rev-parse HEAD')"
+          test "$remote_sha" = "$EXPECTED_SHA"
+          # Execute only code from this workflow's pinned checkout. The remote
+          # checkout check above verifies deploy identity, not file integrity.
+          python3 - <<'PY' > "$RUNNER_TEMP/legacy-install-bundle.py"
+          from pathlib import Path
+          audit = Path('ops/qa/legacy_origin_log_audit.py').read_text(encoding='utf-8')
+          installer = Path('ops/qa/legacy_origin_log_install.py').read_text(encoding='utf-8')
+          print('import sys, types')
+          print("module = types.ModuleType('legacy_origin_log_audit')")
+          print("sys.modules['legacy_origin_log_audit'] = module")
+          print('exec(compile(' + repr(audit) + ", 'legacy_origin_log_audit.py', 'exec'), module.__dict__)")
+          print(installer)
+          PY
+          if [ "$MODE" = apply ]; then
+            ssh "${ssh_args[@]}" "ubuntu@$QA_HOST" \
+              'sudo -n python3 - --mode apply' < "$RUNNER_TEMP/legacy-install-bundle.py"
+          else
+            ssh "${ssh_args[@]}" "ubuntu@$QA_HOST" \
+              'sudo -n python3 - --mode dry_run' < "$RUNNER_TEMP/legacy-install-bundle.py"
+          fi

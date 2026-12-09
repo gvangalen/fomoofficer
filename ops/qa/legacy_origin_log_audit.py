@@ -18,6 +18,7 @@ LOG_DIRECTIVE = re.compile(r"(?m)^\s*access_log\s+([^\s;]+)")
 SERVER_NAMES = re.compile(r"(?m)^\s*server_name\s+([^;]+);")
 HTTPS_LISTEN = re.compile(r"(?m)^\s*listen\s+(?:443|[^;\s]+:443)(?:\s|;)")
 REQUEST = re.compile(r'^\S+ \S+ \S+ \[([^\]]+)\] "[A-Z]+ ([^ ]+) HTTP/[0-9.]+"')
+CATEGORY_REQUEST = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d) (health|api|web)\s*$")
 MAX_FILES = 15
 MAX_COMPRESSED_BYTES = 50_000_000
 MAX_LINES = 1_000_000
@@ -154,24 +155,33 @@ def summarize(log_path: Path, *, now: dt.datetime) -> dict:
                 lines += 1
                 if lines > MAX_LINES:
                     return {"status": "incomplete_log_window"}
-                match = REQUEST.match(line)
-                if not match:
-                    return {"status": "unsupported_log_format"}
-                try:
-                    stamp = dt.datetime.strptime(match[1], "%d/%b/%Y:%H:%M:%S %z")
-                except ValueError:
-                    return {"status": "unsupported_log_format"}
+                category_match = CATEGORY_REQUEST.match(line)
+                if category_match:
+                    try:
+                        stamp = dt.datetime.fromisoformat(category_match[1])
+                    except ValueError:
+                        return {"status": "unsupported_log_format"}
+                    category = "other_api" if category_match[2] == "api" else category_match[2]
+                else:
+                    match = REQUEST.match(line)
+                    if not match:
+                        return {"status": "unsupported_log_format"}
+                    try:
+                        stamp = dt.datetime.strptime(match[1], "%d/%b/%Y:%H:%M:%S %z")
+                    except ValueError:
+                        return {"status": "unsupported_log_format"}
+                    path_only = match[2].split("?", 1)[0]
+                    if path_only in {"/api/health", "/api/system/health"}:
+                        category = "health"
+                    elif path_only.startswith("/api/"):
+                        category = "other_api"
+                    else:
+                        category = "web"
                 if not earliest <= stamp <= now:
                     continue
                 first_observed = stamp if first_observed is None else min(first_observed, stamp)
                 last_observed = stamp if last_observed is None else max(last_observed, stamp)
-                path_only = match[2].split("?", 1)[0]
-                if path_only in {"/api/health", "/api/system/health"}:
-                    counts["health"] += 1
-                elif path_only.startswith("/api/"):
-                    counts["other_api"] += 1
-                else:
-                    counts["web"] += 1
+                counts[category] += 1
     if first_observed is None or last_observed is None:
         return {"status": "no_recent_log_entries"}
     sufficiently_spread = (first_observed <= earliest + dt.timedelta(days=1)
