@@ -1400,7 +1400,9 @@ class BotService:
                         key.exchange_name, key.api_key, key.api_secret, key.api_passphrase
                     )
                     ticker = await ExchangeService.fetch_ticker(ticker_client, currency)
-                    price = ExchangeService.verified_eur_ticker_price(ticker, currency)
+                    price = ExchangeService.verified_spot_ticker_price(
+                        ticker, currency, "EUR", require_timestamp=True,
+                    )
                 except Exception as ticker_exc:
                     raise HTTPException(409, {
                         "code": "LIVE_EXPOSURE_PRICE_UNAVAILABLE",

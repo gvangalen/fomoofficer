@@ -3014,6 +3014,30 @@ def test_live_buy_blocks_when_exchange_asset_has_no_verified_eur_price(monkeypat
     assert exc.value.detail["code"] == "LIVE_EXPOSURE_PRICE_UNAVAILABLE"
 
 
+def test_live_exposure_blocks_exchange_ticker_without_source_time(monkeypatch):
+    service = BotService(_FakeSession())
+    async def active_keys(_user_id):
+        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
+    async def client(*_args):
+        return object()
+    async def balance(_client):
+        return {"total": {"EUR": 1000, "BTC": 0.001}}
+    async def no_market_price(_symbol):
+        raise HTTPException(409, "No verified EUR market price")
+    async def undated_ticker(*_args):
+        return {"symbol": "BTC/EUR", "last": 50000, "bid": 49999, "ask": 50001}
+    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+    service.require_fresh_live_market_price = no_market_price
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", client)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.fetch_balance", balance)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.fetch_ticker", undated_ticker)
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service._live_exchange_portfolio_context(1))
+
+    assert exc.value.detail["code"] == "LIVE_EXPOSURE_PRICE_UNAVAILABLE"
+
+
 def test_live_order_portfolio_exposure_reports_asset_exposure_when_both_block(monkeypatch):
     monkeypatch.setattr("backend.services.bot_service.LIVE_MAX_PORTFOLIO_EXPOSURE_PCT", 95)
     monkeypatch.setattr("backend.services.bot_service.LIVE_MAX_ASSET_EXPOSURE_PCT", 70)
