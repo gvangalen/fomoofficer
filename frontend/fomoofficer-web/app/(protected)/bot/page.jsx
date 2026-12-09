@@ -24,6 +24,7 @@ import { useTranslation } from "@/app/providers/I18nProvider";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import OnboardingBanner from "@/components/onboarding/OnboardingBanner";
 import { openFinnContext } from "@/lib/finnCommandSearch";
+import { getBotRiskAcknowledgement } from "@/lib/bot/riskAcknowledgement.mjs";
 
 function SummaryRow({ label, value }) {
   return (
@@ -613,9 +614,29 @@ function BotPageInner() {
     }
     if (type === "pause") { await updateBot(bot.id, { is_active: false }); showSnackbar(copy.pauseSuccess, "info"); return; }
     if (type === "resume") {
-      if (bot.is_live) { setDrawer({ type: "edit-bot", bot }); return; }
-      await updateBot(bot.id, { is_active: true });
-      showSnackbar(copy.resumeSuccess, "success");
+      const payload = { is_active: true, expected_updated_at: bot.updated_at };
+      try {
+        await updateBot(bot.id, payload);
+        showSnackbar(copy.resumeSuccess, "success");
+      } catch (error) {
+        const challenge = getBotRiskAcknowledgement(error);
+        if (!bot.is_live || !challenge) throw error;
+        openConfirm({
+          title: `Live-bot activeren – ${bot.name}`,
+          statusLabel: "Live trading",
+          tone: "danger",
+          context: <p>{bot.symbol} · {bot.name}</p>,
+          impact: <p>{challenge.behavioralEvent?.reasons?.join("; ") || challenge.message}</p>,
+          safety: <p>Controleer de botinstellingen voordat je Live-activatie bevestigt.</p>,
+          consequence: <p>Na activering mag de bot weer binnen zijn ingestelde grenzen handelen.</p>,
+          confirmText: "Live-bot activeren",
+          busyText: "Live-bot activeren...",
+          onConfirm: async () => {
+            await updateBot(bot.id, { ...payload, risk_acknowledged: true });
+            showSnackbar(copy.resumeSuccess, "success");
+          },
+        });
+      }
       return;
     }
     if (type === "delete") {
@@ -1070,7 +1091,9 @@ function BotPageInner() {
           onCancel={closeBotDrawer}
           onSubmit={async (payload) => {
             if (drawer?.type === "edit-bot" && drawer?.bot?.id) {
-              return await updateBot(drawer.bot.id, payload);
+              return await updateBot(drawer.bot.id, {
+                ...payload, expected_updated_at: drawer.bot.updated_at,
+              });
             }
             return await createBot(payload);
           }}
@@ -1105,6 +1128,7 @@ function BotPageInner() {
           onSubmit={async (budget) => {
             if (!drawer?.bot?.id) return null;
             const result = await updateBot(drawer.bot.id, {
+              expected_updated_at: drawer.bot.updated_at,
               budget_total_eur: budget.total_eur,
               budget_daily_limit_eur: budget.daily_limit_eur,
               budget_max_order_eur: budget.max_order_eur,

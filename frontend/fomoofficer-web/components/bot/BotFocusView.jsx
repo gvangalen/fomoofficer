@@ -155,14 +155,14 @@ export default function BotFocusView({
 
   async function toggleActivity() {
     if (!activeBot || changingActivity) return;
-    if (activeBot.is_live && !activeBot.is_active) {
-      onOpenSettings("general", activeBot);
-      return;
-    }
     setChangingActivity(true);
     setActivityError("");
     try {
-      await onUpdateBot(activeBot.id, { is_active: !activeBot.is_active });
+      if (activeBot.is_active) {
+        await onUpdateBot(activeBot.id, { is_active: false, expected_updated_at: activeBot.updated_at });
+      } else {
+        await onOpenSettings("resume", activeBot);
+      }
     } catch (error) {
       setActivityError(getBotApiErrorMessage(error, copy.activityFailed));
     } finally {
