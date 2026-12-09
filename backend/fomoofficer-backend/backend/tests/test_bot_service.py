@@ -910,13 +910,28 @@ def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_ex
     assert repo.created_orders == 0
 
 
-def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(monkeypatch):
+@pytest.mark.parametrize("context_hashes,audit_fails,expected_code,idempotency_key", [
+    (("a" * 64, "a" * 64), False, None, "x" * 8),
+    (("a" * 64, "a" * 64), False, None, "x" * 120),
+    (("a" * 64, "b" * 64), False, "LIVE_ORDER_CONTEXT_CHANGED", "pair-read-only-preflight"),
+    (("a" * 64, "a" * 64), True, None, "pair-read-only-preflight"),
+])
+def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
+    monkeypatch, context_hashes, audit_fails, expected_code, idempotency_key,
+):
     class PairRepo(_ManualOrderRepo):
+        context_reads = 0
+
         async def get_bot_config(self, user_id, bot_id):
             bot = await super().get_bot_config(user_id, bot_id)
             bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
                        market_asset_symbol="BTC", quote_currency="EUR", market_active=True)
             return bot
+        async def exact_live_order_context_hash(self, user_id, bot_id):
+            assert (user_id, bot_id) == (7, 9)
+            result = context_hashes[self.context_reads]
+            self.context_reads += 1
+            return result
 
     class Client:
         closed = 0
@@ -937,12 +952,19 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(monk
         async def close(self):
             self.closed += 1
 
-    service = BotService(_FakeSession())
+    class PreflightSession(_FakeSession):
+        async def execute(self, query, params=None):
+            if audit_fails and "insert into ai_pending_actions" in str(query).lower():
+                raise RuntimeError("audit unavailable")
+            return await super().execute(query, params)
+
+    session = PreflightSession()
+    service = BotService(session)
     repo = PairRepo()
     service.repository = repo
     _attach_live_portfolio_context(service, repo)
     async def active_keys(_user_id):
-        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
+        return [SimpleNamespace(id=55, exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
     service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
     async def preflight(_user_id, _bot_id, token):
         return {"token": token, "decision_id": 1,
@@ -954,9 +976,19 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(monk
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", get_client)
     payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
-        price_currency="EUR", idempotency_key="pair-read-only-preflight",
+        price_currency="EUR", idempotency_key=idempotency_key,
         risk_acknowledged=True, live_preflight_token="preflight-ok",
     )
+
+    if expected_code:
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(service.preflight_manual_order(payload, user_id=7))
+        assert exc.value.detail["code"] == expected_code
+        assert not any("insert into live_manual_order_preflights" in item["sql"] for item in session.executed)
+        assert session.commits == 0
+        assert repo.created_orders == 0
+        assert client.closed == 1
+        return
 
     result = asyncio.run(service.preflight_manual_order(payload, user_id=7))
 
@@ -967,12 +999,54 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(monk
     assert result["live_market_price"]["source"] == "verified_bitvavo_eur_ticker"
     assert result["live_market_price"]["market_timestamp"]
     assert result["exchange_order_created"] is False
+    assert result["preflight_record_id"]
+    assert result["preflight_record_persisted"] is True
+    assert result["order_not_persisted"] is True
+    inserted = next(item["params"] for item in session.executed if "insert into live_manual_order_preflights" in item["sql"])
+    assert inserted["user_id"] == 7
+    assert inserted["decision_id"] == 1
+    assert inserted["context_hash"] == "a" * 64
+    assert "test" not in inserted["intent"]
+    assert session.commits >= 1
+    if audit_fails:
+        assert session.commits == 1
     assert repo.created_orders == 0
     assert client.closed == 1
 
 
+@pytest.mark.parametrize("idempotency_key", ["x" * 7, "x" * 121])
+def test_pair_bound_live_preflight_rejects_bad_idempotency_length_before_reads(idempotency_key):
+    class PairRepo(_ManualOrderRepo):
+        async def get_bot_config(self, user_id, bot_id):
+            bot = await super().get_bot_config(user_id, bot_id)
+            bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
+                       market_asset_symbol="BTC", quote_currency="EUR", market_active=True)
+            return bot
+
+        async def exact_live_order_context_hash(self, user_id, bot_id):
+            raise AssertionError("Invalid key must fail before parent and exchange reads")
+
+    session = _FakeSession()
+    service = BotService(session)
+    service.repository = PairRepo()
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key=idempotency_key,
+        risk_acknowledged=True, live_preflight_token="preflight-ok",
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.preflight_manual_order(payload, user_id=7))
+    assert exc.value.status_code == 400
+    assert "idempotency_key moet tussen 8 en 120" in exc.value.detail
+    assert session.executed == []
+
+
 def test_pair_bound_live_preflight_rejects_unsupported_exchange_before_order():
     class PairRepo(_ManualOrderRepo):
+        async def exact_live_order_context_hash(self, user_id, bot_id):
+            return "a" * 64
+
         async def get_bot_config(self, user_id, bot_id):
             bot = await super().get_bot_config(user_id, bot_id)
             bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
@@ -1006,6 +1080,9 @@ def test_pair_bound_live_preflight_rejects_unsupported_exchange_before_order():
 ])
 def test_pair_bound_live_preflight_rejects_wrong_or_undated_ticker(monkeypatch, ticker):
     class PairRepo(_ManualOrderRepo):
+        async def exact_live_order_context_hash(self, user_id, bot_id):
+            return "a" * 64
+
         async def get_bot_config(self, user_id, bot_id):
             bot = await super().get_bot_config(user_id, bot_id)
             bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
@@ -1030,7 +1107,7 @@ def test_pair_bound_live_preflight_rejects_wrong_or_undated_ticker(monkeypatch, 
     repo = PairRepo()
     service.repository = repo
     async def active_keys(_user_id):
-        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
+        return [SimpleNamespace(id=55, exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
     service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
     async def preflight(_user_id, _bot_id, token):
         return {"token": token, "decision_id": 1}
