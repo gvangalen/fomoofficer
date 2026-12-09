@@ -22,6 +22,7 @@ import { useApiResource } from '../hooks/useApiResource';
 import { translate, translateFinnTag } from '../i18n';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import { trackAssistantEvent } from '../services/assistantAnalytics';
+import { botRiskAcknowledgement, botUpdateErrorMessage } from '../services/botRiskAcknowledgement';
 import { mapBotDecision } from '../services/dataMappers';
 import { intelligenceApi, mobileApi, type MobileOverviewResponse } from '../services/tradamindApi';
 import { triggerHaptic } from '../utils/haptics';
@@ -31,6 +32,8 @@ type AutomationFilter = 'all' | 'active' | 'paused';
 
 type AutomationBot = {
   budgetDailyLimit: number;
+  budgetMinOrder: number;
+  budgetMaxOrder: number;
   id: number;
   isActive: boolean;
   isLive: boolean;
@@ -501,10 +504,16 @@ function AutomationBotEditSheet({
   const [isLive, setIsLive] = useState(bot.isLive);
   const [budgetTotal, setBudgetTotal] = useState(formatPlainNumber(bot.budgetTotal));
   const [budgetDailyLimit, setBudgetDailyLimit] = useState(formatPlainNumber(bot.budgetDailyLimit));
+  const [budgetMinOrder, setBudgetMinOrder] = useState(formatPlainNumber(bot.budgetMinOrder));
+  const [budgetMaxOrder, setBudgetMaxOrder] = useState(formatPlainNumber(bot.budgetMaxOrder));
   const [riskProfile, setRiskProfile] = useState(bot.riskProfile || 'balanced');
   const [maxExposure, setMaxExposure] = useState(formatPlainNumber(bot.maxAssetExposurePct));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [riskConfirmation, setRiskConfirmation] = useState<{
+    payload: Record<string, unknown>;
+    reasons: string[];
+  } | null>(null);
 
   useEffect(() => {
     setName(bot.name);
@@ -513,15 +522,25 @@ function AutomationBotEditSheet({
     setIsLive(bot.isLive);
     setBudgetTotal(formatPlainNumber(bot.budgetTotal));
     setBudgetDailyLimit(formatPlainNumber(bot.budgetDailyLimit));
+    setBudgetMinOrder(formatPlainNumber(bot.budgetMinOrder));
+    setBudgetMaxOrder(formatPlainNumber(bot.budgetMaxOrder));
     setRiskProfile(bot.riskProfile || 'balanced');
     setMaxExposure(formatPlainNumber(bot.maxAssetExposurePct));
     setError(null);
+    setRiskConfirmation(null);
   }, [bot]);
+
+  useEffect(() => {
+    setRiskConfirmation(null);
+  }, [name, mode, isActive, isLive, budgetTotal, budgetDailyLimit,
+    budgetMinOrder, budgetMaxOrder, riskProfile, maxExposure]);
 
   async function handleSave() {
     const trimmedName = name.trim();
     const parsedBudget = parseEuroInput(budgetTotal);
     const parsedDailyLimit = parseEuroInput(budgetDailyLimit);
+    const parsedMinOrder = parseEuroInput(budgetMinOrder);
+    const parsedMaxOrder = parseEuroInput(budgetMaxOrder);
     const parsedMaxExposure = parseEuroInput(maxExposure);
 
     if (!trimmedName) {
@@ -544,29 +563,71 @@ function AutomationBotEditSheet({
       return;
     }
 
+    if (parsedMinOrder === null || parsedMinOrder < 0 || parsedMaxOrder === null || parsedMaxOrder < 0) {
+      setError('Vul geldige minimale en maximale orderbedragen in.');
+      return;
+    }
+
+    if (parsedMinOrder > parsedMaxOrder || parsedMaxOrder > parsedBudget) {
+      setError('De minimale order mag niet hoger zijn dan de maximale order; de maximale order mag niet hoger zijn dan het totale budget.');
+      return;
+    }
+
+    if (isActive && (isLive || mode !== 'manual')
+        && (parsedBudget === 0 || parsedDailyLimit === 0 || parsedMinOrder === 0 || parsedMaxOrder === 0)) {
+      setError('Een actieve Live- of automatische bot heeft een totaalbudget, daglimiet en minimale en maximale order nodig.');
+      return;
+    }
+
     if (parsedMaxExposure === null || parsedMaxExposure < 0 || parsedMaxExposure > 100) {
       setError('Max exposure moet tussen 0 en 100% liggen.');
       return;
     }
 
-    setSaving(true);
-    setError(null);
-
-    try {
-      await intelligenceApi.updateBotConfig(bot.id, {
+    const payload = {
         name: trimmedName,
         mode,
         is_active: isActive,
         is_live: isLive,
         budget_total_eur: parsedBudget,
         budget_daily_limit_eur: parsedDailyLimit,
+        budget_min_order_eur: parsedMinOrder,
+        budget_max_order_eur: parsedMaxOrder,
         risk_profile: riskProfile,
         max_asset_exposure_pct: parsedMaxExposure,
-      });
+      };
+    setSaving(true);
+    setError(null);
+    setRiskConfirmation(null);
+
+    try {
+      await intelligenceApi.updateBotConfig(bot.id, payload);
       await triggerHaptic('success');
       await onSaved();
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'Bot opslaan mislukt.');
+      const acknowledgement = botRiskAcknowledgement(nextError);
+      if (acknowledgement) {
+        setRiskConfirmation({ payload, reasons: acknowledgement.reasons });
+      } else {
+        setError(botUpdateErrorMessage(nextError));
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function confirmRiskIncrease() {
+    if (!riskConfirmation || saving) return;
+    const { payload } = riskConfirmation;
+    setSaving(true);
+    setError(null);
+    setRiskConfirmation(null);
+    try {
+      await intelligenceApi.updateBotConfig(bot.id, { ...payload, risk_acknowledged: true });
+      await triggerHaptic('success');
+      await onSaved();
+    } catch (nextError) {
+      setError(botUpdateErrorMessage(nextError));
     } finally {
       setSaving(false);
     }
@@ -628,9 +689,10 @@ function AutomationBotEditSheet({
             compact
             items={[
               { key: 'auto', label: 'Auto' },
+              { key: 'semi-auto', label: 'Semi-auto' },
               { key: 'manual', label: 'Manual' },
             ]}
-            selected={mode === 'manual' ? 'manual' : 'auto'}
+            selected={mode === 'manual' || mode === 'semi-auto' ? mode : 'auto'}
             onChange={(value) => setMode(value as string)}
           />
         </View>
@@ -687,6 +749,32 @@ function AutomationBotEditSheet({
         </View>
 
         <View>
+          <Text style={[typography.metricLabel, { color: colors.textDim, marginBottom: theme.spacing.xs }]}>Minimale order (EUR)</Text>
+          <TextInput
+            keyboardType="decimal-pad"
+            onChangeText={setBudgetMinOrder}
+            placeholder="0"
+            placeholderTextColor={colors.textDim}
+            style={[styles.automationEditInput, { backgroundColor: colors.surfaceMuted,
+              borderColor: colors.borderSubtle, color: colors.text }]}
+            value={budgetMinOrder}
+          />
+        </View>
+
+        <View>
+          <Text style={[typography.metricLabel, { color: colors.textDim, marginBottom: theme.spacing.xs }]}>Maximale order (EUR)</Text>
+          <TextInput
+            keyboardType="decimal-pad"
+            onChangeText={setBudgetMaxOrder}
+            placeholder="0"
+            placeholderTextColor={colors.textDim}
+            style={[styles.automationEditInput, { backgroundColor: colors.surfaceMuted,
+              borderColor: colors.borderSubtle, color: colors.text }]}
+            value={budgetMaxOrder}
+          />
+        </View>
+
+        <View>
           <Text style={[typography.metricLabel, { color: colors.textDim, marginBottom: theme.spacing.xs }]}>Risk profile</Text>
           <SegmentedControl
             compact
@@ -738,13 +826,29 @@ function AutomationBotEditSheet({
         </View>
       ) : null}
 
+      {riskConfirmation ? (
+        <View style={{ backgroundColor: colors.surfaceMuted, borderColor: colors.warning,
+          borderRadius: theme.radius.card, borderWidth: 1, gap: theme.spacing.sm,
+          padding: theme.spacing.md }}>
+          <Text style={[typography.actionStrong, { color: colors.text }]}>Bevestig de hogere botrisico’s</Text>
+          {riskConfirmation.reasons.map((reason, index) => (
+            <Text key={`${index}-${reason}`} style={[typography.body, { color: colors.textMuted }]}>• {reason}</Text>
+          ))}
+          <Text style={[typography.body, { color: colors.textMuted }]}>Dit kan Live-handel of automatische uitvoering inschakelen. Controleer de exchange, budgetten en open exposure.</Text>
+          <Pressable disabled={saving} onPress={confirmRiskIncrease}
+            style={[styles.automationEditPrimaryButton, { opacity: saving ? 0.7 : 1 }]}>
+            <Text style={styles.automationEditPrimaryButtonText}>{saving ? 'Opslaan...' : 'Ik bevestig deze wijziging'}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       <View style={{ gap: theme.spacing.sm }}>
         <Pressable
-          disabled={saving}
+          disabled={saving || Boolean(riskConfirmation)}
           onPress={handleSave}
           style={[
             styles.automationEditPrimaryButton,
-            { opacity: saving ? 0.7 : 1 },
+            { opacity: saving || riskConfirmation ? 0.7 : 1 },
           ]}
         >
           <Text style={styles.automationEditPrimaryButtonText}>{saving ? 'Opslaan...' : 'Bot opslaan'}</Text>
@@ -1174,6 +1278,8 @@ function mapAutomationBots(configs: UnknownRecord[], portfolios: UnknownRecord[]
 
     return {
       budgetDailyLimit: readNumber(budget, ['daily_limit_eur', 'budget_daily_limit_eur'], readNumber(config, ['budget_daily_limit_eur'], 0)),
+      budgetMinOrder: readNumber(budget, ['min_order_eur', 'budget_min_order_eur'], readNumber(config, ['budget_min_order_eur'], 0)),
+      budgetMaxOrder: readNumber(budget, ['max_order_eur', 'budget_max_order_eur'], readNumber(config, ['budget_max_order_eur'], 0)),
       budgetTotal: readNumber(budget, ['total_eur', 'budget_total_eur'], readNumber(config, ['budget_total_eur', 'budget_total'], 0)),
       exposure: readNumber(
         stats,
@@ -1183,7 +1289,7 @@ function mapAutomationBots(configs: UnknownRecord[], portfolios: UnknownRecord[]
       id,
       isActive: readBool(config, ['is_active', 'active'], false),
       isLive: readBool(config, ['is_live', 'live'], false),
-      maxAssetExposurePct: readNumber(config, ['max_asset_exposure_pct'], 100),
+      maxAssetExposurePct: readNumber(budget, ['max_asset_exposure_pct'], readNumber(config, ['max_asset_exposure_pct'], 100)),
       mode: readString(config, ['mode', 'execution_mode'], ''),
       name: readString(config, ['name', 'bot_name'], 'Bot'),
       riskProfile: readString(config, ['risk_profile'], 'balanced'),
@@ -1198,6 +1304,8 @@ function mapOverviewAutomationBots(overview?: MobileOverviewResponse): Automatio
 
   return overview.active_bots.map((bot) => ({
     budgetDailyLimit: 0,
+    budgetMinOrder: 0,
+    budgetMaxOrder: 0,
     budgetTotal: 0,
     exposure: bot.position_value_eur ?? bot.invested_eur ?? 0,
     id: bot.bot_id,
@@ -1225,9 +1333,9 @@ function mergeAutomationBots(primary: AutomationBot[], fallback: AutomationBot[]
       ...overviewBot,
       ...bot,
       exposure: bot.exposure || overviewBot.exposure,
-      isActive: bot.isActive || overviewBot.isActive,
-      isLive: bot.isLive || overviewBot.isLive,
-      maxAssetExposurePct: bot.maxAssetExposurePct || overviewBot.maxAssetExposurePct,
+      isActive: bot.isActive,
+      isLive: bot.isLive,
+      maxAssetExposurePct: bot.maxAssetExposurePct,
       name: bot.name || overviewBot.name,
       riskProfile: bot.riskProfile || overviewBot.riskProfile,
       symbol: bot.symbol || overviewBot.symbol,

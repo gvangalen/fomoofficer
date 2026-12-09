@@ -2,6 +2,12 @@
 
 Status: candidate work in progress. This document does not declare App Store readiness.
 
+## First-release scope
+
+The product owner confirmed that the iPhone app must support **both Paper and Live** trading. A Paper-only submission is not the intended release. The native app and backend must therefore be accepted separately for each environment, including bot configuration, explicit risk acknowledgement, exchange connection, portfolio attribution, order preflight, order confirmation, reconciliation, and account deletion with open exposure. No real Live order may be used merely to pass App Store QA.
+
+Current gap: mobile shows both portfolio environments and can edit bot configuration, but it does not yet expose the full Live order preflight/confirmation path. The CFO `manual_order` and `activate_live_bot` proposal operations are blocked by the backend execution gate. A visible mobile Live workflow must use the existing guarded bot order API and pass signed-device QA before the release can claim Live trading support.
+
 ## Current candidate
 
 - The Expo app has an iOS bundle identifier, version/build number, opaque 1024 px icon, and EAS preview/production profiles.
@@ -16,7 +22,7 @@ Status: candidate work in progress. This document does not declare App Store rea
 3. Connect the Expo project and Apple Developer/App Store Connect account. `eas whoami` currently reports no login, and this machine has only an Apple Development signing identity. Produce a signed TestFlight build and verify its bundle ID, entitlements, Keychain, login, reset, account deletion request, push permissions, and core trading screens on a physical iPhone.
 4. Configure the EAS project ID and push credentials before accepting native push. An Expo JS export and unsigned simulator build do not test APNs delivery.
 5. Add App Store metadata, screenshots, review notes and a working reviewer account or full demo mode. Review the submitted product's subscription/payment behavior against the applicable App Store rules.
-6. Confirm the submitting Apple Developer account and distribution countries are appropriate for the app's financial-trading features. Apple's review guidelines call for the financial institution providing trading services, relevant permissions, and a legal entity for regulated financial services. Document whether this release is advisory/Paper-only or exposes Live execution, and have the business/legal owner approve its scope before submission.
+6. Confirm that the submitting Apple Developer account, legal entity, permissions, and distribution countries are appropriate for **Live financial trading**. Apple's review guidelines call for the financial institution providing trading services, relevant permissions, and a legal entity for regulated financial services. Obtain business/legal signoff before submission.
 7. Disclose third-party AI data sharing and obtain the consent required by Apple's privacy rules before sending personal trading information to an AI provider.
 8. Run independent QA and Security review of the authentication and deletion changes before merge or production rollout.
 
