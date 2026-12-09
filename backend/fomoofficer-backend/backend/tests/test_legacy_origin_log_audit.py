@@ -65,3 +65,36 @@ def test_summary_emits_only_counts_and_bounds(tmp_path):
     assert audit.summarize(log, now=now) == {"status": "unsupported_log_format"}
     log.write_text('', encoding="utf-8")
     assert audit.summarize(log, now=now) == {"status": "no_recent_log_entries"}
+
+
+def test_diagnostic_shape_uses_only_fixed_categories():
+    config = (
+        "# configuration file /etc/nginx/sites-enabled/fomoofficer:\n"
+        "server {\nlisten 80;\nserver_name tradamind.com www.tradamind.com;\n}\n"
+        "server {\nlisten 443 ssl;\nserver_name tradamind.com www.tradamind.com;\n"
+        "location /api/ { proxy_pass http://127.0.0.1:8000/private?token=secret; }\n"
+        "}\n"
+        "server {\nlisten 443 ssl;\nserver_name fomoofficer.com www.fomoofficer.com;\n}\n"
+    )
+    shape = audit.diagnostic_shape(config)
+    assert shape == {
+        "old_https_vhosts": 1,
+        "old_https_shapes": [{
+            "source_kind": "fomoofficer_site", "apex_name": True,
+            "www_name": True, "other_name": False, "top_access_logs": 0,
+            "nested_access_logs": 0, "api_location_present": True,
+        }],
+        "old_http_vhosts": 1, "new_https_vhosts": 1,
+        "unclassified_old_reference": False,
+    }
+    assert "secret" not in str(shape)
+    assert "127.0.0.1" not in str(shape)
+    new_vhost_legacy_log = config.replace(
+        "server_name fomoofficer.com www.fomoofficer.com;",
+        "server_name fomoofficer.com www.fomoofficer.com;\n"
+        "access_log /var/log/nginx/tradamind-access.log;",
+    )
+    with_legacy_log = audit.diagnostic_shape(new_vhost_legacy_log)
+    assert with_legacy_log["old_https_vhosts"] == 1
+    assert with_legacy_log["new_https_vhosts"] == 1
+    assert with_legacy_log["unclassified_old_reference"] is True
