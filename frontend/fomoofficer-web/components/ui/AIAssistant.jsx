@@ -1,9 +1,10 @@
 "use client";
 
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
+import * as Tooltip from "@radix-ui/react-tooltip";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
-import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check } from "lucide-react";
+import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal } from "lucide-react";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { invalidateWatchlist, useWatchlist } from "@/hooks/useWatchlist";
@@ -448,12 +449,20 @@ function compactFinnTimeframe(value) {
 
 function ChatControlHelp({ label, children, className = "" }) {
   return (
-    <span className={`group/control relative inline-flex ${className}`}>
-      {children}
-      <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-30 mt-1 hidden w-max max-w-52 rounded-lg bg-slate-900 px-2.5 py-1.5 text-left text-xs leading-snug text-white shadow-sm group-hover/control:block group-focus-within/control:block dark:bg-slate-700">
-        {label}
-      </span>
-    </span>
+    <Tooltip.Provider delayDuration={350}>
+      <Tooltip.Root>
+        <span className={`inline-flex ${className}`}>
+          <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
+        </span>
+        {/* Keep tooltip text outside the chat header's clipping and stacking boundaries. */}
+        <Tooltip.Portal>
+          <Tooltip.Content side="bottom" align="end" sideOffset={5} collisionPadding={8}
+            className="z-[100] max-w-[min(13rem,calc(100vw-16px))] rounded-md border border-slate-200 bg-white px-2 py-1 text-xs leading-tight text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            {label}
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   );
 }
 
@@ -3086,10 +3095,13 @@ function AIAssistantContent({
       {dock ? (
         <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-workspace-edge bg-workspace-frame px-4 py-1 dark:border-slate-800 dark:bg-[#020617]">
           {contextPicker}
-          <button type="button" onClick={toggleSavedMemory} aria-expanded={showMemoryPanel}
-            className="shrink-0 rounded-lg px-2 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 aria-expanded:bg-workspace-active aria-expanded:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:aria-expanded:bg-blue-950 dark:aria-expanded:text-blue-200">
-            {at("draftCards.savedMemoryTitle")}
-          </button>
+          <ChatControlHelp label={at("draftCards.savedMemoryTitle")}>
+            <button type="button" onClick={toggleSavedMemory}
+              aria-label={at("draftCards.savedMemoryTitle")} aria-expanded={showMemoryPanel}
+              className="shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 aria-expanded:bg-workspace-active aria-expanded:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:aria-expanded:bg-blue-950 dark:aria-expanded:text-blue-200">
+              <MoreHorizontal aria-hidden="true" size={18} />
+            </button>
+          </ChatControlHelp>
         </div>
       ) : null}
 

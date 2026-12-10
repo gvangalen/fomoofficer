@@ -69,7 +69,7 @@ test("docked CFO chat uses the workspace palette and keeps conversation context 
   assert.match(assistant, /dock \? "min-h-\[60px\] bg-workspace-frame/);
   assert.match(assistant, /\{dock \? \(\s*<BrandMark/);
   assert.match(assistant, /\? "bg-workspace-active text-slate-950/);
-  assert.match(assistant, /\{contextPicker\}\s*<button type="button" onClick=\{toggleSavedMemory\}/);
+  assert.match(assistant, /\{contextPicker\}\s*<ChatControlHelp label=\{at\("draftCards.savedMemoryTitle"\)\}>\s*<button type="button" onClick=\{toggleSavedMemory\}\s*aria-label=\{at\("draftCards.savedMemoryTitle"\)\} aria-expanded=\{showMemoryPanel\}[^>]*>\s*<MoreHorizontal aria-hidden="true" size=\{18\} \/>/);
   assert.match(assistant, /editingMemoryId === item\.id \? \([\s\S]*?<textarea/);
   assert.match(assistant, /setEditingMemoryId\(item\.id\)/);
   assert.match(assistant, /setShowMemoryPanel\(\(value\) => !value\)/);
@@ -86,7 +86,9 @@ test("CFO exposes readable chat controls and can resume the selected conversatio
   assert.match(restore, /forceNewFinnConversationRef\.current = false/);
   assert.match(restore, /setMessages\(mapBackendSessionMessages\(detail\?\.messages\)\)/);
   assert.match(restore, /persistActiveFinnSessionId\(normalized\)/);
-  assert.match(assistant, /group-hover\/control:block group-focus-within\/control:block/);
+  assert.match(assistant, /<Tooltip.Trigger asChild>\{children\}<\/Tooltip.Trigger>/);
+  assert.match(assistant, /<Tooltip.Portal>\s*<Tooltip.Content[^>]*collisionPadding=\{8\}/);
+  assert.doesNotMatch(assistant, /group-hover\/control:block/);
   assert.match(assistant, /at\("uiText.resumeConversation"\)/);
   for (const locale of ["nl", "en", "de"]) {
     const copy = JSON.parse(read(`dictionaries/${locale}.json`)).assistant.uiText;
