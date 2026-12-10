@@ -274,10 +274,14 @@ def test_bot_today_uses_verified_score_2_components_without_changing_decisions(m
     assert result["decisions"] == []
 
 
-def test_bot_today_shows_latest_exact_live_assessment_without_order(monkeypatch):
+@pytest.mark.parametrize("hash_matches", [True, False])
+def test_bot_today_shows_latest_exact_live_assessment_without_order(monkeypatch, hash_matches):
     now = datetime.now(timezone.utc)
     class Repo:
         async def get_active_bots_with_setups(self, user_id):
+            return []
+        async def get_paused_live_assessment_bots_with_setups(self, user_id, decision_date):
+            assert user_id == 7
             return [{"id": 8, "name": "Live BTC", "symbol": "BTC", "market_id": 44,
                      "is_live": True, "timeframe": "4h", "setup_type": "trade",
                      "setup_name": "BTC plan", "setup_id": 10, "strategy_id": 9,
@@ -295,7 +299,7 @@ def test_bot_today_shows_latest_exact_live_assessment_without_order(monkeypatch)
         async def get_bot_decisions_by_date(self, user_id, day):
             return []
         async def exact_live_order_context_hash(self, user_id, bot_id):
-            return "a" * 64
+            return ("a" if hash_matches else "b") * 64
     async def verified(self, user_id, symbol, *, setups=None):
         return {"reported_scores": {"macro_score": None,
                                     "technical_score": None, "market_score": None}}
@@ -308,7 +312,10 @@ def test_bot_today_shows_latest_exact_live_assessment_without_order(monkeypatch)
     result = asyncio.run(service.get_bot_today(7, "BTC", lean=True))
     assert len(result["decisions"]) == 1
     decision = result["decisions"][0]
-    assert decision["id"] == 123
+    if hash_matches:
+        assert decision["id"] == 123
+    else:
+        assert decision["decision_stale"] is True
     assert decision["assessment_only"] is True
     assert decision["order_not_created"] is True
 
@@ -2860,6 +2867,8 @@ def test_bot_list_keeps_saved_setup_schedule_separate_from_strategy_timeframe():
                 "dca_amount_semantics": None, "execution_mode": "fixed",
                 "base_amount": 25, "decision_curve": None,
                 "setup_id": 5, "setup_name": "ETH DCA", "symbol": "ETH",
+                "market_id": 17, "market_asset_symbol": "ETH", "market_active": True,
+                "strategy_market_id": 17, "setup_market_id": 17, "quote_currency": "EUR",
                 "timeframe": "1W", "setup_timeframe": "1D",
                 "dca_frequency": "monthly", "dca_day": None, "dca_month_day": 5,
                 "base_currency": "EUR", "last_run": None, "created_at": None,
@@ -2877,6 +2886,9 @@ def test_bot_list_keeps_saved_setup_schedule_separate_from_strategy_timeframe():
     bot = asyncio.run(service.get_bot_configs(7))[0]
 
     assert bot["is_live"] is False
+    assert (bot["market_id"], bot["strategy_market_id"], bot["setup_market_id"]) == (17, 17, 17)
+    assert bot["market_active"] is True
+    assert (bot["market_asset_symbol"], bot["quote_currency"]) == ("ETH", "EUR")
     assert bot["strategy"]["timeframe"] == "1W"
     assert bot["strategy"]["setup"]["timeframe"] == "1D"
     assert bot["strategy"]["setup"]["dca_frequency"] == "monthly"

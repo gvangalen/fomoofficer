@@ -19,7 +19,7 @@ export default function BotFocusView({
   bots, activeBot, onSelectBot, decision, pendingOrder, portfolio, trades, allTrades,
   paperCheckResult, paperCheckMessage,
   loading, onLoadBotTrades, onLoadAllTrades, onCreateBot, onOpenSettings,
-  onUpdateBot, onGenerate, onTrade, tradeActive, onBacktest,
+  onUpdateBot, onGenerate, onAssessLive, onTrade, tradeActive, onBacktest,
   history,
 }) {
   const { t, locale } = useTranslation();
@@ -91,6 +91,11 @@ export default function BotFocusView({
   const symbol = marketPairLabel(activeBot);
   const timeframe = activeBot?.strategy?.setup?.timeframe || activeBot?.strategy?.timeframe || "—";
   const modeLabel = copy.modes?.[activeBot?.mode] || activeBot?.mode || "—";
+  const liveAssessmentAvailable = Boolean(activeBot?.is_live && activeBot?.market_active && activeBot?.market_id
+    && String(activeBot?.quote_currency || "").toUpperCase() === "EUR"
+    && activeBot?.strategy_market_id === activeBot?.market_id
+    && activeBot?.setup_market_id === activeBot?.market_id
+    && String(activeBot?.symbol || "").toUpperCase() === String(activeBot?.market_asset_symbol || "").toUpperCase());
   const recentActivity = useMemo(() => {
     const decisions = (history || [])
       .filter((item) => item.bot_id === activeBot?.id)
@@ -282,12 +287,27 @@ export default function BotFocusView({
               <p className="mt-3 text-sm"><strong>{copy.nextStep}:</strong> {state === "paused" ? (pausedPaperWithoutCash ? copy.fundAndResumeStep : copy.resumeStep) : nextStepText}</p>
             </section>
 
+            {activeBot.is_live && decision?.assessment_only && (
+              <p role="status" className="text-sm font-semibold text-blue-800 dark:text-blue-200">
+                {copy.liveAssessmentOnly}
+              </p>
+            )}
+            {activeBot.is_live && !liveAssessmentAvailable && (
+              <p className="text-sm text-slate-600 dark:text-slate-300">{copy.liveAssessmentPairUnavailable}</p>
+            )}
+
             <div className="flex flex-wrap gap-2">
               {!activeBot.is_live && Number(activeBot.paper_initial_cash_eur || 0) === 0 && !portfolio?.stats?.paper_cash_configured && <button type="button" onClick={() => setEditingCash((value) => !value)} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white">{copy.setPaperCash}</button>}
               <button type="button" disabled={changingActivity} onClick={toggleActivity} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 dark:text-slate-200">{activeBot.is_active ? copy.pauseBot : copy.resumeBot}</button>
               <button type="button" onClick={() => onOpenSettings("general", activeBot)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 dark:text-slate-200">{copy.settings}</button>
               {!activeBot.is_live && <button type="button" disabled={!activeBot.is_active || Boolean(orderState) || ["executed", "skipped"].includes(decision?.status)} onClick={() => onGenerate(activeBot)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50 dark:text-slate-200">{copy.checkAgain}</button>}
-              {activeBot.is_live && decision?.id && <button type="button"
+              {activeBot.is_live && <button type="button"
+                disabled={!liveAssessmentAvailable || Boolean(loading?.liveAssessment) || Boolean(orderState)}
+                onClick={() => onAssessLive(activeBot)}
+                className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 disabled:opacity-50">
+                {loading?.liveAssessment ? copy.liveAssessmentBusy : copy.liveAssessment}
+              </button>}
+              {activeBot.is_live && decision?.id && !decision?.assessment_only && <button type="button"
                 disabled={!activeBot.is_active || Boolean(orderState) || ["executed", "skipped"].includes(decision?.status)}
                 onClick={() => openFinnContext({
                   query: (copy.livePreflightPrompt || "Doe live preflight voor bot-decision {decision_id}")
@@ -298,7 +318,7 @@ export default function BotFocusView({
                 className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 disabled:opacity-50">
                 {copy.livePreflight || "Live preflight"}
               </button>}
-              <button type="button" disabled={Boolean(orderState) && !tradeActive} onClick={onTrade} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50 dark:text-slate-200">{tradeActive ? copy.closeTrade : copy.trade}</button>
+              {!decision?.assessment_only && <button type="button" disabled={Boolean(orderState) && !tradeActive} onClick={onTrade} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50 dark:text-slate-200">{tradeActive ? copy.closeTrade : copy.trade}</button>}
             </div>
             {activityError && <p role="alert" className="text-sm text-red-700">{activityError}</p>}
 

@@ -985,7 +985,10 @@ def _lock_active_owner(conn, user_id: int) -> bool:
 def _get_active_bots(
     conn, user_id: int, *, selected_bot_id: int | None = None,
     lock_parents: bool = False,
+    include_paused_selected: bool = False,
 ) -> List[Dict[str, Any]]:
+    if include_paused_selected and selected_bot_id is None:
+        raise ValueError("Paused bot read requires an exact bot id")
     if not _table_exists(conn, "bot_configs"):
         return []
 
@@ -1023,7 +1026,7 @@ def _get_active_bots(
             JOIN strategies s ON s.id = b.strategy_id
             JOIN setups st    ON st.id = s.setup_id
             WHERE b.user_id = %s
-              AND b.is_active = TRUE
+              """ + ("" if include_paused_selected else " AND b.is_active = TRUE") + """
             """ + (" AND b.id = %s" if selected_bot_id is not None else "") + """
             ORDER BY b.id ASC
             """ + (" FOR SHARE OF b, s, st" if lock_parents else ""),
@@ -1128,7 +1131,7 @@ def _lock_exact_live_assessment_identity(conn, user_id: int, bot: dict) -> str |
             JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
             JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
             JOIN trading_markets tm ON tm.id=b.market_id
-            WHERE b.id=%s AND b.user_id=%s AND b.is_active=TRUE AND b.is_live=TRUE
+            WHERE b.id=%s AND b.user_id=%s AND b.is_live=TRUE
               AND b.mode=%s AND b.strategy_id=%s AND b.market_id=%s
               AND s.market_id=b.market_id AND st.market_id=b.market_id
               AND st.id=%s AND st.symbol=%s
@@ -2568,6 +2571,7 @@ def run_trading_bot_execution(
                 cur.execute("SELECT pg_advisory_xact_lock(%s, 0)", (user_id,))
         bots = (_get_active_bots(
             conn, user_id, selected_bot_id=bot_id, lock_parents=True,
+            include_paused_selected=True,
         ) if live_assessment_only else _get_active_bots(conn, user_id))
 
         if bot_id is not None:

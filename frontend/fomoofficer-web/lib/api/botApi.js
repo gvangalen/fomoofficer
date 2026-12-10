@@ -166,6 +166,13 @@ export const generateBotDecision = async ({ bot_id, report_date = null }) => {
   );
 };
 
+export const assessLiveBot = async (bot_id) => {
+  if (!bot_id) throw new Error("bot_id is verplicht");
+  return handleApi(fetchAuth(`/api/bot/${encodeURIComponent(bot_id)}/live-assessment`, {
+    method: "POST",
+  }));
+};
+
 /* =====================================================
    ✅ 6. MARK EXECUTED
 ===================================================== */
