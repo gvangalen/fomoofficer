@@ -175,7 +175,6 @@ function LoginPageContent() {
             <div className="mt-8 border-t border-slate-200 pt-5 text-sm text-slate-600">
               {copy.noAccount}<Link href="/register" className="ml-2 font-semibold text-blue-700 hover:underline">{copy.createOne}</Link>
             </div>
-            <Link href="/verify-email" className="mt-4 text-sm font-medium text-slate-500 hover:text-blue-700 hover:underline">{copy.resendVerificationLink}</Link>
             <Link href="/" className="mt-14 flex items-center gap-3 text-base font-semibold text-slate-600 hover:text-blue-700 lg:hidden"><ArrowLeft size={19} />{copy.backHome}</Link>
           </div>
         </div>
