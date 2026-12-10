@@ -11,6 +11,7 @@ from backend.infrastructure.database import get_db
 from backend.utils.auth_utils import get_current_user
 from backend.utils.rate_limit import SharedRateLimiter, client_ip
 from backend.schemas.auth_schema import (
+    AccountDeletionRequest,
     ForgotPasswordRequest,
     LoginRequest,
     PasswordResetValidationOut,
@@ -456,3 +457,31 @@ async def get_me(
     except Exception as e:
         logger.exception("❌ Fout bij get_me")
         raise HTTPException(status_code=500, detail="Internal Server Error")
+
+
+@router.post("/auth/account-deletion/request", status_code=202)
+async def request_account_deletion(
+    body: AccountDeletionRequest,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    service: AuthService = Depends(get_auth_service),
+):
+    # This first-party mobile route requires bearer authentication. A browser
+    # cookie alone would make this sensitive mutation vulnerable to CSRF.
+    authorization = request.headers.get("authorization", "")
+    if not authorization.lower().startswith("bearer ") or request.cookies.get("access_token"):
+        raise _safe_auth_error("Bearer-authenticatie vereist.", 403)
+    if body.confirmation != "DELETE":
+        raise _safe_auth_error("Bevestiging ongeldig.", 400)
+    auth_rate_limiter.check_rate_limit(
+        f"auth_deletion_request:{current_user['id']}",
+        limit=5,
+        detail="Te veel verzoeken. Probeer later opnieuw.",
+    )
+    try:
+        requested_at = await service.request_account_deletion(
+            int(current_user["id"]), body.password,
+        )
+    except ValueError:
+        raise _safe_auth_error("Wachtwoord ongeldig of account niet beschikbaar.", 400)
+    return {"success": True, "status": "requested", "requested_at": requested_at.isoformat()}

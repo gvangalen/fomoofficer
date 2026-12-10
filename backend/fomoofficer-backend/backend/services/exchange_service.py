@@ -3,6 +3,7 @@ import logging
 import asyncio
 import math
 import time
+from decimal import Decimal, InvalidOperation
 from typing import Dict, Any, Optional, List
 from backend.utils.encryption_utils import EncryptionUtils
 
@@ -10,12 +11,62 @@ logger = logging.getLogger(__name__)
 
 class ExchangeService:
     @staticmethod
-    def verified_eur_ticker_price(ticker: Dict[str, Any], asset: str, max_age_seconds: int = 300) -> float:
+    async def require_exact_spot_order_market(
+        client: Any, asset: str, quote_currency: str, amount: float, price: float,
+    ) -> str:
+        """Verify the selected execution exchange can accept this exact spot limit order."""
+        base = str(asset or "").strip().upper()
+        quote = str(quote_currency or "").strip().upper()
+        if not base or quote != "EUR":
+            raise ValueError("Only exact EUR spot execution is supported")
+        pair = f"{base}/{quote}"
+        markets = await client.load_markets()
+        market = markets.get(pair) if isinstance(markets, dict) else None
+        if not isinstance(market, dict) or (
+            market.get("symbol") != pair
+            or str(market.get("base") or "").upper() != base
+            or str(market.get("quote") or "").upper() != quote
+            or market.get("spot") is not True
+            or market.get("active") is not True
+            or market.get("contract") is True
+        ):
+            raise ValueError("Exact active spot market is unavailable on execution exchange")
+        try:
+            quantity = Decimal(str(amount))
+            limit_price = Decimal(str(price))
+            if not quantity.is_finite() or not limit_price.is_finite() or quantity <= 0 or limit_price <= 0:
+                raise ValueError("Invalid spot order amount or price")
+            if Decimal(str(client.amount_to_precision(pair, amount))) != quantity:
+                raise ValueError("Spot order amount exceeds exchange precision")
+            if Decimal(str(client.price_to_precision(pair, price))) != limit_price:
+                raise ValueError("Spot order price exceeds exchange precision")
+            limits = market.get("limits") or {}
+            for name, value in (("amount", quantity), ("price", limit_price),
+                                ("cost", quantity * limit_price)):
+                band = limits.get(name) or {}
+                minimum = band.get("min")
+                maximum = band.get("max")
+                if minimum is not None and value < Decimal(str(minimum)):
+                    raise ValueError(f"Spot order {name} is below exchange minimum")
+                if maximum is not None and value > Decimal(str(maximum)):
+                    raise ValueError(f"Spot order {name} exceeds exchange maximum")
+        except (InvalidOperation, TypeError, OverflowError) as exc:
+            raise ValueError("Exchange spot precision or limits are invalid") from exc
+        return pair
+
+    @staticmethod
+    def verified_spot_ticker_price(
+        ticker: Dict[str, Any], asset: str, quote_currency: str,
+        max_age_seconds: int = 300, *, require_timestamp: bool = False,
+    ) -> float:
         if not isinstance(ticker, dict):
             raise ValueError("Missing exchange ticker")
+        quote = str(quote_currency or "").strip().upper()
+        if quote not in {"EUR", "USD", "USDT"}:
+            raise ValueError("Unsupported exchange quote currency")
         pair = str(ticker.get("symbol") or "").strip().upper().replace("-", "/")
-        if pair != f"{str(asset or '').strip().upper()}/EUR":
-            raise ValueError("Exchange ticker is not the expected spot EUR pair")
+        if pair != f"{str(asset or '').strip().upper()}/{quote}":
+            raise ValueError(f"Exchange ticker is not the expected spot {quote} pair")
         last = float(ticker.get("last") or 0)
         bid = float(ticker.get("bid") or 0)
         ask = float(ticker.get("ask") or 0)
@@ -25,11 +76,17 @@ class ExchangeService:
         if bid > ask or (ask - bid) / midpoint > 0.05 or abs(last - midpoint) / midpoint > 0.05:
             raise ValueError("Exchange quote is too wide or inconsistent")
         timestamp = ticker.get("timestamp")
+        if require_timestamp and timestamp is None:
+            raise ValueError("Exchange quote timestamp is missing")
         if timestamp is not None:
             age_seconds = time.time() - float(timestamp) / 1000
             if not math.isfinite(age_seconds) or age_seconds < -60 or age_seconds > max_age_seconds:
                 raise ValueError("Exchange quote is stale")
         return last
+
+    @staticmethod
+    def verified_eur_ticker_price(ticker: Dict[str, Any], asset: str, max_age_seconds: int = 300) -> float:
+        return ExchangeService.verified_spot_ticker_price(ticker, asset, "EUR", max_age_seconds)
 
     @staticmethod
     async def get_client(exchange_name: str, api_key: str, api_secret: str, api_passphrase: str = None) -> Any:

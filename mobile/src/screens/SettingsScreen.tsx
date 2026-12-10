@@ -1,7 +1,5 @@
-import { useNavigation } from '@react-navigation/native';
-import type { NavigationProp } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
 import { CardShell } from '../components/cards/CardShell';
@@ -11,9 +9,9 @@ import { StatusChip } from '../components/layout/StatusChip';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { theme } from '../constants/theme';
 import { useApiResource } from '../hooks/useApiResource';
-import type { MainTabParamList } from '../navigation/MainTabNavigator';
 import { AppAppearance, AppLanguage, preferenceColors, preferenceLabels, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import { authApi } from '../services/authApi';
+import { intelligenceApi } from '../services/tradamindApi';
 import {
   getStoredPushToken,
   registerMobilePushToken,
@@ -22,10 +20,78 @@ import {
 import { triggerHaptic } from '../utils/haptics';
 import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 
-type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'session' | null;
+type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'exchange' | 'session' | 'delete' | null;
+
+const exchangeCopy = {
+  nl: {
+    title: 'Bitvavo koppelen', connected: 'Bitvavo-sleutel opgeslagen; leestoegang getest', disconnected: 'Geen beurs gekoppeld',
+    unknown: 'Verbindingsstatus onbekend', retry: 'Status opnieuw controleren',
+    description: 'Gebruik voor deze eerste controle een Bitvavo API-sleutel met alleen leesrecht. Schakel handelen en opnemen uit en beperk de sleutel tot het uitgaande server-IP 134.98.150.125. De sleutel wordt alleen naar onze server gestuurd en niet op je telefoon bewaard. Koppelen test leestoegang; het geeft geen toestemming voor een order. Voor Live-handel volgt later een aparte sleutel- en ordercontrole.',
+    key: 'API-sleutel', secret: 'API-geheim', connect: 'Koppelen', disconnect: 'Ontkoppelen',
+    checking: 'Verbinding controleren…', failed: 'De koppeling is niet gelukt. Controleer de sleutel, rechten en IP-beperking.',
+    disconnectFailed: 'Ontkoppelen is niet gelukt. Controleer of er nog een open Live-order is.',
+    disconnectTitle: 'Bitvavo ontkoppelen?', disconnectBody: 'Nieuwe Live-acties kunnen daarna niet meer worden voorbereid. Open orders blijven bij Bitvavo bestaan.',
+    cancel: 'Annuleren',
+  },
+  en: {
+    title: 'Connect Bitvavo', connected: 'Bitvavo key saved; read access tested', disconnected: 'No exchange connected',
+    unknown: 'Connection status unknown', retry: 'Check status again',
+    description: 'For this first check, use a Bitvavo API key with read access only. Disable trading and withdrawals and restrict the key to the outbound server IP 134.98.150.125. The key is sent only to our server and is not stored on your phone. Connecting tests read access; it does not authorize an order. Live trading will require a separate key and order review later.',
+    key: 'API key', secret: 'API secret', connect: 'Connect', disconnect: 'Disconnect',
+    checking: 'Checking connection…', failed: 'Connection failed. Check the key, permissions and IP restriction.',
+    disconnectFailed: 'Disconnect failed. Check whether a Live order is still open.',
+    disconnectTitle: 'Disconnect Bitvavo?', disconnectBody: 'New Live actions can no longer be prepared. Open orders remain at Bitvavo.',
+    cancel: 'Cancel',
+  },
+  de: {
+    title: 'Bitvavo verbinden', connected: 'Bitvavo-Schlüssel gespeichert; Lesezugriff geprüft', disconnected: 'Keine Börse verbunden',
+    unknown: 'Verbindungsstatus unbekannt', retry: 'Status erneut prüfen',
+    description: 'Verwende für diese erste Prüfung einen Bitvavo API-Schlüssel nur mit Leserechten. Deaktiviere Handel und Auszahlungen und beschränke ihn auf die ausgehende Server-IP 134.98.150.125. Der Schlüssel wird nur an unseren Server gesendet und nicht auf dem Telefon gespeichert. Die Verbindung prüft den Lesezugriff und autorisiert keine Order. Für Live-Handel folgt später eine separate Schlüssel- und Orderprüfung.',
+    key: 'API-Schlüssel', secret: 'API-Geheimnis', connect: 'Verbinden', disconnect: 'Trennen',
+    checking: 'Verbindung prüfen…', failed: 'Verbindung fehlgeschlagen. Prüfe Schlüssel, Rechte und IP-Beschränkung.',
+    disconnectFailed: 'Trennen fehlgeschlagen. Prüfe, ob noch eine Live-Order offen ist.',
+    disconnectTitle: 'Bitvavo trennen?', disconnectBody: 'Neue Live-Aktionen können danach nicht vorbereitet werden. Offene Orders bleiben bei Bitvavo bestehen.',
+    cancel: 'Abbrechen',
+  },
+} as const;
+
+const accountDeletionCopy = {
+  nl: {
+    title: 'Account verwijderen',
+    pending: 'Verzoek in behandeling',
+    menu: 'Vraag verwijdering van je gegevens aan',
+    received: 'Je verwijderverzoek is ontvangen. Je account blijft beschikbaar terwijl we het veilig afhandelen.',
+    failed: 'Het verzoek is niet opgeslagen. Controleer je wachtwoord en probeer opnieuw.',
+    pendingDetail: 'Je verwijderverzoek is ontvangen. We controleren eerst lopende bots en orders voordat we je account en gegevens verwijderen. Je ontvangt bericht wanneer dit is afgerond.',
+    description: 'Vraag verwijdering van je account en bijbehorende gegevens aan. Stop zelf eerst lopende bots en orders. We bevestigen de afronding per e-mail.',
+    password: 'Je wachtwoord',
+    submit: 'Verwijdering aanvragen',
+  },
+  en: {
+    title: 'Delete account',
+    pending: 'Request pending',
+    menu: 'Request deletion of your data',
+    received: 'Your deletion request was received. Your account remains available while we process it safely.',
+    failed: 'The request was not saved. Check your password and try again.',
+    pendingDetail: 'Your deletion request was received. We first check active bots and orders before deleting your account and data. We will notify you when this is complete.',
+    description: 'Request deletion of your account and associated data. First stop any active bots and orders. We will confirm completion by email.',
+    password: 'Your password',
+    submit: 'Request deletion',
+  },
+  de: {
+    title: 'Konto löschen',
+    pending: 'Antrag in Bearbeitung',
+    menu: 'Löschung deiner Daten beantragen',
+    received: 'Dein Löschantrag ist eingegangen. Dein Konto bleibt verfügbar, während wir ihn sicher bearbeiten.',
+    failed: 'Der Antrag wurde nicht gespeichert. Prüfe dein Passwort und versuche es erneut.',
+    pendingDetail: 'Dein Löschantrag ist eingegangen. Wir prüfen zuerst laufende Bots und Aufträge, bevor wir dein Konto und deine Daten löschen. Du erhältst eine Nachricht, sobald dies abgeschlossen ist.',
+    description: 'Beantrage die Löschung deines Kontos und der zugehörigen Daten. Stoppe zuerst laufende Bots und Aufträge. Wir bestätigen den Abschluss per E-Mail.',
+    password: 'Dein Passwort',
+    submit: 'Löschung beantragen',
+  },
+} as const;
 
 export function SettingsScreen() {
-  const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const { openFinn } = useFinnOverlay();
   const { loading, logout, refreshUser, user } = useAuth();
   const { appearance, language, setAppearance, setLanguage } = useAppPreferences();
@@ -33,7 +99,19 @@ export function SettingsScreen() {
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState('');
   const [pushLoading, setPushLoading] = useState(false);
+  const [bitvavoConnected, setBitvavoConnected] = useState<boolean | null>(null);
+  const [exchangeRefreshKey, setExchangeRefreshKey] = useState(0);
+  const [exchangeLoading, setExchangeLoading] = useState(false);
+  const [exchangeMessage, setExchangeMessage] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [apiSecret, setApiSecret] = useState('');
+  const [deletionPassword, setDeletionPassword] = useState('');
+  const [deletionConfirmation, setDeletionConfirmation] = useState('');
+  const [deletionBusy, setDeletionBusy] = useState(false);
+  const [deletionMessage, setDeletionMessage] = useState('');
   const labels = preferenceLabels(language);
+  const deletionCopy = accountDeletionCopy[language];
+  const bitvavoCopy = exchangeCopy[language];
   const colors = preferenceColors(appearance);
   const fetchHealth = useCallback(() => authApi.health(), []);
   const healthResource = useApiResource({
@@ -44,6 +122,74 @@ export function SettingsScreen() {
   useEffect(() => {
     getStoredPushToken().then(setPushToken).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (sheet !== 'exchange') return;
+    let active = true;
+    setBitvavoConnected(null);
+    setExchangeLoading(true);
+    setExchangeMessage('');
+    intelligenceApi.exchangeConnections()
+      .then((connections) => {
+        if (active) setBitvavoConnected(connections.some((item) => item.exchange.toLowerCase() === 'bitvavo' && item.is_connected));
+      })
+      .catch(() => { if (active) setExchangeMessage(bitvavoCopy.unknown); })
+      .finally(() => { if (active) setExchangeLoading(false); });
+    return () => { active = false; setApiKey(''); setApiSecret(''); };
+  }, [sheet, exchangeRefreshKey, bitvavoCopy.unknown]);
+
+  async function handleConnectBitvavo() {
+    if (exchangeLoading || bitvavoConnected !== false || !apiKey.trim() || !apiSecret.trim()) return;
+    setExchangeLoading(true);
+    setExchangeMessage('');
+    try {
+      await intelligenceApi.connectBitvavo(apiKey.trim(), apiSecret.trim());
+      setBitvavoConnected(true);
+    } catch {
+      // The write may have succeeded while its response was lost. Re-read the
+      // owner-bound status before allowing another key submission.
+      setBitvavoConnected(null);
+      try {
+        const connections = await intelligenceApi.exchangeConnections();
+        const connected = connections.some((item) => item.exchange.toLowerCase() === 'bitvavo' && item.is_connected);
+        setBitvavoConnected(connected);
+        if (!connected) setExchangeMessage(bitvavoCopy.failed);
+      } catch {
+        setExchangeMessage(bitvavoCopy.unknown);
+      }
+    } finally {
+      setApiKey('');
+      setApiSecret('');
+      setExchangeLoading(false);
+    }
+  }
+
+  function handleDisconnectBitvavo() {
+    if (exchangeLoading) return;
+    Alert.alert(bitvavoCopy.disconnectTitle, bitvavoCopy.disconnectBody, [
+      { text: bitvavoCopy.cancel, style: 'cancel' },
+      { text: bitvavoCopy.disconnect, style: 'destructive', onPress: async () => {
+        setExchangeLoading(true);
+        setExchangeMessage('');
+        try {
+          await intelligenceApi.disconnectBitvavo();
+          setBitvavoConnected(false);
+        } catch {
+          setBitvavoConnected(null);
+          try {
+            const connections = await intelligenceApi.exchangeConnections();
+            const connected = connections.some((item) => item.exchange.toLowerCase() === 'bitvavo' && item.is_connected);
+            setBitvavoConnected(connected);
+            if (connected) setExchangeMessage(bitvavoCopy.disconnectFailed);
+          } catch {
+            setExchangeMessage(bitvavoCopy.unknown);
+          }
+        } finally {
+          setExchangeLoading(false);
+        }
+      } },
+    ]);
+  }
 
   async function handleLogout() {
     await triggerHaptic('impact');
@@ -80,6 +226,23 @@ export function SettingsScreen() {
       setPushStatus(error instanceof Error ? error.message : 'Push unsubscribe failed.');
     } finally {
       setPushLoading(false);
+    }
+  }
+
+  async function handleAccountDeletionRequest() {
+    if (!deletionPassword || deletionConfirmation !== 'DELETE' || deletionBusy) return;
+    setDeletionBusy(true);
+    setDeletionMessage('');
+    try {
+      await authApi.requestAccountDeletion(deletionPassword);
+      setDeletionPassword('');
+      setDeletionConfirmation('');
+      await refreshUser();
+      setDeletionMessage(deletionCopy.received);
+    } catch {
+      setDeletionMessage(deletionCopy.failed);
+    } finally {
+      setDeletionBusy(false);
     }
   }
 
@@ -148,10 +311,26 @@ export function SettingsScreen() {
         />
         <MenuRow
           colors={colors}
+          icon="BV"
+          title={bitvavoCopy.title}
+          subtitle={bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected}
+          onPress={() => setSheet('exchange')}
+        />
+        <MenuRow
+          colors={colors}
           icon="SE"
           title={labels.session}
           subtitle={healthResource.isStale ? labels.sessionChecking : labels.sessionActive}
           onPress={() => setSheet('session')}
+        />
+        <MenuRow
+          colors={colors}
+          icon="×"
+          title={deletionCopy.title}
+          subtitle={user?.deletion_requested_at
+            ? deletionCopy.pending
+            : deletionCopy.menu}
+          onPress={() => setSheet('delete')}
         />
       </CardShell>
 
@@ -250,6 +429,93 @@ export function SettingsScreen() {
         >
           {loading ? <ActivityIndicator color={theme.colors.white} /> : <Text style={styles.logoutText}>{labels.logout}</Text>}
         </Pressable>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheet === 'exchange'}
+        title={bitvavoCopy.title}
+        onClose={() => setSheet(null)}
+        allowClose={!exchangeLoading}
+      >
+        <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>{bitvavoCopy.description}</Text>
+        <Text style={[styles.pushStatus, { color: colors.textSoft }]}>
+          {exchangeLoading ? bitvavoCopy.checking : bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected}
+        </Text>
+        {exchangeMessage ? <Text style={[styles.pushStatus, { color: colors.textSoft }]}>{exchangeMessage}</Text> : null}
+        {bitvavoConnected === null && !exchangeLoading ? (
+          <Pressable onPress={() => setExchangeRefreshKey((value) => value + 1)}
+            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}>
+            <Text style={styles.secondaryButtonText}>{bitvavoCopy.retry}</Text>
+          </Pressable>
+        ) : null}
+        {bitvavoConnected === false && !exchangeLoading ? (
+          <>
+            <TextInput autoCapitalize="none" autoCorrect={false} autoComplete="off"
+              placeholder={bitvavoCopy.key} placeholderTextColor={colors.textDim}
+              secureTextEntry style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
+              value={apiKey} onChangeText={setApiKey} />
+            <TextInput autoCapitalize="none" autoCorrect={false} autoComplete="off"
+              placeholder={bitvavoCopy.secret} placeholderTextColor={colors.textDim}
+              secureTextEntry style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
+              value={apiSecret} onChangeText={setApiSecret} />
+            <Pressable disabled={!apiKey.trim() || !apiSecret.trim()} onPress={handleConnectBitvavo}
+              style={({ pressed }) => [styles.secondaryButton, (!apiKey.trim() || !apiSecret.trim()) && styles.disabled, pressed && styles.pressed]}>
+              <Text style={styles.secondaryButtonText}>{bitvavoCopy.connect}</Text>
+            </Pressable>
+          </>
+        ) : null}
+        {bitvavoConnected === true && !exchangeLoading ? (
+          <Pressable onPress={handleDisconnectBitvavo}
+            style={({ pressed }) => [styles.secondaryButton, styles.warningButton, pressed && styles.pressed]}>
+            <Text style={styles.secondaryButtonText}>{bitvavoCopy.disconnect}</Text>
+          </Pressable>
+        ) : null}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheet === 'delete'}
+        title={deletionCopy.title}
+        onClose={() => setSheet(null)}
+        allowClose={!deletionBusy}
+      >
+        {user?.deletion_requested_at ? (
+          <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>
+            {deletionCopy.pendingDetail}
+          </Text>
+        ) : (
+          <>
+            <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>
+              {deletionCopy.description}
+            </Text>
+            <TextInput
+              autoCapitalize="none"
+              placeholder={deletionCopy.password}
+              placeholderTextColor={colors.textDim}
+              secureTextEntry
+              style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
+              value={deletionPassword}
+              onChangeText={setDeletionPassword}
+            />
+            <TextInput
+              autoCapitalize="characters"
+              placeholder="DELETE"
+              placeholderTextColor={colors.textDim}
+              style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
+              value={deletionConfirmation}
+              onChangeText={setDeletionConfirmation}
+            />
+            <Pressable
+              disabled={deletionBusy || !deletionPassword || deletionConfirmation !== 'DELETE'}
+              onPress={handleAccountDeletionRequest}
+              style={({ pressed }) => [styles.logoutButton, (deletionBusy || !deletionPassword || deletionConfirmation !== 'DELETE') && styles.disabled, pressed && styles.pressed]}
+            >
+              {deletionBusy ? <ActivityIndicator color={theme.colors.white} /> : (
+                <Text style={styles.logoutText}>{deletionCopy.submit}</Text>
+              )}
+            </Pressable>
+          </>
+        )}
+        {deletionMessage ? <Text style={[styles.sheetCopy, { color: colors.textSoft }]}>{deletionMessage}</Text> : null}
       </BottomSheet>
     </ScreenContainer>
   );
@@ -397,6 +663,14 @@ function userInitials(firstName?: string | null, lastName?: string | null, email
 }
 
 const styles = StyleSheet.create({
+  deletionInput: {
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    fontSize: theme.typography.body,
+    marginTop: theme.spacing.md,
+    minHeight: 50,
+    paddingHorizontal: theme.spacing.md,
+  },
   avatarLarge: {
     alignItems: 'center',
     backgroundColor: theme.colors.accentSoft,

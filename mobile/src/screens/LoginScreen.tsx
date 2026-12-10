@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -22,13 +23,14 @@ import { API_BASE_URL } from '../services/apiClient';
 import { triggerHaptic } from '../utils/haptics';
 
 type HealthState = 'checking' | 'online' | 'offline';
+type AuthMode = 'login' | 'register' | 'forgot';
 const IS_LOCAL_DEV_API = /127\.0\.0\.1|localhost|192\.168\./.test(API_BASE_URL);
-const DEV_PREFILL_EMAIL =
+const DEV_PREFILL_EMAIL = __DEV__ ? (
   process.env.EXPO_PUBLIC_SIMULATOR_AUTO_LOGIN_EMAIL?.trim() ||
-  (IS_LOCAL_DEV_API ? 'gerrit@example.com' : '');
-const DEV_PREFILL_PASSWORD =
+  (IS_LOCAL_DEV_API ? 'gerrit@example.com' : '')) : '';
+const DEV_PREFILL_PASSWORD = __DEV__ ? (
   process.env.EXPO_PUBLIC_SIMULATOR_AUTO_LOGIN_PASSWORD?.trim() ||
-  (IS_LOCAL_DEV_API ? 'test123' : '');
+  (IS_LOCAL_DEV_API ? 'test123' : '')) : '';
 
 export function LoginScreen() {
   const { error, loading, login } = useAuth();
@@ -37,8 +39,15 @@ export function LoginScreen() {
   const [email, setEmail] = useState(DEV_PREFILL_EMAIL);
   const [password, setPassword] = useState(DEV_PREFILL_PASSWORD);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [mode, setMode] = useState<AuthMode>('login');
+  const [name, setName] = useState('');
+  const [formBusy, setFormBusy] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [formStatus, setFormStatus] = useState('');
 
-  const canSubmit = email.trim().length > 3 && password.length > 0 && !loading;
+  const canSubmit = mode === 'login'
+    ? email.trim().length > 3 && password.length > 0 && !loading
+    : !formBusy && email.trim().length > 3 && (mode !== 'register' || name.trim().length > 0);
 
   useEffect(() => {
     let mounted = true;
@@ -62,9 +71,62 @@ export function LoginScreen() {
   }, []);
 
   async function handleLogin() {
-    if (!canSubmit) return;
+    if (mode !== 'login' || !canSubmit) return;
     await triggerHaptic('selection');
     await login(email, password);
+  }
+
+  function showMode(nextMode: AuthMode) {
+    setMode(nextMode);
+    setFormError('');
+    setFormStatus('');
+    setPassword('');
+  }
+
+  async function handleEmailAction() {
+    if (!canSubmit || mode === 'login') return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setFormError(translate(language, 'login.invalidEmail'));
+      return;
+    }
+    if (mode === 'register' && !name.trim()) {
+      setFormError(translate(language, 'login.requiredName'));
+      return;
+    }
+
+    setFormBusy(true);
+    setFormError('');
+    setFormStatus('');
+    try {
+      if (mode === 'register') {
+        await authApi.register(name.trim(), email.trim(), language);
+        setFormStatus(translate(language, 'login.registerSuccess'));
+      } else {
+        await authApi.requestPasswordReset(email.trim(), language);
+        setFormStatus(translate(language, 'login.resetSuccess'));
+      }
+    } catch {
+      setFormError(translate(language, 'login.requestFailed'));
+    } finally {
+      setFormBusy(false);
+    }
+  }
+
+  async function resendVerification() {
+    if (formBusy || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setFormError(translate(language, 'login.invalidEmail'));
+      return;
+    }
+    setFormBusy(true);
+    setFormError('');
+    try {
+      await authApi.resendVerification(email.trim(), language);
+      setFormStatus(translate(language, 'login.resendSuccess'));
+    } catch {
+      setFormError(translate(language, 'login.requestFailed'));
+    } finally {
+      setFormBusy(false);
+    }
   }
 
   return (
@@ -73,11 +135,11 @@ export function LoginScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.keyboard}
       >
-        <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View>
             <View style={styles.topRow}>
               <StatusChip compact label={translate(language, 'login.mobile')} tone="accent" />
-              <StatusChip
+              {__DEV__ ? <StatusChip
                 compact
                 label={
                   healthState === 'checking'
@@ -87,22 +149,39 @@ export function LoginScreen() {
                       : translate(language, 'login.apiOffline')
                 }
                 tone={healthState === 'online' ? 'success' : healthState === 'offline' ? 'danger' : 'warning'}
-              />
+              /> : null}
             </View>
-            <Text style={styles.title}>{translate(language, 'login.title')}</Text>
+            <Text style={styles.title}>
+              {translate(language, mode === 'login' ? 'login.title' : mode === 'register' ? 'login.registerTitle' : 'login.resetTitle')}
+            </Text>
             <Text style={styles.subtitle}>
-              {translate(language, 'login.subtitle')}
+              {translate(language, mode === 'login' ? 'login.subtitle' : mode === 'register' ? 'login.registerSubtitle' : 'login.resetSubtitle')}
             </Text>
           </View>
 
           <CardShell emphasis="primary">
+            {mode === 'register' ? (
+              <>
+                <Text style={styles.formLabel}>{translate(language, 'login.name')}</Text>
+                <TextInput
+                  autoCapitalize="words"
+                  autoComplete="name"
+                  onChangeText={setName}
+                  placeholder={translate(language, 'login.name')}
+                  placeholderTextColor={theme.colors.textDim}
+                  style={styles.input}
+                  textContentType="name"
+                  value={name}
+                />
+              </>
+            ) : null}
             <Text style={styles.formLabel}>{translate(language, 'login.email')}</Text>
             <TextInput
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
               onChangeText={setEmail}
-              onSubmitEditing={() => password.length > 0 && handleLogin()}
+              onSubmitEditing={() => mode === 'login' ? void handleLogin() : void handleEmailAction()}
               placeholder="you@example.com"
               placeholderTextColor={theme.colors.textDim}
               returnKeyType="next"
@@ -111,7 +190,7 @@ export function LoginScreen() {
               value={email}
             />
 
-            <Text style={styles.formLabel}>{translate(language, 'login.password')}</Text>
+            {mode === 'login' ? <><Text style={styles.formLabel}>{translate(language, 'login.password')}</Text>
             <View style={styles.passwordRow}>
               <TextInput
                 autoCapitalize="none"
@@ -143,41 +222,66 @@ export function LoginScreen() {
                     : translate(language, 'login.showPassword')}
                 </Text>
               </Pressable>
-            </View>
+            </View></> : null}
 
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {mode === 'login' && error ? <Text style={styles.error}>{error}</Text> : null}
+            {formError ? <Text accessibilityRole="alert" style={styles.error}>{formError}</Text> : null}
+            {formStatus ? <Text accessibilityRole="alert" style={styles.status}>{formStatus}</Text> : null}
 
             <Pressable
               disabled={!canSubmit}
-              onPress={handleLogin}
+              onPress={mode === 'login' ? handleLogin : handleEmailAction}
               style={({ pressed }) => [
                 styles.button,
-                (!canSubmit || loading) && styles.disabled,
+                (!canSubmit || loading || formBusy) && styles.disabled,
                 pressed && styles.pressed,
               ]}
             >
-              {loading ? (
+              {loading || formBusy ? (
                 <ActivityIndicator color={theme.colors.white} />
               ) : (
                 <Text style={styles.buttonText}>
-                  {healthState === 'offline'
-                    ? translate(language, 'login.retryLogin')
-                    : translate(language, 'login.logIn')}
+                  {mode === 'login'
+                    ? translate(language, 'login.logIn')
+                    : translate(language, mode === 'register' ? 'login.createAccount' : 'login.sendLink')}
                 </Text>
               )}
             </Pressable>
 
-            <View style={styles.securityRow}>
+            {mode === 'register' && formStatus ? (
+              <Pressable onPress={resendVerification} disabled={formBusy} style={styles.linkButton}>
+                <Text style={styles.linkText}>{translate(language, 'login.resendVerification')}</Text>
+              </Pressable>
+            ) : null}
+
+            <View style={styles.linkRow}>
+              {mode !== 'login' ? (
+                <Pressable onPress={() => showMode('login')} style={styles.linkButton}>
+                  <Text style={styles.linkText}>{translate(language, 'login.backToLogin')}</Text>
+                </Pressable>
+              ) : (
+                <>
+                  <Pressable onPress={() => showMode('register')} style={styles.linkButton}>
+                    <Text style={styles.linkText}>{translate(language, 'login.createAccount')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => showMode('forgot')} style={styles.linkButton}>
+                    <Text style={styles.linkText}>{translate(language, 'login.forgotPassword')}</Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
+
+            {__DEV__ ? <View style={styles.securityRow}>
               <Text style={styles.securityText}>{translate(language, 'login.bearerAuth')}</Text>
               <Text style={styles.securityDivider}>·</Text>
               <Text style={styles.securityText}>{translate(language, 'login.secureTokenStorage')}</Text>
               <Text style={styles.securityDivider}>·</Text>
               <Text style={styles.securityText}>{translate(language, 'login.autoRefresh')}</Text>
-            </View>
+            </View> : null}
           </CardShell>
 
-          <Text style={styles.meta}>API: {API_BASE_URL}</Text>
-        </View>
+          {__DEV__ ? <Text style={styles.meta}>API: {API_BASE_URL}</Text> : null}
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -200,7 +304,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   container: {
-    flex: 1,
+    flexGrow: 1,
     gap: theme.spacing.xl,
     justifyContent: 'center',
     padding: theme.spacing.lg,
@@ -214,6 +318,27 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     lineHeight: 19,
     marginTop: theme.spacing.md,
+  },
+  status: {
+    color: theme.colors.text,
+    fontSize: theme.typography.body,
+    lineHeight: 22,
+    marginTop: theme.spacing.md,
+  },
+  linkRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.md,
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.lg,
+  },
+  linkButton: {
+    paddingVertical: theme.spacing.sm,
+  },
+  linkText: {
+    color: theme.colors.accent,
+    fontSize: theme.typography.small,
+    fontWeight: '700',
   },
   formLabel: {
     color: theme.colors.textDim,

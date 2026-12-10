@@ -404,6 +404,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   run_migration backend/scripts/migrations/2026_06_24_mobile_push_tokens.py
   run_migration backend/scripts/migrations/2026_06_28_auth_password_reset_tokens.py
   run_migration backend/scripts/migrations/2026_12_09_auth_email_verification.py
+  run_migration backend/scripts/migrations/2026_12_10_account_deletion_request.py
   run_migration backend/scripts/migrations/2026_07_20_finn_response_trace_index.py
   run_migration backend/scripts/migrations/2026_08_05_asset_catalog.py
   run_migration backend/scripts/migrations/2026_08_05_asset_catalog_provider_routing.py
@@ -488,6 +489,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   run_migration backend/scripts/migrations/2026_11_23_rsi_momentum_calibration.py
   run_migration backend/scripts/migrations/2026_11_28_finn_live_balance_observations.py
   run_migration backend/scripts/migrations/2026_12_05_finn_learning.py
+  run_migration backend/scripts/migrations/2026_12_11_live_manual_order_preflight.py
   echo \"🗃️ Building FINN review exit index concurrently (timeout \${MIGRATION_COMMAND_TIMEOUT_SECONDS}s)...\"
   timeout --foreground \"\${MIGRATION_COMMAND_TIMEOUT_SECONDS}s\" python3 -m backend.scripts.create_finn_trade_review_exit_index
   advance_deploy_step 'schema_health'

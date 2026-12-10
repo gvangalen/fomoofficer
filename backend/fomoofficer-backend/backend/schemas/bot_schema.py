@@ -54,6 +54,7 @@ class BotConfigUpdateSchema(BaseModel):
     min_order_eur: Optional[float] = None
     max_order_eur: Optional[float] = None
     risk_acknowledged: Optional[bool] = None
+    expected_updated_at: Optional[datetime] = None
 
     _normalize_cadence = validator("cadence", pre=True, allow_reuse=True)(_canonical_bot_cadence)
     

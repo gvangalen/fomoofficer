@@ -369,7 +369,14 @@ export default function useBotData(options = {}) {
 
       try {
 
-        const res = await updateBotConfig(bot_id, payload);
+        const currentBot = configs.find((bot) => Number(bot.id) === Number(bot_id));
+        if (!currentBot?.updated_at) {
+          throw new Error("Botinstellingen zijn niet actueel. Vernieuw de pagina en probeer opnieuw.");
+        }
+        const res = await updateBotConfig(bot_id, {
+          ...payload,
+          expected_updated_at: payload?.expected_updated_at ?? currentBot.updated_at,
+        });
 
         // 🔥 NON-BLOCKING REFRESH
         loadConfigs();
@@ -391,7 +398,7 @@ export default function useBotData(options = {}) {
       }
 
     },
-    [loadConfigs, loadPortfolios, loadToday]
+    [configs, loadConfigs, loadPortfolios, loadToday]
   );
 
   const deleteBot = useCallback(
