@@ -5584,6 +5584,16 @@
       "dashboardBody": "See the market data behind your score and how it relates to your setup.",
       "botTitle": "Test your approach without real money",
       "botBody": "Track your simulated portfolio, read your daily report and discuss your decisions with CFO.",
+      "pilot": {
+        "eyebrow": "Coming soon",
+        "title": "Test CFO with your own trading plan",
+        "body": "Create a test account for the first FOMO Officer pilot.",
+        "action": "Join the pilot",
+        "accountNote": "No payment. No subscription.",
+        "launchPrice": "Price after launch",
+        "footerNavigation": "Footer navigation",
+        "about": "About FOMO Officer"
+      },
       "finalTitle": "Start with the rules you want to follow.",
       "finalBody": "Set out your plan before the next price move puts you under pressure.",
       "badge": "Fomo Officer Professional",

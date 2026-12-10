@@ -175,3 +175,24 @@ test("the homepage shows a prepared Paper benchmark example and describes the be
     }
   }
 });
+
+test("the public pilot distinguishes existing account registration from the future price", () => {
+  const page = read("app/page.jsx");
+  const pilot = page.match(/<section id="pilot"[\s\S]*?<\/section>/)?.[0];
+  const footer = page.match(/<footer[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(pilot);
+  assert.match(pilot, /<ActionLink href=\{destination\}>\{isAuthenticated \? c\.openDashboard : c\.pilot\.action\}/);
+  assert.match(pilot, /!isAuthenticated &&[^\n]*c\.pilot\.accountNote/);
+  assert.match(page, /c\.pilot\.launchPrice/);
+  assert.ok(footer);
+  for (const id of ["over-fomo-officer", "hoe-het-werkt"]) {
+    assert.ok(footer.includes(`href="#${id}"`));
+    assert.ok(page.includes(`id="${id}"`));
+  }
+  assert.match(footer, /href="\/login"/);
+  for (const locale of ["nl", "en", "de"]) {
+    const { pilot: copy } = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    assert.ok(Object.values(copy).every(Boolean), locale);
+    assert.equal(Object.keys(copy).length, 8, locale);
+  }
+});

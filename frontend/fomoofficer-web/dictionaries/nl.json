@@ -4131,6 +4131,16 @@
       "dashboardBody": "Bekijk welke marktgegevens achter je score zitten en hoe die aansluiten op jouw setup.",
       "botTitle": "Test je aanpak zonder echt geld",
       "botBody": "Volg je fictieve portefeuille, bekijk je dagrapport en bespreek je keuzes met CFO.",
+      "pilot": {
+        "eyebrow": "Binnenkort",
+        "title": "Test CFO met je eigen tradingplan",
+        "body": "Maak een testaccount aan voor de eerste testronde van FOMO Officer.",
+        "action": "Meld je aan voor de pilot",
+        "accountNote": "Geen betaling. Geen abonnement.",
+        "launchPrice": "Prijs na lancering",
+        "footerNavigation": "Voettekstnavigatie",
+        "about": "Over FOMO Officer"
+      },
       "finalTitle": "Begin met de regels die je wilt volgen.",
       "finalBody": "Leg je plan vast voordat de volgende koersbeweging je onder druk zet.",
       "badge": "Fomo Officer Professional",

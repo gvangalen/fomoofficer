@@ -149,7 +149,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-20 sm:py-28">
+        <section id="over-fomo-officer" className="py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <p className="text-sm font-semibold text-blue-700">{c.platformEyebrow}</p>
             <h2 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight sm:text-5xl">{c.platformTitle}</h2>
@@ -169,6 +169,7 @@ export default function LandingPage() {
             <div className="mt-12 grid gap-8 border-t border-slate-300 pt-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
               <div>
                 <h3 className="text-xl font-semibold">{c.pricing.name}</h3>
+                <p className="mt-2 text-sm font-medium text-slate-600">{c.pilot.launchPrice}</p>
                 <p className="mt-4 whitespace-nowrap text-5xl font-semibold tracking-tight">€{monthlyPrice}<span className="text-base font-normal tracking-normal text-slate-600"> / {c.pricePeriod}</span></p>
                 <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">{c.pricing.coffee}</p>
               </div>
@@ -182,14 +183,29 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-slate-200 bg-white py-20 sm:py-28">
-          <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 sm:px-8 md:flex-row md:items-end md:justify-between">
-            <div><p className="text-sm font-semibold text-blue-700">{BRANDING.APP_NAME}</p><h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">{c.finalTitle}</h2><p className="mt-4 max-w-xl text-slate-600">{c.finalBody}</p></div>
-            <ActionLink href={destination}>{action}</ActionLink>
+        <section id="pilot" aria-labelledby="pilot-title" className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+          <div className="rounded-[24px] border border-slate-200 bg-[#f3f6fb] px-5 py-12 text-center sm:px-12 sm:py-16">
+            <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{c.pilot.eyebrow}</p>
+            <h2 id="pilot-title" className="mx-auto mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{c.pilot.title}</h2>
+            <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-slate-700 sm:text-lg">{c.pilot.body}</p>
+            <div className="mt-7"><ActionLink href={destination}>{isAuthenticated ? c.openDashboard : c.pilot.action}</ActionLink></div>
+            {!isAuthenticated && <p className="mt-3 text-sm text-slate-600">{c.pilot.accountNote}</p>}
           </div>
         </section>
       </main>
-      <footer className="border-t border-slate-200 px-5 py-8 text-center text-xs text-slate-500">{c.footer.rights}</footer>
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <Link href="/" className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-slate-950" aria-label={c.brandHome}>
+            <BrandMark className="h-7 w-7 shrink-0" />
+            <span>© {BRANDING.APP_NAME}</span>
+          </Link>
+          <nav aria-label={c.pilot.footerNavigation} className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-700">
+            <a href="#over-fomo-officer" className="hover:text-blue-700 hover:underline">{c.pilot.about}</a>
+            <a href="#hoe-het-werkt" className="hover:text-blue-700 hover:underline">{c.seeHow}</a>
+            {!isAuthenticated && <Link href="/login" className="hover:text-blue-700 hover:underline">{c.login}</Link>}
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }
