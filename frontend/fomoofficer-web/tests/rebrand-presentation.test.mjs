@@ -125,3 +125,24 @@ test("CFO exposes readable chat controls and can resume the selected conversatio
     }
   }
 });
+
+test("the public pricing page offers one monthly plan and does not advertise a free trial", () => {
+  const page = read("app/page.jsx");
+  const section = page.slice(page.indexOf('<section id="prijzen"'), page.indexOf("</section>", page.indexOf('<section id="prijzen"')));
+  assert.ok(section);
+  assert.match(page, /const monthlyPrice = 99;/);
+  assert.match(page, /isAuthenticated \? "\/asset" : "\/register"/);
+  assert.match(page, /href="\/login"/);
+  assert.equal((section.match(/€\{monthlyPrice\}/g) || []).length, 1);
+  assert.equal((section.match(/<ActionLink /g) || []).length, 1);
+  assert.match(section, /pricing\.signupNote/);
+  assert.doesNotMatch(page, /basicFeatures|proFeatures|startTrial|featuredBadge/);
+  for (const locale of ["nl", "en", "de"]) {
+    const landing = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    assert.ok(landing.createAccount);
+    assert.ok(landing.pricing.signupNote);
+    assert.match(landing.pricing.coffee, /3[.,]25/);
+    assert.equal(landing.pricing.features.length, 4);
+    assert.equal(landing.startTrial, undefined);
+  }
+});

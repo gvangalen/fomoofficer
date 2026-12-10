@@ -33,17 +33,14 @@ export default function LandingPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslation();
   const c = t.publicPages.landing;
-  const destination = isAuthenticated ? "/asset" : "/login";
-  const action = isAuthenticated ? c.openDashboard : c.startTrial;
+  const destination = isAuthenticated ? "/asset" : "/register";
+  const action = isAuthenticated ? c.openDashboard : c.createAccount;
   const steps = [
     [MessageCircle, c.step1Title, c.step1Body],
     [Activity, c.step2Title, c.step2Body],
     [ShieldCheck, c.step3Title, c.step3Body],
   ];
-  const plans = [
-    { name: "Basis", price: 89, tagline: c.pricing.basicTagline, features: c.pricing.basicFeatures },
-    { name: "Pro", price: 149, tagline: c.pricing.proTagline, features: c.pricing.proFeatures, featured: true },
-  ];
+  const monthlyPrice = 99;
 
   return (
     <div className="min-h-screen bg-white text-slate-950">
@@ -142,17 +139,17 @@ export default function LandingPage() {
               <div><p className="text-sm font-semibold text-blue-700">{c.pricingEyebrow}</p><h2 className="mt-4 text-4xl font-semibold sm:text-5xl">{c.pricingTitle}</h2></div>
               <p className="max-w-sm text-sm text-slate-600">{c.pricingSubtitle}</p>
             </div>
-            <div className="mt-12 grid gap-10 border-t border-slate-300 pt-10 md:grid-cols-2 md:gap-16">
-              {plans.map((plan) => (
-                <div key={plan.name} className="flex flex-col md:border-r md:border-slate-200 md:pr-12 md:last:border-r-0 md:last:pr-0">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>{plan.featured && <p className="mb-2 text-xs font-semibold text-blue-700">{c.pricing.featuredBadge}</p>}<h3 className="text-2xl font-semibold">{plan.name}</h3><p className="mt-2 text-sm text-slate-600">{plan.tagline}</p></div>
-                    <p className="whitespace-nowrap text-3xl font-semibold">€{plan.price}<span className="text-sm font-normal text-slate-500"> / {c.pricePeriod}</span></p>
-                  </div>
-                  <ul className="mt-8 flex-1 space-y-3">{plan.features.map(feature => <li key={feature} className="flex gap-3 text-sm text-slate-700"><Check size={17} className="shrink-0 text-emerald-700" aria-hidden="true" />{feature}</li>)}</ul>
-                  <div className="mt-9"><ActionLink href={destination} light={!plan.featured}>{action}</ActionLink></div>
-                </div>
-              ))}
+            <div className="mt-12 grid gap-8 border-t border-slate-300 pt-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
+              <div>
+                <h3 className="text-xl font-semibold">{c.pricing.name}</h3>
+                <p className="mt-4 whitespace-nowrap text-5xl font-semibold tracking-tight">€{monthlyPrice}<span className="text-base font-normal tracking-normal text-slate-600"> / {c.pricePeriod}</span></p>
+                <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">{c.pricing.coffee}</p>
+              </div>
+              <div className="md:border-l md:border-slate-200 md:pl-10">
+                <ul className="space-y-3">{c.pricing.features.map(feature => <li key={feature} className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"><Check size={17} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />{feature}</li>)}</ul>
+                <div className="mt-8"><ActionLink href={destination}>{action}</ActionLink></div>
+                {!isAuthenticated && <p className="mt-3 text-xs leading-relaxed text-slate-600">{c.pricing.signupNote}</p>}
+              </div>
             </div>
           </div>
         </section>
