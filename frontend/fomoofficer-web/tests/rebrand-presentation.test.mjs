@@ -146,3 +146,14 @@ test("the public pricing page offers one monthly plan and does not advertise a f
     assert.equal(landing.startTrial, undefined);
   }
 });
+
+test("the homepage introduces Chief FOMO Officer before using CFO shorthand", () => {
+  const page = read("app/page.jsx");
+  assert.equal((page.match(/\{c\.heroEyebrow\}/g) || []).length, 1);
+  assert.match(page, /\{c\.heroEyebrow\}[\s\S]*?<h1[\s\S]*?\{c\.heroTitle\}/);
+  for (const locale of ["nl", "en", "de"]) {
+    const { heroEyebrow, heroBody } = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    assert.equal(heroEyebrow, "Chief FOMO Officer (CFO)");
+    assert.match(heroBody, /\bCFO\b/);
+  }
+});

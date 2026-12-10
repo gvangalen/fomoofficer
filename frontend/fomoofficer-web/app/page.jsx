@@ -67,8 +67,8 @@ export default function LandingPage() {
         <section className="bg-[#f3f6fb]">
           <div className="mx-auto grid max-w-7xl gap-12 px-5 pb-16 pt-16 sm:px-8 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:py-24">
             <div>
-              <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
-                <span className="h-px w-7 bg-blue-600" />{c.heroEyebrow}
+              <p className="mb-5 flex items-center gap-3 text-xs font-bold tracking-wide text-blue-700">
+                <span className="h-px w-7 shrink-0 bg-blue-600" aria-hidden="true" />{c.heroEyebrow}
               </p>
               <h1 className="max-w-[680px] text-5xl font-bold leading-[1.06] tracking-tight text-[#101b36] sm:text-6xl">
                 {c.heroTitle}
@@ -156,7 +156,7 @@ export default function LandingPage() {
 
         <section className="border-t border-slate-200 bg-white py-20 sm:py-28">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 sm:px-8 md:flex-row md:items-end md:justify-between">
-            <div><p className="text-sm font-semibold text-blue-700">{c.heroEyebrow}</p><h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">{c.finalTitle}</h2><p className="mt-4 max-w-xl text-slate-600">{c.finalBody}</p></div>
+            <div><p className="text-sm font-semibold text-blue-700">{BRANDING.APP_NAME}</p><h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">{c.finalTitle}</h2><p className="mt-4 max-w-xl text-slate-600">{c.finalBody}</p></div>
             <ActionLink href={destination}>{action}</ActionLink>
           </div>
         </section>
