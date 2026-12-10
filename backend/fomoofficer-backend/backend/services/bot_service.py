@@ -2833,6 +2833,16 @@ class BotService:
 
         if bot.get("is_live"):
             if exact_live:
+                latest_decision = await self.require_fresh_live_decision_context(
+                    user_id, payload.bot_id,
+                )
+                expected_decision = live_context["decision_freshness"]
+                if (int(latest_decision["decision_id"]) != int(expected_decision["decision_id"])
+                        or latest_decision["source_timestamp"] != expected_decision["source_timestamp"]):
+                    raise HTTPException(409, {
+                        "code": "LIVE_ORDER_DECISION_CHANGED",
+                        "message": "De botbeslissing is gewijzigd. Begin opnieuw.",
+                    })
                 expected_intent = self._exact_live_order_intent(bot, payload, live_context)
                 try:
                     context_hash = await self.repository.exact_live_order_context_hash(user_id, payload.bot_id)

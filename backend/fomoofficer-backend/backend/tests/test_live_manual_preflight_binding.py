@@ -246,7 +246,11 @@ def test_exact_live_retry_reads_bound_order_without_new_exchange_call(monkeypatc
     assert result["status"] == "unknown_exchange_state"
 
 
-def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch):
+@pytest.mark.parametrize("latest_id, expected_code", [
+    (3, "LIVE_ORDER_PREFLIGHT_BINDING_MISMATCH"),
+    (4, "LIVE_ORDER_DECISION_CHANGED"),
+])
+def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, latest_id, expected_code):
     monkeypatch.setattr(BotService, "_exact_live_manual_order_enabled", staticmethod(lambda: True))
     payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
@@ -258,6 +262,7 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch):
             raise AssertionError("An unbound order must not commit")
     class Repo:
         created = False
+        claimed = False
         async def lock_live_account(self, user_id):
             pass
         async def lock_bot_config(self, user_id, bot_id):
@@ -289,6 +294,7 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch):
             assert (user_id, bot_id, decision_id) == (7, 9, 3)
             return "d" * 64, "2026-12-10T12:00:00+00:00"
         async def claim_exact_live_manual_order_preflight(self, **kwargs):
+            self.claimed = True
             assert self.created
             assert kwargs["order_id"] == 12
             assert kwargs["expected_intent"]["exchange_pair"] == "BTC/EUR"
@@ -327,12 +333,16 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch):
     service._paper_manual_buy_match = paper_match
     service._live_missing_indicator_buy_ack = indicator_gate
     service.require_live_manual_order_preflight_context = live_context
+    async def latest_decision(*args):
+        return {"decision_id": latest_id, "source_timestamp": "2026-12-10T12:00:00+00:00"}
+    service.require_fresh_live_decision_context = latest_decision
     service._actual_cash_for_order = cash
     service._validate_manual_order_budget_context = lambda *args: None
     with pytest.raises(HTTPException) as exc:
         asyncio.run(service.create_manual_order(payload, user_id=7))
-    assert exc.value.detail["code"] == "LIVE_ORDER_PREFLIGHT_BINDING_MISMATCH"
+    assert exc.value.detail["code"] == expected_code
     assert service.repository.created
+    assert service.repository.claimed is (latest_id == 3)
 
 
 def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():

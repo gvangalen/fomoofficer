@@ -2026,9 +2026,17 @@ def _persist_decision_and_order(
     report_date: date,
     decision: Dict[str, Any],
     scores: Dict[str, Any],
+    is_live: bool,
     setup_revision: Optional[str] = None,
     market_id: int | None = None,
 ) -> int:
+
+    if is_live and market_id is not None:
+        # Manual Live confirmation takes this account lock before reading the
+        # latest decision. A writer must take the same lock before inserting
+        # or replacing a decision, then hold it until commit.
+        with conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(%s, 0)", (user_id,))
 
     action = _normalize_action(decision.get("action"))
     confidence = _normalize_confidence(decision.get("confidence") or "low")
@@ -2518,6 +2526,13 @@ def run_trading_bot_execution(
                 "bot_ids": [],
             }
 
+        if any(bot.get("is_live") and bot.get("market_id") is not None for bot in bots):
+            # One transaction can process Paper bots before an exact Live bot.
+            # Take the account lock before *any* per-bot lock so filtered and
+            # full-account workers keep the manual account -> bot order.
+            with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(%s, 0)", (user_id,))
+
 
         results = []
         skip_reasons = {}
@@ -2985,6 +3000,7 @@ def run_trading_bot_execution(
                 scores=scores,
                 setup_revision=bot.get("setup_revision"),
                 market_id=market_id,
+                is_live=bool(bot.get("is_live")),
             )
             if decision_id is None:
                 continue

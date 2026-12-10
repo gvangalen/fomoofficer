@@ -700,7 +700,7 @@ def test_persisted_paper_scores_use_verified_benchmark_and_preserve_unknown(monk
     }
     _persist_decision_and_order(
         conn=Connection(), user_id=7, bot_id=8, strategy_id=9, setup_id=10,
-        report_date=date.today(), decision=decision, scores=scores,
+        report_date=date.today(), decision=decision, scores=scores, is_live=False,
     )
     assert cursor.saved["macro"] is None
     assert isinstance(cursor.reasons, list)
@@ -711,7 +711,7 @@ def test_persisted_paper_scores_use_verified_benchmark_and_preserve_unknown(monk
     scores["macro"] = 95
     _persist_decision_and_order(
         conn=Connection(), user_id=7, bot_id=8, strategy_id=9, setup_id=10,
-        report_date=date.today(), decision=decision, scores=scores,
+        report_date=date.today(), decision=decision, scores=scores, is_live=False,
     )
     assert cursor.saved["macro"] is None
     assert cursor.saved["combined"] is None
@@ -720,7 +720,7 @@ def test_persisted_paper_scores_use_verified_benchmark_and_preserve_unknown(monk
     scores["_source_available"]["macro_score"] = True
     _persist_decision_and_order(
         conn=Connection(), user_id=7, bot_id=8, strategy_id=9, setup_id=10,
-        report_date=date.today(), decision=decision, scores=scores,
+        report_date=date.today(), decision=decision, scores=scores, is_live=False,
     )
     assert cursor.saved["combined"] == 60
 
