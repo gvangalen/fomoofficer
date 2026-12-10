@@ -156,6 +156,19 @@ async def get_bot_history(
 # ==========================================================
 # 🔁 AI AGENT TRIGGERS & SKIPS
 # ==========================================================
+@router.post("/bot/{bot_id}/live-assessment")
+async def assess_exact_live_bot(
+    bot_id: int,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    service: BotService = Depends(get_bot_service),
+):
+    _apply_sensitive_order_rate_limit(
+        user_id=current_user["id"], request=request,
+        action_key="live_bot_assessment",
+    )
+    return await service.assess_exact_live_bot(current_user["id"], bot_id)
+
 @router.post("/bot/generate/today")
 async def generate_bot_today(
     payload: BotGenerateTodaySchema,

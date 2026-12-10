@@ -23,7 +23,7 @@ def test_cutover_drains_old_writers_before_enabling_position_exits():
     assert "DROP CONSTRAINT" in cutover
     assert "DROP INDEX" in cutover
     assert "PAPER_AUTO_EXIT_CUTOVER = True" in engine
-    assert "if PAPER_AUTO_EXIT_CUTOVER else None" in engine
+    assert "if PAPER_AUTO_EXIT_CUTOVER and not live_assessment_only else None" in engine
     assert "paper_exit_decision_expand" in deploy
     assert "paper_exit_writer_quiesce" in deploy
     assert "paper_exit_old_writers_still_online" in deploy
