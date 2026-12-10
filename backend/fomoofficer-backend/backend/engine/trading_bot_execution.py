@@ -14,6 +14,7 @@ from backend.domain.finn_dca_plan_contract import benchmark_score, normalize_ben
 from backend.domain.asset_benchmark_weights import asset_benchmark_weights
 from backend.domain.setup_market_match import match_setup_from_daily_scores
 from backend.domain.entry_signal import evaluate_entry_signal, validate_entry_signal
+from backend.domain.live_assessment_identity import exact_live_parent_hash
 import asyncio
 from backend.services.exchange_service import ExchangeService
 from backend.services.platform_metrics import increment_execution_safety_counter
@@ -106,7 +107,7 @@ def _get_live_price(
     with conn.cursor() as cur:
         if market_id is not None:
             cur.execute("""
-                SELECT m.price, EXTRACT(EPOCH FROM (NOW() - m.source_observed_at)) AS age_seconds,
+                SELECT m.price, EXTRACT(EPOCH FROM (clock_timestamp() - m.source_observed_at)) AS age_seconds,
                        tm.quote_currency, m.source_observed_at, m.quote_currency, m.id
                 FROM market_data m
                 JOIN trading_markets tm ON tm.id=m.market_id
@@ -148,7 +149,15 @@ def _get_live_price(
 
     if max_age_seconds is not None:
         price = float(row[0])
-        return price if math.isfinite(price) and price > 0 else None
+        if not math.isfinite(price) or price <= 0:
+            return None
+        if market_id is not None:
+            from backend.services.market_source_ref import market_source_ref
+            return _SourcedPrice(price, market_source_ref(
+                market_id=market_id, measurement_id=row[5],
+                source_observed_at=row[3],
+            ))
+        return price
 
     from backend.services.portfolio_fx_service import price_in_eur, trade_quote_context
     quote = str(row[4] or "").upper()
@@ -378,7 +387,10 @@ def _get_live_exchange_balance(conn, user_id: int) -> tuple[str, dict]:
 
     async def _fetch():
         client = await ExchangeService.get_client(*row)
-        return await ExchangeService.fetch_balance(client)
+        try:
+            return await asyncio.wait_for(ExchangeService.fetch_balance(client), timeout=10)
+        finally:
+            await client.close()
 
     return row[0], asyncio.run(_fetch())
 
@@ -970,7 +982,10 @@ def _lock_active_owner(conn, user_id: int) -> bool:
         return cur.fetchone() is not None
 
 
-def _get_active_bots(conn, user_id: int) -> List[Dict[str, Any]]:
+def _get_active_bots(
+    conn, user_id: int, *, selected_bot_id: int | None = None,
+    lock_parents: bool = False,
+) -> List[Dict[str, Any]]:
     if not _table_exists(conn, "bot_configs"):
         return []
 
@@ -1009,9 +1024,10 @@ def _get_active_bots(conn, user_id: int) -> List[Dict[str, Any]]:
             JOIN setups st    ON st.id = s.setup_id
             WHERE b.user_id = %s
               AND b.is_active = TRUE
+            """ + (" AND b.id = %s" if selected_bot_id is not None else "") + """
             ORDER BY b.id ASC
-            """,
-            (user_id,),
+            """ + (" FOR SHARE OF b, s, st" if lock_parents else ""),
+            (user_id, selected_bot_id) if selected_bot_id is not None else (user_id,),
         )
         rows = cur.fetchall()
 
@@ -1101,6 +1117,31 @@ def _verified_pair_bot_identity(conn, user_id: int, bot: dict) -> dict | None:
         return None
     return {"market_id": int(market_id), "symbol": str(row[0]).upper(),
             "quote_currency": str(row[1]).upper(), "provider_symbol": str(row[2])}
+
+
+def _lock_exact_live_assessment_identity(conn, user_id: int, bot: dict) -> str | None:
+    """Lock parents before assessment reads and fingerprint their exact state."""
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT to_jsonb(b), to_jsonb(s), to_jsonb(st), to_jsonb(tm)
+            FROM bot_configs b
+            JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
+            JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
+            JOIN trading_markets tm ON tm.id=b.market_id
+            WHERE b.id=%s AND b.user_id=%s AND b.is_active=TRUE AND b.is_live=TRUE
+              AND b.mode=%s AND b.strategy_id=%s AND b.market_id=%s
+              AND s.market_id=b.market_id AND st.market_id=b.market_id
+              AND st.id=%s AND st.symbol=%s
+              AND tm.asset_symbol=st.symbol AND tm.quote_currency='EUR'
+              AND tm.venue='BINANCE' AND tm.is_active=TRUE
+            FOR SHARE OF b, s, st, tm
+        """, (bot["bot_id"], user_id, bot["mode"], bot["strategy_id"],
+              bot["market_id"], bot["setup_id"], bot["symbol"]))
+        row = cur.fetchone()
+    if row is None:
+        return None
+    return exact_live_parent_hash({"bot": row[0], "strategy": row[1],
+                                   "setup": row[2], "market": row[3]})
 
 
 def _require_pair_paper_order_identity(conn, *, user_id: int, bot_id: int,
@@ -2027,9 +2068,15 @@ def _persist_decision_and_order(
     decision: Dict[str, Any],
     scores: Dict[str, Any],
     is_live: bool,
+    decision_kind: str = "assessment",
     setup_revision: Optional[str] = None,
     market_id: int | None = None,
 ) -> int:
+
+    if decision_kind not in {"assessment", "live_manual_assessment"}:
+        raise ValueError("unsupported decision kind")
+    if decision_kind == "live_manual_assessment" and (not is_live or market_id is None):
+        raise ValueError("exact Live assessment requires Live market identity")
 
     if is_live and market_id is not None:
         # Manual Live confirmation takes this account lock before reading the
@@ -2072,6 +2119,7 @@ def _persist_decision_and_order(
         "setup_revision": setup_revision,
         "market_id": market_id,
         "market_quote_source_ref": decision.get("market_quote_source_ref"),
+        "assessment_parent_hash": decision.get("assessment_parent_hash"),
         **verified_components,
         "setup": (scores.get("_setup_match") or {}).get("score"),
         "setup_match": decision.get("setup_match"),
@@ -2139,37 +2187,7 @@ def _persist_decision_and_order(
     if decision.get("strategy_reason"):
         reasons.append(decision["strategy_reason"])
 
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            INSERT INTO bot_decisions (
-                user_id,
-                bot_id,
-                strategy_id,
-                setup_id,
-                symbol,
-                market_id,
-                decision_date,
-                decision_ts,
-                action,
-                confidence,
-                amount_eur,
-                scores_json,
-                reason_json,
-                status,
-                created_at,
-                updated_at
-            )
-            VALUES (
-                %s,%s,%s,%s,
-                %s,%s,%s,
-                NOW(),
-                %s,%s,%s,
-                %s::jsonb,
-                %s::jsonb,
-                'planned',
-                NOW(), NOW()
-            )
+    conflict_clause = """
             ON CONFLICT (user_id, bot_id, decision_date)
             WHERE decision_kind = 'assessment' DO UPDATE SET
                 strategy_id = EXCLUDED.strategy_id,
@@ -2183,10 +2201,42 @@ def _persist_decision_and_order(
                 scores_json = EXCLUDED.scores_json,
                 reason_json = EXCLUDED.reason_json,
                 status = EXCLUDED.status,
-                updated_at = NOW()
+                updated_at = clock_timestamp()
             WHERE bot_decisions.status NOT IN ('executed', 'executing')
-            RETURNING id
-            """,
+    """ if decision_kind == "assessment" else ""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO bot_decisions (
+                user_id,
+                bot_id,
+                strategy_id,
+                setup_id,
+                symbol,
+                market_id,
+                decision_kind,
+                decision_date,
+                decision_ts,
+                action,
+                confidence,
+                amount_eur,
+                scores_json,
+                reason_json,
+                status,
+                created_at,
+                updated_at
+            )
+            VALUES (
+                %s,%s,%s,%s,
+                %s,%s,%s,%s,
+                clock_timestamp(),
+                %s,%s,%s,
+                %s::jsonb,
+                %s::jsonb,
+                'planned',
+                clock_timestamp(), clock_timestamp()
+            )
+            """ + conflict_clause + " RETURNING id",
             (
                 user_id,
                 bot_id,
@@ -2194,6 +2244,7 @@ def _persist_decision_and_order(
                 setup_id,
                 symbol,
                 market_id,
+                decision_kind,
                 report_date,
                 action,
                 confidence,
@@ -2493,7 +2544,11 @@ def run_trading_bot_execution(
     report_date: Optional[date] = None,
     bot_id: Optional[int] = None,
     paper_only: bool = False,
+    live_assessment_only: bool = False,
 ) -> Dict[str, Any]:
+
+    if live_assessment_only and (paper_only or bot_id is None):
+        return {"ok": False, "error": "live_assessment_requires_one_bot"}
 
     report_date = report_date or datetime.now(ZoneInfo("Europe/Amsterdam")).date()
 
@@ -2507,10 +2562,21 @@ def run_trading_bot_execution(
                 return {"ok": False, "error": "paper_mode_changed"}
             return {"ok": True, "date": str(report_date), "bots": 0,
                     "decisions": [], "bot_ids": []}
-        bots = _get_active_bots(conn, user_id)
+        if live_assessment_only:
+            # Lock before reading the bot's mode and before any per-bot lock.
+            with conn.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(%s, 0)", (user_id,))
+        bots = (_get_active_bots(
+            conn, user_id, selected_bot_id=bot_id, lock_parents=True,
+        ) if live_assessment_only else _get_active_bots(conn, user_id))
 
         if bot_id is not None:
             bots = [b for b in bots if b["bot_id"] == bot_id]
+        if live_assessment_only and (
+            len(bots) != 1 or not bots[0].get("is_live")
+            or bots[0].get("market_id") is None
+        ):
+            return {"ok": False, "error": "live_assessment_bot_unavailable"}
         if paper_only:
             if any(b.get("is_live") for b in bots):
                 return {"ok": False, "error": "paper_mode_changed"}
@@ -2547,15 +2613,27 @@ def run_trading_bot_execution(
                 if pair_identity is None:
                     skip_reasons[bot["bot_id"]] = "exact_market_identity_invalid"
                     continue
-                if bot.get("is_live"):
+                if bot.get("is_live") and not live_assessment_only:
                     # Live execution needs a separate exchange pair contract.
                     skip_reasons[bot["bot_id"]] = "exact_market_live_execution_unavailable"
+                    continue
+                if live_assessment_only and pair_identity["quote_currency"] != "EUR":
+                    skip_reasons[bot["bot_id"]] = "live_assessment_requires_eur_pair"
+                    continue
+
+            assessment_parent_hash = None
+            if live_assessment_only:
+                assessment_parent_hash = _lock_exact_live_assessment_identity(
+                    conn, user_id, bot,
+                )
+                if assessment_parent_hash is None:
+                    skip_reasons[bot["bot_id"]] = "live_assessment_identity_changed"
                     continue
 
             exit_result = (
                 _maybe_execute_paper_position_exit(
                     conn=conn, user_id=user_id, bot=bot, report_date=report_date,
-                ) if PAPER_AUTO_EXIT_CUTOVER else None
+                ) if PAPER_AUTO_EXIT_CUTOVER and not live_assessment_only else None
             )
             if exit_result is not None:
                 results.append(exit_result)
@@ -2610,8 +2688,9 @@ def run_trading_bot_execution(
                     from backend.services.bot_service import LIVE_MARKET_PRICE_STALE_AFTER_SECONDS
                     live_price = _get_live_price(
                         conn, symbol, max_age_seconds=LIVE_MARKET_PRICE_STALE_AFTER_SECONDS,
+                        **({"market_id": market_id} if live_assessment_only else {}),
                     )
-                    if live_price is None:
+                    if live_price is None and not live_assessment_only:
                         try:
                             exchange_name, _ = _get_live_exchange_balance(conn, user_id)
                             live_price = _get_live_asset_eur_price(conn, user_id, exchange_name, symbol)
@@ -2746,10 +2825,29 @@ def run_trading_bot_execution(
             trade_fx_context = None
             source_trade_levels = None
             if setup_payload.get("setup_type") == "trade":
-                trade_fx_context = _get_trade_quote_fx_context(
-                    conn, symbol, require_usd=setup_payload.get("price_currency") == "USD",
-                    **({"market_id": market_id} if market_id is not None else {}),
-                )
+                if live_assessment_only:
+                    source_ref = getattr(live_price, "source_ref", None)
+                    price_at = (datetime.fromisoformat(source_ref["source_observed_at_utc"])
+                                if source_ref else None)
+                    trade_fx_context = {
+                        "quote_currency": pair_identity["quote_currency"],
+                        "live_price_eur": float(live_price) if source_ref else None,
+                        "market_price": float(live_price) if source_ref else None,
+                        "market_price_at": price_at,
+                        "market_fx_eur_per_unit": 1.0,
+                        "market_fx_as_of": None,
+                        "eur_per_unit": 1.0,
+                        "fx_as_of": None,
+                        "source_ref": source_ref,
+                        "reason": None if source_ref else "market_quote_unverified",
+                    }
+                    if not source_ref:
+                        live_price = None
+                else:
+                    trade_fx_context = _get_trade_quote_fx_context(
+                        conn, symbol, require_usd=setup_payload.get("price_currency") == "USD",
+                        **({"market_id": market_id} if market_id is not None else {}),
+                    )
                 setup_payload["market_quote_currency"] = trade_fx_context["quote_currency"]
                 if not bot.get("is_live"):
                     live_price = trade_fx_context.get("live_price_eur")
@@ -2775,9 +2873,10 @@ def run_trading_bot_execution(
                         })
 
             assessment_quote_source_ref = (
-                (trade_fx_context.get("source_ref") if trade_fx_context
+                (getattr(live_price, "source_ref", None) if live_assessment_only
+                 else trade_fx_context.get("source_ref") if trade_fx_context
                  else getattr(live_price, "source_ref", None))
-                if live_price is not None and not bot.get("is_live") else None
+                if live_price is not None and (not bot.get("is_live") or live_assessment_only) else None
             )
 
             # =========================
@@ -2982,6 +3081,7 @@ def run_trading_bot_execution(
                 "setup_match": setup_match,
                 "live_price": live_price,
                 "market_quote_source_ref": assessment_quote_source_ref,
+                "assessment_parent_hash": assessment_parent_hash,
 
                 "metrics": metrics,
             }
@@ -2989,6 +3089,17 @@ def run_trading_bot_execution(
             # =========================
             # SAVE DECISION
             # =========================
+            if live_assessment_only and live_price is not None:
+                from backend.services.bot_service import LIVE_MARKET_PRICE_STALE_AFTER_SECONDS
+                final_price = _get_live_price(
+                    conn, symbol, max_age_seconds=LIVE_MARKET_PRICE_STALE_AFTER_SECONDS,
+                    market_id=market_id,
+                )
+                if (final_price is None or float(final_price) != float(live_price)
+                        or getattr(final_price, "source_ref", None) !=
+                           assessment_quote_source_ref):
+                    skip_reasons[bot["bot_id"]] = "live_assessment_quote_changed"
+                    continue
             decision_id = _persist_decision_and_order(
                 conn=conn,
                 user_id=user_id,
@@ -3001,8 +3112,18 @@ def run_trading_bot_execution(
                 setup_revision=bot.get("setup_revision"),
                 market_id=market_id,
                 is_live=bool(bot.get("is_live")),
+                decision_kind=("live_manual_assessment" if live_assessment_only else "assessment"),
             )
             if decision_id is None:
+                continue
+
+            if live_assessment_only:
+                touched_bot_ids.append(bot["bot_id"])
+                results.append({
+                    "bot_id": bot["bot_id"], "decision_id": decision_id,
+                    "action": decision["action"], "decision": decision,
+                    "execution_status": "assessment_only_no_order",
+                })
                 continue
 
             _clear_existing_pending_orders_for_day(
@@ -3092,7 +3213,7 @@ def run_trading_bot_execution(
 
         conn.commit()
 
-        for recorded in results:
+        for recorded in ([] if live_assessment_only else results):
             if recorded.get("decision_id"):
                 try:
                     from backend.celery_task.store_daily_scores_task import publish_coach_bot_decision

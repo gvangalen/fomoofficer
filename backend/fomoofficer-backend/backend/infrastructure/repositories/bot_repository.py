@@ -6,6 +6,8 @@ from decimal import Decimal
 import hashlib
 import json
 
+from backend.domain.live_assessment_identity import exact_live_parent_hash
+
 from backend.services.platform_metrics import increment_execution_safety_counter
 from backend.infrastructure.repositories.market_data_repository import MarketDataRepository
 
@@ -48,8 +50,7 @@ class BotRepository:
         row = result.mappings().first()
         if row is None:
             raise LookupError("exact_live_order_context_missing")
-        canonical = json.dumps(dict(row), sort_keys=True, separators=(",", ":"), default=str)
-        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        return exact_live_parent_hash(dict(row))
 
     async def lock_exact_live_order_parents(self, user_id: int, bot_id: int) -> None:
         """Keep the strategy, setup and market stable until the sending intent commits."""
@@ -278,7 +279,8 @@ class BotRepository:
 
     async def get_active_bots_with_setups(self, user_id: int) -> List[dict]:
         query = text("""
-            SELECT b.id, b.name, b.is_live, b.updated_at AS bot_updated_at,
+            SELECT b.id, b.name, b.is_live, b.market_id,
+              b.updated_at AS bot_updated_at,
               COALESCE(NULLIF(UPPER(b.symbol), ''), NULLIF(UPPER(s.symbol), ''),
                        NULLIF(UPPER(s.data->>'symbol'), ''), NULLIF(UPPER(st.symbol), '')) AS symbol,
               COALESCE(s.timeframe, s.data->>'timeframe', st.timeframe, '—') AS timeframe,
@@ -309,6 +311,38 @@ class BotRepository:
         """)
         result = await self.session.execute(query, {"user_id": user_id, "decision_date": decision_date})
         return [dict(r._mapping) for r in result.fetchall()]
+
+    async def get_latest_exact_live_assessment(
+        self, user_id: int, bot_id: int, decision_date: date,
+    ) -> Optional[dict]:
+        """Select only an immutable assessment for the current owned Live pair."""
+        result = await self.session.execute(text("""
+            SELECT d.id, d.bot_id, d.decision_ts, d.updated_at, d.created_at,
+                   d.action, d.status, d.market_id, d.symbol, d.strategy_id,
+                   d.setup_id, d.confidence, d.scores_json, d.reason_json,
+                   d.decision_kind,
+                   d.scores_json->>'assessment_parent_hash' AS assessment_parent_hash
+            FROM bot_decisions d
+            JOIN bot_configs b ON b.id=d.bot_id AND b.user_id=d.user_id
+            JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
+            JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
+            JOIN trading_markets tm ON tm.id=b.market_id
+            WHERE d.user_id=:user_id AND d.bot_id=:bot_id
+              AND d.decision_date=:decision_date
+              AND d.decision_kind='live_manual_assessment'
+              AND b.is_active=TRUE AND b.is_live=TRUE
+              AND b.market_id=d.market_id
+              AND d.strategy_id=s.id AND d.setup_id=st.id
+              AND s.market_id=b.market_id AND st.market_id=b.market_id
+              AND d.symbol=st.symbol AND st.symbol=tm.asset_symbol
+              AND tm.quote_currency='EUR' AND tm.venue='BINANCE'
+              AND tm.is_active=TRUE
+            ORDER BY d.id DESC
+            LIMIT 1
+        """), {"user_id": user_id, "bot_id": bot_id,
+                "decision_date": decision_date})
+        row = result.mappings().first()
+        return dict(row) if row else None
 
     async def get_bot_trade_plan(self, user_id: int, decision_id: int) -> Optional[dict]:
         if not await self.check_table_exists("bot_trade_plans"):

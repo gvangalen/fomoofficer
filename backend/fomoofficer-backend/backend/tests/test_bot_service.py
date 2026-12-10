@@ -274,6 +274,45 @@ def test_bot_today_uses_verified_score_2_components_without_changing_decisions(m
     assert result["decisions"] == []
 
 
+def test_bot_today_shows_latest_exact_live_assessment_without_order(monkeypatch):
+    now = datetime.now(timezone.utc)
+    class Repo:
+        async def get_active_bots_with_setups(self, user_id):
+            return [{"id": 8, "name": "Live BTC", "symbol": "BTC", "market_id": 44,
+                     "is_live": True, "timeframe": "4h", "setup_type": "trade",
+                     "setup_name": "BTC plan", "setup_id": 10, "strategy_id": 9,
+                     "setup_last_validated": None, "bot_updated_at": None}]
+        async def get_latest_exact_live_assessment(self, user_id, bot_id, day):
+            assert (user_id, bot_id) == (7, 8)
+            return {"id": 123, "bot_id": 8, "symbol": "BTC", "setup_id": 10,
+                    "strategy_id": 9, "decision_kind": "live_manual_assessment",
+                    "decision_ts": now, "created_at": now, "updated_at": now,
+                    "action": "hold", "confidence": "high", "status": "planned",
+                    "scores_json": {"score_semantics": "verified_score_2",
+                                    "setup_revision": None,
+                                    "assessment_parent_hash": "a" * 64},
+                    "reason_json": []}
+        async def get_bot_decisions_by_date(self, user_id, day):
+            return []
+        async def exact_live_order_context_hash(self, user_id, bot_id):
+            return "a" * 64
+    async def verified(self, user_id, symbol, *, setups=None):
+        return {"reported_scores": {"macro_score": None,
+                                    "technical_score": None, "market_score": None}}
+    monkeypatch.setattr(
+        "backend.services.setup_market_match_service.SetupMarketMatchService.for_asset",
+        verified,
+    )
+    service = BotService(_FakeSession())
+    service.repository = Repo()
+    result = asyncio.run(service.get_bot_today(7, "BTC", lean=True))
+    assert len(result["decisions"]) == 1
+    decision = result["decisions"][0]
+    assert decision["id"] == 123
+    assert decision["assessment_only"] is True
+    assert decision["order_not_created"] is True
+
+
 def test_bot_today_does_not_relabel_an_old_decision_score_as_current(monkeypatch):
     class Repo:
         async def get_active_bots_with_setups(self, user_id):
@@ -929,7 +968,7 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
             return bot
         async def exact_live_order_context_hash(self, user_id, bot_id):
             assert (user_id, bot_id) == (7, 9)
-            result = context_hashes[self.context_reads]
+            result = context_hashes[0 if self.context_reads < 3 else 1]
             self.context_reads += 1
             return result
 
@@ -2030,6 +2069,8 @@ class _ManualOrderRepo:
                 "decision_ts": datetime.now(timezone.utc),
                 "updated_at": datetime.now(timezone.utc),
                 "created_at": datetime.now(timezone.utc),
+                "action": "buy",
+                "status": "planned",
             }
         ]
         self.live_daily_spend = live_daily_spend
@@ -2093,6 +2134,10 @@ class _ManualOrderRepo:
     async def get_bot_decisions_by_date(self, user_id, decision_date):
         return self.decisions
 
+    async def get_latest_exact_live_assessment(self, user_id, bot_id, decision_date):
+        return ({**self.decisions[-1], "assessment_parent_hash": "a" * 64}
+                if self.decisions else None)
+
     async def get_live_daily_spend(self, user_id, today):
         return self.live_daily_spend
 
@@ -2105,6 +2150,45 @@ class _ManualOrderRepo:
     async def get_market_price(self, symbol):
         snapshot = await self.get_market_price_snapshot(symbol)
         return snapshot.get("price") if snapshot else None
+
+
+def test_edited_exact_live_parent_invalidates_fresh_assessment():
+    class PairRepo(_ManualOrderRepo):
+        async def get_bot_config(self, user_id, bot_id):
+            bot = await super().get_bot_config(user_id, bot_id)
+            bot.update(market_id=44, is_live=True)
+            return bot
+        async def exact_live_order_context_hash(self, user_id, bot_id):
+            return "b" * 64
+
+    service = BotService(_FakeSession())
+    service.repository = PairRepo()
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.require_fresh_live_decision_context(7, 9))
+    assert exc.value.detail["code"] == "LIVE_EXECUTION_STALE_DATA"
+    assert exc.value.detail["freshness"]["status"] == "context_changed"
+    assert service.repository.created_orders == 0
+
+
+def test_exact_live_hold_assessment_cannot_support_manual_buy():
+    service = BotService(_FakeSession())
+    async def freshness(*_args):
+        return {"fresh": True, "decision_id": 123,
+                "decision_action": "hold"}
+    async def unexpected_preflight(*_args):
+        pytest.fail("hold must stop before exchange or checkpoint reads")
+    service.require_fresh_live_decision_context = freshness
+    service.require_recent_live_preflight = unexpected_preflight
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="hold-cannot-buy",
+        risk_acknowledged=True, live_preflight_token="old-token",
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.require_live_manual_order_preflight_context(
+            7, {"is_live": True, "market_id": 44}, payload, 50.0,
+        ))
+    assert exc.value.detail["code"] == "LIVE_ASSESSMENT_ACTION_MISMATCH"
 
 
 def _attach_live_portfolio_context(service, repo):

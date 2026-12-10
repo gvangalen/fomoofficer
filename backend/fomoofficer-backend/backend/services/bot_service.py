@@ -160,9 +160,15 @@ def sync_snapshot_all_for_user(user_id: int):
     snapshot_all_for_user(user_id, bucket="1h")
     snapshot_all_for_user(user_id, bucket="1d")
 
-def sync_run_trading_bot_execution(user_id: int, report_date: date, bot_id: int, paper_only: bool = False):
+def sync_run_trading_bot_execution(
+    user_id: int, report_date: date, bot_id: int, paper_only: bool = False,
+    live_assessment_only: bool = False,
+):
     from backend.engine.trading_bot_execution import run_trading_bot_execution
-    return run_trading_bot_execution(user_id=user_id, report_date=report_date, bot_id=bot_id, paper_only=paper_only)
+    return run_trading_bot_execution(
+        user_id=user_id, report_date=report_date, bot_id=bot_id,
+        paper_only=paper_only, live_assessment_only=live_assessment_only,
+    )
 
 def sync_execute_manual_decision(user_id: int, bot_id: int, decision_id: int):
     from backend.utils.db import get_db_connection
@@ -1372,9 +1378,29 @@ class BotService:
             "reason": None if fresh else f"Bot-decision is {age_minutes} minuten oud; ververs eerst de bot-decision of daily scores.",
             "decision_id": decision.get("id"),
             "source_timestamp": timestamp.isoformat(),
+            "decision_action": str(decision.get("action") or "").lower(),
+            "decision_record_status": str(decision.get("status") or "").lower(),
         }
 
     async def _latest_decision_freshness_for_bot(self, user_id: int, bot_id: int) -> Dict[str, Any]:
+        bot = await self.repository.get_bot_config(user_id, bot_id)
+        if bot and bot.get("is_live") and bot.get("market_id") is not None:
+            latest = await self.repository.get_latest_exact_live_assessment(
+                user_id, bot_id, datetime.now(ZoneInfo("Europe/Amsterdam")).date(),
+            )
+            freshness = self._decision_freshness(latest)
+            if latest:
+                try:
+                    current_parent_hash = await self.repository.exact_live_order_context_hash(
+                        user_id, bot_id,
+                    )
+                except LookupError:
+                    current_parent_hash = None
+                if (not latest.get("assessment_parent_hash")
+                        or current_parent_hash != latest["assessment_parent_hash"]):
+                    return {**freshness, "fresh": False, "status": "context_changed",
+                            "reason": "Bot, setup, strategie of handelspaar is gewijzigd."}
+            return freshness
         decisions = await self.repository.get_bot_decisions_by_date(user_id, date.today())
         bot_decisions = [
             item for item in decisions
@@ -1394,6 +1420,10 @@ class BotService:
 
     async def require_fresh_live_decision_context(self, user_id: int, bot_id: int) -> Dict[str, Any]:
         freshness = await self._latest_decision_freshness_for_bot(user_id, bot_id)
+        bot = await self.repository.get_bot_config(user_id, bot_id)
+        if (bot and bot.get("is_live") and bot.get("market_id") is not None
+                and freshness.get("decision_record_status") != "planned"):
+            freshness = {**freshness, "fresh": False, "status": "unavailable"}
         if not freshness.get("fresh"):
             raise HTTPException(409, {
                 "code": "LIVE_EXECUTION_STALE_DATA",
@@ -1742,6 +1772,12 @@ class BotService:
             })
 
         decision_freshness = await self.require_fresh_live_decision_context(user_id, payload.bot_id)
+        if (bot.get("market_id") is not None
+                and decision_freshness.get("decision_action") != str(payload.side).lower()):
+            raise HTTPException(409, {
+                "code": "LIVE_ASSESSMENT_ACTION_MISMATCH",
+                "message": "De nieuwste botbeoordeling ondersteunt deze orderrichting niet.",
+            })
         preflight_token = payload.live_preflight_token or payload.live_preflight_action_id
         preflight = await self.require_recent_live_preflight(user_id, payload.bot_id, preflight_token)
         try:
@@ -2139,7 +2175,7 @@ class BotService:
     # BOT DECISIONS (TODAY/HISTORY)
     # ==========================
     async def get_bot_today(self, user_id: int, symbol: str = "BTC", *, lean: bool = False) -> dict:
-        today = date.today()
+        today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
         unresolved_orders = [] if lean else [{
             "id": row["id"], "bot_id": row["bot_id"], "status": row["status"],
             "created_at": row["created_at"].isoformat() if row.get("created_at") else None,
@@ -2172,12 +2208,21 @@ class BotService:
                 "timeframe": r["timeframe"], "setup_type": r["setup_type"], "setup_name": r["setup_name"],
                 "setup_id": r.get("setup_id"), "strategy_id": r.get("strategy_id"),
                 "is_live": bool(r.get("is_live")),
+                "market_id": r.get("market_id"),
                 "setup_last_validated": r.get("setup_last_validated"),
                 "bot_updated_at": r.get("bot_updated_at"),
             } for r in bot_rows
         }
         
-        decision_rows = await self.repository.get_bot_decisions_by_date(user_id, today)
+        decision_rows = []
+        for bot in bots_by_id.values():
+            if bot["is_live"] and bot.get("market_id") is not None:
+                live_row = await self.repository.get_latest_exact_live_assessment(
+                    user_id, bot["bot_id"], today,
+                )
+                if live_row:
+                    decision_rows.append(live_row)
+        decision_rows.extend(await self.repository.get_bot_decisions_by_date(user_id, today))
         decisions_by_bot = {}
         
         for r in decision_rows:
@@ -2202,6 +2247,15 @@ class BotService:
             if "setup_revision" in scores_payload:
                 current_revision = setup_revision.isoformat() if setup_revision else None
                 decision_stale = decision_stale or scores_payload["setup_revision"] != current_revision
+            if r.get("decision_kind") == "live_manual_assessment":
+                try:
+                    parent_hash = await self.repository.exact_live_order_context_hash(
+                        user_id, bot_id,
+                    )
+                except LookupError:
+                    parent_hash = None
+                decision_stale = (decision_stale or not scores_payload.get("assessment_parent_hash")
+                                  or scores_payload["assessment_parent_hash"] != parent_hash)
             elif setup_revision and decision_time and bot.get("setup_id") == r.get("setup_id"):
                 revision_utc = setup_revision.replace(tzinfo=timezone.utc) if setup_revision.tzinfo is None else setup_revision.astimezone(timezone.utc)
                 decision_utc = decision_time.replace(tzinfo=timezone.utc) if decision_time.tzinfo is None else decision_time.astimezone(timezone.utc)
@@ -2254,6 +2308,9 @@ class BotService:
 
             decisions_by_bot[bot_id] = {
                 "id": r["id"],
+                "decision_kind": r.get("decision_kind") or "assessment",
+                "assessment_only": r.get("decision_kind") == "live_manual_assessment",
+                "order_not_created": r.get("decision_kind") == "live_manual_assessment",
                 "bot_id": bot_id,
                 "bot_name": bot["bot_name"],
                 "symbol": r["symbol"],
@@ -3271,6 +3328,37 @@ class BotService:
     # ==========================
     # AGENT TRIGGERS
     # ==========================
+    async def assess_exact_live_bot(self, user_id: int, bot_id: int) -> dict:
+        """Persist one current exact-EUR assessment without creating an order."""
+        bot = await self.repository.get_bot_config(user_id, bot_id)
+        if not bot or not bot.get("is_active") or not bot.get("is_live"):
+            raise HTTPException(409, {"code": "LIVE_ASSESSMENT_BOT_UNAVAILABLE"})
+        market_id = bot.get("market_id")
+        if (market_id is None or str(bot.get("quote_currency") or "").upper() != "EUR"
+                or not bot.get("market_active")
+                or bot.get("strategy_market_id") != market_id
+                or bot.get("setup_market_id") != market_id
+                or str(bot.get("symbol") or "").upper() !=
+                    str(bot.get("market_asset_symbol") or "").upper()):
+            raise HTTPException(409, {"code": "LIVE_ASSESSMENT_PAIR_UNVERIFIED"})
+        today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+        result = await asyncio.to_thread(
+            sync_run_trading_bot_execution, user_id, today, bot_id, False, True,
+        )
+        if not result or not result.get("ok"):
+            raise HTTPException(502, {"code": "LIVE_ASSESSMENT_UNAVAILABLE"})
+        decisions = result.get("decisions") or []
+        if len(decisions) != 1:
+            raise HTTPException(409, {"code": "LIVE_ASSESSMENT_NO_DECISION"})
+        decision = decisions[0]
+        if decision.get("execution_status") != "assessment_only_no_order":
+            raise HTTPException(502, {"code": "LIVE_ASSESSMENT_INVALID_RESULT"})
+        return {
+            "ok": True, "bot_id": bot_id, "decision_id": decision["decision_id"],
+            "action": decision["action"], "status": "assessment_only_no_order",
+            "date": str(today),
+        }
+
     async def run_bot_agent_generate(
         self,
         bot_id: int,
