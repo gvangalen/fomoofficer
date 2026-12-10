@@ -3,12 +3,13 @@
 import { Suspense, useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { Mail, Lock, LogIn, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useModal } from "@/components/modal/ModalProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import Link from "next/link";
 import { clearOnboardingStatusCache, getOnboardingStatus } from "@/lib/api/onboarding";
 import { BRANDING } from "@/lib/branding";
+import BrandMark from "@/components/ui/BrandMark";
 
 function normalizeAssetSymbolFromPath(path) {
   if (!path || !path.startsWith("/asset")) return "";
@@ -63,6 +64,7 @@ function LoginPageContent() {
   const { login, isAuthenticated, sessionChecked } = useAuth();
   const { showSnackbar } = useModal();
   const { t, locale } = useTranslation();
+  const copy = t?.auth || {};
   const nextPath = searchParams.get("next") || "/asset";
   const reason = searchParams.get("reason");
 
@@ -110,145 +112,81 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-premium-gradient)] px-4">
-      <div className="w-full max-w-md card bg-white/95 backdrop-blur-sm p-10 animate-fade-in">
-
-        {/* Titel */}
-        <div className="text-center mb-10">
-          <div className="flex items-center justify-center gap-4 mb-10 scale-110 group">
-            <div className="relative">
-              <img 
-                src="/fomoofficer-icon.svg"
-                alt="CFO"
-                className="h-20 w-20 object-contain rounded-2xl transition-all duration-500" 
-              />
-            </div>
-            <div className="flex flex-col items-start justify-center text-left">
-              <div className="text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1.5 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                {BRANDING.APP_NAME}
-              </div>
-              <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-500 mb-2">
-                <div className="animate-pulse-soft">
-                  <ShieldCheck size={18} strokeWidth={2.5} />
-                </div>
-                <div className="text-[11px] font-black uppercase tracking-[0.3em]">
-                  {t?.auth?.professional}
-                </div>
-              </div>
-              <div className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-[0.25em] opacity-80 border-t border-slate-100 dark:border-slate-800 pt-2 w-full">
-                {t?.auth?.taglineLine1}<br/>{t?.auth?.taglineLine2}
-              </div>
-            </div>
+    <main className="min-h-screen bg-white text-[#101b36]">
+      <div className="mx-auto grid min-h-screen max-w-[1440px] gap-12 p-6 lg:grid-cols-[minmax(0,600px)_minmax(0,1fr)] lg:gap-16">
+        <aside className="relative hidden min-h-[calc(100vh-3rem)] overflow-hidden rounded-[26px] bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] p-12 text-white lg:flex lg:flex-col" aria-label={copy.coachEyebrow}>
+          <div className="relative z-10 flex items-center gap-3">
+            <BrandMark className="h-9 w-9 text-white" />
+            <span className="text-2xl font-bold tracking-tight">{BRANDING.APP_NAME}</span>
           </div>
-          <div className="page-label mb-3">{t?.auth?.brandEyebrow}</div>
-          <h1 className="text-3xl font-bold text-foreground dark:text-slate-100 tracking-tighter text-center">
-            {t?.auth?.brandTitle}
-          </h1>
-          <p className="page-subtitle mx-auto mt-4">
-            {t?.auth?.brandLoginDescription}
-          </p>
-          {reason === "session_expired" ? (
-            <p className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
-              {t?.auth?.sessionExpired}
+          <div className="relative z-10 my-auto pb-16">
+            <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.22em] text-blue-200">
+              <span className="h-px w-7 bg-blue-300" />{copy.coachEyebrow}
             </p>
-          ) : null}
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleLogin} className="space-y-8">
-
-          {/* Email */}
-          <div className="space-y-3">
-            <label className="metric-label ml-1">
-              {t?.auth?.email}
-            </label>
-            <div className="relative group">
-              <Mail 
-                size={18} 
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors z-10" 
-              />
-              <input
-                type="email"
-                required
-                className="trade-input pr-14"
-                placeholder={t?.auth?.emailPlaceholder}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+            <h2 className="mt-6 text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">
+              {copy.coachTitleLine1}<br /><span className="text-[#a8baff]">{copy.coachTitleLine2}</span>
+            </h2>
+            <p className="mt-7 max-w-[350px] text-base leading-7 text-slate-300">{copy.coachDescription}</p>
+            <div className="mt-14 max-w-[470px] rounded-2xl border border-blue-300/20 bg-blue-300/5 p-5">
+              <div className="flex items-center justify-between gap-3 border-b border-blue-300/20 pb-4">
+                <span className="flex items-center gap-2 text-sm font-semibold"><BrandMark className="h-7 w-7 rounded-md bg-blue-300/15 p-1 text-white" />{copy.sampleTitle}</span>
+                <span className="rounded-md bg-blue-300/15 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-blue-100">{copy.sampleBadge}</span>
+              </div>
+              <div className="mt-4 flex justify-between gap-3 text-sm text-slate-300"><span>{copy.sampleRule}</span><strong className="whitespace-nowrap text-white">{copy.sampleScore}</strong></div>
+              <p className="mt-5 text-sm font-semibold text-blue-100"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#a8baff]" />{copy.sampleOutcome}</p>
             </div>
           </div>
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[-80px] h-72 w-80 rotate-[-54deg] border border-blue-300/10" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[50px] h-72 w-80 rotate-[-54deg] border border-blue-300/10" />
+        </aside>
 
-          {/* Password */}
-          <div className="space-y-3">
-            <label className="metric-label ml-1">
-              {t?.auth?.password}
-            </label>
-            <div className="relative group">
-              <button 
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors z-20"
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                className="trade-input pr-14"
-                placeholder="•••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
+        <div className="flex min-w-0 flex-col px-0 sm:px-6 lg:px-0">
+          <div className="flex items-center border-b border-slate-200 pb-6 pt-5 lg:hidden">
+            <BrandMark className="h-11 w-11 text-[#101b36]" />
+            <span className="ml-3 text-2xl font-bold tracking-tight">{BRANDING.APP_NAME}</span>
           </div>
+          <Link href="/" className="mt-5 hidden items-center justify-end gap-2 text-sm font-semibold text-slate-500 hover:text-blue-700 lg:flex"><ArrowLeft size={16} />{copy.backHome}</Link>
 
-          {/* Login button */}
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn-primary w-full flex items-center justify-center gap-3 py-5 text-[13px]"
-          >
-            {submitting ? (
-              <>{t?.auth?.signingIn}</>
-            ) : (
-              <>
-                <LogIn size={18} />
-                {t?.auth?.signIn?.toUpperCase?.() || t?.auth?.signIn}
-              </>
-            )}
-          </button>
-        </form>
+          <div className="mx-auto flex w-full max-w-[405px] flex-1 flex-col justify-center py-16 lg:py-12">
+            <h1 className="text-4xl font-bold tracking-tight text-[#101b36]">{copy.signIn}</h1>
+            <p className="mt-3 text-base text-slate-600">{copy.loginWelcome}</p>
+            {reason === "session_expired" ? <p role="status" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{copy.sessionExpired}</p> : null}
 
-        {/* Registratie link */}
-        <div className="text-center mt-10 pt-8 border-t-2 border-slate-50">
-          <p className="metric-label text-slate-400 mb-0 lowercase normal-case tracking-normal">
-            {t?.auth?.noAccount}
-            <Link
-              href="/register"
-              className="text-blue-600 font-bold hover:underline ml-2 uppercase tracking-widest text-[10px]"
-            >
-              {t?.auth?.createOne}
-            </Link>
-          </p>
-          <p className="mt-4 text-sm font-semibold text-slate-500">
-            <Link href="/forgot-password" className="text-blue-600 hover:underline">
-              {t?.auth?.forgotPassword}
-            </Link>
-          </p>
-          <p className="mt-3 text-sm font-semibold text-slate-500">
-            <Link href="/verify-email" className="text-blue-600 hover:underline">
-              {t?.auth?.resendVerificationLink}
-            </Link>
-          </p>
+            <form onSubmit={handleLogin} className="mt-10 space-y-6">
+              <div>
+                <label htmlFor="login-email" className="mb-2 block text-sm font-semibold">{copy.email}</label>
+                <input id="login-email" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={copy.emailPlaceholder} className="h-14 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
+              </div>
+              <div>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <label htmlFor="login-password" className="text-sm font-semibold">{copy.password}</label>
+                  <Link href="/forgot-password" className="text-sm font-semibold text-blue-700 hover:underline">{copy.forgotPassword}</Link>
+                </div>
+                <div className="relative">
+                  <input id="login-password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder={copy.passwordPlaceholder} className="h-14 w-full rounded-xl border border-slate-300 bg-white px-4 pr-14 text-base text-slate-950 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10" />
+                  <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? copy.hidePassword : copy.showPassword} aria-pressed={showPassword} className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
+              </div>
+              <button type="submit" disabled={submitting} className="flex h-14 w-full items-center justify-center rounded-xl bg-[#315cf5] px-5 text-base font-semibold text-white transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-wait disabled:opacity-60">{submitting ? copy.signingIn : copy.signIn}</button>
+            </form>
+
+            <div className="mt-8 border-t border-slate-200 pt-5 text-sm text-slate-600">
+              {copy.noAccount}<Link href="/register" className="ml-2 font-semibold text-blue-700 hover:underline">{copy.createOne}</Link>
+            </div>
+            <Link href="/verify-email" className="mt-4 text-sm font-medium text-slate-500 hover:text-blue-700 hover:underline">{copy.resendVerificationLink}</Link>
+            <Link href="/" className="mt-14 flex items-center gap-3 text-base font-semibold text-slate-600 hover:text-blue-700 lg:hidden"><ArrowLeft size={19} />{copy.backHome}</Link>
+          </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[var(--bg-premium-gradient)]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
       <LoginPageContent />
     </Suspense>
   );

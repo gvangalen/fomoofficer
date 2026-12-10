@@ -22,6 +22,7 @@ import { useTranslation } from "@/app/providers/I18nProvider";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { BRANDING } from "@/lib/branding";
 import AvatarMenu from "./AvatarMenu";
+import BrandMark from "./BrandMark";
 import { useAuth as useAuthHook } from "@/components/auth/AuthProvider"; 
 
 export default function NavBar() {
@@ -106,7 +107,7 @@ export default function NavBar() {
             <Menu size={24} />
           </button>
           <Link href={analysisHref} className="flex items-center gap-3 group">
-            <img src="/fomoofficer-icon.svg" alt="CFO" className="h-10 w-10 object-contain rounded-xl group-hover:scale-105 transition-transform" />
+            <BrandMark className="h-9 w-9 text-slate-950 dark:text-white" />
             <div className="flex flex-col justify-center">
               <div className="text-sm font-black text-slate-900 dark:text-white tracking-tight leading-none mb-0.5 group-hover:text-blue-600 transition-colors">
                 {BRANDING.APP_NAME}
@@ -160,7 +161,7 @@ export default function NavBar() {
             >
               <div className="p-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <img src="/fomoofficer-icon.svg" alt="CFO" className="h-12 w-12 object-contain rounded-xl" />
+                  <BrandMark className="h-10 w-10 text-slate-950 dark:text-white" />
                   <div className="flex flex-col justify-center">
                     <div className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1">
                       {BRANDING.APP_NAME}
@@ -198,39 +199,26 @@ function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref
   const { t } = useTranslation();
   const shellCopy = t?.ui?.shell || {};
   const missionStatement = shellCopy.missionStatement || BRANDING.MISSION_STATEMENT;
-  const appSlogan = shellCopy.appSlogan || BRANDING.APP_SLOGAN;
   return (
     <div className="flex flex-col h-full bg-card dark:bg-[#020617] transition-colors">
       <Link 
         href={analysisHref}
-        className="p-8 pb-4 hidden md:block select-none group cursor-pointer"
+        className="px-6 py-5 hidden md:block select-none group cursor-pointer"
       >
-        <div className="flex items-center gap-4 transition-transform duration-500 group-hover:scale-[1.03]">
+        <div className="flex items-center gap-2.5">
           <div className="relative">
-            <img 
-              src="/fomoofficer-icon.svg"
-              alt="CFO"
-              className="h-16 w-16 object-contain rounded-2xl transition-all duration-500" 
-            />
+            <BrandMark className="h-9 w-9 text-slate-950 dark:text-white" />
           </div>
           <div className="flex flex-col justify-center">
-            <div className="text-xl font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1.5 transition-colors duration-300 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            <div className="text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-none transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
               {BRANDING.APP_NAME}
-            </div>
-            <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-500">
-              <div className="animate-pulse-soft">
-                <ShieldCheck size={14} strokeWidth={2.5} />
-              </div>
-              <div className="text-[9px] font-black uppercase tracking-[0.25em] opacity-90">
-                {appSlogan}
-              </div>
             </div>
           </div>
         </div>
       </Link>
 
       {/* LINKS */}
-      <nav className="flex-1 px-4 space-y-2 overflow-y-auto no-scrollbar py-4">
+      <nav className="flex-1 px-4 space-y-1 overflow-y-auto no-scrollbar py-4">
         {navItems.map((link) => {
           const isActive = (link.matchPathnames || []).includes(pathname);
           return (
@@ -239,20 +227,17 @@ function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref
               href={link.href}
               onClick={onNavigate}
               className={`
-                flex items-center gap-4 px-5 py-4 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all group
+                flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors group
                 ${isActive 
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20" 
-                  : "text-muted hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white"
+                  ? "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                  : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white"
                 }
               `}
             >
-              <span className={`${isActive ? "text-white" : "text-secondary group-hover:text-slate-600 dark:group-hover:text-slate-200"}`}>
+              <span className={`${isActive ? "text-blue-700 dark:text-blue-300" : "text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200"}`}>
                 {link.icon}
               </span>
               {link.label}
-              {isActive && (
-                <div className="ml-auto w-1.5 h-6 bg-white/40 rounded-full animate-pulse" />
-              )}
             </Link>
           );
         })}
@@ -269,7 +254,7 @@ function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref
                   href={link.href}
                   onClick={onNavigate}
                   className={`
-                    flex items-center gap-4 px-5 py-4 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all group mb-1
+                    flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors group mb-1
                     ${isActive 
                       ? "bg-slate-900 text-white shadow-lg" 
                       : "text-muted hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white"

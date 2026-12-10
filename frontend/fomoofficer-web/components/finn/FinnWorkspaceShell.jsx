@@ -30,6 +30,8 @@ import WorkspaceCanvas from "@/components/workspaces/WorkspaceCanvas";
 import AIAssistant from "@/components/ui/AIAssistant";
 import FinnCoachFeed from "@/components/finn/FinnCoachFeed";
 import AvatarMenu from "@/components/ui/AvatarMenu";
+import BrandMark from "@/components/ui/BrandMark";
+import { BRANDING } from "@/lib/branding";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
@@ -73,8 +75,6 @@ export default function FinnWorkspaceShell({ children }) {
     () => getWorkflowMeta(pathname, isAnalysisV3, workspaceCopy, isOnboardingRoute),
     [isAnalysisV3, isOnboardingRoute, pathname, workspaceCopy],
   );
-  const userName = user?.first_name || "Trader";
-  const shellStatus = t?.ui?.shell?.appSlogan || "Professional";
   const currentAsset =
     assetStatus === "loading"
       ? "Loading asset"
@@ -243,73 +243,30 @@ export default function FinnWorkspaceShell({ children }) {
     <>
       {!isOnboardingRoute ? <NavBar /> : null}
 
-      <div className={`min-h-screen bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_42%,#f7f9fc_100%)] transition-[padding] duration-200 dark:bg-[#020617] ${isOnboardingRoute ? "" : "lg:pl-64"} ${chatOpen ? assistantExpanded ? "min-[1150px]:pr-[560px]" : "min-[1150px]:pr-[400px] xl:pr-[440px]" : ""}`}>
+      <div className={`min-h-screen bg-[#f3f6fb] transition-[padding] duration-200 dark:bg-[#020617] ${isOnboardingRoute ? "" : "lg:pl-64"} ${chatOpen ? assistantExpanded ? "min-[1150px]:pr-[560px]" : "min-[1150px]:pr-[400px] xl:pr-[440px]" : ""}`}>
         <div className={isOnboardingRoute ? "pt-0" : "pt-16 lg:pt-0"}>
-          <header className={`${isOnboardingRoute ? "border-b border-slate-200/80 bg-white/90" : "sticky top-16 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl lg:top-0"} dark:border-slate-800 dark:bg-[#020617]/90`}>
-            <div className="px-4 py-4 lg:px-8 lg:py-5">
+          <header className={`${isOnboardingRoute ? "border-b border-slate-200/80 bg-white/90" : "sticky top-16 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl lg:top-0"} dark:border-slate-800 dark:bg-[#020617]/90`}>
+            <div className={isOnboardingRoute ? "px-4 py-4 lg:px-8 lg:py-5" : "px-4 py-3 lg:px-8"}>
               {isOnboardingRoute ? (
                 <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
-                        <Bot size={24} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h1 className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">CFO</h1>
-                          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                            {shellStatus}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] font-black uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">
-                          {userName} · {activeWorkflow.label} · {currentAsset}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.22em] text-blue-700 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300">
-                        {onboardingHeaderCopy.eyebrow || "Guided onboarding"}
-                      </span>
-                      <span className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-                        {onboardingHeaderCopy.flowLabel || "Analysis -> Plan -> Automation"}
-                      </span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <BrandMark className="h-9 w-9 shrink-0 text-slate-950 dark:text-white" />
+                    <div className="min-w-0">
+                      <p className="truncate text-lg font-bold tracking-tight text-slate-950 dark:text-slate-50">{BRANDING.APP_NAME}</p>
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{onboardingHeaderCopy.eyebrow || "Guided onboarding"} · {activeWorkflow.label}</p>
                     </div>
                   </div>
-                  <div className="hidden items-center gap-3 lg:flex">
-                    <div className="rounded-full border-2 border-slate-100 p-0.5 shadow-sm dark:border-slate-800">
-                      <AvatarMenu />
-                    </div>
+                  <div className="hidden items-center gap-4 lg:flex">
+                    {selectedAsset ? <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{selectedAsset}</span> : null}
+                    <AvatarMenu />
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <button type="button" onClick={() => {
-                      commandNonceRef.current += 1;
-                      setCommandRequest({ mode: "chat", nonce: commandNonceRef.current });
-                      setAssistantOpen(true);
-                    }} className="flex items-center gap-3 text-left">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
-                        <Bot size={24} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h1 className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50">CFO</h1>
-                          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                            {shellStatus}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] font-black uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">
-                          {userName} · {activeWorkflow.label} · {currentAsset}
-                        </p>
-                      </div>
-                    </button>
-                  </div>
-
-                  <div className="hidden lg:flex lg:items-center">
-                    <div className="rounded-full border-2 border-slate-100 p-0.5 shadow-sm dark:border-slate-800">
-                      <AvatarMenu />
-                    </div>
+                <div className="flex min-h-9 items-center justify-between gap-4">
+                  <h1 className="truncate text-base font-semibold text-slate-950 dark:text-slate-50">{activeWorkflow.label}</h1>
+                  <div className="hidden items-center gap-4 lg:flex">
+                    <span className="border-r border-slate-200 pr-4 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">{currentAsset}</span>
+                    <AvatarMenu />
                   </div>
                 </div>
               )}
@@ -318,7 +275,7 @@ export default function FinnWorkspaceShell({ children }) {
 
           <WorkspaceCanvas>
             <div
-              className={`mx-auto flex w-full ${isOnboardingRoute ? "max-w-6xl" : "max-w-[1500px]"} flex-col ${isOnboardingRoute ? "gap-5 pt-5 lg:gap-6 lg:pt-6" : "gap-6 pt-6 lg:gap-8 lg:pt-8"} ${
+              className={`mx-auto flex w-full ${isOnboardingRoute ? "max-w-6xl" : "max-w-[1500px]"} flex-col ${isOnboardingRoute ? "gap-5 pt-5 lg:gap-6 lg:pt-6" : "gap-5 pt-5 lg:gap-6 lg:pt-6"} ${
                 chatOpen ? "pb-8" : "pb-10 lg:pb-12"
               }`}
             >
@@ -326,14 +283,14 @@ export default function FinnWorkspaceShell({ children }) {
                 <FinnCoachFeed key={user?.id || "anonymous"} onDiscuss={discussFeedItem} />
               ) : null}
 
-              <section className={`border border-slate-200/80 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.35)] dark:border-slate-800 dark:bg-[#06101f] ${isOnboardingRoute ? "rounded-[28px] p-5 lg:p-6" : "rounded-[32px] p-4 lg:p-6"}`}>
-                <div className="mb-5 flex flex-col gap-3 border-b border-slate-100 pb-5 dark:border-slate-800 lg:flex-row lg:items-end lg:justify-between">
+              {isOnboardingRoute ? children : <section className="rounded-2xl border border-slate-200/80 bg-white p-4 dark:border-slate-800 dark:bg-[#06101f] lg:p-6">
+                <div className="mb-4 flex flex-col gap-3 border-b border-slate-100 pb-4 dark:border-slate-800 lg:flex-row lg:items-end lg:justify-between">
                   <div>
                     <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.28em] text-blue-600 dark:text-blue-400">
                       <Workflow size={12} />
                       {activeWorkflow.eyebrow || workspaceCopy.canvasEyebrow}
                     </div>
-                    <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950 dark:text-slate-50">
+                    <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50">
                       {activeWorkflow.label}
                     </h2>
                     <p className="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">
@@ -352,7 +309,7 @@ export default function FinnWorkspaceShell({ children }) {
                 <WorkspaceSteps steps={activeWorkflow.steps} />
 
                 <div>{children}</div>
-              </section>
+              </section>}
 
               {!chatOpen ? <div aria-hidden className={`${isOnboardingRoute ? "h-32 lg:h-40" : "h-40 lg:h-48"} shrink-0`} /> : null}
             </div>
@@ -363,7 +320,7 @@ export default function FinnWorkspaceShell({ children }) {
           <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex justify-center px-4 pb-4">
             <form
               onSubmit={handleComposerSubmit}
-              className={`pointer-events-auto w-full ${isOnboardingRoute ? "max-w-5xl" : "max-w-[980px]"} rounded-[28px] border border-slate-200/90 bg-white/95 p-3 shadow-[0_20px_60px_-25px_rgba(15,23,42,0.35)] backdrop-blur-xl dark:border-slate-800 dark:bg-[#0f172a]/95`}
+                  className={`pointer-events-auto w-full ${isOnboardingRoute ? "max-w-5xl" : "max-w-[880px]"} rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-[0_12px_36px_-20px_rgba(15,23,42,0.3)] backdrop-blur-xl dark:border-slate-800 dark:bg-[#0f172a]/95`}
             >
               <div className="relative">
                 {composerMenuOpen ? (
@@ -405,12 +362,12 @@ export default function FinnWorkspaceShell({ children }) {
                     if (!assistantOpen) openAssistant();
                   }}
                   placeholder={composerCopy.placeholder}
-                  className="w-full rounded-[22px] border border-slate-100 bg-slate-50 py-4 pl-16 pr-16 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-200 focus:bg-white focus:ring-4 focus:ring-blue-600/5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-900 dark:focus:bg-slate-800"
+                  className="w-full rounded-xl border border-transparent bg-white py-3.5 pl-16 pr-16 text-sm font-medium text-slate-900 outline-none transition focus:border-blue-200 focus:ring-4 focus:ring-blue-600/5 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-blue-900"
                 />
                 <button
                   type="submit"
                   disabled={!composerQuery.trim()}
-                  className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-2xl bg-slate-900 text-white transition hover:bg-blue-600 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-700"
+                  className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl bg-blue-600 text-white transition hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                 >
                   <Send size={18} />
                 </button>
@@ -464,7 +421,7 @@ function WorkspaceSteps({ steps }) {
   const gridColumnsClass = steps.length === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3";
 
   return (
-    <div className="mb-5 overflow-hidden rounded-[22px] border border-slate-200/80 bg-slate-100 dark:border-slate-800 dark:bg-slate-800">
+    <div className="mb-5 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50 dark:border-slate-800 dark:bg-slate-800">
       <div className={`grid gap-px ${gridColumnsClass}`}>
         {steps.map(({ description, icon: Icon, label }, index) => {
           const StepIcon = Icon || Workflow;
@@ -472,14 +429,14 @@ function WorkspaceSteps({ steps }) {
           return (
             <div
               key={label}
-              className="flex min-w-0 items-center gap-3 bg-white px-4 py-3.5 dark:bg-[#06101f] lg:px-5 lg:py-4"
+              className="flex min-w-0 items-center gap-3 bg-slate-50 px-4 py-3.5 dark:bg-[#06101f] lg:px-5 lg:py-4"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center text-slate-500 dark:text-slate-300">
                 <StepIcon size={19} strokeWidth={1.9} />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-black text-slate-950 dark:text-slate-50">
-                  <span className="text-blue-600 dark:text-blue-400">{index + 1}</span>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-950 dark:text-slate-50">
+                  <span className="text-slate-700 dark:text-slate-300">{index + 1}</span>
                   <span>{label}</span>
                 </div>
                 <p className="mt-0.5 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">
