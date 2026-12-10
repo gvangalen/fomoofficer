@@ -126,6 +126,7 @@ const SHARED_RUNTIME_ENV = pickRuntimeEnv([
   "TRUSTED_PROXY_CIDRS",
   "CELERY_BROKER_URL",
   "CELERY_RESULT_BACKEND",
+  "FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT",
   // FINN's runtime safety policy is configured by the protected server
   // environment.  Forward every supported FINN V2 switch to both the API and
   // all Celery workers so a proposal cannot be evaluated under one policy and
@@ -171,6 +172,9 @@ const SHARED_RUNTIME_ENV = pickRuntimeEnv([
 // survive a release when the protected environment deliberately omits a key.
 // A protected value in SHARED_RUNTIME_ENV always takes precedence.
 const FINN_RUNTIME_DEFAULT_ENV = {
+  // PM2 merges process environment. An absent protected pilot binding must
+  // remove any owner/bot grant left from an earlier deployment.
+  FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT: "",
   // A missing protected rollout setting must also clear a stale PM2 value.
   FINN_TRADE_REVIEW_ROLLOUT: "off",
   FINN_TRADE_REVIEW_USER_IDS: "",

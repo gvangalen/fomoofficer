@@ -1,8 +1,19 @@
 # Uncertain live bot order recovery
 
+The exact BTC/EUR manual Live-order pilot is fail-closed unless the backend
+environment contains `FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT` with precisely one
+`USER_ID:BOT_ID` binding. The same binding is checked when issuing a five-minute
+preflight checkpoint and again before a confirmation can consume it. Removing
+the binding stops new submissions even if a checkpoint already exists. The
+pilot reserves Bitvavo integer `operatorId` values `1000000 + BOT_ID` for this
+integration; do not reuse that range for another integration on the same
+Bitvavo account. Confirm that the API key has no Withdraw permission before
+any real pilot submission.
+
 `sending` and `unknown_exchange_state` block new live orders for the account.
-They mean the exchange may have accepted an order even though its ID was not
-saved locally. Never retry the original submission with a new idempotency key.
+They mean the exchange may have accepted an order even if its ID was not
+saved locally, or its returned identity was incomplete. Never retry the
+original submission with a new idempotency key.
 
 Use this procedure only from the backend runtime with its configured database
 and exchange connection. Record the local user ID, order ID, bot, asset, side,
@@ -11,7 +22,7 @@ account's exchange orders and fills around that time. Keep the account blocked
 if the outcome is still uncertain.
 
 After the `2026_10_15_bot_order_recovery_audit.py` migration is applied, run
-the following from `backend/trading-tool-backend`:
+the following from `backend/fomoofficer-backend`:
 
 ```bash
 python3 backend/scripts/recover_uncertain_bot_order.py \
@@ -24,7 +35,10 @@ python3 backend/scripts/recover_uncertain_bot_order.py \
 The script fetches that order using the account's active exchange connection,
 checks ID, full EUR pair, side, quantity and limit price against the local order,
 rejects an ID already linked to another order, saves the exchange
-ID and an audit event atomically, then invokes fill reconciliation. If the
+ID and an audit event atomically, then invokes fill reconciliation. When the
+local order already has an exchange ID, pass that exact ID: the script cannot
+replace it or mark the order absent. Exact Bitvavo orders also require the
+original API key and a matching `clientOrderId` read from Bitvavo. If the
 exchange cannot return or verify it, leave the order blocked and escalate.
 
 Only if the exchange account has been checked and there is positive evidence

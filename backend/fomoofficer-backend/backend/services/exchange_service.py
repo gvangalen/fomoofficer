@@ -12,6 +12,19 @@ logger = logging.getLogger(__name__)
 
 class ExchangeService:
     @staticmethod
+    async def require_bitvavo_order_history_access(client: Any, pair: str) -> None:
+        """Verify order-history access without submitting an exchange order."""
+        if (str(getattr(client, "id", "")).lower() != "bitvavo"
+                or not isinstance(pair, str) or pair.count("/") != 1
+                or not pair.endswith("/EUR")):
+            raise ValueError("Exact Bitvavo EUR spot pair required")
+        result = await client.private_get_orders({
+            "market": pair.replace("/", "-"), "limit": 1,
+        })
+        if not isinstance(result, list):
+            raise ValueError("Bitvavo order-history permission could not be verified")
+
+    @staticmethod
     async def require_exact_spot_order_market(
         client: Any, asset: str, quote_currency: str, amount: float, price: float,
     ) -> str:
@@ -188,7 +201,8 @@ class ExchangeService:
 
     @staticmethod
     async def create_order(client: Any, symbol: str, side: str, amount: float, price: float = None,
-                           order_type: str = 'market', *, client_order_id: Optional[str] = None) -> Dict[str, Any]:
+                           order_type: str = 'market', *, client_order_id: Optional[str] = None,
+                           operator_id: Optional[int] = None) -> Dict[str, Any]:
         """
         Creates an order on the exchange.
         """
@@ -204,6 +218,9 @@ class ExchangeService:
                 if str(getattr(client, 'id', '')).lower() != 'bitvavo' or order_type != 'limit':
                     raise ValueError('Client order identity is supported only for Bitvavo limit orders')
                 params['clientOrderId'] = str(UUID(str(client_order_id)))
+                if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
+                    raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
+                params['operatorId'] = operator_id
             
             if order_type == 'market':
                 order = await client.create_order(ccxt_symbol, 'market', side, amount)

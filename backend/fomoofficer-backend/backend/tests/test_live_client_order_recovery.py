@@ -28,11 +28,28 @@ def test_bitvavo_submission_uses_the_precommitted_client_order_id():
     client = Client()
     asyncio.run(ExchangeService.create_order(
         client, "BTC/EUR", "buy", 0.001, 50000, order_type="limit",
-        client_order_id=order_id,
+        client_order_id=order_id, operator_id=1_000_328,
     ))
     assert client.calls == [("BTC/EUR", "limit", "buy", 0.001, 50000,
-                             {"clientOrderId": order_id})]
+                             {"clientOrderId": order_id, "operatorId": 1_000_328})]
     assert client.closed
+
+
+def test_exact_bitvavo_submit_without_operator_id_never_reaches_exchange():
+    class Client:
+        id = "bitvavo"
+        calls = 0
+        async def create_order(self, *_args):
+            self.calls += 1
+        async def close(self):
+            pass
+    client = Client()
+    with pytest.raises(ValueError, match="operator ID"):
+        asyncio.run(ExchangeService.create_order(
+            client, "BTC/EUR", "buy", 0.001, 50000, order_type="limit",
+            client_order_id=str(uuid4()),
+        ))
+    assert client.calls == 0
 
 
 def test_read_only_lookup_uses_exact_market_and_client_order_id():
@@ -140,3 +157,18 @@ def test_unknown_order_with_exchange_id_remains_available_for_lookup():
 
     row = asyncio.run(BotRepository(Session()).get_unknown_exact_live_order(7, 12))
     assert row["exchange_order_id"] == "exchange-12"
+
+
+def test_bitvavo_order_history_check_reads_one_exact_pair_order_without_sending():
+    calls = []
+    class Client:
+        id = "bitvavo"
+        async def private_get_orders(self, params):
+            calls.append(params)
+            return []
+
+    asyncio.run(ExchangeService.require_bitvavo_order_history_access(Client(), "BTC/EUR"))
+    assert calls == [{"market": "BTC-EUR", "limit": 1}]
+    with pytest.raises(ValueError):
+        asyncio.run(ExchangeService.require_bitvavo_order_history_access(Client(), "BTC/USDT"))
+    assert len(calls) == 1

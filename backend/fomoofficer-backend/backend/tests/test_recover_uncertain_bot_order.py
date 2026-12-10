@@ -1,4 +1,5 @@
 import pytest
+from uuid import uuid4
 
 from backend.scripts import recover_uncertain_bot_order as recovery
 
@@ -22,11 +23,13 @@ class _Cursor:
                 self.row = self.connection.duplicate_order_id
                 return
             self.row = (1, 44, 9, 12, "BTC", "buy", 0.001,
-                        50000, "test-exchange", None, self.connection.status)
+                        50000, "test-exchange", self.connection.exchange_order_id,
+                        self.connection.status, None, None, None)
         elif "from exchange_keys" in normalized:
-            self.row = ("key", "secret", None)
+            self.row = (1, "test-exchange", "key", "secret", None)
         elif "from bot_orders" in normalized and "for update" in normalized:
-            self.row = (self.connection.status, None, "test-exchange", "BTC", "buy", 0.001, 50000, 12)
+            self.row = (self.connection.status, self.connection.exchange_order_id,
+                        "test-exchange", "BTC", "buy", 0.001, 50000, 12)
         elif "update bot_orders set status='rejected'" in normalized:
             self.connection.status = "rejected"
             self.row = None
@@ -43,6 +46,8 @@ class _Cursor:
 class _Connection:
     def __init__(self):
         self.status = "unknown_exchange_state"
+        self.exchange_order_id = None
+        self.client_order_id = None
         self.statements = []
         self.commits = 0
         self.closed = False
@@ -125,6 +130,75 @@ def test_exchange_order_id_cannot_be_attached_twice(monkeypatch):
 
     assert conn.status == "unknown_exchange_state"
     assert conn.commits == 0
+
+
+def test_existing_exchange_id_may_be_verified_and_reconciled_without_replacement(monkeypatch):
+    conn = _Connection()
+    conn.exchange_order_id = "exchange-55"
+    monkeypatch.setattr(recovery, "get_db_connection", lambda: conn)
+    monkeypatch.setattr(recovery, "_fetch_verified_exchange_order", lambda *_: {
+        "id": "exchange-55", "symbol": "BTC/EUR",
+    })
+    calls = []
+    monkeypatch.setattr(recovery, "reconcile_live_orders", lambda **kwargs: calls.append(kwargs) or {"settled": 1})
+
+    with pytest.raises(ValueError, match="never replaced"):
+        recovery.recover_order(
+            user_id=1, order_id=44, action="attach_exchange_order",
+            exchange_order_id="different-id", operator_id="operator",
+            evidence_reference="incident-123", confirmation="I VERIFIED THIS EXCHANGE ORDER",
+        )
+    with pytest.raises(ValueError, match="never replaced"):
+        recovery.recover_order(
+            user_id=1, order_id=44, action="verified_no_order",
+            exchange_order_id=None, operator_id="operator",
+            evidence_reference="incident-123", confirmation="I VERIFIED NO EXCHANGE ORDER",
+        )
+    assert conn.status == "unknown_exchange_state" and conn.commits == 0
+
+    result = recovery.recover_order(
+        user_id=1, order_id=44, action="attach_exchange_order",
+        exchange_order_id="exchange-55", operator_id="operator",
+        evidence_reference="incident-123", confirmation="I VERIFIED THIS EXCHANGE ORDER",
+    )
+    assert result["reconciliation"] == {"settled": 1}
+    assert calls == [{"user_id": 1, "order_id": 44}]
+
+
+def test_exact_order_recovery_requires_original_key_and_client_order_identity(monkeypatch):
+    conn = _Connection()
+    client_id = str(uuid4())
+    key = type("Key", (), {"id": 1, "exchange_name": "bitvavo", "api_key": "key",
+                           "api_secret": "secret", "api_passphrase": None})()
+    row = {"user_id": 1, "exchange_name": "bitvavo", "symbol": "BTC",
+           "side": "buy", "quantity": 0.001, "price": 50000,
+           "exchange_symbol": "BTC/EUR", "exchange_client_order_id": client_id,
+           "exchange_key_hash": recovery.BotService._live_exchange_key_hash(key)}
+    original_execute = _Cursor.execute
+
+    def bitvavo_key(self, sql, params=None):
+        original_execute(self, sql, params)
+        if "from exchange_keys" in " ".join(sql.split()).lower():
+            self.row = (1, "bitvavo", "key", "secret", None)
+
+    monkeypatch.setattr(_Cursor, "execute", bitvavo_key)
+    async def client(*_args):
+        return object()
+    async def found(*_args):
+        return {"clientOrderId": client_id, "orderId": "exchange-55",
+                "market": "BTC-EUR", "side": "buy", "orderType": "limit",
+                "amount": "0.001", "price": "50000"}
+    monkeypatch.setattr(recovery.ExchangeService, "get_client", client)
+    monkeypatch.setattr(recovery.ExchangeService, "fetch_bitvavo_order_by_client_id", found)
+    assert recovery._fetch_verified_exchange_order(conn, row, "exchange-55")["symbol"] == "BTC/EUR"
+
+    async def wrong_pair(*_args):
+        return {**(await found()), "market": "BTC-USDT"}
+    monkeypatch.setattr(recovery.ExchangeService, "fetch_bitvavo_order_by_client_id", wrong_pair)
+    with pytest.raises(ValueError, match="identity or intent differs"):
+        recovery._fetch_verified_exchange_order(conn, row, "exchange-55")
+    with pytest.raises(ValueError, match="original exchange connection"):
+        recovery._fetch_verified_exchange_order(conn, {**row, "exchange_key_hash": "other"}, "exchange-55")
 
 
 @pytest.mark.parametrize("symbol", ["BTC/USD", "BTC/USDT", "ETH/EUR", "BTC/EUR:USD", "BTC/EUR:EUR"])
