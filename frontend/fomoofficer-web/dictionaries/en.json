@@ -4333,6 +4333,7 @@
       "stoppingResponse": "Stopping response...",
       "stopStatusUnknown": "I couldn't confirm whether this response stopped. Refresh the conversation to see the saved result.",
       "working": "CFO is working on your question...",
+      "chatOptions": "Conversation options",
       "assetContext": "Asset for this conversation",
       "emptyChatTitle": "What would you like to discuss?",
       "emptyChatHint": "Ask about your plan, scores, or risk.",
