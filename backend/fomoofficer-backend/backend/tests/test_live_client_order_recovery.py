@@ -1,0 +1,142 @@
+import asyncio
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+
+from backend.infrastructure.repositories.bot_repository import BotRepository
+from backend.services.bot_service import BotService
+from backend.services.exchange_service import ExchangeService
+
+
+def test_bitvavo_submission_uses_the_precommitted_client_order_id():
+    order_id = str(uuid4())
+
+    class Client:
+        id = "bitvavo"
+        calls = []
+        closed = False
+
+        async def create_order(self, *args):
+            self.calls.append(args)
+            return {"clientOrderId": order_id}
+
+        async def close(self):
+            self.closed = True
+
+    client = Client()
+    asyncio.run(ExchangeService.create_order(
+        client, "BTC/EUR", "buy", 0.001, 50000, order_type="limit",
+        client_order_id=order_id,
+    ))
+    assert client.calls == [("BTC/EUR", "limit", "buy", 0.001, 50000,
+                             {"clientOrderId": order_id})]
+    assert client.closed
+
+
+def test_read_only_lookup_uses_exact_market_and_client_order_id():
+    order_id = str(uuid4())
+
+    class Client:
+        id = "bitvavo"
+        calls = []
+        closed = False
+
+        async def private_get_order(self, params):
+            self.calls.append(params)
+            return {"orderId": "exchange-1"}
+
+        async def close(self):
+            self.closed = True
+
+    client = Client()
+    asyncio.run(ExchangeService.fetch_bitvavo_order_by_client_id(
+        client, "BTC/EUR", order_id,
+    ))
+    assert client.calls == [{"market": "BTC-EUR", "clientOrderId": order_id}]
+    assert client.closed
+
+
+def test_unknown_order_lookup_is_owner_bound_read_only_and_fails_closed(monkeypatch):
+    client_order_id = str(uuid4())
+    key = SimpleNamespace(id=5, exchange_name="bitvavo", api_key="a",
+                          api_secret="b", api_passphrase=None)
+    order = {
+        "id": 12, "symbol": "BTC", "side": "buy", "quantity": 0.001,
+        "limit_price": 50000, "exchange_symbol": "BTC/EUR",
+        "exchange_client_order_id": client_order_id, "exchange_key_hash": "same-key",
+    }
+    class Repo:
+        def __init__(self):
+            self.calls = []
+
+        async def get_unknown_exact_live_order(self, user_id, order_id):
+            self.calls.append((user_id, order_id))
+            return order if (user_id, order_id) == (7, 12) else None
+
+    class KeyRepo:
+        async def get_active_keys(self, user_id):
+            assert user_id == 7
+            return [key]
+
+    service = BotService(SimpleNamespace())
+    service.repository = Repo()
+    service.exchange_repo = KeyRepo()
+    monkeypatch.setattr(BotService, "_live_exchange_key_hash", staticmethod(lambda _: "same-key"))
+    monkeypatch.setattr(ExchangeService, "get_client", staticmethod(lambda *args: _return_client()))
+
+    async def _return_client():
+        return SimpleNamespace(id="bitvavo")
+
+    found = {"orderId": "exchange-12", "clientOrderId": client_order_id,
+             "market": "BTC-EUR", "side": "buy", "orderType": "limit",
+             "amount": "0.001", "price": "50000"}
+    async def lookup(_client, pair, lookup_id):
+        assert pair == "BTC/EUR" and lookup_id == client_order_id
+        return found
+    monkeypatch.setattr(ExchangeService, "fetch_bitvavo_order_by_client_id", staticmethod(lookup))
+    assert asyncio.run(service.inspect_unknown_exact_live_order(7, 12)) == {
+        "order_id": 12, "state": "matched_unreconciled",
+    }
+    assert service.repository.calls == [(7, 12)]
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.inspect_unknown_exact_live_order(8, 12))
+    assert exc.value.status_code == 404
+    monkeypatch.setattr(BotService, "_live_exchange_key_hash", staticmethod(lambda _: "different-key"))
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.inspect_unknown_exact_live_order(7, 12))
+    assert exc.value.status_code == 409
+    monkeypatch.setattr(BotService, "_live_exchange_key_hash", staticmethod(lambda _: "same-key"))
+    for changed in ({"clientOrderId": str(uuid4())}, {"market": "BTC-USDT"},
+                    {"amount": "0.002"}, {"orderId": ""}):
+        found = {**found, **changed}
+        assert asyncio.run(service.inspect_unknown_exact_live_order(7, 12))["state"] == "unresolved"
+    order["exchange_order_id"] = "different-exchange-id"
+    found = {**found, "orderId": "exchange-12"}
+    assert asyncio.run(service.inspect_unknown_exact_live_order(7, 12))["state"] == "unresolved"
+    async def unavailable(*_args):
+        raise TimeoutError()
+    monkeypatch.setattr(ExchangeService, "fetch_bitvavo_order_by_client_id", staticmethod(unavailable))
+    assert asyncio.run(service.inspect_unknown_exact_live_order(7, 12))["state"] == "unresolved"
+
+
+def test_unknown_order_with_exchange_id_remains_available_for_lookup():
+    class Result:
+        def mappings(self):
+            return self
+
+        def first(self):
+            return {"id": 12, "exchange_order_id": "exchange-12"}
+
+    class Session:
+        async def execute(self, query, params):
+            sql = str(query)
+            assert params == {"user_id": 7, "order_id": 12}
+            assert "o.user_id=:user_id" in sql
+            assert "o.status='unknown_exchange_state'" in sql
+            assert "o.exchange_order_id IS NULL" not in sql
+            return Result()
+
+    row = asyncio.run(BotRepository(Session()).get_unknown_exact_live_order(7, 12))
+    assert row["exchange_order_id"] == "exchange-12"

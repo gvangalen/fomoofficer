@@ -3,6 +3,7 @@ import logging
 import asyncio
 import math
 import time
+from uuid import UUID
 from decimal import Decimal, InvalidOperation
 from typing import Dict, Any, Optional, List
 from backend.utils.encryption_utils import EncryptionUtils
@@ -186,7 +187,8 @@ class ExchangeService:
             await client.close()
 
     @staticmethod
-    async def create_order(client: Any, symbol: str, side: str, amount: float, price: float = None, order_type: str = 'market') -> Dict[str, Any]:
+    async def create_order(client: Any, symbol: str, side: str, amount: float, price: float = None,
+                           order_type: str = 'market', *, client_order_id: Optional[str] = None) -> Dict[str, Any]:
         """
         Creates an order on the exchange.
         """
@@ -197,11 +199,19 @@ class ExchangeService:
                 ccxt_symbol = f"{symbol}/EUR" # Default to EUR pair
 
             logger.info(f"🚀 Executing {order_type} {side} order for {amount} {ccxt_symbol} at {price}")
+            params = {}
+            if client_order_id is not None:
+                if str(getattr(client, 'id', '')).lower() != 'bitvavo' or order_type != 'limit':
+                    raise ValueError('Client order identity is supported only for Bitvavo limit orders')
+                params['clientOrderId'] = str(UUID(str(client_order_id)))
             
             if order_type == 'market':
                 order = await client.create_order(ccxt_symbol, 'market', side, amount)
             else:
-                order = await client.create_order(ccxt_symbol, 'limit', side, amount, price)
+                if params:
+                    order = await client.create_order(ccxt_symbol, 'limit', side, amount, price, params)
+                else:
+                    order = await client.create_order(ccxt_symbol, 'limit', side, amount, price)
                 
             return order
         except Exception:
@@ -215,5 +225,23 @@ class ExchangeService:
         try:
             ccxt_symbol = symbol if '-' in symbol or '/' in symbol else f"{symbol}/EUR"
             return await client.fetch_order(order_id, ccxt_symbol)
+        finally:
+            await client.close()
+
+    @staticmethod
+    async def fetch_bitvavo_order_by_client_id(
+        client: Any, symbol: str, client_order_id: str,
+    ) -> Dict[str, Any]:
+        """Look up an existing order; never submit or infer absence from an error."""
+        try:
+            if str(getattr(client, 'id', '')).lower() != 'bitvavo':
+                raise ValueError('Bitvavo client required')
+            parts = str(symbol).split('/')
+            if len(parts) != 2 or not parts[0] or parts[1] != 'EUR':
+                raise ValueError('Exact EUR pair required')
+            return await client.private_get_order({
+                'market': f'{parts[0]}-EUR',
+                'clientOrderId': str(UUID(str(client_order_id))),
+            })
         finally:
             await client.close()

@@ -25,7 +25,8 @@ def test_paper_order_insert_and_replay_use_canonical_bot_orders_columns():
                 executed_qty NUMERIC, status TEXT, created_at TEXT,
                 updated_at TEXT, idempotency_key TEXT,
                 execution_environment TEXT, exchange_name TEXT,
-                exchange_symbol TEXT, exchange_order_id TEXT
+                exchange_symbol TEXT, exchange_order_id TEXT,
+                exchange_client_order_id TEXT
             )
         """))
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, market_id INTEGER)"))

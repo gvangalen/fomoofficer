@@ -490,6 +490,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   run_migration backend/scripts/migrations/2026_11_28_finn_live_balance_observations.py
   run_migration backend/scripts/migrations/2026_12_05_finn_learning.py
   run_migration backend/scripts/migrations/2026_12_11_live_manual_order_preflight.py
+  run_migration backend/scripts/migrations/2026_12_12_live_client_order_identity.py
   echo \"🗃️ Building FINN review exit index concurrently (timeout \${MIGRATION_COMMAND_TIMEOUT_SECONDS}s)...\"
   timeout --foreground \"\${MIGRATION_COMMAND_TIMEOUT_SECONDS}s\" python3 -m backend.scripts.create_finn_trade_review_exit_index
   advance_deploy_step 'schema_health'

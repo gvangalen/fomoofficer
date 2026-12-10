@@ -72,6 +72,7 @@ class BotRepository:
                     AND o.execution_environment='live' AND o.status='sending'
                     AND o.exchange_name='bitvavo'
                     AND o.exchange_symbol=:exchange_pair
+                    AND o.exchange_client_order_id=p.id
                     AND o.market_id=:market_id
                     AND o.symbol=:base AND o.side=:side
                     AND o.estimated_qty=CAST(:quantity AS NUMERIC)
@@ -401,20 +402,23 @@ class BotRepository:
         exchange_name: Optional[str] = None,
         exchange_symbol: Optional[str] = None,
         decision_id: Optional[int] = None,
+        exchange_client_order_id: Optional[str] = None,
     ) -> tuple[int, bool]:
         query = text("""
             INSERT INTO bot_orders (
                 user_id, bot_id, decision_id, symbol, market_id, side, order_type,
                 estimated_qty, estimated_price_eur, quote_amount_eur,
                 executed_qty, executed_price_eur, status, idempotency_key,
-                execution_environment, exchange_name, exchange_symbol, created_at, updated_at
+                execution_environment, exchange_name, exchange_symbol,
+                exchange_client_order_id, created_at, updated_at
             )
             VALUES (:user_id,:bot_id,:decision_id,:symbol,
                     (SELECT market_id FROM bot_configs WHERE id=:bot_id AND user_id=:user_id),
                     :side,:order_type,:quantity,:price,:quote_amount_eur,
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:quantity AS numeric) ELSE NULL END,
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:price AS numeric) ELSE NULL END,
-                    :status,:idempotency_key,:execution_environment,:exchange_name,:exchange_symbol,NOW(),NOW())
+                    :status,:idempotency_key,:execution_environment,:exchange_name,:exchange_symbol,
+                    CAST(:exchange_client_order_id AS UUID),NOW(),NOW())
             ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
             RETURNING id
         """)
@@ -433,6 +437,7 @@ class BotRepository:
             "exchange_name": exchange_name,
             "exchange_symbol": exchange_symbol,
             "decision_id": decision_id,
+            "exchange_client_order_id": exchange_client_order_id,
         })
         row = result.fetchone()
         if row:
@@ -465,7 +470,7 @@ class BotRepository:
             SELECT id, bot_id, decision_id, market_id, symbol, side, estimated_qty AS quantity,
                    estimated_price_eur AS limit_price, quote_amount_eur,
                    status, execution_environment, exchange_name, exchange_symbol,
-                   exchange_order_id, created_at
+                   exchange_order_id, exchange_client_order_id, created_at
             FROM bot_orders
             WHERE user_id = :user_id AND idempotency_key = :idempotency_key
             LIMIT 1
@@ -473,6 +478,28 @@ class BotRepository:
         result = await self.session.execute(query, {"user_id": user_id, "idempotency_key": idempotency_key})
         row = result.fetchone()
         return dict(row._mapping) if row else None
+
+    async def get_unknown_exact_live_order(self, user_id: int, order_id: int) -> Optional[dict]:
+        """Owner-bound, consumed identity for a read-only exchange lookup."""
+        result = await self.session.execute(text("""
+            SELECT o.id, o.user_id, o.bot_id, o.symbol, o.side,
+                   o.estimated_qty AS quantity, o.estimated_price_eur AS limit_price,
+                   o.exchange_symbol, o.exchange_order_id, o.exchange_client_order_id,
+                   p.exchange_key_hash
+            FROM bot_orders o
+            JOIN live_manual_order_preflights p
+              ON p.id=o.exchange_client_order_id
+             AND p.user_id=o.user_id AND p.bot_id=o.bot_id
+             AND p.consumed_order_id=o.id AND p.consumed_at IS NOT NULL
+            WHERE o.id=:order_id AND o.user_id=:user_id
+              AND o.execution_environment='live'
+              AND o.exchange_name='bitvavo'
+              AND o.status='unknown_exchange_state'
+              AND o.exchange_symbol=o.symbol || '/EUR'
+            LIMIT 1
+        """), {"user_id": user_id, "order_id": order_id})
+        row = result.mappings().first()
+        return dict(row) if row else None
 
     async def update_manual_order_status(self, user_id: int, order_id: int, status: str) -> None:
         query = text("""

@@ -76,6 +76,17 @@ def test_preflight_table_is_migrated_before_backend_start():
     )
 
 
+def test_client_order_identity_migrates_before_backend_start():
+    root = Path(__file__).resolve().parents[4]
+    migration_name = "2026_12_12_live_client_order_identity.py"
+    migration = (root / "backend/fomoofficer-backend/backend/scripts/migrations" / migration_name).read_text()
+    deploy = (root / "ops/deploy/deploy_env.sh").read_text()
+    assert "exchange_client_order_id UUID" in migration
+    assert "CREATE UNIQUE INDEX IF NOT EXISTS ux_bot_orders_exchange_client_order_id" in migration
+    assert deploy.index("2026_12_11_live_manual_order_preflight.py") < deploy.index(migration_name)
+    assert deploy.index(migration_name) < deploy.index("advance_deploy_step 'schema_health'")
+
+
 def test_exact_live_claim_requires_one_matching_sending_order_and_consumes_once():
     class ClaimSession:
         def __init__(self):
@@ -131,6 +142,7 @@ def test_exact_live_replay_requires_same_consumed_order_and_market():
     existing = {
         "id": 12, "bot_id": 9, "execution_environment": "live", "exchange_name": "bitvavo",
         "exchange_symbol": "BTC/EUR", "market_id": 44, "decision_id": 3,
+        "exchange_client_order_id": str(payload.live_preflight_record_id),
         "symbol": "BTC", "side": "buy", "quantity": 0.001, "limit_price": 50000,
     }
     class Repo:
@@ -181,6 +193,7 @@ def test_exact_live_retry_reads_bound_order_without_new_exchange_call(monkeypatc
                 "quantity": 0.001, "limit_price": 50000, "quote_amount_eur": 50,
                 "execution_environment": "live", "exchange_name": "bitvavo",
                 "exchange_symbol": "BTC/EUR", "market_id": 44, "decision_id": 3,
+                "exchange_client_order_id": str(payload.live_preflight_record_id),
                 "status": "unknown_exchange_state",
             }
         async def exact_live_preflight_consumed_order(self, **kwargs):
@@ -308,7 +321,8 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                             id BIGINT PRIMARY KEY, user_id INTEGER, bot_id INTEGER,
                             decision_id BIGINT, idempotency_key TEXT,
                             execution_environment TEXT, status TEXT, exchange_name TEXT,
-                            exchange_symbol TEXT, market_id BIGINT, symbol TEXT, side TEXT,
+                            exchange_symbol TEXT, exchange_client_order_id UUID,
+                            market_id BIGINT, symbol TEXT, side TEXT,
                             estimated_qty NUMERIC, estimated_price_eur NUMERIC
                         ) ON COMMIT DROP
                     """))
@@ -339,10 +353,14 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                             "context_hash": fields["context_hash"],
                             "exchange_key_hash": fields["exchange_key_hash"]})
                     await connection.execute(text("""
-                        INSERT INTO bot_orders VALUES
+                        INSERT INTO bot_orders
+                            (id,user_id,bot_id,decision_id,idempotency_key,execution_environment,
+                             status,exchange_name,exchange_symbol,exchange_client_order_id,
+                             market_id,symbol,side,estimated_qty,estimated_price_eur)
+                        VALUES
                             (12,7,9,3,'one-exact-order','live','sending','bitvavo',
-                             'BTC/EUR',44,'BTC','buy',0.001,50000)
-                    """))
+                             'BTC/EUR',CAST(:client_order_id AS UUID),44,'BTC','buy',0.001,50000)
+                    """), {"client_order_id": record_id})
                     repo = BotRepository(connection)
                     assert not await repo.claim_exact_live_manual_order_preflight(
                         **{**fields, "context_hash": "wrong" * 12 + "xxxx"},
