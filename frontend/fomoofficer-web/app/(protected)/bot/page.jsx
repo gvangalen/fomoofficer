@@ -12,6 +12,7 @@ import Drawer from "@/components/ui/Drawer";
 import BotFocusView from "@/components/bot/BotFocusView";
 import AddBotForm from "@/components/bot/AddBotForm";
 import { formatDcaSchedule } from "@/lib/bot/dcaSchedule.mjs";
+import { canOpenBotTradePanel } from "@/lib/bot/exactLiveTradeAvailability.mjs";
 import BotBudgetForm from "@/components/bot/BotBudgetForm";
 import GlobalTradePanel from "@/components/bot/GlobalTradePanel";
 
@@ -1043,13 +1044,13 @@ function BotPageInner() {
               onUpdateBot={updateBot}
               onGenerate={requestPaperDecision}
               onAssessLive={requestLiveAssessment}
-              onTrade={() => { if (!decisionsByBot?.[activeBot?.id]?.assessment_only) setTradePanelBotId((current) => current === activeBot?.id ? null : activeBot?.id); }}
+              onTrade={() => { if (canOpenBotTradePanel(activeBot, decisionsByBot?.[activeBot?.id])) setTradePanelBotId((current) => current === activeBot?.id ? null : activeBot?.id); }}
               tradeActive={tradePanelBotId === activeBot?.id}
               onBacktest={runBacktest}
               history={history}
             />
           </div>
-          {tradePanelBotId === activeBot?.id && !decisionsByBot?.[activeBot?.id]?.assessment_only && (
+          {tradePanelBotId === activeBot?.id && canOpenBotTradePanel(activeBot, decisionsByBot?.[activeBot?.id]) && (
             <div className="min-w-0 max-w-2xl scroll-mt-24">
               <GlobalTradePanel
                 decision={decisionsByBot?.[activeBot?.id]}

@@ -930,7 +930,8 @@ def test_live_manual_order_rejects_asset_outside_bot_before_exchange():
 
 
 @pytest.mark.parametrize("route", ["preview_manual_order", "create_manual_order"])
-def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_execution(route):
+def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_execution(route, monkeypatch):
+    monkeypatch.setenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", "7:9")
     class PairRepo(_ManualOrderRepo):
         async def get_bot_config(self, user_id, bot_id):
             bot = await super().get_bot_config(user_id, bot_id)
@@ -952,19 +953,55 @@ def test_pair_bound_live_bot_rejects_base_symbol_manual_order_before_quote_or_ex
         asyncio.run(getattr(service, route)(payload, user_id=7))
 
     assert exc.value.status_code == 409
-    assert exc.value.detail["code"] == "EXACT_MARKET_EXECUTION_PENDING"
+    assert exc.value.detail["code"] == (
+        "EXACT_MARKET_EXECUTION_PENDING" if route == "preview_manual_order"
+        else "LIVE_ORDER_PREFLIGHT_RECORD_REQUIRED"
+    )
     assert repo.created_orders == 0
 
 
-@pytest.mark.parametrize("context_hashes,audit_fails,expected_code,idempotency_key", [
-    (("a" * 64, "a" * 64), False, None, "x" * 8),
-    (("a" * 64, "a" * 64), False, None, "x" * 120),
-    (("a" * 64, "b" * 64), False, "LIVE_ORDER_CONTEXT_CHANGED", "pair-read-only-preflight"),
-    (("a" * 64, "a" * 64), True, None, "pair-read-only-preflight"),
+def test_exact_live_pilot_requires_same_owner_and_bot_at_confirmation(monkeypatch):
+    service = BotService(_FakeSession())
+    bot = {
+        "is_live": True, "symbol": "BTC", "market_id": 123, "strategy_market_id": 123,
+        "setup_market_id": 123, "market_asset_symbol": "BTC",
+        "quote_currency": "EUR", "market_active": True,
+    }
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="pilot-bound", risk_acknowledged=True,
+    )
+    monkeypatch.delenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", raising=False)
+    for binding in ("", "7:8", "8:9", "7:9,8:9"):
+        monkeypatch.setenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", binding)
+        with pytest.raises(HTTPException) as exc:
+            service._require_manual_order_bot_symbol(
+                bot, payload, allow_exact_live_execute=True, user_id=7,
+            )
+        assert exc.value.detail["code"] == "EXACT_MARKET_EXECUTION_PENDING"
+    monkeypatch.setenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", "7:9")
+    service._require_manual_order_bot_symbol(
+        bot, payload, allow_exact_live_execute=True, user_id=7,
+    )
+    monkeypatch.delenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT")
+    with pytest.raises(HTTPException) as exc:
+        service._require_manual_order_bot_symbol(
+            bot, payload, allow_exact_live_execute=True, user_id=7,
+        )
+    assert exc.value.detail["code"] == "EXACT_MARKET_EXECUTION_PENDING"
+
+
+@pytest.mark.parametrize("context_hashes,audit_fails,expected_code,idempotency_key,permission_fails", [
+    (("a" * 64, "a" * 64), False, None, "x" * 8, False),
+    (("a" * 64, "a" * 64), False, None, "x" * 120, False),
+    (("a" * 64, "b" * 64), False, "LIVE_ORDER_CONTEXT_CHANGED", "pair-read-only-preflight", False),
+    (("a" * 64, "a" * 64), True, None, "pair-read-only-preflight", False),
+    (("a" * 64, "a" * 64), False, "LIVE_EXCHANGE_TRADE_PERMISSION_UNVERIFIED", "pair-read-only-preflight", True),
 ])
 def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
-    monkeypatch, context_hashes, audit_fails, expected_code, idempotency_key,
+    monkeypatch, context_hashes, audit_fails, expected_code, idempotency_key, permission_fails,
 ):
+    monkeypatch.setenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", "7:9")
     class PairRepo(_ManualOrderRepo):
         context_reads = 0
 
@@ -980,7 +1017,13 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
             return result
 
     class Client:
+        id = "bitvavo"
         closed = 0
+        async def private_get_orders(self, params):
+            assert params == {"market": "BTC-EUR", "limit": 1}
+            if permission_fails:
+                raise PermissionError("trade permission missing")
+            return []
         async def load_markets(self):
             return {"BTC/EUR": {"symbol": "BTC/EUR", "base": "BTC", "quote": "EUR",
                                 "spot": True, "active": True,
@@ -1043,9 +1086,9 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
 
     result = asyncio.run(service.preflight_manual_order(payload, user_id=7))
 
-    assert result["ok"] is False
-    assert result["blocked"] is True
-    assert result["code"] == "EXACT_MARKET_EXECUTION_PENDING"
+    assert result["ok"] is True
+    assert result["blocked"] is False
+    assert result["code"] is None
     assert result["exchange_pair"] == "BTC/EUR"
     assert result["live_market_price"]["source"] == "verified_bitvavo_eur_ticker"
     assert result["live_market_price"]["market_timestamp"]
