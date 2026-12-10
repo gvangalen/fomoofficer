@@ -210,6 +210,18 @@ async def mark_bot_executed(
 # ==========================================================
 # 🟡 MANUAL ORDERS (PAPER TRADE / DISCRETIONARY)
 # ==========================================================
+@router.get("/orders/manual/{order_id}/exchange-check")
+async def inspect_unknown_exact_live_order(
+    order_id: int,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    service: BotService = Depends(get_bot_service),
+):
+    _apply_sensitive_order_rate_limit(
+        user_id=current_user["id"], request=request, action_key="manual_order_exchange_check",
+    )
+    return await service.inspect_unknown_exact_live_order(current_user["id"], order_id)
+
 @router.get("/bot/{bot_id}/paper-price-eur")
 async def get_paper_price_eur(
     bot_id: int,

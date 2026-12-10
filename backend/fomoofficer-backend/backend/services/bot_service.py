@@ -276,6 +276,7 @@ class BotService:
                 or abs(float(existing.get("quantity") or 0) - payload.quantity) > 1e-8
                 or abs(float(existing.get("limit_price") or 0) - payload.price) > 1e-8
                 or existing.get("exchange_symbol") != f"{payload.symbol}/EUR"
+                or str(existing.get("exchange_client_order_id") or "") != str(payload.live_preflight_record_id)
                 or int(existing.get("market_id") or 0) <= 0
                 or not existing.get("decision_id")
                 or (live_context is not None and (
@@ -284,6 +285,44 @@ class BotService:
                     or int(existing.get("decision_id") or 0) != int(live_context["decision_freshness"]["decision_id"])
                 ))):
             raise HTTPException(409, "Deze orderherhaling hoort niet bij de bevestigde voorcontrole.")
+
+    async def inspect_unknown_exact_live_order(self, user_id: int, order_id: int) -> dict:
+        """Read an uncertain Bitvavo order by its persisted ID without changing local state."""
+        order = await self.repository.get_unknown_exact_live_order(user_id, order_id)
+        if not order:
+            raise HTTPException(404, "Geen onzekere eigen Bitvavo-order gevonden.")
+        keys = await self.exchange_repo.get_active_keys(user_id)
+        if (len(keys) != 1 or str(keys[0].exchange_name or "").lower() != "bitvavo"
+                or self._live_exchange_key_hash(keys[0]) != order["exchange_key_hash"]):
+            raise HTTPException(409, "De oorspronkelijke Bitvavo-koppeling is niet meer beschikbaar.")
+        try:
+            client = await ExchangeService.get_client(
+                keys[0].exchange_name, keys[0].api_key, keys[0].api_secret,
+                keys[0].api_passphrase,
+            )
+            found = await ExchangeService.fetch_bitvavo_order_by_client_id(
+                client, order["exchange_symbol"], str(order["exchange_client_order_id"]),
+            )
+        except Exception:
+            logger.warning("Unknown Live order lookup unresolved for local order %s", order_id)
+            return {"order_id": order_id, "state": "unresolved"}
+        try:
+            matched = (
+                isinstance(found, dict)
+                and str(found.get("clientOrderId") or "") == str(order["exchange_client_order_id"])
+                and str(found.get("market") or "") == order["exchange_symbol"].replace("/", "-")
+                and str(found.get("side") or "").lower() == order["side"]
+                and str(found.get("orderType") or "").lower() == "limit"
+                and bool(found.get("orderId"))
+                and (not order.get("exchange_order_id")
+                     or str(found.get("orderId")) == str(order["exchange_order_id"]))
+                and Decimal(str(found.get("amount"))) == Decimal(str(order["quantity"]))
+                and Decimal(str(found.get("price"))) == Decimal(str(order["limit_price"]))
+            )
+        except (InvalidOperation, TypeError, ValueError):
+            matched = False
+        return {"order_id": order_id,
+                "state": "matched_unreconciled" if matched else "unresolved"}
 
     @staticmethod
     def _paper_preview_token(*, user_id: int, payload: BotManualOrderSchema,
@@ -2739,6 +2778,8 @@ class BotService:
             exchange_symbol=exchange_symbol,
             decision_id=(int(live_context["decision_freshness"]["decision_id"])
                          if exact_live else None),
+            exchange_client_order_id=(str(payload.live_preflight_record_id)
+                                      if exact_live else None),
         )
         if not is_new_order:
             existing = await self.repository.get_manual_order_by_idempotency_key(
@@ -2799,6 +2840,7 @@ class BotService:
                 exchange_order = await ExchangeService.create_order(
                     client, exchange_symbol, payload.side, payload.quantity,
                     payload.price, order_type="limit",
+                    **({"client_order_id": str(payload.live_preflight_record_id)} if exact_live else {}),
                 )
             except Exception:
                 logger.error("Live order outcome uncertain: local order %s", order_id)
@@ -2813,17 +2855,26 @@ class BotService:
                     "message": "Exchange antwoord onzeker. Controleer de order bij de exchange; verstuur geen tweede order.",
                     "order_id": order_id,
                 })
-            exchange_id = str((exchange_order or {}).get("id") or "")
+            exchange_result = exchange_order if isinstance(exchange_order, dict) else {}
+            exchange_id = str(exchange_result.get("id") or "")
             returned_pair_ok = is_expected_eur_pair(
-                (exchange_order or {}).get("symbol"), payload.symbol,
+                exchange_result.get("symbol"), payload.symbol,
+            )
+            exchange_info = exchange_result.get("info")
+            returned_client_id = (
+                exchange_result.get("clientOrderId")
+                or (exchange_info.get("clientOrderId") if isinstance(exchange_info, dict) else None)
+            )
+            returned_client_id_ok = (
+                not exact_live or str(returned_client_id or "") == str(payload.live_preflight_record_id)
             )
             await self.repository.set_exchange_order_details(
                 user_id, order_id, key.exchange_name, exchange_id or None,
                 exchange_symbol,
-                "sent" if exchange_id and returned_pair_ok else "unknown_exchange_state",
+                "sent" if exchange_id and returned_pair_ok and returned_client_id_ok else "unknown_exchange_state",
             )
             await self.session.commit()
-            if not exchange_id or not returned_pair_ok:
+            if not exchange_id or not returned_pair_ok or not returned_client_id_ok:
                 raise HTTPException(502, {
                     "code": "LIVE_ORDER_STATE_UNKNOWN",
                     "message": "Exchange antwoord heeft geen controleerbare orderidentiteit. Controleer de order bij de exchange; verstuur geen tweede order.",
