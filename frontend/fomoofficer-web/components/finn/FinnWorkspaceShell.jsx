@@ -243,9 +243,9 @@ export default function FinnWorkspaceShell({ children }) {
     <>
       {!isOnboardingRoute ? <NavBar /> : null}
 
-      <div className={`min-h-screen bg-[#f3f6fb] transition-[padding] duration-200 dark:bg-[#020617] ${isOnboardingRoute ? "" : "lg:pl-64"} ${chatOpen ? assistantExpanded ? "min-[1150px]:pr-[560px]" : "min-[1150px]:pr-[400px] xl:pr-[440px]" : ""}`}>
-        <div className={isOnboardingRoute ? "pt-0" : "pt-16 lg:pt-0"}>
-          <header className={`${isOnboardingRoute ? "border-b border-slate-200/80 bg-white/90" : "sticky top-16 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl lg:top-0"} dark:border-slate-800 dark:bg-[#020617]/90`}>
+      <div className={`min-h-screen bg-workspace-canvas transition-[padding] duration-200 dark:bg-[#020617] ${isOnboardingRoute ? "" : "lg:bg-workspace-frame lg:dark:bg-[#020617] lg:pl-64"} ${chatOpen ? assistantExpanded ? "min-[1150px]:pr-[560px]" : "min-[1150px]:pr-[400px] xl:pr-[440px]" : ""}`}>
+        <div className={isOnboardingRoute ? "pt-0" : "pt-16 lg:pt-[60px]"}>
+          <header className={`${isOnboardingRoute ? "border-b border-slate-200/80 bg-white/90 dark:border-slate-800 dark:bg-[#020617]/90" : "sticky top-16 z-30 max-lg:border-b max-lg:border-slate-200/80 max-lg:bg-white/95 max-lg:backdrop-blur-xl max-lg:dark:border-slate-800 max-lg:dark:bg-[#020617]/90 lg:fixed lg:left-64 lg:right-0 lg:top-0 lg:h-[60px] lg:bg-workspace-frame lg:transition-[right] lg:duration-200 lg:dark:bg-[#020617]"} ${!isOnboardingRoute && chatOpen ? assistantExpanded ? "min-[1150px]:right-[560px]" : "min-[1150px]:right-[400px] xl:right-[440px]" : ""}`}>
             <div className={isOnboardingRoute ? "px-4 py-4 lg:px-8 lg:py-5" : "px-4 py-3 lg:px-8"}>
               {isOnboardingRoute ? (
                 <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4">
@@ -273,7 +273,7 @@ export default function FinnWorkspaceShell({ children }) {
             </div>
           </header>
 
-          <WorkspaceCanvas>
+          <WorkspaceCanvas className={isOnboardingRoute ? "" : "lg:rounded-tl-2xl lg:border-l lg:border-t lg:border-workspace-edge lg:bg-workspace-canvas lg:dark:border-slate-800 lg:dark:bg-[#020617]"}>
             <div
               className={`mx-auto flex w-full ${isOnboardingRoute ? "max-w-6xl" : "max-w-[1500px]"} flex-col ${isOnboardingRoute ? "gap-5 pt-5 lg:gap-6 lg:pt-6" : "gap-5 pt-5 lg:gap-6 lg:pt-6"} ${
                 chatOpen ? "pb-8" : "pb-10 lg:pb-12"

@@ -10,6 +10,10 @@ module.exports = {
     extend: {
       colors: {
         card: "var(--color-card)",
+        "workspace-frame": "#fcfdfe",
+        "workspace-canvas": "#f3f6fb",
+        "workspace-edge": "#e7ebf2",
+        "workspace-active": "#edf2ff",
         foreground: "var(--color-text)",
         primary: "var(--color-text-primary)",
         secondary: "var(--color-text-secondary)",

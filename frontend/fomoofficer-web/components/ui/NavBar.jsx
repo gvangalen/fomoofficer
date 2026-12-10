@@ -129,7 +129,7 @@ export default function NavBar() {
       </div>
 
       {/* 💻 DESKTOP BAR */}
-      <aside className="hidden lg:flex fixed top-0 left-0 bottom-0 w-64 bg-card dark:bg-[#020617] border-r border-slate-200 dark:border-slate-800 flex-col z-50 transition-colors">
+      <aside className="hidden lg:flex fixed top-0 left-0 bottom-0 w-64 bg-workspace-frame dark:bg-[#020617] flex-col z-50 transition-colors">
         <SidebarInner
           pathname={pathname}
           onNavigate={() => {}}
@@ -200,7 +200,7 @@ function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref
   const shellCopy = t?.ui?.shell || {};
   const missionStatement = shellCopy.missionStatement || BRANDING.MISSION_STATEMENT;
   return (
-    <div className="flex flex-col h-full bg-card dark:bg-[#020617] transition-colors">
+    <div className="flex flex-col h-full">
       <Link 
         href={analysisHref}
         className="px-6 py-5 hidden md:block select-none group cursor-pointer"
@@ -226,10 +226,11 @@ function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref
               key={link.href}
               href={link.href}
               onClick={onNavigate}
+              aria-current={isActive ? "page" : undefined}
               className={`
                 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-colors group
                 ${isActive 
-                  ? "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                  ? "bg-blue-50 text-blue-700 lg:bg-workspace-active dark:bg-blue-950/40 dark:text-blue-300 lg:dark:bg-blue-950/40"
                   : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-900/50 hover:text-slate-900 dark:hover:text-white"
                 }
               `}

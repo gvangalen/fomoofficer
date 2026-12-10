@@ -39,3 +39,26 @@ test("all declared Fomo Officer app icons exist and web recognizes both transiti
   const config = read("lib/config.js");
   assert.match(config, /fomoofficer\|tradamind/);
 });
+
+test("the login keeps registration and recovery without showing generic verification resend", () => {
+  const login = read("app/(public)/login/page.jsx");
+  assert.doesNotMatch(login, /resendVerificationLink|href="\/verify-email"/);
+  assert.match(login, /href="\/forgot-password"/);
+  assert.match(login, /href="\/register"/);
+  assert.match(read("app/(public)/register/page.jsx"), /href="\/verify-email"/);
+  assert.match(read("app/(public)/verify-email/page.jsx"), /resendVerificationLink/);
+});
+
+test("desktop workspace navigation shares one opaque surface and puts the edge on the canvas", () => {
+  const desktopSidebar = read("components/ui/NavBar.jsx").match(/<aside className="([^"]+)"/)?.[1];
+  assert.ok(desktopSidebar);
+  assert.match(desktopSidebar, /\bbg-workspace-frame\b/);
+  assert.doesNotMatch(desktopSidebar, /\bborder-r\b|\bbg-card\b/);
+  const shell = read("components/finn/FinnWorkspaceShell.jsx");
+  const header = shell.match(/<header className=\{[^\n]*? : "([^"]+)"\} /)?.[1];
+  assert.ok(header);
+  assert.match(header, /\blg:bg-workspace-frame\b/);
+  assert.match(header, /\blg:fixed\b/);
+  assert.ok(!header.split(/\s+/).some((part) => /^(?:lg:)?(?:border-b|backdrop-blur-xl)$/.test(part)));
+  assert.match(shell, /<WorkspaceCanvas className=\{isOnboardingRoute \? "" : "[^"]*lg:border-workspace-edge/);
+});
