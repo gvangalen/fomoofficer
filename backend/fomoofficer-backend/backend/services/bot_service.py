@@ -241,6 +241,51 @@ class BotService:
         }, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
     @staticmethod
+    def _exact_live_order_intent(
+        bot: Dict[str, Any], payload: BotManualOrderSchema, live_context: Dict[str, Any],
+    ) -> dict:
+        return {
+            "market_id": int(bot["market_id"]),
+            "base": payload.symbol,
+            "quote": "EUR",
+            "exchange": "bitvavo",
+            "exchange_key_id": int(live_context["exchange_key_id"]),
+            "exchange_pair": live_context["exchange_pair"],
+            "side": payload.side,
+            "quantity": str(Decimal(str(payload.quantity)).normalize()),
+            "price_eur": str(Decimal(str(payload.price)).normalize()),
+            "risk_acknowledged": payload.risk_acknowledged,
+            "setup_block_acknowledged": payload.setup_block_acknowledged,
+            "missing_indicator_acknowledged": payload.missing_indicator_acknowledged,
+        }
+
+    async def _verify_exact_live_replay(
+        self, user_id: int, bot: Dict[str, Any], payload: BotManualOrderSchema,
+        live_context: Optional[Dict[str, Any]], existing: Dict[str, Any],
+    ) -> None:
+        bound_order_id = await self.repository.exact_live_preflight_consumed_order(
+            record_id=str(payload.live_preflight_record_id), user_id=user_id,
+            bot_id=payload.bot_id, idempotency_key=payload.idempotency_key,
+        )
+        if (bound_order_id != int(existing["id"])
+                or int(existing.get("bot_id") or 0) != payload.bot_id
+                or existing.get("execution_environment") != "live"
+                or str(existing.get("exchange_name") or "").lower() != "bitvavo"
+                or existing.get("symbol") != payload.symbol
+                or existing.get("side") != payload.side
+                or abs(float(existing.get("quantity") or 0) - payload.quantity) > 1e-8
+                or abs(float(existing.get("limit_price") or 0) - payload.price) > 1e-8
+                or existing.get("exchange_symbol") != f"{payload.symbol}/EUR"
+                or int(existing.get("market_id") or 0) <= 0
+                or not existing.get("decision_id")
+                or (live_context is not None and (
+                    existing.get("exchange_symbol") != live_context.get("exchange_pair")
+                    or int(existing.get("market_id") or 0) != int(bot["market_id"])
+                    or int(existing.get("decision_id") or 0) != int(live_context["decision_freshness"]["decision_id"])
+                ))):
+            raise HTTPException(409, "Deze orderherhaling hoort niet bij de bevestigde voorcontrole.")
+
+    @staticmethod
     def _paper_preview_token(*, user_id: int, payload: BotManualOrderSchema,
                              quantity: float, price: float, gross_eur: float,
                              source_quote_currency: str | None = None,
@@ -2454,9 +2499,42 @@ class BotService:
         bot = await self.repository.get_bot_config(user_id, payload.bot_id)
         if not bot:
             raise HTTPException(404, "Bot niet gevonden")
+        # A committed exact Live intent is a historical read, even if its bot
+        # was later paused or edited. The checkpoint must already be consumed
+        # by this exact owner/order pair; no exchange call follows this branch.
+        if payload.idempotency_key and payload.live_preflight_record_id is not None:
+            existing = await self.repository.get_manual_order_by_idempotency_key(
+                user_id, payload.idempotency_key,
+            )
+            if existing and existing.get("execution_environment") == "live":
+                await self._verify_exact_live_replay(user_id, bot, payload, None, existing)
+                return {
+                    "ok": True, "duplicate": True, "order_id": existing["id"],
+                    "symbol": existing["symbol"], "side": existing["side"],
+                    "quantity": float(existing["quantity"]),
+                    "price": float(existing["limit_price"]),
+                    "notional_eur": float(existing["quote_amount_eur"] or 0),
+                    "mode": "manual", "status": existing["status"],
+                    "trace_id": trace_id,
+                }
         if not bot.get("is_active", True):
             raise HTTPException(409, "Deze bot is gepauzeerd. Hervat de bot voordat je een order plaatst.")
-        self._require_manual_order_bot_symbol(bot, payload)
+        exact_live = bool(bot.get("is_live") and bot.get("market_id") is not None)
+        if exact_live:
+            self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True)
+            try:
+                await self.repository.lock_exact_live_order_parents(user_id, payload.bot_id)
+            except LookupError as exc:
+                raise HTTPException(409, {
+                    "code": "LIVE_ORDER_CONTEXT_UNVERIFIED",
+                    "message": "De gekoppelde bot, setup, strategie of markt is gewijzigd. Begin opnieuw.",
+                }) from exc
+            bot = await self.repository.get_bot_config(user_id, payload.bot_id)
+            if not bot or not bot.get("is_live") or not bot.get("is_active"):
+                raise HTTPException(409, "Botconfiguratie is gewijzigd. Begin opnieuw.")
+            self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True)
+        else:
+            self._require_manual_order_bot_symbol(bot, payload)
 
         # A replay of a confirmed Paper order is an idempotent read. Check it
         # before the period guard, which correctly blocks a *new* weekly buy.
@@ -2531,6 +2609,12 @@ class BotService:
 
         live_context = await self.require_live_manual_order_preflight_context(user_id, bot, payload, notional)
 
+        if exact_live and payload.live_preflight_record_id is None:
+            raise HTTPException(409, {
+                "code": "LIVE_ORDER_PREFLIGHT_RECORD_REQUIRED",
+                "message": "Deze Live-order vereist een nieuwe controle van precies dit handelspaar en bedrag.",
+            })
+
         if bot.get("is_live"):
             if not payload.idempotency_key:
                 raise HTTPException(400, "Live orders vereisen een idempotency key.")
@@ -2543,6 +2627,8 @@ class BotService:
                         or abs(float(existing["quantity"]) - payload.quantity) > 1e-8
                         or abs(float(existing["limit_price"]) - payload.price) > 1e-8):
                     raise HTTPException(409, "Idempotency key hoort bij een andere order.")
+                if exact_live:
+                    await self._verify_exact_live_replay(user_id, bot, payload, live_context, existing)
                 return {
                     "ok": True, "duplicate": True, "order_id": existing["id"],
                     "symbol": existing["symbol"], "side": existing["side"],
@@ -2610,6 +2696,15 @@ class BotService:
             live_keys = await self.exchange_repo.get_active_keys(user_id)
             if len(live_keys) != 1:
                 raise HTTPException(409, "Kies precies één actieve exchange-koppeling voordat je live handelt.")
+            if exact_live:
+                selected_key = live_keys[0]
+                if (str(selected_key.exchange_name or "").lower() != "bitvavo"
+                        or int(selected_key.id) != int(live_context["exchange_key_id"])
+                        or self._live_exchange_key_hash(selected_key) != live_context["exchange_key_hash"]):
+                    raise HTTPException(409, {
+                        "code": "LIVE_EXCHANGE_KEY_CHANGED",
+                        "message": "De Bitvavo-koppeling is gewijzigd. Begin opnieuw.",
+                    })
             market_client = None
             try:
                 key = live_keys[0]
@@ -2642,6 +2737,8 @@ class BotService:
             is_live=bool(bot.get("is_live")),
             exchange_name=live_keys[0].exchange_name if live_keys else None,
             exchange_symbol=exchange_symbol,
+            decision_id=(int(live_context["decision_freshness"]["decision_id"])
+                         if exact_live else None),
         )
         if not is_new_order:
             existing = await self.repository.get_manual_order_by_idempotency_key(
@@ -2652,6 +2749,8 @@ class BotService:
                     or abs(float(existing["quantity"]) - payload.quantity) > 1e-8
                     or abs(float(existing["limit_price"]) - payload.price) > 1e-8):
                 raise HTTPException(409, "Idempotency key hoort bij een andere order.")
+            if exact_live:
+                await self._verify_exact_live_replay(user_id, bot, payload, live_context, existing)
             return {
                 "ok": True, "duplicate": True, "order_id": order_id,
                 "symbol": existing["symbol"], "side": existing["side"],
@@ -2666,6 +2765,29 @@ class BotService:
         qty_delta = payload.quantity if payload.side == "buy" else -payload.quantity
 
         if bot.get("is_live"):
+            if exact_live:
+                expected_intent = self._exact_live_order_intent(bot, payload, live_context)
+                try:
+                    context_hash = await self.repository.exact_live_order_context_hash(user_id, payload.bot_id)
+                except LookupError as exc:
+                    raise HTTPException(409, {
+                        "code": "LIVE_ORDER_CONTEXT_UNVERIFIED",
+                        "message": "De gekoppelde ordercontext kon niet opnieuw worden gecontroleerd.",
+                    }) from exc
+                claimed = await self.repository.claim_exact_live_manual_order_preflight(
+                    record_id=str(payload.live_preflight_record_id), user_id=user_id,
+                    bot_id=payload.bot_id, order_id=order_id,
+                    decision_id=int(live_context["decision_freshness"]["decision_id"]),
+                    idempotency_key=payload.idempotency_key,
+                    context_hash=context_hash,
+                    exchange_key_hash=live_context["exchange_key_hash"],
+                    expected_intent=expected_intent,
+                )
+                if not claimed:
+                    raise HTTPException(409, {
+                        "code": "LIVE_ORDER_PREFLIGHT_BINDING_MISMATCH",
+                        "message": "De voorcontrole is verlopen, gebruikt of hoort bij andere ordergegevens. Begin opnieuw.",
+                    })
             # Commit a unique sending intent before contacting the exchange. The
             # external outcome can be uncertain, so this key must never submit twice.
             await self.session.commit()
@@ -2869,21 +2991,8 @@ class BotService:
                     "message": "De Bitvavo-koppeling is tijdens de controle gewijzigd. Begin opnieuw.",
                 })
             preflight_record_id = str(uuid.uuid4())
-            intent = {
-                "market_id": int(bot["market_id"]),
-                "base": payload.symbol,
-                "quote": "EUR",
-                "exchange": "bitvavo",
-                "exchange_key_id": exchange_key_id,
-                "exchange_pair": live_context["exchange_pair"],
-                "side": payload.side,
-                "quantity": str(Decimal(str(payload.quantity)).normalize()),
-                "price_eur": str(Decimal(str(payload.price)).normalize()),
-                "risk_acknowledged": payload.risk_acknowledged,
-                "setup_block_acknowledged": payload.setup_block_acknowledged,
-                "missing_indicator_acknowledged": payload.missing_indicator_acknowledged,
-                "market_timestamp": live_context["live_market_price"]["market_timestamp"],
-            }
+            intent = self._exact_live_order_intent(bot, payload, live_context)
+            intent["market_timestamp"] = live_context["live_market_price"]["market_timestamp"]
             await self.session.execute(text("""
                 INSERT INTO live_manual_order_preflights
                     (id, user_id, bot_id, decision_id, idempotency_key,
@@ -2973,14 +3082,20 @@ class BotService:
                 )
         return result
 
+    @staticmethod
+    def _exact_live_manual_order_enabled() -> bool:
+        # Deliberately not configurable: a reviewed code change must lift this gate.
+        return False
+
     def _require_manual_order_bot_symbol(self, bot: Dict[str, Any], payload: BotManualOrderSchema,
-                                         *, allow_exact_live_read: bool = False) -> None:
+                                         *, allow_exact_live_read: bool = False,
+                                         allow_exact_live_execute: bool = False) -> None:
         # Live pair routing still needs an exchange-specific execution contract.
         # Paper orders settle in virtual EUR and already bind their preview to
         # the bot's exact market quote, FX source and owner-scoped score match.
         if bot.get("is_live") and bot.get("market_id") is not None:
             self._exact_live_eur_pair(bot, payload)
-            if allow_exact_live_read:
+            if allow_exact_live_read or (allow_exact_live_execute and self._exact_live_manual_order_enabled()):
                 return
             raise HTTPException(409, {
                 "code": "EXACT_MARKET_EXECUTION_PENDING",

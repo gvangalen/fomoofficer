@@ -1,6 +1,7 @@
 from pydantic import BaseModel, root_validator, Field, Extra, validator, constr
 from typing import Optional, List, Dict, Any
 from datetime import date, datetime
+from uuid import UUID
 
 
 def _canonical_bot_cadence(value):
@@ -72,6 +73,7 @@ class BotManualOrderSchema(BaseModel):
     risk_acknowledged: bool = False
     live_preflight_token: Optional[str] = None
     live_preflight_action_id: Optional[str] = None
+    live_preflight_record_id: Optional[UUID] = None
     setup_block_acknowledged: bool = False
     missing_indicator_acknowledged: bool = False
 
