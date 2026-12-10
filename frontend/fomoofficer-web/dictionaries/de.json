@@ -4173,6 +4173,16 @@
       "dashboardBody": "Sieh, welche Marktdaten hinter deinem Score stehen und wie sie zu deinem Setup passen.",
       "botTitle": "Teste deinen Ansatz ohne echtes Geld",
       "botBody": "Verfolge dein virtuelles Portfolio, lies deinen Tagesbericht und besprich deine Entscheidungen mit CFO.",
+      "pilot": {
+        "eyebrow": "Demnächst",
+        "title": "Teste CFO mit deinem eigenen Tradingplan",
+        "body": "Erstelle ein Testkonto für die erste Testrunde von FOMO Officer.",
+        "action": "Für den Pilot anmelden",
+        "accountNote": "Keine Zahlung. Kein Abo.",
+        "launchPrice": "Preis nach dem Start",
+        "footerNavigation": "Fußzeilennavigation",
+        "about": "Über FOMO Officer"
+      },
       "finalTitle": "Fang mit den Regeln an, an die du dich halten willst.",
       "finalBody": "Lege deinen Plan fest, bevor die nächste Kursbewegung dich unter Druck setzt.",
       "badge": "Fomo Officer Professional",
