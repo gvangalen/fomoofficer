@@ -15,6 +15,7 @@ class _Cursor:
         self.row = row
         self.query = None
         self.params = None
+        self.queries = []
 
     def __enter__(self):
         return self
@@ -25,6 +26,7 @@ class _Cursor:
     def execute(self, query, params):
         self.query = query
         self.params = params
+        self.queries.append((query, params))
 
     def fetchone(self):
         return self.row
@@ -78,11 +80,60 @@ def test_worker_rejects_buy_if_setup_changed_after_it_was_read():
             conn=conn, user_id=7, bot_id=8, strategy_id=10, setup_id=9,
             report_date=date(2026, 10, 11), decision={"action": "buy", "symbol": "ETH",
                                                     "amount_eur": 100},
-            scores={}, setup_revision="2026-10-11T10:00:00",
+            scores={}, setup_revision="2026-10-11T10:00:00", is_live=False,
         )
 
     assert "FOR SHARE" in conn.last_cursor.query
     assert conn.last_cursor.params == (9, 7)
+
+
+def test_exact_live_decision_writer_locks_account_before_setup_row():
+    changed = datetime(2026, 10, 11, 10, 5)
+    conn = _Connection((changed,))
+    with pytest.raises(RuntimeError, match="changed during bot assessment"):
+        _persist_decision_and_order(
+            conn=conn, user_id=7, bot_id=8, strategy_id=10, setup_id=9,
+            report_date=date(2026, 10, 11),
+            decision={"action": "buy", "symbol": "ETH", "amount_eur": 100},
+            scores={}, setup_revision="2026-10-11T10:00:00",
+            market_id=44, is_live=True,
+        )
+    assert conn.last_cursor.queries[0] == (
+        "SELECT pg_advisory_xact_lock(%s, 0)", (7,),
+    )
+    assert "FOR SHARE" in conn.last_cursor.queries[1][0]
+
+
+def test_mixed_worker_locks_account_before_paper_bot_processing(monkeypatch):
+    events = []
+    class Cursor:
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def execute(self, query, params):
+            events.append((query, params))
+    class Connection:
+        def cursor(self):
+            return Cursor()
+        def commit(self):
+            events.append(("commit", None))
+        def close(self):
+            pass
+    paper = {"bot_id": 8, "is_live": False, "market_id": None}
+    exact_live = {"bot_id": 9, "is_live": True, "market_id": 44}
+    monkeypatch.setattr(trading_bot_execution, "get_db_connection", lambda: Connection())
+    monkeypatch.setattr(trading_bot_execution, "_lock_active_owner", lambda *_: True)
+    monkeypatch.setattr(trading_bot_execution, "_get_active_bots", lambda *_: [paper, exact_live])
+    monkeypatch.setattr(trading_bot_execution, "_verified_pair_bot_identity", lambda *_: {"quote_currency": "EUR"})
+    monkeypatch.setattr(trading_bot_execution, "PAPER_AUTO_EXIT_CUTOVER", True)
+    def paper_exit(**_kwargs):
+        assert events[0] == ("SELECT pg_advisory_xact_lock(%s, 0)", (7,))
+        return {"bot_id": 8, "decision_id": None, "execution_status": "no_order"}
+    monkeypatch.setattr(trading_bot_execution, "_maybe_execute_paper_position_exit", paper_exit)
+    result = trading_bot_execution.run_trading_bot_execution(7, report_date=date(2026, 10, 11))
+    assert result["ok"] is True
+    assert result["skip_reasons"][9] == "exact_market_live_execution_unavailable"
 
 
 def test_paper_hold_persists_the_actual_guardrail_reason(monkeypatch):
@@ -102,7 +153,7 @@ def test_paper_hold_persists_the_actual_guardrail_reason(monkeypatch):
                 "source_observed_at_utc": "2026-11-08T09:30:00+00:00",
             },
         },
-        scores={}, setup_revision="2026-10-11T10:00:00",
+        scores={}, setup_revision="2026-10-11T10:00:00", is_live=False,
     )
 
     assert decision_id == 42
@@ -124,7 +175,7 @@ def test_reassessment_cannot_reopen_an_executed_daily_decision(monkeypatch):
         conn=conn, user_id=7, bot_id=8, strategy_id=10, setup_id=9,
         report_date=date(2026, 10, 11),
         decision={"action": "hold", "symbol": "ETH", "amount_eur": 0},
-        scores={},
+        scores={}, is_live=False,
     )
 
     assert decision_id is None
