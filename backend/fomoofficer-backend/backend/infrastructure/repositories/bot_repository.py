@@ -32,6 +32,80 @@ class BotRepository:
         canonical = json.dumps(dict(row), sort_keys=True, separators=(",", ":"), default=str)
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
+    async def lock_exact_live_order_parents(self, user_id: int, bot_id: int) -> None:
+        """Keep the strategy, setup and market stable until the sending intent commits."""
+        result = await self.session.execute(text("""
+            SELECT s.id
+            FROM bot_configs b
+            JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
+            JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
+            JOIN trading_markets tm ON tm.id=b.market_id
+            WHERE b.id=:bot_id AND b.user_id=:user_id
+              AND s.market_id=b.market_id AND st.market_id=b.market_id
+            FOR SHARE OF s, st, tm
+        """), {"user_id": user_id, "bot_id": bot_id})
+        if result.first() is None:
+            raise LookupError("exact_live_order_parents_missing")
+
+    async def claim_exact_live_manual_order_preflight(
+        self, *, record_id: str, user_id: int, bot_id: int, order_id: int,
+        decision_id: int, idempotency_key: str, context_hash: str,
+        exchange_key_hash: str, expected_intent: dict,
+    ) -> bool:
+        """Consume only with one matching unsent order in the current transaction."""
+        result = await self.session.execute(text("""
+            UPDATE live_manual_order_preflights p
+            SET consumed_at=NOW(), consumed_order_id=:order_id
+            WHERE p.id=CAST(:record_id AS UUID)
+              AND p.user_id=:user_id AND p.bot_id=:bot_id
+              AND p.decision_id=:decision_id
+              AND p.idempotency_key=:idempotency_key
+              AND p.context_hash=:context_hash
+              AND p.exchange_key_hash=:exchange_key_hash
+              AND p.intent @> CAST(:expected_intent AS JSONB)
+              AND p.expires_at>NOW() AND p.consumed_at IS NULL
+              AND EXISTS (
+                  SELECT 1 FROM bot_orders o
+                  WHERE o.id=:order_id AND o.user_id=:user_id AND o.bot_id=:bot_id
+                    AND o.decision_id=:decision_id
+                    AND o.idempotency_key=:idempotency_key
+                    AND o.execution_environment='live' AND o.status='sending'
+                    AND o.exchange_name='bitvavo'
+                    AND o.exchange_symbol=:exchange_pair
+                    AND o.market_id=:market_id
+                    AND o.symbol=:base AND o.side=:side
+                    AND o.estimated_qty=CAST(:quantity AS NUMERIC)
+                    AND o.estimated_price_eur=CAST(:price_eur AS NUMERIC)
+              )
+            RETURNING p.id
+        """), {
+            "record_id": record_id, "user_id": user_id, "bot_id": bot_id,
+            "order_id": order_id, "decision_id": decision_id,
+            "idempotency_key": idempotency_key,
+            "context_hash": context_hash, "exchange_key_hash": exchange_key_hash,
+            "expected_intent": json.dumps(expected_intent, sort_keys=True),
+            "exchange_pair": expected_intent["exchange_pair"],
+            "market_id": expected_intent["market_id"],
+            "base": expected_intent["base"], "side": expected_intent["side"],
+            "quantity": expected_intent["quantity"],
+            "price_eur": expected_intent["price_eur"],
+        })
+        return result.first() is not None
+
+    async def exact_live_preflight_consumed_order(
+        self, *, record_id: str, user_id: int, bot_id: int, idempotency_key: str,
+    ) -> Optional[int]:
+        result = await self.session.execute(text("""
+            SELECT consumed_order_id
+            FROM live_manual_order_preflights
+            WHERE id=CAST(:record_id AS UUID) AND user_id=:user_id
+              AND bot_id=:bot_id AND idempotency_key=:idempotency_key
+              AND consumed_at IS NOT NULL
+        """), {"record_id": record_id, "user_id": user_id,
+               "bot_id": bot_id, "idempotency_key": idempotency_key})
+        row = result.first()
+        return int(row[0]) if row and row[0] is not None else None
+
     async def lock_bot_config(self, user_id: int, bot_id: int) -> None:
         await self.session.execute(text("""
             SELECT id FROM bot_configs WHERE user_id=:user_id AND id=:bot_id FOR UPDATE
@@ -326,6 +400,7 @@ class BotRepository:
         is_live: bool = False,
         exchange_name: Optional[str] = None,
         exchange_symbol: Optional[str] = None,
+        decision_id: Optional[int] = None,
     ) -> tuple[int, bool]:
         query = text("""
             INSERT INTO bot_orders (
@@ -334,7 +409,7 @@ class BotRepository:
                 executed_qty, executed_price_eur, status, idempotency_key,
                 execution_environment, exchange_name, exchange_symbol, created_at, updated_at
             )
-            VALUES (:user_id,:bot_id,NULL,:symbol,
+            VALUES (:user_id,:bot_id,:decision_id,:symbol,
                     (SELECT market_id FROM bot_configs WHERE id=:bot_id AND user_id=:user_id),
                     :side,:order_type,:quantity,:price,:quote_amount_eur,
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:quantity AS numeric) ELSE NULL END,
@@ -357,6 +432,7 @@ class BotRepository:
             "order_type": "limit" if is_live else "market",
             "exchange_name": exchange_name,
             "exchange_symbol": exchange_symbol,
+            "decision_id": decision_id,
         })
         row = result.fetchone()
         if row:
@@ -386,9 +462,10 @@ class BotRepository:
 
     async def get_manual_order_by_idempotency_key(self, user_id: int, idempotency_key: str) -> Optional[dict]:
         query = text("""
-            SELECT id, bot_id, symbol, side, estimated_qty AS quantity,
+            SELECT id, bot_id, decision_id, market_id, symbol, side, estimated_qty AS quantity,
                    estimated_price_eur AS limit_price, quote_amount_eur,
-                   status, execution_environment, exchange_name, exchange_order_id, created_at
+                   status, execution_environment, exchange_name, exchange_symbol,
+                   exchange_order_id, created_at
             FROM bot_orders
             WHERE user_id = :user_id AND idempotency_key = :idempotency_key
             LIMIT 1
