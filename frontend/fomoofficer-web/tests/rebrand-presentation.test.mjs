@@ -78,3 +78,20 @@ test("docked CFO chat uses the workspace palette and keeps conversation context 
     assert.ok(JSON.parse(read(`dictionaries/${locale}.json`)).assistant.uiText.chatOptions);
   }
 });
+
+test("CFO exposes readable chat controls and can resume the selected conversation after New chat", () => {
+  const assistant = read("components/ui/AIAssistant.jsx");
+  const restore = assistant.slice(assistant.indexOf("const restoreFinnSession"), assistant.indexOf("const retireProposalCards"));
+  assert.match(restore, /await getFinnV2ConversationDetail\(normalized\)/);
+  assert.match(restore, /forceNewFinnConversationRef\.current = false/);
+  assert.match(restore, /setMessages\(mapBackendSessionMessages\(detail\?\.messages\)\)/);
+  assert.match(restore, /persistActiveFinnSessionId\(normalized\)/);
+  assert.match(assistant, /group-hover\/control:block group-focus-within\/control:block/);
+  assert.match(assistant, /at\("uiText.resumeConversation"\)/);
+  for (const locale of ["nl", "en", "de"]) {
+    const copy = JSON.parse(read(`dictionaries/${locale}.json`)).assistant.uiText;
+    for (const key of ["historyHint", "newConversationHint", "closeChatHint", "resumeConversation", "restoreConversationError"]) {
+      assert.ok(copy[key], `${locale}: ${key}`);
+    }
+  }
+});

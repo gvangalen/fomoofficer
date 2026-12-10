@@ -446,6 +446,17 @@ function compactFinnTimeframe(value) {
   return String(value || "1D").toUpperCase();
 }
 
+function ChatControlHelp({ label, children, className = "" }) {
+  return (
+    <span className={`group/control relative inline-flex ${className}`}>
+      {children}
+      <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full z-30 mt-1 hidden w-max max-w-52 rounded-lg bg-slate-900 px-2.5 py-1.5 text-left text-xs leading-snug text-white shadow-sm group-hover/control:block group-focus-within/control:block dark:bg-slate-700">
+        {label}
+      </span>
+    </span>
+  );
+}
+
 function AIAssistantContent({
   isOpen,
   setIsOpen,
@@ -488,6 +499,9 @@ function AIAssistantContent({
   const [showComposerMenu, setShowComposerMenu] = useState(false);
   const [manualCommandRequest, setManualCommandRequest] = useState(null);
   const [showSessionMenu, setShowSessionMenu] = useState(false);
+  const [restoringSessionId, setRestoringSessionId] = useState(null);
+  const [historyLoadState, setHistoryLoadState] = useState("idle");
+  const restoringSessionRef = useRef(false);
   const [showMemoryPanel, setShowMemoryPanel] = useState(false);
   const [memoryItems, setMemoryItems] = useState([]);
   const [memoryDrafts, setMemoryDrafts] = useState({});
@@ -572,6 +586,14 @@ function AIAssistantContent({
   useEffect(() => {
     if (!isOpen || !showSessionMenu || !user?.id) return;
     let cancelled = false;
+    setHistoryLoadState("loading");
+    getFinnV2Conversations()
+      .then((sessions) => {
+        if (cancelled) return;
+        setAvailableFinnSessions(Array.isArray(sessions) ? sessions : []);
+        setHistoryLoadState("ready");
+      })
+      .catch(() => { if (!cancelled) setHistoryLoadState("error"); });
     setSavedManualTradePlans({ ownerId: null, items: [] });
     fetchFinnManualTradePlans()
       .then((response) => { if (!cancelled) setSavedManualTradePlans({ ownerId: user.id, items: Array.isArray(response?.items) ? response.items : [] }); })
@@ -1145,15 +1167,30 @@ function AIAssistantContent({
 
   const restoreFinnSession = async (sessionId) => {
     const normalized = normalizeFinnSessionId(sessionId);
-    if (!isFinnV2ConversationId(normalized)) return;
+    if (!isFinnV2ConversationId(normalized) || restoringSessionRef.current || loading || executingAction || activeStreamIdRef.current) return;
+    const generation = ++sessionRestoreGenerationRef.current;
+    restoringSessionRef.current = true;
+    setRestoringSessionId(normalized);
     try {
       const detail = await getFinnV2ConversationDetail(normalized);
-      await persistActiveFinnSessionId(normalized);
+      if (generation !== sessionRestoreGenerationRef.current) return;
+      forceNewFinnConversationRef.current = false;
+      const feedNonce = feedSelection?.nonce || commandRequest?.nonce;
+      usedFeedRequestRef.current = feedNonce;
+      setConsumedFeedNonce(feedNonce);
+      setFeedDraftEdit(null);
       setFinnDraft(null);
       setActiveState(null);
       setMessages(mapBackendSessionMessages(detail?.messages));
+      setShowSessionMenu(false);
+      void persistActiveFinnSessionId(normalized);
     } catch (error) {
+      if (generation !== sessionRestoreGenerationRef.current) return;
       console.warn("Kon FINN-sessie niet herstellen:", error);
+      showSnackbar(at("uiText.restoreConversationError"), "warning");
+    } finally {
+      restoringSessionRef.current = false;
+      setRestoringSessionId(null);
     }
   };
 
@@ -1567,7 +1604,7 @@ function AIAssistantContent({
   }
 
   async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null) {
-    if (loading || activeStreamIdRef.current) return;
+    if (loading || activeStreamIdRef.current || restoringSessionRef.current) return;
     const enteredQuery = directQuery !== undefined ? directQuery : activeQuery;
     const nextQuery = !isSilent ? affirmativeJourneyReply(enteredQuery, messagesRef.current) || enteredQuery : enteredQuery;
     if (!nextQuery.trim()) return;
@@ -3000,31 +3037,39 @@ function AIAssistantContent({
                   {at("draftCards.memoryButton")}
                 </button>
               ) : null}
-              <button type="button" onClick={() => setShowSessionMenu((current) => !current)}
-                aria-label={uiText.backendSessions} aria-expanded={showSessionMenu}
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">
-                <History size={18} />
-              </button>
-              <button type="button" onClick={() => { setShowSessionMenu(false); void startNewFinnConversation(); }}
-                aria-label={uiText.newConversation}
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">
-                <Plus size={18} />
-              </button>
-              {dock && onToggleExpanded ? (
-                <button type="button" onClick={onToggleExpanded}
-                  aria-label={expanded ? at("uiText.shrinkChat") : at("uiText.expandChat")}
-                  className="hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900 xl:inline-flex">
-                  {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+              <ChatControlHelp label={at("uiText.historyHint")}>
+                <button type="button" onClick={() => setShowSessionMenu((current) => !current)}
+                  aria-label={uiText.backendSessions} aria-expanded={showSessionMenu}
+                  className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">
+                  <History size={18} />
                 </button>
+              </ChatControlHelp>
+              <ChatControlHelp label={at("uiText.newConversationHint")}>
+                <button type="button" onClick={() => { setShowSessionMenu(false); void startNewFinnConversation(); }}
+                  aria-label={uiText.newConversation} disabled={loading || executingAction || Boolean(restoringSessionId)}
+                  className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-900">
+                  <Plus size={18} />
+                </button>
+              </ChatControlHelp>
+              {dock && onToggleExpanded ? (
+                <ChatControlHelp label={expanded ? at("uiText.shrinkChat") : at("uiText.expandChat")} className="hidden xl:inline-flex">
+                  <button type="button" onClick={onToggleExpanded}
+                    aria-label={expanded ? at("uiText.shrinkChat") : at("uiText.expandChat")}
+                    className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">
+                    {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                  </button>
+                </ChatControlHelp>
               ) : null}
             </>
           ) : null}
           {!persistent ? (
-            <button type="button" onClick={() => setIsOpen(false)}
-              aria-label={closeLabel || at("uiText.closeChat")}
-              className="rounded-lg p-2 text-secondary hover:bg-slate-50 hover:text-slate-900 dark:hover:bg-slate-900 dark:hover:text-slate-100">
-              <X size={18} />
-            </button>
+            <ChatControlHelp label={at("uiText.closeChatHint")}>
+              <button type="button" onClick={() => setIsOpen(false)}
+                aria-label={closeLabel || at("uiText.closeChat")}
+                className="rounded-lg p-2 text-secondary hover:bg-slate-50 hover:text-slate-900 dark:hover:bg-slate-900 dark:hover:text-slate-100">
+                <X size={18} />
+              </button>
+            </ChatControlHelp>
           ) : null}
         </div>
       </div>
@@ -3105,18 +3150,25 @@ function AIAssistantContent({
                 <button
                   type="button"
                   onClick={() => { setShowSessionMenu(false); void startNewFinnConversation(); }}
+                  disabled={loading || executingAction || Boolean(restoringSessionId)}
                   className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-slate-600 transition hover:border-blue-200 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 >
                   {uiText.newConversation}
                 </button>
               </div>
+              {historyLoadState === "error" ? <p role="status" className="px-1 text-sm text-slate-600 dark:text-slate-300">{at("uiText.conversationHistoryError")}</p> : null}
+              {!recentFinnSessionItems.length && historyLoadState === "loading" ? <p role="status" className="px-1 text-sm text-slate-600 dark:text-slate-300">{at("uiText.loadingConversations")}</p> : null}
+              {!recentFinnSessionItems.length && historyLoadState === "ready" ? <p className="px-1 text-sm text-slate-600 dark:text-slate-300">{at("uiText.noRecentConversations")}</p> : null}
               {recentFinnSessionItems.map((session) => {
                 const isActiveSession = session?.id === activeFinnSessionId;
                 return (
                   <button
                     key={session.id}
                     type="button"
-                    onClick={() => { setShowSessionMenu(false); void restoreFinnSession(session.id); }}
+                    onClick={() => void restoreFinnSession(session.id)}
+                    aria-current={isActiveSession ? "true" : undefined}
+                    aria-busy={restoringSessionId === session.id}
+                    disabled={loading || executingAction || Boolean(restoringSessionId)}
                     className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3 py-3 text-left transition ${
                       isActiveSession
                         ? "border-blue-200 bg-blue-50 dark:border-blue-900/60 dark:bg-blue-950/20"
@@ -3157,6 +3209,13 @@ function AIAssistantContent({
             <div className="space-y-3 py-5">
               <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{at("uiText.emptyChatTitle")}</h3>
               <p className="text-sm text-slate-500 dark:text-slate-400">{at("uiText.emptyChatHint")}</p>
+              {dock && !showSessionMenu ? (
+                <button type="button" onClick={() => setShowSessionMenu(true)}
+                  className="inline-flex items-center gap-2 rounded-md text-sm font-medium text-blue-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-300">
+                  <History size={16} aria-hidden="true" />
+                  {at("uiText.resumeConversation")}
+                </button>
+              ) : null}
               <div className="grid gap-2">
                 {[
                   ["uiText.starterPlan", "uiText.starterPlanPrompt"],
@@ -3359,6 +3418,7 @@ function AIAssistantContent({
 
 
 
+          {restoringSessionId ? <p role="status" className="text-sm text-slate-500">{at("uiText.restoringConversation")}</p> : null}
           {loading && (
             <div role="status" className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
               <Loader2 size={16} className="animate-spin" />
@@ -3479,7 +3539,7 @@ function AIAssistantContent({
               handleChat();
             }}
             aria-label={loading ? at("uiText.stopResponse") : at("uiText.sendMessage")}
-            disabled={!loading && !activeQuery.trim()}
+            disabled={Boolean(restoringSessionId) || (!loading && !activeQuery.trim())}
             className={`absolute bottom-3 right-3 rounded-xl bg-blue-600 p-2 text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 ${dock ? "" : "shadow-lg"}`}
           >
             {loading ? <Square size={18} fill="currentColor" /> : <Send size={18} />}
