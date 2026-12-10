@@ -69,13 +69,13 @@ test("docked CFO chat uses the workspace palette and keeps conversation context 
   assert.match(assistant, /dock \? "min-h-\[60px\] bg-workspace-frame/);
   assert.match(assistant, /\{dock \? \(\s*<BrandMark/);
   assert.match(assistant, /\? "bg-workspace-active text-slate-950/);
-  assert.match(assistant, /<summary aria-label=\{at\("uiText.chatOptions"\)\}/);
-  assert.match(assistant, /\{contextPicker\}\s*<details/);
-  assert.match(assistant, /<details[\s\S]*?toggleSavedMemory\(\)[\s\S]*?draftCards.memoryButton/);
+  assert.match(assistant, /\{contextPicker\}\s*<button type="button" onClick=\{toggleSavedMemory\}/);
+  assert.match(assistant, /editingMemoryId === item\.id \? \([\s\S]*?<textarea/);
+  assert.match(assistant, /setEditingMemoryId\(item\.id\)/);
   assert.match(assistant, /setShowMemoryPanel\(\(value\) => !value\)/);
   assert.match(shell, /min-\[1150px\]:border-l min-\[1150px\]:border-workspace-edge/);
   for (const locale of ["nl", "en", "de"]) {
-    assert.ok(JSON.parse(read(`dictionaries/${locale}.json`)).assistant.uiText.chatOptions);
+    assert.ok(JSON.parse(read(`dictionaries/${locale}.json`)).assistant.draftCards.savedMemoryStartEdit);
   }
 });
 

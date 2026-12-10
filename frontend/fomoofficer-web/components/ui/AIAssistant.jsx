@@ -3,7 +3,7 @@
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
-import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal } from "lucide-react";
+import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check } from "lucide-react";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { invalidateWatchlist, useWatchlist } from "@/hooks/useWatchlist";
@@ -504,6 +504,8 @@ function AIAssistantContent({
   const restoringSessionRef = useRef(false);
   const [showMemoryPanel, setShowMemoryPanel] = useState(false);
   const [memoryItems, setMemoryItems] = useState([]);
+  const [editingMemoryId, setEditingMemoryId] = useState(null);
+  const [memoryLoadState, setMemoryLoadState] = useState("idle");
   const [memoryDrafts, setMemoryDrafts] = useState({});
   const [memoryBusyId, setMemoryBusyId] = useState(null);
   const [memoryOffset, setMemoryOffset] = useState(0);
@@ -521,6 +523,8 @@ function AIAssistantContent({
 
   useEffect(() => {
     setShowMemoryPanel(false);
+    setEditingMemoryId(null);
+    setMemoryLoadState("idle");
     setMemoryItems([]);
     setMemoryDrafts({});
     setMemoryOffset(0);
@@ -530,6 +534,7 @@ function AIAssistantContent({
   useEffect(() => {
     if (!isOpen || !showMemoryPanel || !user?.id) return;
     let cancelled = false;
+    setMemoryLoadState("loading");
     listFinnMemoryItems().then((result) => {
       if (!cancelled) {
         const items = Array.isArray(result?.items) ? result.items : [];
@@ -537,9 +542,10 @@ function AIAssistantContent({
         setMemoryDrafts(Object.fromEntries(items.map((item) => [item.id, item.saved_text])));
         setMemoryOffset(items.length);
         setMemoryHasMore(Boolean(result?.has_more));
+        setMemoryLoadState("ready");
       }
     }).catch(() => {
-      if (!cancelled) showSnackbar("Onthouden voorkeuren laden lukte niet.", "warning");
+      if (!cancelled) setMemoryLoadState("error");
     });
     return () => { cancelled = true; };
   }, [isOpen, showMemoryPanel, user?.id]);
@@ -575,6 +581,7 @@ function AIAssistantContent({
         ? current.filter((entry) => entry.id !== item.id)
         : current.map((entry) => entry.id === item.id
           ? { ...entry, saved_text: updated.text, version: updated.version } : entry));
+      setEditingMemoryId(null);
       showSnackbar(withdraw ? "Voorkeur verwijderd." : "Voorkeur bijgewerkt.", "success");
     } catch {
       showSnackbar("Deze voorkeur kon niet worden bijgewerkt. Open de lijst opnieuw.", "warning");
@@ -2986,6 +2993,8 @@ function AIAssistantContent({
   );
   const toggleSavedMemory = () => {
     setShowSessionMenu(false);
+    setEditingMemoryId(null);
+    setMemoryLoadState("idle");
     setShowMemoryPanel((value) => !value);
   };
 
@@ -3077,31 +3086,10 @@ function AIAssistantContent({
       {dock ? (
         <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-workspace-edge bg-workspace-frame px-4 py-1 dark:border-slate-800 dark:bg-[#020617]">
           {contextPicker}
-          <details className="relative shrink-0" onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-          }} onKeyDown={(event) => {
-            if (event.key !== "Escape" || !event.currentTarget.open) return;
-            event.stopPropagation();
-            event.currentTarget.querySelector("summary")?.focus();
-            event.currentTarget.open = false;
-          }}>
-            <summary aria-label={at("uiText.chatOptions")}
-              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
-              <MoreHorizontal size={18} aria-hidden="true" />
-            </summary>
-            <div className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-              <button type="button" aria-label={at("draftCards.savedMemoryLabel")} aria-expanded={showMemoryPanel}
-                onClick={(event) => {
-                  const menu = event.currentTarget.closest("details");
-                  menu?.querySelector("summary")?.focus();
-                  if (menu) menu.open = false;
-                  toggleSavedMemory();
-                }}
-                className="w-full rounded-lg px-3 py-2 text-start text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800">
-                {at("draftCards.memoryButton")}
-              </button>
-            </div>
-          </details>
+          <button type="button" onClick={toggleSavedMemory} aria-expanded={showMemoryPanel}
+            className="shrink-0 rounded-lg px-2 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 aria-expanded:bg-workspace-active aria-expanded:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:aria-expanded:bg-blue-950 dark:aria-expanded:text-blue-200">
+            {at("draftCards.savedMemoryTitle")}
+          </button>
         </div>
       ) : null}
 
@@ -3111,19 +3099,44 @@ function AIAssistantContent({
           <section aria-label={at("draftCards.savedMemoryLabel")} className="m-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
             <h3 className="text-sm font-bold">{at("draftCards.savedMemoryTitle")}</h3>
             <p className="mb-3 text-xs text-slate-500">{at("draftCards.savedMemoryHelp")}</p>
-            {memoryItems.length === 0 && <p className="text-sm text-slate-500">{at("draftCards.savedMemoryEmpty")}</p>}
-            {memoryItems.map((item) => (
-              <div key={item.id} className="mb-3 flex flex-wrap items-center gap-2">
-                <input aria-label={at("draftCards.savedMemoryEdit")} value={memoryDrafts[item.id] ?? item.saved_text}
-                  maxLength={1000} onChange={(event) => setMemoryDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
-                  className="min-w-40 flex-1 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-900" />
-                <button type="button" disabled={Boolean(memoryBusyId) || (memoryDrafts[item.id] ?? item.saved_text) === item.saved_text}
-                  onClick={() => void changeSavedMemory(item)} className="text-xs font-semibold text-blue-600 disabled:opacity-40">{at("draftCards.savedMemorySave")}</button>
-                <button type="button" disabled={Boolean(memoryBusyId)} onClick={() => void changeSavedMemory(item, true)}
-                  className="text-xs font-semibold text-slate-600 disabled:opacity-40">{at("draftCards.savedMemoryRemove")}</button>
-              </div>
-            ))}
-            {memoryHasMore && <button type="button" onClick={() => void loadMoreMemory()}
+            {memoryLoadState === "loading" && <p role="status" className="text-sm text-slate-500">{at("draftCards.savedMemoryLoading")}</p>}
+            {memoryLoadState === "error" && <p role="status" className="text-sm text-slate-600 dark:text-slate-300">{at("draftCards.savedMemoryLoadError")}</p>}
+            {memoryLoadState === "ready" && memoryItems.length === 0 && <p className="text-sm text-slate-500">{at("draftCards.savedMemoryEmpty")}</p>}
+            {memoryLoadState === "ready" && memoryItems.length > 0 && (
+              <ul className="divide-y divide-slate-100 dark:divide-slate-700">
+                {memoryItems.map((item) => (
+                  <li key={item.id} className="py-2">
+                    {editingMemoryId === item.id ? (
+                      <div className="space-y-2">
+                        <textarea aria-label={at("draftCards.savedMemoryEdit")} autoFocus rows={3}
+                          value={memoryDrafts[item.id] ?? item.saved_text}
+                          maxLength={1000} disabled={Boolean(memoryBusyId)}
+                          onChange={(event) => setMemoryDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
+                          className="block w-full resize-y rounded-lg border border-slate-300 px-2 py-1 text-base dark:border-slate-600 dark:bg-slate-900" />
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                          <button type="button" disabled={Boolean(memoryBusyId) || (memoryDrafts[item.id] ?? item.saved_text).trim() === item.saved_text || !(memoryDrafts[item.id] ?? item.saved_text).trim()}
+                            onClick={() => void changeSavedMemory(item)} className="text-xs font-semibold text-blue-700 disabled:opacity-40 dark:text-blue-300">{at("draftCards.savedMemorySave")}</button>
+                          <button type="button" disabled={Boolean(memoryBusyId)} onClick={() => {
+                            setMemoryDrafts((current) => ({ ...current, [item.id]: item.saved_text }));
+                            setEditingMemoryId(null);
+                          }} className="text-xs font-semibold text-slate-600 disabled:opacity-40 dark:text-slate-300">{at("draftCards.cancel")}</button>
+                          <button type="button" disabled={Boolean(memoryBusyId)} onClick={() => void changeSavedMemory(item, true)}
+                            className="text-xs font-semibold text-slate-600 disabled:opacity-40 dark:text-slate-300">{at("draftCards.savedMemoryRemove")}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="min-w-0 break-words text-sm text-slate-800 dark:text-slate-200">{item.saved_text}</p>
+                        <button type="button" disabled={Boolean(memoryBusyId) || editingMemoryId !== null}
+                          onClick={() => setEditingMemoryId(item.id)}
+                          className="shrink-0 rounded px-1 text-xs font-semibold text-blue-700 hover:underline disabled:opacity-40 dark:text-blue-300">{at("draftCards.savedMemoryStartEdit")}</button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {memoryLoadState === "ready" && memoryHasMore && <button type="button" onClick={() => void loadMoreMemory()}
               className="text-xs font-semibold text-blue-600">{at("draftCards.savedMemoryMore")}</button>}
           </section>
         )}
