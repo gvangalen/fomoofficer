@@ -5,6 +5,8 @@ import pytest
 
 from backend.services import bot_live_reconciliation as reconciliation
 
+_FILL_TIMESTAMP = int(time.time() * 1000)
+
 
 def _exchange_order(**changes):
     return {"id": "exchange-55", "symbol": "BTC/EUR", "side": "buy", "amount": 0.001,
@@ -16,7 +18,7 @@ def _bitvavo_order(fills, *, status="closed", side="buy"):
     cost = sum(Decimal(str(fill["amount"])) * Decimal(str(fill["price"])) for fill in fills)
     fee_paid = sum(Decimal(str(fill["fee"])) for fill in fills)
     currency = fills[0]["feeCurrency"]
-    raw_fills = [dict(fill, settled=True, timestamp=fill.get("timestamp", int(time.time() * 1000))) for fill in fills]
+    raw_fills = [dict(fill, settled=True, timestamp=fill.get("timestamp", _FILL_TIMESTAMP)) for fill in fills]
     return _exchange_order(
         status=status, side=side, filled=float(filled), cost=float(cost),
         average=float(cost / filled),
@@ -80,7 +82,10 @@ def test_exact_eur_live_partial_fees_are_booked_once_from_cumulative_exchange_fa
 
     assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 0}
     assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 0}
+    first_timestamp = exchange["info"]["fills"][0]["timestamp"]
+    monkeypatch.setattr(time, "time", lambda: first_timestamp / 1000 + 2)
     exchange.update(_bitvavo_order([first_fill, second_fill]))
+    assert exchange["info"]["fills"][0]["timestamp"] == first_timestamp
     assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 1, "errors": 0}
     assert [entry["cash_delta_eur"] for entry in ledger] == [Decimal("-20.04"), Decimal("-30.12")]
     assert [entry["qty_delta"] for entry in ledger] == [Decimal("0.0004"), Decimal("0.0006")]
