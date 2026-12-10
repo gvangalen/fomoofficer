@@ -13,6 +13,7 @@ import {
   fetchTradePlan,
   saveTradePlan,
   generateBotDecision,
+  assessLiveBot,
   markBotExecuted,
   skipBotToday,
   createBotConfig,
@@ -73,9 +74,11 @@ export default function useBotData(options = {}) {
     try {
       const data = await fetchBotConfigs();
       setConfigs(Array.isArray(data) ? data : []);
+      return true;
     } catch (err) {
       console.error(err);
       setError(err.message || "Configs laden mislukt");
+      return false;
     } finally {
       setLoading((l) => ({ ...l, configs: false }));
     }
@@ -136,11 +139,13 @@ export default function useBotData(options = {}) {
       }
 
       setToday(data ?? null);
+      return data ?? null;
 
     } catch (err) {
 
       console.error(err);
       setError(err.message || "Today data laden mislukt");
+      return null;
 
     } finally {
 
@@ -155,9 +160,11 @@ export default function useBotData(options = {}) {
     try {
       const data = await fetchBotHistory(days);
       setHistory(Array.isArray(data) ? data : []);
+      return true;
     } catch (err) {
       console.error(err);
       setError(err.message || "History laden mislukt");
+      return false;
     } finally {
       setLoading((l) => ({ ...l, history: false }));
     }
@@ -472,6 +479,21 @@ export default function useBotData(options = {}) {
     [loadToday, loadHistory, loadPortfolios, loadTradesForBot, loadConfigs]
   );
 
+  const assessLiveBotForBot = useCallback(async (bot_id) => {
+    setLoading((current) => ({ ...current, liveAssessment: true }));
+    try {
+      const result = await assessLiveBot(bot_id);
+      const [todayResult, historyLoaded, configsLoaded] = await Promise.all([
+        loadToday(), loadHistory(30), loadConfigs(),
+      ]);
+      const decisionVisible = todayResult?.decisions?.some((decision) =>
+        Number(decision.id) === Number(result.decision_id) && decision.assessment_only === true);
+      return { ...result, refreshed: Boolean(decisionVisible && historyLoaded && configsLoaded) };
+    } finally {
+      setLoading((current) => ({ ...current, liveAssessment: false }));
+    }
+  }, [loadToday, loadHistory, loadConfigs]);
+
 /* =====================================================
      🔁 Execute Bot Decision
   ===================================================== */
@@ -658,6 +680,7 @@ const createManualOrder = useCallback(
     deleteBot,
   
     generateDecisionForBot,
+    assessLiveBotForBot,
   
     // 🔥 NIEUW
     executeBotDecision,

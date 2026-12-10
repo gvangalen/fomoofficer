@@ -178,3 +178,56 @@ def test_selected_live_bot_snapshot_locks_full_config_before_use(monkeypatch):
     assert "AND b.id = %s" in query
     assert "FOR SHARE OF b, s, st" in query
     assert params == (7, 8)
+
+
+def test_paused_bot_is_selected_only_for_exact_manual_assessment(monkeypatch):
+    calls = []
+    class Cursor:
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def execute(self, query, params):
+            calls.append((query, params))
+        def fetchall(self):
+            return []
+    class Connection:
+        def cursor(self):
+            return Cursor()
+    monkeypatch.setattr(worker, "_table_exists", lambda *_: True)
+    worker._get_active_bots(Connection(), 7)
+    worker._get_active_bots(Connection(), 7, selected_bot_id=8,
+                            lock_parents=True, include_paused_selected=True)
+    assert "b.is_active = TRUE" in calls[0][0]
+    assert "b.is_active = TRUE" not in calls[1][0]
+    assert "AND b.id = %s" in calls[1][0]
+    assert "FOR SHARE OF b, s, st" in calls[1][0]
+    assert calls[1][1] == (7, 8)
+    with pytest.raises(ValueError):
+        worker._get_active_bots(Connection(), 7, include_paused_selected=True)
+
+
+def test_paused_assessment_identity_uses_same_owner_and_parent_locks():
+    class Cursor:
+        query = None
+        params = None
+        def __enter__(self):
+            return self
+        def __exit__(self, *_args):
+            return False
+        def execute(self, query, params):
+            self.query, self.params = query, params
+        def fetchone(self):
+            return None
+    cursor = Cursor()
+    class Connection:
+        def cursor(self):
+            return cursor
+    assert worker._lock_exact_live_assessment_identity(Connection(), 7, {
+        "bot_id": 8, "mode": "manual", "strategy_id": 9,
+        "market_id": 44, "setup_id": 10, "symbol": "BTC",
+    }) is None
+    assert "b.is_active=TRUE" not in cursor.query
+    assert "b.is_live=TRUE" in cursor.query
+    assert "FOR SHARE OF b, s, st, tm" in cursor.query
+    assert cursor.params == (8, 7, "manual", 9, 44, 10, "BTC")

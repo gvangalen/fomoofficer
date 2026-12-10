@@ -178,6 +178,7 @@ function BotPageInner() {
     loadAllTrades,
 
     generateDecisionForBot,
+    assessLiveBotForBot,
     runBacktest,
   } = useBotData();
 
@@ -702,6 +703,35 @@ function BotPageInner() {
     });
   };
 
+  const requestLiveAssessment = (bot) => {
+    if (!bot?.is_live || !bot.market_active || !bot.market_id
+      || String(bot.quote_currency || "").toUpperCase() !== "EUR"
+      || bot.strategy_market_id !== bot.market_id || bot.setup_market_id !== bot.market_id
+      || String(bot.symbol || "").toUpperCase() !== String(bot.market_asset_symbol || "").toUpperCase()) return;
+    openConfirm({
+      title: copy.liveAssessmentTitle,
+      statusLabel: copy.modeLive,
+      tone: "info",
+      context: <p>{bot.name} · {bot.symbol || copy.botLabel}</p>,
+      impact: <p>{copy.liveAssessmentImpact}</p>,
+      safety: <p>{copy.liveAssessmentSafety}</p>,
+      consequence: <p>{copy.liveAssessmentConsequence}</p>,
+      confirmText: copy.liveAssessmentConfirm,
+      busyText: copy.liveAssessmentBusy,
+      onConfirm: async () => {
+        try {
+          const result = await assessLiveBotForBot(bot.id);
+          if (result?.status !== "assessment_only_no_order") throw new Error("Unexpected assessment status");
+          setTradePanelBotId(null);
+          showSnackbar(result.refreshed ? copy.liveAssessmentSuccess : copy.liveAssessmentRefreshFailed,
+            result.refreshed ? "success" : "warning");
+        } catch {
+          showSnackbar(copy.liveAssessmentFailed, "danger");
+        }
+      },
+    });
+  };
+
   const handleContinue = () => {
     setContinuing(true);
     router.push("/onboarding/complete");
@@ -1012,13 +1042,14 @@ function BotPageInner() {
               onOpenSettings={handleOpenBotSettings}
               onUpdateBot={updateBot}
               onGenerate={requestPaperDecision}
-              onTrade={() => setTradePanelBotId((current) => current === activeBot?.id ? null : activeBot?.id)}
+              onAssessLive={requestLiveAssessment}
+              onTrade={() => { if (!decisionsByBot?.[activeBot?.id]?.assessment_only) setTradePanelBotId((current) => current === activeBot?.id ? null : activeBot?.id); }}
               tradeActive={tradePanelBotId === activeBot?.id}
               onBacktest={runBacktest}
               history={history}
             />
           </div>
-          {tradePanelBotId === activeBot?.id && (
+          {tradePanelBotId === activeBot?.id && !decisionsByBot?.[activeBot?.id]?.assessment_only && (
             <div className="min-w-0 max-w-2xl scroll-mt-24">
               <GlobalTradePanel
                 decision={decisionsByBot?.[activeBot?.id]}
