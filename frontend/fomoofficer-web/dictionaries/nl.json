@@ -4434,6 +4434,7 @@
       "stoppingResponse": "Antwoord stoppen...",
       "stopStatusUnknown": "Ik kon niet bevestigen of dit antwoord is gestopt. Vernieuw het gesprek om de opgeslagen uitkomst te zien.",
       "working": "CFO verwerkt je vraag...",
+      "chatOptions": "Gespreksopties",
       "assetContext": "Asset voor dit gesprek",
       "emptyChatTitle": "Waar wil je samen naar kijken?",
       "emptyChatHint": "Stel een vraag over je plan, scores of risico.",

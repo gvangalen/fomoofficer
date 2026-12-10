@@ -376,7 +376,7 @@ export default function FinnWorkspaceShell({ children }) {
           </div>
         ) : null}
         <div
-          className={`${chatOpen ? "fixed" : "hidden"} inset-0 z-[75] bg-white dark:bg-slate-950 min-[1150px]:inset-y-0 min-[1150px]:left-auto min-[1150px]:right-0 ${assistantExpanded ? "min-[1150px]:w-[560px]" : "min-[1150px]:w-[400px] xl:w-[440px]"} min-[1150px]:border-l min-[1150px]:border-slate-200 min-[1150px]:shadow-xl min-[1150px]:dark:border-slate-800`}
+          className={`${chatOpen ? "fixed" : "hidden"} inset-0 z-[75] bg-white dark:bg-slate-950 min-[1150px]:inset-y-0 min-[1150px]:left-auto min-[1150px]:right-0 ${assistantExpanded ? "min-[1150px]:w-[560px]" : "min-[1150px]:w-[400px] xl:w-[440px]"} min-[1150px]:border-l min-[1150px]:border-workspace-edge min-[1150px]:dark:border-slate-800`}
           data-feed-handoff-id={feedDiscussion?.request.context.feed_item_id || undefined}
           data-testid="finn-chat-panel"
         >

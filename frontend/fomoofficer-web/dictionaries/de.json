@@ -4476,6 +4476,7 @@
       "stoppingResponse": "Antwort wird gestoppt...",
       "stopStatusUnknown": "Ich konnte nicht bestätigen, ob diese Antwort gestoppt wurde. Lade das Gespräch neu, um das gespeicherte Ergebnis zu sehen.",
       "working": "CFO verarbeitet deine Frage...",
+      "chatOptions": "Gesprächsoptionen",
       "assetContext": "Asset für dieses Gespräch",
       "emptyChatTitle": "Worüber möchtest du sprechen?",
       "emptyChatHint": "Frag nach deinem Plan, den Scores oder dem Risiko.",

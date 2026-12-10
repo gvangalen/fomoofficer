@@ -62,3 +62,19 @@ test("desktop workspace navigation shares one opaque surface and puts the edge o
   assert.ok(!header.split(/\s+/).some((part) => /^(?:lg:)?(?:border-b|backdrop-blur-xl)$/.test(part)));
   assert.match(shell, /<WorkspaceCanvas className=\{isOnboardingRoute \? "" : "[^"]*lg:border-workspace-edge/);
 });
+
+test("docked CFO chat uses the workspace palette and keeps conversation context and memory reachable", () => {
+  const assistant = read("components/ui/AIAssistant.jsx");
+  const shell = read("components/finn/FinnWorkspaceShell.jsx");
+  assert.match(assistant, /dock \? "min-h-\[60px\] bg-workspace-frame/);
+  assert.match(assistant, /\{dock \? \(\s*<BrandMark/);
+  assert.match(assistant, /\? "bg-workspace-active text-slate-950/);
+  assert.match(assistant, /<summary aria-label=\{at\("uiText.chatOptions"\)\}/);
+  assert.match(assistant, /\{contextPicker\}\s*<details/);
+  assert.match(assistant, /<details[\s\S]*?toggleSavedMemory\(\)[\s\S]*?draftCards.memoryButton/);
+  assert.match(assistant, /setShowMemoryPanel\(\(value\) => !value\)/);
+  assert.match(shell, /min-\[1150px\]:border-l min-\[1150px\]:border-workspace-edge/);
+  for (const locale of ["nl", "en", "de"]) {
+    assert.ok(JSON.parse(read(`dictionaries/${locale}.json`)).assistant.uiText.chatOptions);
+  }
+});

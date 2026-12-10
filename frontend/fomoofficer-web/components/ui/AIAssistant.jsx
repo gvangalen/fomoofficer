@@ -3,7 +3,7 @@
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
-import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check } from "lucide-react";
+import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal } from "lucide-react";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { invalidateWatchlist, useWatchlist } from "@/hooks/useWatchlist";
@@ -13,6 +13,7 @@ import { fetchStrategies } from "@/lib/api/strategy";
 import { fetchBotConfigs } from "@/lib/api/botApi";
 import { useActiveSetup } from "@/app/providers/SetupProvider";
 import { useActiveBot } from "@/app/providers/ActiveBotProvider";
+import BrandMark from "@/components/ui/BrandMark";
 import { actionButtonStyles } from "@/components/ui/actionButtonStyles";
 import { getAssistantSessionId, trackAssistantEvent } from "@/lib/api/assistantAnalytics";
 import { feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
@@ -2926,38 +2927,50 @@ function AIAssistantContent({
           isOpen ? "translate-x-0" : "translate-x-full"
         } w-full md:w-[400px]`;
 
+  const contextPicker = (
+    <div className={dock ? "flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300" : "mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"}>
+      <span>{compactFinnHeader[1]}</span>
+      <span aria-hidden="true">·</span>
+      <select
+        aria-label={at("uiText.assetContext")}
+        value={displayedContextInstrument}
+        disabled={!contextInstrumentOptions.length || (pathname === "/bot" && Boolean(context.bot_id))}
+        onChange={(event) => { void changeChatAsset(
+          contextInstrumentOptions.find((item) => item.key === event.target.value) || null,
+        ); }}
+        className="max-w-32 cursor-pointer rounded bg-transparent font-semibold text-slate-600 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-default dark:text-slate-300"
+      >
+        <option value="" disabled>{at("uiText.assetContext")}</option>
+        {contextInstrumentOptions.map((asset) => <option key={asset.key} value={asset.key}>
+          {asset.key}
+        </option>)}
+      </select>
+    </div>
+  );
+  const toggleSavedMemory = () => {
+    setShowSessionMenu(false);
+    setShowMemoryPanel((value) => !value);
+  };
+
   return (
     <aside className={`${shellClassName} ${className}`.trim()}>
       {/* HEADER */}
-      <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-card dark:bg-[#0f172a] relative z-10 shadow-sm flex-shrink-0">
+      <div className={`relative z-10 flex shrink-0 items-center justify-between ${dock ? "min-h-[60px] bg-workspace-frame px-4 py-2 dark:bg-[#020617]" : "border-b border-slate-100 bg-card p-4 shadow-sm dark:border-slate-800 dark:bg-[#0f172a]"}`}>
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
-             <Bot size={20} />
-          </div>
+          {dock ? (
+            <BrandMark className="h-7 w-7 shrink-0 text-slate-950 dark:text-white" />
+          ) : (
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/30">
+              <Bot size={20} />
+            </div>
+          )}
           <div>
             {isSimpleFinnModal ? (
               <>
-                <h2 className="text-sm font-black text-foreground dark:text-slate-100 tracking-tight">
+                <h2 className={dock ? "text-base font-semibold tracking-tight text-slate-950 dark:text-slate-100" : "text-sm font-black tracking-tight text-foreground dark:text-slate-100"}>
                   CFO
                 </h2>
-                <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-                  <span>{compactFinnHeader[1]}</span>
-                  <span aria-hidden="true">·</span>
-                  <select
-                    aria-label={at("uiText.assetContext")}
-                    value={displayedContextInstrument}
-                    disabled={!contextInstrumentOptions.length || (pathname === "/bot" && Boolean(context.bot_id))}
-                    onChange={(event) => { void changeChatAsset(
-                      contextInstrumentOptions.find((item) => item.key === event.target.value) || null,
-                    ); }}
-                    className="max-w-24 cursor-pointer bg-transparent font-semibold text-slate-600 outline-none disabled:cursor-default dark:text-slate-300"
-                  >
-                    <option value="" disabled>{at("uiText.assetContext")}</option>
-                    {contextInstrumentOptions.map((asset) => <option key={asset.key} value={asset.key}>
-                      {asset.key}
-                    </option>)}
-                  </select>
-                </div>
+                {!dock ? contextPicker : null}
               </>
             ) : (
               <>
@@ -2980,11 +2993,13 @@ function AIAssistantContent({
         <div className="flex items-center gap-1">
           {isSimpleFinnModal ? (
             <>
-              <button type="button" onClick={() => { setShowSessionMenu(false); setShowMemoryPanel((value) => !value); }}
-                aria-label={at("draftCards.savedMemoryLabel")} aria-expanded={showMemoryPanel}
-                className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">
-                {at("draftCards.memoryButton")}
-              </button>
+              {!dock ? (
+                <button type="button" onClick={toggleSavedMemory}
+                  aria-label={at("draftCards.savedMemoryLabel")} aria-expanded={showMemoryPanel}
+                  className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">
+                  {at("draftCards.memoryButton")}
+                </button>
+              ) : null}
               <button type="button" onClick={() => setShowSessionMenu((current) => !current)}
                 aria-label={uiText.backendSessions} aria-expanded={showSessionMenu}
                 className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">
@@ -3014,7 +3029,38 @@ function AIAssistantContent({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar scroll-smooth" ref={scrollRef}>
+      {dock ? (
+        <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-b border-workspace-edge bg-workspace-frame px-4 py-1 dark:border-slate-800 dark:bg-[#020617]">
+          {contextPicker}
+          <details className="relative shrink-0" onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+          }} onKeyDown={(event) => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.stopPropagation();
+            event.currentTarget.querySelector("summary")?.focus();
+            event.currentTarget.open = false;
+          }}>
+            <summary aria-label={at("uiText.chatOptions")}
+              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-slate-800 [&::-webkit-details-marker]:hidden">
+              <MoreHorizontal size={18} aria-hidden="true" />
+            </summary>
+            <div className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <button type="button" aria-label={at("draftCards.savedMemoryLabel")} aria-expanded={showMemoryPanel}
+                onClick={(event) => {
+                  const menu = event.currentTarget.closest("details");
+                  menu?.querySelector("summary")?.focus();
+                  if (menu) menu.open = false;
+                  toggleSavedMemory();
+                }}
+                className="w-full rounded-lg px-3 py-2 text-start text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800">
+                {at("draftCards.memoryButton")}
+              </button>
+            </div>
+          </details>
+        </div>
+      ) : null}
+
+      <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar scroll-smooth" ref={scrollRef}>
 
         {showMemoryPanel && isSimpleFinnModal && (
           <section aria-label={at("draftCards.savedMemoryLabel")} className="m-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
@@ -3049,7 +3095,7 @@ function AIAssistantContent({
         <>
         {/* MESSAGES AREA */}
         {showSimpleFinnHistory ? (
-        <div className={`space-y-4 ${isSimpleFinnModal ? "p-5 pb-8" : "p-6 pb-20"}`}>
+        <div className={`space-y-4 ${dock ? "px-5 pb-7 pt-5" : isSimpleFinnModal ? "p-5 pb-8" : "p-6 pb-20"}`}>
           {isSimpleFinnModal && showSessionMenu && (
             <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between gap-3">
@@ -3131,12 +3177,14 @@ function AIAssistantContent({
               <div className={m.role === "user" ? "max-w-[90%]" : "w-full"}>
                 <div className={`${m.role === "user" ? "rounded-2xl px-4 py-3" : "w-full"} ${
                 m.role === "user"
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-600/10"
+                  ? dock
+                    ? "bg-workspace-active text-slate-950 dark:bg-blue-950/60 dark:text-slate-100"
+                    : "bg-blue-600 text-white shadow-lg shadow-blue-600/10"
                   : m.isError
                     ? "rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
                     : "text-foreground dark:text-slate-100"
                 }`}>
-                <p className="whitespace-pre-line text-[15px] leading-7">
+                <p className={`whitespace-pre-line break-words text-[15px] ${dock ? "leading-relaxed" : "leading-7"}`}>
                   {m.role === "assistant"
                     ? parseFinnChatText(m.text).map((part, index) => part.bold
                       ? <strong key={index}>{part.text}</strong>
@@ -3326,7 +3374,7 @@ function AIAssistantContent({
 
       {/* INPUT AREA */}
       {!previewSectionsOnly && (
-      <div className="p-6 bg-card dark:bg-[#0f172a] border-t border-slate-100 dark:border-slate-800 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.05)] relative z-10 flex-shrink-0">
+      <div className={`relative z-10 shrink-0 bg-card dark:bg-[#0f172a] ${dock ? "px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]" : "border-t border-slate-100 p-6 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.05)] dark:border-slate-800"}`}>
         {pathname?.includes("/admin") && activeState && activeState.current_flow && activeState.current_flow !== "none" && progress && (
           <div className="mb-4 p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/80 rounded-2xl flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
@@ -3422,7 +3470,7 @@ function AIAssistantContent({
               }
             }}
             placeholder={isSimpleFinnModal ? composerMenuCopy.placeholder : uiText.inputPlaceholder}
-            className={`block max-h-40 min-h-[56px] w-full resize-none overflow-y-auto rounded-2xl border border-slate-100 bg-[var(--color-border-subtle)] py-4 pr-14 text-[15px] leading-6 text-foreground outline-none transition-all focus:border-blue-600/20 focus:bg-white focus:ring-4 focus:ring-blue-600/5 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:bg-slate-800 ${isSimpleFinnModal ? "pl-14" : "pl-6"}`}
+            className={`block max-h-40 min-h-[56px] w-full resize-none overflow-y-auto rounded-2xl border py-4 pr-14 leading-6 text-foreground outline-none transition-colors dark:text-slate-100 ${isSimpleFinnModal ? "pl-14" : "pl-6"} ${dock ? "border-workspace-edge bg-white text-base focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900" : "border-slate-100 bg-[var(--color-border-subtle)] text-[15px] focus:border-blue-600/20 focus:bg-white focus:ring-4 focus:ring-blue-600/5 dark:border-slate-800 dark:bg-slate-900 dark:focus:bg-slate-800"}`}
           />
           <button
             onClick={() => {
@@ -3432,7 +3480,7 @@ function AIAssistantContent({
             }}
             aria-label={loading ? at("uiText.stopResponse") : at("uiText.sendMessage")}
             disabled={!loading && !activeQuery.trim()}
-            className="absolute bottom-3 right-3 rounded-xl bg-blue-600 p-2 text-white shadow-lg transition-all hover:bg-blue-700 disabled:opacity-50"
+            className={`absolute bottom-3 right-3 rounded-xl bg-blue-600 p-2 text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 ${dock ? "" : "shadow-lg"}`}
           >
             {loading ? <Square size={18} fill="currentColor" /> : <Send size={18} />}
           </button>
