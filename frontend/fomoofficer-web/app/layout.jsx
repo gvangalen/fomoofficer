@@ -17,7 +17,13 @@ export const metadata = {
   description: BRANDING.META_DESCRIPTION,
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://fomoofficer.com"),
   manifest: "/manifest.json",
-  icons: { icon: "/fomoofficer-icon-48.png", apple: "/fomoofficer-icon-192.png" },
+  icons: {
+    icon: [
+      { url: "/fomoofficer-icon-48.png?v=f-mark", type: "image/png", sizes: "48x48" },
+      { url: "/fomoofficer-icon.svg?v=f-mark", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: { url: "/fomoofficer-apple-touch-180.png", type: "image/png", sizes: "180x180" },
+  },
   alternates: {
     canonical: "/",
   },
@@ -176,7 +182,6 @@ export default function RootLayout({ children }) {
   return (
     <html lang={fallbackLocale} suppressHydrationWarning>
       <head>
-        <link rel="apple-touch-icon" href="/fomoofficer-icon-192.png" />
         <StaleAppRecoveryScript />
         <script dangerouslySetInnerHTML={{ __html: getLocaleBootScript() }} />
       </head>

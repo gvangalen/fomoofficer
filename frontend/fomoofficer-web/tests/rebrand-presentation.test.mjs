@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -31,11 +31,39 @@ test("the public web and mobile entry points introduce CFO under the Fomo Office
 test("all declared Fomo Officer app icons exist and web recognizes both transition domains", () => {
   const manifest = JSON.parse(read("public/manifest.json"));
   assert.equal(manifest.name, "Fomo Officer");
+  const readAsset = path => readFileSync(new URL(path, root));
+  const assertPng = (path, width, height) => {
+    const bytes = readAsset(path);
+    assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+    assert.equal(bytes.readUInt32BE(16), width);
+    assert.equal(bytes.readUInt32BE(20), height);
+    return bytes;
+  };
+  assert.deepEqual(manifest.icons.map(icon => icon.sizes), ["192x192", "512x512"]);
   for (const icon of manifest.icons) {
-    assert.ok(existsSync(new URL(`public${icon.src}`, root)));
+    const url = new URL(icon.src, "https://fomoofficer.com");
+    const size = Number(icon.sizes.split("x")[0]);
+    assert.equal(url.searchParams.get("v"), "f-mark");
+    assert.match(icon.purpose, /\bmaskable\b/);
+    assertPng(`public${url.pathname}`, size, size);
   }
-  assert.ok(existsSync(new URL("public/fomoofficer-icon-48.png", root)));
-  assert.ok(existsSync(new URL("../../mobile/assets/fomoofficer-icon.png", root)));
+  const layout = read("app/layout.jsx");
+  assert.match(layout, /fomoofficer-icon-48\.png\?v=f-mark/);
+  assert.match(layout, /fomoofficer-icon\.svg\?v=f-mark/);
+  assert.match(layout, /fomoofficer-apple-touch-180\.png/);
+  assert.doesNotMatch(layout, /<link rel="apple-touch-icon"/);
+  assertPng("public/fomoofficer-icon-48.png", 48, 48);
+  assertPng("public/fomoofficer-apple-touch-180.png", 180, 180);
+  assert.equal(readAsset("public/favicon.ico").subarray(0, 4).toString("hex"), "00000100");
+  assert.doesNotMatch(read("public/fomoofficer-icon.svg"), /<text\b|>CFO</);
+  const { expo } = JSON.parse(read("../../mobile/app.json"));
+  const appIcon = assertPng(`../../mobile/${expo.icon}`, 1024, 1024);
+  assert.equal(appIcon[25], 2, "Native app icon must be opaque RGB");
+  const adaptive = assertPng(`../../mobile/${expo.android.adaptiveIcon.foregroundImage}`, 1024, 1024);
+  assert.equal(adaptive[25], 6, "Android adaptive foreground must retain transparency");
+  assert.equal(expo.android.adaptiveIcon.backgroundColor, "#111B33");
+  assertPng(`../../mobile/${expo.splash.image}`, 1024, 1024);
+  assertPng(`../../mobile/${expo.web.favicon}`, 48, 48);
   const config = read("lib/config.js");
   assert.match(config, /fomoofficer\|tradamind/);
 });
