@@ -13,6 +13,25 @@ class BotRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def exact_live_decision_snapshot(
+        self, user_id: int, bot_id: int, decision_id: int,
+    ) -> tuple[str, str]:
+        """Lock the selected decision until the preflight or sending intent commits."""
+        result = await self.session.execute(text("""
+            SELECT to_jsonb(d) AS decision, d.decision_ts
+            FROM bot_decisions d
+            WHERE d.id=:decision_id AND d.user_id=:user_id AND d.bot_id=:bot_id
+            FOR SHARE OF d
+        """), {"decision_id": decision_id, "user_id": user_id, "bot_id": bot_id})
+        row = result.mappings().first()
+        if row is None or row["decision_ts"] is None:
+            raise LookupError("exact_live_decision_missing")
+        canonical = json.dumps(row["decision"], sort_keys=True, separators=(",", ":"), default=str)
+        timestamp = row["decision_ts"]
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest(), timestamp.isoformat()
+
     async def exact_live_order_context_hash(self, user_id: int, bot_id: int) -> str:
         """Fingerprint every persisted execution parent, including rows without revisions."""
         result = await self.session.execute(text("""

@@ -423,10 +423,13 @@ export const createManualOrder = async ({
   paper_preview_token,
   value_eur,
   idempotency_key,
+  advice_decision_id,
   risk_acknowledged = false,
   live_preflight_token,
   live_preflight_action_id,
+  live_preflight_record_id,
   setup_block_acknowledged = false,
+  missing_indicator_acknowledged = false,
 }) => {
   if (!bot_id) throw new Error("bot_id is verplicht");
   if (!side) throw new Error("side is verplicht");
@@ -450,10 +453,13 @@ export const createManualOrder = async ({
         paper_preview_token,
         value_eur: toNumber(value_eur, undefined),
         idempotency_key,
+        advice_decision_id,
         risk_acknowledged,
         live_preflight_token,
         live_preflight_action_id,
+        live_preflight_record_id,
         setup_block_acknowledged,
+        missing_indicator_acknowledged,
       }),
     })
   );
@@ -465,12 +471,14 @@ export const preflightManualOrder = async ({
   side,
   quantity,
   price,
+  price_currency,
   value_eur,
   idempotency_key,
   risk_acknowledged = true,
   live_preflight_token,
   live_preflight_action_id,
   setup_block_acknowledged = false,
+  missing_indicator_acknowledged = false,
 }) => {
   if (!bot_id) throw new Error("bot_id is verplicht");
   if (!side) throw new Error("side is verplicht");
@@ -491,12 +499,14 @@ export const preflightManualOrder = async ({
           side,
           quantity: qty,
           price: pr,
+          price_currency,
           value_eur: toNumber(value_eur, undefined),
           idempotency_key,
           risk_acknowledged,
           live_preflight_token,
           live_preflight_action_id,
           setup_block_acknowledged,
+          missing_indicator_acknowledged,
         }),
       })
     );

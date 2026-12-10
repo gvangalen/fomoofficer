@@ -257,7 +257,30 @@ class BotService:
             "risk_acknowledged": payload.risk_acknowledged,
             "setup_block_acknowledged": payload.setup_block_acknowledged,
             "missing_indicator_acknowledged": payload.missing_indicator_acknowledged,
+            "decision_snapshot_hash": live_context["decision_snapshot_hash"],
         }
+
+    async def _bind_exact_live_decision_snapshot(
+        self, user_id: int, bot_id: int, live_context: Dict[str, Any],
+    ) -> None:
+        freshness = live_context.get("decision_freshness") or {}
+        try:
+            decision_id = int(freshness["decision_id"])
+            expected_timestamp = str(freshness["source_timestamp"])
+            snapshot_hash, timestamp = await self.repository.exact_live_decision_snapshot(
+                user_id, bot_id, decision_id,
+            )
+        except (KeyError, TypeError, ValueError, LookupError) as exc:
+            raise HTTPException(409, {
+                "code": "LIVE_ORDER_DECISION_CHANGED",
+                "message": "De botbeslissing kon niet meer worden bevestigd. Begin opnieuw.",
+            }) from exc
+        if timestamp != expected_timestamp:
+            raise HTTPException(409, {
+                "code": "LIVE_ORDER_DECISION_CHANGED",
+                "message": "De botbeslissing is gewijzigd. Begin opnieuw.",
+            })
+        live_context["decision_snapshot_hash"] = snapshot_hash
 
     async def _verify_exact_live_replay(
         self, user_id: int, bot: Dict[str, Any], payload: BotManualOrderSchema,
@@ -2648,6 +2671,9 @@ class BotService:
 
         live_context = await self.require_live_manual_order_preflight_context(user_id, bot, payload, notional)
 
+        if exact_live:
+            await self._bind_exact_live_decision_snapshot(user_id, payload.bot_id, live_context)
+
         if exact_live and payload.live_preflight_record_id is None:
             raise HTTPException(409, {
                 "code": "LIVE_ORDER_PREFLIGHT_RECORD_REQUIRED",
@@ -3002,6 +3028,8 @@ class BotService:
             }
 
         live_context = await self.require_live_manual_order_preflight_context(user_id, bot, payload, notional)
+        if bot.get("is_live") and bot.get("market_id") is not None:
+            await self._bind_exact_live_decision_snapshot(user_id, payload.bot_id, live_context)
         stats = await self.repository.get_bot_ledger_stats(user_id, payload.bot_id, date.today())
         paper_cash = None
         if not bot.get("is_live"):

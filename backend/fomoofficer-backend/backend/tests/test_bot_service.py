@@ -962,6 +962,11 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
     service = BotService(session)
     repo = PairRepo()
     service.repository = repo
+    async def decision_snapshot(user_id, bot_id, decision_id):
+        freshness = await service.require_fresh_live_decision_context(user_id, bot_id)
+        assert decision_id == freshness["decision_id"]
+        return "d" * 64, freshness["source_timestamp"]
+    repo.exact_live_decision_snapshot = decision_snapshot
     _attach_live_portfolio_context(service, repo)
     async def active_keys(_user_id):
         return [SimpleNamespace(id=55, exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
@@ -1006,6 +1011,7 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
     assert inserted["user_id"] == 7
     assert inserted["decision_id"] == 1
     assert inserted["context_hash"] == "a" * 64
+    assert json.loads(inserted["intent"])["decision_snapshot_hash"] == "d" * 64
     assert "test" not in inserted["intent"]
     assert session.commits >= 1
     if audit_fails:

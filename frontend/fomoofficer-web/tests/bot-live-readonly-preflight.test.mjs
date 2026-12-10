@@ -17,8 +17,17 @@ test("a verified read-only exact-market preflight cannot offer Live order confir
 });
 
 test("confirmation requires a clear result and separate Live acknowledgement", () => {
-  assert.equal(canConfirmManualOrder({ ok: true, blocked: false, is_live: true }, false, false), false);
-  assert.equal(canConfirmManualOrder({ ok: true, blocked: false, is_live: true }, true, false), true);
-  assert.equal(canConfirmManualOrder({ ok: true, blocked: false, is_live: true }, true, true), false);
+  const persisted = {
+    ok: true, blocked: false, is_live: true,
+    preflight_record_persisted: true,
+    preflight_record_id: "123e4567-e89b-42d3-a456-426614174000",
+    requires_exact_live_binding: true,
+  };
+  assert.equal(canConfirmManualOrder(persisted, false, false), false);
+  assert.equal(canConfirmManualOrder(persisted, true, false), true);
+  assert.equal(canConfirmManualOrder(persisted, true, true), false);
+  assert.equal(canConfirmManualOrder({ ...persisted, preflight_record_id: null }, true, false), false);
+  assert.equal(canConfirmManualOrder({ ...persisted, preflight_record_persisted: false }, true, false), false);
+  assert.equal(canConfirmManualOrder({ ok: true, blocked: false, is_live: true, requires_exact_live_binding: false }, true, false), true);
   assert.equal(canConfirmManualOrder({ ok: true, blocked: false, is_live: false }, false, false), true);
 });
