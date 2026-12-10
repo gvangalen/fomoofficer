@@ -793,6 +793,10 @@ class BotService:
                 "strategy_id": r.get("strategy_id"),
                 "symbol": r.get("symbol"),
                 "market_id": r.get("market_id"),
+                "market_asset_symbol": r.get("market_asset_symbol"),
+                "market_active": bool(r.get("market_active")),
+                "strategy_market_id": r.get("strategy_market_id"),
+                "setup_market_id": r.get("setup_market_id"),
                 "quote_currency": r.get("quote_currency"),
                 "provider_symbol": r.get("provider_symbol"),
                 "tradingview_symbol": r.get("tradingview_symbol"),
@@ -2199,6 +2203,9 @@ class BotService:
         }
         
         bot_rows = await self.repository.get_active_bots_with_setups(user_id)
+        paused_assessments = getattr(self.repository, "get_paused_live_assessment_bots_with_setups", None)
+        if paused_assessments is not None:
+            bot_rows.extend(await paused_assessments(user_id, today))
         if not bot_rows:
             return {"date": str(today), "scores": daily_scores, "decisions": [], "orders": unresolved_orders, "executions": []}
             
@@ -2268,6 +2275,8 @@ class BotService:
             if decision_stale:
                 decisions_by_bot[bot_id] = {
                     "bot_id": bot_id, "bot_name": bot["bot_name"], "symbol": r["symbol"],
+                    "assessment_only": r.get("decision_kind") == "live_manual_assessment",
+                    "order_not_created": r.get("decision_kind") == "live_manual_assessment",
                     "setup_name": bot.get("setup_name"), "setup_id": r["setup_id"],
                     "strategy_id": r["strategy_id"], "decision_stale": True,
                     "setup_last_validated": setup_revision.isoformat() if setup_revision else None,
@@ -3331,7 +3340,7 @@ class BotService:
     async def assess_exact_live_bot(self, user_id: int, bot_id: int) -> dict:
         """Persist one current exact-EUR assessment without creating an order."""
         bot = await self.repository.get_bot_config(user_id, bot_id)
-        if not bot or not bot.get("is_active") or not bot.get("is_live"):
+        if not bot or not bot.get("is_live"):
             raise HTTPException(409, {"code": "LIVE_ASSESSMENT_BOT_UNAVAILABLE"})
         market_id = bot.get("market_id")
         if (market_id is None or str(bot.get("quote_currency") or "").upper() != "EUR"

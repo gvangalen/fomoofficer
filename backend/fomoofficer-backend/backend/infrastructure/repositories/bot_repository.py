@@ -296,6 +296,34 @@ class BotRepository:
         result = await self.session.execute(query, {"user_id": user_id})
         return [dict(r._mapping) for r in result.fetchall()]
 
+    async def get_paused_live_assessment_bots_with_setups(
+        self, user_id: int, decision_date: date,
+    ) -> List[dict]:
+        """Include a paused Live bot in Today only after an explicit assessment."""
+        result = await self.session.execute(text("""
+            SELECT b.id, b.name, b.is_live, b.market_id,
+              b.updated_at AS bot_updated_at,
+              COALESCE(NULLIF(UPPER(b.symbol), ''), NULLIF(UPPER(s.symbol), ''),
+                       NULLIF(UPPER(s.data->>'symbol'), ''), NULLIF(UPPER(st.symbol), '')) AS symbol,
+              COALESCE(s.timeframe, s.data->>'timeframe', st.timeframe, '—') AS timeframe,
+              s.setup_type, s.id AS strategy_id,
+              st.name AS setup_name, st.id AS setup_id,
+              st.last_validated AS setup_last_validated
+            FROM bot_configs b
+            LEFT JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
+            LEFT JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
+            WHERE b.user_id=:user_id AND b.is_active=FALSE AND b.is_live=TRUE
+              AND b.market_id IS NOT NULL
+              AND EXISTS (
+                SELECT 1 FROM bot_decisions d
+                WHERE d.user_id=b.user_id AND d.bot_id=b.id
+                  AND d.decision_kind='live_manual_assessment'
+                  AND d.decision_date=:decision_date
+              )
+            ORDER BY b.id ASC
+        """), {"user_id": user_id, "decision_date": decision_date})
+        return [dict(r._mapping) for r in result.fetchall()]
+
     async def get_bot_decisions_by_date(self, user_id: int, decision_date: date) -> List[dict]:
         if not await self.check_table_exists("bot_decisions"):
             return []
@@ -330,7 +358,7 @@ class BotRepository:
             WHERE d.user_id=:user_id AND d.bot_id=:bot_id
               AND d.decision_date=:decision_date
               AND d.decision_kind='live_manual_assessment'
-              AND b.is_active=TRUE AND b.is_live=TRUE
+              AND b.is_live=TRUE
               AND b.market_id=d.market_id
               AND d.strategy_id=s.id AND d.setup_id=st.id
               AND s.market_id=b.market_id AND st.market_id=b.market_id
