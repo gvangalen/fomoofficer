@@ -153,7 +153,7 @@ def validate_profile_fields(fields: dict[str, Any]) -> dict[str, Any]:
     """Reject invented, empty, or unbounded preferences before confirmation."""
     if not isinstance(fields, dict) or not fields:
         raise ValueError("profile_fields_required")
-    if set(fields) - (set(PROFILE_FIELD_OPTIONS) | {"trader_context"}):
+    if set(fields) - (set(PROFILE_FIELD_OPTIONS) | {"trader_context", "portfolio_goal"}):
         raise ValueError("profile_field_unsupported")
     validated: dict[str, Any] = {}
     for key, value in fields.items():
@@ -161,6 +161,11 @@ def validate_profile_fields(fields: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(value, str) or len(value.strip()) > 1000:
                 raise ValueError("profile_context_invalid")
             validated[key] = normalize_trader_context(value)
+            continue
+        if key == "portfolio_goal":
+            if not isinstance(value, str) or not value.strip() or len(value.strip()) > 1000:
+                raise ValueError("portfolio_goal_invalid")
+            validated[key] = value.strip()
             continue
         if (not isinstance(value, list) or len(value) > 3
                 or any(not isinstance(item, str) for item in value)

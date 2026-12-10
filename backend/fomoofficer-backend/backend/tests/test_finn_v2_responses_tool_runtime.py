@@ -926,6 +926,21 @@ def test_direct_trader_profile_readback_uses_effective_locale(locale, question, 
     assert expected in answer.text
 
 
+def test_direct_profile_readback_shows_separately_saved_portfolio_goal():
+    prepared = SimpleNamespace(locale="nl", response=SimpleNamespace(
+        text="Je profiel is onbekend.", uses_previous_response=False, turn_contract=None,
+        tool_trace=({"name": "get_my_profile_and_risk_style", "status": "completed",
+                     "result": {"results": [{"scope": "read_profile", "status": "completed",
+                                            "data": {"has_profile": True, "trader_profile": {},
+                                                     "trader_context": "60% BTC en 40% ETF's",
+                                                     "portfolio_goal": "60% BTC en 40% ETF's"}}]}},),
+    ))
+    answer = _minimal_read_answer(message="Wat zegt mijn traderprofiel?", prepared=prepared)
+    assert answer.status == "completed"
+    assert "Portefeuilledoel: 60% BTC en 40% ETF's" in answer.text
+    assert answer.text.count("60% BTC en 40% ETF's") == 1
+
+
 def test_direct_profile_readback_asks_about_saved_long_term_and_active_focus():
     prepared = SimpleNamespace(locale="nl", response=SimpleNamespace(
         text="Je profiel is onbekend.", uses_previous_response=False, turn_contract=None,

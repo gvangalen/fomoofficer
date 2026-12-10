@@ -5,6 +5,7 @@ import { getLocaleLabel } from "@/lib/i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { getAssistantPreferences, updateAssistantPreferences } from "@/lib/api/ai";
 import TraderContextField from "@/components/profile/TraderContextField";
+import { openFinnContext } from "@/lib/finnCommandSearch";
 import Link from "next/link";
 import {
   createOptionLabelMap,
@@ -64,6 +65,11 @@ export default function ProfilePage() {
   const [timeZone, setTimeZone] = useState("");
   const [savingTimeZone, setSavingTimeZone] = useState(false);
   const [timeZoneError, setTimeZoneError] = useState(null);
+  const [portfolioGoal, setPortfolioGoal] = useState("");
+  const [cashFloorDraft, setCashFloorDraft] = useState({ paper: "", live: "" });
+  const [savedPortfolioPreferences, setSavedPortfolioPreferences] = useState(null);
+  const [savingPortfolioGoal, setSavingPortfolioGoal] = useState(false);
+  const [portfolioGoalError, setPortfolioGoalError] = useState(null);
   const [profileForm, setProfileForm] = useState({
     trader_types: [],
     primary_timeframes: [],
@@ -125,11 +131,23 @@ export default function ProfilePage() {
         if (cancelled) return;
 
         setProfileForm(normalizeTraderProfilePreferences(preferences));
+        setPortfolioGoal(typeof preferences.portfolio_goal === "string" ? preferences.portfolio_goal : "");
+        setCashFloorDraft(Object.fromEntries(["paper", "live"].map((environment) => {
+          const value = preferences[`${environment}_cash_alert_below_pct`];
+          return [environment, Number.isInteger(value) && value > 0 ? String(value) : ""];
+        })));
+        setSavedPortfolioPreferences({
+          portfolio_goal: typeof preferences.portfolio_goal === "string" ? preferences.portfolio_goal : "",
+          paper_cash_alert_below_pct: Number(preferences.paper_cash_alert_below_pct) || 0,
+          live_cash_alert_below_pct: Number(preferences.live_cash_alert_below_pct) || 0,
+        });
         setTimeZone(preferences.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
       } catch (err) {
         console.error("Trader profile load failed", err);
         if (!cancelled) {
           setProfileError(t?.traderProfile?.profilePage?.loadError);
+          setPortfolioGoalError(t?.traderProfile?.profilePage?.loadError);
+          setSavedPortfolioPreferences(null);
         }
       } finally {
         if (!cancelled) {
@@ -139,8 +157,10 @@ export default function ProfilePage() {
     }
 
     loadPreferences();
+    window.addEventListener("fomoofficer:profile-updated", loadPreferences);
     return () => {
       cancelled = true;
+      window.removeEventListener("fomoofficer:profile-updated", loadPreferences);
     };
   }, [t]);
 
@@ -188,6 +208,38 @@ export default function ProfilePage() {
       setProfileError(t?.traderProfile?.profilePage?.saveError);
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleSavePortfolioGoal = async () => {
+    if (!savedPortfolioPreferences) return;
+    const limits = Object.fromEntries(["paper", "live"].map((environment) => {
+      const raw = cashFloorDraft[environment].trim();
+      return [environment, raw === "" ? 0 : Number(raw)];
+    }));
+    if (Object.values(limits).some((value) => !Number.isInteger(value) || value < 0 || value > 99)) {
+      setPortfolioGoalError(t?.portfolioPage?.cashAlertError);
+      return;
+    }
+    const updates = {};
+    if (portfolioGoal.trim() !== savedPortfolioPreferences.portfolio_goal) {
+      updates.portfolio_goal = portfolioGoal.trim();
+    }
+    for (const environment of ["paper", "live"]) {
+      const key = `${environment}_cash_alert_below_pct`;
+      if (limits[environment] !== savedPortfolioPreferences[key]) updates[key] = limits[environment];
+    }
+    if (Object.keys(updates).length === 0) return;
+    try {
+      setSavingPortfolioGoal(true);
+      setPortfolioGoalError(null);
+      await updateAssistantPreferences(updates);
+      setSavedPortfolioPreferences((previous) => ({ ...previous, ...updates }));
+      showSnackbar(t?.portfolioPage?.goalSaved, "success");
+    } catch {
+      setPortfolioGoalError(t?.portfolioPage?.goalSaveError);
+    } finally {
+      setSavingPortfolioGoal(false);
     }
   };
 
@@ -695,6 +747,44 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+      </section>
+
+      <section id="portfolio-preferences" className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <h2 className="text-xl font-black text-slate-900">{t?.portfolioPage?.goalTitle}</h2>
+        <p className="mt-2 text-sm text-slate-600">{t?.portfolioPage?.goalHelp}</p>
+        <button type="button" className="mt-4 text-sm font-bold text-blue-600 hover:underline"
+          onClick={() => openFinnContext({
+            query: ({
+              nl: "Werk mijn traderprofiel bij. Ik heb de onboarding afgerond. Vraag wat ik met mijn portefeuille wil bereiken, of ik één asset of een mix voor ogen heb en welke achtergrond of grens belangrijk is. Stel één open vraag. Maak pas na mijn antwoord een profielvoorstel dat ik kan bevestigen.",
+              en: "Update my trader profile. I have completed onboarding. Ask what I want to achieve with my portfolio, whether I picture one asset or a mix, and which background or limit matters to me. Ask one open question. Prepare a profile proposal only after I answer, and wait for my confirmation.",
+              de: "Aktualisiere mein Traderprofil. Ich habe das Onboarding abgeschlossen. Frage, was ich mit meinem Portfolio erreichen möchte, ob ich eine Anlage oder eine Mischung plane und welcher Hintergrund oder welche Grenze mir wichtig ist. Stelle eine offene Frage. Erstelle erst nach meiner Antwort einen Profilvorschlag zur Bestätigung.",
+            })[locale?.split("-")[0]] || "Werk mijn traderprofiel bij. Ik heb de onboarding afgerond. Vraag wat ik met mijn portefeuille wil bereiken, of ik één asset of een mix voor ogen heb en welke achtergrond of grens belangrijk is. Stel één open vraag. Maak pas na mijn antwoord een profielvoorstel dat ik kan bevestigen.",
+            context: { page: "/profile", locale },
+          })}>
+          {t?.portfolioPage?.goalDiscuss}
+        </button>
+        <label className="mt-5 block text-sm font-semibold text-slate-700">
+          {t?.portfolioPage?.goalField}
+          <textarea value={portfolioGoal} maxLength={1000} rows={3}
+            onChange={(event) => setPortfolioGoal(event.target.value)}
+            placeholder={t?.portfolioPage?.goalPlaceholder}
+            className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm font-normal" />
+        </label>
+        <p className="mt-4 text-sm text-slate-600">{t?.portfolioPage?.floorHelp}</p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          {(["paper", "live"]).map((environment) => <label key={environment} className="text-sm font-semibold text-slate-700">
+            {environment === "paper" ? t?.portfolioPage?.cashAlertLabel : t?.portfolioPage?.liveCashAlertLabel}
+            <input type="number" min="1" max="99" step="1" value={cashFloorDraft[environment]}
+              onChange={(event) => setCashFloorDraft((current) => ({ ...current, [environment]: event.target.value }))}
+              placeholder={t?.portfolioPage?.cashAlertOff}
+              className="mt-2 block w-36 rounded-xl border border-slate-300 px-3 py-2 font-normal" />
+          </label>)}
+        </div>
+        {portfolioGoalError && <p role="alert" className="mt-3 text-sm text-red-600">{portfolioGoalError}</p>}
+        <button type="button" onClick={handleSavePortfolioGoal} disabled={!savedPortfolioPreferences || loadingPreferences || savingPortfolioGoal}
+          className="mt-5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+          {t?.portfolioPage?.goalSave}
+        </button>
       </section>
 
       {/* 3. ACTIONS */}

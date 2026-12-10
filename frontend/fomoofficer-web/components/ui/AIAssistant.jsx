@@ -2084,6 +2084,9 @@ function AIAssistantContent({
           await persistActiveFinnSessionId(confirmedConversationId);
         }
         const operationId = execution.operation_type || displayContext.operation_id || "";
+        if (operationId === "save_trader_profile") {
+          window.dispatchEvent(new Event("fomoofficer:profile-updated"));
+        }
         const executedMemoryCandidateId = operationId === "save_trader_profile"
           ? messagesRef.current.find((message) => message?.state?.run_id === displayContext.run_id)?.memoryCandidateId
           : null;
@@ -2594,6 +2597,7 @@ function AIAssistantContent({
         ["primary_timeframes", t?.traderProfile?.groups?.timeframes?.title, labels.timeframes],
         ["behavior_flags", t?.traderProfile?.groups?.behavior?.title, labels.behaviorFlags],
         ["trader_context", t?.traderProfile?.groups?.traderContext?.title, {}],
+        ["portfolio_goal", t?.portfolioPage?.goalTitle || "Gewenste portefeuilleverdeling", {}],
       ].filter(([key]) => fields[key] !== undefined).map(([key, title, options]) => ({
         key, title: title || key,
         value: Array.isArray(fields[key])

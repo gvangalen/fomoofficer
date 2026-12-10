@@ -342,8 +342,9 @@ class FinnV2OperationStateService:
             candidate = self._canonical_input(
                 "profile_fields", dict(supplied_inputs or {}).get("profile_fields")
             )
-            if (isinstance(candidate, dict) and set(candidate) == {"trader_context"}
-                    and candidate["trader_context"] == str(message or "").strip()):
+            if (isinstance(candidate, dict)
+                    and set(candidate) in ({"trader_context"}, {"portfolio_goal"})
+                    and next(iter(candidate.values())) == str(message or "").strip()):
                 explicit["profile_fields"] = candidate
         if contract.operation_id == "create_setup" and prior_plan_scope == "setup_and_strategy":
             if not self._is_explicit_correction(message) and explicit.get("setup_type") == "dca":

@@ -14,6 +14,9 @@ SCHEMA_VERSION = "2026-08-17.block3"
 class TraderProfileData(BaseModel):
     trader_profile: dict[str, List[str]] = Field(default_factory=dict)
     trader_context: Optional[str] = None
+    portfolio_goal: Optional[str] = None
+    paper_cash_alert_below_pct: Optional[int] = None
+    live_cash_alert_below_pct: Optional[int] = None
     has_profile: bool = False
 
 

@@ -22,6 +22,12 @@ from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
 from backend.services.watchlist_conversation_service import replacement_mentions
 
 
+PORTFOLIO_ASSET_PATTERN = (
+    r"(?:" + "|".join(re.escape(symbol.casefold()) for symbol in sorted(DEFAULT_ASSET_CATALOG, key=len, reverse=True))
+    + r"|bitcoin|crypto|cryptovaluta|aandelen|stocks|shares|aktien|etf(?:'s|s)?|indexfondsen|cash|kas)"
+)
+
+
 def onboarding_profile_intro(message: str) -> bool:
     return str(message or "").strip().casefold().startswith((
         "werk mijn traderprofiel bij. ik heb de onboarding afgerond.",
@@ -78,7 +84,7 @@ def onboarding_portfolio_context_answer(message: str) -> bool:
     # A complete, bounded sentence is required. A keyword match can swallow a
     # second instruction ("... Voer dit nu uit") into a profile proposal.
     answer = normalized.replace("’", "'").removesuffix(".")
-    asset = r"(?:btc|bitcoin|crypto|cryptovaluta|aandelen|stocks|shares|aktien|etf(?:'s|s)?|indexfondsen|cash|kas)"
+    asset = PORTFOLIO_ASSET_PATTERN
     asset_list = rf"{asset}(?:\s*(?:,|en|and|und)\s*{asset})*"
     allocation = rf"\d+(?:[,.]\d+)?\s*%\s*{asset}"
     allocations = rf"{allocation}(?:\s*(?:,|en|and|und)\s*{allocation})*"
@@ -166,6 +172,14 @@ def onboarding_profile_model_answer(message: str) -> bool:
     return bool(re.fullmatch(bounded_answers, text, re.I))
 
 
+def onboarding_portfolio_goal_answer(message: str) -> bool:
+    """Keep a stated asset mix separate from general profile background."""
+    return bool(
+        onboarding_portfolio_context_answer(message)
+        and re.search(rf"\b{PORTFOLIO_ASSET_PATTERN}\b", message, re.I)
+    )
+
+
 class FinnResponsesProposalSelection:
     def __init__(self, registry: FinnV2OperationRegistry | None = None) -> None:
         self.registry = registry or FinnV2OperationRegistry()
@@ -226,10 +240,13 @@ class FinnResponsesProposalSelection:
             answer = str(message or "").strip()
             # Only the user's new words may enter this proposal. The model
             # cannot rewrite previously saved style, goal, or risk choices.
-            inputs["profile_fields"] = {"trader_context": answer} if (
-                onboarding_profile_model_answer(answer)
-                and not onboarding_profile_declined(answer)
-            ) else {}
+            if onboarding_profile_model_answer(answer) and not onboarding_profile_declined(answer):
+                inputs["profile_fields"] = (
+                    {"portfolio_goal": answer} if onboarding_portfolio_goal_answer(answer)
+                    else {"trader_context": answer}
+                )
+            else:
+                inputs["profile_fields"] = {}
         if contract.operation_id in {"update_setup", "update_strategy", "update_bot"}:
             from backend.services.setup_service import SetupService
             from backend.services.strategy_service import StrategyService
@@ -452,7 +469,9 @@ class FinnResponsesProposalSelection:
             # A superseded asset remains in the user's contrast or revocation
             # sentence; it is not a second positive target for the new card.
             mentioned_assets.discard(str(correction["previous_asset"]).upper())
-        if len(mentioned_assets) > 1:
+        # A trader profile may describe a mix of catalog assets. Action
+        # proposals for a single instrument still require one exact target.
+        if len(mentioned_assets) > 1 and contract.operation_id != "save_trader_profile":
             raise ValueError("proposal_asset_ambiguous")
         correction_inputs = {}
         if (
