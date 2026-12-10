@@ -29,21 +29,53 @@ function ActionLink({ href, children, light = false }) {
   );
 }
 
+const PAPER_PLAN_EXAMPLE = { pair: "BTC/USDT", maxScore: 40, benchmarkScore: 47 };
+
+function PaperPlanExample({ copy }) {
+  const { pair, maxScore, benchmarkScore } = PAPER_PLAN_EXAMPLE;
+  const meetsScoreRule = benchmarkScore <= maxScore;
+
+  return (
+    <figure aria-labelledby="paper-plan-example-title" className="relative min-w-0 overflow-hidden rounded-[26px] bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] p-5 text-white sm:p-8">
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rotate-[-54deg] border border-blue-300/10" />
+      <figcaption className="relative flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2"><BrandMark className="h-7 w-7 shrink-0 text-white" /><span id="paper-plan-example-title" className="text-sm font-semibold text-blue-200">{copy.exampleLabel}</span></div>
+        <span className="rounded-full border border-white/15 px-2.5 py-1 text-xs font-medium text-slate-200">{pair}</span>
+      </figcaption>
+      <p className="relative mt-6 text-lg font-semibold leading-snug sm:text-xl">{copy.examplePrompt}</p>
+      <dl className="relative mt-5 grid grid-cols-2 gap-3">
+        <div className="min-w-0 rounded-xl border border-white/15 bg-white/5 px-3 py-3">
+          <dt className="break-words text-xs font-medium text-blue-200">{copy.exampleRuleLabel}</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">{copy.exampleMaxLabel} {maxScore}</dd>
+        </div>
+        <div className="min-w-0 rounded-xl border border-white/15 bg-white/5 px-3 py-3">
+          <dt className="break-words text-xs font-medium text-blue-200">{copy.exampleScoreLabel}</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">{benchmarkScore}<span className="text-xs font-normal text-slate-300"> / 100</span></dd>
+        </div>
+      </dl>
+      <div className="relative mt-4 rounded-xl border border-white/15 bg-slate-950/25 p-4">
+        <p className="text-xs font-semibold text-blue-200">CFO</p>
+        <p className="mt-1 text-base font-semibold leading-snug">{meetsScoreRule ? copy.exampleResponseMet : copy.exampleResponse}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-300">{copy.exampleDetail}</p>
+      </div>
+      <p className="relative mt-4 flex items-center gap-2 text-xs font-medium text-blue-200"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />{copy.exampleGuardrail}</p>
+      <p className="relative mt-2 text-xs leading-5 text-slate-400">{copy.exampleDisclaimer}</p>
+    </figure>
+  );
+}
+
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslation();
   const c = t.publicPages.landing;
-  const destination = isAuthenticated ? "/asset" : "/login";
-  const action = isAuthenticated ? c.openDashboard : c.startTrial;
+  const destination = isAuthenticated ? "/asset" : "/register";
+  const action = isAuthenticated ? c.openDashboard : c.createAccount;
   const steps = [
     [MessageCircle, c.step1Title, c.step1Body],
     [Activity, c.step2Title, c.step2Body],
     [ShieldCheck, c.step3Title, c.step3Body],
   ];
-  const plans = [
-    { name: "Basis", price: 89, tagline: c.pricing.basicTagline, features: c.pricing.basicFeatures },
-    { name: "Pro", price: 149, tagline: c.pricing.proTagline, features: c.pricing.proFeatures, featured: true },
-  ];
+  const monthlyPrice = 99;
 
   return (
     <div className="min-h-screen bg-white text-slate-950">
@@ -70,8 +102,8 @@ export default function LandingPage() {
         <section className="bg-[#f3f6fb]">
           <div className="mx-auto grid max-w-7xl gap-12 px-5 pb-16 pt-16 sm:px-8 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16 lg:py-24">
             <div>
-              <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
-                <span className="h-px w-7 bg-blue-600" />{c.heroEyebrow}
+              <p className="mb-5 flex items-center gap-3 text-xs font-bold tracking-wide text-blue-700">
+                <span className="h-px w-7 shrink-0 bg-blue-600" aria-hidden="true" />{c.heroEyebrow}
               </p>
               <h1 className="max-w-[680px] text-5xl font-bold leading-[1.06] tracking-tight text-[#101b36] sm:text-6xl">
                 {c.heroTitle}
@@ -83,15 +115,7 @@ export default function LandingPage() {
               </div>
               <p className="mt-5 text-sm text-slate-600">{c.heroFootnote}</p>
             </div>
-            <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] p-7 text-white sm:p-9">
-              <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rotate-[-54deg] border border-blue-300/10" />
-              <div className="relative flex items-center gap-3"><BrandMark className="h-9 w-9 shrink-0 text-white" /><span className="whitespace-nowrap text-lg font-bold">{BRANDING.APP_NAME}</span><span className="ml-auto hidden text-xs font-medium text-blue-200 sm:inline">{c.exampleLabel}</span></div>
-              <p className="relative mt-14 text-sm text-blue-200">{c.examplePrompt}</p>
-              <blockquote className="relative mt-5 text-2xl font-semibold leading-snug sm:text-3xl">“{c.exampleResponse}”</blockquote>
-              <p className="relative mt-7 border-t border-white/15 pt-5 text-sm leading-6 text-slate-300">{c.exampleDetail}</p>
-              <p className="relative mt-6 flex items-center gap-2 text-sm font-semibold text-blue-200"><ShieldCheck size={18} aria-hidden="true" />{c.exampleGuardrail}</p>
-              <p className="relative mt-5 text-xs leading-5 text-slate-400">{c.exampleDisclaimer}</p>
-            </div>
+            <PaperPlanExample copy={c} />
           </div>
           <div className="border-t border-slate-200/80 bg-white/75">
             <div className="mx-auto grid max-w-7xl gap-0 px-5 sm:grid-cols-3 sm:px-8">
@@ -142,24 +166,25 @@ export default function LandingPage() {
               <div><p className="text-sm font-semibold text-blue-700">{c.pricingEyebrow}</p><h2 className="mt-4 text-4xl font-semibold sm:text-5xl">{c.pricingTitle}</h2></div>
               <p className="max-w-sm text-sm text-slate-600">{c.pricingSubtitle}</p>
             </div>
-            <div className="mt-12 grid gap-10 border-t border-slate-300 pt-10 md:grid-cols-2 md:gap-16">
-              {plans.map((plan) => (
-                <div key={plan.name} className="flex flex-col md:border-r md:border-slate-200 md:pr-12 md:last:border-r-0 md:last:pr-0">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>{plan.featured && <p className="mb-2 text-xs font-semibold text-blue-700">{c.pricing.featuredBadge}</p>}<h3 className="text-2xl font-semibold">{plan.name}</h3><p className="mt-2 text-sm text-slate-600">{plan.tagline}</p></div>
-                    <p className="whitespace-nowrap text-3xl font-semibold">€{plan.price}<span className="text-sm font-normal text-slate-500"> / {c.pricePeriod}</span></p>
-                  </div>
-                  <ul className="mt-8 flex-1 space-y-3">{plan.features.map(feature => <li key={feature} className="flex gap-3 text-sm text-slate-700"><Check size={17} className="shrink-0 text-emerald-700" aria-hidden="true" />{feature}</li>)}</ul>
-                  <div className="mt-9"><ActionLink href={destination} light={!plan.featured}>{action}</ActionLink></div>
-                </div>
-              ))}
+            <div className="mt-12 grid gap-8 border-t border-slate-300 pt-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
+              <div>
+                <h3 className="text-xl font-semibold">{c.pricing.name}</h3>
+                <p className="mt-4 whitespace-nowrap text-5xl font-semibold tracking-tight">€{monthlyPrice}<span className="text-base font-normal tracking-normal text-slate-600"> / {c.pricePeriod}</span></p>
+                <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-600">{c.pricing.coffee}</p>
+              </div>
+              <div className="md:border-l md:border-slate-200 md:pl-10">
+                <ul className="space-y-3">{c.pricing.features.map(feature => <li key={feature} className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"><Check size={17} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />{feature}</li>)}</ul>
+                <p className="mt-7 max-w-md text-sm font-medium leading-relaxed text-slate-900">{c.pricingActionValue}</p>
+                <div className="mt-4"><ActionLink href={destination}>{action}</ActionLink></div>
+                {!isAuthenticated && <p className="mt-3 text-xs leading-relaxed text-slate-600">{c.pricing.signupNote}</p>}
+              </div>
             </div>
           </div>
         </section>
 
         <section className="border-t border-slate-200 bg-white py-20 sm:py-28">
           <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 sm:px-8 md:flex-row md:items-end md:justify-between">
-            <div><p className="text-sm font-semibold text-blue-700">{c.heroEyebrow}</p><h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">{c.finalTitle}</h2><p className="mt-4 max-w-xl text-slate-600">{c.finalBody}</p></div>
+            <div><p className="text-sm font-semibold text-blue-700">{BRANDING.APP_NAME}</p><h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">{c.finalTitle}</h2><p className="mt-4 max-w-xl text-slate-600">{c.finalBody}</p></div>
             <ActionLink href={destination}>{action}</ActionLink>
           </div>
         </section>

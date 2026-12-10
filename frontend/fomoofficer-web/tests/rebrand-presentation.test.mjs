@@ -125,3 +125,53 @@ test("CFO exposes readable chat controls and can resume the selected conversatio
     }
   }
 });
+
+test("the public pricing page offers one monthly plan and does not advertise a free trial", () => {
+  const page = read("app/page.jsx");
+  const section = page.slice(page.indexOf('<section id="prijzen"'), page.indexOf("</section>", page.indexOf('<section id="prijzen"')));
+  assert.ok(section);
+  assert.match(page, /const monthlyPrice = 99;/);
+  assert.match(page, /isAuthenticated \? "\/asset" : "\/register"/);
+  assert.match(page, /href="\/login"/);
+  assert.equal((section.match(/€\{monthlyPrice\}/g) || []).length, 1);
+  assert.equal((section.match(/<ActionLink /g) || []).length, 1);
+  assert.match(section, /pricing\.signupNote/);
+  assert.doesNotMatch(page, /basicFeatures|proFeatures|startTrial|featuredBadge/);
+  for (const locale of ["nl", "en", "de"]) {
+    const landing = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    assert.ok(landing.createAccount);
+    assert.ok(landing.pricing.signupNote);
+    assert.match(landing.pricing.coffee, /3[.,]25/);
+    assert.equal(landing.pricing.features.length, 4);
+    assert.equal(landing.startTrial, undefined);
+  }
+});
+
+test("the homepage introduces Chief FOMO Officer before using CFO shorthand", () => {
+  const page = read("app/page.jsx");
+  assert.equal((page.match(/\{c\.heroEyebrow\}/g) || []).length, 1);
+  assert.match(page, /\{c\.heroEyebrow\}[\s\S]*?<h1[\s\S]*?\{c\.heroTitle\}/);
+  for (const locale of ["nl", "en", "de"]) {
+    const { heroEyebrow, heroBody } = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    assert.equal(heroEyebrow, "Chief FOMO Officer (CFO)");
+    assert.match(heroBody, /\bCFO\b/);
+  }
+});
+
+test("the homepage shows a prepared Paper benchmark example and describes the benefit before registration", () => {
+  const page = read("app/page.jsx");
+  const example = page.slice(page.indexOf("const PAPER_PLAN_EXAMPLE"), page.indexOf("export default function LandingPage"));
+  assert.match(example, /maxScore: 40, benchmarkScore: 47/);
+  assert.match(example, /const meetsScoreRule = benchmarkScore <= maxScore/);
+  assert.match(example, /meetsScoreRule \? copy\.exampleResponseMet : copy\.exampleResponse/);
+  assert.match(example, /copy\.exampleDisclaimer/);
+  assert.match(page, /<PaperPlanExample copy=\{c\} \/>/);
+  assert.match(page, /\{c\.pricingActionValue\}[\s\S]*?<ActionLink href=\{destination\}/);
+  for (const locale of ["nl", "en", "de"]) {
+    const landing = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    assert.match(landing.exampleLabel, /Paper/);
+    for (const key of ["heroFootnote", "exampleRuleLabel", "exampleScoreLabel", "exampleMaxLabel", "exampleResponse", "exampleResponseMet", "exampleDisclaimer", "pricingActionValue"]) {
+      assert.ok(landing[key], `${locale}: ${key}`);
+    }
+  }
+});
