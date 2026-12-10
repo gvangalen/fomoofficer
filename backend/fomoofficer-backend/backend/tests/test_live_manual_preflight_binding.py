@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -61,6 +62,42 @@ def test_exact_live_context_hash_is_owner_bound_and_changes_with_any_parent():
 def test_exact_live_context_without_all_owner_bound_parents_fails_closed():
     with pytest.raises(LookupError, match="exact_live_order_context_missing"):
         asyncio.run(BotRepository(_ContextSession(None)).exact_live_order_context_hash(7, 9))
+
+
+def test_exact_live_decision_snapshot_locks_owner_row_and_changes_with_content():
+    # bot_decisions.decision_ts is TIMESTAMP WITHOUT TIME ZONE in production.
+    timestamp = datetime(2026, 12, 10, 12)
+    row = {"decision": {"id": 3, "user_id": 7, "bot_id": 9,
+                        "amount_eur": 50}, "decision_ts": timestamp}
+    session = _ContextSession(row)
+    first, source_timestamp = asyncio.run(
+        BotRepository(session).exact_live_decision_snapshot(7, 9, 3))
+    sql, params = session.calls[0]
+    assert params == {"user_id": 7, "bot_id": 9, "decision_id": 3}
+    assert "FOR SHARE OF d" in sql
+    assert "d.user_id=:user_id AND d.bot_id=:bot_id" in sql
+    assert source_timestamp == timestamp.replace(tzinfo=timezone.utc).isoformat()
+    changed = {**row, "decision": {**row["decision"], "amount_eur": 60}}
+    second, _ = asyncio.run(BotRepository(_ContextSession(changed)).exact_live_decision_snapshot(7, 9, 3))
+    assert first != second
+    with pytest.raises(LookupError, match="exact_live_decision_missing"):
+        asyncio.run(BotRepository(_ContextSession(None)).exact_live_decision_snapshot(7, 9, 3))
+
+
+def test_live_decision_snapshot_rejects_rewritten_decision_before_order():
+    service = BotService.__new__(BotService)
+    class Repo:
+        async def exact_live_decision_snapshot(self, user_id, bot_id, decision_id):
+            assert (user_id, bot_id, decision_id) == (7, 9, 3)
+            return "d" * 64, "2026-12-10T12:01:00+00:00"
+    service.repository = Repo()
+    context = {"decision_freshness": {
+        "decision_id": 3, "source_timestamp": "2026-12-10T12:00:00+00:00",
+    }}
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service._bind_exact_live_decision_snapshot(7, 9, context))
+    assert exc.value.detail["code"] == "LIVE_ORDER_DECISION_CHANGED"
+    assert "decision_snapshot_hash" not in context
 
 
 def test_preflight_table_is_migrated_before_backend_start():
@@ -248,10 +285,14 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch):
             return 12, True
         async def exact_live_order_context_hash(self, user_id, bot_id):
             return "c" * 64
+        async def exact_live_decision_snapshot(self, user_id, bot_id, decision_id):
+            assert (user_id, bot_id, decision_id) == (7, 9, 3)
+            return "d" * 64, "2026-12-10T12:00:00+00:00"
         async def claim_exact_live_manual_order_preflight(self, **kwargs):
             assert self.created
             assert kwargs["order_id"] == 12
             assert kwargs["expected_intent"]["exchange_pair"] == "BTC/EUR"
+            assert kwargs["expected_intent"]["decision_snapshot_hash"] == "d" * 64
             return False
     key = SimpleNamespace(id=55, exchange_name="bitvavo", api_key="test",
                           api_secret="test", api_passphrase=None)
@@ -278,7 +319,7 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch):
         return {"allowed": True}
     async def live_context(*args):
         return {
-            "decision_freshness": {"decision_id": 3}, "exchange_pair": "BTC/EUR",
+            "decision_freshness": {"decision_id": 3, "source_timestamp": "2026-12-10T12:00:00+00:00"}, "exchange_pair": "BTC/EUR",
             "exchange_key_id": 55, "exchange_key_hash": service._live_exchange_key_hash(key),
         }
     async def cash(*args):

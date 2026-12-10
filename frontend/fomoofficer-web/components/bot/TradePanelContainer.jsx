@@ -12,6 +12,7 @@ import { useTranslation } from "@/app/providers/I18nProvider";
 import { getBotApiErrorMessage } from "@/lib/bot/botApiErrorMessage.mjs";
 import { manualTradeAvailableQuote } from "@/lib/bot/manualTradeBudget.mjs";
 import { listPaperEligibleFinnAdvice } from "@/lib/api/ai";
+import { isManualOrderExecutionBlocked } from "@/lib/bot/manualOrderReadiness.mjs";
 
 export default function TradePanelContainer({
   bot,
@@ -279,7 +280,7 @@ export default function TradePanelContainer({
         side: order.side,
         quantity: order.quantity,
         price: order.orderType === "market" ? price : order.price,
-        price_currency: bot?.is_live ? bot?.base_currency : "EUR",
+        price_currency: bot?.is_live ? bot?.quote_currency : "EUR",
         value_eur: order.value_eur,
         idempotency_key: order.idempotency_key,
         risk_acknowledged: order.risk_acknowledged,
@@ -296,8 +297,10 @@ export default function TradePanelContainer({
         side: payload.side,
         quantity: payload.quantity,
         price: payload.price,
+        price_currency: payload.price_currency,
         notional_eur: Number(payload.quantity || 0) * Number(payload.price || 0),
         is_live: Boolean(bot?.is_live),
+        requires_exact_live_binding: Boolean(bot?.is_live && bot?.market_id != null),
         bot_id: botId,
         strategy_id: bot?.strategy?.id || bot?.strategy_id || decision?.strategy_id || null,
         setup_id: bot?.strategy?.setup?.id || bot?.setup_id || decision?.setup_id || null,
@@ -312,6 +315,7 @@ export default function TradePanelContainer({
         side: order.side,
         bot_id: botId,
         is_live: Boolean(bot?.is_live),
+        requires_exact_live_binding: Boolean(bot?.is_live && bot?.market_id != null),
         message: getBotApiErrorMessage(err, copy.previewFailed),
       });
     } finally {
@@ -325,7 +329,7 @@ export default function TradePanelContainer({
       showSnackbar(copy.pausedBotTradingBlocked, "warning");
       return;
     }
-    if (!previewData || !draftOrder) return;
+    if (!previewData || !draftOrder || isManualOrderExecutionBlocked(previewData)) return;
     setError(null);
 
     try {
@@ -347,6 +351,7 @@ export default function TradePanelContainer({
         risk_acknowledged: draftOrder.risk_acknowledged,
         live_preflight_token: draftOrder.live_preflight_token,
         live_preflight_action_id: draftOrder.live_preflight_action_id,
+        live_preflight_record_id: previewData.preflight_record_id,
         setup_block_acknowledged: draftOrder.setup_block_acknowledged,
         missing_indicator_acknowledged: draftOrder.missing_indicator_acknowledged,
       });
