@@ -29,6 +29,41 @@ function ActionLink({ href, children, light = false }) {
   );
 }
 
+const PAPER_PLAN_EXAMPLE = { pair: "BTC/USDT", maxScore: 40, benchmarkScore: 47 };
+
+function PaperPlanExample({ copy }) {
+  const { pair, maxScore, benchmarkScore } = PAPER_PLAN_EXAMPLE;
+  const meetsScoreRule = benchmarkScore <= maxScore;
+
+  return (
+    <figure aria-labelledby="paper-plan-example-title" className="relative min-w-0 overflow-hidden rounded-[26px] bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] p-5 text-white sm:p-8">
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rotate-[-54deg] border border-blue-300/10" />
+      <figcaption className="relative flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2"><BrandMark className="h-7 w-7 shrink-0 text-white" /><span id="paper-plan-example-title" className="text-sm font-semibold text-blue-200">{copy.exampleLabel}</span></div>
+        <span className="rounded-full border border-white/15 px-2.5 py-1 text-xs font-medium text-slate-200">{pair}</span>
+      </figcaption>
+      <p className="relative mt-6 text-lg font-semibold leading-snug sm:text-xl">{copy.examplePrompt}</p>
+      <dl className="relative mt-5 grid grid-cols-2 gap-3">
+        <div className="min-w-0 rounded-xl border border-white/15 bg-white/5 px-3 py-3">
+          <dt className="break-words text-xs font-medium text-blue-200">{copy.exampleRuleLabel}</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">{copy.exampleMaxLabel} {maxScore}</dd>
+        </div>
+        <div className="min-w-0 rounded-xl border border-white/15 bg-white/5 px-3 py-3">
+          <dt className="break-words text-xs font-medium text-blue-200">{copy.exampleScoreLabel}</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">{benchmarkScore}<span className="text-xs font-normal text-slate-300"> / 100</span></dd>
+        </div>
+      </dl>
+      <div className="relative mt-4 rounded-xl border border-white/15 bg-slate-950/25 p-4">
+        <p className="text-xs font-semibold text-blue-200">CFO</p>
+        <p className="mt-1 text-base font-semibold leading-snug">{meetsScoreRule ? copy.exampleResponseMet : copy.exampleResponse}</p>
+        <p className="mt-2 text-sm leading-6 text-slate-300">{copy.exampleDetail}</p>
+      </div>
+      <p className="relative mt-4 flex items-center gap-2 text-xs font-medium text-blue-200"><ShieldCheck size={16} className="shrink-0" aria-hidden="true" />{copy.exampleGuardrail}</p>
+      <p className="relative mt-2 text-xs leading-5 text-slate-400">{copy.exampleDisclaimer}</p>
+    </figure>
+  );
+}
+
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslation();
@@ -80,15 +115,7 @@ export default function LandingPage() {
               </div>
               <p className="mt-5 text-sm text-slate-600">{c.heroFootnote}</p>
             </div>
-            <div className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] p-7 text-white sm:p-9">
-              <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rotate-[-54deg] border border-blue-300/10" />
-              <div className="relative flex items-center gap-3"><BrandMark className="h-9 w-9 shrink-0 text-white" /><span className="whitespace-nowrap text-lg font-bold">{BRANDING.APP_NAME}</span><span className="ml-auto hidden text-xs font-medium text-blue-200 sm:inline">{c.exampleLabel}</span></div>
-              <p className="relative mt-14 text-sm text-blue-200">{c.examplePrompt}</p>
-              <blockquote className="relative mt-5 text-2xl font-semibold leading-snug sm:text-3xl">“{c.exampleResponse}”</blockquote>
-              <p className="relative mt-7 border-t border-white/15 pt-5 text-sm leading-6 text-slate-300">{c.exampleDetail}</p>
-              <p className="relative mt-6 flex items-center gap-2 text-sm font-semibold text-blue-200"><ShieldCheck size={18} aria-hidden="true" />{c.exampleGuardrail}</p>
-              <p className="relative mt-5 text-xs leading-5 text-slate-400">{c.exampleDisclaimer}</p>
-            </div>
+            <PaperPlanExample copy={c} />
           </div>
           <div className="border-t border-slate-200/80 bg-white/75">
             <div className="mx-auto grid max-w-7xl gap-0 px-5 sm:grid-cols-3 sm:px-8">
@@ -147,7 +174,8 @@ export default function LandingPage() {
               </div>
               <div className="md:border-l md:border-slate-200 md:pl-10">
                 <ul className="space-y-3">{c.pricing.features.map(feature => <li key={feature} className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"><Check size={17} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />{feature}</li>)}</ul>
-                <div className="mt-8"><ActionLink href={destination}>{action}</ActionLink></div>
+                <p className="mt-7 max-w-md text-sm font-medium leading-relaxed text-slate-900">{c.pricingActionValue}</p>
+                <div className="mt-4"><ActionLink href={destination}>{action}</ActionLink></div>
                 {!isAuthenticated && <p className="mt-3 text-xs leading-relaxed text-slate-600">{c.pricing.signupNote}</p>}
               </div>
             </div>

@@ -157,3 +157,21 @@ test("the homepage introduces Chief FOMO Officer before using CFO shorthand", ()
     assert.match(heroBody, /\bCFO\b/);
   }
 });
+
+test("the homepage shows a prepared Paper benchmark example and describes the benefit before registration", () => {
+  const page = read("app/page.jsx");
+  const example = page.slice(page.indexOf("const PAPER_PLAN_EXAMPLE"), page.indexOf("export default function LandingPage"));
+  assert.match(example, /maxScore: 40, benchmarkScore: 47/);
+  assert.match(example, /const meetsScoreRule = benchmarkScore <= maxScore/);
+  assert.match(example, /meetsScoreRule \? copy\.exampleResponseMet : copy\.exampleResponse/);
+  assert.match(example, /copy\.exampleDisclaimer/);
+  assert.match(page, /<PaperPlanExample copy=\{c\} \/>/);
+  assert.match(page, /\{c\.pricingActionValue\}[\s\S]*?<ActionLink href=\{destination\}/);
+  for (const locale of ["nl", "en", "de"]) {
+    const landing = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    assert.match(landing.exampleLabel, /Paper/);
+    for (const key of ["heroFootnote", "exampleRuleLabel", "exampleScoreLabel", "exampleMaxLabel", "exampleResponse", "exampleResponseMet", "exampleDisclaimer", "pricingActionValue"]) {
+      assert.ok(landing[key], `${locale}: ${key}`);
+    }
+  }
+});
