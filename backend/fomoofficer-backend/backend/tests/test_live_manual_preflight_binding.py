@@ -203,7 +203,7 @@ def test_exact_live_replay_requires_same_consumed_order_and_market():
 
 
 def test_exact_live_retry_reads_bound_order_without_new_exchange_call(monkeypatch):
-    monkeypatch.setattr(BotService, "_exact_live_manual_order_enabled", staticmethod(lambda: True))
+    monkeypatch.setattr(BotService, "_exact_live_manual_order_enabled", staticmethod(lambda *_: True))
     payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
         price_currency="EUR", idempotency_key="one-exact-order",
@@ -251,7 +251,7 @@ def test_exact_live_retry_reads_bound_order_without_new_exchange_call(monkeypatc
     (4, "LIVE_ORDER_DECISION_CHANGED"),
 ])
 def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, latest_id, expected_code):
-    monkeypatch.setattr(BotService, "_exact_live_manual_order_enabled", staticmethod(lambda: True))
+    monkeypatch.setattr(BotService, "_exact_live_manual_order_enabled", staticmethod(lambda *_: True))
     payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
         price_currency="EUR", idempotency_key="one-exact-order",

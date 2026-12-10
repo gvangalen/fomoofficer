@@ -11,6 +11,7 @@ import BotHistoryTable from "@/components/bot/BotHistoryTable";
 import { openFinnContext } from "@/lib/finnCommandSearch";
 import { getBotApiErrorMessage } from "@/lib/bot/botApiErrorMessage.mjs";
 import { selectLastBotDecision } from "@/lib/bot/lastDecision.mjs";
+import { canOfferExactLiveTrade, canOpenBotTradePanel } from "@/lib/bot/exactLiveTradeAvailability.mjs";
 import { paperPriceMessageKey } from "@/lib/bot/paperPriceMessage.mjs";
 import { marketPairLabel } from "@/lib/marketPairLabel.mjs";
 import { firstDisplayReason } from "@/lib/bot/displayReason.mjs";
@@ -307,7 +308,7 @@ export default function BotFocusView({
                 className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 disabled:opacity-50">
                 {loading?.liveAssessment ? copy.liveAssessmentBusy : copy.liveAssessment}
               </button>}
-              {activeBot.is_live && decision?.id && !decision?.assessment_only && <button type="button"
+              {activeBot.is_live && decision?.id && canOpenBotTradePanel(activeBot, decision) && <button type="button"
                 disabled={!activeBot.is_active || Boolean(orderState) || ["executed", "skipped"].includes(decision?.status)}
                 onClick={() => openFinnContext({
                   query: (copy.livePreflightPrompt || "Doe live preflight voor bot-decision {decision_id}")
@@ -318,7 +319,7 @@ export default function BotFocusView({
                 className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 disabled:opacity-50">
                 {copy.livePreflight || "Live preflight"}
               </button>}
-              {!decision?.assessment_only && <button type="button" disabled={Boolean(orderState) && !tradeActive} onClick={onTrade} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50 dark:text-slate-200">{tradeActive ? copy.closeTrade : copy.trade}</button>}
+              {canOpenBotTradePanel(activeBot, decision) && <button type="button" disabled={(Boolean(orderState) && !tradeActive) || (decision?.assessment_only && !canOfferExactLiveTrade(activeBot, decision))} onClick={onTrade} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50 dark:text-slate-200">{tradeActive ? copy.closeTrade : copy.trade}</button>}
             </div>
             {activityError && <p role="alert" className="text-sm text-red-700">{activityError}</p>}
 

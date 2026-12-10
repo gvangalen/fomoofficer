@@ -11,13 +11,16 @@ import argparse
 import asyncio
 import math
 import sys
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from types import SimpleNamespace
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from backend.services.bot_live_reconciliation import is_expected_eur_pair, reconcile_live_orders
+from backend.services.bot_service import BotService
 from backend.services.exchange_service import ExchangeService
 from backend.utils.db import get_db_connection
 
@@ -27,24 +30,30 @@ UNCERTAIN_STATUSES = ("sending", "unknown_exchange_state")
 def _read_order(conn, user_id: int, order_id: int) -> dict:
     with conn.cursor() as cur:
         cur.execute("""
-            SELECT user_id, id, bot_id, decision_id, symbol, side,
-                   estimated_qty, estimated_price_eur, exchange_name,
-                   exchange_order_id, status
-            FROM bot_orders
-            WHERE user_id=%s AND id=%s AND execution_environment='live'
+            SELECT o.user_id, o.id, o.bot_id, o.decision_id, o.symbol, o.side,
+                   o.estimated_qty, o.estimated_price_eur, o.exchange_name,
+                   o.exchange_order_id, o.status, o.exchange_client_order_id,
+                   o.exchange_symbol, p.exchange_key_hash
+            FROM bot_orders o
+            LEFT JOIN live_manual_order_preflights p
+              ON p.id=o.exchange_client_order_id AND p.user_id=o.user_id
+             AND p.bot_id=o.bot_id AND p.consumed_order_id=o.id
+             AND p.consumed_at IS NOT NULL
+            WHERE o.user_id=%s AND o.id=%s AND o.execution_environment='live'
         """, (user_id, order_id))
         row = cur.fetchone()
     if not row:
         raise ValueError("Live order not found for this user and order ID")
     keys = ("user_id", "id", "bot_id", "decision_id", "symbol", "side",
-            "quantity", "price", "exchange_name", "exchange_order_id", "status")
+            "quantity", "price", "exchange_name", "exchange_order_id", "status",
+            "exchange_client_order_id", "exchange_symbol", "exchange_key_hash")
     return dict(zip(keys, row))
 
 
 def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> dict:
     with conn.cursor() as cur:
         cur.execute("""
-            SELECT api_key, api_secret, api_passphrase
+            SELECT id, exchange_name, api_key, api_secret, api_passphrase
             FROM exchange_keys
             WHERE user_id=%s AND exchange_name=%s AND is_active=TRUE
             LIMIT 1
@@ -53,8 +62,46 @@ def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> d
     if not credentials:
         raise ValueError("The order's exchange connection is not active")
 
+    exact_client_id = row.get("exchange_client_order_id")
+    if exact_client_id:
+        if (str(row["exchange_name"]).lower() != "bitvavo"
+                or not row.get("exchange_key_hash")
+                or row.get("exchange_symbol") != f'{row["symbol"]}/EUR'):
+            raise ValueError("Exact Live order binding is incomplete")
+        key = SimpleNamespace(
+            id=credentials[0], exchange_name=credentials[1],
+            api_key=credentials[2], api_secret=credentials[3],
+            api_passphrase=credentials[4],
+        )
+        if BotService._live_exchange_key_hash(key) != row["exchange_key_hash"]:
+            raise ValueError("The original exchange connection has changed")
+
+        async def fetch_by_client_id():
+            client = await ExchangeService.get_client(credentials[1], *credentials[2:])
+            return await ExchangeService.fetch_bitvavo_order_by_client_id(
+                client, row["exchange_symbol"], str(exact_client_id),
+            )
+
+        found = asyncio.run(fetch_by_client_id())
+        try:
+            matched = (
+                isinstance(found, dict)
+                and str(found.get("clientOrderId") or "") == str(exact_client_id)
+                and str(found.get("orderId") or "") == exchange_order_id
+                and str(found.get("market") or "") == row["exchange_symbol"].replace("/", "-")
+                and str(found.get("side") or "").lower() == str(row["side"]).lower()
+                and str(found.get("orderType") or "").lower() == "limit"
+                and Decimal(str(found.get("amount"))) == Decimal(str(row["quantity"]))
+                and Decimal(str(found.get("price"))) == Decimal(str(row["price"]))
+            )
+        except (InvalidOperation, TypeError, ValueError):
+            matched = False
+        if not matched:
+            raise ValueError("Bitvavo client order identity or intent differs")
+        return {"id": exchange_order_id, "symbol": row["exchange_symbol"]}
+
     async def fetch():
-        client = await ExchangeService.get_client(row["exchange_name"], *credentials)
+        client = await ExchangeService.get_client(credentials[1], *credentials[2:])
         return await ExchangeService.fetch_order(client, exchange_order_id, row["symbol"])
 
     order = asyncio.run(fetch())
@@ -99,8 +146,11 @@ def recover_order(*, user_id: int, order_id: int, action: str,
         raise RuntimeError("Database connection unavailable")
     try:
         row = _read_order(conn, user_id, order_id)
-        if row["status"] not in UNCERTAIN_STATUSES or row["exchange_order_id"]:
-            raise ValueError("Order is no longer an uncertain submission without an exchange ID")
+        if row["status"] not in UNCERTAIN_STATUSES:
+            raise ValueError("Order is no longer an uncertain submission")
+        if row["exchange_order_id"] and (action != "attach_exchange_order"
+                                         or exchange_order_id != str(row["exchange_order_id"])):
+            raise ValueError("An existing exchange ID may only be verified, never replaced or cleared")
         exchange_order = None
         if action == "attach_exchange_order":
             exchange_order = _fetch_verified_exchange_order(conn, row, exchange_order_id)
@@ -115,7 +165,9 @@ def recover_order(*, user_id: int, order_id: int, action: str,
                   AND execution_environment='live' FOR UPDATE
             """, (user_id, order_id))
             locked = cur.fetchone()
-            if (not locked or locked[0] not in UNCERTAIN_STATUSES or locked[1]
+            if (not locked or locked[0] not in UNCERTAIN_STATUSES
+                    or (locked[1] and (action != "attach_exchange_order"
+                                          or str(locked[1]) != exchange_order_id))
                     or locked[2] != row["exchange_name"] or locked[3] != row["symbol"]
                     or locked[4] != row["side"] or float(locked[5]) != float(row["quantity"])
                     or float(locked[6]) != float(row["price"])):

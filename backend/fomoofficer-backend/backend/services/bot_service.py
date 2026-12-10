@@ -1824,6 +1824,16 @@ class BotService:
                 market_timestamp = datetime.fromtimestamp(
                     int(ticker["timestamp"]) / 1000, tz=timezone.utc,
                 ).isoformat()
+                if self._exact_live_manual_order_enabled(user_id, payload.bot_id) and exchange_pair == "BTC/EUR":
+                    try:
+                        await ExchangeService.require_bitvavo_order_history_access(client, exchange_pair)
+                    except Exception as exc:
+                        raise HTTPException(409, {
+                            "code": "LIVE_EXCHANGE_TRADE_PERMISSION_UNVERIFIED",
+                            "message": "De Bitvavo-koppeling kan de orderhistorie niet lezen. Controleer de API-rechten.",
+                        }) from exc
+            except HTTPException:
+                raise
             except Exception as exc:
                 raise HTTPException(409, {
                     "code": "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED",
@@ -2649,7 +2659,12 @@ class BotService:
             raise HTTPException(409, "Deze bot is gepauzeerd. Hervat de bot voordat je een order plaatst.")
         exact_live = bool(bot.get("is_live") and bot.get("market_id") is not None)
         if exact_live:
-            self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True)
+            self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True, user_id=user_id)
+            if payload.live_preflight_record_id is None:
+                raise HTTPException(409, {
+                    "code": "LIVE_ORDER_PREFLIGHT_RECORD_REQUIRED",
+                    "message": "Deze Live-order vereist een nieuwe controle van precies dit handelspaar en bedrag.",
+                })
             try:
                 await self.repository.lock_exact_live_order_parents(user_id, payload.bot_id)
             except LookupError as exc:
@@ -2660,7 +2675,7 @@ class BotService:
             bot = await self.repository.get_bot_config(user_id, payload.bot_id)
             if not bot or not bot.get("is_live") or not bot.get("is_active"):
                 raise HTTPException(409, "Botconfiguratie is gewijzigd. Begin opnieuw.")
-            self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True)
+            self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True, user_id=user_id)
         else:
             self._require_manual_order_bot_symbol(bot, payload)
 
@@ -2942,7 +2957,8 @@ class BotService:
                 exchange_order = await ExchangeService.create_order(
                     client, exchange_symbol, payload.side, payload.quantity,
                     payload.price, order_type="limit",
-                    **({"client_order_id": str(payload.live_preflight_record_id)} if exact_live else {}),
+                    **({"client_order_id": str(payload.live_preflight_record_id),
+                        "operator_id": 1_000_000 + int(payload.bot_id)} if exact_live else {}),
                 )
             except Exception:
                 logger.error("Live order outcome uncertain: local order %s", order_id)
@@ -3120,8 +3136,13 @@ class BotService:
         if bot.get("is_live") and payload.side == "sell":
             await self._require_live_sell_balance(user_id, payload.symbol, payload.quantity)
 
+        exact_live = bool(bot.get("is_live") and bot.get("market_id") is not None)
+        # First execution rollout is limited to the exact Bitvavo BTC/EUR spot
+        # pair. Other EUR pairs retain their read-only assessment path.
+        exact_live_enabled = (exact_live and self._exact_live_manual_order_enabled(user_id, payload.bot_id)
+                              and self._exact_live_eur_pair(bot, payload) == "BTC/EUR")
         preflight_record_id = None
-        if bot.get("is_live") and bot.get("market_id") is not None:
+        if exact_live_enabled:
             try:
                 context_hash = await self.repository.exact_live_order_context_hash(user_id, payload.bot_id)
                 decision_id = int(live_context["decision_freshness"]["decision_id"])
@@ -3168,12 +3189,12 @@ class BotService:
             await self.session.commit()
 
         result = {
-            "ok": bot.get("market_id") is None or not bot.get("is_live"),
-            "blocked": bool(bot.get("is_live") and bot.get("market_id") is not None),
+            "ok": not exact_live or exact_live_enabled,
+            "blocked": exact_live and not exact_live_enabled,
             "code": ("EXACT_MARKET_EXECUTION_PENDING"
-                     if bot.get("is_live") and bot.get("market_id") is not None else None),
+                     if exact_live and not exact_live_enabled else None),
             "message": ("Het EUR-handelspaar is gecontroleerd. Live-orderbevestiging is nog niet beschikbaar."
-                        if bot.get("is_live") and bot.get("market_id") is not None else None),
+                        if exact_live and not exact_live_enabled else None),
             "mode": "manual_order_preflight",
             "order_not_persisted": True,
             "not_persisted": True,
@@ -3238,19 +3259,28 @@ class BotService:
         return result
 
     @staticmethod
-    def _exact_live_manual_order_enabled() -> bool:
-        # Deliberately not configurable: a reviewed code change must lift this gate.
-        return False
+    def _exact_live_manual_order_enabled(user_id: int, bot_id: int) -> bool:
+        # A single owner/bot pilot binding is required at both preflight and
+        # confirmation. An old checkpoint cannot open the route after removal.
+        try:
+            owner = int(user_id)
+            bot = int(bot_id)
+        except (TypeError, ValueError):
+            return False
+        return owner > 0 and bot > 0 and os.getenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT") == f"{owner}:{bot}"
 
     def _require_manual_order_bot_symbol(self, bot: Dict[str, Any], payload: BotManualOrderSchema,
                                          *, allow_exact_live_read: bool = False,
-                                         allow_exact_live_execute: bool = False) -> None:
+                                         allow_exact_live_execute: bool = False,
+                                         user_id: Optional[int] = None) -> None:
         # Live pair routing still needs an exchange-specific execution contract.
         # Paper orders settle in virtual EUR and already bind their preview to
         # the bot's exact market quote, FX source and owner-scoped score match.
         if bot.get("is_live") and bot.get("market_id") is not None:
-            self._exact_live_eur_pair(bot, payload)
-            if allow_exact_live_read or (allow_exact_live_execute and self._exact_live_manual_order_enabled()):
+            pair = self._exact_live_eur_pair(bot, payload)
+            if allow_exact_live_read or (allow_exact_live_execute
+                                         and self._exact_live_manual_order_enabled(user_id, payload.bot_id)
+                                         and pair == "BTC/EUR"):
                 return
             raise HTTPException(409, {
                 "code": "EXACT_MARKET_EXECUTION_PENDING",
