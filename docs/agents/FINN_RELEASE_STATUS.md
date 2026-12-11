@@ -6,7 +6,28 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
-Phase: `LIVE_QA_PENDING` for the protected portfolio-goal journey. The
+Phase: `ACCEPTED_PROTECTED_JOURNEY` on the tested public SHA
+`37e48d5535fd97784a3a5a2c60ac9838779c27bd`. The final status-only
+[main-CI 48789914834](https://github.com/gvangalen/fomoofficer/actions/runs/48789914834)
+passed five jobs, and
+[Auto Deploy 48790962928](https://github.com/gvangalen/fomoofficer/actions/runs/48790962928)
+succeeded. GitHub main, backend health and frontend build-info reported that
+exact SHA with HTTP 200 and build time `2026-12-11T13:21:46Z` before QA.
+Independent protected
+[QA run 48791676234](https://github.com/gvangalen/fomoofficer/actions/runs/48791676234)
+passed the opening question, exact editable goal proposal, separate
+confirmation, unchanged preconfirmation state, idempotent replay, readback,
+preserved prior profile text and cash-alert limits, edit and clear. The new
+fixture was cleaned; there were zero Live calls, orders or bot activations.
+Sanitized report checksum: `aea23b69dd9ac029b65782f6d3a66f8877d1e7eb35e720be3e72e6f924f41fee`.
+The earlier quarantined fixture was examined read-only in
+[audit 48791941882](https://github.com/gvangalen/fomoofficer/actions/runs/48791941882):
+`safe_to_cleanup=false` because `no_financial_or_side_rows=false`; it remains
+inactive and was not deleted. The protected journey does not accept visible
+browser editing, the public HTTP chat route or a real cash-ratio case. This
+status-only record will create a later public SHA with unchanged product code.
+
+The
 [official QA run 48785111731](https://github.com/gvangalen/fomoofficer/actions/runs/48785111731)
 on public SHA `2bee63728b15b164d5bf804dbc7c334005ccef49` was
 `NOT_ACCEPTED`: the runner reported `portfolio_goal_intro_missing` before
@@ -30,11 +51,10 @@ also passed five jobs, and
 succeeded. GitHub main and public backend `/api/health` and frontend
 `/build-info.json` all reported merge SHA
 `cb5b94c38ffb74203a400880dcd340f92f33131a` with HTTP 200 and build
-time `2026-12-11T13:11:26Z`. This status update triggers a further deploy;
-Build must confirm final SHA parity and no newer pending deploy before the
-independent QA rerun. The full portfolio-goal journey remains unaccepted.
-The earlier
-full-scope QA verdict on `d4b69b8961cd67994eac8e2cd1b332ac2b1d5f79` was
+time `2026-12-11T13:11:26Z`. The subsequent status-only deploy and protected
+QA rerun are recorded above. The broader visible browser and cash-ratio scope
+remains unaccepted. The earlier full-scope QA verdict on
+`d4b69b8961cd67994eac8e2cd1b332ac2b1d5f79` was
 `NOT_ACCEPTED` because the runner on `fomoofficer.com` admitted only
 `auth_preflight`; no product defect was observed. The read-only Build browser
 smoke showed the goal card, separate alert setting, saved profile form and CFO
@@ -52,10 +72,9 @@ were each **5/5 green**. [Auto Deploy 48765318737](https://github.com/gvangalen/
 succeeded on merge SHA `e39778171d31d30872ef1d189cb7300312b4ba62`.
 GitHub main and public backend `/api/health` and frontend `/build-info.json`
 all showed that exact SHA with HTTP 200 and build time `2026-12-11T10:37:10Z`.
-This status update itself triggers a new deployment; Build must verify the
-final resulting SHA before QA runs. Official authenticated production QA is
-still pending, as are visible browser editing, error retry, cash-ratio and
-repeated Paper-read acceptance. [PR #1624](https://github.com/gvangalen/fomoofficer/pull/1624)
+The subsequent deployment and protected QA result are recorded above. Visible
+browser editing, error retry, cash-ratio and repeated Paper-read acceptance
+remain open. [PR #1624](https://github.com/gvangalen/fomoofficer/pull/1624)
 scheidt het bewerkbare gewenste portefeuilledoel van de optionele grens voor
 een laag EUR-saldo. CFO legt een doel uit de gewone profielchat als afzonderlijk
 bevestigbaar voorstel voor; de Portfolio-pagina toont het opgeslagen doel en
@@ -66,8 +85,8 @@ De gesloten [PR #1595](https://github.com/gvangalen/fomoofficer/pull/1595)
 richtte zich op het oude backendpad en conflicteerde na de hernoeming met main.
 De inhoudelijke fix en regressies voor herhaalde, gelijke Paper-portefeuillelezingen
 zijn daarom in #1624 overgenomen op het huidige backendpad. Tegenstrijdige
-kas-, beleggings- of botgegevens blijven geblokkeerd. Er is nog geen
-onafhankelijke ingelogde QA-acceptatie voor deze release.
+kas-, beleggings- of botgegevens blijven geblokkeerd. De beschermde interne
+doeljourney is hierboven geaccepteerd; een zichtbare browserproef ontbreekt.
 
 Gemeten lokale gecombineerde backendrun op de gerepareerde kandidaat:
 **6.613 geslaagd, 10 overgeslagen**; gerichte profiel- en
