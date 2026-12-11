@@ -6,25 +6,29 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
-Phase: `LIVE_QA_NOT_ACCEPTED` for the full scope on public SHA
-`d4b69b8961cd67994eac8e2cd1b332ac2b1d5f79`. Independent QA verified
-main/backend/frontend SHA parity and HTTP 200, but the protected runner on
-`fomoofficer.com` admitted only `auth_preflight`; it could not perform the
-isolated profile write and readback. This is a test-route gap, not an observed
-product defect. The read-only Build browser smoke showed the goal card,
-separate alert setting, saved profile form and CFO opening question. It did
-not write a profile or establish full user acceptance.
+Phase: `LIVE_QA_PENDING` for the protected portfolio-goal journey. The earlier
+full-scope QA verdict on `d4b69b8961cd67994eac8e2cd1b332ac2b1d5f79` was
+`NOT_ACCEPTED` because the runner on `fomoofficer.com` admitted only
+`auth_preflight`; no product defect was observed. The read-only Build browser
+smoke showed the goal card, separate alert setting, saved profile form and CFO
+opening question, without a profile write or full user acceptance.
 
-[PR #1625](https://github.com/gvangalen/fomoofficer/pull/1625) is a new,
-narrow QA-runner candidate. It adds a protected `portfolio_goal_journey`
-for one inactive uncredentialed QA child and exact-namespace audit/cleanup.
-It cannot execute a bot, order or Live trade. Local targeted QA runner tests
-were **170/170**, and the full local backend suite on the candidate was
-**6.615 passed, 10 skipped** before the final three recovery/payload tests;
-those final tests passed separately. Independent QA, Security and Architecture
-code reviews found no blocker after the payload and recovery fixes. CI,
-deployment parity and the official authenticated production QA remain pending
-for this runner candidate. [PR #1624](https://github.com/gvangalen/fomoofficer/pull/1624)
+[PR #1625](https://github.com/gvangalen/fomoofficer/pull/1625) adds a protected
+`portfolio_goal_journey` for one inactive uncredentialed QA child and
+exact-namespace audit/cleanup. It cannot execute a bot, order or Live trade.
+The final local backend suite was **6.618 passed, 10 skipped**; focused QA
+runner tests were **170/170**. Independent QA, Security and Architecture code
+reviews found no blocker after the proposal-payload and recovery fixes.
+[PR-CI 48762972232](https://github.com/gvangalen/fomoofficer/actions/runs/48762972232)
+and [main-CI 48764099158](https://github.com/gvangalen/fomoofficer/actions/runs/48764099158)
+were each **5/5 green**. [Auto Deploy 48765318737](https://github.com/gvangalen/fomoofficer/actions/runs/48765318737)
+succeeded on merge SHA `e39778171d31d30872ef1d189cb7300312b4ba62`.
+GitHub main and public backend `/api/health` and frontend `/build-info.json`
+all showed that exact SHA with HTTP 200 and build time `2026-12-11T10:37:10Z`.
+This status update itself triggers a new deployment; Build must verify the
+final resulting SHA before QA runs. Official authenticated production QA is
+still pending, as are visible browser editing, error retry, cash-ratio and
+repeated Paper-read acceptance. [PR #1624](https://github.com/gvangalen/fomoofficer/pull/1624)
 scheidt het bewerkbare gewenste portefeuilledoel van de optionele grens voor
 een laag EUR-saldo. CFO legt een doel uit de gewone profielchat als afzonderlijk
 bevestigbaar voorstel voor; de Portfolio-pagina toont het opgeslagen doel en
