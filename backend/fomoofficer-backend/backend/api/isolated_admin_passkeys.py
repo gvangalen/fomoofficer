@@ -4,7 +4,7 @@ import json
 import os
 import secrets
 from datetime import datetime, timezone
-from hmac import compare_digest
+from hmac import compare_digest, digest as hmac_digest
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -206,7 +206,15 @@ async def _locked_identity(db, *, user_id: int, jti: str, token: str, password: 
         verified = False
     if not verified:
         raise _denied()
-    return ChallengeContext(user_id, account["role"], PILOT_ORIGIN, digest, purpose)
+    # Password resets and refresh revocations are separate transactions in
+    # ordinary auth. Changing the password invalidates this exact ceremony
+    # even before the old refresh row is revoked.
+    binding = hmac_digest(
+        token.encode("utf-8"),
+        b"fomo-passkey-ceremony-v1:" + account["password_hash"].encode("utf-8"),
+        "sha256",
+    ).hex()
+    return ChallengeContext(user_id, account["role"], PILOT_ORIGIN, binding, purpose)
 
 
 def create_isolated_admin_passkey_router(*, session_factory, redis, admin_ids: frozenset[int]) -> APIRouter:
