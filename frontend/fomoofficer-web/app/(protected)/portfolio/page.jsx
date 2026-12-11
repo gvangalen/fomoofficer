@@ -327,17 +327,18 @@ function PortfolioPageInner() {
       <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800">
         <h2 className="text-lg font-semibold">{copy.history}</h2>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.historyHint}</p>
-        {history.length > 1 ? <div className="mt-6 h-56 w-full" role="img" aria-label={copy.history}>
+        {history.length > 0 ? <div className="mt-6 h-56 w-full" role="img" aria-label={copy.history}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartHistory} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
               <CartesianGrid strokeDasharray="3 5" stroke="#cbd5e1" opacity={0.55} />
               <XAxis dataKey="ts" tickFormatter={(value) => new Date(value).toLocaleDateString(locale, { day: "numeric", month: "short" })} minTickGap={36} tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={(value) => money(value)} width={82} domain={["auto", "auto"]} tick={{ fontSize: 11 }} />
               <Tooltip labelFormatter={(value) => time(value)} formatter={(value) => [money(value), copy.totalValue]} />
-              <Line type="linear" dataKey="equity_eur" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} connectNulls={false} />
+              <Line type="linear" dataKey="equity_eur" stroke="#2563eb" strokeWidth={2} dot={{ r: history.length === 1 ? 5 : 2 }} isAnimationActive={false} connectNulls={false} />
             </LineChart>
           </ResponsiveContainer>
-        </div> : <p className="mt-6 text-sm text-slate-500">{environment === "live" ? copy.unreconciledLive : copy.noHistory}</p>}
+        </div> : <p className="mt-6 text-sm text-slate-500">{environment === "live" ? copy.liveHistoryPending : copy.noHistory}</p>}
+        {environment === "live" && history.length === 1 && <p className="mt-2 text-sm text-slate-500">{copy.firstLiveHistoryPoint}</p>}
       </section>
 
       <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800">

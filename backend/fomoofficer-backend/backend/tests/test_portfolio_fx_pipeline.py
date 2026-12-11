@@ -243,7 +243,7 @@ def test_fx_refresh_rejects_undated_quote_and_keeps_other_source(monkeypatch):
     assert stored[0][:4] == ("USD", 0.8, "twelve_data", "EUR/USD")
 
 
-def test_history_route_is_owner_scoped_and_never_invents_live_total():
+def test_history_route_is_owner_scoped_and_never_invents_live_total(monkeypatch):
     class Session:
         def __init__(self):
             self.parameters = None
@@ -262,7 +262,13 @@ def test_history_route_is_owner_scoped_and_never_invents_live_total():
     ))
     assert session.parameters == {"user_id": 17, "bucket": "1h", "limit": 50}
     assert paper["status"] == "no_verified_history"
+    async def empty_history(_db, user_id, bucket, limit):
+        assert (user_id, bucket, limit) == (17, "1h", 50)
+        return {"environment": "live", "currency": "EUR", "points": [],
+                "status": "no_verified_history", "valuation_version": 3}
+
+    monkeypatch.setattr("backend.api.bot_api.read_history", empty_history)
     live = asyncio.run(get_verified_portfolio_value_history(
         environment="live", bucket="1h", limit=50, current_user={"id": 17}, db=session,
     ))
-    assert live["status"] == "unreconciled_live" and live["points"] == []
+    assert live["status"] == "no_verified_history" and live["points"] == []

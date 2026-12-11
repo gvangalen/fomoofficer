@@ -103,10 +103,11 @@ export function PortfolioScreen() {
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('history')}</Text>
       <Text style={[styles.small, { color: colors.textDim }]}>{label('historyHint')}</Text>
-      {historyPoints.length > 1 ? <PortfolioLine points={historyPoints}
+      {historyPoints.length > 0 ? <PortfolioLine points={historyPoints}
         width={Math.max(220, windowWidth - 72)} color={colors.accent} label={label('history')} locale={locale} />
         : <Text style={[styles.notice, { color: colors.textDim }]}>{overview.error || history.error ? label('historyError')
-          : environment === 'live' ? label('unreconciled') : label('noHistory')}</Text>}
+          : environment === 'live' ? label('liveHistoryPending') : label('noHistory')}</Text>}
+      {environment === 'live' && historyPoints.length === 1 && <Text style={[styles.notice, { color: colors.textDim }]}>{label('firstLiveHistoryPoint')}</Text>}
     </View>
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('byBot')}</Text>
@@ -182,7 +183,7 @@ function PortfolioLine({ points, width, color, label, locale }: {
   return <View style={{ marginTop: 20 }}>
     <Svg width={width} height={height} accessibilityLabel={label}>
       {segments.map((segment, index) => <Polyline key={index} points={segment} fill="none" stroke={color} strokeWidth={2} />)}
-      {points.map((point, index) => <Circle key={index} cx={x(point)} cy={y(point)} r={2} fill={color} />)}
+      {points.map((point, index) => <Circle key={index} cx={x(point)} cy={y(point)} r={points.length === 1 ? 5 : 2} fill={color} />)}
     </Svg>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       <Text style={{ color, fontSize: 11 }}>{new Date(points[0].ts).toLocaleDateString(locale)}</Text>

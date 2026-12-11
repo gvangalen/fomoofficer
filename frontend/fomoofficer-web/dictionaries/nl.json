@@ -2381,6 +2381,8 @@
     "noHistory": "Waardehistorie verschijnt zodra koersen en valutaomrekening controleerbaar zijn.",
     "history": "Waardeontwikkeling",
     "historyHint": "Stortingen en opnames veranderen deze waarde; de lijn is geen rendement.",
+    "liveHistoryPending": "Er is nog geen volledige meting van je brokerrekening. Zodra saldo en alle koersen zijn gecontroleerd, verschijnt hier de eerste waarde.",
+    "firstLiveHistoryPoint": "Dit is de eerste gecontroleerde meting. De lijn groeit na de volgende meting.",
     "budget": "Botbudgetlimiet",
     "budgetHint": "Een limiet is geen cash of portefeuillewaarde.",
     "unreconciledLive": "Het live rekeningoverzicht is nog niet betrouwbaar met botposities te verrekenen. Het totaal en beschikbare cash blijven daarom onbekend.",
