@@ -176,12 +176,18 @@ test("the homepage shows a prepared Paper benchmark example and describes the be
   }
 });
 
-test("the responsive workspace header and menu show the brand without a slogan badge", () => {
+test("the compact workspace drawer renders its brand only in the drawer header", () => {
   const nav = read("components/ui/NavBar.jsx");
   const header = nav.slice(nav.indexOf("MOBILE HEADER"), nav.indexOf("DESKTOP BAR"));
-  const drawer = nav.slice(nav.indexOf("MOBILE DRAWER"), nav.indexOf("<SidebarInner", nav.indexOf("MOBILE DRAWER")));
+  const desktop = nav.slice(nav.indexOf("DESKTOP BAR"), nav.indexOf("MOBILE DRAWER"));
+  const drawer = nav.slice(nav.indexOf("MOBILE DRAWER"), nav.indexOf("function SidebarInner"));
+  const sidebar = nav.slice(nav.indexOf("function SidebarInner"));
+  assert.match(desktop, /<SidebarInner[\s\S]*?\bshowBrand\b[\s\S]*?\/>/);
+  assert.doesNotMatch(drawer, /<SidebarInner[^>]*\bshowBrand\b/);
+  assert.match(sidebar, /showBrand = false/);
+  assert.match(sidebar, /\{showBrand && \([\s\S]*?<BrandMark/);
   for (const surface of [header, drawer]) {
-    assert.match(surface, /<BrandMark/);
+    assert.equal([...surface.matchAll(/<BrandMark\b/g)].length, 1);
     assert.match(surface, /BRANDING\.APP_NAME/);
     assert.doesNotMatch(surface, /appSlogan|APP_SLOGAN|ShieldCheck/);
   }
