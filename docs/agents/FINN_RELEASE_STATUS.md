@@ -6,20 +6,19 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
-Phase: `CI_PENDING`. [Concept-PR #1624](https://github.com/gvangalen/fomoofficer/pull/1624)
+Phase: `LIVE_QA_PENDING`. [PR #1624](https://github.com/gvangalen/fomoofficer/pull/1624)
 scheidt het bewerkbare gewenste portefeuilledoel van de optionele grens voor
 een laag EUR-saldo. CFO legt een doel uit de gewone profielchat als afzonderlijk
 bevestigbaar voorstel voor; de Portfolio-pagina toont het opgeslagen doel en
 de gecontroleerde actuele kasverdeling. Geen bot, order of melding wordt door
 het opslaan van een doel aangemaakt.
 
-De nog open [PR #1595](https://github.com/gvangalen/fomoofficer/pull/1595)
-richt zich op het oude backendpad en conflicteert na de hernoeming met main.
+De gesloten [PR #1595](https://github.com/gvangalen/fomoofficer/pull/1595)
+richtte zich op het oude backendpad en conflicteerde na de hernoeming met main.
 De inhoudelijke fix en regressies voor herhaalde, gelijke Paper-portefeuillelezingen
 zijn daarom in #1624 overgenomen op het huidige backendpad. Tegenstrijdige
-kas-, beleggings- of botgegevens blijven geblokkeerd. #1595 wordt afgesloten
-zodra de gecombineerde kandidaat groen is. Er is voor #1624 nog geen
-productiedeploy of onafhankelijke ingelogde QA-acceptatie.
+kas-, beleggings- of botgegevens blijven geblokkeerd. Er is nog geen
+onafhankelijke ingelogde QA-acceptatie voor deze release.
 
 Gemeten lokale gecombineerde backendrun op de gerepareerde kandidaat:
 **6.613 geslaagd, 10 overgeslagen**; gerichte profiel- en
@@ -28,14 +27,33 @@ antwoordvoorbeelden. De onafhankelijke code-QA vond twee fouten: gewone
 antwoorden met verdelingspercentages werden afgewezen en een mislukte
 profiellezing toonde ten onrechte 'geen doel' en 'melding uit'. Beide zijn
 hersteld en in een gerichte herbeoordeling zonder resterende codeblokkade
-bevonden. De eerdere
-profielkandidaat doorliep bovendien de lokale worker-actiematrix (1/1),
+bevonden. De definitieve bron doorliep de lokale worker-actiematrix (1/1),
 adaptertests (28/28), echte-provider selector development (20/20) en
 regression (109/109), zonder provider-, schema-, parse- of validatiefouten.
 De additionele Paper-fix wijzigt geen actiecontract of providerselector.
 Frontend typecheck, i18n-controles, command-tests en productiebuild waren
-groen; de geëxporteerde webbuild staat in de PR. CI op de gecombineerde head
-moet nog slagen.
+groen; de geëxporteerde webbuild staat in de PR. De onafhankelijke Security-
+en Architecture-codebeoordelingen vonden geen blokkade.
+
+[PR-CI 48755552604](https://github.com/gvangalen/fomoofficer/actions/runs/48755552604)
+en [main-CI 48756881095](https://github.com/gvangalen/fomoofficer/actions/runs/48756881095)
+waren ieder **5/5 groen**. [Auto Deploy 48758086280](https://github.com/gvangalen/fomoofficer/actions/runs/48758086280)
+slaagde voor merge-SHA `9fddeb6742b9b343ee2b7dec7adff6a02b5f909b`.
+Publieke backend `/api/health` en frontend `/build-info.json` gaven beide HTTP
+200 en dezelfde SHA met buildtijd `2026-12-11T09:51:54Z`. Deze statusupdate
+krijgt een eigen commit en deploy; Build controleert de uiteindelijke GitHub
+main/backend/frontend-SHA-pariteit en afwezigheid van een nieuwere pending
+deploy vóór de onafhankelijke QA-opdracht.
+
+De QA-scope is één ingelogde doeljourney in een geïsoleerd testaccount:
+een natuurlijke verdeling met meerdere assets via CFO bespreken, het exacte
+doelvoorstel bekijken, afzonderlijk bevestigen, na refresh teruglezen en
+vervolgens bewerken of intrekken. Controleer dat de EUR-meldingsgrens en
+eerdere profieltekst niet meeveranderen, dat de Portfolio-kaart de actuele
+kasbron gebruikt, en dat herhaalde gelijke Paper-lezingen de botkas correct
+duiden. Geen order, botactivatie of Live-transactie. Een mislukte
+voorkeurenlezing moet als onbekend met herkansing verschijnen, niet als
+'geen doel' of 'melding uit'.
 
 ## Accountbreed Paper-portefeuilleadvies en traderprofiel
 
