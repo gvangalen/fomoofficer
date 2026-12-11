@@ -79,8 +79,9 @@ def complete_paper_portfolio_distinctions(
         return answer
     portfolios = [row["data"] for row in evidence
                   if row.get("scope") == "read_portfolio" and row.get("status") == "completed"
-                  and not row.get("asset") and isinstance(row.get("data"), dict)]
-    if len(portfolios) != 1:
+                  and not row.get("asset") and isinstance(row.get("data"), dict)
+                  and row["data"].get("environment") == "paper"]
+    if not portfolios:
         return answer
     portfolio = portfolios[0]
     if (portfolio.get("environment") != "paper"
@@ -108,6 +109,31 @@ def complete_paper_portfolio_distinctions(
             budget += budget_value
     if total_cash is None or total_invested is None or bot_cash != total_cash:
         return answer
+    # A model may read the same account-wide Paper portfolio through more
+    # than one tool. Accept repeated reads only when every financial component
+    # agrees; differing read timestamps alone do not change the balance.
+    for other in portfolios[1:]:
+        if (other.get("valuation_status") != "available"
+                or "paper_bot_portfolio_valuation" not in (other.get("covered_scopes") or [])
+                or not isinstance(other.get("global"), dict)
+                or other["global"].get("currency") != "EUR"
+                or _eur(other["global"].get("cash_balance")) != total_cash
+                or _eur(other["global"].get("invested_value")) != total_invested
+                or not isinstance(other.get("bots"), list)
+                or len(other["bots"]) != len(bots)):
+            return answer
+        other_bots = {row.get("bot_id"): row for row in other["bots"]
+                      if isinstance(row, dict) and type(row.get("bot_id")) is int}
+        if len(other_bots) != len(bots) or any(
+            type(bot.get("bot_id")) is not int
+            or bot["bot_id"] not in other_bots
+            or other_bots[bot["bot_id"]].get("is_live") is not False
+            or other_bots[bot["bot_id"]].get("budget_limit_enabled") is not bot.get("budget_limit_enabled")
+            or _eur(other_bots[bot["bot_id"]].get("paper_cash_eur")) != _eur(bot.get("paper_cash_eur"))
+            or _eur(other_bots[bot["bot_id"]].get("budget_total_eur")) != _eur(bot.get("budget_total_eur"))
+            for bot in bots
+        ):
+            return answer
 
     cash_claims = _labelled_euro_claims(answer, r"\bbotkas\b")
     budget_claims = _labelled_euro_claims(answer, r"\b(?:botbudgetlimiet|budgetlimiet|botbudget)\b")

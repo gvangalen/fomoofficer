@@ -1143,7 +1143,8 @@ class FinnV2ReasoningFallbackService:
         )
         if (contract.operation_id == "save_trader_profile"
                 and (operation_state.get("onboarding_profile_discovery") is True
-                     or operation_state.get("explicit_profile_note_addition") is True)):
+                     or operation_state.get("explicit_profile_note_addition") is True)
+                and "trader_context" in (changes.get("profile_fields") or {})):
             # Additions to saved context keep their intent through proposal
             # review and execution, including a later explicit note request.
             changes["context_update_mode"] = "append"
@@ -1249,6 +1250,17 @@ class FinnV2ReasoningFallbackService:
                     "nl": "Na jouw bevestiging bewaren we alleen deze toelichting naast je bestaande profiel. Een portefeuillewens verandert geen posities, bot of order.",
                     "en": "After you confirm, only this note is saved alongside your existing profile. A portfolio intention changes no positions, bot or order.",
                     "de": "Nach deiner Bestätigung wird nur diese Angabe neben deinem bestehenden Profil gespeichert. Ein Portfoliowunsch ändert keine Positionen, Bots oder Orders.",
+                }[language]
+            elif "portfolio_goal" in (changes.get("profile_fields") or {}):
+                direct_answer = {
+                    "nl": "Ik heb jouw gewenste portefeuilleverdeling hieronder gezet. Klopt dit zo?",
+                    "en": "I have put your intended portfolio mix below. Does this look right?",
+                    "de": "Ich habe deine gewünschte Portfolioaufteilung unten eingetragen. Stimmt das so?",
+                }[language]
+                impact_summary = {
+                    "nl": "Na bevestiging onthoud ik dit als je portefeuilledoel. Je bestaande profielnotities blijven bewaard; er verandert niets aan posities, bots of orders.",
+                    "en": "After confirmation I will remember this as your portfolio goal. Existing profile notes stay in place; positions, bots and orders do not change.",
+                    "de": "Nach der Bestätigung merke ich mir dies als Portfolioziel. Bisherige Profilnotizen bleiben erhalten; Positionen, Bots und Orders ändern sich nicht.",
                 }[language]
         elif contract.operation_id == "create_manual_trade_plan":
             plan = changes.get("plan_fields") or {}

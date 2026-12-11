@@ -4,6 +4,39 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Huidige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
+
+Phase: `CI_PENDING`. [Concept-PR #1624](https://github.com/gvangalen/fomoofficer/pull/1624)
+scheidt het bewerkbare gewenste portefeuilledoel van de optionele grens voor
+een laag EUR-saldo. CFO legt een doel uit de gewone profielchat als afzonderlijk
+bevestigbaar voorstel voor; de Portfolio-pagina toont het opgeslagen doel en
+de gecontroleerde actuele kasverdeling. Geen bot, order of melding wordt door
+het opslaan van een doel aangemaakt.
+
+De nog open [PR #1595](https://github.com/gvangalen/fomoofficer/pull/1595)
+richt zich op het oude backendpad en conflicteert na de hernoeming met main.
+De inhoudelijke fix en regressies voor herhaalde, gelijke Paper-portefeuillelezingen
+zijn daarom in #1624 overgenomen op het huidige backendpad. Tegenstrijdige
+kas-, beleggings- of botgegevens blijven geblokkeerd. #1595 wordt afgesloten
+zodra de gecombineerde kandidaat groen is. Er is voor #1624 nog geen
+productiedeploy of onafhankelijke ingelogde QA-acceptatie.
+
+Gemeten lokale gecombineerde backendrun op de gerepareerde kandidaat:
+**6.613 geslaagd, 10 overgeslagen**; gerichte profiel- en
+herhaalde-portefeuilleproeven: **154/154** vóór de aanvullende
+antwoordvoorbeelden. De onafhankelijke code-QA vond twee fouten: gewone
+antwoorden met verdelingspercentages werden afgewezen en een mislukte
+profiellezing toonde ten onrechte 'geen doel' en 'melding uit'. Beide zijn
+hersteld en in een gerichte herbeoordeling zonder resterende codeblokkade
+bevonden. De eerdere
+profielkandidaat doorliep bovendien de lokale worker-actiematrix (1/1),
+adaptertests (28/28), echte-provider selector development (20/20) en
+regression (109/109), zonder provider-, schema-, parse- of validatiefouten.
+De additionele Paper-fix wijzigt geen actiecontract of providerselector.
+Frontend typecheck, i18n-controles, command-tests en productiebuild waren
+groen; de geëxporteerde webbuild staat in de PR. CI op de gecombineerde head
+moet nog slagen.
+
 ## Accountbreed Paper-portefeuilleadvies en traderprofiel
 
 Phase: `LIVE_QA_PENDING`. De accountbrede Paper-portefeuille- en

@@ -226,6 +226,42 @@ def test_confirmed_chat_preference_is_recalled_from_saved_profile():
     assert readback.trader_context == "Ik test alleen met Paper.\nIk wil vooral BTC/USDT swingtraden."
 
 
+def test_confirmed_portfolio_goal_preserves_prior_context_and_does_not_create_alert():
+    from backend.services.finn_v2_tool_adapters.profile_tool_adapter import ProfileToolAdapter
+
+    goal = "BTC en ETF's"
+    assert validate_profile_fields({"portfolio_goal": goal}) == {"portfolio_goal": goal}
+    user = SimpleNamespace(ai_preferences={"trader_context": "Ik test alleen met Paper."})
+
+    class Session:
+        async def execute(self, statement):
+            assert statement._for_update_arg is not None
+            return SimpleNamespace(scalars=lambda: SimpleNamespace(first=lambda: user))
+
+        async def flush(self):
+            pass
+
+    asyncio.run(UserRepository(Session()).update_ai_preferences(
+        390, {"portfolio_goal": goal}, commit=False,
+    ))
+    assert user.ai_preferences == {
+        "trader_context": "Ik test alleen met Paper.",
+        "portfolio_goal": goal,
+    }
+
+    class Users:
+        async def get_by_id(self, user_id):
+            assert user_id == 390
+            return user
+
+    adapter = ProfileToolAdapter(object())
+    adapter.users = Users()
+    readback = asyncio.run(adapter.execute(user_id=390))["data"]
+    assert readback.portfolio_goal == goal
+    assert readback.live_cash_alert_below_pct is None
+    assert readback.paper_cash_alert_below_pct is None
+
+
 from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
 from backend.services.finn_v2_action_adapter_registry import FinnV2ActionAdapterRegistry
 from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
@@ -323,6 +359,11 @@ def test_onboarding_discovery_survives_contract_projection_into_next_turn():
     "Alleen Bitcoin voorlopig.",
     "BTC",
     "BTC en ETF's",
+    "SOL en ETF's",
+    "AAPL en QQQ",
+    "Ik wil 70% ETF's, 20% BTC en 10% cash, voor de lange termijn en met beperkt risico.",
+    "Mijn idee is 60% ETF's en 40% BTC.",
+    "Ik wil vooral ETF's met een beetje BTC.",
     "Lange termijn",
 ])
 def test_onboarding_answer_prepares_only_user_authored_context(monkeypatch, answer):
@@ -348,7 +389,10 @@ def test_onboarding_answer_prepares_only_user_authored_context(monkeypatch, answ
     ))
     assert result.proposal_analysis is not None
     state = result.proposal_analysis.request_plan.operation_state
-    assert state["collected_inputs"]["profile_fields"] == {"trader_context": answer}
+    expected = ({"trader_context": answer}
+                if answer in {"Ik wil niet meer dan vijf procent van mijn Paper-kas per idee inzetten.", "Lange termijn"}
+                else {"portfolio_goal": answer})
+    assert state["collected_inputs"]["profile_fields"] == expected
     assert state["missing_required_inputs"] == []
     assert result.response.tool_trace[0]["name"] == "verified_onboarding_profile_answer"
 
@@ -402,6 +446,11 @@ def test_onboarding_guided_reply_accepts_a_preference_but_not_another_action():
         "Ik wil mijn portefeuille voor de lange termijn spreiden over Bitcoin, aandelen en ETF's."
     )
     assert onboarding_profile_guided_reply("Ik wil 60% Bitcoin en 40% ETF's in mijn portefeuille.")
+    assert onboarding_profile_guided_reply(
+        "Ik wil 70% ETF's, 20% BTC en 10% cash, voor de lange termijn en met beperkt risico."
+    )
+    assert onboarding_profile_guided_reply("Mijn idee is 60% ETF's en 40% BTC.")
+    assert onboarding_profile_guided_reply("Ik wil vooral ETF's met een beetje BTC.")
     assert onboarding_profile_guided_reply("Alleen Bitcoin")
     assert onboarding_profile_guided_reply("Alleen BTC")
     assert onboarding_profile_guided_reply("Alleen ETF’s")
@@ -584,7 +633,9 @@ def test_model_selected_natural_profile_answer_remains_supported(message):
         verified_asset=None,
     )
     assert result.request_plan.operation_state["status"] == "complete"
-    assert result.request_plan.referenced_entities["profile_fields"] == {"trader_context": message}
+    expected = ({"portfolio_goal": message} if message.startswith("BTC en ETF's.")
+                else {"trader_context": message})
+    assert result.request_plan.referenced_entities["profile_fields"] == expected
 
 
 def test_separable_save_verb_selects_confirmed_profile_action_after_discovery():
@@ -828,6 +879,35 @@ def test_onboarding_profile_proposal_seals_append_intent_and_explains_it():
     }
     assert "eerdere profieltekst blijft bewaard" in draft.direct_answer
     assert "verandert geen posities, bot of order" in draft.proposal_candidate.impact_summary
+
+
+def test_portfolio_goal_proposal_does_not_append_an_old_profile_note():
+    context = ReasoningContextPackage(
+        run_id="portfolio-goal", user_id=390,
+        user_message="SOL en ETF's", locale="nl-NL",
+        interaction_mode="CREATE_PROPOSAL", orchestrator_result_id="o1",
+        snapshot_id="s1", validation_id="v1", policy_decision_id="p1",
+        evidence_set_hash="hash",
+        policy=ReasoningPolicyContext(
+            policy_class="proposal", allowed=True, proposal_allowed=True,
+            confirmation_required=True, step_up_required=False,
+            execution_allowed=False, operation_type="save_trader_profile",
+        ),
+        request_plan={"operation_id": "save_trader_profile", "operation_state": {
+            "collected_inputs": {"profile_fields": {"portfolio_goal": "SOL en ETF's"}},
+            "onboarding_profile_discovery": True,
+        }},
+    )
+    draft = FinnV2ReasoningFallbackService().grounded_proposal_draft(
+        run_id=context.run_id, user_id=context.user_id, context=context,
+        model="deterministic", error_codes=[],
+    )
+    assert draft.proposal_candidate.proposed_changes["profile_fields"] == {
+        "portfolio_goal": "SOL en ETF's",
+    }
+    assert "context_update_mode" not in draft.proposal_candidate.proposed_changes
+    assert "gewenste portefeuilleverdeling" in draft.direct_answer
+    assert "bestaande profielnotities blijven bewaard" in draft.proposal_candidate.impact_summary
 
 
 def test_full_portfolio_goal_answer_stays_in_onboarding_profile_draft():

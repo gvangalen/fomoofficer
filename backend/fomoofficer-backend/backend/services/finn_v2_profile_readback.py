@@ -136,9 +136,13 @@ def render_profile_readback(data: dict[str, Any], *, locale: str = "nl") -> str:
         if displayed:
             details.append(f"{label}: {', '.join(displayed)}")
     context = data.get("trader_context")
-    if isinstance(context, str) and context.strip():
+    portfolio_goal = data.get("portfolio_goal")
+    if isinstance(context, str) and context.strip() and context.strip() != str(portfolio_goal or "").strip():
         details.append({"nl": "Eigen toelichting", "en": "Your note", "de": "Deine Notiz"}[language]
                        + f": {context.strip()[:1000]}")
+    if isinstance(portfolio_goal, str) and portfolio_goal.strip():
+        details.append({"nl": "Portefeuilledoel", "en": "Portfolio goal", "de": "Portfolioziel"}[language]
+                       + f": {portfolio_goal.strip()[:1000]}")
     prefix = {
         "nl": "Dit staat in je opgeslagen traderprofiel:",
         "en": "Your saved trader profile contains:",

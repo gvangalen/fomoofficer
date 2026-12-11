@@ -205,13 +205,16 @@ class FinnResponsesToolCatalog:
                     "A general explanation of a trading concept does not need this read. "
                     "Optional trader_context is user-written coaching preference, not proof of a saved trade rule, "
                     "account balance or market fact. "
+                    "portfolio_goal is the owner's current stated intended allocation and takes precedence "
+                    "over an older conflicting allocation sentence in trader_context. Cash alert percentages "
+                    "are separate optional notification settings, never allocation targets. "
                     "This returns preferences, not a judgment about whether a specific plan "
                     "or proposed amount fits them; use the registry-backed evaluate_plan "
                     "tool for that assessment."
                 )
             if name == "get_profile_portfolio_and_bots":
                 description += (
-                    " Use for a question combining the owner's profile or BTC focus with "
+                    " Use for a question combining the owner's profile or asset focus with "
                     "portfolio cash, invested positions, bot limits, or an illustrative "
                     "allocation. Read the full owner portfolio without an asset filter; "
                     "distinguish total Paper cash from each bot's Paper cash and budget "
@@ -581,7 +584,11 @@ class FinnResponsesToolCatalog:
                             key: {"type": "array", "items": {"type": "string", "enum": values},
                                   "minItems": 0, "maxItems": 3}
                             for key, values in PROFILE_FIELD_OPTIONS.items()
-                        } | {"trader_context": {"type": "string", "maxLength": 1000}},
+                        } | {
+                            "trader_context": {"type": "string", "maxLength": 1000},
+                            "portfolio_goal": {"type": "string", "maxLength": 1000,
+                                               "description": "The user's own stated intended portfolio mix. Never infer percentages or a cash alert threshold."},
+                        },
                         "minProperties": 1,
                         "additionalProperties": False,
                     }
