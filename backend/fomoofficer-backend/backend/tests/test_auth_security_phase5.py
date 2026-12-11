@@ -308,8 +308,8 @@ def test_password_reset_request_creates_single_use_token_and_sends_localized_ema
     monkeypatch.setattr(
         auth_service_module,
         "send_email",
-        lambda subject, body, receiver: sent.update(
-            {"subject": subject, "body": body, "receiver": receiver}
+        lambda subject, body, receiver, *, html_body: sent.update(
+            {"subject": subject, "body": body, "receiver": receiver, "html": html_body}
         ),
     )
 
@@ -325,6 +325,8 @@ def test_password_reset_request_creates_single_use_token_and_sends_localized_ema
     assert sent["receiver"] == user.email
     assert "Reset your Fomo Officer password" == sent["subject"]
     assert "https://fomoofficer.com/reset-password?token=reset-token" in sent["body"]
+    assert 'href="https://fomoofficer.com/reset-password?token=reset-token"' in sent["html"]
+    assert '<html lang="en">' in sent["html"]
 
 
 def test_password_reset_validation_rejects_used_or_expired_tokens(monkeypatch):
@@ -418,7 +420,7 @@ def test_registration_requires_email_confirmation_and_never_grants_admin(monkeyp
     monkeypatch.setattr(auth_service_module, "hash_password", lambda value: f"hashed:{value}")
     monkeypatch.setattr(auth_service_module, "hash_token", lambda value: f"hash:{value}")
     monkeypatch.setattr(auth_service_module.secrets, "token_urlsafe", lambda _: "one-time-token")
-    monkeypatch.setattr(auth_service_module, "send_email", lambda *args: sent.append(args))
+    monkeypatch.setattr(auth_service_module, "send_email", lambda *args, **kwargs: sent.append((*args, kwargs)))
     monkeypatch.setattr(auth_service_module, "verify_password", lambda *args: True)
     service = AuthService(repo)
     request = SimpleNamespace(email="new@example.com", first_name="New", last_name=None, locale="nl")
@@ -430,6 +432,8 @@ def test_registration_requires_email_confirmation_and_never_grants_admin(monkeyp
     assert user.email_verified_at is None
     assert len(sent) == 1
     assert "https://fomoofficer.com/verify-email#token=one-time-token" in sent[0][1]
+    assert 'href="https://fomoofficer.com/verify-email#token=one-time-token"' in sent[0][3]["html_body"]
+    assert '<html lang="nl">' in sent[0][3]["html_body"]
     assert "one-time-token" not in repo.email_verification_tokens
 
     with pytest.raises(ValueError, match="Onjuiste inloggegevens"):
@@ -456,7 +460,7 @@ def test_resend_preserves_old_email_link_and_is_generic_for_existing_users(monke
     tokens = iter(["first-token", "second-token"])
     monkeypatch.setattr(auth_service_module.secrets, "token_urlsafe", lambda _: next(tokens))
     monkeypatch.setattr(auth_service_module, "hash_token", lambda value: f"hash:{value}")
-    monkeypatch.setattr(auth_service_module, "send_email", lambda *args: sent.append(args))
+    monkeypatch.setattr(auth_service_module, "send_email", lambda *args, **kwargs: sent.append((*args, kwargs)))
     service = AuthService(repo)
     request = SimpleNamespace(email=user.email, locale="en")
 
@@ -465,6 +469,10 @@ def test_resend_preserves_old_email_link_and_is_generic_for_existing_users(monke
     assert asyncio.run(service.verify_email(SimpleNamespace(token="first-token", password="owner-password"))) is True
     assert asyncio.run(service.verify_email(SimpleNamespace(token="second-token", password="owner-password"))) is False
     assert len(sent) == 2
+    for message, token in zip(sent, ["first-token", "second-token"]):
+        url = f"https://fomoofficer.com/verify-email#token={token}"
+        assert url in message[1]
+        assert f'href="{url}"' in message[3]["html_body"]
     asyncio.run(service.resend_email_verification(request, base_url="https://fomoofficer.com"))
     asyncio.run(service.resend_email_verification(SimpleNamespace(email="absent@example.com", locale="en")))
     assert len(sent) == 2
@@ -486,7 +494,7 @@ def test_registration_can_retry_after_email_delivery_failure(monkeypatch):
     tokens = iter(["unusable-password", "failed-token", "retry-token"])
     monkeypatch.setattr(auth_service_module.secrets, "token_urlsafe", lambda _: next(tokens))
 
-    def send(*args):
+    def send(*args, **kwargs):
         deliveries.append(args)
         if len(deliveries) == 1:
             raise OSError("temporary SMTP failure")
