@@ -100,6 +100,9 @@ ALLOWED_PROFILES = {
     "confirmed_lesson_pair_fixture_audit",
     "confirmed_lesson_pair_fixture_cleanup",
     "finn_learning_memory_journey",
+    "portfolio_goal_journey",
+    "portfolio_goal_fixture_audit",
+    "portfolio_goal_fixture_cleanup",
     "finn_learning_memory_fixture_audit",
     "finn_learning_memory_fixture_cleanup",
     "finn_advice_paper_result_journey",
@@ -496,6 +499,11 @@ def profile_error_category(profile: str, error: Exception) -> str:
         from backend.scripts.probe_protected_finn_learning_memory import FAILURES
         code = str(error)
         return code if code in FAILURES else "learning_memory_runtime_failed"
+    if profile in {"portfolio_goal_journey", "portfolio_goal_fixture_audit",
+                   "portfolio_goal_fixture_cleanup"}:
+        from backend.scripts.probe_protected_portfolio_goal_journey import FAILURES
+        code = str(error)
+        return code if code in FAILURES else "portfolio_goal_runtime_failed"
     if profile in {"finn_advice_paper_result_journey",
                    "finn_advice_paper_result_fixture_audit",
                    "finn_advice_paper_result_fixture_cleanup"}:
@@ -4039,7 +4047,10 @@ def main() -> int:
     args = parse_args()
     if args.base_url.rstrip("/") not in {"https://tradamind.com", "https://fomoofficer.com"}:
         raise SystemExit("qa_base_url_invalid")
-    if args.base_url.rstrip("/") == "https://fomoofficer.com" and args.profile != "auth_preflight":
+    if (args.base_url.rstrip("/") == "https://fomoofficer.com"
+            and args.profile not in {"auth_preflight", "portfolio_goal_journey",
+                                     "portfolio_goal_fixture_audit",
+                                     "portfolio_goal_fixture_cleanup"}):
         raise SystemExit("qa_new_origin_profile_unsupported")
     if not re.fullmatch(r"[0-9a-f]{40}", args.release_sha):
         raise SystemExit("release_sha must be a full lowercase SHA")
@@ -4829,6 +4840,44 @@ def main() -> int:
                 report["outcome"] = (
                     "failed" if report[args.profile].get("result") == "FAIL" else "passed"
                 )
+                report["qa_status"] = "COMPLETED"
+            elif args.profile == "portfolio_goal_journey":
+                if (args.manifest_id != "none" or args.manifest_bundle_path
+                        or os.getenv("FINN_QA_ALLOW_PORTFOLIO_GOAL") != "1"
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS") != "1"
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION") == "1"):
+                    raise ValueError("portfolio_goal_not_authorized")
+                from backend.scripts.probe_protected_portfolio_goal_journey import run as run_goal
+
+                report["protected_profile_attempted"] = True
+                report["qa_status"] = "INCOMPLETE"
+                report["outcome"] = "incomplete"
+                report["safety"]["read_only_profile"] = False
+                report["safety"]["confirmation_calls"] = None
+                report["safety"]["execution_calls"] = None
+                report["safety"]["live_trading_calls"] = None
+                report[args.profile] = run_goal(fixture_namespace or "", args.release_sha)
+                report["safety"]["confirmation_calls"] = report[args.profile].get("confirmations", 0)
+                report["safety"]["execution_calls"] = report[args.profile].get("executions", 0)
+                report["safety"]["live_trading_calls"] = report[args.profile]["live_calls"]
+                report["outcome"] = "passed" if report[args.profile]["result"] == "PASS" else "failed"
+                report["qa_status"] = "COMPLETED"
+            elif args.profile in {"portfolio_goal_fixture_audit",
+                                       "portfolio_goal_fixture_cleanup"}:
+                cleanup = args.profile == "portfolio_goal_fixture_cleanup"
+                if (args.manifest_id != "none" or args.manifest_bundle_path
+                        or os.getenv("FINN_QA_ALLOW_PORTFOLIO_GOAL_RECOVERY") != "1"
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS") != ("1" if cleanup else "0")
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION") == "1"):
+                    raise ValueError("portfolio_goal_not_authorized")
+                from backend.scripts.probe_protected_portfolio_goal_journey import audit, cleanup as cleanup_goal
+
+                report["protected_profile_attempted"] = True
+                report["safety"]["read_only_profile"] = not cleanup
+                report[args.profile] = (
+                    cleanup_goal(args.run_label, args.release_sha) if cleanup
+                    else audit(args.run_label, args.release_sha))
+                report["outcome"] = "passed" if report[args.profile]["result"] == "PASS" else "failed"
                 report["qa_status"] = "COMPLETED"
             elif args.profile == "finn_learning_memory_journey":
                 if (args.manifest_id != "none" or args.manifest_bundle_path

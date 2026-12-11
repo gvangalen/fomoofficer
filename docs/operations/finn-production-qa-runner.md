@@ -695,7 +695,38 @@ The dedicated `FINN_QA_ALLOW_CONFIRMED_LESSON_PAIR` and
 `FINN_QA_ALLOW_CONFIRMED_LESSON_PAIR_RECOVERY` flags are set only for their
 respective workflow profiles. This candidate does not prove browser display,
 end-user lesson confirmation, or public HTTP polling/SSE parity.
+## Portfolio goal protected QA
+
+`portfolio_goal_journey` and its exact-namespace audit/cleanup are the only
+content and recovery profiles currently permitted on `https://fomoofficer.com`;
+the other profiles retain the new-origin block.
+It requires `manifest_id=none`, no bundle, `allow_fixture_actions=true`, and
+`allow_safe_fixture_execution=false`. The workflow enables only its dedicated
+`FINN_QA_ALLOW_PORTFOLIO_GOAL` flag. Run it only with an active QA goal that
+authorizes this exact temporary profile write.
+
+The probe creates a permanently inactive, uncredentialed child under the
+protected QA owner. It starts the onboarding profile question, submits a
+bounded multi-asset answer, inspects the exact `portfolio_goal` proposal,
+checks that no preference changed before confirmation, confirms and replays
+once, reads the saved goal and unchanged older profile note and Paper/Live
+cash-alert limits, then edits and clears the goal. It checks zero broker
+calls and no child bot, order, key, or trade rows. A passing run deletes only
+the bound child after guarded inspection; a failed run leaves the child
+inactive for investigation. The sanitized artifact contains check booleans,
+fixed error codes, call counts and cleanup status, not the child identity,
+conversation or account text. A failed run can be inspected with
+`portfolio_goal_fixture_audit` using the exact prior `qa-<run>-<attempt>-<sha8>-<nonce>`
+namespace as its run label and both fixture flags false. Only when that audit
+reports `safe_to_cleanup=true`, use `portfolio_goal_fixture_cleanup` with
+fixture actions true and execution false; repeat the audit to verify
+`NO_RETAINED_FIXTURE`. Both recovery profiles require no manifest or bundle
+and recheck the inactive child, QA owner, marker, original release SHA and
+side tables before deletion. The probe does not test the visible browser
+layout or a forced preferences-GET failure; QA must review those separately.
+
 # FINN learning memory protected QA (candidate)
+
 
 `finn_learning_memory_journey` is a QA-only, nonfinancial profile. It creates
 one permanently inactive child under the bound QA owner, asks an ordinary
