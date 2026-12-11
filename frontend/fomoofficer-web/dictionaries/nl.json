@@ -4186,7 +4186,13 @@
       },
       "footer": {
         "rights": "© 2026 Fomo Officer. Alle rechten voorbehouden.",
-        "legal": "Juridische pagina's worden momenteel afgerond."
+        "legal": "Juridische pagina's worden momenteel afgerond.",
+        "previewEyebrow": "Binnenkort",
+        "previewTitle": "Test CFO met je eigen tradingplan",
+        "previewBody": "De pilot is nog niet open. Bekijk alvast hoe CFO een trade naast je eigen regels legt.",
+        "previewAction": "Bekijk het Paper-voorbeeld",
+        "about": "Over FOMO Officer",
+        "navigation": "Voettekstnavigatie"
       },
       "createAccount": "Maak een account aan"
     },

@@ -5639,7 +5639,13 @@
       },
       "footer": {
         "rights": "© 2026 Fomo Officer. All rights reserved.",
-        "legal": "Legal pages are currently being finalized."
+        "legal": "Legal pages are currently being finalized.",
+        "previewEyebrow": "Coming soon",
+        "previewTitle": "Test CFO with your own trading plan",
+        "previewBody": "The pilot isn’t open yet. See how CFO checks a trade against your own rules.",
+        "previewAction": "See the Paper example",
+        "about": "About FOMO Officer",
+        "navigation": "Footer navigation"
       },
       "createAccount": "Create an account"
     },

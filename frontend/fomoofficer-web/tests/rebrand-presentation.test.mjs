@@ -175,3 +175,56 @@ test("the homepage shows a prepared Paper benchmark example and describes the be
     }
   }
 });
+
+test("the responsive workspace header and menu show the brand without a slogan badge", () => {
+  const nav = read("components/ui/NavBar.jsx");
+  const header = nav.slice(nav.indexOf("MOBILE HEADER"), nav.indexOf("DESKTOP BAR"));
+  const drawer = nav.slice(nav.indexOf("MOBILE DRAWER"), nav.indexOf("<SidebarInner", nav.indexOf("MOBILE DRAWER")));
+  for (const surface of [header, drawer]) {
+    assert.match(surface, /<BrandMark/);
+    assert.match(surface, /BRANDING\.APP_NAME/);
+    assert.doesNotMatch(surface, /appSlogan|APP_SLOGAN|ShieldCheck/);
+  }
+  assert.match(header, /href=\{analysisHref\}/);
+  assert.match(header, /<AvatarMenu/);
+  assert.match(drawer, /setMobileOpen\(false\)/);
+});
+
+test("the public footer previews the pilot without a new signup or unavailable policy links", () => {
+  const page = read("app/page.jsx");
+  const box = page.match(/<section aria-labelledby="pilot-preview-title"[\s\S]*?<\/section>/)?.[0];
+  const footer = page.match(/<footer[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(box);
+  assert.match(box, /<ActionLink href="#paper-voorbeeld">/);
+  assert.doesNotMatch(box, /register|<form|waitlist/i);
+  assert.match(page, /<figure id="paper-voorbeeld"/);
+  assert.ok(footer);
+  for (const id of ["over-fomo-officer", "hoe-het-werkt"]) {
+    assert.ok(footer.includes(`href="#${id}"`));
+    assert.ok(page.includes(`id="${id}"`));
+  }
+  assert.match(footer, /"\/login"/);
+  assert.doesNotMatch(footer, /register|mailto|\/privacy|\/terms/);
+  for (const locale of ["nl", "en", "de"]) {
+    const { footer: copy } = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    for (const key of ["previewEyebrow", "previewTitle", "previewBody", "previewAction", "about", "navigation"]) assert.ok(copy[key], `${locale}: ${key}`);
+  }
+});
+
+test("the avatar trigger is a responsive, keyboard-accessible disclosure", () => {
+  const avatar = read("components/ui/AvatarMenu.jsx");
+  const button = avatar.match(/<button\s+ref=\{triggerRef\}[\s\S]*?<\/button>/)?.[0];
+  assert.ok(button);
+  assert.match(button, /aria-label=\{menuText\.openMenu\}/);
+  assert.match(button, /aria-expanded=\{showDropdown\}/);
+  assert.match(button, /aria-controls=\{showDropdown \? dropdownId : undefined\}/);
+  assert.match(button, /\bh-11\b/);
+  assert.match(button, /focus-visible:outline/);
+  assert.match(button, /lg:inline/);
+  assert.match(button, /<ChevronDown/);
+  assert.doesNotMatch(button, /user\?\.email|shadow-lg|hover:scale/);
+  assert.match(avatar, /id=\{dropdownId\}/);
+  assert.match(avatar, /event\.key === "Escape"[\s\S]*?triggerRef\.current\?\.focus\(\)/);
+  assert.match(avatar, /<DropdownItem href="\/profile"/);
+  assert.doesNotMatch(read("components/ui/NavBar.jsx"), /scale-90">\s*<AvatarMenu/);
+});
