@@ -2441,7 +2441,6 @@
     "loadError": "Portfoliodaten konnten nicht geladen werden.",
     "refresh": "Erneut laden",
     "paperMoney": "Virtuelles Paper-Geld",
-    "liveAttribution": "Das Brokerkonto zählt einmal. Nur ausdrücklich zugewiesenes freies Guthaben erscheint bei einem Bot; Botbudgets sind Grenzen.",
     "brokerAccount": "Brokerkonto",
     "brokerInfo": "Über diese Beträge",
     "brokerHoldings": "Bestände beim Broker",
@@ -2449,16 +2448,9 @@
     "noBrokerHoldings": "Keine Assets auf diesem Brokerkonto.",
     "availableCash": "Freies EUR-Guthaben",
     "reservedCash": "Gebundenes EUR-Guthaben",
-    "unallocatedCash": "Nicht zugewiesenes freies Guthaben",
-    "allocatedCash": "Zugewiesenes freies Guthaben (€)",
     "brokerCash": "EUR-Guthaben beim Broker",
-    "liveRowsHint": "Botzeilen zeigen nur die Zuordnung zum jeweiligen Bot; deine vollständigen Brokerbestände stehen oben.",
-    "cashAllocationTitle": "Optional: freie Euro bei Bots anzeigen",
-    "allocationHint": "Wähle, wie viel deines freien EUR-Guthabens du in dieser Ansicht bei jedem Bot anzeigen möchtest. Dies reserviert nichts bei Bitvavo und ändert weder Bot noch Order.",
-    "retrievalTimeBasis": "Der Broker liefert keinen eigenen Quellzeitpunkt für den Kontostand. Angezeigt wird der Zeitpunkt des direkten Abrufs durch CFO.",
-    "saveAllocation": "Botanzeige speichern",
-    "invalidAllocation": "Bitte einen nichtnegativen Betrag mit höchstens zwei Dezimalstellen eingeben.",
-    "allocationError": "Die Zuordnung konnte nicht gespeichert werden."
+    "liveRowsHint": "Hier erscheinen nur Botpositionen und bekannte Ergebnisse. Dein gesamter Brokerbestand steht oben.",
+    "retrievalTimeBasis": "Der Broker liefert keinen eigenen Quellzeitpunkt für den Kontostand. Angezeigt wird der Zeitpunkt des direkten Abrufs durch CFO."
   },
   "botPage": {
     "focus": {

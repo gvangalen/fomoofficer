@@ -2424,7 +2424,6 @@
     "loadError": "Portfoliogegevens konden niet worden geladen.",
     "refresh": "Opnieuw laden",
     "paperMoney": "Virtueel Paper-geld",
-    "liveAttribution": "De brokerrekening telt één keer mee. Alleen expliciet toegewezen vrije cash staat bij een bot; botbudgetten zijn limieten.",
     "brokerAccount": "Brokerrekening",
     "brokerInfo": "Over deze bedragen",
     "brokerHoldings": "Bezittingen bij broker",
@@ -2432,16 +2431,9 @@
     "noBrokerHoldings": "Geen munten op deze brokerrekening.",
     "availableCash": "Vrije EUR-cash",
     "reservedCash": "Geblokkeerde EUR-cash",
-    "unallocatedCash": "Niet-toegewezen vrije cash",
-    "allocatedCash": "Toegewezen vrije cash (€)",
     "brokerCash": "EUR-cash bij broker",
-    "liveRowsHint": "Botrijen tonen alleen wat aan die bot is gekoppeld; je volledige brokerbezit staat hierboven.",
-    "cashAllocationTitle": "Optioneel: vrije euro’s bij bots tonen",
-    "allocationHint": "Kies hoeveel van je vrije EUR-saldo je in dit overzicht bij elke bot wilt tonen. Dit reserveert niets bij Bitvavo en verandert geen bot of order.",
-    "retrievalTimeBasis": "De broker geeft geen eigen bronmoment voor de balans. Het getoonde moment is wanneer CFO de balans rechtstreeks heeft opgehaald.",
-    "saveAllocation": "Botweergave opslaan",
-    "invalidAllocation": "Vul een positief bedrag met maximaal twee decimalen in.",
-    "allocationError": "De verdeling kon niet worden opgeslagen."
+    "liveRowsHint": "Hier zie je alleen posities en bekende resultaten van je bots. Je volledige brokerbezit staat hierboven.",
+    "retrievalTimeBasis": "De broker geeft geen eigen bronmoment voor de balans. Het getoonde moment is wanneer CFO de balans rechtstreeks heeft opgehaald."
   },
   "botPage": {
     "focus": {
