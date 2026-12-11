@@ -624,9 +624,6 @@ export const intelligenceApi = {
   portfolioSummary(environment: 'paper' | 'live') {
     return apiClient.get<PortfolioOverviewResponse>('/api/portfolio/summary', { environment });
   },
-  saveLiveCashAllocations(allocations: { bot_id: number; amount_eur: number }[]) {
-    return apiClient.put<Record<string, unknown>>('/api/portfolio/live-cash-allocations', { allocations });
-  },
   portfolioValueHistory(environment: 'paper' | 'live') {
     return apiClient.get<PortfolioValueHistory>('/api/portfolio/value-history', { environment, bucket: '1h', limit: 720 });
   },
