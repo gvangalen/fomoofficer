@@ -365,9 +365,16 @@ class PortfolioBotData(BaseModel):
     fx_eur_per_unit: Optional[float] = None
 
 
+class PortfolioBrokerHoldingData(BaseModel):
+    asset: str
+    quantity: float
+    value_eur: Optional[float] = None
+
+
 class PortfolioData(BaseModel):
     global_: PortfolioGlobalData = Field(default_factory=PortfolioGlobalData, alias="global")
     bots: List[PortfolioBotData] = Field(default_factory=list)
+    broker_holdings: List[PortfolioBrokerHoldingData] = Field(default_factory=list)
     read_at: Optional[datetime] = None
     valuation_available: bool = False
     environment: Optional[Literal["paper", "live"]] = None

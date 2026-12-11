@@ -105,6 +105,7 @@ def test_live_broker_total_counts_shared_cash_once_and_keeps_unallocated_cash():
     assert data.global_.total_equity == 2650
     assert data.global_.cash_balance == 650
     assert data.global_.current_position_value == 2000
+    assert [(holding.asset, holding.quantity, holding.value_eur) for holding in data.broker_holdings] == [("ETH", 0.5, 2000)]
     assert data.available_cash_eur == 600
     assert data.reserved_cash_eur == 50
     assert data.unallocated_cash_eur == 300
@@ -135,9 +136,25 @@ def test_live_missing_price_preserves_cash_but_not_total_or_position():
         }, "live_allocations": {1: 50}}, environment="live")
     assert data.global_.cash_balance == 100
     assert data.global_.total_equity is None
+    assert [(holding.asset, holding.quantity, holding.value_eur) for holding in data.broker_holdings] == [("ETH", 1, None)]
     assert data.valuation_status == "missing_price"
     assert data.bots[0].cash_eur == 50
     assert data.bots[0].position_value_eur is None
+
+
+def test_live_broker_holdings_show_each_asset_even_without_a_complete_total():
+    data = project_portfolio({"read_at": READ_AT, "bots": [],
+        "live_account": {
+            "exchange_name": "bitvavo", "cash_eur": 10, "total_eur": 10,
+            "positions": {"ETH": 2, "BTC": 0.125},
+            "prices_eur": {"BTC": 80000}, "position_value_eur": None,
+            "as_of": READ_AT,
+        }}, environment="live")
+    assert [(holding.asset, holding.quantity, holding.value_eur) for holding in data.broker_holdings] == [
+        ("BTC", 0.125, 10000), ("ETH", 2, None),
+    ]
+    assert data.global_.total_equity is None
+    assert data.global_.cash_balance == 10
 
 
 def test_live_bot_ledger_larger_than_broker_holding_is_not_attributed():

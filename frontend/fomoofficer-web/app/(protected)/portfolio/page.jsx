@@ -315,6 +315,26 @@ function PortfolioPageInner() {
           <span>{copy.reservedCash}: <strong>{money(overview.reserved_cash_eur)}</strong></span>
           <span>{copy.unallocatedCash}: <strong>{money(overview.unallocated_cash_eur)}</strong></span>
         </div>
+        <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800">
+          <h3 className="font-semibold">{copy.brokerHoldings}</h3>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.brokerHoldingsHint}</p>
+          {overview.broker_holdings?.length ? <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800">
+                <tr>
+                  <th scope="col" className="py-2 font-medium">{copy.asset}</th>
+                  <th scope="col" className="py-2 font-medium">{copy.quantity}</th>
+                  <th scope="col" className="py-2 text-right font-medium">{copy.value}</th>
+                </tr>
+              </thead>
+              <tbody>{overview.broker_holdings.map((holding) => <tr key={holding.asset} className="border-b border-slate-100 dark:border-slate-800">
+                <th scope="row" className="py-3 font-semibold">{holding.asset}</th>
+                <td className="py-3 tabular-nums">{formatNumber(holding.quantity, locale, { maximumFractionDigits: 8 })}</td>
+                <td className="py-3 text-right tabular-nums">{money(holding.value_eur)}</td>
+              </tr>)}</tbody>
+            </table>
+          </div> : <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{copy.noBrokerHoldings}</p>}
+        </div>
         {bots.length > 0 && <div className="mt-5 space-y-3">{bots.map((bot) => <label key={bot.bot_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>{bot.name} · {copy.allocatedCash}</span>
           <input type="text" inputMode="decimal" value={cashDraft[bot.bot_id] ?? ""}
