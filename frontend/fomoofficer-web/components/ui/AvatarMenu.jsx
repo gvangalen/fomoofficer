@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useModal } from "@/components/modal/ModalProvider";
 import { getDictionary, useTranslation } from "@/app/providers/I18nProvider";
 import { getLocaleLabel } from "@/lib/i18n";
 
-import { User, LogOut, Loader2, Moon, Sun, Languages } from "lucide-react";
+import { User, LogOut, Loader2, Moon, Sun, Languages, ChevronDown } from "lucide-react";
 import NotificationToggle from "@/components/NotificationToggle";
 
 export default function AvatarMenu() {
@@ -15,6 +15,8 @@ export default function AvatarMenu() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [loadingLogout, setLoadingLogout] = useState(false);
   const dropdownRef = useRef(null);
+  const triggerRef = useRef(null);
+  const dropdownId = useId();
 
   const { logout, user } = useAuth();
   const { showSnackbar } = useModal();
@@ -32,6 +34,8 @@ export default function AvatarMenu() {
   }, []);
 
   const menuText = t?.ui?.avatarMenu || {};
+  const firstName = user?.first_name?.trim();
+  const initial = (firstName?.charAt(0) || user?.email?.charAt(0) || "A").toUpperCase();
 
   function toggleTheme() {
     const newTheme = isDark ? 'light' : 'dark';
@@ -66,6 +70,19 @@ export default function AvatarMenu() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!showDropdown) return;
+    const handleEscape = (event) => {
+      if (event.key === "Escape" && dropdownRef.current?.contains(document.activeElement)) {
+        event.stopPropagation();
+        setShowDropdown(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [showDropdown]);
+
   /* LOGOUT WITH LOADER */
   const handleLogout = async () => {
     setLoadingLogout(true);
@@ -85,35 +102,34 @@ export default function AvatarMenu() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* AVATAR BUTTON */}
       <button
-        onClick={() => setShowDropdown(!showDropdown)}
+        ref={triggerRef}
+        type="button"
+        onClick={() => setShowDropdown((open) => !open)}
+        aria-label={menuText.openMenu}
+        aria-expanded={showDropdown}
+        aria-controls={showDropdown ? dropdownId : undefined}
         className="
-          w-9 h-9 rounded-full
-          bg-blue-600
-          text-white
-          flex items-center justify-center
-          text-xs font-black
-          hover:scale-105 active:scale-95
-          transition-all
-          shadow-lg shadow-blue-900/20
-          relative overflow-hidden
+          inline-flex h-11 min-w-11 items-center gap-2 rounded-xl
+          border border-[#d9e2ef] bg-workspace-frame px-2.5
+          text-sm font-semibold text-slate-950 transition-colors
+          hover:border-[#ccd9ee] hover:bg-[#f0f4fc] aria-expanded:bg-[#edf2ff]
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600
+          dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100
+          dark:hover:bg-slate-800 dark:aria-expanded:bg-slate-800
         "
-        title={menuText.openMenu}
       >
-        {/* Subtle Inner Glow */}
-        <div className="absolute inset-x-0 top-0 h-1/2 bg-white/10" />
-        
-        <span className="relative z-10 pb-0.5">
-          {user?.first_name?.charAt(0)?.toUpperCase() ||
-            user?.email?.charAt(0)?.toUpperCase() ||
-            "A"}
+        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e8efff] text-[13px] font-bold text-[#264ba0] dark:bg-blue-950 dark:text-blue-200">
+          {initial}
         </span>
+        {firstName && <span className="hidden max-w-28 truncate lg:inline">{firstName}</span>}
+        <ChevronDown aria-hidden="true" size={14} className={`shrink-0 text-slate-500 transition-transform dark:text-slate-400 ${showDropdown ? "rotate-180" : ""}`} />
       </button>
 
       {/* DROPDOWN (ALIVE STYLE) */}
       {showDropdown && (
         <div
+          id={dropdownId}
           className="
             absolute right-0 mt-4 w-64
             bg-card dark:bg-[#0f172a]

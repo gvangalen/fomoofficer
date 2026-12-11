@@ -110,7 +110,7 @@ export default function NavBar() {
               {BRANDING.APP_NAME}
             </span>
           </Link>
-          <div className="flex items-center scale-90">
+          <div className="flex items-center">
             <AvatarMenu />
           </div>
         </div>

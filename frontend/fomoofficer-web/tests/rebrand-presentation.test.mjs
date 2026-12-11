@@ -210,3 +210,21 @@ test("the public footer previews the pilot without a new signup or unavailable p
     for (const key of ["previewEyebrow", "previewTitle", "previewBody", "previewAction", "about", "navigation"]) assert.ok(copy[key], `${locale}: ${key}`);
   }
 });
+
+test("the avatar trigger is a responsive, keyboard-accessible disclosure", () => {
+  const avatar = read("components/ui/AvatarMenu.jsx");
+  const button = avatar.match(/<button\s+ref=\{triggerRef\}[\s\S]*?<\/button>/)?.[0];
+  assert.ok(button);
+  assert.match(button, /aria-label=\{menuText\.openMenu\}/);
+  assert.match(button, /aria-expanded=\{showDropdown\}/);
+  assert.match(button, /aria-controls=\{showDropdown \? dropdownId : undefined\}/);
+  assert.match(button, /\bh-11\b/);
+  assert.match(button, /focus-visible:outline/);
+  assert.match(button, /lg:inline/);
+  assert.match(button, /<ChevronDown/);
+  assert.doesNotMatch(button, /user\?\.email|shadow-lg|hover:scale/);
+  assert.match(avatar, /id=\{dropdownId\}/);
+  assert.match(avatar, /event\.key === "Escape"[\s\S]*?triggerRef\.current\?\.focus\(\)/);
+  assert.match(avatar, /<DropdownItem href="\/profile"/);
+  assert.doesNotMatch(read("components/ui/NavBar.jsx"), /scale-90">\s*<AvatarMenu/);
+});

@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
-Phase: `REPAIR_IN_PROGRESS` for the protected portfolio-goal journey. The
+Phase: `LIVE_QA_PENDING` for the protected portfolio-goal journey. The
 [official QA run 48785111731](https://github.com/gvangalen/fomoofficer/actions/runs/48785111731)
 on public SHA `2bee63728b15b164d5bf804dbc7c334005ccef49` was
 `NOT_ACCEPTED`: the runner reported `portfolio_goal_intro_missing` before
@@ -21,7 +21,18 @@ requires that clarification status, no proposal and a visible portfolio
 question, and adds bounded audit diagnostics. Local backend suite on the
 repair worktree: **6,620 passed, 10 skipped**; focused profile and runner
 tests: **156/156**. Independent code-QA found no blocker for the status
-correction. The repaired runner has not yet been deployed or retested live.
+correction. [PR #1627](https://github.com/gvangalen/fomoofficer/pull/1627)
+passed five PR-CI jobs in
+[run 48787225882](https://github.com/gvangalen/fomoofficer/actions/runs/48787225882).
+[Main-CI 48788358165](https://github.com/gvangalen/fomoofficer/actions/runs/48788358165)
+also passed five jobs, and
+[Auto Deploy 48789514969](https://github.com/gvangalen/fomoofficer/actions/runs/48789514969)
+succeeded. GitHub main and public backend `/api/health` and frontend
+`/build-info.json` all reported merge SHA
+`cb5b94c38ffb74203a400880dcd340f92f33131a` with HTTP 200 and build
+time `2026-12-11T13:11:26Z`. This status update triggers a further deploy;
+Build must confirm final SHA parity and no newer pending deploy before the
+independent QA rerun. The full portfolio-goal journey remains unaccepted.
 The earlier
 full-scope QA verdict on `d4b69b8961cd67994eac8e2cd1b332ac2b1d5f79` was
 `NOT_ACCEPTED` because the runner on `fomoofficer.com` admitted only
