@@ -361,6 +361,9 @@ def test_onboarding_discovery_survives_contract_projection_into_next_turn():
     "BTC en ETF's",
     "SOL en ETF's",
     "AAPL en QQQ",
+    "Ik wil 70% ETF's, 20% BTC en 10% cash, voor de lange termijn en met beperkt risico.",
+    "Mijn idee is 60% ETF's en 40% BTC.",
+    "Ik wil vooral ETF's met een beetje BTC.",
     "Lange termijn",
 ])
 def test_onboarding_answer_prepares_only_user_authored_context(monkeypatch, answer):
@@ -443,6 +446,11 @@ def test_onboarding_guided_reply_accepts_a_preference_but_not_another_action():
         "Ik wil mijn portefeuille voor de lange termijn spreiden over Bitcoin, aandelen en ETF's."
     )
     assert onboarding_profile_guided_reply("Ik wil 60% Bitcoin en 40% ETF's in mijn portefeuille.")
+    assert onboarding_profile_guided_reply(
+        "Ik wil 70% ETF's, 20% BTC en 10% cash, voor de lange termijn en met beperkt risico."
+    )
+    assert onboarding_profile_guided_reply("Mijn idee is 60% ETF's en 40% BTC.")
+    assert onboarding_profile_guided_reply("Ik wil vooral ETF's met een beetje BTC.")
     assert onboarding_profile_guided_reply("Alleen Bitcoin")
     assert onboarding_profile_guided_reply("Alleen BTC")
     assert onboarding_profile_guided_reply("Alleen ETF’s")

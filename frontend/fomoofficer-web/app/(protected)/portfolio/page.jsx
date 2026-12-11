@@ -35,6 +35,8 @@ function PortfolioPageInner() {
   const [paperTransferSaving, setPaperTransferSaving] = useState(false);
   const [paperTransferError, setPaperTransferError] = useState(null);
   const [portfolioPreferences, setPortfolioPreferences] = useState({ goal: "", paper: 0, live: 0 });
+  const [portfolioPreferencesStatus, setPortfolioPreferencesStatus] = useState("loading");
+  const [portfolioPreferencesReload, setPortfolioPreferencesReload] = useState(0);
   const transferKey = useRef(null);
 
   const money = useCallback((value) => known(value)
@@ -80,22 +82,26 @@ function PortfolioPageInner() {
   useEffect(() => { setSelectedId(null); setTrades([]); }, [environment]);
   useEffect(() => {
     let active = true;
+    setPortfolioPreferencesStatus("loading");
     const loadPortfolioPreferences = () => getAssistantPreferences().then((response) => {
       if (!active) return;
-      const preferences = response?.preferences || {};
+      if (!response?.preferences || typeof response.preferences !== "object") throw new Error("preferences_unavailable");
+      const preferences = response.preferences;
       setPortfolioPreferences({
         goal: typeof preferences.portfolio_goal === "string" ? preferences.portfolio_goal : "",
         paper: Number(preferences.paper_cash_alert_below_pct) || 0,
         live: Number(preferences.live_cash_alert_below_pct) || 0,
       });
-    }).catch(() => {});
+      setPortfolioPreferencesStatus("ready");
+    }).catch(() => { if (active) setPortfolioPreferencesStatus("error"); });
     loadPortfolioPreferences();
-    window.addEventListener("fomoofficer:profile-updated", loadPortfolioPreferences);
+    const handleProfileUpdated = () => setPortfolioPreferencesReload((count) => count + 1);
+    window.addEventListener("fomoofficer:profile-updated", handleProfileUpdated);
     return () => {
       active = false;
-      window.removeEventListener("fomoofficer:profile-updated", loadPortfolioPreferences);
+      window.removeEventListener("fomoofficer:profile-updated", handleProfileUpdated);
     };
-  }, []);
+  }, [portfolioPreferencesReload]);
 
   // A render after switching tabs must never relabel the previous environment's
   // money as the newly selected one, even before the next effect starts.
@@ -237,14 +243,19 @@ function PortfolioPageInner() {
       {environment === "paper" && <p className="text-xs text-slate-500 dark:text-slate-400">{copy.paperMoney}</p>}
       <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800" aria-label={copy.goalTitle}>
         <h2 className="text-lg font-semibold">{copy.goalTitle}</h2>
-        <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+        {portfolioPreferencesStatus === "ready" && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
           {portfolioPreferences.goal || copy.goalMissing}
-        </p>
+        </p>}
+        {portfolioPreferencesStatus === "loading" && <p className="mt-2 text-sm text-slate-600" role="status">{copy.preferencesLoading}</p>}
+        {portfolioPreferencesStatus === "error" && <div className="mt-2 text-sm text-slate-600" role="alert">
+          {copy.preferencesLoadError} <button type="button" className="font-semibold text-blue-600 hover:underline"
+            onClick={() => setPortfolioPreferencesReload((count) => count + 1)}>{copy.preferencesRetry}</button>
+        </div>}
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
           <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
-          <span>{copy.optionalFloor}: <strong>{portfolioPreferences[environment] > 0 ? `${portfolioPreferences[environment]}%` : copy.cashAlertOff}</strong></span>
+          {portfolioPreferencesStatus === "ready" && <span>{copy.optionalFloor}: <strong>{portfolioPreferences[environment] > 0 ? `${portfolioPreferences[environment]}%` : copy.cashAlertOff}</strong></span>}
         </div>
-        <p className="mt-2 text-xs text-slate-500">{copy.goalVsFloorHelp}</p>
+        {portfolioPreferencesStatus === "ready" && <p className="mt-2 text-xs text-slate-500">{copy.goalVsFloorHelp}</p>}
         <Link href="/profile#portfolio-preferences" className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">
           {copy.goalEdit}
         </Link>

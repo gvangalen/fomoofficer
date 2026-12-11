@@ -21,8 +21,14 @@ kas-, beleggings- of botgegevens blijven geblokkeerd. #1595 wordt afgesloten
 zodra de gecombineerde kandidaat groen is. Er is voor #1624 nog geen
 productiedeploy of onafhankelijke ingelogde QA-acceptatie.
 
-Gemeten lokale gecombineerde backendrun: **6.610 geslaagd, 10 overgeslagen**;
-gerichte profiel- en herhaalde-portefeuilleproeven: **154/154**. De eerdere
+Gemeten lokale gecombineerde backendrun op de gerepareerde kandidaat:
+**6.613 geslaagd, 10 overgeslagen**; gerichte profiel- en
+herhaalde-portefeuilleproeven: **154/154** vóór de aanvullende
+antwoordvoorbeelden. De onafhankelijke code-QA vond twee fouten: gewone
+antwoorden met verdelingspercentages werden afgewezen en een mislukte
+profiellezing toonde ten onrechte 'geen doel' en 'melding uit'. Beide zijn
+hersteld en in een gerichte herbeoordeling zonder resterende codeblokkade
+bevonden. De eerdere
 profielkandidaat doorliep bovendien de lokale worker-actiematrix (1/1),
 adaptertests (28/28), echte-provider selector development (20/20) en
 regression (109/109), zonder provider-, schema-, parse- of validatiefouten.

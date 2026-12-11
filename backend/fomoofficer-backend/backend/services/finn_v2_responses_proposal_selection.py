@@ -88,6 +88,13 @@ def onboarding_portfolio_context_answer(message: str) -> bool:
     asset_list = rf"{asset}(?:\s*(?:,|en|and|und)\s*{asset})*"
     allocation = rf"\d+(?:[,.]\d+)?\s*%\s*{asset}"
     allocations = rf"{allocation}(?:\s*(?:,|en|and|und)\s*{allocation})*"
+    # Keep common conversational answers bounded, while allowing a user to
+    # explain their horizon and risk alongside the intended asset split.
+    goal_background = (
+        r"(?:,? voor de lange termijn(?: en met (?:beperkt|laag) risico)?|"
+        r",? met (?:beperkt|laag) risico|"
+        r"; ik ben (?:beginner|ervaren|gevorderd))?"
+    )
     safe_forms = (
         asset_list,
         rf"(?:ik wil )?(?:eerst )?(?:alleen|uitsluitend|only|nur)\s+{asset}(?: voorlopig)?",
@@ -97,6 +104,9 @@ def onboarding_portfolio_context_answer(message: str) -> bool:
         rf"ik wil gespreid over {asset_list}",
         rf"(?:ik wil )?(?:een )?mix van {asset_list}(?: in mijn portefeuille)?",
         rf"ik wil {allocations}(?: in mijn portefeuille)?",
+        rf"(?:ik wil |mijn idee is |ik denk aan |mijn doel is )?"
+        rf"{allocations}(?: in mijn portefeuille)?{goal_background}",
+        rf"ik wil vooral {asset}(?: met een beetje {asset})?{goal_background}",
         rf"ik wil rustig opbouwen en mijn portefeuille over {asset_list} spreiden",
         rf"{asset_list}\. ik wil rustig vermogen opbouwen voor de lange termijn "
         rf"en ben (?:beginner|ervaren|gevorderd); houd het risico (?:beperkt|laag)",
