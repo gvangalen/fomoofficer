@@ -6,7 +6,8 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: gescheiden Paper- en Live-portefeuilleadvies (11 december 2026)
 
-Phase: `LIVE_QA_PENDING` op product-SHA
+Phase: `ACCEPTED_VISIBLE_BROWSER_SCOPE` op geteste publieke SHA
+`9ff26fa10cc26af81e60fd82c55c7cbbd1b6c1f8`; de productcode staat in
 `3281754ab1d0fb3d0331df974c1899d9a04fe583`. In een ingelogde browserchat gaf CFO op de
 natuurlijke vraag "Hoe staat mijn portefeuille ervoor en wat betekent dat voor
 mij?" ten onrechte aan dat de Live-waardering ontbrak, terwijl dezelfde
@@ -27,25 +28,26 @@ vonden voor deze kleine, alleen-lezen wijziging geen blokkade. Er is geen
 accountinstelling, bot, order of brokeractie gewijzigd.
 
 [Main-CI 48855019954](https://github.com/gvangalen/fomoofficer/actions/runs/48855019954)
-was vijf van vijf groen en
+en [status-only main-CI 48858334522](https://github.com/gvangalen/fomoofficer/actions/runs/48858334522)
+waren elk vijf van vijf groen.
 [Auto Deploy 48856377354](https://github.com/gvangalen/fomoofficer/actions/runs/48856377354)
-slaagde. GitHub main, backend `/api/health` en frontend `/build-info.json`
-meldden alle drie de product-SHA hierboven met HTTP 200 en buildtijd
-`2026-12-11T19:16:32Z`; er was geen nieuwere pending deploy. Deze
-status-only commit krijgt zijn eigen CI/deploy, waarna Build de nieuwe
-SHA-pariteit opnieuw controleert voordat QA begint.
+en [status-only Auto Deploy 48859545890](https://github.com/gvangalen/fomoofficer/actions/runs/48859545890)
+slaagden. Vóór QA meldden GitHub main, backend `/api/health` en frontend
+`/build-info.json` alle drie de geteste publieke SHA hierboven met HTTP 200
+en buildtijd `2026-12-11T19:34:16Z`; er was geen nieuwere pending deploy.
 
-Actief onafhankelijk QA-doel: test op de dan finale publieke SHA in een
-ingelogde, alleen-lezen browserchat de natuurlijke vraag "Hoe staat mijn
-portefeuille ervoor en wat betekent dat voor mij?". Controleer dat CFO
-Paper, Live, Bitvavo-bezit, botposities en EUR-kas correct scheidt, geen
-onbewezen doel of opgeteld Paper+Live-totaal verzint, één passend controlepunt
-geeft, en na refresh in een nieuw gesprek dezelfde brongrenzen houdt. Test
-ook expliciet alleen Paper en alleen Live; een vermelde BTC-positie mag niet
-gelijk worden gesteld aan het hele Live-account. Geen fixturewrites, bots,
-orders, Live-handel of wijzigingen in gewone accounts. Een beschermde runner
-is voor deze browserinhoudsproef niet vereist; QA rapporteert één verdict
-met de geteste SHA en concrete antwoorden.
+Het afgeronde onafhankelijke QA-doel was een ingelogde, alleen-lezen
+browsermatrix met de natuurlijke vraag "Hoe staat mijn portefeuille ervoor
+en wat betekent dat voor mij?", herhaling na refresh in een nieuw gesprek,
+alleen Paper, alleen Live en BTC-positie tegenover het hele Live-account.
+QA gaf **ACCEPTED voor deze scope**: CFO hield virtuele Paper-kas, Live
+Bitvavo-bezit, EUR-kas, botpositie en botbudget gescheiden; telde Paper en
+Live niet op; verzon geen portefeuilledoel; en gaf één concreet
+concentratiecontrolepunt. De herhaling gebruikte een nieuw bronmoment en
+behield dezelfde afbakening. Er waren geen fixturewrites, bots, orders,
+Live-handel of accountwijzigingen. Dit is geen acceptatie van alle andere
+CFO/FINN-coachroutes. Deze verdictregistratie krijgt een eigen status-only
+publieke SHA met ongewijzigde productcode.
 
 ## Vorige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
