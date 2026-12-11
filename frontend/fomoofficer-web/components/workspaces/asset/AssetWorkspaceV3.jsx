@@ -21,7 +21,7 @@ import { useTranslation } from "@/app/providers/I18nProvider";
 import { useModal } from "@/components/modal/ModalProvider";
 import { useAssetWorkspaceData } from "@/hooks/useAssetWorkspaceData";
 import { useWatchlist } from "@/hooks/useWatchlist";
-import { ownerScopedWatchlistValues, reconcileWatchlistMembership, watchlistRowKey } from "@/lib/workspace/watchlistMembership.mjs";
+import { ownerScopedWatchlistValues, reconcileWatchlistMembership, selectedMarketWatchlistRow, watchlistRowKey } from "@/lib/workspace/watchlistMembership.mjs";
 import IndicatorConfigModal from "@/components/scoring/IndicatorConfigModal";
 import { deletePairIndicatorConfig, savePairBenchmarkWeights, saveAssetBenchmarkWeights, getAssetBenchmarkCopySources, previewAssetBenchmarkCopy, confirmAssetBenchmarkCopy } from "@/lib/api/indicatorConfig";
 import MarketForwardReturnTabs from "@/components/market/MarketForwardReturnTabs";
@@ -47,7 +47,7 @@ import {
   DEFAULT_TRADINGVIEW_INTERVAL,
   normalizeTradingViewInterval,
 } from "../../../../../shared/tradingViewConfig";
-import { matchesWorkspaceAsset } from "@/lib/workspace/workspaceAssetScope.mjs";
+import { matchesWorkspaceAsset, retainedWorkspaceForSelection } from "@/lib/workspace/workspaceAssetScope.mjs";
 import { marketDisplayLabel, marketDisplayQuote } from "@/lib/workspace/marketDisplay.mjs";
 import { FINN_INDICATOR_MODAL_COMPLETED_EVENT } from "@/lib/finnCommandSearch";
 import { formatBenchmarkScore, indicatorSourceFreshness, oldestScoredEvidenceSource, validatedDayEvidence } from "@/lib/workspace/canonicalScorePresentation.mjs";
@@ -226,11 +226,13 @@ function getUiCopy(locale = "nl") {
       coverageValue: (observed, required, window) => `${observed} source days / at least ${required} in the last ${window} days`,
       systemScoringRule: "System rule",
       personalScoringRule: "Your curve",
-      priceRangeMethod: (position) => `Measured price position in its recent 30-day range: ${position}/100. This is not an entry signal.`,
-      dxyRangeMethod: (position) => `Measured DXY position in its recent 90-day range: ${position}/100. Higher dollar strength lowers this broad risk-context score; this is not an asset signal.`,
-      volumeMethod: (position) => `Trading volume relative to its recent median: ${position}/100 (50 is the median). Volume alone says nothing about price direction.`,
-      change24hMethod: (position, score) => `The 24-hour change normalizes to ${position}/100 (values outside -20% to +20% are capped). The indicator score is ${score}/100 under the selected rule. This is not an entry signal.`,
-      rsiMethod: (position, score) => `RSI is mapped from the selected 12–90 momentum range to ${position}/100. Its five-step momentum score is ${score}/100; a low RSI is not a buy signal by itself.`,
+      priceRangeMethod: (position) => position < 35 ? "Price is near the bottom of its 30-day range. Watch whether it holds that area or recovers toward the middle." : position > 65 ? "Price is near the top of its 30-day range. A break above the range would strengthen the trend; a rejection would weaken it." : "Price is around the middle of its 30-day range. The range gives little directional confirmation right now.",
+      dxyRangeMethod: (position) => position > 65 ? "The dollar is strong relative to its last 90 days. That can weigh on risk appetite; watch for a turn lower in DXY." : position < 35 ? "The dollar is weak relative to its last 90 days. That eases one macro headwind for risk assets." : "The dollar is near the middle of its 90-day range and adds little clear pressure or support.",
+      sp500RangeMethod: (position) => position < 35 ? "The S&P 500 is near the bottom of its 90-day range. Broad risk appetite is weak; watch whether the index recovers toward the middle." : position > 65 ? "The S&P 500 is near the top of its 90-day range. Broad risk appetite is stronger while that level holds." : "The S&P 500 is near the middle of its 90-day range. The broad market offers little clear direction.",
+      movingAverageMethod: (average, below) => below ? `Price is below ${average}. Reclaiming that average would improve the trend picture; remaining below keeps it weak.` : `Price is above ${average}. Holding above it supports the trend; a drop below would weaken it.`,
+      volumeMethod: (position) => position < 40 ? "Volume is below its recent median. The current price move has limited participation and needs confirmation." : position > 60 ? "Volume is above its recent median. The current price move has broader participation; compare it with price direction." : "Volume is near its recent median. Participation does not yet distinguish this move from a typical day.",
+      change24hMethod: (value, position) => position < 45 ? `Price changed by ${value} over 24 hours. Short-term momentum is weak; watch whether the decline stabilizes.` : position > 55 ? `Price changed by ${value} over 24 hours. Short-term momentum is stronger; watch whether the move holds.` : `The 24-hour change is ${value}. Short-term price momentum is limited.`,
+      rsiMethod: (value, reading) => reading < 30 ? `RSI is ${value}: momentum is weak and the market is oversold. Watch for RSI and price to stabilize before assuming a recovery.` : reading > 70 ? `RSI is ${value}: momentum is strong and the market is overbought. Watch whether the move holds or fades.` : `RSI is ${value}: momentum is between its oversold and overbought zones.`,
       normalizedInput: "Normalized reading",
       market: "Market",
       macro: "Macro",
@@ -288,7 +290,7 @@ function getUiCopy(locale = "nl") {
       periodLabel: "Period",
       freshness: "Freshness",
       currentData: "Current",
-      fallbackData: "Fallback",
+      fallbackData: "Last available data",
       staleData: "Last available quote",
       closedMarketQuote: "Market closed · last available quote",
       closedSessionScore: "The quote comes from the last available market session. A new entry needs fresh market data.",
@@ -452,11 +454,13 @@ function getUiCopy(locale = "nl") {
       coverageValue: (observed, required, window) => `${observed} Quelltage / mindestens ${required} in den letzten ${window} Tagen`,
       systemScoringRule: "Systemregel",
       personalScoringRule: "Deine Kurve",
-      priceRangeMethod: (position) => `Gemessene Preisposition im jüngsten 30-Tage-Bereich: ${position}/100. Das ist kein Einstiegssignal.`,
-      dxyRangeMethod: (position) => `Gemessene DXY-Position im jüngsten 90-Tage-Bereich: ${position}/100. Ein stärkerer Dollar senkt diesen allgemeinen Risikokontext-Score; das ist kein Assetsignal.`,
-      volumeMethod: (position) => `Handelsvolumen relativ zum jüngsten Median: ${position}/100 (50 entspricht dem Median). Volumen allein zeigt keine Preisrichtung.`,
-      change24hMethod: (position, score) => `Die 24-Stunden-Änderung wird auf ${position}/100 normiert (Werte außerhalb von -20 % bis +20 % werden begrenzt). Der Indikatorwert ist ${score}/100 gemäß der gewählten Regel. Das ist kein Einstiegssignal.`,
-      rsiMethod: (position, score) => `Der RSI wird anhand des gewählten Momentum-Bereichs 12–90 auf ${position}/100 abgebildet. Der Momentumwert in fünf Stufen beträgt ${score}/100; ein niedriger RSI ist allein kein Kaufsignal.`,
+      priceRangeMethod: (position) => position < 35 ? "Der Kurs liegt nahe dem unteren Rand seiner 30-Tage-Spanne. Entscheidend ist, ob er dort hält oder zur Mitte zurückkehrt." : position > 65 ? "Der Kurs liegt nahe dem oberen Rand seiner 30-Tage-Spanne. Ein Ausbruch würde den Trend stärken; ein Rückfall würde ihn schwächen." : "Der Kurs liegt etwa in der Mitte seiner 30-Tage-Spanne. Daraus ergibt sich derzeit wenig Richtungsbestätigung.",
+      dxyRangeMethod: (position) => position > 65 ? "Der Dollar ist im Vergleich zu den letzten 90 Tagen stark. Das kann die Risikobereitschaft belasten; achte auf eine Umkehr im DXY." : position < 35 ? "Der Dollar ist im Vergleich zu den letzten 90 Tagen schwach. Damit fällt ein makroökonomischer Gegenwind für Risikoanlagen weg." : "Der Dollar liegt etwa in der Mitte seiner 90-Tage-Spanne und liefert wenig klare Unterstützung oder Gegenwind.",
+      sp500RangeMethod: (position) => position < 35 ? "Der S&P 500 liegt nahe dem unteren Rand seiner 90-Tage-Spanne. Die breite Risikobereitschaft ist schwach; achte auf eine Rückkehr zur Mitte." : position > 65 ? "Der S&P 500 liegt nahe dem oberen Rand seiner 90-Tage-Spanne. Die breite Risikobereitschaft ist stärker, solange dieses Niveau hält." : "Der S&P 500 liegt etwa in der Mitte seiner 90-Tage-Spanne. Der breite Markt zeigt wenig klare Richtung.",
+      movingAverageMethod: (average, below) => below ? `Der Kurs liegt unter ${average}. Eine Rückkehr darüber würde das Trendbild verbessern; darunter bleibt es schwach.` : `Der Kurs liegt über ${average}. Solange er darüber bleibt, stützt das den Trend; ein Rückfall würde ihn schwächen.`,
+      volumeMethod: (position) => position < 40 ? "Das Volumen liegt unter seinem jüngsten Median. Die aktuelle Kursbewegung hat wenig Beteiligung und braucht Bestätigung." : position > 60 ? "Das Volumen liegt über seinem jüngsten Median. Die Kursbewegung hat breitere Beteiligung; vergleiche dies mit der Kursrichtung." : "Das Volumen liegt nahe seinem jüngsten Median. Die Beteiligung unterscheidet diese Bewegung noch nicht von einem üblichen Tag.",
+      change24hMethod: (value, position) => position < 45 ? `Der Kurs hat sich in 24 Stunden um ${value} verändert. Das kurzfristige Momentum ist schwach; achte auf eine Stabilisierung.` : position > 55 ? `Der Kurs hat sich in 24 Stunden um ${value} verändert. Das kurzfristige Momentum ist stärker; achte darauf, ob die Bewegung hält.` : `Die 24-Stunden-Veränderung beträgt ${value}. Das kurzfristige Kursmomentum ist gering.`,
+      rsiMethod: (value, reading) => reading < 30 ? `Der RSI liegt bei ${value}: Das Momentum ist schwach und der Markt überverkauft. Achte auf eine Stabilisierung von RSI und Kurs.` : reading > 70 ? `Der RSI liegt bei ${value}: Das Momentum ist stark und der Markt überkauft. Achte darauf, ob die Bewegung hält.` : `Der RSI liegt bei ${value}: Das Momentum liegt zwischen überverkaufter und überkaufter Zone.`,
       normalizedInput: "Normierter Messwert",
       market: "Markt",
       macro: "Makro",
@@ -514,7 +518,7 @@ function getUiCopy(locale = "nl") {
       periodLabel: "Zeitraum",
       freshness: "Aktualität",
       currentData: "Aktuell",
-      fallbackData: "Fallback",
+      fallbackData: "Zuletzt verfügbare Daten",
       staleData: "Letzter verfügbarer Kurs",
       closedMarketQuote: "Börse geschlossen · letzter verfügbarer Kurs",
       closedSessionScore: "Der Kurs stammt aus der letzten verfügbaren Börsensitzung. Für einen neuen Einstieg sind frische Marktdaten nötig.",
@@ -677,11 +681,13 @@ function getUiCopy(locale = "nl") {
     coverageValue: (observed, required, window) => `${observed} brondagen / minimaal ${required} in de laatste ${window} dagen`,
     systemScoringRule: "Systeemregel",
     personalScoringRule: "Jouw curve",
-    priceRangeMethod: (position) => `Gemeten prijspositie in het recente 30-daagse bereik: ${position}/100. Dit is geen instapsignaal.`,
-    dxyRangeMethod: (position) => `Gemeten DXY-positie in het recente 90-daagse bereik: ${position}/100. Een sterkere dollar verlaagt deze algemene risicocontextscore; dit is geen assetsignaal.`,
-    volumeMethod: (position) => `Handelsvolume ten opzichte van de recente mediaan: ${position}/100 (50 is de mediaan). Volume alleen zegt niets over de koersrichting.`,
-    change24hMethod: (position, score) => `De koersverandering in 24 uur is genormaliseerd naar ${position}/100 (waarden buiten -20% tot +20% worden begrensd). De indicatorscore is ${score}/100 volgens de scoreregel. Dit is geen instapsignaal.`,
-    rsiMethod: (position, score) => `RSI wordt vanuit het gekozen momentumbereik 12–90 omgerekend naar ${position}/100. De vijfstaps momentumscore is ${score}/100; een lage RSI is op zichzelf geen koopsignaal.`,
+    priceRangeMethod: (position) => position < 35 ? "De koers staat dicht bij de onderkant van zijn 30-daagse bereik. Kijk of die zone houdt of de koers terugkeert richting het midden." : position > 65 ? "De koers staat dicht bij de bovenkant van zijn 30-daagse bereik. Een uitbraak versterkt de trend; een afwijzing verzwakt hem." : "De koers staat rond het midden van zijn 30-daagse bereik. Dit geeft nu weinig bevestiging voor een richting.",
+    dxyRangeMethod: (position) => position > 65 ? "De dollar is sterk vergeleken met de afgelopen 90 dagen. Dat kan risicobereidheid drukken; let op een draai omlaag in de DXY." : position < 35 ? "De dollar is zwak vergeleken met de afgelopen 90 dagen. Daarmee neemt één macro-tegenwind voor risicovolle assets af." : "De dollar staat rond het midden van zijn 90-daagse bereik en geeft weinig duidelijke steun of tegenwind.",
+    sp500RangeMethod: (position) => position < 35 ? "De S&P 500 staat dicht bij de onderkant van zijn 90-daagse bereik. De brede risicobereidheid is zwak; kijk of de index terugkeert richting het midden." : position > 65 ? "De S&P 500 staat dicht bij de bovenkant van zijn 90-daagse bereik. De brede risicobereidheid blijft sterker zolang dat niveau houdt." : "De S&P 500 staat rond het midden van zijn 90-daagse bereik. De brede markt geeft weinig duidelijke richting.",
+    movingAverageMethod: (average, below) => below ? `De koers ligt onder ${average}. Herstel boven dit gemiddelde zou het trendbeeld verbeteren; daaronder blijft de trend zwak.` : `De koers ligt boven ${average}. Zolang dat houdt, ondersteunt het de trend; een daling eronder verzwakt hem.`,
+    volumeMethod: (position) => position < 40 ? "Het volume ligt onder de recente mediaan. De koersbeweging heeft beperkte deelname en vraagt om bevestiging." : position > 60 ? "Het volume ligt boven de recente mediaan. De koersbeweging heeft bredere deelname; vergelijk dit met de koersrichting." : "Het volume ligt rond de recente mediaan. De deelname onderscheidt deze beweging nog niet van een gewone dag.",
+    change24hMethod: (value, position) => position < 45 ? `De koers veranderde ${value} in 24 uur. Het kortetermijnmomentum is zwak; kijk of de daling stabiliseert.` : position > 55 ? `De koers veranderde ${value} in 24 uur. Het kortetermijnmomentum is sterker; kijk of de beweging standhoudt.` : `De koersverandering in 24 uur is ${value}. Het kortetermijnmomentum is beperkt.`,
+    rsiMethod: (value, reading) => reading < 30 ? `RSI staat op ${value}: het momentum is zwak en de markt is oversold. Kijk of RSI en koers stabiliseren voordat je van herstel uitgaat.` : reading > 70 ? `RSI staat op ${value}: het momentum is sterk en de markt is overbought. Kijk of de beweging standhoudt of afzwakt.` : `RSI staat op ${value}: het momentum zit tussen de oversold- en overboughtzone.`,
     normalizedInput: "Genormaliseerde meting",
     market: "Markt",
     macro: "Macro",
@@ -739,7 +745,7 @@ function getUiCopy(locale = "nl") {
     periodLabel: "Periode",
     freshness: "Actualiteit",
     currentData: "Actueel",
-    fallbackData: "Fallback",
+    fallbackData: "Laatst beschikbare gegevens",
     staleData: "Laatst beschikbare koers",
     closedMarketQuote: "Beurs gesloten · laatst beschikbare koers",
     closedSessionScore: "De koers komt uit de laatst beschikbare beurssessie. Een nieuwe instap vraagt verse marktdata.",
@@ -1552,20 +1558,27 @@ function buildRows(items, locale, ui, currentEvidence = null, categoryScore = nu
       : !hasValue && item?.data_status === "pending_refresh"
         ? ui.pendingSource
         : ui.unavailable;
-    const normalizedPosition = Number(evidence?.normalized_value);
-    const methodDetail = ruleOrigin === "system_template" && Number.isFinite(normalizedPosition)
+    const normalizedPosition = evidence?.normalized_value == null ? NaN : Number(evidence.normalized_value);
+    const movingAverage = String(name).toLowerCase() === "ma_50" ? "MA50" : String(name).toLowerCase() === "ma_200" ? "MA200" : null;
+    const movingAverageBelow = /onder|below|unter/i.test(value);
+    const movingAverageAbove = /boven|above|über|ueber/i.test(value);
+    const positionDetail = ruleOrigin === "system_template" && Number.isFinite(normalizedPosition)
       ? String(name).toLowerCase() === "price"
         ? ui.priceRangeMethod(Math.round(normalizedPosition))
         : String(name).toLowerCase() === "dxy"
           ? ui.dxyRangeMethod(Math.round(normalizedPosition))
+          : String(name).toLowerCase() === "sp500"
+            ? ui.sp500RangeMethod(Math.round(normalizedPosition))
           : String(name).toLowerCase() === "volume"
             ? ui.volumeMethod(Math.round(normalizedPosition))
             : String(name).toLowerCase() === "change_24h"
-              ? ui.change24hMethod(Math.round(normalizedPosition), Math.round(score))
+              ? ui.change24hMethod(value, Math.round(normalizedPosition))
             : String(name).toLowerCase() === "rsi" && (item?.score_mode || "standard") === "standard"
-              ? ui.rsiMethod(Math.round(normalizedPosition), Math.round(score))
+              ? ui.rsiMethod(value, numericValue)
           : null
       : null;
+    const methodDetail = positionDetail || (ruleOrigin === "system_template" && movingAverage && (movingAverageBelow || movingAverageAbove)
+      ? ui.movingAverageMethod(movingAverage, movingAverageBelow) : null);
     const detail = pendingWithPriorIndicator
       ? ui.pendingScoreWithPriorIndicator(priorIndicatorMoment, currentQuoteMoment)
       : scoreConflict
@@ -2738,11 +2751,27 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
     reloadWorkspace,
     reloadWatchlist,
   } = useAssetWorkspaceData(activeSymbol, periods, watchlistSymbols, activeQuoteCurrency);
-  // Resolve saved pair choices before showing any price or score. Otherwise
-  // the initial base-asset response can briefly masquerade as a pair plan.
-  const workspace = (setupMatches !== null && tradingMarkets.symbol === activeSymbol &&
+  // Retain the last resolved snapshot while its dependencies reload. Keep it
+  // scoped to this account and selection, so another pair cannot inherit it.
+  const presentationKey = `${user?.id || ""}:${activeSymbol}:${selectedSetupId || ""}:${explicitQuote || (rememberedQuote.key === quoteSelectionKey ? rememberedQuote.quote || "" : "")}`;
+  const lastResolvedWorkspaceRef = useRef({ key: null, workspace: null });
+  const currentWorkspace = (setupMatches !== null && tradingMarkets.symbol === activeSymbol &&
     (!quoteSelectionKey || rememberedQuote.key === quoteSelectionKey) &&
     matchesWorkspaceAsset(loadedWorkspace, activeSymbol, periods, activeQuoteCurrency)) ? loadedWorkspace : null;
+  useEffect(() => {
+    if (currentWorkspace) lastResolvedWorkspaceRef.current = { key: presentationKey, workspace: currentWorkspace };
+  }, [currentWorkspace, presentationKey]);
+  const previousWorkspace = retainedWorkspaceForSelection(
+    lastResolvedWorkspaceRef.current.workspace,
+    lastResolvedWorkspaceRef.current.key,
+    presentationKey,
+    activeSymbol,
+    periods,
+    activeQuoteCurrency,
+    setupMatches === null || tradingMarkets.symbol !== activeSymbol,
+  );
+  const workspace = currentWorkspace || previousWorkspace;
+  const showingRetainedWorkspace = Boolean(workspace && !currentWorkspace);
   useEffect(() => {
     setExpandedRowKey(null);
   }, [activeSymbol, workspace?.market_id, workspace?.quote_currency]);
@@ -2835,6 +2864,7 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
       } catch (error) {
         console.error("Failed to load setup matches for asset workspace", error);
         if (!cancelled) {
+          setSetupMatches((current) => current ?? []);
           setSetupMatchError(true);
           setSetupMatchLoading(false);
         }
@@ -3035,7 +3065,8 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
     const savedKeys = new Set(persistedWatchlist.map(watchlistRowKey).filter(Boolean));
     setWatchlistRows((previousRows) => reconcileWatchlistMembership(
       persistedWatchlist, watchlistData, previousRows,
-    ).map(({ saved, workspace: row, previous }) => {
+    ).map(({ saved, workspace: workspaceRow, previous }) => {
+      const row = selectedMarketWatchlistRow(saved, workspaceRow, workspace);
       const symbol = String(saved.symbol || "").toUpperCase();
       const assetClass = String(saved.asset_class || row?.asset_class || previous?.assetClass || "").toLowerCase();
       const tradingviewSymbol = saved.tradingview_symbol || row?.tradingview_symbol || previous?.tradingviewSymbol || null;
@@ -3064,7 +3095,7 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
       };
     }));
     setRemovedWatchlistSymbols((current) => current.filter((key) => savedKeys.has(key)));
-  }, [locale, persistedWatchlist, setRemovedWatchlistSymbols, setWatchlistRows, watchlistData]);
+  }, [locale, persistedWatchlist, setRemovedWatchlistSymbols, setWatchlistRows, watchlistData, workspace]);
 
   const currentWatchlistRows = useMemo(
     () => watchlistRows.filter((row) => !removedWatchlistSymbols.includes(watchlistRowKey(row))),
@@ -3355,7 +3386,7 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
         price={formatQuotePrice(assetLive?.price, locale, assetLive?.quote_currency)}
         change24h={assetLive?.change_24h}
         updatedAt={assetLive?.as_of ? formatAmsterdamTimestamp(assetLive.as_of, locale) : null}
-        statusLabel={isFallbackWorkspace ? ui.fallbackData : quoteStatus === "closed_session" ? ui.closedMarketQuote : quoteStatus === "stale" ? ui.staleData : null}
+        statusLabel={isFallbackWorkspace || showingRetainedWorkspace ? ui.fallbackData : quoteStatus === "closed_session" ? ui.closedMarketQuote : quoteStatus === "stale" ? ui.staleData : null}
         quoteStatus={quoteStatus}
         combinedSummary={combinedSummary}
         indicativeScore={workspace?.daily?.indicative_benchmark_score}
