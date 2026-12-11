@@ -175,3 +175,17 @@ test("the homepage shows a prepared Paper benchmark example and describes the be
     }
   }
 });
+
+test("the responsive workspace header and menu show the brand without a slogan badge", () => {
+  const nav = read("components/ui/NavBar.jsx");
+  const header = nav.slice(nav.indexOf("MOBILE HEADER"), nav.indexOf("DESKTOP BAR"));
+  const drawer = nav.slice(nav.indexOf("MOBILE DRAWER"), nav.indexOf("<SidebarInner", nav.indexOf("MOBILE DRAWER")));
+  for (const surface of [header, drawer]) {
+    assert.match(surface, /<BrandMark/);
+    assert.match(surface, /BRANDING\.APP_NAME/);
+    assert.doesNotMatch(surface, /appSlogan|APP_SLOGAN|ShieldCheck/);
+  }
+  assert.match(header, /href=\{analysisHref\}/);
+  assert.match(header, /<AvatarMenu/);
+  assert.match(drawer, /setMobileOpen\(false\)/);
+});

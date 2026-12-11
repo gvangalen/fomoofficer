@@ -32,8 +32,6 @@ export default function NavBar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const shellCopy = t?.ui?.shell || {};
-  const appSlogan = shellCopy.appSlogan || BRANDING.APP_SLOGAN;
   const isAnalysisV3 = searchParams.get("variant") !== "legacy";
   const activeSymbol = String(
     searchParams.get("symbol") ||
@@ -108,19 +106,9 @@ export default function NavBar() {
           </button>
           <Link href={analysisHref} className="flex items-center gap-3 group">
             <BrandMark className="h-9 w-9 text-slate-950 dark:text-white" />
-            <div className="flex flex-col justify-center">
-              <div className="text-sm font-black text-slate-900 dark:text-white tracking-tight leading-none mb-0.5 group-hover:text-blue-600 transition-colors">
-                {BRANDING.APP_NAME}
-              </div>
-              <div className="flex items-center gap-1 text-blue-600 dark:text-blue-500">
-                <div className="animate-pulse-soft">
-                  <ShieldCheck size={10} strokeWidth={2.5} />
-                </div>
-                <div className="text-[7.5px] font-black uppercase tracking-[0.15em]">
-                  {appSlogan}
-                </div>
-              </div>
-            </div>
+            <span className="text-sm font-black text-slate-900 dark:text-white tracking-tight leading-none group-hover:text-blue-600 transition-colors">
+              {BRANDING.APP_NAME}
+            </span>
           </Link>
           <div className="flex items-center scale-90">
             <AvatarMenu />
@@ -162,19 +150,9 @@ export default function NavBar() {
               <div className="p-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
                   <BrandMark className="h-10 w-10 text-slate-950 dark:text-white" />
-                  <div className="flex flex-col justify-center">
-                    <div className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none mb-1">
-                      {BRANDING.APP_NAME}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-blue-600 dark:text-blue-500">
-                      <div className="animate-pulse-soft">
-                        <ShieldCheck size={12} strokeWidth={2.5} />
-                      </div>
-                      <div className="text-[8px] font-black uppercase tracking-[0.2em] opacity-90">
-                        {appSlogan}
-                      </div>
-                    </div>
-                  </div>
+                  <span className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none">
+                    {BRANDING.APP_NAME}
+                  </span>
                 </div>
                 <button onClick={() => setMobileOpen(false)} className="text-secondary hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
                   <X size={20} />
