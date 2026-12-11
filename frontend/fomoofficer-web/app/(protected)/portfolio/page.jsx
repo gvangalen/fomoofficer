@@ -260,7 +260,6 @@ function PortfolioPageInner() {
           {copy.goalEdit}
         </Link>
       </section>
-      {environment === "live" && <p className="text-xs text-slate-500 dark:text-slate-400">{copy.liveAttribution}</p>}
 
       {environment === "paper" && bots.length > 1 && <form onSubmit={savePaperTransfer}
         className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800">
@@ -307,18 +306,11 @@ function PortfolioPageInner() {
       </form>}
 
       {environment === "live" && overview?.exchange_name && <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800" aria-label={copy.brokerAccount}>
-        <h2 className="text-lg font-semibold">{copy.brokerAccount}: {overview.exchange_name}</h2>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.allocationHint}</p>
-        {overview.balance_time_basis === "retrieval" && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.retrievalTimeBasis}</p>}
-        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-          <span>{copy.availableCash}: <strong>{money(overview.available_cash_eur)}</strong></span>
-          <span>{copy.reservedCash}: <strong>{money(overview.reserved_cash_eur)}</strong></span>
-          <span>{copy.unallocatedCash}: <strong>{money(overview.unallocated_cash_eur)}</strong></span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h2 className="text-lg font-semibold">{copy.brokerAccount}: {overview.exchange_name}</h2>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{copy.brokerCash}: <strong className="text-slate-900 dark:text-slate-100">{money(global.cash_balance)}</strong></p>
         </div>
-        <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-800">
-          <h3 className="font-semibold">{copy.brokerHoldings}</h3>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{copy.brokerHoldingsHint}</p>
-          {overview.broker_holdings?.length ? <div className="mt-3 overflow-x-auto">
+        {overview.broker_holdings?.length ? <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800">
                 <tr>
@@ -333,17 +325,13 @@ function PortfolioPageInner() {
                 <td className="py-3 text-right tabular-nums">{money(holding.value_eur)}</td>
               </tr>)}</tbody>
             </table>
-          </div> : <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{copy.noBrokerHoldings}</p>}
-        </div>
-        {bots.length > 0 && <div className="mt-5 space-y-3">{bots.map((bot) => <label key={bot.bot_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span>{bot.name} · {copy.allocatedCash}</span>
-          <input type="text" inputMode="decimal" value={cashDraft[bot.bot_id] ?? ""}
-            onChange={(event) => setCashDraft((current) => ({ ...current, [bot.bot_id]: event.target.value }))}
-            placeholder="—" className="w-36 rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-slate-700" />
-        </label>)}</div>}
-        {cashSaveError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{cashSaveError}</p>}
-        {bots.length > 0 && <button type="button" disabled={cashSaving} onClick={saveCash}
-          className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{copy.saveAllocation}</button>}
+          </div> : <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">{copy.noBrokerHoldings}</p>}
+        <details className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+          <summary className="cursor-pointer font-medium">{copy.brokerInfo}</summary>
+          <p className="mt-2">{copy.brokerHoldingsHint}</p>
+          {overview.balance_time_basis === "retrieval" && <p className="mt-1">{copy.retrievalTimeBasis}</p>}
+          {Number(overview.reserved_cash_eur) > 0 && <p className="mt-1">{copy.reservedCash}: {money(overview.reserved_cash_eur)}</p>}
+        </details>
       </section>}
 
       <section className="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200 p-5 dark:border-slate-800 md:grid-cols-4" aria-label={copy.totalValue}>
@@ -409,6 +397,20 @@ function PortfolioPageInner() {
             </tr></tfoot>}
           </table>
         </div>}
+        {environment === "live" && overview?.exchange_name && bots.length > 0 && <details className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">{copy.cashAllocationTitle}</summary>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{copy.allocationHint}</p>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{copy.availableCash}: {money(overview.available_cash_eur)} · {copy.unallocatedCash}: {money(overview.unallocated_cash_eur)}</p>
+          <div className="mt-4 space-y-3">{bots.map((bot) => <label key={bot.bot_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>{bot.name} · {copy.allocatedCash}</span>
+            <input type="text" inputMode="decimal" value={cashDraft[bot.bot_id] ?? ""}
+              onChange={(event) => setCashDraft((current) => ({ ...current, [bot.bot_id]: event.target.value }))}
+              placeholder="—" className="w-36 rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-slate-700" />
+          </label>)}</div>
+          {cashSaveError && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{cashSaveError}</p>}
+          <button type="button" disabled={cashSaving} onClick={saveCash}
+            className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{copy.saveAllocation}</button>
+        </details>}
       </section>
 
       {selected && <section className="rounded-2xl border border-blue-200 bg-blue-50/30 p-5 dark:border-blue-900 dark:bg-blue-950/20" aria-label={selected.name}>
