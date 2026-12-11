@@ -43,7 +43,8 @@ async def read_live_account(session, user_id: int) -> dict | None:
     if len(keys) != 1:
         return None
     key = keys[0]
-    cache_key = (user_id, key.id, hashlib.sha256(key.api_key.encode()).hexdigest())
+    fingerprint = hashlib.sha256(f"{key.exchange_name}\0{key.api_key}".encode()).hexdigest()
+    cache_key = (user_id, key.id, fingerprint)
     cached = _account_cache.get(cache_key)
     if cached and time.monotonic() - cached[0] < _ACCOUNT_CACHE_SECONDS:
         cached_account = cached[1]
@@ -123,6 +124,8 @@ async def read_live_account(session, user_id: int) -> dict | None:
                 except (TypeError, ValueError):
                     continue
             return {
+                "connection_id": key.id,
+                "connection_fingerprint": fingerprint,
                 "exchange_name": key.exchange_name,
                 "cash_eur": free_eur,
                 "total_eur": total_eur,
@@ -133,6 +136,7 @@ async def read_live_account(session, user_id: int) -> dict | None:
                     if len(prices) == len(positions) else None
                 ),
                 "as_of": min(source_times),
+                "observed_at": fetched_at,
                 "balance_time_basis": "provider" if balance_timestamp is not None else "retrieval",
             }
         finally:

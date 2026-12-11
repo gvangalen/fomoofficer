@@ -26,6 +26,7 @@ from backend.services.finn_bybit_derivative_review_service import FinnBybitDeriv
 from backend.schemas.finn_bybit_derivative_schema import BybitDerivativeReviewCreate
 from backend.services.finn_v2_tool_adapters.portfolio_tool_adapter import PortfolioToolAdapter
 from backend.services.live_portfolio_allocation_service import read_live_account, replace_allocations
+from backend.services.live_portfolio_history_service import read_history
 from backend.schemas.bot_schema import (
     BotConfigCreateSchema,
     BotConfigUpdateSchema,
@@ -713,10 +714,9 @@ async def get_verified_portfolio_value_history(
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Only complete, versioned Paper EUR snapshots are chartable."""
+    """Only complete, owner-scoped EUR snapshots are chartable."""
     if environment == "live":
-        return {"environment": environment, "currency": "EUR", "points": [],
-                "status": "unreconciled_live", "valuation_version": 2}
+        return await read_history(db, current_user["id"], bucket, limit)
     result = await db.execute(text("""
         SELECT ts, equity_eur, cash_eur, position_value_eur,
                covered_bot_count, source_min_at

@@ -2380,6 +2380,8 @@
     "noHistory": "Value history will appear when prices and currency conversion can be verified.",
     "history": "Value history",
     "historyHint": "Deposits and withdrawals change this value; the line is not a return.",
+    "liveHistoryPending": "There is no complete broker-account reading yet. The first value appears when the balance and all prices have been verified.",
+    "firstLiveHistoryPoint": "This is the first verified reading. The line grows after the next reading.",
     "budget": "Bot budget limit",
     "budgetHint": "A limit is not cash or portfolio value.",
     "unreconciledLive": "The live account cannot yet be reconciled reliably with bot positions. Total value and available cash remain unknown.",

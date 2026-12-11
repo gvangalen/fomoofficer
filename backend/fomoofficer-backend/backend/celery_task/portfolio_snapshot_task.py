@@ -18,6 +18,7 @@ def run_portfolio_snapshot(user_id: int):
     dispatcher.dispatch_for_all_users
     """
 
+    paper_error = None
     try:
         snapshot_all_for_user(user_id, bucket="1h")
 
@@ -25,22 +26,29 @@ def run_portfolio_snapshot(user_id: int):
             f"📊 Portfolio snapshot succesvol | user_id={user_id}"
         )
 
-        return {
-            "status": "ok",
-            "user_id": user_id,
-        }
-
     except Exception as e:
-
+        paper_error = str(e)
         logger.exception(
             f"❌ Portfolio snapshot mislukt | user_id={user_id}"
         )
+    live_captured = False
+    live_error = None
+    try:
+        from backend.infrastructure.database import async_session_factory, run_celery_coroutine
+        from backend.services.live_portfolio_history_service import capture_if_due
 
-        return {
-            "status": "error",
-            "user_id": user_id,
-            "error": str(e),
-        }
+        async def capture():
+            async with async_session_factory() as session:
+                return await capture_if_due(session, user_id)
+
+        live_captured = run_celery_coroutine(capture())
+    except Exception:
+        live_error = "capture_failed"
+        logger.exception("Live portfolio snapshot mislukt | user_id=%s", user_id)
+    return {"status": "error" if paper_error else "partial" if live_error else "ok",
+            "user_id": user_id, "live_captured": live_captured,
+            **({"error": paper_error} if paper_error else {}),
+            **({"live_error": live_error} if live_error else {})}
 
 
 @shared_task(name="backend.celery_task.portfolio_snapshot_task.reconcile_paper_position_risk",
