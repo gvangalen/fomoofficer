@@ -124,6 +124,7 @@ export default function NavBar() {
           navItems={NAV_ITEMS}
           adminLinks={ADMIN_LINKS}
           analysisHref={analysisHref}
+          showBrand
         />
       </aside>
 
@@ -163,7 +164,6 @@ export default function NavBar() {
                 onNavigate={() => setMobileOpen(false)}
                 navItems={NAV_ITEMS}
                 adminLinks={ADMIN_LINKS}
-                analysisHref={analysisHref}
               />
             </motion.aside>
           </>
@@ -173,27 +173,29 @@ export default function NavBar() {
   );
 }
 
-function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref }) {
+function SidebarInner({ pathname, onNavigate, navItems, adminLinks, analysisHref, showBrand = false }) {
   const { t } = useTranslation();
   const shellCopy = t?.ui?.shell || {};
   const missionStatement = shellCopy.missionStatement || BRANDING.MISSION_STATEMENT;
   return (
     <div className="flex flex-col h-full">
-      <Link 
-        href={analysisHref}
-        className="px-6 py-5 hidden md:block select-none group cursor-pointer"
-      >
-        <div className="flex items-center gap-2.5">
-          <div className="relative">
-            <BrandMark className="h-9 w-9 text-slate-950 dark:text-white" />
-          </div>
-          <div className="flex flex-col justify-center">
-            <div className="text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-none transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
-              {BRANDING.APP_NAME}
+      {showBrand && (
+        <Link
+          href={analysisHref}
+          className="px-6 py-5 hidden md:block select-none group cursor-pointer"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="relative">
+              <BrandMark className="h-9 w-9 text-slate-950 dark:text-white" />
+            </div>
+            <div className="flex flex-col justify-center">
+              <div className="text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-none transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                {BRANDING.APP_NAME}
+              </div>
             </div>
           </div>
-        </div>
-      </Link>
+        </Link>
+      )}
 
       {/* LINKS */}
       <nav className="flex-1 px-4 space-y-1 overflow-y-auto no-scrollbar py-4">
