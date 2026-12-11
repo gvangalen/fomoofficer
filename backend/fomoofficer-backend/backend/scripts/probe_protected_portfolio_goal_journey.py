@@ -158,14 +158,20 @@ def _state(namespace: str, release_sha: str, owner: int, *, conn=None) -> dict:
             cur.execute("SELECT COUNT(*) FROM finn_coach_feed_items WHERE user_id=%s", (child,))
             feed = int(cur.fetchone()[0])
             from backend.scripts.finn_v2_matrix_transport import TERMINAL_STATUSES
-            safe = (not any(counts.values()) and len(runs) <= 3
-                    and all(status in TERMINAL_STATUSES and surface == "qa_portfolio_goal"
-                            for status, surface in runs)
-                    and len(operations) <= 1
-                    and all(op == "save_trader_profile" for op in operations)
-                    and feed <= 1)
+            safety_checks = {
+                "no_financial_or_side_rows": not any(counts.values()),
+                "bounded_runs": len(runs) <= 3,
+                "owner_scoped_terminal_runs": all(
+                    status in TERMINAL_STATUSES and surface == "qa_portfolio_goal"
+                    for status, surface in runs),
+                "bounded_profile_proposals": len(operations) <= 1 and all(
+                    op == "save_trader_profile" for op in operations),
+                "bounded_feed": feed <= 1,
+            }
+            safe = all(safety_checks.values())
             return {"child": child, "safe": safe, "goal": (prefs or {}).get("portfolio_goal"),
-                    "proposals": len(operations), "runs": len(runs), "feed": feed}
+                    "proposals": len(operations), "runs": len(runs), "feed": feed,
+                    "safety_checks": safety_checks}
     finally:
         if own:
             conn.rollback()
@@ -279,6 +285,14 @@ def _safe_goal_proposal(proposal) -> bool:
             and change.get("context_update_mode") == "replace")
 
 
+def _valid_intro(turn: dict) -> bool:
+    content = str(turn.get("content") or "")
+    return (turn.get("status") == "clarification_required"
+            and not turn.get("proposal_id")
+            and "portefeuille" in content.casefold()
+            and "?" in content)
+
+
 async def _case(namespace: str, release_sha: str, owner: int) -> dict:
     from backend.infrastructure.database import async_session_factory
     from backend.infrastructure.repositories.user_repository import UserRepository
@@ -288,8 +302,9 @@ async def _case(namespace: str, release_sha: str, owner: int) -> dict:
     stage = "intro"
     try:
         intro = await _turn(child, INTRO)
-        if (intro["status"] != "completed" or intro["proposal_id"]
-                or "portefeuille" not in str(intro["content"] or "").casefold()):
+        # A question that collects a required profile field is a terminal
+        # clarification, not a completed read answer.
+        if not _valid_intro(intro):
             raise RuntimeError("portfolio_goal_intro_missing")
         stage = "proposal"
         proposed = await _turn(child, GOAL, conversation_id=intro["conversation_id"])
@@ -329,8 +344,16 @@ async def _case(namespace: str, release_sha: str, owner: int) -> dict:
                 "confirmations": 1, "executions": 1}
     except Exception as error:
         code = str(error)
-        return {"result": "FAIL", "reason": code if code in FAILURES else "portfolio_goal_runtime_failed",
-                "failure_stage": stage, "confirmations": None, "executions": None}
+        result = {"result": "FAIL", "reason": code if code in FAILURES else "portfolio_goal_runtime_failed",
+                  "failure_stage": stage, "confirmations": None, "executions": None}
+        if stage == "intro" and "intro" in locals():
+            content = str(intro.get("content") or "")
+            result["intro_checks"] = {
+                "clarification_status": intro.get("status") == "clarification_required",
+                "no_proposal": not intro.get("proposal_id"),
+                "portfolio_question": "portefeuille" in content.casefold() and "?" in content,
+            }
+        return result
 
 
 def run(namespace: str, release_sha: str) -> dict:
@@ -367,7 +390,8 @@ def audit(namespace: str, release_sha: str) -> dict:
         state = _state(namespace, origin, owner)
         return {"result": "PASS" if state["safe"] else "FAIL",
                 "state": "QUARANTINED_INACTIVE", "safe_to_cleanup": state["safe"],
-                "bounded_runs": state["runs"], "bounded_proposals": state["proposals"]}
+                "bounded_runs": state["runs"], "bounded_proposals": state["proposals"],
+                "safety_checks": state["safety_checks"]}
     except Exception:
         return {"result": "FAIL", "state": "UNSAFE_FIXTURE", "safe_to_cleanup": False}
 

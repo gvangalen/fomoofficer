@@ -27,6 +27,15 @@ def test_real_profile_contract_serialization_is_accepted_only_for_exact_goal():
         }}))
 
 
+def test_intro_requires_a_terminal_clarification_without_proposal():
+    turn = {"status": "clarification_required", "proposal_id": None,
+            "content": "Hoe wil je jouw portefeuille opbouwen?"}
+    assert probe._valid_intro(turn)
+    assert not probe._valid_intro({**turn, "status": "completed"})
+    assert not probe._valid_intro({**turn, "proposal_id": "unexpected"})
+    assert not probe._valid_intro({**turn, "content": "Ik weet het niet."})
+
+
 def test_exact_owner_and_nonfinancial_flags_required(monkeypatch):
     monkeypatch.setenv("FINN_QA_USER_ID", "42")
     monkeypatch.setenv("FINN_QA_ALLOW_PORTFOLIO_GOAL", "1")

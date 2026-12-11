@@ -309,7 +309,11 @@ def test_profile_clarification_is_one_valid_question_in_runtime(locale):
     )
 
 
-def test_onboarding_profile_intro_starts_a_guided_question_without_model_or_proposal(monkeypatch):
+@pytest.mark.parametrize("message", [
+    "Werk mijn traderprofiel bij. Ik heb de onboarding afgerond. Vraag mij naar mijn portefeuille.",
+    "Werk mijn traderprofiel bij. Ik heb de onboarding afgerond. Vraag eerst welke extra voorkeur of grens je moet onthouden.",
+])
+def test_onboarding_profile_intro_starts_a_guided_question_without_model_or_proposal(monkeypatch, message):
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.services.finn_v2_responses_loop import FinnResponsesLoop
 
@@ -320,8 +324,7 @@ def test_onboarding_profile_intro_starts_a_guided_question_without_model_or_prop
     result = asyncio.run(FinnResponsesFrontDoor(
         client=object(), session=object(), user_id=7, run_id="profile-intro",
     ).run(
-        message=("Werk mijn traderprofiel bij. Ik heb de onboarding afgerond. "
-                 "Vraag eerst welke extra voorkeur of grens je moet onthouden."),
+        message=message,
         instructions="", conversation_context={}, verified_asset=None,
     ))
     assert result.proposal_analysis is not None

@@ -6,7 +6,23 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
-Phase: `LIVE_QA_PENDING` for the protected portfolio-goal journey. The earlier
+Phase: `REPAIR_IN_PROGRESS` for the protected portfolio-goal journey. The
+[official QA run 48785111731](https://github.com/gvangalen/fomoofficer/actions/runs/48785111731)
+on public SHA `2bee63728b15b164d5bf804dbc7c334005ccef49` was
+`NOT_ACCEPTED`: the runner reported `portfolio_goal_intro_missing` before
+proposal, confirmation or readback. The exact-namespace
+[fixture audit 48785576045](https://github.com/gvangalen/fomoofficer/actions/runs/48785576045)
+found one bounded run, no proposal and `safe_to_cleanup=false`; the isolated
+child remains inactive in quarantine. No Live call, order or bot activation
+occurred. Build identified a runner status mismatch: an opening question that
+collects the required profile field correctly terminates as
+`clarification_required`, while the runner required `completed`. The repair
+requires that clarification status, no proposal and a visible portfolio
+question, and adds bounded audit diagnostics. Local backend suite on the
+repair worktree: **6,620 passed, 10 skipped**; focused profile and runner
+tests: **156/156**. Independent code-QA found no blocker for the status
+correction. The repaired runner has not yet been deployed or retested live.
+The earlier
 full-scope QA verdict on `d4b69b8961cd67994eac8e2cd1b332ac2b1d5f79` was
 `NOT_ACCEPTED` because the runner on `fomoofficer.com` admitted only
 `auth_preflight`; no product defect was observed. The read-only Build browser
