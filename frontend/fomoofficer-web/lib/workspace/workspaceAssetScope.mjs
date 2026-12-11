@@ -11,3 +11,11 @@ export function matchesWorkspaceAsset(workspace, symbol, periods = null, quoteCu
     (category) => workspace.periods?.[category] === periods[category],
   );
 }
+
+export function retainedWorkspaceForSelection(previous, previousKey, selectionKey, symbol, periods, quoteCurrency, selectionPending) {
+  if (previousKey !== selectionKey || !previous) return null;
+  if (selectionPending) {
+    return matchesWorkspaceAsset(previous, symbol, periods, previous.quote_currency || null) ? previous : null;
+  }
+  return matchesWorkspaceAsset(previous, symbol, periods, quoteCurrency) ? previous : null;
+}

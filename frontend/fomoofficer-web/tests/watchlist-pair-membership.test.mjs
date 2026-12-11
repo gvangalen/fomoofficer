@@ -4,14 +4,40 @@ import {
   createWatchlistRequestTracker,
   ownerScopedWatchlistValues,
   reconcileWatchlistMembership,
+  selectedMarketWatchlistRow,
   watchlistCacheKey,
   watchlistRowKey,
 } from "../lib/workspace/watchlistMembership.mjs";
+import { retainedWorkspaceForSelection } from "../lib/workspace/workspaceAssetScope.mjs";
 import { getCachedResourceSnapshot, setCachedResourceData } from "../lib/clientDataCache.js";
 import { mergeQuoteBackfill, symbolsNeedingQuoteBackfill } from "../lib/workspace/quoteBackfill.mjs";
 
 const eur = { symbol: "BTC", market_id: 41, quote_currency: "EUR" };
 const usdt = { symbol: "BTC", market_id: 42, quote_currency: "USDT" };
+
+test("selected pair row uses the same score and quote as its active analysis", () => {
+  const staleRow = { ...usdt, price: 46777, score: null };
+  const workspace = {
+    ...usdt, quote: { price: 46792, change_24h: -1.28 },
+    daily: { benchmark_score: 30.7 },
+  };
+  assert.deepEqual(selectedMarketWatchlistRow(usdt, staleRow, workspace), {
+    ...staleRow, price: 46792, change_24h: -1.28, score: 30.7,
+    tradingview_symbol: undefined,
+  });
+  assert.equal(selectedMarketWatchlistRow(eur, { ...eur, score: 41 }, workspace).score, 41);
+});
+
+test("an asset refresh retains only the same account, selection and timeframe", () => {
+  const periods = { market: "day", macro: "day", technical: "day" };
+  const previous = { ...usdt, periods, daily: { benchmark_score: 30.7 } };
+  const key = "user-7:BTC:USDT";
+  assert.equal(retainedWorkspaceForSelection(previous, key, key, "BTC", periods, null, true), previous);
+  assert.equal(retainedWorkspaceForSelection(previous, key, "user-8:BTC:USDT", "BTC", periods, null, true), null);
+  assert.equal(retainedWorkspaceForSelection(previous, key, key, "ETH", periods, null, true), null);
+  assert.equal(retainedWorkspaceForSelection(previous, key, key, "BTC", { ...periods, technical: "week" }, null, true), null);
+  assert.equal(retainedWorkspaceForSelection(previous, key, key, "BTC", periods, "EUR", false), null);
+});
 
 test("switching the selected pair cannot remove another saved pair", () => {
   const rows = reconcileWatchlistMembership(
