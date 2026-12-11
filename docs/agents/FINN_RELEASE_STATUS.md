@@ -4,7 +4,24 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Huidige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
+## Huidige kandidaat: gescheiden Paper- en Live-portefeuilleadvies (11 december 2026)
+
+Phase: `LOCAL_VALIDATION`. In een ingelogde browserchat gaf CFO op de
+natuurlijke vraag "Hoe staat mijn portefeuille ervoor en wat betekent dat voor
+mij?" ten onrechte aan dat de Live-waardering ontbrak, terwijl dezelfde
+Live-portefeuille het Bitvavo-bezit en de waardeontwikkeling toonde. De
+algemene portfoliolezing leverde een gemengde projectie zonder brokerwaardering.
+De kandidaat laat een algemene coachvraag de Paper- en Live-projecties apart
+lezen en houdt een expliciete vraag naar slechts één omgeving beperkt tot die
+omgeving. Regresstests dekken ook een genoemde BTC-positie en uitsluiting van
+Paper of Live. De gerichte backendset was **1.326/1.326 groen**; de volledige
+lokale backendset was **6.634 geslaagd, 10 overgeslagen**. Frontend typecheck,
+134 command-tests en 58 i18n-/presentatietests slaagden. De echte-providerproef
+loopt nog op de afgeschermde GitHub CI-branch. Onafhankelijke code-QA en Security
+vonden voor deze kleine, alleen-lezen wijziging geen blokkade. Er is geen
+accountinstelling, bot, order of brokeractie gewijzigd.
+
+## Vorige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
 Phase: `ACCEPTED_PROTECTED_JOURNEY` on the tested public SHA
 `37e48d5535fd97784a3a5a2c60ac9838779c27bd`. The final status-only

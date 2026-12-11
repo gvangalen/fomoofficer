@@ -849,9 +849,12 @@ def test_specific_portfolio_read_keeps_its_tool_and_adds_selected_personal_sourc
     assert fake.requests[0]["tool_choice"] == {
         "type": "function", "name": "get_portfolio_and_exposure",
     }
-    assert [call.name for call in calls] == ["get_portfolio_and_exposure"]
+    assert [call.name for call in calls] == ["get_portfolio_and_exposure"] * 3
     assert calls[0].primary_read_tools == ("read_portfolio",)
     assert calls[0].read_tools == ("read_portfolio", "read_profile", "read_confirmed_lessons")
+    assert [call.inputs for call in calls[1:]] == [
+        {"environment": "paper"}, {"environment": "live"},
+    ]
     assert result.response.text == "Ik bekijk je plan en profiel."
 
 
@@ -933,6 +936,102 @@ def test_personal_bot_status_keeps_saved_bot_read_before_memory():
     assert fake.requests[0]["tool_choice"] == {"type": "function", "name": "get_saved_bots"}
     assert calls[0].primary_read_tools == ("read_portfolio",)
     assert "read_profile" in calls[0].read_tools
+
+
+@pytest.mark.parametrize("message", [
+    "Hoe staat mijn portefeuille ervoor en wat betekent dat voor mij?",
+    "Hoe staan mijn Paper- en Live-portefeuille ervoor?",
+    "Alleen mijn Paper- en Live-portefeuille: hoe staan die ervoor?",
+    "Hoe staat mijn BTC-portefeuille ervoor?",
+    "Hoe ontwikkelt mijn portefeuillewaarde zich?",
+    "Wie steht mein Depot da?",
+])
+def test_general_portfolio_question_reads_paper_and_live_separately(message):
+    class FakeResponses:
+        def __init__(self):
+            self.requests = []
+            self.responses = [
+                SimpleNamespace(id="portfolio", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="c1",
+                                    name="get_portfolio_and_exposure", arguments="{}"),
+                ]),
+                SimpleNamespace(id="answer", status="completed", output_text="Paper en Live zijn apart.", output=[]),
+            ]
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            return self.responses.pop(0)
+
+    fake = FakeResponses()
+    calls = []
+
+    async def captured(_self, call):
+        calls.append(call)
+        environment = call.inputs.get("environment")
+        return {"status": "completed", "results": [{
+            "scope": "read_portfolio", "status": "completed",
+            "data": {"environment": environment, "valuation_status": "available",
+                     "global": {"total_equity": 10000 if environment == "paper" else 13500},
+                     "bots": []},
+        }]}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="general-portfolio", model_led_coach=True,
+    )
+    front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
+    with patch.object(FinnResponsesReadExecutor, "__call__", captured):
+        asyncio.run(front.run(
+            message=message,
+            instructions="Answer from owner facts.", conversation_context={}, verified_asset=None,
+            workspace_hints={"page": "/portfolio", "symbol": "BTC"},
+        ))
+    assert [call.inputs.get("environment") for call in calls] == [None, "paper", "live"]
+    assert all(call.read_tools == ("read_portfolio",) for call in calls[1:])
+    second_request = str(fake.requests[1])
+    assert "13500" in second_request and "10000" in second_request
+    assert "State each total separately" in second_request
+    if "BTC" in message:
+        assert "The user named BTC" in second_request
+        assert "not the value of that asset" in second_request
+
+
+@pytest.mark.parametrize("message,expected_environment", [
+    ("Hoe staat mijn Paper-portefeuille ervoor?", "paper"),
+    ("Hoe staat mijn Live-portefeuille ervoor?", "live"),
+    ("Geen Paper, alleen Live portefeuille: hoe staat die ervoor?", "live"),
+    ("Mijn Paper-portefeuille, niet Live: hoe staat die ervoor?", "paper"),
+])
+def test_explicit_single_portfolio_environment_stays_narrow(message, expected_environment):
+    class FakeResponses:
+        def __init__(self):
+            self.responses = [
+                SimpleNamespace(id="portfolio", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="c1",
+                                    name="get_portfolio_and_exposure", arguments="{}"),
+                ]),
+                SimpleNamespace(id="answer", status="completed", output_text="Ik lees je portefeuille.", output=[]),
+            ]
+
+        async def create(self, **_kwargs):
+            return self.responses.pop(0)
+
+    calls = []
+
+    async def captured(_self, call):
+        calls.append(call)
+        return {"status": "completed", "results": []}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=FakeResponses()), session=object(), user_id=7,
+        run_id="single-portfolio", model_led_coach=True,
+    )
+    front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
+    with patch.object(FinnResponsesReadExecutor, "__call__", captured):
+        asyncio.run(front.run(message=message, instructions="", conversation_context={},
+                              verified_asset=None))
+    assert len(calls) == 1
+    assert calls[0].inputs.get("environment") == expected_environment
 
 
 

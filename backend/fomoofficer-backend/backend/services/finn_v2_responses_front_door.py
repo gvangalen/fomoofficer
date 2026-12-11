@@ -2158,6 +2158,29 @@ class FinnResponsesFrontDoor:
         return None
 
     @staticmethod
+    def _requested_portfolio_environments(message: str) -> set[str]:
+        """Interpret the owner's Paper/Live scope, including a direct exclusion."""
+        selected: set[str] = set()
+        excluded: set[str] = set()
+        for match in re.finditer(r"\b(?:Paper|Live)\b", message, re.I):
+            environment = match.group().lower()
+            before = message[max(0, match.start() - 32):match.start()]
+            after = message[match.end():match.end() + 16]
+            if (re.search(r"\b(?:geen|niet|zonder|no|not|without)\s+"
+                          r"(?:(?:mijn|my|de|het|the)\s+)?$", before, re.I)
+                    or re.match(r"\s+(?:niet|no|not)\b", after, re.I)):
+                excluded.add(environment)
+            else:
+                selected.add(environment)
+        if selected:
+            return selected - excluded
+        if excluded == {"paper"}:
+            return {"live"}
+        if excluded == {"live"}:
+            return {"paper"}
+        return set()
+
+    @staticmethod
     def _follows_account_state_bundle(message: str, previous_response: Mapping[str, Any] | None) -> bool:
         """Recheck the same saved facts when the trader explicitly refers back to them."""
         if not re.search(r"\b(?:dezelfde|hetzelfde|same)\b.{0,50}\b(?:feiten|gegevens|facts|details)\b", message, re.I):
@@ -6723,6 +6746,15 @@ class FinnResponsesFrontDoor:
                         and re.search(r"\bPaper\b", message, re.I)
                         and not re.search(r"\bLive\b", message, re.I)):
                     call = replace(call, inputs={**call.inputs, "environment": "paper"})
+                if (call.name in {"get_portfolio_and_exposure", "get_profile_portfolio_and_bots"}
+                        and re.search(r"\b(?:portefeuille\w*|portfolio\w*|depot)\b", message, re.I)):
+                    # The user's explicit single environment outranks a model
+                    # selector or the currently selected portfolio tab.
+                    named_environments = self._requested_portfolio_environments(message)
+                    if len(named_environments) == 1:
+                        call = replace(call, inputs={
+                            **call.inputs, "environment": next(iter(named_environments)),
+                        })
                 if full_portfolio_requested and portfolio_only_read:
                     portfolio_inputs = {key: value for key, value in call.inputs.items() if key != "asset"}
                     if mixed_bot_position:
@@ -7866,6 +7898,54 @@ class FinnResponsesFrontDoor:
                         # A second account read can have a different observation
                         # moment or projection and obscure the first complete graph.
                         read_result["finalize_now"] = True
+                if (is_read_only_turn and not pending_operation
+                        and call.operation_id is None
+                        and "read_portfolio" in call.read_tools
+                        and re.search(r"\b(?:portefeuille\w*|portfolio\w*|depot)\b", message, re.I)
+                        and re.search(
+                            r"\b(?:hoe|wat|how|what|wie|was|beoordeel\w*|analyseer\w*|"
+                            r"vergelijk\w*|ontwikkel\w*)\b", message, re.I,
+                        )
+                        and len(self._requested_portfolio_environments(message)) != 1):
+                    # A general portfolio question concerns both environments.
+                    # The mixed projection cannot value the broker account and
+                    # must never be described as a missing Live valuation.
+                    environment_reads = [await self.reads(replace(
+                        call, name="get_portfolio_and_exposure",
+                        inputs={"environment": environment},
+                        read_tools=("read_portfolio",),
+                        primary_read_tools=("read_portfolio",),
+                        personal_context_reads=(),
+                        evaluation_operation_id=None,
+                    )) for environment in ("paper", "live")]
+                    read_result = {
+                        **read_result,
+                        "status": (
+                            "completed" if read_result.get("status") == "completed"
+                            and all(row.get("status") == "completed"
+                                    for row in environment_reads)
+                            else "partial"
+                        ),
+                        "results": [
+                            *(item for item in read_result.get("results") or []
+                              if item.get("scope") != "read_portfolio"),
+                            *(item for row in environment_reads
+                              for item in row.get("results") or []),
+                        ],
+                        "portfolio_environment_boundary": (
+                            "Paper is virtual and Live is the broker account. "
+                            "State each total separately; never add them or infer a combined "
+                            "account total. A bot budget is a limit, not broker cash. "
+                            "If one environment is unavailable, describe only that one as unavailable."
+                            + (
+                                " The user named " + ", ".join(sorted(mentioned_assets)) + ". "
+                                "For each named asset, use broker_holdings and matching Paper bot rows "
+                                "for its position. The Live global equity is the entire broker account, "
+                                "not the value of that asset; label it only as account context."
+                                if mentioned_assets else ""
+                            )
+                        ),
+                    }
                 read_context.append(read_result)
                 completed_read_calls.add(read_identity)
                 return read_result
