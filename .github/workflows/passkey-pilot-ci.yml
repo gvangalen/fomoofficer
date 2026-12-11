@@ -6,6 +6,8 @@ on:
       - ".github/workflows/passkey-pilot-ci.yml"
       - "backend/fomoofficer-backend/backend/**/admin_passkey*.py"
       - "backend/fomoofficer-backend/backend/api/isolated_admin_passkeys.py"
+      - "backend/fomoofficer-backend/backend/services/isolated_passkey_site.py"
+      - "backend/fomoofficer-backend/backend/scripts/run_isolated_passkey_harness.py"
       - "backend/fomoofficer-backend/backend/tests/test_*passkey*.py"
       - "backend/fomoofficer-backend/backend/scripts/migrations/*admin_passkey*.py"
       - "backend/fomoofficer-backend/backend/requirements*.txt"
@@ -67,7 +69,7 @@ jobs:
           from xml.etree import ElementTree
           root = ElementTree.parse("passkey-pilot-junit.xml")
           cases = root.findall(".//testcase")
-          assert len(cases) >= 18, f"Collected only {len(cases)} pilot cases"
+          assert len(cases) >= 20, f"Collected only {len(cases)} pilot cases"
           assert not any(case.find("skipped") is not None for case in cases), "Pilot tests were skipped"
           print(f"Verified {len(cases)} pilot tests with no skips; browser-only case runs separately")
           PY

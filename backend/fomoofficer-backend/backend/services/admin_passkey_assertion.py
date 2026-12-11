@@ -9,7 +9,7 @@ from webauthn.helpers import parse_authentication_credential_json
 from webauthn.helpers.structs import PublicKeyCredentialDescriptor, UserVerificationRequirement
 
 from backend.services.admin_passkey_challenges import (
-    CHALLENGE_TTL_SECONDS, PILOT_ORIGIN, PILOT_RP_ID,
+    CHALLENGE_TTL_SECONDS,
     ChallengeContext, PilotChallengeStore, PilotUnavailable,
 )
 
@@ -50,7 +50,7 @@ class AdminPasskeyConfirmation:
         if not active:
             raise PilotUnavailable("Passkey confirmation unavailable")
         options = generate_authentication_options(
-            rp_id=PILOT_RP_ID,
+            rp_id=self._challenges.rp_id,
             challenge=challenge.value,
             timeout=CHALLENGE_TTL_SECONDS * 1000,
             allow_credentials=[PublicKeyCredentialDescriptor(id=value) for value in active],
@@ -75,8 +75,8 @@ class AdminPasskeyConfirmation:
         verification = verify_authentication_response(
             credential=asserted,
             expected_challenge=challenge,
-            expected_rp_id=PILOT_RP_ID,
-            expected_origin=PILOT_ORIGIN,
+            expected_rp_id=self._challenges.rp_id,
+            expected_origin=self._challenges.origin,
             credential_public_key=stored.public_key,
             credential_current_sign_count=stored.sign_count,
             require_user_verification=True,

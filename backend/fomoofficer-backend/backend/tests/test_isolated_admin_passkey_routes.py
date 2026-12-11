@@ -9,7 +9,7 @@ from fastapi import FastAPI
 import httpx
 
 
-_ORIGIN = "https://fomoofficer.com"
+_ORIGIN = "https://passkey-pilot.test"
 _PATH = "/api/staging/admin-passkeys"
 _PASSWORD = "only-a-synthetic-password"
 _CSRF = "fixture-csrf-token"
@@ -129,7 +129,7 @@ class TestIsolatedPasskeyRoutes(IsolatedAsyncioTestCase):
         from backend.services import admin_passkey_enrollment as enrollment
         from backend.utils.auth_utils import create_refresh_token, hash_password, hash_token
         self.api, self.enrollment = api, enrollment
-        env = patch.dict(os.environ, {"APP_ENV": "local", "FOMO_PASSKEY_ISOLATED_STAGE": "1"})
+        env = patch.dict(os.environ, {"APP_ENV": "local", "FOMO_PASSKEY_ISOLATED_STAGE": "1", "FOMO_PASSKEY_STAGE_ORIGIN": _ORIGIN})
         env.start()
         self.addCleanup(env.stop)
         self.token = create_refresh_token({"jti": "one-browser-session", "sub": "42", "role": "admin"})
@@ -169,8 +169,15 @@ class TestIsolatedPasskeyRoutes(IsolatedAsyncioTestCase):
     async def _begin(self):
         response = await self.post("/begin", {"password": _PASSWORD})
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json()["options"]["rp"]["id"], "fomoofficer.com")
+        self.assertEqual(response.json()["options"]["rp"]["id"], "passkey-pilot.test")
         return {"password": _PASSWORD, "challenge_handle": response.json()["challenge_handle"], "credential": {}}
+
+    async def test_harness_refuses_public_origin_or_missing_origin(self):
+        for origin in ("", "https://fomoofficer.com", "https://tradamind.com", "https://www.fomoofficer.com"):
+            with patch.dict(os.environ, {"FOMO_PASSKEY_STAGE_ORIGIN": origin}), self.assertRaises(ValueError):
+                self.api.create_isolated_admin_passkey_router(
+                    session_factory=lambda: self.db, redis=self.redis, admin_ids=frozenset({42}),
+                )
 
     async def test_staged_routes_refuse_production_and_do_not_mount(self):
         with patch.dict(os.environ, {"APP_ENV": "production"}):
@@ -224,6 +231,7 @@ class TestIsolatedPasskeyRoutes(IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("navigator.credentials.create({publicKey})", response.text)
         self.assertIn("credential.toJSON()", response.text)
+        self.assertIn("getTransports", response.text)
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertIn("frame-ancestors 'none'", response.headers["content-security-policy"])
         self.assertNotIn("__CSP_NONCE__", response.text)
@@ -250,6 +258,12 @@ class TestIsolatedPasskeyRoutes(IsolatedAsyncioTestCase):
                     {"name": "csrf_token", "value": _CSRF, "url": _ORIGIN, "secure": True},
                 ])
                 page = await context.new_page()
+                if os.getenv("FOMO_TEST_WEBAUTHN_FALLBACK") == "1":
+                    await page.add_init_script("""
+                        Object.defineProperty(PublicKeyCredential, "parseCreationOptionsFromJSON", {value: undefined});
+                        Object.defineProperty(PublicKeyCredential, "parseRequestOptionsFromJSON", {value: undefined});
+                        Object.defineProperty(PublicKeyCredential.prototype, "toJSON", {value: undefined});
+                    """)
                 cdp = await context.new_cdp_session(page)
                 await cdp.send("WebAuthn.enable")
                 await cdp.send("WebAuthn.addVirtualAuthenticator", {"options": {

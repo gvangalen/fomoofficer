@@ -16,8 +16,6 @@ from webauthn.helpers.structs import (
 
 from backend.services.admin_passkey_challenges import (
     CHALLENGE_TTL_SECONDS,
-    PILOT_ORIGIN,
-    PILOT_RP_ID,
     ChallengeContext,
     PilotChallengeStore,
     PilotUnavailable,
@@ -85,7 +83,7 @@ class AdminPasskeyEnrollment:
         challenge = await self._challenges.issue(ctx)
         active = await self._credentials.active_ids(ctx.user_id)
         options = generate_registration_options(
-            rp_id=PILOT_RP_ID,
+            rp_id=self._challenges.rp_id,
             rp_name="FOMO Officer",
             user_id=identity.webauthn_user_handle,
             user_name=identity.account_label,
@@ -114,8 +112,8 @@ class AdminPasskeyEnrollment:
         verification = verify_registration_response(
             credential=dict(credential),
             expected_challenge=challenge,
-            expected_rp_id=PILOT_RP_ID,
-            expected_origin=PILOT_ORIGIN,
+            expected_rp_id=self._challenges.rp_id,
+            expected_origin=self._challenges.origin,
             require_user_presence=True,
             require_user_verification=True,
         )

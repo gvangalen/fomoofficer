@@ -26,6 +26,8 @@ class PilotUnavailable(ValueError):
 class PilotPolicy:
     enabled: bool = False
     admin_ids: frozenset[int] = frozenset()
+    origin: str = PILOT_ORIGIN
+    rp_id: str = PILOT_RP_ID
 
     def authorize(self, *, user_id: int, role: str, origin: str) -> None:
         # Role and ID must originate in the authenticated server-side account,
@@ -34,7 +36,7 @@ class PilotPolicy:
             self.enabled is not True
             or role != "admin"
             or user_id not in self.admin_ids
-            or origin != PILOT_ORIGIN
+            or origin != self.origin
         ):
             raise PilotUnavailable("Passkey pilot is unavailable")
 
@@ -74,11 +76,18 @@ class PilotChallengeStore:
         if not ctx.attempt_id or ctx.purpose not in ("enroll", "verify"):
             raise PilotUnavailable("Passkey pilot is unavailable")
 
-    @staticmethod
-    def _key(ctx: ChallengeContext, handle: str) -> str:
+    @property
+    def origin(self) -> str:
+        return self._policy.origin
+
+    @property
+    def rp_id(self) -> str:
+        return self._policy.rp_id
+
+    def _key(self, ctx: ChallengeContext, handle: str) -> str:
         # Include every binding in the lookup key so a lookup in another
         # context cannot consume the legitimate attempt's challenge.
-        elements = [PILOT_RP_ID, ctx.origin, ctx.user_id, ctx.attempt_id, ctx.purpose, handle]
+        elements = [self.rp_id, ctx.origin, ctx.user_id, ctx.attempt_id, ctx.purpose, handle]
         encoded = json.dumps(elements, separators=(",", ":")).encode("utf-8")
         return "fomo:admin-passkey:challenge:v1:" + hashlib.sha256(encoded).hexdigest()
 

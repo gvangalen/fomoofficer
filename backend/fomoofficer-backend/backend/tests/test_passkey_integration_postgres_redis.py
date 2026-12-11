@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 PG_URL = os.getenv("FOMO_TEST_PG_DSN")
 REDIS_URL = os.getenv("FOMO_TEST_REDIS_URL")
-ORIGIN = "https://fomoofficer.com"
+ORIGIN = "https://passkey-pilot.test"
 PASSWORD = "synthetic-pilot-password"
 NEW_PASSWORD = "another-synthetic-password"
 CSRF = "synthetic-http-csrf"
@@ -61,7 +61,7 @@ class TestPasskeyIntegrationPostgresRedis(IsolatedAsyncioTestCase):
         self.redis = Redis.from_url(REDIS_URL)
         self.addAsyncCleanup(self.redis.aclose)
         self.assertTrue(await self.redis.ping())
-        env = patch.dict(os.environ, {"APP_ENV": "local", "FOMO_PASSKEY_ISOLATED_STAGE": "1"})
+        env = patch.dict(os.environ, {"APP_ENV": "local", "FOMO_PASSKEY_ISOLATED_STAGE": "1", "FOMO_PASSKEY_STAGE_ORIGIN": ORIGIN})
         env.start()
         self.addCleanup(env.stop)
         self.jti = uuid4().hex
@@ -131,7 +131,7 @@ class TestPasskeyIntegrationPostgresRedis(IsolatedAsyncioTestCase):
 
         peer = Redis.from_url(REDIS_URL)
         self.addAsyncCleanup(peer.aclose)
-        policy = PilotPolicy(enabled=True, admin_ids=frozenset({self.user}))
+        policy = PilotPolicy(enabled=True, admin_ids=frozenset({self.user}), origin=ORIGIN, rp_id="passkey-pilot.test")
         a, b = PilotChallengeStore(self.redis, policy=policy), PilotChallengeStore(peer, policy=policy)
         context = ChallengeContext(self.user, "admin", ORIGIN, f"fixture-{uuid4().hex}", "enroll")
         issued = await a.issue(context)
@@ -214,3 +214,34 @@ class TestPasskeyIntegrationPostgresRedis(IsolatedAsyncioTestCase):
                 release.set()
                 await asyncio.wait_for(task, 5)
         self.assertEqual((await self._post("begin", {"password": NEW_PASSWORD})).status_code, 403)
+
+    async def test_disposable_harness_sign_in_opens_only_the_synthetic_operator(self):
+        from backend.scripts.run_isolated_passkey_harness import create_disposable_app
+        from backend.services.isolated_passkey_site import IsolatedPasskeySite
+
+        with patch.dict(os.environ, {"FOMO_PASSKEY_DISPOSABLE_HARNESS": "1"}):
+            harness = create_disposable_app(
+                site=IsolatedPasskeySite.from_origin(ORIGIN),
+                pg_url=PG_URL, redis_url=REDIS_URL, password=PASSWORD,
+            )
+            async with harness.router.lifespan_context(harness), httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=harness), base_url=ORIGIN,
+            ) as client:
+                homepage = await client.get("/")
+                self.assertEqual(homepage.status_code, 200)
+                self.assertIn("Do not enter your FOMO Officer password", homepage.text)
+                wrong_origin = await client.post("/fixture/sign-in", json={"password": PASSWORD},
+                    headers={"Origin": "https://fomoofficer.com"})
+                self.assertEqual(wrong_origin.status_code, 403)
+                session = await client.post("/fixture/sign-in", json={"password": PASSWORD},
+                    headers={"Origin": ORIGIN})
+                self.assertEqual(session.status_code, 200, session.text)
+                self.assertEqual(session.json(), {"ok": True})
+                self.assertTrue(client.cookies.get("refresh_token"))
+                operator = await client.get("/api/staging/admin-passkeys/operator")
+                self.assertEqual(operator.status_code, 200)
+                prepared = await client.post("/api/staging/admin-passkeys/begin", json={"password": PASSWORD}, headers={
+                    "Origin": ORIGIN, "X-CSRF-Token": client.cookies.get("csrf_token"),
+                })
+                self.assertEqual(prepared.status_code, 200, prepared.text)
+                self.assertEqual(prepared.json()["options"]["rp"]["id"], "passkey-pilot.test")
