@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from backend.infrastructure.repositories.user_repository import UserRepository
 from backend.services.locale_config import DEFAULT_LOCALE, resolve_locale as resolve_supported_locale
+from backend.utils.account_email import render_account_email
 from backend.utils.email_utils import send_email
 from backend.utils.auth_utils import (
     hash_password,
@@ -161,7 +162,9 @@ class AuthService:
         # Fragment tokens never reach the static web server or its request logs.
         url = f"{origin}/verify-email#token={raw_token}"
         subject, body = EMAIL_VERIFICATION_COPY.get(locale, EMAIL_VERIFICATION_COPY[DEFAULT_LOCALE])
-        await asyncio.to_thread(send_email, subject, body.format(url=url), user.email)
+        text = body.format(url=url)
+        html = render_account_email(kind="verify", locale=locale, subject=subject, body=text, action_url=url)
+        await asyncio.to_thread(send_email, subject, text, user.email, html_body=html)
 
     async def resend_email_verification(self, data: ResendVerificationRequest, *, base_url: str | None = None) -> None:
         user = await self.repository.get_by_email(data.email)
@@ -238,7 +241,10 @@ class AuthService:
             reset_url=reset_url,
             minutes=PASSWORD_RESET_EXPIRE_MINUTES,
         )
-        send_email(copy["subject"], body, user.email)
+        html = render_account_email(
+            kind="reset", locale=locale, subject=copy["subject"], body=body, action_url=reset_url
+        )
+        send_email(copy["subject"], body, user.email, html_body=html)
 
     async def validate_password_reset_token(self, raw_token: str) -> bool:
         if not raw_token:
