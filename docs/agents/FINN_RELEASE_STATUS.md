@@ -15,7 +15,9 @@ De kandidaat laat een algemene coachvraag de Paper- en Live-projecties apart
 lezen en houdt een expliciete vraag naar slechts één omgeving beperkt tot die
 omgeving. Regresstests dekken ook een genoemde BTC-positie en uitsluiting van
 Paper of Live. De gerichte backendset was **1.326/1.326 groen**; de volledige
-backendset en echte-providerproef lopen nog. Onafhankelijke code-QA en Security
+lokale backendset was **6.634 geslaagd, 10 overgeslagen**. Frontend typecheck,
+134 command-tests en 58 i18n-/presentatietests slaagden. De echte-providerproef
+loopt nog op de afgeschermde GitHub CI-branch. Onafhankelijke code-QA en Security
 vonden voor deze kleine, alleen-lezen wijziging geen blokkade. Er is geen
 accountinstelling, bot, order of brokeractie gewijzigd.
 
