@@ -183,8 +183,20 @@ def project_portfolio(
         realized_pnl=realized, unrealized_pnl=unrealized,
         total_budget_limit=budget, allocations_pct=allocations,
     )
+    broker_holdings = (
+        [
+            {
+                "asset": key,
+                "quantity": qty,
+                "value_eur": qty * account_prices[key] if key in account_prices else None,
+            }
+            for key, qty in sorted(account_positions.items())
+        ]
+        if account and symbol is None else []
+    )
     return PortfolioData.parse_obj({
         "global": global_data.dict(), "bots": [bot.dict() for bot in bots],
+        "broker_holdings": broker_holdings,
         "read_at": read_at, "valuation_as_of": valuation_as_of,
         "valuation_available": equity is not None,
         "valuation_status": status, "environment": environment,
