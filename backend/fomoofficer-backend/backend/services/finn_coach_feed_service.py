@@ -848,6 +848,24 @@ class FinnCoachFeedService:
         if current:
             # A handled, archived or expired observation remains acknowledged.
             # Only changed facts, or a prior condition-cleared transition, reopens it.
+            if (event_type == "data_blocked" and subject_type == "asset"
+                    and current["status"] in {"unread", "read", "handled", "archived"}
+                    and current["fingerprint"] != digest):
+                # Score-source details can change every quarter-hour while the
+                # owner still has the same missing-score condition. Refresh the
+                # evidence without creating a second card or changing read state.
+                await self.session.execute(text("""
+                    UPDATE finn_coach_feed_items
+                    SET fingerprint=:fingerprint, evidence=CAST(:evidence AS JSONB),
+                        source_observed_at=:source_observed_at,
+                        expires_at=:expires_at, updated_at=NOW()
+                    WHERE id=CAST(:id AS UUID) AND user_id=:user_id
+                      AND status IN ('unread','read','handled','archived')
+                """), {"id": str(current["id"]), "user_id": user_id,
+                       "fingerprint": digest, "evidence": _json(facts),
+                       "source_observed_at": source_observed_at,
+                       "expires_at": expires_at})
+                return None
             if (event_type == "analysis_ready"
                     and current["fingerprint"] == f"resolved:{digest}"):
                 # An intermittent unavailable assessment can resolve the

@@ -2176,6 +2176,42 @@ def test_same_observation_does_not_reopen_after_acknowledgement_or_expiry(previo
     assert not any("INSERT INTO finn_coach_feed_items" in sql for sql in statements)
 
 
+@pytest.mark.parametrize("previous_status", ["unread", "read", "handled", "archived"])
+def test_asset_score_blocker_refresh_keeps_one_card_and_its_read_state(previous_status):
+    old_digest = hashlib.sha256(b"missing-market").hexdigest()
+    statements = []
+    params_seen = []
+
+    class Result:
+        def mappings(self):
+            return self
+
+        def first(self):
+            return {"id": "00000000-0000-0000-0000-000000000001",
+                    "fingerprint": old_digest, "status": previous_status,
+                    "source_observed_at": None, "updated_at": None, "evidence": {}}
+
+    class Session:
+        async def execute(self, sql, params):
+            statements.append(str(sql))
+            params_seen.append(params)
+            return Result()
+
+    created = asyncio.run(module.FinnCoachFeedService(Session()).publish(
+        user_id=7, event_key="score-blocked:BTC", event_type="data_blocked",
+        subject_type="asset", subject_id="BTC", subject="BTC", symbol="BTC",
+        evidence={"status": "partial", "component_source_status": {"market": "stale"}},
+        revision="missing-market-and-macro",
+    ))
+
+    assert created is None
+    assert len(statements) == 3
+    assert "UPDATE finn_coach_feed_items" in statements[-1]
+    assert "SET status" not in statements[-1]
+    assert not any("INSERT INTO finn_coach_feed_items" in sql for sql in statements)
+    assert params_seen[-1]["fingerprint"] == hashlib.sha256(b"missing-market-and-macro").hexdigest()
+
+
 @pytest.mark.parametrize("event_type,event_key", [
     ("strategy_next_step", "strategy-next-step:42"),
     ("paper_next_step", "paper-next-step:42"),
