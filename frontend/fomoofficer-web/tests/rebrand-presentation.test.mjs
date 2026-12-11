@@ -189,3 +189,24 @@ test("the responsive workspace header and menu show the brand without a slogan b
   assert.match(header, /<AvatarMenu/);
   assert.match(drawer, /setMobileOpen\(false\)/);
 });
+
+test("the public footer previews the pilot without a new signup or unavailable policy links", () => {
+  const page = read("app/page.jsx");
+  const box = page.match(/<section aria-labelledby="pilot-preview-title"[\s\S]*?<\/section>/)?.[0];
+  const footer = page.match(/<footer[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(box);
+  assert.match(box, /<ActionLink href="#paper-voorbeeld">/);
+  assert.doesNotMatch(box, /register|<form|waitlist/i);
+  assert.match(page, /<figure id="paper-voorbeeld"/);
+  assert.ok(footer);
+  for (const id of ["over-fomo-officer", "hoe-het-werkt"]) {
+    assert.ok(footer.includes(`href="#${id}"`));
+    assert.ok(page.includes(`id="${id}"`));
+  }
+  assert.match(footer, /"\/login"/);
+  assert.doesNotMatch(footer, /register|mailto|\/privacy|\/terms/);
+  for (const locale of ["nl", "en", "de"]) {
+    const { footer: copy } = JSON.parse(read(`dictionaries/${locale}.json`)).publicPages.landing;
+    for (const key of ["previewEyebrow", "previewTitle", "previewBody", "previewAction", "about", "navigation"]) assert.ok(copy[key], `${locale}: ${key}`);
+  }
+});

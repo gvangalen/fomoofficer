@@ -36,7 +36,7 @@ function PaperPlanExample({ copy }) {
   const meetsScoreRule = benchmarkScore <= maxScore;
 
   return (
-    <figure aria-labelledby="paper-plan-example-title" className="relative min-w-0 overflow-hidden rounded-[26px] bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] p-5 text-white sm:p-8">
+    <figure id="paper-voorbeeld" aria-labelledby="paper-plan-example-title" className="relative min-w-0 overflow-hidden rounded-[26px] bg-[linear-gradient(145deg,#101a35_0%,#172b53_100%)] p-5 text-white sm:p-8">
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rotate-[-54deg] border border-blue-300/10" />
       <figcaption className="relative flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2"><BrandMark className="h-7 w-7 shrink-0 text-white" /><span id="paper-plan-example-title" className="text-sm font-semibold text-blue-200">{copy.exampleLabel}</span></div>
@@ -149,7 +149,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-20 sm:py-28">
+        <section id="over-fomo-officer" className="py-20 sm:py-28">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <p className="text-sm font-semibold text-blue-700">{c.platformEyebrow}</p>
             <h2 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight sm:text-5xl">{c.platformTitle}</h2>
@@ -182,14 +182,30 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-slate-200 bg-white py-20 sm:py-28">
-          <div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 sm:px-8 md:flex-row md:items-end md:justify-between">
-            <div><p className="text-sm font-semibold text-blue-700">{BRANDING.APP_NAME}</p><h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl">{c.finalTitle}</h2><p className="mt-4 max-w-xl text-slate-600">{c.finalBody}</p></div>
-            <ActionLink href={destination}>{action}</ActionLink>
+        <section aria-labelledby="pilot-preview-title" className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20">
+          <div className="rounded-[24px] border border-slate-200 bg-[#f3f6fb] px-5 py-12 text-center sm:px-12 sm:py-16">
+            <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{c.footer.previewEyebrow}</p>
+            <h2 id="pilot-preview-title" className="mx-auto mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{c.footer.previewTitle}</h2>
+            <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-slate-700 sm:text-lg">{c.footer.previewBody}</p>
+            <div className="mt-7"><ActionLink href="#paper-voorbeeld">{c.footer.previewAction}</ActionLink></div>
           </div>
         </section>
       </main>
-      <footer className="border-t border-slate-200 px-5 py-8 text-center text-xs text-slate-500">{c.footer.rights}</footer>
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <Link href="/" className="inline-flex w-fit items-center gap-2 text-sm font-semibold text-slate-950" aria-label={c.brandHome}>
+            <BrandMark className="h-7 w-7 shrink-0" />
+            <span>{c.footer.rights}</span>
+          </Link>
+          <nav aria-label={c.footer.navigation} className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-700">
+            <a href="#over-fomo-officer" className="hover:text-blue-700 hover:underline">{c.footer.about}</a>
+            <a href="#hoe-het-werkt" className="hover:text-blue-700 hover:underline">{c.seeHow}</a>
+            <Link href={isAuthenticated ? "/asset" : "/login"} className="hover:text-blue-700 hover:underline">
+              {isAuthenticated ? c.openDashboard : c.login}
+            </Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }
