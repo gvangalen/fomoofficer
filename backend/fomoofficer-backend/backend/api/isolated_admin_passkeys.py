@@ -14,9 +14,11 @@ from sqlalchemy.exc import IntegrityError
 from webauthn.helpers.exceptions import WebAuthnException
 
 from backend.infrastructure.repositories.admin_passkey_repository import AdminPasskeyRepository
+from backend.services.admin_passkey_assertion import AdminPasskeyConfirmation
 from backend.services.admin_passkey_challenges import (
     PILOT_ORIGIN,
     ChallengeContext,
+    ChallengePurpose,
     PilotChallengeStore,
     PilotPolicy,
     PilotUnavailable,
@@ -47,12 +49,14 @@ _OPERATOR_HTML = """<!doctype html>
 <h1>Isolated passkey enrollment</h1>
 <p>Use only a designated synthetic admin in the isolated staging browser. No sign-in method is changed.</p>
 <form id="enroll"><label>Current password <input id="password" type="password" autocomplete="current-password" maxlength="128" required></label>
-<button id="submit" type="submit">Enroll a device</button></form>
+<button id="submit" type="submit">Enroll a device</button>
+<button id="confirm" type="submit">Confirm with enrolled device</button></form>
 <p id="status" role="status" aria-live="polite"></p>
 <script nonce="__CSP_NONCE__">
 const form = document.getElementById("enroll");
 const field = document.getElementById("password");
 const submit = document.getElementById("submit");
+const confirmButton = document.getElementById("confirm");
 const statusLine = document.getElementById("status");
 function readCsrf() {
   const values = document.cookie.split("; ").filter(entry => entry.startsWith("csrf_token="));
@@ -71,30 +75,35 @@ async function post(action, csrf, body) {
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (submit.disabled) return;
+  const confirm = event.submitter === confirmButton;
   submit.disabled = true;
+  confirmButton.disabled = true;
   let password = field.value;
   field.value = "";
   try {
     if (!window.isSecureContext || !window.PublicKeyCredential ||
-        typeof PublicKeyCredential.parseCreationOptionsFromJSON !== "function") {
+        typeof PublicKeyCredential.parseCreationOptionsFromJSON !== "function" ||
+        typeof PublicKeyCredential.parseRequestOptionsFromJSON !== "function") {
       statusLine.textContent = "This test needs a browser with WebAuthn JSON support and HTTPS.";
       return;
     }
     const csrf = readCsrf();
     statusLine.textContent = "Open your authenticator to continue.";
-    const begun = await post("begin", csrf, {password});
-    const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(begun.options);
-    const credential = await navigator.credentials.create({publicKey});
+    const begun = await post(confirm ? "confirm-begin" : "begin", csrf, {password});
+    const publicKey = confirm ? PublicKeyCredential.parseRequestOptionsFromJSON(begun.options) :
+      PublicKeyCredential.parseCreationOptionsFromJSON(begun.options);
+    const credential = confirm ? await navigator.credentials.get({publicKey}) : await navigator.credentials.create({publicKey});
     if (!credential || typeof credential.toJSON !== "function") throw Error("No credential");
-    const result = await post("finish", csrf, {
+    const result = await post(confirm ? "confirm-finish" : "finish", csrf, {
       password, challenge_handle: begun.challenge_handle, credential: credential.toJSON()
     });
-    statusLine.textContent = result.enrolled ? "Credential enrolled in isolated staging." : "Enrollment was not completed.";
+    statusLine.textContent = result.confirmed ? "Passkey confirmed this synthetic staging check." : result.enrolled ? "Credential enrolled in isolated staging." : "Enrollment was not completed.";
   } catch {
     statusLine.textContent = "Enrollment was not completed. Check the synthetic account session and try again.";
   } finally {
     password = "";
     submit.disabled = false;
+    confirmButton.disabled = false;
   }
 });
 </script></html>"""
@@ -171,7 +180,7 @@ def _refresh_claims(token: str) -> tuple[int, str]:
         raise _denied() from None
 
 
-async def _locked_identity(db, *, user_id: int, jti: str, token: str, password: str, policy: PilotPolicy):
+async def _locked_identity(db, *, user_id: int, jti: str, token: str, password: str, policy: PilotPolicy, purpose: ChallengePurpose):
     # Establish lock order account then refresh; use the same transaction for the final INSERT.
     account = (await db.execute(_LOCK_ACCOUNT, {"user_id": user_id})).mappings().one_or_none()
     if not account or not account["is_active"] or account["email_verified_at"] is None:
@@ -197,7 +206,7 @@ async def _locked_identity(db, *, user_id: int, jti: str, token: str, password: 
         verified = False
     if not verified:
         raise _denied()
-    return ChallengeContext(user_id, account["role"], PILOT_ORIGIN, digest, "enroll")
+    return ChallengeContext(user_id, account["role"], PILOT_ORIGIN, digest, purpose)
 
 
 def create_isolated_admin_passkey_router(*, session_factory, redis, admin_ids: frozenset[int]) -> APIRouter:
@@ -209,7 +218,7 @@ def create_isolated_admin_passkey_router(*, session_factory, redis, admin_ids: f
     throttle = SharedRateLimiter(10, 300, "isolated-passkey-enrollment")
     router = APIRouter(prefix="/api/staging/admin-passkeys")
 
-    async def enroll(request: Request, *, finish: bool):
+    async def enroll(request: Request, *, finish: bool, purpose: ChallengePurpose = "enroll"):
         token = _check_browser(request)
         await run_in_threadpool(throttle.check_rate_limit, f"ip:{client_ip(request)}")
         user_id, jti = _refresh_claims(token)
@@ -218,20 +227,35 @@ def create_isolated_admin_passkey_router(*, session_factory, redis, admin_ids: f
         try:
             async with session_factory() as db, db.begin():
                 context = await _locked_identity(
-                    db, user_id=user_id, jti=jti, token=token, password=body["password"], policy=policy,
+                    db, user_id=user_id, jti=jti, token=token, password=body["password"], policy=policy, purpose=purpose,
                 )
                 storage = AdminPasskeyRepository(db)
-                subject = await storage.get_or_create_subject_handle(user_id)
-                identity = EnrollmentIdentity(
-                    context, subject, "FOMO Officer admin", datetime.now(timezone.utc),
-                )
-                service = AdminPasskeyEnrollment(challenges, storage)
-                if finish:
-                    await service.finish(identity, challenge_handle=body["challenge_handle"], credential=body["credential"])
-                    response = {"enrolled": True}
+                if purpose == "verify":
+                    confirmation = AdminPasskeyConfirmation(challenges, storage)
+                    if finish:
+                        subject = await storage.get_subject_handle(user_id)
+                        if subject is None:
+                            raise _denied()
+                        await confirmation.finish(
+                            context, user_handle=subject,
+                            challenge_handle=body["challenge_handle"], credential=body["credential"],
+                        )
+                        response = {"confirmed": True}
+                    else:
+                        options = await confirmation.begin(context)
+                        response = {"challenge_handle": options.challenge_handle, "options": json.loads(options.options_json)}
                 else:
-                    options = await service.begin(identity)
-                    response = {"challenge_handle": options.challenge_handle, "options": json.loads(options.options_json)}
+                    subject = await storage.get_or_create_subject_handle(user_id)
+                    identity = EnrollmentIdentity(
+                        context, subject, "FOMO Officer admin", datetime.now(timezone.utc),
+                    )
+                    service = AdminPasskeyEnrollment(challenges, storage)
+                    if finish:
+                        await service.finish(identity, challenge_handle=body["challenge_handle"], credential=body["credential"])
+                        response = {"enrolled": True}
+                    else:
+                        options = await service.begin(identity)
+                        response = {"challenge_handle": options.challenge_handle, "options": json.loads(options.options_json)}
             # Transaction has committed before returning a success response.
             return response
         except (PilotUnavailable, WebAuthnException):
@@ -261,5 +285,13 @@ def create_isolated_admin_passkey_router(*, session_factory, redis, admin_ids: f
     @router.post("/finish")
     async def finish(request: Request):
         return await enroll(request, finish=True)
+
+    @router.post("/confirm-begin")
+    async def confirm_begin(request: Request):
+        return await enroll(request, finish=False, purpose="verify")
+
+    @router.post("/confirm-finish")
+    async def confirm_finish(request: Request):
+        return await enroll(request, finish=True, purpose="verify")
 
     return router

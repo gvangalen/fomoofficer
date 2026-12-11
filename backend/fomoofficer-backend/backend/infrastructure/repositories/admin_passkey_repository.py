@@ -5,6 +5,7 @@ import secrets
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.services.admin_passkey_assertion import ActiveCredential
 from backend.services.admin_passkey_enrollment import RegisteredCredential
 
 
@@ -61,3 +62,41 @@ class AdminPasskeyRepository:
                 "backed_up": credential.backed_up,
             },
         )
+
+    async def get_subject_handle(self, user_id: int) -> bytes | None:
+        result = await self.db.execute(
+            text("SELECT user_handle FROM auth_admin_passkey_subjects WHERE user_id = :user_id"),
+            {"user_id": user_id},
+        )
+        value = result.scalar_one_or_none()
+        return bytes(value) if value is not None else None
+
+    async def get_active_credential(self, user_id: int, credential_id: bytes) -> ActiveCredential | None:
+        result = await self.db.execute(
+            text("""
+                SELECT public_key, sign_count FROM auth_admin_passkey_credentials
+                WHERE user_id = :user_id AND credential_id = :credential_id AND revoked_at IS NULL
+                FOR UPDATE
+            """),
+            {"user_id": user_id, "credential_id": credential_id},
+        )
+        row = result.mappings().one_or_none()
+        return ActiveCredential(bytes(row["public_key"]), row["sign_count"]) if row else None
+
+    async def update_assertion_state(
+        self, user_id: int, credential_id: bytes, *,
+        old_count: int, new_count: int, device_type: str, backed_up: bool,
+    ) -> bool:
+        result = await self.db.execute(
+            text("""
+                UPDATE auth_admin_passkey_credentials
+                SET sign_count = :new_count, device_type = :device_type, backed_up = :backed_up
+                WHERE user_id = :user_id AND credential_id = :credential_id AND revoked_at IS NULL
+                  AND sign_count = :old_count
+            """),
+            {
+                "user_id": user_id, "credential_id": credential_id, "old_count": old_count,
+                "new_count": new_count, "device_type": device_type, "backed_up": backed_up,
+            },
+        )
+        return result.rowcount == 1
