@@ -6,7 +6,8 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: gescheiden Paper- en Live-portefeuilleadvies (11 december 2026)
 
-Phase: `LOCAL_VALIDATION`. In een ingelogde browserchat gaf CFO op de
+Phase: `LIVE_QA_PENDING` op product-SHA
+`3281754ab1d0fb3d0331df974c1899d9a04fe583`. In een ingelogde browserchat gaf CFO op de
 natuurlijke vraag "Hoe staat mijn portefeuille ervoor en wat betekent dat voor
 mij?" ten onrechte aan dat de Live-waardering ontbrak, terwijl dezelfde
 Live-portefeuille het Bitvavo-bezit en de waardeontwikkeling toonde. De
@@ -16,10 +17,35 @@ lezen en houdt een expliciete vraag naar slechts één omgeving beperkt tot die
 omgeving. Regresstests dekken ook een genoemde BTC-positie en uitsluiting van
 Paper of Live. De gerichte backendset was **1.326/1.326 groen**; de volledige
 lokale backendset was **6.634 geslaagd, 10 overgeslagen**. Frontend typecheck,
-134 command-tests en 58 i18n-/presentatietests slaagden. De echte-providerproef
-loopt nog op de afgeschermde GitHub CI-branch. Onafhankelijke code-QA en Security
+134 command-tests en 58 i18n-/presentatietests slaagden. De handmatige
+[echte-provider-CI 48853519888](https://github.com/gvangalen/fomoofficer/actions/runs/48853519888)
+en [PR-CI 48853441512](https://github.com/gvangalen/fomoofficer/actions/runs/48853441512)
+waren elk vijf van vijf groen. De providerproef bevestigde gescheiden Paper-
+en Live-bronnen, beide waarden, EUR-kas, geen opgeteld totaal en geen foutieve
+claim dat Live onbeschikbaar was. Onafhankelijke code-QA en Security
 vonden voor deze kleine, alleen-lezen wijziging geen blokkade. Er is geen
 accountinstelling, bot, order of brokeractie gewijzigd.
+
+[Main-CI 48855019954](https://github.com/gvangalen/fomoofficer/actions/runs/48855019954)
+was vijf van vijf groen en
+[Auto Deploy 48856377354](https://github.com/gvangalen/fomoofficer/actions/runs/48856377354)
+slaagde. GitHub main, backend `/api/health` en frontend `/build-info.json`
+meldden alle drie de product-SHA hierboven met HTTP 200 en buildtijd
+`2026-12-11T19:16:32Z`; er was geen nieuwere pending deploy. Deze
+status-only commit krijgt zijn eigen CI/deploy, waarna Build de nieuwe
+SHA-pariteit opnieuw controleert voordat QA begint.
+
+Actief onafhankelijk QA-doel: test op de dan finale publieke SHA in een
+ingelogde, alleen-lezen browserchat de natuurlijke vraag "Hoe staat mijn
+portefeuille ervoor en wat betekent dat voor mij?". Controleer dat CFO
+Paper, Live, Bitvavo-bezit, botposities en EUR-kas correct scheidt, geen
+onbewezen doel of opgeteld Paper+Live-totaal verzint, één passend controlepunt
+geeft, en na refresh in een nieuw gesprek dezelfde brongrenzen houdt. Test
+ook expliciet alleen Paper en alleen Live; een vermelde BTC-positie mag niet
+gelijk worden gesteld aan het hele Live-account. Geen fixturewrites, bots,
+orders, Live-handel of wijzigingen in gewone accounts. Een beschermde runner
+is voor deze browserinhoudsproef niet vereist; QA rapporteert één verdict
+met de geteste SHA en concrete antwoorden.
 
 ## Vorige kandidaat: CFO-portefeuilledoel en herhaalde Paper-lezing (11 december 2026)
 
