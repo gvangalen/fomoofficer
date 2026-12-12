@@ -6,8 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Historische Paper-botkaart houdt zichtbaar gesprek (12 december 2026)
 
-Phase: `LOCAL_VALIDATED_CI_PENDING`. Branch:
-`codex/cfo-historical-paper-card-discuss-20261212`.
+Phase: `LIVE_DIAGNOSTIC_ACCEPTED_INDEPENDENT_QA_PENDING`. Branch:
+`codex/cfo-historical-paper-card-discuss-20261212`,
+[PR #1649](https://github.com/gvangalen/fomoofficer/pull/1649).
 Productcommit `6265c7db`.
 De onafhankelijke productie-QA op `adc2587cb765a175d6f9b2e3d8c6ef2e02061be9`
 gaf `NOT_ACCEPTED` voor de volledige kaartflow: in de QA-geschiedenis
@@ -25,7 +26,24 @@ opnieuw onder dezelfde eigenaar; dit opent geen melding opnieuw en activeert
 geen bot of order. Lokale frontend-commandtests **136/136**, typecheck en
 productiebuild slagen; gerichte backend-bronantwoorden **64/64** slagen.
 Onafhankelijke read-only QA- en Security-codereviews vonden geen blocker.
-CI, deploy en onafhankelijke ingelogde herproef volgen nog.
+De eerste PR-CI vroeg om de in deze repository bijgehouden statische
+frontendexport. Die is op dezelfde kandidaat meegecommit; de laatste
+[PR-CI 49027022764](https://github.com/gvangalen/fomoofficer/actions/runs/49027022764)
+en [main-CI 49027839216](https://github.com/gvangalen/fomoofficer/actions/runs/49027839216)
+slaagden elk 5/5. [Auto Deploy 49028598729](https://github.com/gvangalen/fomoofficer/actions/runs/49028598729)
+slaagde op merge-SHA `8200a5cd681af26c3de253a10d6558559b3d35b0`;
+een tweede run voor dezelfde SHA werd overgeslagen. Publieke backend
+`/api/health` en frontend `/build-info.json` gaven beide HTTP 200, diezelfde
+SHA en buildtijd `2026-12-12T21:29:49Z`.
+
+De ingelogde Build-browserproef op die SHA opende de historische AAPL-kaart
+van 11 december 23:45 via de nu zichtbare knop. CFO gaf het opgeslagen
+wachtbesluit, bevestigde dat er geen gevulde Paper-order was, noemde de
+te oude koers als reden, de **huidige** scoreband 61–75/100 van de bot en
+één controle na een nieuwe koersupdate. Na een paginaverversing bleven
+de knop en hetzelfde kernantwoord zichtbaar. Er zijn geen bots, orders of
+setups gewijzigd. Dit blijft diagnostisch Build-bewijs; de onafhankelijke
+ingelogde QA-verdict volgt nog.
 
 ## Huidige botregel bij oude Paper-feedbeslissing (12 december 2026)
 
