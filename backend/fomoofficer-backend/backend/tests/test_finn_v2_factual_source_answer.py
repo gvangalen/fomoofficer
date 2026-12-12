@@ -450,7 +450,7 @@ def test_clicked_paper_sale_uses_selected_historical_decision_without_model_cloc
                       "historical_source_observed_at": "2026-11-10T14:45:00+00:00"}}]))
     assert len(calls) == 1 and calls[0].read_tools == ("read_review_history",)
     assert "Opgeslagen stop geraakt" in result.response.text
-    assert "Wil je dat ik voor AAPL je resterende Paper-positie" in result.response.text
+    assert "controleer de resterende hoeveelheid AAPL" in result.response.text
     checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
         message=message, result=result.response, locale="nl"))
     assert checked.status == "completed", (checked.reason, checked.rejection_details)
@@ -511,7 +511,7 @@ def test_legacy_houd_vast_action_is_a_selected_wait_card():
     assert "wachten (hold)" in text
     assert "2026-11-16 07:00:18 CET" in text
     assert "Score buiten de opgeslagen koopzone" in text
-    assert "Wil je dat ik voor AAPL de laatste beschikbare score" in text
+    assert "controleer of er een nieuwe score voor AAPL beschikbaar is" in text
 
 
 def test_selected_paper_card_does_not_repeat_identical_saved_reasons():
@@ -536,7 +536,7 @@ def test_clicked_filled_paper_exit_offers_reflection_without_claiming_flat_posit
         expected_source_at="2026-11-10T14:45:00+00:00")
     assert "Opgeslagen stop geraakt" in text
     assert "niet dat de hele positie is gesloten" in text
-    assert "Wil je dat ik voor AAPL je resterende Paper-positie" in text
+    assert "controleer de resterende hoeveelheid AAPL" in text
 
 
 def test_clicked_paper_decision_uses_user_time_zone_and_one_review_question():
@@ -549,8 +549,51 @@ def test_clicked_paper_decision_uses_user_time_zone_and_one_review_question():
         user_time_zone="America/New_York")
     assert "2026-11-16 01:00:18 EST (America/New_York)" in text
     assert "Europe/Amsterdam" not in text
-    assert text.count("Wil je") == 1
+    assert "Volgende stap: controleer of er een nieuwe score" in text
+    assert "Wil je" not in text
     assert "BTC/USDT" in text
+
+
+def test_clicked_paper_wait_card_gives_current_setup_and_price_recovery_step():
+    from backend.services.finn_v2_factual_source_answer import render_selected_paper_feed_decision
+    text = render_selected_paper_feed_decision({"results": [{"scope": "read_review_history",
+        "status": "completed", "data": {"selected_feed_decision": {
+            "pair": "AAPL/USD", "action": "hold", "decision_at": "2026-12-12T18:30:18+00:00",
+            "paper_executed": False,
+            "reasons": ["De marktprijs is te oud voor een Paper-order"],
+            "current_setup": {"min_benchmark_score": 61, "max_benchmark_score": 75},
+        }}}]}, symbol="AAPL", user_time_zone="Europe/Amsterdam")
+    assert "geen gevulde Paper-order" in text
+    assert "huidige setup voor AAPL/USD vraagt een score van 61–75/100" in text
+    assert "na een nieuwe koersupdate voor AAPL/USD" in text
+    assert "Wil je dat ik" not in text
+
+
+def test_clicked_paper_wait_card_rejects_invalid_current_setup_bounds():
+    from backend.services.finn_v2_factual_source_answer import render_selected_paper_feed_decision
+    text = render_selected_paper_feed_decision({"results": [{"scope": "read_review_history",
+        "status": "completed", "data": {"selected_feed_decision": {
+            "symbol": "AAPL", "action": "hold", "decision_at": "2026-12-12T18:30:18+00:00",
+            "paper_executed": False, "reasons": ["De marktprijs is te oud"],
+            "current_setup": {"min_benchmark_score": 75, "max_benchmark_score": 61},
+        }}}]}, symbol="AAPL")
+    assert "scorevoorwaarde" not in text
+    assert "nieuwe koersupdate voor AAPL" in text
+
+
+def test_clicked_paper_wait_card_does_not_treat_price_limit_as_stale_quote():
+    from backend.services.finn_v2_factual_source_answer import render_selected_paper_feed_decision
+    text = render_selected_paper_feed_decision({"results": [{"scope": "read_review_history",
+        "status": "completed", "data": {"selected_feed_decision": {
+            "symbol": "AAPL", "action": "hold", "decision_at": "2026-12-12T18:30:18+00:00",
+            "paper_executed": False,
+            "reasons": ["Koers boven opgeslagen instapgrens", "Score ontbreekt"],
+            "source_row_changed": True,
+        }}}]}, symbol="AAPL")
+    assert "nieuwe koersupdate" not in text
+    assert "controleer of er een nieuwe score voor AAPL beschikbaar is" in text
+    assert "opgeslagen besluit is later opnieuw beoordeeld" in text
+    assert "beslisregel is later bijgewerkt" not in text
 
 
 def test_latest_btc_paper_decision_uses_the_persisted_row():

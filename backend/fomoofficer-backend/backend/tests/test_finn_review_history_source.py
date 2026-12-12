@@ -323,7 +323,10 @@ def test_selected_historical_paper_decision_survives_newer_bot_decision():
                     return self
                 def first(self):
                     return {"id": 813, "bot_name": "AAPL Paper", "symbol": "AAPL",
-                            "quote_currency": None,
+                            "quote_currency": "USD", "decision_market_id": 9,
+                            "bot_market_id": 9, "strategy_market_id": 9,
+                            "setup_market_id": 9, "setup_symbol": "AAPL",
+                            "setup_min_score": 61, "setup_max_score": 75,
                             "action": "buy", "status": "executed",
                             "decision_ts": datetime(2026, 11, 10, 14, tzinfo=timezone.utc),
                             "order_status": "filled", "filled_amount_eur": 393.01}
@@ -340,6 +343,10 @@ def test_selected_historical_paper_decision_survives_newer_bot_decision():
         selector={"_latest_bot_decisions_only": True}, selected_feed_decision_id=813))
     assert result["data"].selected_feed_decision["decision_at_amsterdam"] == "2026-11-10 15:00:00 CET"
     assert result["data"].selected_feed_decision["paper_executed"] is True
+    assert result["data"].selected_feed_decision["pair"] == "AAPL/USD"
+    assert result["data"].selected_feed_decision["current_setup"] == {
+        "min_benchmark_score": 61, "max_benchmark_score": 75,
+    }
     assert result["data"].latest_bot_decisions == []
     assert "Geselecteerde historische Paper-feedbeslissing" in result["data"].items[0]
     assert result["as_of"] == datetime(2026, 11, 10, 14, tzinfo=timezone.utc)
@@ -362,7 +369,11 @@ def test_selected_base_only_bot_decision_survives_active_exact_pair():
                     return self
                 def first(self):
                     return {"id": 127266, "bot_name": "BTC Paper", "symbol": "BTC",
-                            "quote_currency": None, "action": "hold", "status": "planned",
+                            "quote_currency": "USDT", "decision_market_id": 5,
+                            "bot_market_id": 5, "strategy_market_id": 5,
+                            "setup_market_id": 6, "setup_symbol": "BTC",
+                            "setup_min_score": 61, "setup_max_score": 75,
+                            "action": "hold", "status": "planned",
                             "decision_ts": datetime(2026, 11, 16, 6, 0, 18, tzinfo=timezone.utc),
                             "order_status": None, "filled_amount_eur": None}
             return Result()
@@ -378,6 +389,7 @@ def test_selected_base_only_bot_decision_survives_active_exact_pair():
         selector={"_latest_bot_decisions_only": True}, selected_feed_decision_id=127266))
     assert result["data"].selected_feed_decision["decision_at_amsterdam"] == "2026-11-16 07:00:18 CET"
     assert result["data"].selected_feed_decision["action"] == "hold"
+    assert result["data"].selected_feed_decision["current_setup"] is None
     assert result["as_of"] == datetime(2026, 11, 16, 6, 0, 18, tzinfo=timezone.utc)
 
 

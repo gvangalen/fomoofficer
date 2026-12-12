@@ -1086,21 +1086,54 @@ def render_selected_paper_feed_decision(
             break
     reason_text = (" Reden: " + "; ".join(saved_reasons) + "."
                    if saved_reasons else " Er is geen reden bij dit besluit opgeslagen.")
+    setup = selected.get("current_setup")
+    setup_text = ""
+    if isinstance(setup, dict):
+        try:
+            minimum = Decimal(str(setup.get("min_benchmark_score"))) if setup.get("min_benchmark_score") is not None else None
+            maximum = Decimal(str(setup.get("max_benchmark_score"))) if setup.get("max_benchmark_score") is not None else None
+        except (InvalidOperation, ValueError):
+            minimum = maximum = None
+        if (minimum is not None or maximum is not None) and all(
+                value is None or value.is_finite() and 0 <= value <= 100
+                for value in (minimum, maximum)) and (
+                minimum is None or maximum is None or minimum <= maximum):
+            if minimum is not None and maximum is not None:
+                zone = f"{_number(minimum)}–{_number(maximum)}/100"
+            elif minimum is not None:
+                zone = f"minimaal {_number(minimum)}/100"
+            else:
+                zone = f"maximaal {_number(maximum)}/100"
+            setup_text = f" Je huidige setup voor {label} vraagt een score van {zone}."
+    reasons_lower = " ".join(saved_reasons).casefold()
     if action == "sell" and selected.get("paper_executed") is True:
         next_step = (" De gevulde order alleen bewijst niet dat de hele positie is gesloten; "
-                     "controleer de resterende hoeveelheid in je Paper-portefeuille. "
-                     f"Wil je dat ik voor {label} je resterende Paper-positie en opgeslagen uitstapregel vergelijk?")
+                     f"controleer de resterende hoeveelheid {label} in je Paper-portefeuille.")
     elif action in {"hold", "houd_vast"}:
-        next_step = (f" Wil je dat ik voor {label} de laatste beschikbare score "
-                     "naast je opgeslagen botvoorwaarden leg en uitleg waarom de bot wachtte?")
+        if any(
+                any(word in reason.casefold() for word in ("koers", "prijs", "price", "quote"))
+                and any(word in reason.casefold() for word in (
+                    "te oud", "verouder", "niet recent", "geen recente", "ontbreek", "stale"))
+                for reason in saved_reasons):
+            next_step = (f" Volgende stap: controleer na een nieuwe koersupdate voor {label} "
+                         "of de bot opnieuw is beoordeeld in de botgeschiedenis.")
+        elif "score" in reasons_lower:
+            next_step = (f" Volgende stap: vergelijk de volgende score voor {label} "
+                         "met je huidige setupvoorwaarde voordat je de botinstelling wijzigt."
+                         if setup_text else
+                         f" Volgende stap: controleer of er een nieuwe score voor {label} beschikbaar is "
+                         "en bekijk daarna de volgende botbeoordeling.")
+        else:
+            next_step = (f" Volgende stap: controleer bij de volgende botbeoordeling voor {label} "
+                         "of de genoemde blokkade nog geldt.")
     else:
-        next_step = (f" Wil je dat ik voor {label} de huidige Paper-positie "
-                     "en je opgeslagen risicogrens vergelijk?")
-    revision_note = (" De botinstellingen zijn daarna veranderd; dit gaat over het besluit op de kaart."
+        next_step = (f" Volgende stap: controleer de gekoppelde Paper-order en positie voor {label} "
+                     "in de botgeschiedenis en Paper-portefeuille.")
+    revision_note = (" Het opgeslagen besluit is later opnieuw beoordeeld; dit antwoord betreft het moment op de kaart."
                      if selected.get("source_row_changed") is True else "")
     return (f"Je Paper-bot voor {label} besloot op {at} ({zone_name}) te "
             f"{action_text}. {execution}"
-            f"{reason_text}{next_step}{revision_note}")
+            f"{reason_text}{setup_text}{next_step}{revision_note}")
 
 
 def render_selected_paper_position_risk(result: dict[str, Any], *, symbol: str) -> str:

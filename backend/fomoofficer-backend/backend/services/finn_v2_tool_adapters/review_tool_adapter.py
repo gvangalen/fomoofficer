@@ -258,6 +258,11 @@ class ReviewToolAdapter:
                        d.amount_eur, b.name AS bot_name,
                        COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol, b.symbol) AS symbol,
                        tm.quote_currency,
+                       d.market_id AS decision_market_id, b.market_id AS bot_market_id,
+                       s.market_id AS strategy_market_id, st.market_id AS setup_market_id,
+                       st.symbol AS setup_symbol,
+                       st.min_benchmark_score AS setup_min_score,
+                       st.max_benchmark_score AS setup_max_score,
                        COALESCE(b.is_live,FALSE) AS is_live,
                        o.status AS order_status, o.quote_amount_eur AS filled_amount_eur
                 FROM bot_decisions d JOIN bot_configs b
@@ -284,6 +289,18 @@ class ReviewToolAdapter:
             # BTC feed selection contaminate a later AAPL question.
             selected_base = selected_symbol.split("/", 1)[0]
             requested_base = str(asset or "").upper().split("/", 1)[0]
+            market_ids = [selected.get(key) for key in (
+                "decision_market_id", "bot_market_id", "strategy_market_id", "setup_market_id",
+            ) if selected and selected.get(key) is not None]
+            current_setup = None
+            if (selected and str(selected.get("setup_symbol") or "").upper().split("/", 1)[0] == selected_base
+                    and selected.get("bot_market_id") is not None
+                    and selected.get("setup_market_id") == selected.get("bot_market_id")
+                    and len(set(market_ids)) == 1):
+                current_setup = {
+                    "min_benchmark_score": selected.get("setup_min_score"),
+                    "max_benchmark_score": selected.get("setup_max_score"),
+                }
             snapshot = None
             if selected and isinstance(selected_feed_snapshot, dict):
                 facts = selected_feed_snapshot.get("evidence") or {}
@@ -327,6 +344,7 @@ class ReviewToolAdapter:
                     "filled_amount_eur": (snapshot["amount_eur"] if snapshot and paper_executed
                                           else selected["filled_amount_eur"] if paper_executed else None),
                     "source_row_changed": bool(snapshot and decision_at != self._utc_instant(selected["decision_ts"])),
+                    "current_setup": current_setup,
                 }
         # A selected feed card asks about that event. A newer per-bot summary
         # would compete with it and can wrongly replace its historical time.
