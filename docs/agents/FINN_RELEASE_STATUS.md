@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: CFO-feed zonder dubbele scoremelding en met aparte leesstatus (12 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. Branch:
+Phase: `DEPLOYED_QA_NOT_ACCEPTED_MISSING_FIXTURE`. Branch:
 `codex/feed-duplicate-read-status-20261211`, [PR #1640](https://github.com/gvangalen/fomoofficer/pull/1640),
 productmerge `845c00e9bd001c18a1f8f78bda9b4589d05bc695`.
 Productwijziging `4cc25d7ab0a098811908bfa2d0e57fbf049ee1d6`; meegecommitteerde
@@ -30,10 +30,24 @@ en [main-CI 48971179424](https://github.com/gvangalen/fomoofficer/actions/runs/4
 slaagden elk 5/5. [Auto Deploy 48971748440](https://github.com/gvangalen/fomoofficer/actions/runs/48971748440)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` meldden na die deploy alle drie de productmerge-SHA met HTTP
-200 en buildtijd `2026-12-12T12:01:43Z`. Deze statusregistratie veroorzaakt
-een laatste documentatiecommit en deploy; de definitieve publieke SHA wordt
-tegen die laatste CI en Auto Deploy gecontroleerd voordat onafhankelijke QA
-begint. Er is nog geen onafhankelijke QA-verdict.
+200 en buildtijd `2026-12-12T12:01:43Z`. De eerste statusregistratie kreeg
+[main-CI 48971992014](https://github.com/gvangalen/fomoofficer/actions/runs/48971992014)
+en [Auto Deploy 48972650991](https://github.com/gvangalen/fomoofficer/actions/runs/48972650991),
+beide geslaagd. GitHub main, backend en frontend meldden daarop alle drie
+`e04f3a0e71ee3736141927533a107953a0f25cfe` met HTTP 200 en buildtijd
+`2026-12-12T12:11:43Z`. De onafhankelijke QA-handoff op deze publieke revisie gaf
+`NOT_ACCEPTED` als productie-QA-gate wegens ontbrekende testdekking, zonder
+vastgestelde productfout. QA bevestigde de publieke SHA-pariteit en HTTP 401
+voor niet-ingelogde feedaanvragen op beide domeinen. De actieve beschermde
+QA-goal hoort bij een andere release; de huidige runner mist een profiel voor
+kaartverversing, automatisch sluiten en aparte leesstatus en staat op
+`fomoofficer.com` voor deze scope alleen auth-preflight toe. De ingelogde
+feedmatrix, waaronder dubbele kaarten, historisch lezen, blauwe stip,
+404-race en polling/SSE, is daardoor niet onafhankelijk live bewezen. Voor
+acceptatie is een passend Security-beoordeeld QA-profiel met geïsoleerde
+feedfixture nodig. Deze tweede statusregistratie veroorzaakt opnieuw een
+documentatiecommit; diens laatste CI, Auto Deploy en publieke SHA worden
+gecontroleerd.
 
 ## Huidige kandidaat: gescheiden Paper- en Live-portefeuilleadvies (11 december 2026)
 
