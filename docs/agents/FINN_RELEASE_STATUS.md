@@ -25,8 +25,10 @@ koersupdate. Een prijsgrens of ontbrekende score activeert die stap niet.
 De route leest alleen en plaatst geen order of botwijziging. De gerichte
 backendtests slagen **62/62** en de volledige lokale backendset
 **6.649 geslaagd, 10 overgeslagen**. Onafhankelijke read-only QA- en
-Security-codereviews vonden geen resterende blocker. PR-CI inclusief
-providerproeven loopt. De wijziging is nog **niet live**; deployidentiteit en
+Security-codereviews vonden geen resterende blocker. De gewone PR-CI slaagde
+[5/5](https://github.com/gvangalen/fomoofficer/actions/runs/49013085314).
+De handmatige providerregressie is voorbereid maar nog niet uitgevoerd.
+De wijziging is nog **niet live**; deployidentiteit en
 ingelogde live herproef volgen pas na CI en merge.
 
 ## BTC/USDT-watchlist zonder koers en score (12 december 2026)
