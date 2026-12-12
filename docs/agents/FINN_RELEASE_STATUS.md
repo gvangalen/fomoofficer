@@ -4,6 +4,29 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Huidige kandidaat: CFO-feed zonder dubbele scoremelding en met aparte leesstatus (12 december 2026)
+
+Phase: `LOCAL_VERIFIED_AWAITING_CI_DEPLOY`. Branch:
+`codex/feed-duplicate-read-status-20261211`, [PR #1640](https://github.com/gvangalen/fomoofficer/pull/1640).
+Productwijziging `4cc25d7ab0a098811908bfa2d0e57fbf049ee1d6`; meegecommitteerde
+frontendexport `b2387339`. De compacte feed vraagt alleen actieve kaarten op.
+Een veranderde interne BTC-scorebron ververst de bestaande blokkadekaart zonder
+nieuw tijdstip of nieuwe ongelezen melding. De nieuwe `read_state` houdt een
+gebruikerslezing apart van automatisch sluiten; de migratie bewaart aantoonbare
+bestaande ongelezen/gelezen status en markeert oude gesloten kaarten als
+`unknown` omdat hun vroegere leesstatus niet meer bewijsbaar is. Historische
+leesacties heropenen de kaart niet; een inmiddels gesloten kaart in de actieve
+feed behoudt de 404-controle vóór navigatie.
+
+Gemeten lokaal: volledige backendset **6.641 geslaagd, 10 overgeslagen**;
+frontend **135 command-tests**, **58 i18n-/presentatietests**, i18n-lint,
+typecheck en productiebuild groen. De migratie en de lees-SQL zijn op tijdelijke
+PostgreSQL-tabellen met rollback uitgevoerd; het FINN-migratieplan is
+gevalideerd. Er verandert geen FINN V2-handelsactiecontract of Responses-providerpad;
+de worker-actiematrix en echte-providerselector zijn voor deze feedstatuswijziging
+niet van toepassing. CI, Auto Deploy, publieke SHA-controle en onafhankelijke
+QA zijn nog niet afgerond; deze kandidaat is niet live of geaccepteerd.
+
 ## Huidige kandidaat: gescheiden Paper- en Live-portefeuilleadvies (11 december 2026)
 
 Phase: `ACCEPTED_VISIBLE_BROWSER_SCOPE` op geteste publieke SHA

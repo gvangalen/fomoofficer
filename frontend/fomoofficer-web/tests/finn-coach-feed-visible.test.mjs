@@ -38,16 +38,18 @@ test("the latest updates remain first regardless of priority", () => {
     ["report", "risk", "proposal"]);
 });
 
-test("read and handled notifications follow the same timeline as all updates", () => {
+test("the compact feed shows only unread and read notifications", () => {
   const rows = [
     item("read", "2026-11-20T10:00:00Z", { status: "read" }),
     item("handled", "2026-11-20T09:00:00Z", { status: "handled" }),
+    item("resolved", "2026-11-20T08:30:00Z", { status: "resolved", event_type: "data_blocked" }),
+    item("archived", "2026-11-20T08:15:00Z", { status: "archived" }),
     item("new", "2026-11-20T08:00:00Z"),
   ];
-  assert.deepEqual(visibleCoachFeedItems(rows).map((row) => row.id), ["read", "handled", "new"]);
+  assert.deepEqual(visibleCoachFeedItems(rows).map((row) => row.id), ["read", "new"]);
 });
 
-test("the compact feed omits a completed proposal but keeps other recent updates", () => {
+test("the compact feed omits completed notifications but keeps active updates", () => {
   const rows = [
     item("saved-profile", "2026-12-01T06:23:00Z", {
       event_type: "proposal_pending", status: "resolved",
@@ -55,11 +57,14 @@ test("the compact feed omits a completed proposal but keeps other recent updates
     item("pending-plan", "2026-12-01T06:20:00Z", {
       event_type: "proposal_pending", status: "unread",
     }),
+    item("old-blocker", "2026-12-01T06:10:00Z", {
+      event_type: "data_blocked", status: "resolved",
+    }),
     item("report", "2026-12-01T05:33:00Z", { event_type: "daily_report_ready" }),
   ];
   assert.deepEqual(visibleCoachFeedItems(rows).map((row) => row.id),
     ["pending-plan", "report"]);
-  assert.equal(rows.length, 3);
+  assert.equal(rows.length, 4);
 });
 
 test("the compact feed follows the expanded timeline rather than old unread reports", () => {

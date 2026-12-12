@@ -9,7 +9,7 @@ import { fetchAuth } from "@/lib/api/auth";
 import { coachFeedHistoryCursor, readCoachFeedWithRetry } from "@/lib/finnCoachFeedRead.mjs";
 import { coachFeedDetailsHref, coachFeedDestinationLabel, openFeedDestinationAfterRead } from "@/lib/finnCoachFeedLinks.mjs";
 import { visibleCoachFeedItems } from "@/lib/finnCoachFeedVisible.mjs";
-import { canDiscussFeedItem, canUpdateFeedStatus } from "@/lib/finnCoachFeedActions.mjs";
+import { canDiscussFeedItem, isFeedUnread } from "@/lib/finnCoachFeedActions.mjs";
 import { coachFeedPresentation, coachFeedTime } from "@/lib/finnCoachFeedPresentation.mjs";
 import { coachFeedDiscussionQuestion } from "@/lib/finnCommandSearch";
 
@@ -76,7 +76,7 @@ export default function FinnCoachFeed({ onDiscuss }) {
     const generation = ++requestGenerationRef.current;
     try {
       const response = await readCoachFeedWithRetry(
-        () => fetchAuth(`/api/assistant/feed?history=true&limit=${history ? FEED_PAGE_SIZE + 1 : FEED_PAGE_SIZE}`, {
+        () => fetchAuth(`/api/assistant/feed?history=${history}&limit=${history ? FEED_PAGE_SIZE + 1 : FEED_PAGE_SIZE}`, {
           method: "GET", forceFresh: true,
         }),
         { isCurrent: () => generation === requestGenerationRef.current &&
@@ -160,11 +160,12 @@ export default function FinnCoachFeed({ onDiscuss }) {
 
   const setStatus = async (id, action) => {
     try {
-      await fetchAuth(`/api/assistant/feed/${encodeURIComponent(id)}/${action}`, {
+      await fetchAuth(`/api/assistant/feed/${encodeURIComponent(id)}/${action}${history ? "?historical=true" : ""}`, {
         method: "POST", body: JSON.stringify({}),
       });
       if (history) setItems((current) => current.map((item) => item.id === id
-        ? { ...item, status: action === "read" ? "read" : action } : item));
+        ? { ...item, read_state: "read",
+          status: item.status === "resolved" ? "resolved" : action === "read" ? "read" : action } : item));
       else await refresh();
       return true;
     } catch (error) {
@@ -181,7 +182,7 @@ export default function FinnCoachFeed({ onDiscuss }) {
   };
 
   const discuss = (item) => {
-    if (item.status === "unread") void setStatus(item.id, "read");
+    if (isFeedUnread(item)) void setStatus(item.id, "read");
     onDiscuss?.(item.id, coachFeedDiscussionQuestion(item, locale), item);
   };
 
@@ -213,8 +214,7 @@ export default function FinnCoachFeed({ onDiscuss }) {
           const title = item.event_type === "daily_report_ready" && moment.label.startsWith(`${copy.today} ·`)
             ? copy.reportReadyTitle : presentation.title;
           const canDiscuss = canDiscussFeedItem(item, history);
-          const canMarkRead = canUpdateFeedStatus(item);
-          const showMarkRead = item.status === "unread";
+          const showMarkRead = isFeedUnread(item);
           const showMenu = showMarkRead || (canDiscuss && !directDiscuss);
           const Icon = item.subject_type === "bot" || item.event_type === "bot_decision" ? Bot
             : isReport || item.subject_type === "report" ? FileText : Bell;
@@ -224,7 +224,7 @@ export default function FinnCoachFeed({ onDiscuss }) {
               <Icon size={18} strokeWidth={1.8} className="mt-1 text-slate-500 dark:text-slate-300 sm:mt-0" aria-hidden="true" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  {item.status === "unread" ? <span className="size-2.5 shrink-0 rounded-full bg-blue-600"><span className="sr-only">{copy.unread}</span></span> : null}
+                  {showMarkRead ? <span className="size-2.5 shrink-0 rounded-full bg-blue-600"><span className="sr-only">{copy.unread}</span></span> : null}
                   <h3 className="text-sm font-semibold text-slate-950 dark:text-slate-50">{title}</h3>
                   {presentation.badge ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{presentation.badge}</span> : null}
                 </div>
@@ -241,7 +241,7 @@ export default function FinnCoachFeed({ onDiscuss }) {
                 ) : (
                   <a href={coachFeedDetailsHref(item)} aria-label={`${detailsLabel}: ${title} (${moment.label})`}
                     onClick={(event) => {
-                      if (item.status !== "unread") return;
+                      if (!isFeedUnread(item)) return;
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
                         void setStatus(item.id, "read");
                         return;
@@ -253,7 +253,7 @@ export default function FinnCoachFeed({ onDiscuss }) {
                       );
                     }}
                     onAuxClick={(event) => {
-                      if (event.button === 1 && item.status === "unread") void setStatus(item.id, "read");
+                      if (event.button === 1 && isFeedUnread(item)) void setStatus(item.id, "read");
                     }}
                     className={`inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-blue-600 hover:underline ${history ? "" : "size-9 justify-center sm:size-auto"}`}>
                     <span className={history ? "" : "hidden sm:inline"}>{detailsLabel}</span><ArrowRight size={16} aria-hidden="true" />
