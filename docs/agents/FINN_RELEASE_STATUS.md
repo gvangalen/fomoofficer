@@ -4,9 +4,32 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Historische Paper-botkaart houdt zichtbaar gesprek (12 december 2026)
+
+Phase: `LOCAL_VALIDATED_CI_PENDING`. Branch:
+`codex/cfo-historical-paper-card-discuss-20261212`.
+Productcommit `6265c7db`.
+De onafhankelijke productie-QA op `adc2587cb765a175d6f9b2e3d8c6ef2e02061be9`
+gaf `NOT_ACCEPTED` voor de volledige kaartflow: in de QA-geschiedenis
+boden alle 16 zichtbare oudere AAPL-botkaarten alleen de botlink, geen
+gespreksactie. De historische beslissing bleef leesbaar. Een losse chatvraag
+op de botpagina faalde op bronmomentverificatie en is geen bewijs voor de
+geselecteerde kaartflow. De eerdere ingelogde Build-proef op de actieve
+AAPL-kaart bleef diagnostisch geslaagd.
+
+De frontend bood de gespreksactie alleen voor actieve meldingen aan. Verlopen,
+afgehandelde en gearchiveerde `bot_decision`-kaarten in de geschiedenis krijgen
+nu een **zichtbare** Bespreek-knop naast de botlink, uitsluitend als een
+opgeslagen beslissing-ID aanwezig is. De backend leest feedkaart en besluit
+opnieuw onder dezelfde eigenaar; dit opent geen melding opnieuw en activeert
+geen bot of order. Lokale frontend-commandtests **136/136**, typecheck en
+productiebuild slagen; gerichte backend-bronantwoorden **64/64** slagen.
+Onafhankelijke read-only QA- en Security-codereviews vonden geen blocker.
+CI, deploy en onafhankelijke ingelogde herproef volgen nog.
+
 ## Huidige botregel bij oude Paper-feedbeslissing (12 december 2026)
 
-Phase: `LIVE_DIAGNOSTIC_ACCEPTED_INDEPENDENT_QA_PENDING`. Branch:
+Phase: `LIVE_DIAGNOSTIC_ACCEPTED_INDEPENDENT_QA_NOT_ACCEPTED`. Branch:
 `codex/cfo-paper-feed-legacy-setup-20261212`,
 [PR #1647](https://github.com/gvangalen/fomoofficer/pull/1647).
 Productcommit `1b7ac53742b695f03c3fde0b54010804641b5c02`.
@@ -45,7 +68,13 @@ AAPL-feedkaart het juiste gesprek. CFO benoemde het opgeslagen wachtbesluit
 van 10 december 23:45 CET, geen gevulde Paper-order, de te oude koers als
 reden, de **huidige** scoreband 61–75/100 van deze bot en één controle na
 een nieuwe koersupdate. Er is niets aan bots of orders gewijzigd. Dit is
-diagnostisch Build-bewijs; de onafhankelijke, ingelogde QA-verdict volgt nog.
+diagnostisch Build-bewijs. De statusmerge `adc2587cb765a175d6f9b2e3d8c6ef2e02061be9`
+doorliep [main-CI 49024427830](https://github.com/gvangalen/fomoofficer/actions/runs/49024427830)
+en [Auto Deploy 49025116660](https://github.com/gvangalen/fomoofficer/actions/runs/49025116660),
+beide succesvol. Backend en frontend gaven HTTP 200 met die SHA en buildtijd
+`2026-12-12T20:56:57Z`. De daaropvolgende onafhankelijke QA gaf
+`NOT_ACCEPTED` wegens de ontbrekende gespreksactie op historische AAPL-kaarten,
+zoals in de reparatiesectie hierboven beschreven.
 
 ## CFO-antwoord op geselecteerde Paper-botfeedkaart (12 december 2026)
 
