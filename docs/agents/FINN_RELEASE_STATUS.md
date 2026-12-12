@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige botregel bij oude Paper-feedbeslissing (12 december 2026)
 
-Phase: `PROVIDER_VALIDATED_READY_TO_DEPLOY`. Branch:
+Phase: `LIVE_DIAGNOSTIC_ACCEPTED_INDEPENDENT_QA_PENDING`. Branch:
 `codex/cfo-paper-feed-legacy-setup-20261212`,
 [PR #1647](https://github.com/gvangalen/fomoofficer/pull/1647).
 Productcommit `1b7ac53742b695f03c3fde0b54010804641b5c02`.
@@ -32,7 +32,20 @@ Security-codecontroles vonden geen resterende blocker. De gewone
 [PR-CI 49020212880](https://github.com/gvangalen/fomoofficer/actions/runs/49020212880)
 en handmatige
 [provider/selector-run 49020223622](https://github.com/gvangalen/fomoofficer/actions/runs/49020223622)
-slaagden elk 5/5. Deploy en ingelogde herproef volgen nog.
+slaagden elk 5/5. De laatste PR-CI
+[49021813284](https://github.com/gvangalen/fomoofficer/actions/runs/49021813284)
+en [main-CI 49022607246](https://github.com/gvangalen/fomoofficer/actions/runs/49022607246)
+slaagden eveneens 5/5. [Auto Deploy 49023260683](https://github.com/gvangalen/fomoofficer/actions/runs/49023260683)
+slaagde op merge-SHA `5abc6e27beb090f4e0d0eb28dc8bde912a26f6ba`.
+Publieke backend `/api/health` en frontend `/build-info.json` gaven beide
+HTTP 200, diezelfde SHA en buildtijd `2026-12-12T20:36:52Z`.
+
+In de ingelogde Paper Test BTC AAPL-browser op die SHA opende de bestaande
+AAPL-feedkaart het juiste gesprek. CFO benoemde het opgeslagen wachtbesluit
+van 10 december 23:45 CET, geen gevulde Paper-order, de te oude koers als
+reden, de **huidige** scoreband 61–75/100 van deze bot en één controle na
+een nieuwe koersupdate. Er is niets aan bots of orders gewijzigd. Dit is
+diagnostisch Build-bewijs; de onafhankelijke, ingelogde QA-verdict volgt nog.
 
 ## CFO-antwoord op geselecteerde Paper-botfeedkaart (12 december 2026)
 
