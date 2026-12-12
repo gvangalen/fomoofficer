@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Historische Paper-botkaart houdt zichtbaar gesprek (12 december 2026)
 
-Phase: `LIVE_DIAGNOSTIC_ACCEPTED_INDEPENDENT_QA_PENDING`. Branch:
+Phase: `ACCEPTED_HISTORICAL_AAPL_CARD_FLOW`. Branch:
 `codex/cfo-historical-paper-card-discuss-20261212`,
 [PR #1649](https://github.com/gvangalen/fomoofficer/pull/1649).
 Productcommit `6265c7db`.
@@ -43,7 +43,19 @@ te oude koers als reden, de **huidige** scoreband 61–75/100 van de bot en
 één controle na een nieuwe koersupdate. Na een paginaverversing bleven
 de knop en hetzelfde kernantwoord zichtbaar. Er zijn geen bots, orders of
 setups gewijzigd. Dit blijft diagnostisch Build-bewijs; de onafhankelijke
-ingelogde QA-verdict volgt nog.
+ingelogde QA heeft deze route onafhankelijk `ACCEPTED` op exacte publieke
+SHA `f71b5f0c792a188a5f6383da696fb37a4c626dae`. De statusmerge had
+[main-CI 49029787109](https://github.com/gvangalen/fomoofficer/actions/runs/49029787109)
+en [Auto Deploy 49030457076](https://github.com/gvangalen/fomoofficer/actions/runs/49030457076)
+succesvol doorlopen; main, backend en frontend gaven dezelfde SHA en de
+publieke endpoints HTTP 200. QA opende de historische AAPL-kaart van
+10 december 23:45 tweemaal via de zichtbare knop, met een refresh ertussen.
+Beide voltooide antwoorden noemden het hold-besluit om 23:45:18 CET, geen
+gevulde Paper-order, de te oude koers als reden, de band 61–75/100 uitsluitend
+als **huidige** botsetup en één controle na een nieuwe koersupdate. Er werd
+geen AAPL-handelspaar verzonnen of bot, setup of order gewijzigd. Een
+historische kaart met expliciet opgeslagen paar was niet zichtbaar; die
+afzonderlijke isolatiegrens blijft `UNTESTED` in de browser.
 
 ## Huidige botregel bij oude Paper-feedbeslissing (12 december 2026)
 
