@@ -6,7 +6,8 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-feed QA-scorefixture herstel (12 december 2026)
 
-Phase: `DEPLOYED_PENDING_INDEPENDENT_QA_RETRY`. De onafhankelijke beschermde
+Phase: `ACCEPTED_PROTECTED_FEED_JOURNEY`; zichtbare browserklik `UNTESTED`.
+De onafhankelijke beschermde
 [QA-run 49003060057](https://github.com/gvangalen/fomoofficer/actions/runs/49003060057)
 op publieke SHA `60cf56670c3d2a100ff96e691389e2574df42197` had geldige
 fixture-authenticatie en SHA-pariteit, maar stopte bij `analysis_publish` met
@@ -21,8 +22,8 @@ en marktmetingen bij het aanmaken van het geïsoleerde kindaccount op het
 testmoment en voegt vaste boolean categorie-diagnose toe. Dit verandert geen
 productbron of koersregel. Gerichte tests: **16/16**; volledige backendset:
 **6.643 geslaagd, 10 overgeslagen**. Onafhankelijke QA- en Security-codereview
-vonden geen blokkade. De scoreopbouw en feedflow zijn pas bewezen na nieuwe
-beschermde live QA. De oude quarantainerecord blijft inactief tot een aparte
+vonden geen blokkade. De scoreopbouw en feedflow zijn daarna met beschermde
+live QA getoetst, zoals hieronder vastgelegd. De oude quarantainerecord blijft inactief tot een aparte
 exact-namespace audit/cleanup-route beschikbaar is.
 
 De herstelkandidaat is [PR #1643](https://github.com/gvangalen/fomoofficer/pull/1643),
@@ -32,8 +33,28 @@ en [main-CI 49004852959](https://github.com/gvangalen/fomoofficer/actions/runs/4
 slaagden elk 5/5. [Auto Deploy 49005604080](https://github.com/gvangalen/fomoofficer/actions/runs/49005604080)
 slaagde. GitHub main, publieke backend `/api/health` en frontend
 `/build-info.json` rapporteerden alle drie de productmerge-SHA met HTTP 200
-en buildtijd `2026-12-12T17:46:40Z`. Deze statuscommit vereist opnieuw main-CI,
-Auto Deploy en publieke SHA-pariteit vóór de onafhankelijke QA-handoff.
+en buildtijd `2026-12-12T17:46:40Z`. De daaropvolgende
+[main-CI 49006049178](https://github.com/gvangalen/fomoofficer/actions/runs/49006049178)
+en [Auto Deploy 49006748032](https://github.com/gvangalen/fomoofficer/actions/runs/49006748032)
+slaagden. GitHub main, backend en frontend toonden vervolgens alle drie
+`c97463c64a58d6abf724bf3b91b4a75ddc22ae85` met HTTP 200 en buildtijd
+`2026-12-12T17:57:44Z`, zonder nieuwere pending deploy vóór QA.
+
+De onafhankelijke [QA-run 49007269105](https://github.com/gvangalen/fomoofficer/actions/runs/49007269105)
+op publieke SHA `c97463c64a58d6abf724bf3b91b4a75ddc22ae85` is **ACCEPTED
+voor de beschermde serverfeedproef**. Auth-preflight was HTTP 200; GitHub,
+backend, frontend en release-marker hadden dezelfde SHA. Een verse analysekaart,
+opgeslagen score/datum, één kaart na herhaalde reconciliatie, leesstatus na
+verversen, Bespreek, automatisch sluiten, gesloten kaart in geschiedenis,
+close-voor-lezen zonder heropenen, blockerbronverversing zonder dubbele kaart,
+en een dagrapportkaart met brongebonden Bespreek slaagden allemaal. De
+synthetische fixture is exact opgeruimd; nul Live-aanroepen, bevestigingen,
+uitvoeringen of transacties. Gesaniteerd artifact SHA-256:
+`ce885b3d7b7cb26ced906132723040e5411cd54b7769e51c429bbcd85dfb911a`.
+Dit bewijst het beschermde servergedrag bij verse synthetische broninput; het
+bewijst geen verse echte RSI-ingest. De zichtbare blauwe stip, kaartklik en
+browserrefresh blijven `UNTESTED` zonder beschermd ingelogd QA-browseraccount.
+De eerdere fixture uit run 49003060057 blijft apart inactief in quarantaine.
 
 ## Huidige QA-controlkandidaat: CFO-feed op fomoofficer.com (12 december 2026)
 
