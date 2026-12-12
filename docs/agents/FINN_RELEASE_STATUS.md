@@ -4,6 +4,26 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## BTC/USDT-watchlist zonder koers en score (12 december 2026)
+
+Phase: `LOCAL_VALIDATED_PR_CI_RUNNING`. Branch:
+`codex/watchlist-pair-score-fix-20261212`,
+[concept-PR #1644](https://github.com/gvangalen/fomoofficer/pull/1644).
+Productcommit `cd6f1b9cd6fa4cf49547bbc2b18f84d6b332f464`.
+Een legacy BTC/USDT-watchlistregel zonder `market_id` kreeg in de exact-pair
+workspace tijdelijk de ID van de gekozen markt. De frontend koppelde de
+opgeslagen regel daarna niet meer aan de workspace, waardoor koers en score
+leeg waren terwijl de actieve analyse dezelfde pair kon tonen. De correctie
+behoudt de identiteit van de opgeslagen regel en ververst alleen de bijbehorende
+pairgegevens. Exact opgeslagen BTC/EUR- en BTC/USDT-regels blijven gescheiden.
+De gerichte backendregressie slaagde **9/9**; de volledige backendset
+**6.645 geslaagd, 10 overgeslagen**. Een gerichte frontend-koppelproef met
+legacy BTC/USDT en exact BTC/EUR leverde beide koersen en scores op.
+De PR-CI is nog niet afgerond. Op het controlemoment rapporteerde de publieke
+frontend SHA `907d4ff43557f45c54cfd1767d98b7605d08b0c4`; deze fix is
+dus **niet live**. Een ingelogde productietest van de specifieke watchlistregel
+is nog niet uitgevoerd.
+
 ## CFO-feed QA-scorefixture herstel (12 december 2026)
 
 Phase: `ACCEPTED_PROTECTED_FEED_JOURNEY`; zichtbare browserklik `UNTESTED`.
