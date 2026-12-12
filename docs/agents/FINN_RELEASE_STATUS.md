@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige QA-controlkandidaat: CFO-feed op fomoofficer.com (12 december 2026)
 
-Phase: `DEPLOYED_PENDING_INDEPENDENT_QA`. Branch:
+Phase: `QA_CONTROL_REPAIR_CANDIDATE`. Branch:
 `codex/cfo-feed-qa-profile-20261212`, [PR #1641](https://github.com/gvangalen/fomoofficer/pull/1641),
 productmerge `ab9359ca79e0a398dde4dfc7f31bf577f3fe89b8`. De bestaande beschermde
 `coach_feed_journey` mag nu ook op `https://fomoofficer.com` draaien, uitsluitend
@@ -32,6 +32,15 @@ slaagde. GitHub main, publieke backend `/api/health` en frontend
 200 en dezelfde buildtijd `2026-12-12T16:37:23Z`. De laatste statuscommit
 vereist opnieuw CI, Auto Deploy en publieke SHA-pariteit vóór de onafhankelijke
 QA-handoff.
+
+De eerste onafhankelijke [QA-run 48999985670](https://github.com/gvangalen/fomoofficer/actions/runs/48999985670)
+stopte vóór fixturecreatie: de workflow voerde na twee credentialvrije checkouts
+nog `git fetch origin main` uit en kreeg op de private repository geen
+authenticatie. Er zijn geen QA-schrijfacties of productbevindingen uit die run.
+De smalle kandidaat `codex/cfo-qa-checkout-fix-20261212` vergelijkt de
+release-ancestorie met de volledig opgehaalde, op `github.sha` gepinde QA-
+controlcheckout, zonder nieuwe netwerkfetch. Een nieuwe onafhankelijke run
+volgt alleen na CI, deploy en publieke SHA-pariteit van deze reparatie.
 
 ## Huidige kandidaat: CFO-feed zonder dubbele scoremelding en met aparte leesstatus (12 december 2026)
 

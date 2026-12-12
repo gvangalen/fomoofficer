@@ -156,7 +156,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           path: .qa-control-plane
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Validate release and profile inputs
@@ -436,8 +436,11 @@ jobs:
             echo "Advice-Paper cleanup requires exact prior namespace and fixture-only flags." >&2
             exit 1
           fi
-          git fetch origin main --quiet
-          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+          # Both checkouts are complete and credential-free after checkout.
+          # Verify ancestry against the pinned main revision that supplied the
+          # QA control plane; never fetch the private repo without credentials.
+          test "$(git -C .qa-control-plane rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C .qa-control-plane merge-base --is-ancestor "$RELEASE_SHA" "$GITHUB_SHA"
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
 
       - name: Resolve protected QA connection
