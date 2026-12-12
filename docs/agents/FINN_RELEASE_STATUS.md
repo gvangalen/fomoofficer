@@ -6,8 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige kandidaat: CFO-feed zonder dubbele scoremelding en met aparte leesstatus (12 december 2026)
 
-Phase: `LOCAL_VERIFIED_AWAITING_CI_DEPLOY`. Branch:
-`codex/feed-duplicate-read-status-20261211`, [PR #1640](https://github.com/gvangalen/fomoofficer/pull/1640).
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_QA`. Branch:
+`codex/feed-duplicate-read-status-20261211`, [PR #1640](https://github.com/gvangalen/fomoofficer/pull/1640),
+productmerge `845c00e9bd001c18a1f8f78bda9b4589d05bc695`.
 Productwijziging `4cc25d7ab0a098811908bfa2d0e57fbf049ee1d6`; meegecommitteerde
 frontendexport `b2387339`. De compacte feed vraagt alleen actieve kaarten op.
 Een veranderde interne BTC-scorebron ververst de bestaande blokkadekaart zonder
@@ -24,8 +25,15 @@ typecheck en productiebuild groen. De migratie en de lees-SQL zijn op tijdelijke
 PostgreSQL-tabellen met rollback uitgevoerd; het FINN-migratieplan is
 gevalideerd. Er verandert geen FINN V2-handelsactiecontract of Responses-providerpad;
 de worker-actiematrix en echte-providerselector zijn voor deze feedstatuswijziging
-niet van toepassing. CI, Auto Deploy, publieke SHA-controle en onafhankelijke
-QA zijn nog niet afgerond; deze kandidaat is niet live of geaccepteerd.
+niet van toepassing. [PR-CI 48970530161](https://github.com/gvangalen/fomoofficer/actions/runs/48970530161)
+en [main-CI 48971179424](https://github.com/gvangalen/fomoofficer/actions/runs/48971179424)
+slaagden elk 5/5. [Auto Deploy 48971748440](https://github.com/gvangalen/fomoofficer/actions/runs/48971748440)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` meldden na die deploy alle drie de productmerge-SHA met HTTP
+200 en buildtijd `2026-12-12T12:01:43Z`. Deze statusregistratie veroorzaakt
+een laatste documentatiecommit en deploy; de definitieve publieke SHA wordt
+tegen die laatste CI en Auto Deploy gecontroleerd voordat onafhankelijke QA
+begint. Er is nog geen onafhankelijke QA-verdict.
 
 ## Huidige kandidaat: gescheiden Paper- en Live-portefeuilleadvies (11 december 2026)
 
