@@ -6,8 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige botregel bij oude Paper-feedbeslissing (12 december 2026)
 
-Phase: `LOCAL_FIX_VALIDATING`. Branch:
-`codex/cfo-paper-feed-legacy-setup-20261212`.
+Phase: `PROVIDER_VALIDATED_READY_TO_DEPLOY`. Branch:
+`codex/cfo-paper-feed-legacy-setup-20261212`,
+[PR #1647](https://github.com/gvangalen/fomoofficer/pull/1647).
+Productcommit `1b7ac53742b695f03c3fde0b54010804641b5c02`.
 De vorige kandidaat is als
 [PR #1645](https://github.com/gvangalen/fomoofficer/pull/1645)
 samengevoegd op `c585d6c30ffb4a0a636c415b5ab200686867fb2b`.
@@ -24,9 +26,13 @@ toont een huidige, eigenaargebonden bot→strategie→setup-scoreband apart van
 het historische besluit, met alleen de basisasset als label. Bij een
 expliciet historisch paar zonder markt-ID blijft die huidige band weg als
 de exacte koppeling niet bewezen is. Geen orders of botwijzigingen.
-Gerichte tests en onafhankelijke read-only QA/Security-codecontrole zijn
-groen; volledige backendset, providerproef, CI, deploy en ingelogde herproef
-volgen nog.
+De gerichte tests slagen **64/64** en de volledige lokale backendset
+**6.651 geslaagd, 10 overgeslagen**. Onafhankelijke read-only QA- en
+Security-codecontroles vonden geen resterende blocker. De gewone
+[PR-CI 49020212880](https://github.com/gvangalen/fomoofficer/actions/runs/49020212880)
+en handmatige
+[provider/selector-run 49020223622](https://github.com/gvangalen/fomoofficer/actions/runs/49020223622)
+slaagden elk 5/5. Deploy en ingelogde herproef volgen nog.
 
 ## CFO-antwoord op geselecteerde Paper-botfeedkaart (12 december 2026)
 
