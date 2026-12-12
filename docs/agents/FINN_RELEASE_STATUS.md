@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-feed QA-scorefixture herstel (12 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_CI`. De onafhankelijke beschermde
+Phase: `DEPLOYED_PENDING_INDEPENDENT_QA_RETRY`. De onafhankelijke beschermde
 [QA-run 49003060057](https://github.com/gvangalen/fomoofficer/actions/runs/49003060057)
 op publieke SHA `60cf56670c3d2a100ff96e691389e2574df42197` had geldige
 fixture-authenticatie en SHA-pariteit, maar stopte bij `analysis_publish` met
@@ -24,6 +24,16 @@ productbron of koersregel. Gerichte tests: **16/16**; volledige backendset:
 vonden geen blokkade. De scoreopbouw en feedflow zijn pas bewezen na nieuwe
 beschermde live QA. De oude quarantainerecord blijft inactief tot een aparte
 exact-namespace audit/cleanup-route beschikbaar is.
+
+De herstelkandidaat is [PR #1643](https://github.com/gvangalen/fomoofficer/pull/1643),
+productmerge `600c3e8911af58662189e8fd08ed9f33a5bb7f2b`.
+[PR-CI 49004124969](https://github.com/gvangalen/fomoofficer/actions/runs/49004124969)
+en [main-CI 49004852959](https://github.com/gvangalen/fomoofficer/actions/runs/49004852959)
+slaagden elk 5/5. [Auto Deploy 49005604080](https://github.com/gvangalen/fomoofficer/actions/runs/49005604080)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` rapporteerden alle drie de productmerge-SHA met HTTP 200
+en buildtijd `2026-12-12T17:46:40Z`. Deze statuscommit vereist opnieuw main-CI,
+Auto Deploy en publieke SHA-pariteit vóór de onafhankelijke QA-handoff.
 
 ## Huidige QA-controlkandidaat: CFO-feed op fomoofficer.com (12 december 2026)
 
