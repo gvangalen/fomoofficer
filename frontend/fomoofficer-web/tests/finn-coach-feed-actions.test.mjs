@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 
-import { canDiscussFeedItem, canUpdateFeedStatus } from "../lib/finnCoachFeedActions.mjs";
+import { canDiscussFeedItem, canUpdateFeedStatus, isFeedUnread } from "../lib/finnCoachFeedActions.mjs";
 import { coachFeedDiscussionQuestion } from "../lib/finnCommandSearch.js";
 
 test("watchlist feed discussion uses the exact pair and remains advisory", () => {
@@ -48,20 +48,31 @@ test("fresh strategy card exposes direct Bespreek and separate mark-read action"
   assert.match(source, /DIRECT_DISCUSS_EVENTS = new Set\(\[[\s\S]*?"strategy_next_step"/);
   assert.match(source, /directDiscuss && canDiscuss \? \([\s\S]*?onClick=\{\(\) => discuss\(item\)\}/);
   assert.match(source, /onDiscuss\?\.\(item\.id, coachFeedDiscussionQuestion\(item, locale\), item\)/);
-  assert.match(source, /showMarkRead = item\.status === "unread"/);
+  assert.match(source, /showMarkRead = isFeedUnread\(item\)/);
   assert.match(source, /showMarkRead \? <button[^>]*onClick=\{\(\) => \{ menuRef\.current\.open = false; onMarkRead\(\); \}\}/);
   assert.match(source, /onMarkRead=\{\(\) => void setStatus\(item\.id, "read"\)\}/);
-  assert.match(source, /fetchAuth\(`\/api\/assistant\/feed\/\$\{encodeURIComponent\(id\)\}\/\$\{action\}`/);
+  assert.match(source, /fetchAuth\(`\/api\/assistant\/feed\/\$\{encodeURIComponent\(id\)\}\/\$\{action\}\$\{history \? "\?historical=true" : ""\}`/);
 });
 
 test("opening any unread feed destination or chat marks the update read", () => {
   const source = readFileSync(new URL("../components/finn/FinnCoachFeed.jsx", import.meta.url), "utf8");
-  assert.match(source, /const discuss = \(item\) => \{\s*if \(item\.status === "unread"\) void setStatus\(item\.id, "read"\);/);
-  assert.match(source, /if \(item\.status !== "unread"\) return;[\s\S]*?event\.metaKey \|\| event\.ctrlKey/);
-  assert.match(source, /onAuxClick=\{\(event\) => \{\s*if \(event\.button === 1 && item\.status === "unread"\)/);
+  assert.match(source, /const discuss = \(item\) => \{\s*if \(isFeedUnread\(item\)\) void setStatus\(item\.id, "read"\);/);
+  assert.match(source, /if \(!isFeedUnread\(item\)\) return;[\s\S]*?event\.metaKey \|\| event\.ctrlKey/);
+  assert.match(source, /onAuxClick=\{\(event\) => \{\s*if \(event\.button === 1 && isFeedUnread\(item\)\)/);
   assert.doesNotMatch(source, /if \(!isReport \|\| item\.status !== "unread"\) return/);
   assert.match(source, /openFeedDestinationAfterRead\(\s*\(\) => setStatus\(item\.id, "read"\)/);
   assert.doesNotMatch(source, /setStatus\(item\.id, "read"\)\.finally/);
+});
+
+test("closing a card does not erase its separate unread receipt", () => {
+  assert.equal(isFeedUnread({ status: "resolved", read_state: "unread" }), true);
+  assert.equal(isFeedUnread({ status: "resolved", read_state: "read" }), false);
+  assert.equal(isFeedUnread({ status: "resolved", read_state: "unknown" }), false);
+  assert.equal(isFeedUnread({ status: "unread" }), true);
+  assert.equal(isFeedUnread({ status: "read" }), false);
+  const source = readFileSync(new URL("../components/finn/FinnCoachFeed.jsx", import.meta.url), "utf8");
+  assert.match(source, /\{showMarkRead \? <span className="size-2\.5/);
+  assert.match(source, /status: item\.status === "resolved" \? "resolved" : action === "read" \? "read" : action/);
 });
 
 test("report discussion asks for the saved numeric score separately from current Analyse", () => {

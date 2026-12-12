@@ -43,13 +43,15 @@ async def feed_detail(item_id: str, x_locale: str | None = Header(None),
 
 @router.post("/assistant/feed/{item_id}/{action}")
 async def update_feed_status(item_id: str, action: str,
+                             historical: bool = Query(False),
                              current_user: dict = Depends(get_current_user), session=Depends(get_db)):
     if action not in {"read", "handled", "archived"}:
         raise HTTPException(status_code=404, detail="Feedactie niet gevonden")
-    changed = await FinnCoachFeedService(session).set_status(
+    stored_status = await FinnCoachFeedService(session).set_status(
         user_id=current_user["id"], item_id=item_id,
         status={"read": "read", "handled": "handled", "archived": "archived"}[action],
+        allow_resolved_read=historical and action == "read",
     )
-    if not changed:
+    if stored_status is None:
         raise HTTPException(status_code=404, detail="Feeditem niet gevonden of niet actief")
-    return {"id": item_id, "status": action}
+    return {"id": item_id, "status": stored_status, "read_state": "read"}

@@ -23,6 +23,7 @@ from backend.services.finn_v2_responses_answer_verifier import (
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
 from backend.services.finn_v2_run_service import FinnV2RunService
 from backend.api.ai_assistant_api import _feed_context_boundary
+from backend.api.finn_coach_feed_api import update_feed_status
 
 
 def test_watchlist_feed_copy_suggests_analysis_without_claiming_changes():
@@ -242,6 +243,52 @@ def test_discussion_status_changes_only_after_usable_owned_reply(terminal_status
         query, params = session.execute.await_args.args
         assert "event_type <> 'proposal_pending'" in str(query)
         assert params == {"id": item_id, "user_id": 7, "status": expected}
+
+
+def test_closed_unread_feed_item_can_be_marked_read_without_reopening():
+    class Result:
+        def first(self):
+            return ("resolved",)
+
+    session = SimpleNamespace(execute=AsyncMock(return_value=Result()))
+    item_id = "00000000-0000-0000-0000-000000000099"
+    changed = asyncio.run(module.FinnCoachFeedService(session).set_status(
+        user_id=7, item_id=item_id, status="read", allow_resolved_read=True,
+    ))
+    assert changed == "resolved"
+    query = str(session.execute.await_args.args[0])
+    assert "read_state='read'" in query
+    assert "status='resolved' OR" in query
+    assert ":allow_resolved_read AND :status='read' AND read_state='unread'" in query
+    assert session.execute.await_args.args[1]["allow_resolved_read"] is True
+
+
+def test_resolved_unread_receipt_survives_serialization():
+    row = {"id": "00000000-0000-0000-0000-000000000099",
+           "event_type": "data_blocked", "subject_type": "asset",
+           "subject_id": "BTC", "symbol": "BTC", "status": "resolved",
+           "read_state": "unread", "evidence": {},
+           "copy_json": {"nl": {"title": "Beoordeling beperkt", "body": "Brondata ontbreekt"}}}
+    item = module.FinnCoachFeedService._serialize(row, "nl")
+    assert item["status"] == "resolved"
+    assert item["read_state"] == "unread"
+
+
+def test_historical_read_endpoint_returns_the_stored_closed_status(monkeypatch):
+    calls = []
+
+    async def set_status(_self, **kwargs):
+        calls.append(kwargs)
+        return "resolved"
+
+    monkeypatch.setattr(module.FinnCoachFeedService, "set_status", set_status)
+    result = asyncio.run(update_feed_status(
+        item_id="00000000-0000-0000-0000-000000000099", action="read",
+        historical=True, current_user={"id": 7}, session=object(),
+    ))
+    assert result["status"] == "resolved"
+    assert result["read_state"] == "read"
+    assert calls[0]["allow_resolved_read"] is True
 
 
 def test_calendar_only_score_date_is_not_presented_as_a_source_instant():

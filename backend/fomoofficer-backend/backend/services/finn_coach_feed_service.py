@@ -941,10 +941,10 @@ class FinnCoachFeedService:
         result = await self.session.execute(text("""
             INSERT INTO finn_coach_feed_items
               (id, user_id, event_key, event_type, subject_type, subject_id, symbol,
-               priority, status, fingerprint, evidence, source_observed_at,
+               priority, status, read_state, fingerprint, evidence, source_observed_at,
                copy_json, copy_source, expires_at)
             VALUES (CAST(:id AS UUID), :user_id, :event_key, :event_type,
-                    :subject_type, :subject_id, :symbol, :priority, 'unread',
+                    :subject_type, :subject_id, :symbol, :priority, 'unread', 'unread',
                     :fingerprint, CAST(:evidence AS JSONB), :source_observed_at,
                     CAST(:copy_json AS JSONB), :copy_source, :expires_at)
             RETURNING id
@@ -1951,6 +1951,7 @@ class FinnCoachFeedService:
                    before_id: str | None = None) -> list[dict]:
         result = await self.session.execute(text("""
             SELECT f.id, f.event_key, f.event_type, f.subject_type, f.subject_id, f.symbol, f.fingerprint,
+                   f.read_state,
                    f.priority, CASE WHEN f.expires_at <= NOW() OR
                      (f.event_type='proposal_pending' AND NOT EXISTS (
                        SELECT 1 FROM finn_v2_proposals p
@@ -2092,6 +2093,7 @@ class FinnCoachFeedService:
             return None
         result = await self.session.execute(text("""
             SELECT f.id, f.event_key, f.event_type, f.subject_type, f.subject_id, f.symbol, f.fingerprint,
+                   f.read_state,
                    f.priority, CASE WHEN f.expires_at <= NOW() OR
                      (f.event_type='proposal_pending' AND NOT EXISTS (
                        SELECT 1 FROM finn_v2_proposals p
@@ -2161,27 +2163,36 @@ class FinnCoachFeedService:
             item["copy_source"] = row["copy_source"]
         return item
 
-    async def set_status(self, *, user_id: int, item_id: str, status: str) -> bool:
+    async def set_status(self, *, user_id: int, item_id: str, status: str,
+                         allow_resolved_read: bool = False) -> str | None:
         if status not in {"read", "handled", "archived"}:
             raise ValueError("feed_status_invalid")
         try:
             uuid.UUID(item_id)
         except (ValueError, TypeError):
-            return False
+            return None
         result = await self.session.execute(text("""
-            UPDATE finn_coach_feed_items SET status=:status, updated_at=NOW()
+            UPDATE finn_coach_feed_items
+            SET status=CASE WHEN status='resolved' OR
+                (:allow_resolved_read AND expires_at <= NOW())
+                THEN status ELSE :status END,
+                read_state='read', updated_at=NOW()
             WHERE id=CAST(:id AS UUID) AND user_id=:user_id
-              AND status IN ('unread','read')
-              AND (expires_at IS NULL OR expires_at > NOW())
-              AND (event_type <> 'proposal_pending' OR EXISTS (
+              AND ((status IN ('unread','read')
+                AND (expires_at IS NULL OR expires_at > NOW())
+                AND (event_type <> 'proposal_pending' OR EXISTS (
                 SELECT 1 FROM finn_v2_proposals p
                 WHERE p.id=finn_coach_feed_items.subject_id
                   AND p.user_id=:user_id
                   AND p.status IN ('draft','pending_confirmation')
-                  AND p.expires_at > NOW()))
-            RETURNING id
-        """), {"id": item_id, "user_id": user_id, "status": status})
-        return result.first() is not None
+                  AND p.expires_at > NOW())))
+                OR (:allow_resolved_read AND :status='read' AND read_state='unread'
+                    AND status IN ('unread','read','resolved')))
+            RETURNING status
+        """), {"id": item_id, "user_id": user_id, "status": status,
+               "allow_resolved_read": allow_resolved_read})
+        row = result.first()
+        return str(row[0]) if row else None
 
     async def record_discussion_outcome(self, *, user_id: int, item_id: str,
                                         terminal_status: str) -> bool:
@@ -2199,7 +2210,7 @@ class FinnCoachFeedService:
             return False
         result = await self.session.execute(text("""
             UPDATE finn_coach_feed_items
-            SET status=:status, updated_at=NOW()
+            SET status=:status, read_state='read', updated_at=NOW()
             WHERE id=CAST(:id AS UUID) AND user_id=:user_id
               AND event_type <> 'proposal_pending'
               AND status IN ('unread','read')
@@ -2224,6 +2235,9 @@ class FinnCoachFeedService:
             copy = json.loads(copy)
         row["id"] = str(row["id"])
         row["locale"] = locale if locale in LOCALES else "nl"
+        if row.get("read_state") not in {"unread", "read", "unknown"}:
+            row["read_state"] = (row.get("status") if row.get("status") in {"unread", "read"}
+                                 else "unknown")
         row["title"] = (copy.get(row["locale"]) or copy.get("nl") or {}).get("title", "")
         row["description"] = (copy.get(row["locale"]) or copy.get("nl") or {}).get("body", "")
         if row.get("event_type") in {"analysis_ready", "strategy_next_step", "paper_next_step"} and row.get("status") == "resolved":

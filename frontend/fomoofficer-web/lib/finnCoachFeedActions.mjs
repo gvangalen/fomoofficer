@@ -1,5 +1,12 @@
 const ACTIVE_STATUSES = new Set(["unread", "read"]);
 
+export function isFeedUnread(item) {
+  if (!item) return false;
+  if (item.read_state === "unread") return true;
+  if (item.read_state === "read" || item.read_state === "unknown") return false;
+  return item.status === "unread";
+}
+
 export function canDiscussFeedItem(item, history) {
   if (!item) return false;
   if (item.event_type?.endsWith("_report_ready") &&

@@ -125,6 +125,7 @@ test("a feed item closed between listing and handling reloads the current feed",
   assert.ok(statusHandler);
   const events = [];
   const context = {
+    history: false,
     fetchAuth: async () => { throw Object.assign(new Error("closed"), { status: 404 }); },
     refresh: async () => { events.push("refresh"); },
     setError: () => { events.push("error"); },
