@@ -76,6 +76,18 @@ export function selectedBenchmarkSetupMatch(matches, selectedId) {
     || null;
 }
 
+export function matchesForAnalysisMarket(matches, symbol, quoteCurrency) {
+  const asset = String(symbol || "").toUpperCase();
+  const quote = String(quoteCurrency || "").toUpperCase();
+  return (Array.isArray(matches) ? matches : []).filter((match) =>
+    String(match?.symbol || "").toUpperCase() === asset && (
+      quote
+        ? match?.market_id != null && String(match?.quote_currency || "").toUpperCase() === quote
+        : match?.market_id == null
+    )
+  );
+}
+
 export function benchmarkSetupView(score, match) {
   const current = validScore(score);
   const condition = match?.conditions?.benchmark;

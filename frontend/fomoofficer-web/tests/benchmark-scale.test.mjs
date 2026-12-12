@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { availableTradingQuotes, benchmarkScaleBands, benchmarkSetupSessionKey, benchmarkSetupView, resolveTradingQuote, selectedBenchmarkSetupMatch, tradingQuoteSessionKey, withSelectedBenchmarkSetup, withSelectedTradingQuote } from "../lib/setup/benchmarkScale.mjs";
+import { availableTradingQuotes, benchmarkScaleBands, benchmarkSetupSessionKey, benchmarkSetupView, matchesForAnalysisMarket, resolveTradingQuote, selectedBenchmarkSetupMatch, tradingQuoteSessionKey, withSelectedBenchmarkSetup, withSelectedTradingQuote } from "../lib/setup/benchmarkScale.mjs";
 
 test("benchmark scale follows the saved setup presets without gaps", () => {
   const bands = benchmarkScaleBands();
@@ -108,4 +108,16 @@ test("returning from another page restores only a setup in the owner's loaded li
   assert.equal(selectedBenchmarkSetupMatch(ownerMatches, 20).setup_id, 20);
   assert.equal(selectedBenchmarkSetupMatch(ownerMatches, 999).setup_id, 10);
   assert.equal(selectedBenchmarkSetupMatch([], 20), null);
+});
+
+test("the analysis card compares only plans for its selected trading pair", () => {
+  const matches = [
+    { setup_id: 1, symbol: "BTC", market_id: null, name: "Legacy BTC" },
+    { setup_id: 2, symbol: "BTC", market_id: 41, quote_currency: "EUR", name: "BTC/EUR" },
+    { setup_id: 3, symbol: "BTC", market_id: 42, quote_currency: "USDT", name: "BTC/USDT" },
+    { setup_id: 4, symbol: "ETH", market_id: 43, quote_currency: "USDT", name: "ETH/USDT" },
+  ];
+  assert.deepEqual(matchesForAnalysisMarket(matches, "BTC", "USDT").map((match) => match.setup_id), [3]);
+  assert.deepEqual(matchesForAnalysisMarket(matches, "BTC", "EUR").map((match) => match.setup_id), [2]);
+  assert.deepEqual(matchesForAnalysisMarket(matches, "BTC", null).map((match) => match.setup_id), [1]);
 });
