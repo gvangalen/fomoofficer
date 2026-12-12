@@ -255,9 +255,10 @@ class ReviewToolAdapter:
         if review_id is None and type(selected_feed_decision_id) is int and selected_feed_decision_id > 0:
             selected_result = await self.session.execute(text("""
                 SELECT d.id, d.bot_id, d.action, d.status, d.decision_ts,
+                       d.symbol AS decision_symbol,
                        d.amount_eur, b.name AS bot_name,
                        COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol, b.symbol) AS symbol,
-                       tm.quote_currency,
+                       tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
                        d.market_id AS decision_market_id, b.market_id AS bot_market_id,
                        s.market_id AS strategy_market_id, st.market_id AS setup_market_id,
                        st.symbol AS setup_symbol,
@@ -269,7 +270,7 @@ class ReviewToolAdapter:
                   ON b.id=d.bot_id AND b.user_id=d.user_id
                 LEFT JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
                 LEFT JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
-                LEFT JOIN trading_markets tm ON tm.id=COALESCE(d.market_id,b.market_id)
+                LEFT JOIN trading_markets tm ON tm.id=d.market_id
                 LEFT JOIN LATERAL (
                   SELECT status, quote_amount_eur FROM bot_orders o
                   WHERE o.user_id=d.user_id AND o.bot_id=d.bot_id
@@ -281,19 +282,30 @@ class ReviewToolAdapter:
             """), {"user_id": user_id, "decision_id": selected_feed_decision_id})
             selected = selected_result.mappings().first()
             selected_symbol = str(selected["symbol"] or "").upper() if selected else ""
-            selected_pair = (selected_symbol if "/" in selected_symbol else
-                             f"{selected_symbol}/{selected['quote_currency']}"
-                             if selected and selected["quote_currency"] else None)
+            decision_symbol = str(selected.get("decision_symbol") or "").upper() if selected else ""
+            selected_base = selected_symbol.split("/", 1)[0]
+            market_base = str(selected.get("market_asset_symbol") or "").upper() if selected else ""
+            market_quote = str(selected.get("quote_currency") or "").upper() if selected else ""
+            market_conflict = bool(
+                market_base and market_base != selected_base or
+                market_quote and "/" in decision_symbol and
+                decision_symbol.split("/", 1)[1] != market_quote)
+            selected_pair = (decision_symbol if "/" in decision_symbol and not market_conflict else
+                             f"{selected_base}/{market_quote}"
+                             if market_base == selected_base and market_quote and not market_conflict else None)
+            display_symbol = selected_pair or selected_base
             # A legacy Paper bot may save only BTC while the active chart uses
             # BTC/USDT. Keep that selected event, but do not let a persisted
             # BTC feed selection contaminate a later AAPL question.
-            selected_base = selected_symbol.split("/", 1)[0]
             requested_base = str(asset or "").upper().split("/", 1)[0]
             market_ids = [selected.get(key) for key in (
                 "decision_market_id", "bot_market_id", "strategy_market_id", "setup_market_id",
             ) if selected and selected.get(key) is not None]
             current_setup = None
-            if (selected and str(selected.get("setup_symbol") or "").upper().split("/", 1)[0] == selected_base
+            if (selected and not market_conflict
+                    and selected.get("decision_market_id") is not None
+                    and market_base == selected_base
+                    and str(selected.get("setup_symbol") or "").upper().split("/", 1)[0] == selected_base
                     and selected.get("bot_market_id") is not None
                     and selected.get("setup_market_id") == selected.get("bot_market_id")
                     and len(set(market_ids)) == 1):
@@ -333,7 +345,7 @@ class ReviewToolAdapter:
                                   if snapshot else selected["status"] == "executed" and selected["order_status"] == "filled")
                 selected_feed_decision = {
                     "bot_name": selected["bot_name"],
-                    "symbol": selected["symbol"], "action": snapshot["action"] if snapshot else selected["action"],
+                    "symbol": display_symbol, "action": snapshot["action"] if snapshot else selected["action"],
                     "pair": selected_pair,
                     "persistence_status": snapshot["status"] if snapshot else selected["status"],
                     "decision_at": decision_at.isoformat(),
