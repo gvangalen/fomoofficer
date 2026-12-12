@@ -2017,7 +2017,7 @@ function ActiveAssetCard({
       </div>
 
       <div className="mt-2.5 grid gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(190px,0.7fr)_minmax(260px,1fr)] xl:items-stretch">
-        <div className="flex min-w-0 items-center gap-3 overflow-hidden">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <button
               type="button"
               onClick={onSelectAsset}
@@ -2035,7 +2035,7 @@ function ActiveAssetCard({
               <span>{activeMarketLabel || "…"}</span>
               <span className="hidden text-slate-400 sm:inline">{assetName || "Asset"}</span>
             </button>
-            <span className="min-w-0 truncate text-[26px] font-black leading-none tracking-tight text-slate-950 sm:text-[29px] lg:text-[31px]">
+            <span className="whitespace-nowrap text-[26px] font-black leading-none tracking-tight text-slate-950 sm:text-[29px] lg:text-[31px]">
               {price}
             </span>
             <span className={`shrink-0 text-base font-black ${changeClass}`}>
