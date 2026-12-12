@@ -569,6 +569,21 @@ def test_clicked_paper_wait_card_gives_current_setup_and_price_recovery_step():
     assert "Wil je dat ik" not in text
 
 
+def test_clicked_legacy_paper_card_labels_current_bot_rule_without_inventing_pair():
+    from backend.services.finn_v2_factual_source_answer import render_selected_paper_feed_decision
+    text = render_selected_paper_feed_decision({"results": [{"scope": "read_review_history",
+        "status": "completed", "data": {"selected_feed_decision": {
+            "symbol": "AAPL", "pair": None, "action": "hold",
+            "decision_at": "2026-12-11T22:45:33+00:00", "paper_executed": False,
+            "reasons": ["De marktprijs is te oud voor een Paper-order"],
+            "current_setup": {"min_benchmark_score": 61, "max_benchmark_score": 75},
+            "current_setup_label": "AAPL",
+        }}}]}, symbol="AAPL", user_time_zone="Europe/Amsterdam")
+    assert "huidige setup van deze bot voor AAPL gebruikt een score van 61–75/100" in text
+    assert "AAPL/USD" not in text
+    assert "na een nieuwe koersupdate voor AAPL" in text
+
+
 def test_clicked_paper_wait_card_rejects_invalid_current_setup_bounds():
     from backend.services.finn_v2_factual_source_answer import render_selected_paper_feed_decision
     text = render_selected_paper_feed_decision({"results": [{"scope": "read_review_history",

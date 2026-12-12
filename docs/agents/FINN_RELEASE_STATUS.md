@@ -4,9 +4,39 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO-antwoord op geselecteerde Paper-botfeedkaart (12 december 2026)
+## Huidige botregel bij oude Paper-feedbeslissing (12 december 2026)
 
 Phase: `PROVIDER_VALIDATED_READY_TO_DEPLOY`. Branch:
+`codex/cfo-paper-feed-legacy-setup-20261212`,
+[PR #1647](https://github.com/gvangalen/fomoofficer/pull/1647).
+Productcommit `1b7ac53742b695f03c3fde0b54010804641b5c02`.
+De vorige kandidaat is als
+[PR #1645](https://github.com/gvangalen/fomoofficer/pull/1645)
+samengevoegd op `c585d6c30ffb4a0a636c415b5ab200686867fb2b`.
+[Main-CI 49018724059](https://github.com/gvangalen/fomoofficer/actions/runs/49018724059)
+en [Auto Deploy 49019387263](https://github.com/gvangalen/fomoofficer/actions/runs/49019387263)
+slaagden; backend `/api/health` en frontend `/build-info.json` gaven beide
+HTTP 200 en dezelfde SHA. De ingelogde AAPL-kaartproef op die SHA gaf wel
+het historische hold-besluit en een concrete koersupdatecontrole, maar liet
+de huidige 61–75-scorevoorwaarde weg. Deze browserproef is daarom
+`NOT_ACCEPTED` voor de volledige kaartvraag.
+
+De oudere beslissing heeft geen historische markt-ID. De vervolgcorrectie
+toont een huidige, eigenaargebonden bot→strategie→setup-scoreband apart van
+het historische besluit, met alleen de basisasset als label. Bij een
+expliciet historisch paar zonder markt-ID blijft die huidige band weg als
+de exacte koppeling niet bewezen is. Geen orders of botwijzigingen.
+De gerichte tests slagen **64/64** en de volledige lokale backendset
+**6.651 geslaagd, 10 overgeslagen**. Onafhankelijke read-only QA- en
+Security-codecontroles vonden geen resterende blocker. De gewone
+[PR-CI 49020212880](https://github.com/gvangalen/fomoofficer/actions/runs/49020212880)
+en handmatige
+[provider/selector-run 49020223622](https://github.com/gvangalen/fomoofficer/actions/runs/49020223622)
+slaagden elk 5/5. Deploy en ingelogde herproef volgen nog.
+
+## CFO-antwoord op geselecteerde Paper-botfeedkaart (12 december 2026)
+
+Phase: `LIVE_SMOKE_NOT_ACCEPTED`. Branch:
 `codex/cfo-paper-feed-answer-20261212`,
 [concept-PR #1645](https://github.com/gvangalen/fomoofficer/pull/1645).
 Productcommit `961291cbe2170ef001d604a0da4fd18385cbcc54`.
@@ -33,8 +63,8 @@ De eerste handmatige providerproef vond een quote-scopefout bij SPY. Die is
 hersteld; de echte generieke planprobe op de productcommit is groen in
 [workflow 49016514808](https://github.com/gvangalen/fomoofficer/actions/runs/49016514808).
 De selectorproef in die workflow slaagde ook; alle vijf jobs zijn groen.
-De wijziging is nog **niet live**; deployidentiteit en
-ingelogde live herproef volgen pas na CI en merge.
+De wijziging staat live op merge-SHA `c585d6c30ffb4a0a636c415b5ab200686867fb2b`;
+de ingelogde herproef hierboven vond nog de ontbrekende huidige setupregel.
 
 ## BTC/USDT-watchlist zonder koers en score (12 december 2026)
 

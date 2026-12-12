@@ -353,7 +353,13 @@ def test_selected_historical_paper_decision_survives_newer_bot_decision():
     assert result["as_of"] == datetime(2026, 11, 10, 14, tzinfo=timezone.utc)
 
 
-def test_selected_base_only_bot_decision_survives_active_exact_pair():
+@pytest.mark.parametrize(("decision_symbol", "expected_pair", "expect_current_setup"), [
+    ("BTC", None, True),
+    ("BTC/EUR", "BTC/EUR", False),
+])
+def test_selected_base_only_bot_decision_survives_active_exact_pair(
+    decision_symbol, expected_pair, expect_current_setup,
+):
     class Empty:
         async def get_latest_bot_decisions_for_owner(self, user_id):
             raise AssertionError("selected feed decision must not be replaced by latest")
@@ -369,8 +375,9 @@ def test_selected_base_only_bot_decision_survives_active_exact_pair():
                 def mappings(self):
                     return self
                 def first(self):
-                    return {"id": 127266, "bot_name": "BTC Paper", "symbol": "BTC",
-                            "decision_symbol": "BTC", "quote_currency": None,
+                    return {"id": 127266, "bot_name": "BTC Paper", "symbol": decision_symbol,
+                            "bot_symbol": "BTC", "strategy_symbol": "BTC",
+                            "decision_symbol": decision_symbol, "quote_currency": None,
                             "market_asset_symbol": None, "decision_market_id": None,
                             "bot_market_id": 5, "strategy_market_id": 5,
                             "setup_market_id": 5, "setup_symbol": "BTC",
@@ -391,9 +398,15 @@ def test_selected_base_only_bot_decision_survives_active_exact_pair():
         selector={"_latest_bot_decisions_only": True}, selected_feed_decision_id=127266))
     assert result["data"].selected_feed_decision["decision_at_amsterdam"] == "2026-11-16 07:00:18 CET"
     assert result["data"].selected_feed_decision["action"] == "hold"
-    assert result["data"].selected_feed_decision["pair"] is None
-    assert result["data"].selected_feed_decision["symbol"] == "BTC"
-    assert result["data"].selected_feed_decision["current_setup"] is None
+    assert result["data"].selected_feed_decision["pair"] == expected_pair
+    assert result["data"].selected_feed_decision["symbol"] == (expected_pair or "BTC")
+    if expect_current_setup:
+        assert result["data"].selected_feed_decision["current_setup"] == {
+            "min_benchmark_score": 61, "max_benchmark_score": 75,
+        }
+        assert result["data"].selected_feed_decision["current_setup_label"] == "BTC"
+    else:
+        assert result["data"].selected_feed_decision["current_setup"] is None
     assert result["as_of"] == datetime(2026, 11, 16, 6, 0, 18, tzinfo=timezone.utc)
 
 

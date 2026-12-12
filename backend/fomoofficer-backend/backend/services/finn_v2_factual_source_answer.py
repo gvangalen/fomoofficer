@@ -1104,7 +1104,10 @@ def render_selected_paper_feed_decision(
                 zone = f"minimaal {_number(minimum)}/100"
             else:
                 zone = f"maximaal {_number(maximum)}/100"
-            setup_text = f" Je huidige setup voor {label} vraagt een score van {zone}."
+            current_label = str(selected.get("current_setup_label") or "").upper()
+            setup_text = (f" De huidige setup van deze bot voor {current_label} gebruikt een score van {zone}."
+                          if current_label else
+                          f" Je huidige setup voor {label} vraagt een score van {zone}.")
     reasons_lower = " ".join(saved_reasons).casefold()
     if action == "sell" and selected.get("paper_executed") is True:
         next_step = (" De gevulde order alleen bewijst niet dat de hele positie is gesloten; "
