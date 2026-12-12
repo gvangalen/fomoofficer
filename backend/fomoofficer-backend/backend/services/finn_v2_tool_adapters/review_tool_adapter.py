@@ -269,7 +269,7 @@ class ReviewToolAdapter:
                   ON b.id=d.bot_id AND b.user_id=d.user_id
                 LEFT JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
                 LEFT JOIN setups st ON st.id=s.setup_id AND st.user_id=b.user_id
-                LEFT JOIN trading_markets tm ON tm.id=b.market_id
+                LEFT JOIN trading_markets tm ON tm.id=COALESCE(d.market_id,b.market_id)
                 LEFT JOIN LATERAL (
                   SELECT status, quote_amount_eur FROM bot_orders o
                   WHERE o.user_id=d.user_id AND o.bot_id=d.bot_id
