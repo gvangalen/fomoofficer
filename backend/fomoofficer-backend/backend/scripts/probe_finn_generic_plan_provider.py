@@ -195,6 +195,15 @@ async def run() -> dict[str, bool]:
         result = outcome.response
         answer = result.text.casefold()
         bundle_categories = _bundle_failure_categories(selected_calls, result.tool_trace)
+        if not bundle_categories["quotes_exact"]:
+            # Synthetic-only diagnostics: tool names and fixed quote classes,
+            # never the provider text, account details, or raw arguments.
+            unexpected = sorted({
+                f"{call.name}:{'missing' if call.inputs.get('quote_currency') == '' else 'unexpected'}"
+                for call in selected_calls
+                if call.inputs.get("quote_currency") not in {None, "USD"}
+            })
+            print("quote_scope_mismatch_tools=" + ",".join(unexpected))
         return {
             "provider_answer_completed": result.answer_kind == "free_text" and bool(answer.strip()),
             "exact_personal_plan_bundle": _exact_personal_plan_bundle(

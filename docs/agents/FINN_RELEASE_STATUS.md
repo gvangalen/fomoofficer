@@ -27,7 +27,11 @@ backendtests slagen **62/62** en de volledige lokale backendset
 **6.649 geslaagd, 10 overgeslagen**. Onafhankelijke read-only QA- en
 Security-codereviews vonden geen resterende blocker. De gewone PR-CI slaagde
 [5/5](https://github.com/gvangalen/fomoofficer/actions/runs/49013085314).
-De handmatige providerregressie is voorbereid maar nog niet uitgevoerd.
+De handmatige
+[providerregressie 49014102958](https://github.com/gvangalen/fomoofficer/actions/runs/49014102958)
+voltooide de backendset, maar faalde in de bestaande synthetische SPY-planprobe:
+`quotes_exact=FAIL`. De oorzaak wordt onderzocht; dit is geen groen
+providergate voor deze kandidaat.
 De wijziging is nog **niet live**; deployidentiteit en
 ingelogde live herproef volgen pas na CI en merge.
 
