@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Huidige QA-controlkandidaat: CFO-feed op fomoofficer.com (12 december 2026)
 
-Phase: `QA_CONTROL_REPAIR_CANDIDATE`. Branch:
+Phase: `DEPLOYED_PENDING_INDEPENDENT_QA_RETRY`. Branch:
 `codex/cfo-feed-qa-profile-20261212`, [PR #1641](https://github.com/gvangalen/fomoofficer/pull/1641),
 productmerge `ab9359ca79e0a398dde4dfc7f31bf577f3fe89b8`. De bestaande beschermde
 `coach_feed_journey` mag nu ook op `https://fomoofficer.com` draaien, uitsluitend
@@ -37,10 +37,19 @@ De eerste onafhankelijke [QA-run 48999985670](https://github.com/gvangalen/fomoo
 stopte vóór fixturecreatie: de workflow voerde na twee credentialvrije checkouts
 nog `git fetch origin main` uit en kreeg op de private repository geen
 authenticatie. Er zijn geen QA-schrijfacties of productbevindingen uit die run.
-De smalle kandidaat `codex/cfo-qa-checkout-fix-20261212` vergelijkt de
+De smalle [workflowfix PR #1642](https://github.com/gvangalen/fomoofficer/pull/1642),
+productmerge `f482eb9845452842b117df8f657fc0944d6a4770`, vergelijkt de
 release-ancestorie met de volledig opgehaalde, op `github.sha` gepinde QA-
-controlcheckout, zonder nieuwe netwerkfetch. Een nieuwe onafhankelijke run
-volgt alleen na CI, deploy en publieke SHA-pariteit van deze reparatie.
+controlcheckout, zonder nieuwe netwerkfetch. De gerichte workflow- en
+runnertests slaagden **167/167**; onafhankelijke Security- en QA-codereview
+vonden geen blokkade. [PR-CI 49000232304](https://github.com/gvangalen/fomoofficer/actions/runs/49000232304)
+en [main-CI 49001027843](https://github.com/gvangalen/fomoofficer/actions/runs/49001027843)
+slaagden elk 5/5. [Auto Deploy 49001710469](https://github.com/gvangalen/fomoofficer/actions/runs/49001710469)
+slaagde. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` rapporteerden alle drie de workflowfix-merge-SHA met HTTP
+200 en dezelfde buildtijd `2026-12-12T17:07:22Z`. De laatste statuscommit
+vereist opnieuw CI, Auto Deploy en publieke SHA-pariteit vóór de onafhankelijke
+QA-retry.
 
 ## Huidige kandidaat: CFO-feed zonder dubbele scoremelding en met aparte leesstatus (12 december 2026)
 
