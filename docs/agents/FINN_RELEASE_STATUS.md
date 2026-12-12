@@ -4,11 +4,36 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## BTC/USDT-watchlist zonder koers en score (12 december 2026)
+## CFO-antwoord op geselecteerde Paper-botfeedkaart (12 december 2026)
 
 Phase: `LOCAL_VALIDATED_PR_CI_RUNNING`. Branch:
+`codex/cfo-paper-feed-answer-20261212`,
+[concept-PR #1645](https://github.com/gvangalen/fomoofficer/pull/1645).
+Productcommit `79434db98d174ef90f6d1776fbb8dd5f02277a82`.
+Een ingelogde browserproef op `907d4ff43557f45c54cfd1767d98b7605d08b0c4`
+liet een AAPL Paper-feedkaart zien: de bot wachtte omdat de koers te oud was
+voor een Paper-order. CFO benoemde het besluit, maar las de gekoppelde
+setupvoorwaarden niet en stelde daarna voor om die alsnog te bekijken. De
+deterministische kaartantwoordroute las alleen de besluitgeschiedenis.
+
+De kandidaat koppelt de huidige setupscoregrens alleen wanneer het historische
+besluit, bot, strategie en setup dezelfde exacte markt hebben. Voor een
+legacy-besluit zonder historische markt-ID blijft het label bij de basisasset;
+een huidige botmarkt wordt niet als historisch paar gepresenteerd. Bij een
+verouderde koers geeft CFO direct een controlepunt voor de volgende
+koersupdate. Een prijsgrens of ontbrekende score activeert die stap niet.
+De route leest alleen en plaatst geen order of botwijziging. De gerichte
+backendtests slagen **62/62** en de volledige lokale backendset
+**6.649 geslaagd, 10 overgeslagen**. Onafhankelijke read-only QA- en
+Security-codereviews vonden geen resterende blocker. PR-CI inclusief
+providerproeven loopt. De wijziging is nog **niet live**; deployidentiteit en
+ingelogde live herproef volgen pas na CI en merge.
+
+## BTC/USDT-watchlist zonder koers en score (12 december 2026)
+
+Phase: `ACCEPTED_READ_ONLY_BROWSER_REGRESSION`. Branch:
 `codex/watchlist-pair-score-fix-20261212`,
-[concept-PR #1644](https://github.com/gvangalen/fomoofficer/pull/1644).
+[PR #1644](https://github.com/gvangalen/fomoofficer/pull/1644).
 Productcommit `cd6f1b9cd6fa4cf49547bbc2b18f84d6b332f464`.
 Een legacy BTC/USDT-watchlistregel zonder `market_id` kreeg in de exact-pair
 workspace tijdelijk de ID van de gekozen markt. De frontend koppelde de
@@ -19,10 +44,34 @@ pairgegevens. Exact opgeslagen BTC/EUR- en BTC/USDT-regels blijven gescheiden.
 De gerichte backendregressie slaagde **9/9**; de volledige backendset
 **6.645 geslaagd, 10 overgeslagen**. Een gerichte frontend-koppelproef met
 legacy BTC/USDT en exact BTC/EUR leverde beide koersen en scores op.
-De PR-CI is nog niet afgerond. Op het controlemoment rapporteerde de publieke
-frontend SHA `907d4ff43557f45c54cfd1767d98b7605d08b0c4`; deze fix is
-dus **niet live**. Een ingelogde productietest van de specifieke watchlistregel
-is nog niet uitgevoerd.
+[PR-CI 49009286173](https://github.com/gvangalen/fomoofficer/actions/runs/49009286173)
+en [main-CI 49010086620](https://github.com/gvangalen/fomoofficer/actions/runs/49010086620)
+slaagden elk 5/5. De productmerge is
+`e2a2fd0ef79f85c15cedb4e58206b7306106b481` en
+[Auto Deploy 49010898825](https://github.com/gvangalen/fomoofficer/actions/runs/49010898825)
+slaagde. Publieke backend `/api/health` en frontend `/build-info.json`
+rapporteerden allebei HTTP 200, diezelfde SHA en buildtijd
+`2026-12-12T18:35:54Z`.
+
+De bestaande Paper Test BTC AAPL-gebruiker heeft na een verse refresh de
+ingelogde Analysepagina uitsluitend lezend gecontroleerd: BTC/USDT actieve
+analyse 47.715 USDT en benchmark 33,3/100; de watchlist 47.715 USDT en
+afgerond 33/100. BTC/EUR bleef afzonderlijk zichtbaar met €44.298 en
+33/100 in de watchlist. Tijdens het laden stonden kort streepjes; daarna
+verschenen de waarden. Er zijn geen orders of instellingen gewijzigd. Dit
+bevestigt de testaccount-route, niet de sessie of gegevens van de melder.
+
+Onafhankelijke QA beoordeelde de ingelogde read-only browserregressie op
+publieke SHA `9b06c2281219f87e2f22d73096d15596b20e73e9` als **ACCEPTED**.
+Na verversen toonden actieve BTC/USDT-analyse en watchlist beide 47.714 USDT;
+de score was 33,3/100 respectievelijk afgerond 33/100. Terugschakelen van
+BTC/EUR behield de USDT-koers en -score. BTC/EUR had een afzonderlijke
+eurokoers rond €44.272; tijdens herberekening van de EUR-indicatorscore
+toonde de watchlist terecht geen actuele score en de analyse slechts een
+indicatieve 35/100. De korte lege laadstaat verdween normaal. QA heeft geen
+accountgegevens, orders of Live-status gewijzigd. De onderliggende legacy-ID
+en een latere geplande refresh zijn niet rechtstreeks met deze browserproef
+bewezen.
 
 ## CFO-feed QA-scorefixture herstel (12 december 2026)
 
