@@ -1372,6 +1372,11 @@ def test_named_etf_plan_read_rebinds_model_selected_crypto_quote_on_later_round(
                                     name="get_active_plan_and_strategy",
                                     arguments='{"asset":"SPY","quote_currency":"USDT"}'),
                 ]),
+                SimpleNamespace(id="third", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="c3",
+                                    name="get_current_asset_scores",
+                                    arguments='{"asset":"SPY","quote_currency":"EUR"}'),
+                ]),
                 SimpleNamespace(id="answer", status="completed",
                                 output_text="Ik controleer je SPY-plan.", output=[]),
             ]
@@ -1403,14 +1408,18 @@ def test_named_etf_plan_read_rebinds_model_selected_crypto_quote_on_later_round(
             instructions="Answer from the reads.", conversation_context={},
             verified_asset=None,
         ))
+    if expected_quote is None:
+        assert not calls
+        assert len(fake.responses) == 4
+        assert "SPY/USD" in outcome.response.text
+        assert "Welk SPY-paar" in outcome.response.text
+        return
     assert not fake.responses
     assert len(calls) >= 1, outcome.response.answer_kind
     assert all(call.inputs.get("asset") == "SPY" for call in calls)
     if expected_quote:
         assert all(call.inputs.get("quote_currency") in {None, expected_quote} for call in calls)
         assert calls[-1].inputs.get("quote_currency") == expected_quote
-    else:
-        assert all(call.inputs.get("quote_currency") != "USD" for call in calls)
 
 
 def test_base_only_crypto_review_uses_historical_order_pair_not_current_bot_setup():
