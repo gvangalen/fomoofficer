@@ -6,9 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## BTC/USDT-watchlist zonder koers en score (12 december 2026)
 
-Phase: `LOCAL_VALIDATED_PR_CI_RUNNING`. Branch:
+Phase: `DEPLOYED_PAPER_BROWSER_VERIFIED`. Branch:
 `codex/watchlist-pair-score-fix-20261212`,
-[concept-PR #1644](https://github.com/gvangalen/fomoofficer/pull/1644).
+[PR #1644](https://github.com/gvangalen/fomoofficer/pull/1644).
 Productcommit `cd6f1b9cd6fa4cf49547bbc2b18f84d6b332f464`.
 Een legacy BTC/USDT-watchlistregel zonder `market_id` kreeg in de exact-pair
 workspace tijdelijk de ID van de gekozen markt. De frontend koppelde de
@@ -19,10 +19,22 @@ pairgegevens. Exact opgeslagen BTC/EUR- en BTC/USDT-regels blijven gescheiden.
 De gerichte backendregressie slaagde **9/9**; de volledige backendset
 **6.645 geslaagd, 10 overgeslagen**. Een gerichte frontend-koppelproef met
 legacy BTC/USDT en exact BTC/EUR leverde beide koersen en scores op.
-De PR-CI is nog niet afgerond. Op het controlemoment rapporteerde de publieke
-frontend SHA `907d4ff43557f45c54cfd1767d98b7605d08b0c4`; deze fix is
-dus **niet live**. Een ingelogde productietest van de specifieke watchlistregel
-is nog niet uitgevoerd.
+[PR-CI 49009286173](https://github.com/gvangalen/fomoofficer/actions/runs/49009286173)
+en [main-CI 49010086620](https://github.com/gvangalen/fomoofficer/actions/runs/49010086620)
+slaagden elk 5/5. De productmerge is
+`e2a2fd0ef79f85c15cedb4e58206b7306106b481` en
+[Auto Deploy 49010898825](https://github.com/gvangalen/fomoofficer/actions/runs/49010898825)
+slaagde. Publieke backend `/api/health` en frontend `/build-info.json`
+rapporteerden allebei HTTP 200, diezelfde SHA en buildtijd
+`2026-12-12T18:35:54Z`.
+
+De bestaande Paper Test BTC AAPL-gebruiker heeft na een verse refresh de
+ingelogde Analysepagina uitsluitend lezend gecontroleerd: BTC/USDT actieve
+analyse 47.715 USDT en benchmark 33,3/100; de watchlist 47.715 USDT en
+afgerond 33/100. BTC/EUR bleef afzonderlijk zichtbaar met €44.298 en
+33/100 in de watchlist. Tijdens het laden stonden kort streepjes; daarna
+verschenen de waarden. Er zijn geen orders of instellingen gewijzigd. Dit
+bevestigt de testaccount-route, niet de sessie of gegevens van de melder.
 
 ## CFO-feed QA-scorefixture herstel (12 december 2026)
 
