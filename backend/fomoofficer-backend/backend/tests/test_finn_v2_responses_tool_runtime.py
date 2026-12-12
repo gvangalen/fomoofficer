@@ -2547,7 +2547,8 @@ def test_multi_asset_score_read_uses_named_pair_not_workspace_pair():
         workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "USDT"},
     ))
     assert [call.inputs for call in calls] == [
-        {"asset": "AAPL"}, {"asset": "BTC", "quote_currency": "EUR"},
+        {"asset": "AAPL", "quote_currency": "USD"},
+        {"asset": "BTC", "quote_currency": "EUR"},
     ]
     rows = result.response.tool_trace[0]["result"]["results"]
     assert [row["data"]["benchmark_score"] for row in rows] == [57.3, 40]
@@ -18226,7 +18227,9 @@ def test_model_read_asset_uses_catalog_symbol_after_explicit_mention(asset_name,
         message=message, instructions="Gebruik bewijs",
         conversation_context={}, verified_asset=symbol,
     ))
-    assert received == [{"asset": symbol}]
+    assert received == [{"asset": symbol, **(
+        {"quote_currency": "USD"} if symbol in {"AAPL", "MSFT"} else {}
+    )}]
 
 
 def test_recent_confirmed_setup_is_bound_server_side_before_read(monkeypatch):

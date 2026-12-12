@@ -4460,6 +4460,30 @@ class FinnResponsesFrontDoor:
         )
         if paper_position_cash_question and not explicit_create_request and not imperative_operation:
             is_read_only_turn = True
+        if is_read_only_turn and not pending_operation and len(named_personal_assets) == 1:
+            named_asset = next(iter(named_personal_assets))
+            catalog_asset = DEFAULT_ASSET_CATALOG.get(named_asset) or {}
+            catalog_pair = f"{named_asset}/{str(catalog_asset.get('quote_currency') or '').upper()}"
+            excluded_pairs = _excluded_instrument_pair_mentions(message, asset=named_asset)
+            positive_pairs = _positive_instrument_pair_mentions(message, asset=named_asset)
+            if (catalog_asset.get("asset_class") in {"stock", "etf"}
+                    and catalog_pair in excluded_pairs and not positive_pairs):
+                # Do not let a quote-less owner read resolve the sole saved
+                # setup back to the market that the user explicitly rejected.
+                language = locale.split("-", 1)[0].lower()
+                question = {
+                    "en": f"You excluded {catalog_pair}. Which {named_asset} pair do you mean? I won't use that saved plan without your choice.",
+                    "de": f"Du hast {catalog_pair} ausgeschlossen. Welches {named_asset}-Paar meinst du? Ich verwende diesen gespeicherten Plan nicht ohne deine Wahl.",
+                }.get(language, f"Je sluit {catalog_pair} uit. Welk {named_asset}-paar bedoel je? Ik gebruik dat opgeslagen plan niet zonder jouw keuze.")
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text=question, response_id=f"excluded-pair-{self.run_id}",
+                        tool_trace=({"name": "ask_for_clarification", "status": "needs_input",
+                                     "result": {"status": "needs_input", "reason": "excluded_instrument_pair",
+                                                "excluded_pair": catalog_pair}},),
+                        answer_kind="free_text", response_id_reusable=False,
+                    ), None, previous_response, locale=locale,
+                )
         scheduled_revision = dict(conversation_context.get("proposal_correction_result") or {})
         if (
             scheduled_revision.get("scheduled_dca_revision") is True
@@ -6411,23 +6435,34 @@ class FinnResponsesFrontDoor:
                             **call.inputs, "asset": symbol,
                             **({"quote_currency": named_pair[1]} if named_pair in mentioned_pairs else {}),
                         })
-                if (call.name == "get_active_plan_and_strategy"
+                if (call.name in {"get_active_plan_and_strategy", "get_current_asset_scores",
+                                  "get_setup_market_matches", "get_market_snapshot",
+                                  "get_forward_returns", "get_saved_setup",
+                                  "get_personal_asset_outlook", "get_indicator_snapshot",
+                                  "get_current_technical_snapshot"}
                         and call.operation_id is None and len(mentioned_assets) == 1
                         and not mentioned_pairs):
-                    # A model-selected quote must not turn a named stock/ETF
-                    # into a synthetic crypto pair on a later read round.
+                    # A model-selected crypto quote must not turn a named
+                    # stock/ETF into a different market on a later read round.
                     named_asset = next(iter(mentioned_assets))
                     catalog_asset = DEFAULT_ASSET_CATALOG.get(named_asset) or {}
                     catalog_quote = str(catalog_asset.get("quote_currency") or "").upper()
                     if (catalog_asset.get("asset_class") in {"stock", "etf"}
                             and catalog_quote
-                            and call.inputs.get("quote_currency")
-                            and not _positive_instrument_pair_mentions(message, asset=named_asset)
-                            and not _excluded_instrument_pair_mentions(message, asset=named_asset)):
-                        call = replace(call, inputs={
-                            **call.inputs, "asset": named_asset,
-                            "quote_currency": catalog_quote,
-                        })
+                            and not _positive_instrument_pair_mentions(message, asset=named_asset)):
+                        if _excluded_instrument_pair_mentions(message, asset=named_asset):
+                            # The user rejected the catalog market. A model
+                            # may not substitute another unmentioned quote.
+                            call = replace(call, inputs={
+                                **{key: value for key, value in call.inputs.items()
+                                   if key != "quote_currency"},
+                                "asset": named_asset,
+                            })
+                        else:
+                            call = replace(call, inputs={
+                                **call.inputs, "asset": named_asset,
+                                "quote_currency": catalog_quote,
+                            })
                 if (
                     len(mentioned_pairs) == 1
                     and "read_active_setup" in call.read_tools
@@ -6708,7 +6743,12 @@ class FinnResponsesFrontDoor:
                     score_scopes = sorted({
                         (asset, quote) for asset, quote in mentioned_pairs
                     } | {
-                        (asset, None) for asset in mentioned_assets
+                        (asset, str((DEFAULT_ASSET_CATALOG.get(asset) or {}).get("quote_currency") or "").upper()
+                         if (DEFAULT_ASSET_CATALOG.get(asset) or {}).get("asset_class") in {"stock", "etf"}
+                         and not _positive_instrument_pair_mentions(message, asset=asset)
+                         and not _excluded_instrument_pair_mentions(message, asset=asset)
+                         else None)
+                        for asset in mentioned_assets
                         if not any(pair_asset == asset for pair_asset, _ in mentioned_pairs)
                     }, key=lambda item: (item[0], item[1] or ""))
                     if len(score_scopes) == 1:

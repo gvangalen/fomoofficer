@@ -323,7 +323,11 @@ def test_selected_historical_paper_decision_survives_newer_bot_decision():
                     return self
                 def first(self):
                     return {"id": 813, "bot_name": "AAPL Paper", "symbol": "AAPL",
-                            "quote_currency": None,
+                            "decision_symbol": "AAPL", "market_asset_symbol": "AAPL",
+                            "quote_currency": "USD", "decision_market_id": 9,
+                            "bot_market_id": 9, "strategy_market_id": 9,
+                            "setup_market_id": 9, "setup_symbol": "AAPL",
+                            "setup_min_score": 61, "setup_max_score": 75,
                             "action": "buy", "status": "executed",
                             "decision_ts": datetime(2026, 11, 10, 14, tzinfo=timezone.utc),
                             "order_status": "filled", "filled_amount_eur": 393.01}
@@ -340,6 +344,10 @@ def test_selected_historical_paper_decision_survives_newer_bot_decision():
         selector={"_latest_bot_decisions_only": True}, selected_feed_decision_id=813))
     assert result["data"].selected_feed_decision["decision_at_amsterdam"] == "2026-11-10 15:00:00 CET"
     assert result["data"].selected_feed_decision["paper_executed"] is True
+    assert result["data"].selected_feed_decision["pair"] == "AAPL/USD"
+    assert result["data"].selected_feed_decision["current_setup"] == {
+        "min_benchmark_score": 61, "max_benchmark_score": 75,
+    }
     assert result["data"].latest_bot_decisions == []
     assert "Geselecteerde historische Paper-feedbeslissing" in result["data"].items[0]
     assert result["as_of"] == datetime(2026, 11, 10, 14, tzinfo=timezone.utc)
@@ -362,7 +370,12 @@ def test_selected_base_only_bot_decision_survives_active_exact_pair():
                     return self
                 def first(self):
                     return {"id": 127266, "bot_name": "BTC Paper", "symbol": "BTC",
-                            "quote_currency": None, "action": "hold", "status": "planned",
+                            "decision_symbol": "BTC", "quote_currency": None,
+                            "market_asset_symbol": None, "decision_market_id": None,
+                            "bot_market_id": 5, "strategy_market_id": 5,
+                            "setup_market_id": 5, "setup_symbol": "BTC",
+                            "setup_min_score": 61, "setup_max_score": 75,
+                            "action": "hold", "status": "planned",
                             "decision_ts": datetime(2026, 11, 16, 6, 0, 18, tzinfo=timezone.utc),
                             "order_status": None, "filled_amount_eur": None}
             return Result()
@@ -378,7 +391,54 @@ def test_selected_base_only_bot_decision_survives_active_exact_pair():
         selector={"_latest_bot_decisions_only": True}, selected_feed_decision_id=127266))
     assert result["data"].selected_feed_decision["decision_at_amsterdam"] == "2026-11-16 07:00:18 CET"
     assert result["data"].selected_feed_decision["action"] == "hold"
+    assert result["data"].selected_feed_decision["pair"] is None
+    assert result["data"].selected_feed_decision["symbol"] == "BTC"
+    assert result["data"].selected_feed_decision["current_setup"] is None
     assert result["as_of"] == datetime(2026, 11, 16, 6, 0, 18, tzinfo=timezone.utc)
+
+
+def test_selected_paper_pair_uses_decision_market_and_rejects_mismatched_asset():
+    class Empty:
+        async def recent(self, *_args, **_kwargs):
+            return {"status": "no_data", "coverage": {"trades": 0,
+                    "analyzed": 0, "pending": 0, "unavailable": 0}, "reviews": []}
+
+    class Session:
+        def __init__(self, market_asset):
+            self.market_asset = market_asset
+
+        async def execute(self, _query, params):
+            assert params == {"user_id": 42, "decision_id": 813}
+            class Result:
+                def __init__(self, row):
+                    self.row = row
+                def mappings(self):
+                    return self
+                def first(self):
+                    return self.row
+            return Result({"id": 813, "bot_id": 130, "bot_name": "BTC Paper",
+                "symbol": "BTC", "decision_symbol": "BTC", "market_asset_symbol": self.market_asset,
+                "quote_currency": "EUR", "decision_market_id": 5, "bot_market_id": 6,
+                "strategy_market_id": 6, "setup_market_id": 6, "setup_symbol": "BTC",
+                "setup_min_score": 61, "setup_max_score": 75,
+                "action": "hold", "status": "planned",
+                "decision_ts": datetime(2026, 11, 16, 6, tzinfo=timezone.utc),
+                "order_status": None, "filled_amount_eur": None})
+
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    for market_asset, expected_pair in (("BTC", "BTC/EUR"), ("ETH", None)):
+        adapter = object.__new__(ReviewToolAdapter)
+        adapter.session = Session(market_asset)
+        adapter.repository = Empty()
+        adapter.bot_service = Empty()
+        adapter.closed_trades = Empty()
+        adapter.sources = FinnV2InformationSourceRegistry()
+        result = asyncio.run(adapter.execute(user_id=42, asset="BTC", selected_feed_decision_id=813,
+            selector={"_latest_bot_decisions_only": True}))
+        selected = result["data"].selected_feed_decision
+        assert selected["pair"] == expected_pair
+        assert selected["symbol"] == (expected_pair or "BTC")
+        assert selected["current_setup"] is None
 
 
 def test_saved_feed_selection_does_not_bind_an_unrelated_asset_question():
