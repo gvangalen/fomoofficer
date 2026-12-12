@@ -6,10 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-antwoord op geselecteerde Paper-botfeedkaart (12 december 2026)
 
-Phase: `LOCAL_VALIDATED_PR_CI_RUNNING`. Branch:
+Phase: `PROVIDER_VALIDATED_READY_TO_DEPLOY`. Branch:
 `codex/cfo-paper-feed-answer-20261212`,
 [concept-PR #1645](https://github.com/gvangalen/fomoofficer/pull/1645).
-Productcommit `79434db98d174ef90f6d1776fbb8dd5f02277a82`.
+Productcommit `961291cbe2170ef001d604a0da4fd18385cbcc54`.
 Een ingelogde browserproef op `907d4ff43557f45c54cfd1767d98b7605d08b0c4`
 liet een AAPL Paper-feedkaart zien: de bot wachtte omdat de koers te oud was
 voor een Paper-order. CFO benoemde het besluit, maar las de gekoppelde
@@ -22,16 +22,17 @@ legacy-besluit zonder historische markt-ID blijft het label bij de basisasset;
 een huidige botmarkt wordt niet als historisch paar gepresenteerd. Bij een
 verouderde koers geeft CFO direct een controlepunt voor de volgende
 koersupdate. Een prijsgrens of ontbrekende score activeert die stap niet.
-De route leest alleen en plaatst geen order of botwijziging. De gerichte
-backendtests slagen **62/62** en de volledige lokale backendset
+De route leest alleen en plaatst geen order of botwijziging. De latere
+stock-/ETF-planlezingen houden de catalogusvaluta vast; een expliciet
+uitgesloten paar veroorzaakt eerst een verduidelijking zonder marktread.
+De gerichte backendtests slagen **195/195** en de volledige lokale backendset
 **6.649 geslaagd, 10 overgeslagen**. Onafhankelijke read-only QA- en
 Security-codereviews vonden geen resterende blocker. De gewone PR-CI slaagde
-[5/5](https://github.com/gvangalen/fomoofficer/actions/runs/49013085314).
-De handmatige
-[providerregressie 49014102958](https://github.com/gvangalen/fomoofficer/actions/runs/49014102958)
-voltooide de backendset, maar faalde in de bestaande synthetische SPY-planprobe:
-`quotes_exact=FAIL`. De oorzaak wordt onderzocht; dit is geen groen
-providergate voor deze kandidaat.
+[5/5](https://github.com/gvangalen/fomoofficer/actions/runs/49016508150).
+De eerste handmatige providerproef vond een quote-scopefout bij SPY. Die is
+hersteld; de echte generieke planprobe op de productcommit is groen in
+[workflow 49016514808](https://github.com/gvangalen/fomoofficer/actions/runs/49016514808).
+De selectorproef in die workflow slaagde ook; alle vijf jobs zijn groen.
 De wijziging is nog **niet live**; deployidentiteit en
 ingelogde live herproef volgen pas na CI en merge.
 
