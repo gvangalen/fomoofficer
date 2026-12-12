@@ -80,6 +80,19 @@ def _safe_asset_failure(error: Exception, trace: dict) -> dict[str, str]:
             "error_category": _safe_error_category(error)}
 
 
+def _safe_score_diagnostic(trace: dict) -> dict:
+    raw = trace.get("score_diagnostic") or {}
+    components = raw.get("components_fresh") or {}
+    return {
+        "score_present": raw.get("score_present") is True,
+        "as_of_today": raw.get("as_of_today") is True,
+        "components_fresh": {
+            category: components.get(category) is True
+            for category in ("macro", "technical", "market")
+        },
+    }
+
+
 def _score_in_answer(content: str, score: str) -> bool:
     lower = content.casefold()
     score_matches = re.findall(r"(?<!\d)(\d{1,3}(?:[,.]\d+)?)\s*/\s*100\b", lower)
@@ -278,10 +291,11 @@ def _seed_asset_only(user_id: int, namespace: str, trace: dict) -> None:
                     "technical_indicators": "technical_reading_copy",
                     "market_data_indicators": "market_reading_copy",
                 }[table]
-                # The original stale-score fixture deliberately ages its
-                # market reading. This child needs a current synthetic
-                # measurement to exercise a *verified* analysis card.
-                source_time = ("NOW()" if table == "market_data_indicators"
+                # The source fixture deliberately ages its RSI by one hour;
+                # crypto RSI expires after 15 minutes. Stamp the synthetic
+                # SOL technical and market readings at fixture creation so
+                # this child can exercise a verified analysis card.
+                source_time = ("NOW()" if table in {"technical_indicators", "market_data_indicators"}
                                else "source_observed_at")
                 market_scope = ("" if table == "macro_data" else " AND market_id IS NULL")
                 cursor.execute(f"""INSERT INTO {table}
@@ -430,17 +444,27 @@ async def _blocker_refresh_matrix(user_id: int) -> None:
         await session.commit()
 
 
-async def _analysis(user_id: int) -> tuple[str, str, str]:
+async def _analysis(user_id: int, trace: dict) -> tuple[str, str, str]:
     from backend.infrastructure.database import async_session_factory
     from backend.services.finn_coach_feed_service import FinnCoachFeedService
     from backend.services.setup_market_match_service import SetupMarketMatchService
 
     async with async_session_factory() as session:
         assessment = await SetupMarketMatchService(session).for_asset(user_id, "SOL", setups=[])
-        if assessment.get("source_status") != "available":
-            raise RuntimeError("feed_journey_score_unavailable")
         score = assessment.get("benchmark_score")
         moment = assessment.get("as_of")
+        component_status = assessment.get("component_source_status") or {}
+        trace["score_diagnostic"] = {
+            "score_present": score is not None,
+            "as_of_today": isinstance(moment, date)
+            and moment == datetime.now(timezone.utc).date(),
+            "components_fresh": {
+                category: component_status.get(f"{category}_score") == "fresh"
+                for category in ("macro", "technical", "market")
+            },
+        }
+        if assessment.get("source_status") != "available":
+            raise RuntimeError("feed_journey_score_unavailable")
         if (score is None or not isinstance(moment, date)
                 or moment != datetime.now(timezone.utc).date()):
             raise RuntimeError("feed_journey_score_unavailable")
@@ -533,7 +557,7 @@ def _case(namespace: str, bound: int, *, run_async, trace: dict) -> dict:
         trace["stage"] = "score_build"
         build_daily_scores_for_user(user_id, ["SOL"], publish_feed=False)
         trace["stage"] = "analysis_publish"
-        analysis_id, saved_score, source_date = run_async(_analysis(user_id))
+        analysis_id, saved_score, source_date = run_async(_analysis(user_id, trace))
         trace["stage"] = "read_state"
         run_async(_read_state_matrix(user_id, analysis_id))
         trace["stage"] = "analysis_discuss"
@@ -630,6 +654,8 @@ def run(namespace: str) -> dict:
                     result["report_failure"] = _safe_report_failure(error, trace)
                 if trace["stage"] == "asset_evidence":
                     result["asset_failure"] = _safe_asset_failure(error, trace)
+                if trace["stage"] == "analysis_publish":
+                    result["score_diagnostic"] = _safe_score_diagnostic(trace)
             if live_attempts:
                 result = {"result": "FAIL", "reason": "feed_journey_unexpected_write",
                           "failure_stage": trace["stage"],

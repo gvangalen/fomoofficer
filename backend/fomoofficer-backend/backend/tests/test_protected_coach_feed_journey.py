@@ -34,6 +34,54 @@ def test_journey_runner_allowlist_never_exports_private_exception():
     ) == "feed_journey_report_card_missing"
 
 
+def test_child_sol_rsi_is_stamped_with_fixture_time(monkeypatch):
+    statements = []
+
+    class Cursor:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def execute(self, query, *_args):
+            statements.append(query)
+
+        def fetchone(self):
+            if "SELECT is_active,ai_preferences" in statements[-1]:
+                return (False, {"qa_fixture": probe.fixture.FIXTURE_MARKER,
+                                "qa_namespace": NAMESPACE})
+            return (0,)
+
+    class Connection:
+        def cursor(self):
+            return Cursor()
+
+        def commit(self):
+            pass
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(probe.fixture, "_connection", Connection)
+    probe._seed_asset_only(123, NAMESPACE, {})
+    technical = next(query for query in statements if "INSERT INTO technical_indicators" in query)
+    macro = next(query for query in statements if "INSERT INTO macro_data" in query)
+    assert "value,NOW(),NOW()" in technical
+    assert "value,source_observed_at,source_observed_at" in macro
+
+
+def test_score_diagnostic_exports_only_fixed_booleans():
+    assert probe._safe_score_diagnostic({"score_diagnostic": {
+        "score_present": True, "as_of_today": "private",
+        "components_fresh": {"technical": True, "private": "account data"},
+        "private": "account data",
+    }}) == {
+        "score_present": True, "as_of_today": False,
+        "components_fresh": {"macro": False, "technical": True, "market": False},
+    }
+
+
 def test_journey_discussion_diagnostic_is_allowlisted(monkeypatch):
     async def rejected(_user, _item, *, symbol, question, diagnostic, content_check):
         diagnostic.update({

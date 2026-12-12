@@ -4,6 +4,27 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO-feed QA-scorefixture herstel (12 december 2026)
+
+Phase: `BUILD_VALIDATED_PENDING_CI`. De onafhankelijke beschermde
+[QA-run 49003060057](https://github.com/gvangalen/fomoofficer/actions/runs/49003060057)
+op publieke SHA `60cf56670c3d2a100ff96e691389e2574df42197` had geldige
+fixture-authenticatie en SHA-pariteit, maar stopte bij `analysis_publish` met
+`feed_journey_score_unavailable`; verdict **NOT_ACCEPTED**. De inactieve
+QA-fixture bleef in quarantaine. Er waren nul Live-aanroepen en transacties.
+De zichtbare browserkaart, blauwe stip, Bespreek-klik en refresh zijn nog
+`UNTESTED` wegens ontbrekende beschermde ingelogde browsersessie.
+
+De bronfixture zet ETH-RSI op één uur oud; voor SOL verloopt crypto-RSI na
+15 minuten. De herstelkandidaat stempelt alleen de synthetische SOL-technische
+en marktmetingen bij het aanmaken van het geïsoleerde kindaccount op het
+testmoment en voegt vaste boolean categorie-diagnose toe. Dit verandert geen
+productbron of koersregel. Gerichte tests: **16/16**; volledige backendset:
+**6.643 geslaagd, 10 overgeslagen**. Onafhankelijke QA- en Security-codereview
+vonden geen blokkade. De scoreopbouw en feedflow zijn pas bewezen na nieuwe
+beschermde live QA. De oude quarantainerecord blijft inactief tot een aparte
+exact-namespace audit/cleanup-route beschikbaar is.
+
 ## Huidige QA-controlkandidaat: CFO-feed op fomoofficer.com (12 december 2026)
 
 Phase: `DEPLOYED_PENDING_INDEPENDENT_QA_RETRY`. Branch:
