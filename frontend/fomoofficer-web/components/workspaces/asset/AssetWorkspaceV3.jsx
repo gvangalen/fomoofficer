@@ -53,7 +53,7 @@ import { FINN_INDICATOR_MODAL_COMPLETED_EVENT } from "@/lib/finnCommandSearch";
 import { formatBenchmarkScore, indicatorSourceFreshness, oldestScoredEvidenceSource, validatedDayEvidence } from "@/lib/workspace/canonicalScorePresentation.mjs";
 import { quotePresentationStatus } from "@/lib/workspace/quotePresentationStatus.mjs";
 import { marketConditionForScore } from "@/lib/setup/scoreConditions.mjs";
-import { availableTradingQuotes, benchmarkScaleBands, benchmarkSetupSessionKey, benchmarkSetupView, resolveTradingQuote, selectedBenchmarkSetupMatch, tradingQuoteSessionKey, withSelectedBenchmarkSetup, withSelectedTradingQuote } from "@/lib/setup/benchmarkScale.mjs";
+import { availableTradingQuotes, benchmarkScaleBands, benchmarkSetupSessionKey, benchmarkSetupView, matchesForAnalysisMarket, resolveTradingQuote, selectedBenchmarkSetupMatch, tradingQuoteSessionKey, withSelectedBenchmarkSetup, withSelectedTradingQuote } from "@/lib/setup/benchmarkScale.mjs";
 
 const SEARCH_OPEN_EVENT = "finn-command-search:open";
 
@@ -150,6 +150,12 @@ function getUiCopy(locale = "nl") {
       selectedPeriodScore: "Selected period score",
       benchmarkExplanation: "A weighted average of your Market, Macro and Technical indicators. Your setup is compared with it; the strategy decides whether a trade follows.",
       benchmarkDetails: "See indicators and weights",
+      benchmarkEdit: "Adjust benchmark",
+      activePlan: "Your plan",
+      openPlan: "Open plan",
+      createPlan: "Create a plan",
+      selectPlan: "Select plan",
+      planDailyOnly: "Plan comparison is available for the daily benchmark.",
       marketSituation: "Market situation",
       periodCompositionTitle: "Scores for the selected periods",
       benchmarkAssetTitle: (symbol) => `Your ${symbol} benchmark`,
@@ -376,6 +382,12 @@ function getUiCopy(locale = "nl") {
       selectedPeriodScore: "Score des gewählten Zeitraums",
       benchmarkExplanation: "Gewichteter Durchschnitt deiner Markt-, Makro- und technischen Indikatoren. Dein Setup wird damit verglichen; die Strategie entscheidet über einen Trade.",
       benchmarkDetails: "Indikatoren und Gewichtung ansehen",
+      benchmarkEdit: "Benchmark anpassen",
+      activePlan: "Dein Plan",
+      openPlan: "Plan öffnen",
+      createPlan: "Plan erstellen",
+      selectPlan: "Plan auswählen",
+      planDailyOnly: "Der Planvergleich ist für den Tagesbenchmark verfügbar.",
       marketSituation: "Marktlage",
       periodCompositionTitle: "Scores der gewählten Zeiträume",
       benchmarkAssetTitle: (symbol) => `Dein ${symbol}-Benchmark`,
@@ -601,6 +613,12 @@ function getUiCopy(locale = "nl") {
     selectedPeriodScore: "Score gekozen periode",
     benchmarkExplanation: "Gewogen gemiddelde van jouw Markt-, Macro- en Technisch-indicatoren. Je setup wordt hiermee vergeleken; de strategie bepaalt of er een trade volgt.",
     benchmarkDetails: "Bekijk indicatoren en weging",
+    benchmarkEdit: "Pas je benchmark aan",
+    activePlan: "Jouw plan",
+    openPlan: "Open plan",
+    createPlan: "Maak een plan",
+    selectPlan: "Kies plan",
+    planDailyOnly: "Planvergelijking is beschikbaar voor de dagbenchmark.",
     marketSituation: "Marktsituatie",
     periodCompositionTitle: "Scores voor de gekozen perioden",
     benchmarkAssetTitle: (symbol) => `Jouw ${symbol}-benchmark`,
@@ -1624,8 +1642,7 @@ function buildSectionInsight(sectionId, sectionScore, ui, sourceStatus = null, r
   );
 }
 
-function ScoreOverview({ assetSymbol, market, macro, technical, combined, dailyEvidence, indicativeScore, missingIndicators, sections, weights, loading, onSaveWeights, onOpenPlan, onSelectSetup, selectedSetupId, setupMatches, setupMatchError, ui, locale, conditionOptions, isDailyBenchmark, quoteStatus }) {
-  const [isEditing, setIsEditing] = useState(false);
+function ScoreOverview({ assetSymbol, market, macro, technical, combined, dailyEvidence, indicativeScore, missingIndicators, sections, weights, loading, onSaveWeights, onOpenPlan, onSelectSetup, selectedSetupId, setupMatches, setupMatchError, isEditing, onEditChange, ui, locale, conditionOptions, isDailyBenchmark, quoteStatus }) {
   const [isSaving, setIsSaving] = useState(false);
   const [localWeights, setLocalWeights] = useState(() => normalizeWeights(weights));
 
@@ -1641,9 +1658,7 @@ function ScoreOverview({ assetSymbol, market, macro, technical, combined, dailyE
   const currentScore = normalizeScore(combined?.score);
   const partialScore = currentScore === null && isDailyBenchmark ? normalizeScore(indicativeScore) : null;
   const shownScore = currentScore ?? partialScore;
-  const eligibleMatches = isDailyBenchmark && Array.isArray(setupMatches) ? setupMatches.filter((match) =>
-    String(match?.symbol || "").toUpperCase() === assetSymbol
-  ) : [];
+  const eligibleMatches = isDailyBenchmark && Array.isArray(setupMatches) ? setupMatches : [];
   const selectedMatch = selectedBenchmarkSetupMatch(eligibleMatches, selectedSetupId);
   const view = benchmarkSetupView(currentScore, selectedMatch);
   const scaleBands = benchmarkScaleBands();
@@ -1697,7 +1712,7 @@ function ScoreOverview({ assetSymbol, market, macro, technical, combined, dailyE
     setIsSaving(true);
     try {
       await onSaveWeights(localWeights);
-      setIsEditing(false);
+      onEditChange(false);
     } finally {
       setIsSaving(false);
     }
@@ -1718,7 +1733,7 @@ function ScoreOverview({ assetSymbol, market, macro, technical, combined, dailyE
         </div>
         <button
           type="button"
-          onClick={() => setIsEditing((current) => !current)}
+          onClick={() => onEditChange(!isEditing)}
           className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.15em] transition ${
             isEditing
               ? "border-slate-300 bg-slate-900 text-white"
@@ -1803,7 +1818,7 @@ function ScoreOverview({ assetSymbol, market, macro, technical, combined, dailyE
                 </select>
               </label>
             ) : selectedMatch ? (
-              <button type="button" onClick={onOpenPlan} className="text-left text-xs font-bold text-blue-700 hover:underline">{selectedMatch.name}</button>
+              <button type="button" onClick={() => onOpenPlan(selectedMatch.setup_id)} className="text-left text-xs font-bold text-blue-700 hover:underline">{selectedMatch.name}</button>
             ) : null}
             {setupZoneLabel ? <p className="text-xs font-semibold text-slate-900">{ui.benchmarkSetupZone}: {setupZoneLabel}</p> : null}
             <p className="mt-1 text-xs leading-relaxed text-slate-600">{statusText}</p>
@@ -1946,8 +1961,14 @@ function ActiveAssetCard({
   indicativeScore,
   conditionOptions,
   isDailyBenchmark,
+  setupMatches,
+  setupMatchError,
+  selectedSetupId,
   locale,
   onSelectAsset,
+  onEditBenchmark,
+  onSelectSetup,
+  onOpenPlan,
   ui,
 }) {
   const changeValue = Number(change24h);
@@ -1960,6 +1981,22 @@ function ActiveAssetCard({
   const situation = condition ? conditionOptions?.[condition.id]?.title : ui.unavailable;
   const partialScore = isDailyBenchmark && combinedSummary.score === null
     ? normalizeScore(indicativeScore) : null;
+  const selectedMatch = selectedBenchmarkSetupMatch(setupMatches, selectedSetupId);
+  const planView = benchmarkSetupView(isDailyBenchmark ? combinedSummary.score : null, selectedMatch);
+  const planStatus = setupMatchError ? ui.benchmarkReadError
+    : setupMatches === null ? ui.benchmarkUpdating
+      : !isDailyBenchmark ? ui.planDailyOnly
+        : ({
+          no_setup: ui.benchmarkNoSetup,
+          no_condition: ui.benchmarkNoCondition,
+          insufficient_data: ui.benchmarkMissing,
+          updating: ui.benchmarkUpdating,
+          matches: ui.benchmarkMatches,
+          outside_conditions: ui.benchmarkOutside,
+        }[planView.status]);
+  const planBounds = planView.zone
+    ? `${ui.benchmarkSetupZone}: ${ui.benchmarkCustom(planView.minimum, planView.maximum)}/100`
+    : null;
 
   return (
     <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white px-4 py-3.5 shadow-[0_18px_40px_-36px_rgba(15,23,42,0.26)]">
@@ -1979,7 +2016,7 @@ function ActiveAssetCard({
         </div>
       </div>
 
-      <div className="mt-2.5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.9fr)] lg:items-center">
+      <div className="mt-2.5 grid gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(190px,0.7fr)_minmax(260px,1fr)] xl:items-stretch">
         <div className="flex min-w-0 items-center gap-3 overflow-hidden">
             <button
               type="button"
@@ -2007,26 +2044,40 @@ function ActiveAssetCard({
             <span className="shrink-0 text-[12px] font-black uppercase tracking-[0.14em] text-slate-400">1D</span>
         </div>
 
-        <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3">
-          <div className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-600">{ui.benchmarkTitle}</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <strong className="text-lg font-black text-slate-950">{situation}</strong>
-            <span className="text-xs font-bold text-slate-600">
-              {partialScore !== null ? ui.indicativeBenchmark : isDailyBenchmark ? ui.benchmarkScore : ui.selectedPeriodScore}: {combinedSummary.score === null && partialScore === null ? "—" : `${formatBenchmarkScore(combinedSummary.score ?? partialScore, locale)}/100`}
-            </span>
+        <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3">
+          <div className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-600">
+            {partialScore !== null ? ui.indicativeBenchmark : isDailyBenchmark ? ui.benchmarkScore : ui.selectedPeriodScore}
           </div>
-          {partialScore !== null ? (
-            <p className="mt-1 text-[11px] font-semibold text-amber-700">
-              {ui.indicativeNotForBots}
-            </p>
+          <div className="mt-1 text-[27px] font-black leading-none tracking-tight text-slate-950">
+            {combinedSummary.score === null && partialScore === null ? "—" : `${formatBenchmarkScore(combinedSummary.score ?? partialScore, locale)}/100`}
+          </div>
+          <div className="mt-1 text-xs font-semibold text-slate-600">{partialScore !== null ? ui.unavailable : situation}</div>
+          {partialScore !== null ? <p className="mt-1 text-[11px] text-amber-700">{ui.indicativeNotForBots}</p> : null}
+          {quoteStatus === "closed_session" && combinedSummary.score !== null ? <p className="mt-1 text-[11px] text-amber-700">{ui.closedSessionScore}</p> : null}
+          <button type="button" onClick={onEditBenchmark} className="mt-2 inline-flex w-fit items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
+            {ui.benchmarkEdit} <ArrowRight size={12} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3 lg:col-span-2 xl:col-span-1">
+          <div className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-600">{ui.activePlan}</div>
+          {selectedMatch ? (
+            <>
+              {setupMatches.length > 1 ? (
+                <select value={String(selectedMatch.setup_id)} onChange={(event) => onSelectSetup(event.target.value)} aria-label={ui.selectPlan}
+                  className="mt-1 min-w-0 max-w-full rounded-lg border border-blue-200 bg-white px-2 py-1.5 text-sm font-bold text-slate-950">
+                  {setupMatches.map((match) => <option key={match.setup_id} value={match.setup_id}>{match.name}</option>)}
+                </select>
+              ) : <strong className="mt-1 truncate text-base font-black text-slate-950" title={selectedMatch.name}>{selectedMatch.name}</strong>}
+              {planBounds ? <p className="mt-1 text-xs font-semibold text-slate-700">{planBounds}</p> : null}
+            </>
           ) : null}
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-600">{ui.benchmarkExplanation}</p>
-          {quoteStatus === "closed_session" && combinedSummary.score !== null ? (
-            <p className="mt-1 text-[11px] text-amber-700">{ui.closedSessionScore}</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600" role="status">{planStatus}</p>
+          {setupMatches !== null ? (
+            <button type="button" onClick={() => onOpenPlan(selectedMatch?.setup_id)} className="mt-2 inline-flex w-fit items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
+              {selectedMatch ? ui.openPlan : ui.createPlan} <ArrowRight size={12} aria-hidden="true" />
+            </button>
           ) : null}
-          <a href="#benchmark-uitleg" className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline">
-            {ui.benchmarkDetails} <ArrowRight size={12} aria-hidden="true" />
-          </a>
         </div>
       </div>
     </section>
@@ -2595,6 +2646,7 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
     refresh: refreshPersistedWatchlist,
   } = useWatchlist();
   const { locale, t } = useTranslation();
+  const [benchmarkEditing, setBenchmarkEditing] = useState(false);
   const { openConfirm, showSnackbar } = useModal();
   const ui = useMemo(() => getUiCopy(locale), [locale]);
   const symbolFromUrl = searchParams.get("symbol")?.toUpperCase();
@@ -2743,6 +2795,10 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
   const workspace = (setupMatches !== null && tradingMarkets.symbol === activeSymbol &&
     (!quoteSelectionKey || rememberedQuote.key === quoteSelectionKey) &&
     matchesWorkspaceAsset(loadedWorkspace, activeSymbol, periods, activeQuoteCurrency)) ? loadedWorkspace : null;
+  const analysisSetupMatches = useMemo(() =>
+    setupMatchLoading || setupMatchError || !workspace ? null
+      : matchesForAnalysisMarket(setupMatches, activeSymbol, activeQuoteCurrency),
+  [activeQuoteCurrency, activeSymbol, setupMatchError, setupMatchLoading, setupMatches, workspace]);
   useEffect(() => {
     setExpandedRowKey(null);
   }, [activeSymbol, workspace?.market_id, workspace?.quote_currency]);
@@ -3345,6 +3401,29 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
     }));
   };
 
+  const handleSelectSetup = (setupId) => {
+    if (setupSelectionKey) {
+      window.sessionStorage.setItem(setupSelectionKey, String(setupId));
+      setRememberedSetup({ key: setupSelectionKey, id: String(setupId) });
+    }
+    const query = new URLSearchParams(withSelectedBenchmarkSetup(searchParams.toString(), setupId));
+    const chosenMatch = setupMatches?.find((match) => String(match.setup_id) === String(setupId));
+    if (chosenMatch?.quote_currency) query.set("quote", String(chosenMatch.quote_currency).toUpperCase());
+    else query.delete("quote");
+    router.replace(`${pathname || "/asset"}?${query.toString()}`, { scroll: false });
+  };
+
+  const openPlan = (setupId) => {
+    const query = new URLSearchParams({ symbol: activeSymbol });
+    if (setupId) query.set("setup_id", String(setupId));
+    router.push(`/setup?${query.toString()}`);
+  };
+
+  const editBenchmark = () => {
+    setBenchmarkEditing(true);
+    document.getElementById("benchmark-uitleg")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
     <section className="space-y-3">
       <ActiveAssetCard
@@ -3361,8 +3440,14 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
         indicativeScore={workspace?.daily?.indicative_benchmark_score}
         conditionOptions={t?.setups?.marketConditions?.options}
         isDailyBenchmark={Object.values(periods).every((period) => period === "day")}
+        setupMatches={analysisSetupMatches}
+        setupMatchError={setupMatchError}
+        selectedSetupId={selectedSetupId}
         locale={locale}
         onSelectAsset={() => openSearch({ mode: "asset" })}
+        onEditBenchmark={editBenchmark}
+        onSelectSetup={handleSelectSetup}
+        onOpenPlan={openPlan}
         ui={ui}
       />
 
@@ -3407,23 +3492,13 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
         locale={locale}
         loading={scoresLoading}
         onSaveWeights={saveWeights}
-        onOpenPlan={() => router.push(`/setup?symbol=${encodeURIComponent(activeSymbol)}`)}
-        onSelectSetup={(setupId) => {
-          if (setupSelectionKey) {
-            window.sessionStorage.setItem(setupSelectionKey, String(setupId));
-            setRememberedSetup({ key: setupSelectionKey, id: String(setupId) });
-          }
-          const query = new URLSearchParams(withSelectedBenchmarkSetup(searchParams.toString(), setupId));
-          const chosenMatch = setupMatches?.find((match) => String(match.setup_id) === String(setupId));
-          if (chosenMatch?.quote_currency) query.set("quote", String(chosenMatch.quote_currency).toUpperCase());
-          else query.delete("quote");
-          router.replace(`${pathname || "/asset"}?${query.toString()}`, { scroll: false });
-        }}
+        onOpenPlan={openPlan}
+        onSelectSetup={handleSelectSetup}
         selectedSetupId={selectedSetupId}
-        setupMatches={setupMatchLoading || setupMatchError ? null : activeQuoteCurrency ? setupMatches?.filter((match) =>
-          match.market_id && String(match.quote_currency).toUpperCase() === activeQuoteCurrency
-        ) : setupMatches}
+        setupMatches={analysisSetupMatches}
         setupMatchError={setupMatchError}
+        isEditing={benchmarkEditing}
+        onEditChange={setBenchmarkEditing}
         ui={ui}
         conditionOptions={t?.setups?.marketConditions?.options}
         isDailyBenchmark={Object.values(periods).every((period) => period === "day")}
