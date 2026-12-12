@@ -27,6 +27,8 @@ SAFE_FAILURES = frozenset({
     "feed_journey_discuss_failed", "feed_journey_discuss_runtime_failed",
     "feed_journey_discuss_contract_failed", "feed_journey_unexpected_write",
     "feed_journey_cleanup_failed", "feed_journey_quarantine_failed",
+    "feed_journey_read_state_failed", "feed_journey_duplicate_card",
+    "feed_journey_auto_close_failed", "feed_journey_resolved_read_failed",
     "feed_journey_runtime_failed",
 })
 _MONTHS_NL = (
@@ -318,6 +320,116 @@ async def _card(user_id: int, kind: str) -> dict:
         return item
 
 
+async def _read_state_matrix(user_id: int, item_id: str) -> None:
+    """Exercise the persisted feed contract without changing an ordinary account."""
+    from backend.infrastructure.database import async_session_factory
+    from backend.services.finn_coach_feed_service import FinnCoachFeedService
+
+    async with async_session_factory() as session:
+        feed = FinnCoachFeedService(session)
+        initial = await feed.detail(user_id=user_id, item_id=item_id)
+        if not initial or initial["status"] != "unread" or initial["read_state"] != "unread":
+            raise RuntimeError("feed_journey_read_state_failed")
+        if await feed.reconcile_journey_next_steps(user_id=user_id, symbol="SOL"):
+            raise RuntimeError("feed_journey_duplicate_card")
+        repeated = [item for item in await feed.list(user_id=user_id, history=True)
+                    if item.get("event_type") == "analysis_ready"]
+        if len(repeated) != 1 or repeated[0]["id"] != item_id:
+            raise RuntimeError("feed_journey_duplicate_card")
+        if await feed.set_status(user_id=user_id, item_id=item_id, status="read") != "read":
+            raise RuntimeError("feed_journey_read_state_failed")
+        await session.commit()
+        active = [item for item in await feed.list(user_id=user_id)
+                  if item.get("event_type") == "analysis_ready"]
+        if (len(active) != 1 or active[0]["id"] != item_id
+                or active[0]["status"] != "read" or active[0]["read_state"] != "read"):
+            raise RuntimeError("feed_journey_read_state_failed")
+
+
+async def _closed_card_matrix(user_id: int, item_id: str) -> None:
+    from backend.infrastructure.database import async_session_factory
+    from backend.services.finn_coach_feed_service import FinnCoachFeedService
+
+    async with async_session_factory() as session:
+        feed = FinnCoachFeedService(session)
+        detail = await feed.detail(user_id=user_id, item_id=item_id)
+        if not detail or detail["status"] != "handled" or detail["read_state"] != "read":
+            raise RuntimeError("feed_journey_auto_close_failed")
+        if any(item["id"] == item_id for item in await feed.list(user_id=user_id)):
+            raise RuntimeError("feed_journey_auto_close_failed")
+        history = [item for item in await feed.list(user_id=user_id, history=True)
+                   if item["id"] == item_id]
+        if len(history) != 1 or history[0]["read_state"] != "read":
+            raise RuntimeError("feed_journey_auto_close_failed")
+
+
+async def _resolved_read_matrix(user_id: int) -> None:
+    """A click racing with auto-resolution acknowledges history, never reopens it."""
+    from backend.infrastructure.database import async_session_factory
+    from backend.services.finn_coach_feed_service import FinnCoachFeedService
+
+    key = "qa-feed-resolved-read:SOL"
+    async with async_session_factory() as session:
+        feed = FinnCoachFeedService(session)
+        item_id = await feed.publish(
+            user_id=user_id, event_key=key, event_type="data_blocked",
+            subject_type="asset", subject_id="SOL", subject="SOL", symbol="SOL",
+            evidence={"missing_categories": ["market"]},
+        )
+        await session.commit()
+        if not item_id:
+            raise RuntimeError("feed_journey_resolved_read_failed")
+        await feed.resolve(user_id=user_id, event_key=key)
+        await session.commit()
+        if await feed.set_status(user_id=user_id, item_id=item_id, status="read",
+                                 allow_resolved_read=True) != "resolved":
+            raise RuntimeError("feed_journey_resolved_read_failed")
+        await session.commit()
+        detail = await feed.detail(user_id=user_id, item_id=item_id)
+        if (not detail or detail["status"] != "resolved" or detail["read_state"] != "read"
+                or any(item["id"] == item_id for item in await feed.list(user_id=user_id))):
+            raise RuntimeError("feed_journey_resolved_read_failed")
+
+
+async def _blocker_refresh_matrix(user_id: int) -> None:
+    """New source detail updates one card without a second unread notification."""
+    from backend.infrastructure.database import async_session_factory
+    from backend.services.finn_coach_feed_service import FinnCoachFeedService
+
+    key = "qa-feed-blocker-refresh:SOL"
+    async with async_session_factory() as session:
+        feed = FinnCoachFeedService(session)
+        first_id = await feed.publish(
+            user_id=user_id, event_key=key, event_type="data_blocked",
+            subject_type="asset", subject_id="SOL", subject="SOL", symbol="SOL",
+            evidence={"component_source_status": {"market": "missing"}},
+        )
+        await session.commit()
+        if not first_id:
+            raise RuntimeError("feed_journey_duplicate_card")
+        first = await feed.detail(user_id=user_id, item_id=first_id)
+        if not first or first["read_state"] != "unread":
+            raise RuntimeError("feed_journey_read_state_failed")
+        if await feed.set_status(user_id=user_id, item_id=first_id, status="read") != "read":
+            raise RuntimeError("feed_journey_read_state_failed")
+        await session.commit()
+        second_id = await feed.publish(
+            user_id=user_id, event_key=key, event_type="data_blocked",
+            subject_type="asset", subject_id="SOL", subject="SOL", symbol="SOL",
+            evidence={"component_source_status": {"market": "stale"}},
+        )
+        await session.commit()
+        rows = [item for item in await feed.list(user_id=user_id, history=True)
+                if item.get("event_key") == key]
+        if (second_id is not None or len(rows) != 1 or rows[0]["id"] != first_id
+                or rows[0]["created_at"] != first["created_at"]
+                or rows[0]["status"] != "read" or rows[0]["read_state"] != "read"
+                or (rows[0].get("evidence") or {}).get("component_source_status", {}).get("market") != "stale"):
+            raise RuntimeError("feed_journey_duplicate_card")
+        await feed.resolve(user_id=user_id, event_key=key)
+        await session.commit()
+
+
 async def _analysis(user_id: int) -> tuple[str, str, str]:
     from backend.infrastructure.database import async_session_factory
     from backend.services.finn_coach_feed_service import FinnCoachFeedService
@@ -422,6 +534,8 @@ def _case(namespace: str, bound: int, *, run_async, trace: dict) -> dict:
         build_daily_scores_for_user(user_id, ["SOL"], publish_feed=False)
         trace["stage"] = "analysis_publish"
         analysis_id, saved_score, source_date = run_async(_analysis(user_id))
+        trace["stage"] = "read_state"
+        run_async(_read_state_matrix(user_id, analysis_id))
         trace["stage"] = "analysis_discuss"
         run_async(_discuss_checked(
             user_id, analysis_id,
@@ -431,6 +545,10 @@ def _case(namespace: str, bound: int, *, run_async, trace: dict) -> dict:
                 content, saved_score, source_date),
             trace=trace,
         ))
+        trace["stage"] = "auto_close"
+        run_async(_closed_card_matrix(user_id, analysis_id))
+        trace["stage"] = "resolved_read"
+        run_async(_resolved_read_matrix(user_id))
         trace["stage"] = "score_invalidate"
         run_async(_invalidate_score(user_id))
         trace["stage"] = "report_publish"
@@ -460,6 +578,8 @@ def _case(namespace: str, bound: int, *, run_async, trace: dict) -> dict:
                 content, saved_score, report["report_date"]),
             trace=trace,
         ))
+        trace["stage"] = "blocker_refresh"
+        run_async(_blocker_refresh_matrix(user_id))
         trace["stage"] = "safety"
         if coach_probe._counts(user_id) != (0, 0, 0, 0):
             raise RuntimeError("feed_journey_unexpected_write")
@@ -467,7 +587,10 @@ def _case(namespace: str, bound: int, *, run_async, trace: dict) -> dict:
         return {"result": "PASS", "analysis_ready": True,
                 "dated_score": True, "invalid_score_hidden": True,
                 "report_attention": True, "analysis_discuss": True,
-                "report_discuss": True, "read_only_discussions": True}
+                "report_discuss": True, "read_only_discussions": True,
+                "one_analysis_card": True, "read_state_persisted": True,
+                "discussion_auto_closed": True, "resolved_read_did_not_reopen": True,
+                "blocker_refresh_kept_read_state": True}
     finally:
         if user_id is not None and bot_id is not None:
             try:

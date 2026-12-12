@@ -167,6 +167,16 @@ profile tests the server feed and chat
 journey; browser rendering and a naturally scheduled report remain separate
 QA checks.
 
+On `https://fomoofficer.com`, this profile also checks that repeating the
+journey does not create another analysis card, marking it read survives a fresh
+feed read, a completed discussion closes it while retaining read history, and
+reading a concurrently resolved card does not reopen it. A changed asset
+score-blocker source refreshes the same card without resetting its read state
+or timestamp. These checks use the same inactive, uncredentialed child and
+the existing exact-owner cleanup or quarantine rules. The protected runner
+does not sign that child into a browser, so visual blue-dot behavior and
+browser navigation still require a separate visible QA check.
+
 `plan_review_journey` is a separate, one-shot QA-only selected-feed profile.
 It requires `manifest_id=none`, `allow_fixture_actions=true`, and
 `allow_safe_fixture_execution=false`. It uses a permanently inactive,

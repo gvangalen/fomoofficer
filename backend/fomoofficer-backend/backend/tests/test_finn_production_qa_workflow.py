@@ -25,6 +25,18 @@ def test_production_qa_is_manual_only_and_yaml_parseable():
     }
 
 
+def test_new_origin_feed_journey_keeps_bounded_fixture_gate():
+    source = WORKFLOW_PATH.read_text(encoding="utf-8")
+    assert '^(auth_preflight|coach_feed_journey|portfolio_goal_journey|' in source
+    assert '[ "$QA_PROFILE" = "coach_feed_journey" ]' in source
+    assert '[ "$ALLOW_FIXTURE_ACTIONS" != "true" ]' in source
+    assert '[ "$ALLOW_SAFE_FIXTURE_EXECUTION" != "false" ]' in source
+    assert 'export FINN_QA_ALLOW_COACH_FEED_JOURNEY_FIXTURE=1' in source
+    runner = (REPOSITORY_ROOT / "backend" / "fomoofficer-backend" / "backend"
+              / "scripts" / "run_finn_production_qa.py").read_text(encoding="utf-8")
+    assert 'and args.profile not in {"auth_preflight", "coach_feed_journey",' in runner
+
+
 def test_secret_using_manual_jobs_require_the_reviewed_main_ref():
     for name, job in (
         ("finn-production-qa.yml", "production-qa"),
