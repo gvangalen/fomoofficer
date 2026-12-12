@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## BTC/USDT-watchlist zonder koers en score (12 december 2026)
 
-Phase: `DEPLOYED_PAPER_BROWSER_VERIFIED`. Branch:
+Phase: `ACCEPTED_READ_ONLY_BROWSER_REGRESSION`. Branch:
 `codex/watchlist-pair-score-fix-20261212`,
 [PR #1644](https://github.com/gvangalen/fomoofficer/pull/1644).
 Productcommit `cd6f1b9cd6fa4cf49547bbc2b18f84d6b332f464`.
@@ -35,6 +35,18 @@ afgerond 33/100. BTC/EUR bleef afzonderlijk zichtbaar met €44.298 en
 33/100 in de watchlist. Tijdens het laden stonden kort streepjes; daarna
 verschenen de waarden. Er zijn geen orders of instellingen gewijzigd. Dit
 bevestigt de testaccount-route, niet de sessie of gegevens van de melder.
+
+Onafhankelijke QA beoordeelde de ingelogde read-only browserregressie op
+publieke SHA `9b06c2281219f87e2f22d73096d15596b20e73e9` als **ACCEPTED**.
+Na verversen toonden actieve BTC/USDT-analyse en watchlist beide 47.714 USDT;
+de score was 33,3/100 respectievelijk afgerond 33/100. Terugschakelen van
+BTC/EUR behield de USDT-koers en -score. BTC/EUR had een afzonderlijke
+eurokoers rond €44.272; tijdens herberekening van de EUR-indicatorscore
+toonde de watchlist terecht geen actuele score en de analyse slechts een
+indicatieve 35/100. De korte lege laadstaat verdween normaal. QA heeft geen
+accountgegevens, orders of Live-status gewijzigd. De onderliggende legacy-ID
+en een latere geplande refresh zijn niet rechtstreeks met deze browserproef
+bewezen.
 
 ## CFO-feed QA-scorefixture herstel (12 december 2026)
 
