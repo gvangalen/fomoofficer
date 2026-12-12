@@ -37,6 +37,21 @@ def test_new_origin_feed_journey_keeps_bounded_fixture_gate():
     assert 'and args.profile not in {"auth_preflight", "coach_feed_journey",' in runner
 
 
+def test_private_release_ancestry_uses_pinned_checkout_without_unauthenticated_fetch():
+    workflow = yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["production-qa"]["steps"]
+    control = next(step for step in steps if step.get("name") == "Checkout QA control plane")
+    validate = next(step for step in steps if step.get("name") == "Validate release and profile inputs")
+    assert control["with"]["fetch-depth"] == 0
+    assert control["with"]["persist-credentials"] is False
+    assert control["with"]["ref"] == "${{ github.sha }}"
+    script = validate["run"]
+    assert "git fetch origin main" not in script
+    assert 'git -C .qa-control-plane merge-base --is-ancestor "$RELEASE_SHA" "$GITHUB_SHA"' in script
+    assert 'test "$(git -C .qa-control-plane rev-parse HEAD)" = "$GITHUB_SHA"' in script
+    assert 'test "$(git rev-parse HEAD)" = "$RELEASE_SHA"' in script
+
+
 def test_secret_using_manual_jobs_require_the_reviewed_main_ref():
     for name, job in (
         ("finn-production-qa.yml", "production-qa"),
