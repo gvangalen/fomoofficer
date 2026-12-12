@@ -152,7 +152,6 @@ class ExactMarketWorkspaceService:
             if row.get("market_id") is not None and int(row["market_id"]) != int(market.id):
                 continue
             row.update({
-                "market_id": int(market.id),
                 "tradingview_symbol": market.tradingview_symbol,
                 "price": float(latest.price) if latest and latest.price is not None else None,
                 "quote_currency": quote_currency,
