@@ -4048,7 +4048,7 @@ def main() -> int:
     if args.base_url.rstrip("/") not in {"https://tradamind.com", "https://fomoofficer.com"}:
         raise SystemExit("qa_base_url_invalid")
     if (args.base_url.rstrip("/") == "https://fomoofficer.com"
-            and args.profile not in {"auth_preflight", "portfolio_goal_journey",
+            and args.profile not in {"auth_preflight", "coach_feed_journey", "portfolio_goal_journey",
                                      "portfolio_goal_fixture_audit",
                                      "portfolio_goal_fixture_cleanup"}):
         raise SystemExit("qa_new_origin_profile_unsupported")

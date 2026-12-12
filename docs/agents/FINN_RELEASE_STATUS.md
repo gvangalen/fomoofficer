@@ -4,6 +4,25 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Huidige QA-controlkandidaat: CFO-feed op fomoofficer.com (12 december 2026)
+
+Phase: `LOCAL_QA_CONTROL_REVIEWED`. Branch:
+`codex/cfo-feed-qa-profile-20261212`. De bestaande beschermde
+`coach_feed_journey` mag nu ook op `https://fomoofficer.com` draaien, uitsluitend
+met een geïsoleerd, inactief QA-kindaccount, `manifest_id=none`, fixture-acties
+aan en financiële uitvoering uit. De probe controleert na verse publicatie
+één analysekaart, herhaalde reconciliatie, leesstatus na een nieuwe feedlezing,
+automatisch sluiten na een voltooid gesprek, historische leesstatus,
+close-voor-lezen zonder heropenen en een gewijzigde blockerbron zonder extra
+kaart of nieuw ongelezen signaal. De bestaande eigenaar-, key-, bot- en
+trade-guards blijven bij opruimen gelden. Onafhankelijke Security- en QA-
+codereview vonden geen blokkade. De volledige lokale backendset slaagde met
+**6.642 geslaagd, 10 overgeslagen**; de gerichte feed- en runnerchecks slaagden
+met **272 tests**. Dit is servergedrag; de blauwe stip, zichtbare
+kaartactie, browserrefresh en echte gelijktijdige 404-race worden apart in de
+ingelogde browser beoordeeld. De oorspronkelijke feedproductkandidaat hieronder
+blijft zonder live QA-verdict totdat de beschermde run en browserproef slagen.
+
 ## Huidige kandidaat: CFO-feed zonder dubbele scoremelding en met aparte leesstatus (12 december 2026)
 
 Phase: `DEPLOYED_QA_NOT_ACCEPTED_MISSING_FIXTURE`. Branch:
