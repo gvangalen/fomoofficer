@@ -93,6 +93,25 @@ test("historical handled missing-score card remains discussable without reopenin
   assert.equal(canUpdateFeedStatus(card), false);
 });
 
+test("historical Paper decisions retain a read-only discussion action", () => {
+  for (const status of ["resolved", "handled", "archived"]) {
+    const card = { event_type: "bot_decision", status, evidence: { decision_id: 130 } };
+    assert.equal(canDiscussFeedItem(card, true), true);
+    assert.equal(canDiscussFeedItem(card, false), false);
+    assert.equal(canUpdateFeedStatus(card), false);
+  }
+  assert.equal(canDiscussFeedItem({ event_type: "bot_decision", status: "resolved" }, true), false);
+  assert.equal(canDiscussFeedItem({ event_type: "bot_decision", status: "resolved",
+    evidence: { decision_id: "not-an-id" } }, true), false);
+  assert.equal(canDiscussFeedItem({ event_type: "daily_report_ready", status: "resolved",
+    evidence: { decision_id: 130 } }, true), false);
+
+  const source = readFileSync(new URL("../components/finn/FinnCoachFeed.jsx", import.meta.url), "utf8");
+  assert.match(source, /showBotDiscuss = item\.event_type === "bot_decision" && canDiscuss/);
+  assert.match(source, /\{showBotDiscuss \? \(\s*<button type="button" onClick=\{\(\) => discuss\(item\)\}/);
+  assert.match(source, /\{copy\.discuss\}<ArrowRight/);
+});
+
 test("verified report attention can be discussed while generic reports remain links", () => {
   assert.equal(canDiscussFeedItem({ event_type: "bot_decision", status: "read" }, false), true);
   assert.equal(canUpdateFeedStatus({ event_type: "bot_decision", status: "read" }), true);

@@ -214,8 +214,9 @@ export default function FinnCoachFeed({ onDiscuss }) {
           const title = item.event_type === "daily_report_ready" && moment.label.startsWith(`${copy.today} ·`)
             ? copy.reportReadyTitle : presentation.title;
           const canDiscuss = canDiscussFeedItem(item, history);
+          const showBotDiscuss = item.event_type === "bot_decision" && canDiscuss;
           const showMarkRead = isFeedUnread(item);
-          const showMenu = showMarkRead || (canDiscuss && !directDiscuss);
+          const showMenu = showMarkRead || (canDiscuss && !directDiscuss && !showBotDiscuss);
           const Icon = item.subject_type === "bot" || item.event_type === "bot_decision" ? Bot
             : isReport || item.subject_type === "report" ? FileText : Bell;
           const detailsLabel = coachFeedDestinationLabel(item, copy);
@@ -233,7 +234,7 @@ export default function FinnCoachFeed({ onDiscuss }) {
                   {moment.label}
                 </time>
               </div>
-              <div className={`flex items-center sm:col-start-3 sm:row-start-1 sm:justify-self-end ${history ? "col-start-2 gap-2" : "col-start-3 row-start-1 gap-1"}`}>
+              <div className={`flex flex-wrap items-center justify-end sm:col-start-3 sm:row-start-1 sm:justify-self-end ${history ? "col-start-2 gap-2" : "col-start-3 row-start-1 gap-1"}`}>
                 {directDiscuss && canDiscuss ? (
                   <button type="button" onClick={() => discuss(item)} aria-label={`${copy.discuss}: ${title} (${moment.label})`} className={`inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-blue-600 hover:underline ${history ? "" : "size-9 justify-center sm:size-auto"}`}>
                     <span className={history ? "" : "hidden sm:inline"}>{copy.discuss}</span><ArrowRight size={16} aria-hidden="true" />
@@ -259,8 +260,15 @@ export default function FinnCoachFeed({ onDiscuss }) {
                     <span className={history ? "" : "hidden sm:inline"}>{detailsLabel}</span><ArrowRight size={16} aria-hidden="true" />
                   </a>
                 )}
+                {showBotDiscuss ? (
+                  <button type="button" onClick={() => discuss(item)}
+                    aria-label={`${copy.discuss}: ${title} (${moment.label})`}
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-blue-600 hover:underline">
+                    {copy.discuss}<ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                ) : null}
                 {showMenu ? <FeedActionMenu item={item} copy={copy}
-                  showDiscuss={canDiscuss && !directDiscuss} showMarkRead={showMarkRead}
+                  showDiscuss={canDiscuss && !directDiscuss && !showBotDiscuss} showMarkRead={showMarkRead}
                   onDiscuss={() => discuss(item)} onMarkRead={() => void setStatus(item.id, "read")} /> : null}
               </div>
             </article>
