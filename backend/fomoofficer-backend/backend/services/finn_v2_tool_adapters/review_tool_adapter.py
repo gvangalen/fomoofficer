@@ -257,6 +257,7 @@ class ReviewToolAdapter:
                 SELECT d.id, d.bot_id, d.action, d.status, d.decision_ts,
                        d.symbol AS decision_symbol,
                        d.amount_eur, b.name AS bot_name,
+                       b.symbol AS bot_symbol, s.symbol AS strategy_symbol,
                        COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol, b.symbol) AS symbol,
                        tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
                        d.market_id AS decision_market_id, b.market_id AS bot_market_id,
@@ -298,17 +299,26 @@ class ReviewToolAdapter:
             # BTC/USDT. Keep that selected event, but do not let a persisted
             # BTC feed selection contaminate a later AAPL question.
             requested_base = str(asset or "").upper().split("/", 1)[0]
-            market_ids = [selected.get(key) for key in (
-                "decision_market_id", "bot_market_id", "strategy_market_id", "setup_market_id",
+            current_market_ids = [selected.get(key) for key in (
+                "bot_market_id", "strategy_market_id", "setup_market_id",
             ) if selected and selected.get(key) is not None]
             current_setup = None
-            if (selected and not market_conflict
-                    and selected.get("decision_market_id") is not None
-                    and market_base == selected_base
+            current_symbols_match = bool(selected_base and all(
+                not selected.get(key) or str(selected[key]).upper().split("/", 1)[0] == selected_base
+                for key in ("bot_symbol", "strategy_symbol")
+            )) if selected else False
+            current_pair_matches_decision = bool(
+                selected and selected.get("decision_market_id") is not None
+                and market_base == selected_base and current_market_ids
+                and set(current_market_ids) == {selected.get("decision_market_id")}
+            )
+            if (selected and not market_conflict and current_symbols_match
                     and str(selected.get("setup_symbol") or "").upper().split("/", 1)[0] == selected_base
-                    and selected.get("bot_market_id") is not None
-                    and selected.get("setup_market_id") == selected.get("bot_market_id")
-                    and len(set(market_ids)) == 1):
+                    and len(set(current_market_ids)) <= 1
+                    and (selected.get("decision_market_id") is not None
+                         or "/" not in decision_symbol)
+                    and (selected.get("decision_market_id") is None
+                         or current_pair_matches_decision)):
                 current_setup = {
                     "min_benchmark_score": selected.get("setup_min_score"),
                     "max_benchmark_score": selected.get("setup_max_score"),
@@ -357,6 +367,8 @@ class ReviewToolAdapter:
                                           else selected["filled_amount_eur"] if paper_executed else None),
                     "source_row_changed": bool(snapshot and decision_at != self._utc_instant(selected["decision_ts"])),
                     "current_setup": current_setup,
+                    "current_setup_label": (selected_base if current_setup is not None
+                                            and selected.get("decision_market_id") is None else None),
                 }
         # A selected feed card asks about that event. A newer per-bot summary
         # would compete with it and can wrongly replace its historical time.
