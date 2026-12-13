@@ -3711,7 +3711,11 @@ class FinnResponsesAnswerVerifier:
                     and exit_facts is not None:
                 expected = exit_facts
             elif scopes == {"read_review_history"} and symbol:
-                if args.get("_selected_paper_feed_decision") is True:
+                if args.get("_historical_paper_decision_with_setup"):
+                    expected = render_selected_paper_feed_decision(
+                        read, symbol=symbol, user_time_zone=user_time_zone or "Europe/Amsterdam",
+                        from_feed_card=False)
+                elif args.get("_selected_paper_feed_decision") is True:
                     expected = render_selected_paper_feed_decision(
                         read, symbol=symbol, expected_source_at=args.get("_selected_feed_source_at"),
                         user_time_zone=user_time_zone)

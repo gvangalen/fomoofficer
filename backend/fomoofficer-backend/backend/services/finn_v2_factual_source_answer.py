@@ -1036,16 +1036,22 @@ def render_multi_asset_report_bot_comparison(
 
 def render_selected_paper_feed_decision(
     result: dict[str, Any], *, symbol: str, expected_source_at: str | None = None,
-    user_time_zone: str | None = None,
+    user_time_zone: str | None = None, from_feed_card: bool = True,
 ) -> str:
     """Answer a clicked Paper card only from its owner-verified decision row."""
     data, reason = _read(result, "read_review_history")
     if data is None:
-        return (f"Ik kan het geselecteerde historische Paper-botbesluit voor {symbol} "
+        return (f"Ik kan het historische Paper-botbesluit voor {symbol} "
+                f"nu niet lezen ({reason}). Probeer het later opnieuw."
+                if not from_feed_card else
+                f"Ik kan het geselecteerde historische Paper-botbesluit voor {symbol} "
                 f"nu niet verifiëren ({reason}). Probeer de kaart later opnieuw.")
     selected = data.get("selected_feed_decision")
     if not isinstance(selected, dict):
-        return (f"Ik kan het geselecteerde historische Paper-botbesluit voor {symbol} "
+        return (f"Ik vind voor {symbol} geen eenduidig opgeslagen Paper-botbesluit "
+                "op het genoemde moment. Noem de botnaam of open de bijbehorende feedkaart."
+                if not from_feed_card else
+                f"Ik kan het geselecteerde historische Paper-botbesluit voor {symbol} "
                 "niet aan een opgeslagen beslissing koppelen. Ik gebruik geen later botbesluit als vervanging.")
     action = str(selected.get("action") or "").lower()
     at, zone_name = _moment_in_zone(selected.get("decision_at"), user_time_zone or "UTC")
@@ -1132,7 +1138,8 @@ def render_selected_paper_feed_decision(
     else:
         next_step = (f" Volgende stap: controleer de gekoppelde Paper-order en positie voor {label} "
                      "in de botgeschiedenis en Paper-portefeuille.")
-    revision_note = (" Het opgeslagen besluit is later opnieuw beoordeeld; dit antwoord betreft het moment op de kaart."
+    revision_note = (" Het opgeslagen besluit is later opnieuw beoordeeld; dit antwoord betreft "
+                     + ("het moment op de kaart." if from_feed_card else "het genoemde historische moment.")
                      if selected.get("source_row_changed") is True else "")
     return (f"Je Paper-bot voor {label} besloot op {at} ({zone_name}) te "
             f"{action_text}. {execution}"

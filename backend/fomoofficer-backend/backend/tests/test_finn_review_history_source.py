@@ -353,6 +353,141 @@ def test_selected_historical_paper_decision_survives_newer_bot_decision():
     assert result["as_of"] == datetime(2026, 11, 10, 14, tzinfo=timezone.utc)
 
 
+@pytest.mark.parametrize("requested_pair", [None, "AAPL/USD"])
+def test_free_chat_historical_minute_uses_owner_feed_snapshot_after_row_revision(requested_pair):
+    original = datetime(2026, 12, 10, 22, 45, 18, tzinfo=timezone.utc)
+
+    class Empty:
+        async def get_bot_history(self, user_id, days):
+            raise AssertionError("newer bot history must not replace the historical snapshot")
+        async def recent(self, user_id, *, days, limit, symbol=None):
+            return {"status": "no_data", "coverage": {"trades": 0,
+                "analyzed": 0, "pending": 0, "unavailable": 0}, "reviews": []}
+
+    class Result:
+        def __init__(self, rows):
+            self.rows = rows
+        def mappings(self):
+            return self
+        def all(self):
+            return self.rows
+        def first(self):
+            return self.rows[0] if self.rows else None
+
+    class Session:
+        async def execute(self, query, params):
+            if "FROM finn_coach_feed_items f" in str(query):
+                assert params["user_id"] == 42 and params["asset"] == "AAPL"
+                assert params["pair"] == requested_pair
+                assert "LEFT JOIN trading_markets tm" in str(query)
+                return Result([{"subject_id": "130", "source_observed_at": original,
+                                "evidence": {"decision_id": 813, "source_observed_at": original.isoformat(),
+                                             "market_id": 9 if requested_pair else None,
+                                             "action": "hold", "status": "skipped",
+                                             "order_status": "", "amount_eur": None,
+                                             "reasons": ["Koers te oud"]}}])
+            assert params == {"user_id": 42, "decision_id": 813}
+            return Result([{"id": 813, "bot_id": 130, "bot_name": "AAPL Paper",
+                            "symbol": "AAPL", "decision_symbol": "AAPL",
+                            "market_asset_symbol": "AAPL" if requested_pair else "",
+                            "quote_currency": "USD" if requested_pair else "",
+                            "decision_market_id": 9 if requested_pair else None,
+                            "bot_market_id": 9 if requested_pair else None,
+                            "strategy_market_id": 9 if requested_pair else None,
+                            "setup_market_id": 9 if requested_pair else None,
+                            "bot_symbol": "AAPL", "strategy_symbol": "AAPL",
+                            "setup_symbol": "AAPL", "setup_min_score": 61,
+                            "setup_max_score": 75, "is_live": False,
+                            "action": "buy", "status": "executed",
+                            "decision_ts": datetime(2026, 12, 11, 22, 45, tzinfo=timezone.utc),
+                            "order_status": "filled", "filled_amount_eur": 100}])
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.session = Session()
+    adapter.repository = Empty()
+    adapter.bot_service = Empty()
+    adapter.closed_trades = Empty()
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    adapter.sources = FinnV2InformationSourceRegistry()
+    result = asyncio.run(adapter.execute(
+        user_id=42, asset="AAPL", selector={"_latest_bot_decisions_only": True,
+            "_historical_paper_decision_with_setup": "2026-12-10T22:45:00+00:00",
+            **({"pair": requested_pair} if requested_pair else {})},
+    ))
+    selected = result["data"].selected_feed_decision
+    assert selected["decision_at"] == original.isoformat()
+    assert selected["action"] == "hold"
+    assert selected["paper_executed"] is False
+    assert selected["pair"] == requested_pair
+    assert selected["current_setup"] == {"min_benchmark_score": 61,
+                                         "max_benchmark_score": 75}
+    assert selected["source_row_changed"] is True
+
+
+@pytest.mark.parametrize("requested_pair", [None, "AAPL/USD"])
+def test_free_chat_historical_minute_without_feed_keeps_saved_bot_reason(requested_pair):
+    original = datetime(2026, 12, 10, 22, 45, 18, tzinfo=timezone.utc)
+
+    class Sources:
+        async def get_latest_bot_decisions_for_owner(self, user_id):
+            return []
+        async def get_bot_decisions_in_window(self, user_id, start, end):
+            assert user_id == 42 and start <= original < end
+            return [{"decision_id": 813, "bot_id": 130, "symbol": "AAPL", "is_live": False}]
+        async def get_bot_history(self, user_id, days):
+            raise AssertionError("selected decision must not be replaced")
+        async def recent(self, user_id, *, days, limit, symbol=None):
+            return {"status": "no_data", "coverage": {"trades": 0,
+                "analyzed": 0, "pending": 0, "unavailable": 0}, "reviews": []}
+
+    class Result:
+        def __init__(self, rows):
+            self.rows = rows
+        def mappings(self):
+            return self
+        def all(self):
+            return self.rows
+        def first(self):
+            return self.rows[0] if self.rows else None
+
+    class Session:
+        async def execute(self, query, params):
+            if "FROM finn_coach_feed_items f" in str(query):
+                return Result([])
+            assert params == {"user_id": 42, "decision_id": 813}
+            return Result([{"id": 813, "bot_id": 130, "bot_name": "AAPL Paper",
+                            "symbol": "AAPL", "decision_symbol": "AAPL",
+                            "decision_reasons_json": '["Koers te oud voor Paper-order"]',
+                            "market_asset_symbol": "", "quote_currency": "",
+                            "decision_market_id": None, "bot_market_id": None,
+                            "strategy_market_id": None, "setup_market_id": None,
+                            "bot_symbol": "AAPL", "strategy_symbol": "AAPL",
+                            "setup_symbol": "AAPL", "setup_min_score": 61,
+                            "setup_max_score": 75, "is_live": False,
+                            "action": "hold", "status": "skipped", "decision_ts": original,
+                            "order_status": None, "filled_amount_eur": None}])
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.session = Session()
+    adapter.repository = Sources()
+    adapter.bot_service = Sources()
+    adapter.closed_trades = Sources()
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    adapter.sources = FinnV2InformationSourceRegistry()
+    result = asyncio.run(adapter.execute(
+        user_id=42, asset="AAPL", selector={"_latest_bot_decisions_only": True,
+            "_historical_paper_decision_with_setup": "2026-12-10T22:45:00+00:00",
+            **({"pair": requested_pair} if requested_pair else {})},
+    ))
+    selected = result["data"].selected_feed_decision
+    if requested_pair:
+        assert selected is None  # The legacy base-only row cannot prove AAPL/USD.
+        return
+    assert selected["decision_at"] == original.isoformat()
+    assert selected["reasons"] == ["Koers te oud voor Paper-order"]
+    assert selected["paper_executed"] is False
+
+
 @pytest.mark.parametrize(("decision_symbol", "expected_pair", "expect_current_setup"), [
     ("BTC", None, True),
     ("BTC/EUR", "BTC/EUR", False),

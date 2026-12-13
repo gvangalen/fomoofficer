@@ -252,10 +252,70 @@ class ReviewToolAdapter:
                       invalid_requested_week: bool = False, **_kwargs):
         self.sources.get("review_history").validate_request(user_id=user_id)
         selected_feed_decision = None
+        historical_minute = (selector or {}).get("_historical_paper_decision_with_setup")
+        if (review_id is None and selected_feed_decision_id is None
+                and isinstance(historical_minute, str)):
+            try:
+                minute_start = self._utc_instant(historical_minute)
+                if minute_start.second or minute_start.microsecond:
+                    raise ValueError("decision_minute_not_aligned")
+            except (TypeError, ValueError):
+                minute_start = None
+            if minute_start is not None:
+                requested_base = str(asset or "").upper().split("/", 1)[0]
+                requested_bot = (selector or {}).get("bot_id")
+                requested_pair = str((selector or {}).get("pair") or "").upper() or None
+                feed_rows = await self.session.execute(text("""
+                    SELECT subject_id, source_observed_at, evidence
+                    FROM finn_coach_feed_items f
+                    LEFT JOIN trading_markets tm ON tm.id=CASE
+                      WHEN f.evidence->>'market_id' ~ '^[0-9]{1,12}$'
+                      THEN (f.evidence->>'market_id')::BIGINT END
+                    WHERE f.user_id=:user_id AND f.event_type='bot_decision'
+                      AND UPPER(SPLIT_PART(f.symbol, '/', 1))=:asset
+                      AND (CAST(:bot_id AS TEXT) IS NULL OR f.subject_id=:bot_id)
+                      AND (CAST(:pair AS TEXT) IS NULL OR
+                           UPPER(tm.asset_symbol || '/' || tm.quote_currency)=:pair)
+                      AND f.source_observed_at >= :start_utc
+                      AND f.source_observed_at < :end_utc
+                    ORDER BY f.source_observed_at DESC, f.id DESC LIMIT 2
+                """), {"user_id": user_id, "asset": requested_base,
+                        "bot_id": str(requested_bot) if type(requested_bot) is int else None,
+                        "pair": requested_pair,
+                        "start_utc": minute_start,
+                        "end_utc": minute_start + timedelta(minutes=1)})
+                candidates = [dict(row) for row in feed_rows.mappings().all()]
+                if len(candidates) == 1:
+                    feed = candidates[0]
+                    facts = feed.get("evidence")
+                    if isinstance(facts, str):
+                        try:
+                            facts = json.loads(facts)
+                        except ValueError:
+                            facts = None
+                    decision_id = (facts or {}).get("decision_id") if isinstance(facts, dict) else None
+                    if str(decision_id).isdigit() and 0 < int(decision_id) <= 999999999999:
+                        selected_feed_decision_id = int(decision_id)
+                        selected_feed_snapshot = {
+                            "event_type": "bot_decision", "subject_id": feed["subject_id"],
+                            "source_observed_at": feed["source_observed_at"],
+                            "evidence": facts,
+                        }
+                elif not candidates:
+                    rows = await self.repository.get_bot_decisions_in_window(
+                        user_id, minute_start, minute_start + timedelta(minutes=1),
+                    )
+                    matches = [row for row in rows if row.get("is_live") is False
+                               and str(row.get("symbol") or "").upper().split("/", 1)[0] == requested_base
+                               and (type(requested_bot) is not int or row.get("bot_id") == requested_bot)]
+                    # The repository caps the window at 20 rows. A full window
+                    # could hide another matching decision, so do not select one.
+                    if len(rows) < 20 and len(matches) == 1:
+                        selected_feed_decision_id = matches[0].get("decision_id")
         if review_id is None and type(selected_feed_decision_id) is int and selected_feed_decision_id > 0:
             selected_result = await self.session.execute(text("""
                 SELECT d.id, d.bot_id, d.action, d.status, d.decision_ts,
-                       d.symbol AS decision_symbol,
+                       d.symbol AS decision_symbol, d.reason_json AS decision_reasons_json,
                        d.amount_eur, b.name AS bot_name,
                        b.symbol AS bot_symbol, s.symbol AS strategy_symbol,
                        COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol, b.symbol) AS symbol,
@@ -346,13 +406,21 @@ class ReviewToolAdapter:
                                             (facts.get("reasons") if isinstance(facts.get("reasons"), list) else [])[:2]
                                             if isinstance(reason, str) and reason.strip()]}
             if selected and (not asset or selected_base == requested_base) and (
-                    selected_feed_snapshot is None or snapshot is not None):
+                    selected_feed_snapshot is None or snapshot is not None) and (
+                    not (selector or {}).get("pair") or selected_pair == (selector or {}).get("pair")):
                 # Assessment rows are updated in place within a trading day.
                 # The owner-scoped feed item is the immutable decision snapshot;
                 # a later row revision must not rewrite its historical moment.
                 decision_at = snapshot["at"] if snapshot else self._utc_instant(selected["decision_ts"])
                 paper_executed = (snapshot["status"] == "executed" and snapshot["order_status"] == "filled"
                                   if snapshot else selected["status"] == "executed" and selected["order_status"] == "filled")
+                raw_reasons = selected.get("decision_reasons_json")
+                if isinstance(raw_reasons, str):
+                    try:
+                        raw_reasons = json.loads(raw_reasons)
+                    except ValueError:
+                        raw_reasons = []
+                saved_reasons = BotService._display_reasons(raw_reasons)[:2]
                 selected_feed_decision = {
                     "bot_name": selected["bot_name"],
                     "symbol": display_symbol, "action": snapshot["action"] if snapshot else selected["action"],
@@ -361,7 +429,7 @@ class ReviewToolAdapter:
                     "decision_at": decision_at.isoformat(),
                     "decision_at_amsterdam": amsterdam_source_moment(decision_at),
                     "paper_order_status": snapshot["order_status"] if snapshot else selected["order_status"],
-                    "reasons": snapshot["reasons"] if snapshot else [],
+                    "reasons": snapshot["reasons"] if snapshot else saved_reasons,
                     "paper_executed": paper_executed,
                     "filled_amount_eur": (snapshot["amount_eur"] if snapshot and paper_executed
                                           else selected["filled_amount_eur"] if paper_executed else None),
