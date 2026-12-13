@@ -450,8 +450,16 @@ class ReviewToolAdapter:
             except (TypeError, ValueError):
                 start_utc = None
             if start_utc is not None:
+                requested_end = (selector or {}).get("_decision_window_end_utc")
+                try:
+                    end_utc = self._utc_instant(requested_end) if requested_end else start_utc + timedelta(minutes=1)
+                    if not end_utc or not timedelta(0) < end_utc - start_utc <= timedelta(hours=25):
+                        raise ValueError("decision_window_out_of_bounds")
+                except (TypeError, ValueError):
+                    end_utc = None
+            if start_utc is not None and end_utc is not None:
                 rows_at_minute = await self.repository.get_bot_decisions_in_window(
-                    user_id, start_utc, start_utc + timedelta(minutes=1),
+                    user_id, start_utc, end_utc, asset=asset,
                 )
                 for row in rows_at_minute:
                     if (asset and str(row.get("symbol") or "").upper().split("/", 1)[0]

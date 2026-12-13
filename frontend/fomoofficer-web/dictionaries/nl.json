@@ -2473,6 +2473,7 @@
       "botListLabel": "Botlijst",
       "noBots": "Nog geen bots. Maak je eerste bot aan.",
       "botOverview": "BOTOVERZICHT",
+      "legacyPairMissing": "Deze oudere {asset}-bot heeft geen vast handelspaar. Een score voor een specifiek handelspaar geldt daarom niet automatisch voor deze bot en heft een blokkade niet op. Controleer het gekoppelde plan en kies een bot met een exact handelspaar voor een nieuwe beoordeling.",
       "live": "Live",
       "paper": "Paper",
       "active": "Bot actief",

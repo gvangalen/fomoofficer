@@ -1692,6 +1692,18 @@ class FinnResponsesFrontDoor:
             "For a question combining a saved plan, market context and portfolio or bot budget, "
             "read each relevant source before saying that one of them is missing. "
             "For the latest bot decision, use the persisted bot decision history. "
+            "When the trader refers to a past weekday's bot proposal, use the "
+            "referenced_bot_decisions for that Amsterdam day. A newer row in "
+            "latest_bot_decisions cannot prove or replace that earlier proposal. "
+            "If no matching historical row is found, say the earlier proposal "
+            "could not be verified and continue from the current saved plan. "
+            "When a bot question also names a score, compare the verified score only for "
+            "its exact market pair. A legacy bot without a saved market_id or quote "
+            "currency has no proven EUR or USDT pair; a visible pair score does not "
+            "replace that bot's own assessment or remove its saved block. Explain "
+            "this distinction and one useful next check in plain trader language. "
+            "If the trader reports a chart score that your read did not verify, "
+            "attribute it to the trader's chart instead of denying that it exists. "
             "A saved daily report freezes the verified sources available when it was "
             "generated. Indicator scores may use the last completed candle, while its "
             "quote and bot decision have their own source times. If a later bot "
@@ -1714,7 +1726,9 @@ class FinnResponsesFrontDoor:
             "clock time and explicit time zone for each; do not copy a shortened "
             "date from the user's question. "
             "When a read supplies an Amsterdam-local timestamp, use that exact "
-            "local clock label for the trader. "
+            "local clock label for the trader. Its calendar date can differ from "
+            "the UTC field by one day; do not use the UTC date when describing "
+            "the trader's local bot decision. "
             "For current indicator readings, use get_current_technical_snapshot. A saved "
             "indicator configuration or its evaluation does not provide current readings. "
             "When a saved report and a later indicator read show different values, present "
@@ -2075,6 +2089,24 @@ class FinnResponsesFrontDoor:
         return asks_about_bot_decision(message)
 
     @staticmethod
+    def _referenced_bot_weekday_window(message: str) -> tuple[str, str] | None:
+        """Resolve an explicitly past weekday to its bounded Amsterdam day."""
+        match = re.search(
+            r"\b(?:had\s+(?:afgelopen\s+|vorige\s+)?|afgelopen\s+|vorige\s+)"
+            r"(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
+            message, re.I,
+        )
+        if not match:
+            return None
+        weekday = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag").index(match.group(1).lower())
+        now = datetime.now(ZoneInfo("Europe/Amsterdam"))
+        days_back = (now.weekday() - weekday) % 7
+        if days_back == 0 and re.search(r"\b(?:afgelopen|vorige)\b", match.group(0), re.I):
+            days_back = 7
+        start = datetime.combine(now.date() - timedelta(days=days_back), datetime.min.time(), ZoneInfo("Europe/Amsterdam"))
+        return start.astimezone(ZoneInfo("UTC")).isoformat(), (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat()
+
+    @staticmethod
     def _asks_about_historical_setup(message: str) -> bool:
         """Recognize requested setup terms without adding expressly excluded context."""
         terms = (r"(?:plan(?:voorwaard(?:e|en)?|regel(?:s)?|status)?|"
@@ -2245,10 +2277,20 @@ class FinnResponsesFrontDoor:
             r"\b(?:trade|transactie)\b", message, re.I,
         )
         referenced_minute = FinnResponsesFrontDoor._referenced_bot_check_minute(message)
-        return replace(call, inputs={**call.inputs, **({"_latest_bot_decisions_only": True}
+        referenced_day = (FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
+                          if not referenced_minute else None)
+        named_assets = mentioned_catalog_symbols(message) if referenced_day else set()
+        return replace(call, inputs={**call.inputs,
+                                     **({"asset": next(iter(named_assets))}
+                                        if referenced_day and len(named_assets) == 1
+                                        and not call.inputs.get("asset") else {}),
+                                     **({"_latest_bot_decisions_only": True}
                                                     if decision_only and call.name == "get_decision_history" else {}),
                                      **({"_decision_window_start_utc": referenced_minute}
-                                        if referenced_minute else {})},
+                                        if referenced_minute else {}),
+                                     **({"_decision_window_start_utc": referenced_day[0],
+                                         "_decision_window_end_utc": referenced_day[1]}
+                                        if referenced_day else {})},
                        read_tools=tuple(dict.fromkeys((
             *base_tools, "read_review_history",
             *(("read_portfolio",) if needs_portfolio or
@@ -7330,6 +7372,7 @@ class FinnResponsesFrontDoor:
                         extra_results.extend(portfolio_result.get("results") or [])
                     if self._asks_about_bot_decision(message) and "read_review_history" not in completed_scopes:
                         referenced_minute = self._referenced_bot_check_minute(message)
+                        referenced_day = self._referenced_bot_weekday_window(message) if not referenced_minute else None
                         decision_result = await self.reads(replace(
                             call, name="get_decision_history",
                             inputs={
@@ -7337,6 +7380,9 @@ class FinnResponsesFrontDoor:
                                 "_latest_bot_decisions_only": True,
                                 **({"_decision_window_start_utc": referenced_minute}
                                    if referenced_minute else {}),
+                                **({"_decision_window_start_utc": referenced_day[0],
+                                    "_decision_window_end_utc": referenced_day[1]}
+                                   if referenced_day else {}),
                             },
                             read_tools=("read_review_history",), evaluation_operation_id=None,
                         ))

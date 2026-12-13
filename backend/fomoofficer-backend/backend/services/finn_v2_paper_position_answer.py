@@ -19,11 +19,13 @@ PAPER_POSITION_CASH_UNAVAILABLE = (
 def asks_about_bot_decision(message: str) -> bool:
     """Identify requests that need persisted bot-decision evidence."""
     return bool(
-        re.search(r"\b(?:bots?|bot(?:besluit(?:en)?|beslissing(?:en)?|beoordeling(?:en)?|check(?:s)?|reden(?:en)?)|automatisering|automation)\b", message, re.I)
+        re.search(r"\b(?:bots?|weekbot|bot(?:besluit(?:en)?|beslissing(?:en)?|beoordeling(?:en)?|check(?:s)?|reden(?:en)?)|automatisering|automation)\b", message, re.I)
         and re.search(
             r"\b(?:botbeslissing(?:en)?|botbesluit(?:en)?|beslissing(?:en)?|besluit(?:en)?|decision(?:s)?|"
             r"beoordeling(?:en)?|(?:bot)?check(?:s)?|(?:bot)?reden(?:en)?|"
-            r"(?:hold|koop|verkoop)[- ]?besluit(?:en)?|blokkade\w*reden(?:en)?|"
+            r"(?:hold|koop|verkoop)[- ]?besluit(?:en)?|"
+            r"(?:koop|verkoop)[- ]?(?:voorstel|moment)(?:len|en)?|"
+            r"benchmarkdata|onvoldoende\s+(?:benchmark)?data|blokkade\w*reden(?:en)?|"
             r"blokkeer\w*|geblokkeerd|(?:laatste|nieuwste)\s+hold|"
             r"geen\s+(?:paper[-\s]?)?order\s+geplaatst|"
             r"(?:kocht|gekocht)\b[^.!?]{0,80}\bniet|niet\s+gekocht|"

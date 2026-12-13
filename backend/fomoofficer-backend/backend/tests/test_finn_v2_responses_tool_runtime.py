@@ -16923,6 +16923,8 @@ def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool()
     assert FinnResponsesFrontDoor._bind_bot_decision_evidence(
         selected, message="Welke Paper-bot heb ik?", read_only=True,
     ) == selected
+
+
     assert FinnResponsesFrontDoor._bind_bot_decision_evidence(
         selected, message="Wijzig mijn botbesluit", read_only=False,
     ) == selected
@@ -16947,6 +16949,94 @@ def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool()
         exact, message="Vergelijk mijn laatste botbesluit met mijn dagrapport.", read_only=True,
     )
     assert report_question.read_tools == ("read_review_history", "read_latest_report")
+
+
+def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 13, 20, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    assert FinnResponsesFrontDoor._referenced_bot_weekday_window(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; mag ik zaterdag kopen?"
+    ) == ("2026-12-06T23:00:00+00:00", "2026-12-07T23:00:00+00:00")
+    assert FinnResponsesFrontDoor._referenced_bot_weekday_window(
+        "Mijn ETH-weekbot had vorige maandag een koopvoorstel."
+    ) == ("2026-12-06T23:00:00+00:00", "2026-12-07T23:00:00+00:00")
+    selected = FinnResponsesToolCatalog().validate("get_saved_bots", {"asset": "ETH"})
+    bound = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        selected,
+        message="Mijn ETH-weekbot had maandag een koopvoorstel; mag ik zaterdag zelf kopen?",
+        read_only=True,
+    )
+    assert "read_review_history" in bound.read_tools
+    assert bound.inputs["_decision_window_start_utc"] == "2026-12-06T23:00:00+00:00"
+    assert bound.inputs["_decision_window_end_utc"] == "2026-12-07T23:00:00+00:00"
+    unscoped = FinnResponsesToolCatalog().validate("get_saved_bots", {})
+    assert FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        unscoped,
+        message="Mijn ETH-weekbot had maandag een koopvoorstel; mag ik zaterdag zelf kopen?",
+        read_only=True,
+    ).inputs["asset"] == "ETH"
+    assert FinnResponsesFrontDoor._referenced_bot_weekday_window(
+        "De bot was actief; maandag wil ik voor €10 kopen."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_weekday_window(
+        "Mijn ETH-weekbot laat voor maandag een koopmoment zien."
+    ) is None
+
+
+def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 12, 10, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    selected_calls = []
+
+    class FakeRead:
+        session_factory = None
+
+        async def __call__(self, call):
+            selected_calls.append(call)
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": {}}
+                for scope in call.read_tools
+            ]}
+
+    fake = FakeResponses(
+        response("eth-read", calls=[tool_call("call-eth", "get_saved_bots", {"asset": "ETH"})]),
+        response("eth-answer", text="Het maandagvoorstel was historisch; controleer de huidige koopdag."),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="natural-eth-weekbot", model_led_coach=True,
+    )
+    front.reads = FakeRead()
+    asyncio.run(front.run(
+        message=("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
+                 "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?"),
+        instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="ETH",
+        workspace_hints={"page": "/bot", "symbol": "ETH", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert any("read_review_history" in call.read_tools
+               and call.inputs.get("asset") == "ETH"
+               and call.inputs.get("_decision_window_start_utc") == "2026-12-06T23:00:00+00:00"
+               and call.inputs.get("_decision_window_end_utc") == "2026-12-07T23:00:00+00:00"
+               for call in selected_calls)
 
 
 def test_explicit_bot_status_and_decision_require_separate_owner_reads():

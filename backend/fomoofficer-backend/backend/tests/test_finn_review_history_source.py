@@ -136,8 +136,9 @@ def test_referenced_bot_minute_reads_owner_scoped_historical_reason():
     from backend.services.bot_service import BotService
 
     class Repository:
-        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc):
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None):
             assert user_id == 42
+            assert asset == "AAPL"
             assert start_utc.isoformat() == "2026-11-19T09:00:00+00:00"
             assert end_utc.isoformat() == "2026-11-19T09:01:00+00:00"
             return [{
@@ -175,14 +176,87 @@ def test_referenced_bot_minute_reads_owner_scoped_historical_reason():
     assert "reguliere handelstijden" in rows[0]["safety_reason"]
 
 
+def test_referenced_monday_reads_historical_eth_proposal_with_local_date():
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    from backend.services.bot_service import BotService
+
+    class Repository:
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None):
+            assert user_id == 42
+            assert asset == "ETH"
+            assert start_utc.isoformat() == "2026-12-06T23:00:00+00:00"
+            assert end_utc.isoformat() == "2026-12-07T23:00:00+00:00"
+            return [{
+                "decision_id": 301, "bot_id": 300, "bot_name": "ETH weekbot",
+                "symbol": "ETH", "is_live": False, "action": "buy", "status": "planned",
+                "amount_eur": 10, "decision_kind": "evaluation",
+                "decision_ts": datetime(2026, 12, 6, 23),
+                "created_at": datetime(2026, 12, 6, 23),
+                "scores_json": {}, "reason_json": ["Gepland weekmoment"],
+                "decision_market_id": 12, "market_asset_symbol": "ETH",
+                "quote_currency": "EUR", "paper_order_filled": False,
+            }]
+
+        async def get_latest_bot_decisions_for_owner(self, user_id):
+            assert user_id == 42
+            return []
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.repository = Repository()
+    adapter.bot_service = BotService(None)
+    adapter.sources = FinnV2InformationSourceRegistry()
+    result = asyncio.run(adapter.execute(user_id=42, asset="ETH", selector={
+        "_latest_bot_decisions_only": True,
+        "_decision_window_start_utc": "2026-12-06T23:00:00+00:00",
+        "_decision_window_end_utc": "2026-12-07T23:00:00+00:00",
+    }))
+    rows = result["data"].referenced_bot_decisions
+    assert len(rows) == 1
+    assert rows[0]["pair"] == "ETH/EUR"
+    assert rows[0]["decision_at_amsterdam"] == "2026-12-07 00:00:00 CET"
+    assert rows[0]["amount_eur"] == 10
+    assert rows[0]["paper_order_filled"] is False
+    from backend.services.finn_v2_reasoning_context_service import FinnV2ReasoningContextService
+    projected = FinnV2ReasoningContextService(None)._sanitize_facts(
+        result["data"].dict(), "read_review_history",
+    )
+    assert projected["referenced_bot_decisions"][0]["decision_at_amsterdam"] == "2026-12-07 00:00:00 CET"
+
+
+def test_historical_window_filters_asset_before_database_limit():
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+
+    class Session:
+        async def execute(self, query, params):
+            sql = str(query)
+            assert "AND (CAST(:asset AS TEXT) IS NULL OR" in sql
+            assert sql.index("AND (CAST(:asset AS TEXT) IS NULL OR") < sql.index("LIMIT 20")
+            assert params["asset"] == "ETH"
+            class Result:
+                def fetchall(self):
+                    return []
+            return Result()
+
+    repository = BotRepository(Session())
+    async def table_exists(_name):
+        return True
+    repository.check_table_exists = table_exists
+    rows = asyncio.run(repository.get_bot_decisions_in_window(
+        42, datetime(2026, 12, 6, 23, tzinfo=timezone.utc),
+        datetime(2026, 12, 7, 23, tzinfo=timezone.utc), asset="ETH",
+    ))
+    assert rows == []
+
+
 def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate():
     from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
     from backend.services.bot_service import BotService
     from backend.services.finn_v2_factual_source_answer import render_bot_decision
 
     class Repository:
-        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc):
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None):
             assert user_id == 42
+            assert asset == "BTC"
             assert start_utc.isoformat() == "2026-11-27T09:08:00+00:00"
             assert end_utc.isoformat() == "2026-11-27T09:09:00+00:00"
             common = {"symbol": "BTC", "is_live": False, "action": "buy",

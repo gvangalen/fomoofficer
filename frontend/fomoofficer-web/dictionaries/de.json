@@ -2490,6 +2490,7 @@
       "botListLabel": "Botliste",
       "noBots": "Noch keine Bots.",
       "botOverview": "BOTÜBERSICHT",
+      "legacyPairMissing": "Dieser ältere {asset}-Bot hat kein gespeichertes Handelspaar. Ein Wert für ein bestimmtes Paar gilt nicht automatisch für ihn und hebt eine Sperre nicht auf. Prüfe den verknüpften Plan und nutze für eine neue Bewertung einen Bot mit eindeutigem Handelspaar.",
       "live": "Live",
       "paper": "Paper",
       "active": "Bot aktiv",

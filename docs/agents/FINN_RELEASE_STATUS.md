@@ -4,6 +4,32 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
+
+Phase: `LOCAL_VALIDATION`. Branch: `codex/cfo-trader-logbook-fixes-20261213`.
+Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
+maandagvoorstel miste, een verouderde BTC-bot zonder exact handelspaar naast
+zichtbare BTC/EUR- en BTC/USDT-scores verwarring gaf, en CFO het botbesluit van
+7 december 00:00 CET als 6 december beschreef. De kandidaat bindt expliciet
+historische weekbotvragen aan een begrensde Amsterdamse dag en het genoemde
+asset, levert die besluitregels aan de antwoordcontext en verifieert de
+kalenderdatum. Bij een legacy-bot zonder marktpaar legt de botpagina uit waarom
+een score voor een exact paar diens blokkade niet opheft. De extra scorelezing
+voor een expliciet genoemd paar blijft afzonderlijk van die oude botstatus.
+
+De geïsoleerde lokale worker-matrix slaagde 18/18, checksum
+`e414cc55a68615a855d7b1c80c1cecc6651dbb70a7bac52291d2be68664384e2`;
+de adapterregistry slaagde 28/28, plus Smart DCA- en kalender-DCA-verificatie.
+De echte providerdevelopmentset slaagde 20/20 en de regressieset 109/109,
+zonder provider- of schemafouten.
+De canonieke backendset slaagde 6.687 tests met 11 skips en 51 waarschuwingen.
+Frontend typecheck, i18n, command- en proposaltests en build zijn groen.
+Een echte Responses-providerproef met een synthetisch persoonlijk SPY-plan
+slaagde op alle 16 bron-, antwoord- en veiligheidscontroles.
+CI, deployment en onafhankelijke ingelogde QA zijn nog niet afgerond.
+De maandagproef op 14 december is
+afzonderlijk nodig; deze kandidaat plaatst geen order.
+
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 
 Phase: `ACCEPTED_THREE_SCOPED_FLOWS`. Product branch:

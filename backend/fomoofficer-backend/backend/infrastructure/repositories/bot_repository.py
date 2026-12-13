@@ -413,8 +413,9 @@ class BotRepository:
 
     async def get_bot_decisions_in_window(
         self, user_id: int, start_utc: datetime, end_utc: datetime,
+        *, asset: str | None = None,
     ) -> List[dict]:
-        """Owner-scoped historical checks for one explicitly requested minute."""
+        """Owner-scoped historical checks for one bounded time window."""
         if not await self.check_table_exists("bot_decisions"):
             return []
         result = await self.session.execute(text("""
@@ -438,12 +439,16 @@ class BotRepository:
             LEFT JOIN trading_markets tm ON tm.id = d.market_id
             WHERE d.user_id = :user_id
               AND d.decision_ts >= :start_utc AND d.decision_ts < :end_utc
+              AND (CAST(:asset AS TEXT) IS NULL OR UPPER(SPLIT_PART(
+                  COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol), '/', 1
+              )) = :asset)
             ORDER BY d.decision_ts DESC, d.id DESC
             LIMIT 20
         """), {
             "user_id": user_id,
             "start_utc": start_utc.replace(tzinfo=None),
             "end_utc": end_utc.replace(tzinfo=None),
+            "asset": asset.upper().split("/", 1)[0] if asset else None,
         })
         return [dict(row._mapping) for row in result.fetchall()]
 

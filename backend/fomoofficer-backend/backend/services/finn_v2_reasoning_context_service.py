@@ -938,6 +938,7 @@ class FinnV2ReasoningContextService:
             return {
                 "items": payload.get("items", [])[:10],
                 "latest_bot_decisions": payload.get("latest_bot_decisions", [])[:20],
+                "referenced_bot_decisions": payload.get("referenced_bot_decisions", [])[:20],
                 "selected_feed_decision": payload.get("selected_feed_decision"),
                 "closed_trade_status": payload.get("closed_trade_status", "no_data"),
                 "closed_trade_coverage": payload.get("closed_trade_coverage", {}),
