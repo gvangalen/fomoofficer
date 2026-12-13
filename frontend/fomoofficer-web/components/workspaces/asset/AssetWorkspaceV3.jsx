@@ -2047,12 +2047,12 @@ function ActiveAssetCard({
 
   return (
     <section className="rounded-[26px] border border-blue-400 bg-white px-5 py-5 shadow-[0_16px_44px_-34px_rgba(37,99,235,0.32)] sm:px-7 sm:py-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.22em] text-blue-600">
             <Brain size={17} />
             {ui.activeAnalysis}
         </div>
-        <div className="shrink-0 text-right text-xs font-semibold text-slate-400">
+        <div className="text-left text-xs font-semibold text-slate-400 sm:text-right">
           {updatedAt ? <>{ui.quoteMoment} <span className="text-slate-600">{updatedAt}</span></> : ui.quoteMomentUnknown}
           {statusLabel ? (
             <div className="mt-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-amber-600">
