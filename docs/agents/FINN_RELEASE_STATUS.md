@@ -6,8 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Losse historische Paper-botvraag met huidige setup (13 december 2026)
 
-Phase: `CI_AND_PROVIDER_VALIDATED_AWAITING_DEPLOY`. Branch:
-`codex/cfo-free-chat-source-20261213`, productcommit `1a8d110d`.
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
+`codex/cfo-free-chat-source-20261213`, [PR #1656](https://github.com/gvangalen/fomoofficer/pull/1656),
+productcommit `1a8d110d`.
 De onafhankelijke AAPL-feedkaartproef
 hieronder was `ACCEPTED`, maar de afzonderlijke chatvraag op de botpagina
 eindigde eerder in een bronmomentfout. Een diagnostische ingelogde Build-proef
@@ -36,8 +37,19 @@ slaagden beide 5/5 op productcommit `1a8d110d`. In de handmatige run slaagden
 zowel de echte-providerproef voor persoonlijke plancoaching als de echte
 Responses-selectorontwikkeling en -regressie. Deze brongebonden antwoordroute
 zelf roept geen model aan; dit zijn providerregressies rondom de wijziging.
-Deployment en onafhankelijke ingelogde QA voor deze kandidaat zijn nog niet
-uitgevoerd; er is nog geen live acceptatieclaim.
+De laatste PR-CI op de statuscommit slaagde 5/5:
+[run 49095656458](https://github.com/gvangalen/fomoofficer/actions/runs/49095656458).
+Na squash merge slaagde de [main-CI 49096393067](https://github.com/gvangalen/fomoofficer/actions/runs/49096393067)
+op `6e0587018cd49efbf1eb54f1fbf125ad36760ee6` 5/5. De eerste
+[Auto Deploy 49096993517](https://github.com/gvangalen/fomoofficer/actions/runs/49096993517)
+stuitte op een lock timeout in de bestaande stagingmigratie
+`2026_08_25_canonical_user_indicator_configs.py` en rolde terug. Een
+read-only databasecontrole vond daarna geen open transactie; de herstart van
+dezelfde deployrun slaagde. De publieke backend `/api/health` en frontend
+`/build-info.json` gaven beide HTTP 200, diezelfde SHA en buildtijd
+`2026-12-13T10:18:13Z`. De onafhankelijke ingelogde QA voor de losse
+historische Paper-botvraag moet nog een verdict geven; er is nog geen live
+acceptatieclaim voor die vraag.
 
 ## Historische Paper-botkaart houdt zichtbaar gesprek (12 december 2026)
 
