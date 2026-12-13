@@ -4,6 +4,43 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
+
+Phase: `BUILD_LOCAL_GREEN_AWAITING_CI`. Branch:
+`codex/cfo-three-flow-acceptance-20261213`. De onafhankelijke ingelogde QA
+op live `e46de3b8b2d042cf80763febc733f66f28dc8788` accepteerde een verse
+BTC-botbesluitkaart: de zichtbare gespreksknop opende de juiste bewerkbare
+vraag, markeerde de kaart gelezen, en CFO gaf reden, geen vulling en een
+volgende controle. Dit bleef na refresh zichtbaar. De portefeuilledoelroute
+werd eveneens geaccepteerd: een expliciete chatvraag leverde een bewerkbaar
+voorstel, afzonderlijke bevestiging, teruglezen na refresh, bewerken en
+intrekken. Het tijdelijke QA-doel en de Paper-cashgrens zijn opgeruimd;
+de Live-grens en eerdere profieltekst bleven gelijk. Geen Live-order.
+
+De onafhankelijke beschermde `coach_feed_journey` op dezelfde SHA slaagde in
+[run 49116746030](https://github.com/gvangalen/fomoofficer/actions/runs/49116746030):
+een nieuwe `analysis_ready`-kaart, Bespreek, gelezen status na refresh en geen
+dubbeling, met geïsoleerde cleanup en nul Live-aanroepen. De kaart is in die
+run niet afzonderlijk in de zichtbare browser bekeken.
+
+De historische expliciete BTC/EUR-vraag van 27 november 2026 om 10:08 CET
+faalde op deze live SHA: CFO vond het besluit van bot 304 niet. De
+historische-minuutadapter gaf geen exact handelspaar door aan de feitelijke
+antwoordroute. De reparatie bindt het paar aan het opgeslagen besluit en
+controleert een gevulde Paper-order met eigenaar-, bot- en besluitgrens. Een
+BTC/USDT-vraag mag dat BTC/EUR-besluit niet teruggeven. Ontbrekend of
+tegenstrijdig orderbewijs leidt niet tot een verzonnen vulling. Onafhankelijke
+read-only QA- en Security-codecontroles vonden na de correctie geen blocker.
+De gerichte bronbestanden slaagden **71/71**; de volledige backendset
+**6.678 geslaagd, 11 overgeslagen**. De geïsoleerde lokale worker-matrix
+slaagde **18/18** action contracts, de adapterregistry **28/28**, plus de
+Smart DCA- en kalender-DCA-verificaties. De definitieve matrix heeft checksum
+`03406d6aba43d439d20e44f6138b4acf47b879db65ad705619c24b3426e5c479`.
+De echte Responses-providerselectie
+slaagde in de developmentset **20/20** en de regressieset **109/109**, beide
+met nul provider- of schemafouten. De historische vraag moet na
+deployment opnieuw onafhankelijk live worden getoetst.
+
 ## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
 
 Phase: `ACCEPTED_HISTORICAL_AAPL_FREE_CHAT_FLOW`. Branch:

@@ -693,9 +693,21 @@ def render_bot_decision(
     kind = "historische opgeslagen beoordeling" if historical else "opgeslagen beoordeling"
     label = f"bot {bot_id} ({pair or symbol})" if bot_id is not None else pair or symbol
     prefix = "Het opgeslagen besluit" if referenced_minute else "Het laatst opgeslagen besluit"
+    order_text = ""
+    if referenced_minute and paper is False:
+        filled = row.get("paper_order_filled")
+        if filled is True and action == "hold":
+            return (f"Het opgeslagen besluit voor {label} vermeldt geen order, maar er is "
+                    "wel een gevulde Paper-order aan dit besluit gekoppeld. "
+                    "Controleer de botgeschiedenis; ik kan dit niet als eenduidig besluit uitleggen.")
+        order_text = (" Voor dit besluit is een gevulde Paper-order vastgelegd."
+                      if filled is True else
+                      " Voor dit besluit is geen gevulde Paper-order vastgelegd."
+                      if filled is False else
+                      " Of een Paper-order is gevuld, kan ik niet verifiëren.")
     return (f"{prefix} van je {label} {mode}-bot is {action_text}, "
             f"op {at} ({zone_name}). Dit is een {kind}, geen actuele "
-            f"marktbeoordeling. Opslagstatus: {status}.{safety_text}")
+            f"marktbeoordeling. Opslagstatus: {status}.{safety_text}{order_text}")
 
 
 def latest_paper_hold_decision(
