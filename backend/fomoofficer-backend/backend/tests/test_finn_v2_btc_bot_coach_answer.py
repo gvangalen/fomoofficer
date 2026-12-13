@@ -1,6 +1,7 @@
 import asyncio
 from dataclasses import replace
 from types import SimpleNamespace
+import pytest
 
 from backend.services.finn_v2_bot_position_coach_answer import (
     bot_position_coaching_asset, render_bot_position_coaching,
@@ -24,8 +25,9 @@ def history(rows):
             "status": "completed", "data": {"latest_bot_decisions": rows}}]}
 
 
-def test_exact_btc_question_reads_owner_portfolio_and_per_bot_decisions():
-    assert bot_position_coaching_asset(QUESTION) == "BTC"
+@pytest.mark.parametrize("question", [QUESTION, QUESTION.replace("BTC-bot", "BTC-bot 129")])
+def test_exact_btc_question_reads_owner_portfolio_and_per_bot_decisions(question):
+    assert bot_position_coaching_asset(question) == "BTC"
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=None), session=object(),
                                    user_id=7, run_id="btc-test", model_led_coach=True)
     calls = []
@@ -49,7 +51,7 @@ def test_exact_btc_question_reads_owner_portfolio_and_per_bot_decisions():
 
     front.reads = read
     result = asyncio.run(front.run(
-        message=QUESTION, instructions=front._model_led_instructions("nl"),
+        message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="BTC", locale="nl",
     ))
     assert [(call.name, call.inputs) for call in calls] == [
@@ -65,11 +67,11 @@ def test_exact_btc_question_reads_owner_portfolio_and_per_bot_decisions():
     assert "BTC/USDT" not in answer and "BTC/EUR" not in answer
     assert result.proposal_analysis is None
     verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=QUESTION, result=result.response, locale="nl",
+        message=question, result=result.response, locale="nl",
     ))
     assert verified.status == "completed"
     tampered = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=QUESTION,
+        message=question,
         result=replace(result.response, text=answer.replace("€7,49", "€749,00")),
         locale="nl",
     ))

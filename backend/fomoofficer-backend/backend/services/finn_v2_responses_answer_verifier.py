@@ -3457,6 +3457,45 @@ class FinnResponsesAnswerVerifier:
             return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
+            if result.response_id.startswith("bot-decision-coach-"):
+                from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
+                from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+                assets = mentioned_catalog_symbols(message)
+                call = calls[0] if len(calls) == 1 else None
+                args = (call.get("arguments") or {}) if isinstance(call, dict) else {}
+                asset = next(iter(assets)) if len(assets) == 1 else None
+                history_window = FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
+                valid = (
+                    asset is not None
+                    and isinstance(call, dict)
+                    and call.get("name") == "get_decision_history"
+                    and isinstance(call.get("result"), dict)
+                    and args.get("asset") == asset
+                    and args.get("_latest_bot_decisions_only") is True
+                    and (not history_window or (
+                        args.get("_decision_window_start_utc") == history_window[0]
+                        and args.get("_decision_window_end_utc") == history_window[1]
+                    ))
+                    and any(item.get("scope") == "read_review_history"
+                            for item in call["result"].get("results") or []
+                            if isinstance(item, dict))
+                )
+                pair = requested_catalog_trading_pair(message)
+                expected = (render_bot_decision_coach_answer(
+                    message, calls, asset=asset, user_time_zone=user_time_zone,
+                    requested_pair=(f"{pair[0]}/{pair[1]}"
+                                    if pair and pair[0] == asset else None),
+                ) if valid else None)
+                if expected is None or expected != result.text:
+                    return FinnResponsesVerifiedAnswer(
+                        "unavailable", self._fallback_copy(
+                            "responses_evidence_not_verified", message=message, locale=locale,
+                        ), "factual_source_mismatch", evidence,
+                    )
+                return FinnResponsesVerifiedAnswer(
+                    "completed", expected, "factual_source_verified", evidence,
+                )
             if result.response_id.startswith("bot-position-"):
                 from backend.services.finn_v2_bot_position_coach_answer import (
                     bot_position_coaching_asset, render_bot_position_coaching,

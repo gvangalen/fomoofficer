@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
-Phase: `LIVE_QA_PENDING`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
+Phase: `LOCAL_REPAIR_QA2`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
 [PR #1669](https://github.com/gvangalen/fomoofficer/pull/1669),
 productcommit `c110dd4b`.
 Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
@@ -79,6 +79,28 @@ SHA. De ingelogde herproef moet nog op de uiteindelijke live revisie worden
 uitgevoerd; de statusupdate zelf veroorzaakt een nieuwe revisie.
 De maandagproef op 14 december blijft
 afzonderlijk nodig; de reparatie plaatst geen order.
+
+De onafhankelijke zichtbare browserherproef op `17c07d2c` is opnieuw
+`NOT_ACCEPTED`. De historische ETH-vraag kreeg tweemaal toestemming voor
+een eigen aankoop zonder het opgeslagen voorstel van 7 december en de
+volgende koopdag te noemen. De BTC/EUR-vraag en de zondagavondvraag
+eindigden tweemaal in een algemene melding dat betrouwbare gegevens
+ontbraken. QA herhaalde alle drie na refresh; zij bediende geen bot of order.
+De tweede reparatie op `codex/cfo-trader-logbook-repair-qa2-20261213`
+leidt deze specifiek geïdentificeerde bot-koop/wachtvragen via één verplichte
+eigenaargebonden lezing van botgeschiedenis, gekoppeld plan en waar nodig
+Paper-portefeuille vóór een antwoord. De antwoordverificatie leest hetzelfde
+bewijs opnieuw uit de trace en verwerpt een gewijzigde tekst. Andere,
+brede setup- en botvragen behouden hun bestaande meerdere-bronnenroute.
+Een opgeslagen melding over onvoldoende data wordt ook uitgelegd wanneer
+geen aparte veiligheidsstatus is opgeslagen. De tweede kandidaat heeft
+6.707 geslaagde backendtests, 11 skips en 51 waarschuwingen; frontend
+typecheck, 142 commandtests en build zijn groen. Onafhankelijke read-only
+QA-, Security- en Architecture-codecontrole vond na de herstelronde geen
+release-blocker. Er is geen actiecontract gewijzigd; de worker-actiematrix
+uit de eerste reparatie blijft de laatste toepasselijke actieproef.
+Providerselectie zelf is in deze reparatie niet gewijzigd. CI en de
+ingelogde browserherproef moeten voor deze kandidaat nog afronden.
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 

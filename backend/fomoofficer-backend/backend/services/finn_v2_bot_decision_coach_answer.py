@@ -129,6 +129,11 @@ def render_bot_decision_coach_answer(
     decision = str(row.get("action") or "").lower()
     state = str(row.get("safety_state") or "").lower()
     reason = str(row.get("safety_reason") or "").strip()
+    data_gap = bool(re.search(
+        r"(?:onvoldoende|ontbrekend\w*|geen)\s+(?:actuele\s+)?(?:benchmark)?(?:gegevens|data|score\w*)"
+        r"|benchmark\w*\s+(?:zijn\s+)?onvoldoende",
+        reason, re.I,
+    ))
     status = str(row.get("persistence_status") or "").lower()
     amount = _money(row.get("amount_eur"))
     if state in {"blocked", "error"}:
@@ -142,6 +147,13 @@ def render_bot_decision_coach_answer(
     else:
         decision_text = f"{name} heeft een opgeslagen beslissing"
     opening = f"{decision_text}{f' op {at}' if at else ''}."
+    if row.get("is_live") is True:
+        # A Paper fill flag is not evidence about a broker order. Keep Live
+        # execution questions on their own order history and never infer a
+        # missing purchase from this decision read.
+        detail = f" Opgeslagen reden: {reason.rstrip('.')}." if reason else ""
+        return (f"{opening}{detail} Dit is een Live-botbesluit. Controleer eerst de "
+                "Live-ordergeschiedenis en de huidige brokerpositie voordat je opnieuw koopt.")
     if requested_pair and pair and pair != requested_pair.upper():
         opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "
                     f"handelspaar dan deze bot ({pair}).")
@@ -153,9 +165,9 @@ def render_bot_decision_coach_answer(
         opening += (" Voor dit besluit is geen gevulde Paper-order vastgelegd."
                     if filled is False else
                     " De status Gepland bewijst op zichzelf niet of er een aankoop is uitgevoerd.")
-    if state in {"blocked", "error"} and reason:
+    if (state in {"blocked", "error"} or data_gap) and reason:
         opening += f" Reden: {reason.rstrip('.')}."
-    if state in {"blocked", "error"}:
+    if state in {"blocked", "error"} or data_gap:
         portfolios = _completed(trace, "read_portfolio")
         has_position = any(
             item.get("environment") == "paper" and any(
@@ -173,7 +185,8 @@ def render_bot_decision_coach_answer(
             )
             pair_score_text = (f"De door jou genoemde {requested_pair}-score"
                                + (f" van {reported.group(1)}" if reported else ""))
-        return (f"{opening}{position_text} {pair_score_text} heft deze botblokkade niet op. "
+        issue = "deze botblokkade" if state in {"blocked", "error"} else "de ontbrekende gegevens bij deze bot"
+        return (f"{opening}{position_text} {pair_score_text} heft {issue} niet op. "
                 "Controleer in de botdetails welk handelspaar en welke gegevens deze bot zelf gebruikt "
                 "voordat je hem wijzigt of bijkoopt.")
     if (setup and row.get("is_live") is False
