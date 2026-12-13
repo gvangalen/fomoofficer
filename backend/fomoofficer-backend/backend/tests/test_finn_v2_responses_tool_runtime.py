@@ -17870,15 +17870,29 @@ def test_referenced_aapl_bot_decision_uses_saved_reason_not_later_quote():
 @pytest.mark.parametrize("asset_name, expected_pair", [
     ("AAPL", None), ("AAPL/USD", "AAPL/USD"),
 ])
+@pytest.mark.parametrize("question_variant", ["explicit", "natural", "mixed"])
 def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_setup(
-    asset_name, expected_pair,
+    asset_name, expected_pair, question_variant,
 ):
-    question = (
-        f"Bespreek alleen het historische Paper-botbesluit van {asset_name} op 10 december 2026 "
-        "om 23:45 CET. Waarom wachtte de bot en werd een Paper-order gevuld? "
-        "Maak onderscheid tussen de toenmalige beslisregel en de huidige scoreband van "
-        "deze botsetup. Noem één concrete volgende controle. Lees alleen; wijzig niets."
-    )
+    if question_variant == "natural":
+        question = (
+            f"Wat was het {asset_name} Paper-botbesluit van 10 december 2026 om "
+            "23:45 CET, waarom wachtte de bot, is er een order gevuld, en wat betekenen "
+            "de huidige setupvoorwaarden voor mijn volgende stap?"
+        )
+    elif question_variant == "mixed":
+        question = (
+            f"Wat was het {asset_name} Paper-botbesluit van 10 december 2026 om "
+            "23:45 CET, zonder de huidige planregels; wat zijn de huidige "
+            "setupvoorwaarden en één volgende controle?"
+        )
+    else:
+        question = (
+            f"Bespreek alleen het historische Paper-botbesluit van {asset_name} op 10 december 2026 "
+            "om 23:45 CET. Waarom wachtte de bot en werd een Paper-order gevuld? "
+            "Maak onderscheid tussen de toenmalige beslisregel en de huidige scoreband van "
+            "deze botsetup. Noem één concrete volgende controle. Lees alleen; wijzig niets."
+        )
     calls = []
 
     class FakeRead:
@@ -17926,6 +17940,25 @@ def test_dutch_dated_botcheck_resolves_local_cet_minute():
         "Waarom had mijn AAPL-botcheck op 19 november 2026 om 21:30 CET geen order?"
     )
     assert minute == "2026-11-19T20:30:00+00:00"
+
+
+@pytest.mark.parametrize("term", [
+    "setup", "setupvoorwaarden", "planvoorwaarden", "planregels", "scoreband",
+])
+def test_historical_paper_setup_intent_respects_explicit_exclusion(term):
+    prefix = "Bespreek het AAPL Paper-botbesluit van 10 december 2026 om 23:45 CET"
+    assert FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix} en de huidige {term}."
+    )
+    assert not FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix}, zonder de huidige {term}."
+    )
+    assert FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix}, zonder de huidige {term}; wat zijn de huidige setupvoorwaarden?"
+    )
+    assert not FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix}, zonder de huidige planregels en {term}?"
+    )
 
 
 def test_short_exact_reason_followup_rechecks_only_the_same_owner_bot(monkeypatch):
