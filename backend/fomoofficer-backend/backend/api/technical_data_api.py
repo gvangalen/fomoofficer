@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 
@@ -19,6 +20,7 @@ from backend.services.technical_data_service import TechnicalDataService
 from backend.infrastructure.repositories.technical_data_repository import TechnicalDataRepository
 from backend.services.asset_catalog_service import AssetCatalogService
 from backend.services.indicator_score_refresh_service import queue_indicator_score_refresh
+from backend.domain.exact_market_technical import calculate_exact_market_technical
 
 logger = logging.getLogger(__name__)
 
@@ -271,20 +273,77 @@ async def get_rules_for_indicator(
 async def get_indicator_history(
     indicator_name: str,
     symbol: str = "BTC",
-    limit: int = 30,
+    limit: int = Query(30, ge=1, le=500),
+    market_id: Optional[int] = Query(None, ge=1),
+    hours: Optional[int] = Query(None, ge=1, le=2160),
     current_user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db)
 ):
     user_id = current_user["id"]
     repo = TechnicalDataRepository(session)
-    rows = await repo.get_indicator_history(indicator_name, user_id, symbol=symbol, limit=limit)
-    return [
+    normalized_symbol = symbol.upper()
+    normalized_indicator = indicator_name.lower()
+    rows = await repo.get_indicator_history(
+        indicator_name, user_id, symbol=normalized_symbol, limit=limit,
+        market_id=market_id, hours=hours,
+    )
+    candle_prices = (
+        await repo.get_candle_prices_for_history(market_id, rows[0].source_observed_at, rows[-1].source_observed_at)
+        if market_id is not None and rows and normalized_indicator in {"ma_50", "ma_200"}
+        else {}
+    )
+    stored = [
         TechnicalIndicatorHistoryResponse(
             value=float(r.value),
-            timestamp=r.timestamp
+            timestamp=r.source_observed_at,
+            reference_price=(candle_prices.get(r.source_observed_at.date()) / float(r.value)
+                             if candle_prices.get(r.source_observed_at.date()) and float(r.value) > 0 else None),
         )
         for r in rows
     ]
+    if market_id is None or hours is None or normalized_indicator not in {
+        "rsi", "ma_50", "ma_200", "ema_20_gap_pct", "ema_50_gap_pct",
+        "macd_hist_pct", "atr_pct", "adx",
+    }:
+        return stored
+
+    candles = await repo.get_completed_candles_for_history(market_id, normalized_symbol, hours)
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours)
+    by_day = {point.timestamp.date(): point for point in stored}
+    for index, candle in enumerate(candles):
+        observed_at = candle["observed_at"]
+        if observed_at < cutoff:
+            continue
+        value = calculate_exact_market_technical(candles[:index + 1]).get(normalized_indicator)
+        if value is None:
+            continue
+        by_day[observed_at.date()] = TechnicalIndicatorHistoryResponse(
+            value=value,
+            timestamp=observed_at,
+            reference_price=(float(candle["close"]) / value
+                             if normalized_indicator in {"ma_50", "ma_200"} and value > 0 else None),
+        )
+    return sorted(by_day.values(), key=lambda point: point.timestamp)[-limit:]
+
+
+@router.get("/indicator/history/{category}/{indicator_name}", response_model=List[TechnicalIndicatorHistoryResponse])
+async def get_market_or_macro_indicator_history(
+    category: str,
+    indicator_name: str,
+    symbol: str = Query(..., min_length=1),
+    market_id: Optional[int] = Query(None, ge=1),
+    hours: int = Query(168, ge=1, le=2160),
+    limit: int = Query(500, ge=1, le=500),
+    current_user: dict = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+):
+    if category not in {"market", "macro"}:
+        raise HTTPException(404, "indicator_category_not_found")
+    rows = await TechnicalDataRepository(session).get_non_technical_history(
+        category, indicator_name.strip().lower(), current_user["id"],
+        symbol.strip().upper(), market_id, hours, limit,
+    )
+    return [TechnicalIndicatorHistoryResponse(**row) for row in rows]
 
 
 @router.get("/technical/preferences", response_model=TechnicalIndicatorPreferenceResponse)

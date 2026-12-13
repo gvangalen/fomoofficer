@@ -33,6 +33,7 @@ class TechnicalIndicatorRuleResponse(BaseModel):
 class TechnicalIndicatorHistoryResponse(BaseModel):
     value: float
     timestamp: datetime
+    reference_price: Optional[float] = None
 
     class Config:
         orm_mode = True

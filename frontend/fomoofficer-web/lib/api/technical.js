@@ -93,8 +93,16 @@ export const getScoreRulesForIndicator = async (indicatorName) =>
 // =============================================================
 // 📈 6. Historie ophalen (Sparklines)
 // =============================================================
-export const fetchIndicatorHistory = async (indicatorName, limit = 20) => {
-  return await fetchAuth(`/api/technical/history/${indicatorName}?limit=${limit}`, {
+export const fetchIndicatorHistory = async (indicatorName, limit = 20, options = {}) => {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (options.symbol) query.set('symbol', String(options.symbol).toUpperCase());
+  if (options.marketId) query.set('market_id', String(options.marketId));
+  if (options.hours) query.set('hours', String(options.hours));
+  const category = options.category || 'technical';
+  const path = category === 'technical'
+    ? `/api/technical/history/${encodeURIComponent(indicatorName)}`
+    : `/api/indicator/history/${encodeURIComponent(category)}/${encodeURIComponent(indicatorName)}`;
+  return await fetchAuth(`${path}?${query}`, {
     method: "GET",
   });
 };
