@@ -1,0 +1,250 @@
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
+
+
+def _trace(*items):
+    return ({"result": {"results": [
+        {"scope": scope, "status": "completed", "data": data} for scope, data in items
+    ]}},)
+
+
+def test_past_weekly_proposal_uses_linked_bot_and_next_due_day(monkeypatch):
+    import backend.services.finn_v2_bot_decision_coach_answer as module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 13, 20, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(module, "datetime", FixedDateTime)
+    trace = _trace(
+        ("read_review_history", {"referenced_bot_decisions": [
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+             "action": "buy", "persistence_status": "planned", "amount_eur": 10,
+             "paper_order_filled": False,
+             "decision_at": "2026-12-06T23:00:33+00:00"},
+            {"bot_id": 22, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+             "action": "hold", "decision_at": "2026-12-07T08:00:00+00:00"},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"setup_id": 4, "symbol": "ETH", "pair": "ETH/EUR", "setup_type": "dca",
+             "dca_frequency": "weekly", "dca_day": "1", "dca_trigger_mode": "calendar",
+             "linked_bots": [{"bot_id": 21}]},
+            {"setup_id": 5, "symbol": "ETH", "setup_type": "swing",
+             "linked_bots": [{"bot_id": 22}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
+        "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?", trace, asset="ETH",
+    )
+    assert "bot 21 (ETH/EUR)" in answer
+    assert "7 december 2026" in answer and "€10,00" in answer
+    assert "14 december 2026" in answer and "geen koopdag" in answer
+    assert "handmatige Paper-koop" in answer
+    assert "bot 22" not in answer
+
+
+def test_missing_historical_day_does_not_borrow_latest_decision():
+    trace = _trace(("read_review_history", {"referenced_bot_decisions": [],
+                                            "latest_bot_decisions": [{"bot_id": 21, "symbol": "ETH",
+                                                                      "action": "buy"}]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; kan ik kopen?", trace, asset="ETH",
+    )
+    assert "niet eenduidig" in answer
+    assert "koopvoorstel" not in answer
+
+
+def test_multiple_same_bot_decisions_are_not_collapsed():
+    trace = _trace(("read_review_history", {"referenced_bot_decisions": [
+        {"bot_id": 21, "symbol": "ETH", "action": "buy"},
+        {"bot_id": 21, "symbol": "ETH", "action": "hold"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-bot had maandag een koopvoorstel; kan ik kopen?", trace, asset="ETH",
+    )
+    assert "Welk beslismoment" in answer
+
+
+def test_planned_decision_with_fill_conflict_does_not_claim_no_purchase():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 21, "symbol": "ETH", "action": "buy", "is_live": False,
+         "persistence_status": "planned", "paper_order_filled": True},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-bot heeft een koopvoorstel; kan ik vandaag kopen?", trace, asset="ETH",
+    )
+    assert "gevulde Paper-order" in answer
+    assert "geen aankoop" not in answer
+
+
+def test_current_setup_with_different_pair_cannot_set_historical_buy_day():
+    trace = _trace(
+        ("read_review_history", {"referenced_bot_decisions": [
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "action": "buy",
+             "is_live": False, "persistence_status": "planned"},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"symbol": "ETH", "pair": "ETH/USDT", "setup_type": "dca",
+             "dca_frequency": "weekly", "dca_day": "1", "linked_bots": [{"bot_id": 21}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; kan ik kopen?", trace, asset="ETH",
+    )
+    assert "niet aan een eenduidig opgeslagen koopplan koppelen" in answer
+    assert "koopdag" not in answer
+
+
+def test_current_setup_without_pair_cannot_set_historical_buy_day():
+    trace = _trace(
+        ("read_review_history", {"referenced_bot_decisions": [
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "action": "buy",
+             "is_live": False, "persistence_status": "planned"},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"symbol": "ETH", "setup_type": "dca", "dca_frequency": "weekly",
+             "dca_day": "1", "linked_bots": [{"bot_id": 21}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; kan ik kopen?", trace, asset="ETH",
+    )
+    assert "niet aan een eenduidig opgeslagen koopplan koppelen" in answer
+    assert "koopdag" not in answer
+
+
+def test_visible_pair_score_does_not_hide_explicit_bot_on_another_pair():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+         "action": "hold", "safety_state": "blocked",
+         "safety_reason": "Onvoldoende benchmarkdata"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "De BTC/EUR-score is 33 maar BTC-bot129 zegt onvoldoende data. "
+        "Bijkopen of wachten?", trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "bot 129 (BTC/USDT)" in answer
+    assert "ander handelspaar" in answer
+    assert "Onvoldoende benchmarkdata" in answer
+    assert "BTC/EUR-score van 33" in answer
+
+
+def test_explicit_bot_pair_refuses_other_market_decision():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+         "action": "hold", "safety_state": "blocked"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Wat doet mijn BTC/EUR-bot 129; kopen of wachten?", trace, asset="BTC",
+        requested_pair="BTC/EUR",
+    )
+    assert "ander handelspaar" in answer
+    assert "bot 129 blokkeerde" not in answer
+
+
+def test_explicit_bot_pair_rejects_legacy_bot_without_pair():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 129, "symbol": "BTC", "is_live": False,
+         "action": "hold", "safety_state": "blocked"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Wat doet mijn BTC/EUR-bot 129; kopen of wachten?", trace, asset="BTC",
+        requested_pair="BTC/EUR",
+    )
+    assert "niet eenduidig" in answer
+    assert "bot 129 blokkeerde" not in answer
+
+
+def test_linked_benchmark_dca_is_not_called_unlinked():
+    trace = _trace(
+        ("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+             "action": "hold"},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"symbol": "ETH", "pair": "ETH/EUR", "setup_type": "dca",
+             "dca_trigger_mode": "benchmark", "dca_frequency": "weekly",
+             "linked_bots": [{"bot_id": 21}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-bot heeft een koopmoment; kopen of wachten?", trace, asset="ETH",
+    )
+    assert "scorevoorwaarde" in answer
+    assert "niet aan een eenduidig" not in answer
+
+
+def test_blocked_bot_keeps_saved_reason_separate_from_visible_pair_score():
+    trace = _trace(
+        ("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 129, "symbol": "BTC", "is_live": False,
+             "action": "hold", "safety_state": "blocked",
+             "safety_reason": "Onvoldoende benchmarkdata voor dit botplan",
+             "decision_at": "2026-12-13T10:00:00+00:00"},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": []}),
+        ("read_portfolio", {"environment": "paper", "bots": [
+            {"bot_id": 129, "symbol": "BTC", "position_qty": 0.0002},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-score is 33, maar mijn BTC-bot 129 zegt dat de benchmarkdata "
+        "onvoldoende zijn. Ik heb een BTC Paper-positie. Bijkopen of wachten?", trace,
+        asset="BTC",
+    )
+    assert "bot 129 blokkeerde de trade" in answer
+    assert "Onvoldoende benchmarkdata" in answer
+    assert "Paper-positie" in answer
+    assert "zichtbaar handelspaar" in answer
+
+
+def test_blocked_weekly_bot_never_offers_buy_on_due_day(monkeypatch):
+    import backend.services.finn_v2_bot_decision_coach_answer as module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 14, 10, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(module, "datetime", FixedDateTime)
+    trace = _trace(
+        ("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+             "action": "hold", "safety_state": "blocked",
+             "safety_reason": "Onvoldoende benchmarkdata"},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"symbol": "ETH", "pair": "ETH/EUR", "setup_type": "dca",
+             "dca_frequency": "weekly", "dca_day": "1", "dca_trigger_mode": "calendar",
+             "linked_bots": [{"bot_id": 21}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot is geblokkeerd; kan ik vandaag kopen of wachten?", trace, asset="ETH",
+    )
+    assert "blokkeerde de trade" in answer
+    assert "Onvoldoende benchmarkdata" in answer
+    assert "Vandaag" not in answer and "bevestig" not in answer
+
+
+def test_missing_weekbot_link_does_not_borrow_other_bot_decision():
+    trace = _trace(
+        ("read_review_history", {"referenced_bot_decisions": [
+            {"bot_id": 22, "symbol": "ETH", "action": "buy", "is_live": False},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"symbol": "ETH", "setup_type": "dca", "dca_frequency": "weekly",
+             "linked_bots": [{"bot_id": 21}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; kan ik kopen?", trace, asset="ETH",
+    )
+    assert "niet eenduidig" in answer
+    assert "bot 22" not in answer

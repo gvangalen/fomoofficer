@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
-Phase: `LIVE_QA_PENDING`. Branch: `codex/cfo-trader-logbook-fixes-20261213`,
+Phase: `REPAIR_IN_BUILD`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
 [PR #1669](https://github.com/gvangalen/fomoofficer/pull/1669),
 productcommit `c110dd4b`.
 Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
@@ -41,8 +41,31 @@ historisch ETH-maandagvoorstel en huidige koopdag scheiden, de score van
 BTC/EUR van bot129 zonder exact handelspaar scheiden en het lokale
 besluitmoment 7 december 00:00 CET correct noemen. Er mag geen order of
 botwijziging plaatsvinden.
-De maandagproef op 14 december is
-afzonderlijk nodig; deze kandidaat plaatst geen order.
+De onafhankelijke ingelogde browserproef op live `472df095` gaf
+`NOT_ACCEPTED`: bij de historische ETH-weekbotvraag liet CFO het voorstel
+van 7 december en de volgende koopdag weg en zei hij tweemaal dat de gebruiker
+op zondag zelf €10 kon kopen. Bij de BTC/EUR-scorevraag liet hij tweemaal de
+opgeslagen blokkade van bot 129 weg. De komende maandagvraag slaagde wel.
+De botdetailwaarschuwing voor een legacy-bot zonder exact paar was zichtbaar.
+Er is in deze QA geen order of botwijziging gedaan.
+
+De reparatie staat op `codex/cfo-trader-logbook-repair-20261213`. Zij bindt
+de antwoordbeurt aan de eigenaargebonden botgeschiedenis en de gekoppelde
+setup-inventaris. Een historisch besluit mag niet uit een nieuwer besluit
+worden afgeleid; meerdere besluiten op dezelfde dag vereisen verduidelijking.
+Een gepland voorstel met tegenstrijdig orderbewijs leidt niet tot een claim
+dat er geen aankoop was. De weekkoopdag wordt alleen uit een eenduidig
+gekoppelde Paper-setup met hetzelfde exacte handelspaar afgeleid; een
+botblokkade gaat altijd voor. Voor de BTC-vraag blijft de zichtbare
+BTC/EUR-score gescheiden van de opgeslagen blokkade van bot 129.
+De gerichte eerste-beurttests en antwoordtests slagen. De herhaalde lokale
+worker-matrix slaagt 18/18 zonder brokerorder of Live-aanroep; checksum
+`6c82fee7b0de0a1c8ddcf57a5f10c4fe1b7f1ce6d8bf75cb19d28961abffc067`.
+De echte providerdevelopmentset slaagt 20/20 met nul provider- of schemafouten;
+de synthetische persoonlijke providerproef slaagt 16/16 controles.
+De volledige backend- en providerregressieset lopen nog. Deploy en onafhankelijke
+live herproef volgen pas na groene gates. De maandagproef op 14 december blijft
+afzonderlijk nodig; de reparatie plaatst geen order.
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 

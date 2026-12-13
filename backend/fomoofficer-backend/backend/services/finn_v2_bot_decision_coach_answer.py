@@ -1,0 +1,202 @@
+"""Ground a mixed bot and buy/wait question in the owner's saved decision and plan."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
+import re
+from typing import Any, Mapping
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from backend.domain.finn_dca_plan_contract import dca_due_on_date
+
+
+def _completed(trace: tuple[dict, ...], scope: str) -> list[dict[str, Any]]:
+    return [item["data"] for call in trace
+            for item in (call.get("result") or {}).get("results") or []
+            if isinstance(item, dict) and item.get("scope") == scope
+            and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+
+
+def _money(value: Any) -> str | None:
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not amount.is_finite() or amount <= 0:
+        return None
+    return f"€{amount:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _local_day(value: Any, user_time_zone: str | None) -> str | None:
+    try:
+        instant = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if instant.tzinfo is None:
+            return None
+        try:
+            zone = ZoneInfo(user_time_zone or "Europe/Amsterdam")
+        except (ZoneInfoNotFoundError, TypeError, ValueError):
+            zone = ZoneInfo("Europe/Amsterdam")
+        local = instant.astimezone(zone)
+        return f"{local.day} {_MONTHS[local.month - 1]} {local.year}"
+    except (TypeError, ValueError):
+        return None
+
+
+def _next_buy_day(setup: Mapping[str, Any], today) -> str | None:
+    for offset in range(1, 33):
+        day = today + timedelta(days=offset)
+        if dca_due_on_date(dict(setup), day):
+            return f"{day.day} {_MONTHS[day.month - 1]} {day.year}"
+    return None
+
+
+_MONTHS = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
+           "augustus", "september", "oktober", "november", "december")
+
+
+def render_bot_decision_coach_answer(
+    message: str, trace: tuple[dict, ...], *, asset: str,
+    user_time_zone: str | None = None, requested_pair: str | None = None,
+) -> str | None:
+    """Handle only buy/wait coaching with a named bot; leave other chat model-led."""
+    if not re.search(r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I):
+        return None
+    if not re.search(r"\bbot\b|\bweekbot\b|\bbot\d+\b", message, re.I):
+        return None
+    histories = _completed(trace, "read_review_history")
+    if not histories:
+        return f"Ik kan de opgeslagen beslissing van je {asset}-bot nu niet controleren. Bekijk eerst de botgeschiedenis voordat je beslist over bijkopen."
+    inventory = _completed(trace, "read_saved_setup_inventory")
+    history = next((source for source in reversed(histories)
+                    if source.get("referenced_bot_decisions")), histories[-1])
+    referenced = [row for row in history.get("referenced_bot_decisions") or [] if isinstance(row, dict)]
+    latest = [row for row in history.get("latest_bot_decisions") or [] if isinstance(row, dict)]
+    historical_day = bool(re.search(
+        r"\b(?:had\s+(?:afgelopen\s+|vorige\s+)?|afgelopen\s+|vorige\s+)"
+        r"(?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
+        message, re.I,
+    ))
+    rows = referenced if historical_day else referenced or latest
+    bot_match = re.search(r"\bbot\s*#?\s*(\d+)\b", message, re.I)
+    bot_id = int(bot_match.group(1)) if bot_match else None
+    rows = [row for row in rows if str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
+            and (bot_id is None or row.get("bot_id") == bot_id)]
+    bot_pair_explicit = bool(requested_pair and (
+        re.search(rf"\b{re.escape(requested_pair)}[-\s]+bot\b", message, re.I)
+        or re.search(rf"\bbot\b[^.!?]{{0,35}}\b(?:voor|op)\s+{re.escape(requested_pair)}\b",
+                     message, re.I)
+        or re.search(rf"\bbot\s*#?\s*\d*\s+{re.escape(requested_pair)}\b", message, re.I)
+    ))
+    if requested_pair and bot_pair_explicit:
+        conflicting = [row for row in rows if row.get("pair") and
+                       str(row["pair"]).upper() != requested_pair.upper()]
+        if conflicting and not any(not row.get("pair") or str(row["pair"]).upper() == requested_pair.upper()
+                               for row in rows):
+            return (f"De genoemde {asset}-bot hoort bij een ander handelspaar dan {requested_pair}. "
+                    "Ik gebruik de score van dat paar niet voor deze bot. Controleer het handelspaar in de botdetails.")
+        rows = [row for row in rows if row.get("pair") and
+                str(row["pair"]).upper() == requested_pair.upper()]
+    # A weekly plan identifies its own linked bot. Do not mix it with another
+    # strategy on the same asset or borrow a decision from the other bot.
+    setups = [setup for source in inventory for setup in source.get("setups") or []
+              if isinstance(setup, dict) and str(setup.get("symbol") or "").upper() == asset]
+    if re.search(r"\bweekbot\b", message, re.I) and bot_id is None:
+        weekly_ids = {bot.get("bot_id") for setup in setups
+                      if setup.get("setup_type") == "dca" and setup.get("dca_frequency") == "weekly"
+                      for bot in setup.get("linked_bots") or [] if isinstance(bot, dict)}
+        rows = [row for row in rows if row.get("bot_id") in weekly_ids]
+    unique = {row.get("bot_id") for row in rows if isinstance(row.get("bot_id"), int)}
+    if len(rows) != 1 or len(unique) != 1:
+        if len(unique) == 1 and len(rows) > 1:
+            return (f"Ik vind meerdere besluiten van dezelfde {asset}-bot. "
+                    "Welk beslismoment bedoel je? Dan vergelijk ik precies dat besluit met het huidige plan.")
+        return (f"Ik kan het besluit niet eenduidig aan één {asset}-bot koppelen. "
+                "Welke bot bedoel je? Dan controleer ik zijn plan en laatste beslissing.")
+    row = rows[0]
+    matching = [setup for setup in setups if any(
+        isinstance(bot, dict) and bot.get("bot_id") == row.get("bot_id")
+        for bot in setup.get("linked_bots") or [])]
+    setup = matching[0] if len(matching) == 1 else None
+    name = f"bot {row['bot_id']}"
+    pair = str(row.get("pair") or "").upper()
+    setup_pair = str((setup or {}).get("pair") or "").upper()
+    if setup and (not pair or not setup_pair or pair != setup_pair):
+        setup = None
+    if pair.startswith(f"{asset}/"):
+        name += f" ({pair})"
+    at = _local_day(row.get("decision_at"), user_time_zone)
+    decision = str(row.get("action") or "").lower()
+    state = str(row.get("safety_state") or "").lower()
+    reason = str(row.get("safety_reason") or "").strip()
+    status = str(row.get("persistence_status") or "").lower()
+    amount = _money(row.get("amount_eur"))
+    if state in {"blocked", "error"}:
+        decision_text = f"{name} blokkeerde de trade"
+    elif decision == "buy" and status in {"planned", "pending"}:
+        decision_text = f"{name} maakte een koopvoorstel{f' van {amount}' if amount else ''}"
+    elif decision == "buy" and status in {"executed", "completed"}:
+        decision_text = f"{name} registreerde een koopbesluit"
+    elif decision == "hold":
+        decision_text = f"{name} koos voor wachten"
+    else:
+        decision_text = f"{name} heeft een opgeslagen beslissing"
+    opening = f"{decision_text}{f' op {at}' if at else ''}."
+    if requested_pair and pair and pair != requested_pair.upper():
+        opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "
+                    f"handelspaar dan deze bot ({pair}).")
+    if decision == "buy" and status in {"planned", "pending"}:
+        filled = row.get("paper_order_filled")
+        if filled is True:
+            return (f"De status van {name} is gepland, maar er staat ook een gevulde Paper-order "
+                    "bij dit besluit. Controleer de botgeschiedenis en de Paper-positie voordat je opnieuw koopt.")
+        opening += (" Voor dit besluit is geen gevulde Paper-order vastgelegd."
+                    if filled is False else
+                    " De status Gepland bewijst op zichzelf niet of er een aankoop is uitgevoerd.")
+    if state in {"blocked", "error"} and reason:
+        opening += f" Reden: {reason.rstrip('.')}."
+    if state in {"blocked", "error"}:
+        portfolios = _completed(trace, "read_portfolio")
+        has_position = any(
+            item.get("environment") == "paper" and any(
+                isinstance(bot, dict) and str(bot.get("symbol") or "").upper() == asset
+                and (bot.get("position_qty") or 0) > 0
+                for bot in item.get("bots") or [])
+            for item in portfolios)
+        position_text = (f" Je bestaande {asset} Paper-positie maakt bijkopen een extra keuze over je blootstelling."
+                         if has_position else "")
+        pair_score_text = "Een score op een zichtbaar handelspaar"
+        if requested_pair:
+            reported = re.search(
+                rf"{re.escape(requested_pair)}[-\s]*score[^.!?]{{0,24}}?\b(\d+(?:[,.]\d+)?)\b",
+                message, re.I,
+            )
+            pair_score_text = (f"De door jou genoemde {requested_pair}-score"
+                               + (f" van {reported.group(1)}" if reported else ""))
+        return (f"{opening}{position_text} {pair_score_text} heft deze botblokkade niet op. "
+                "Controleer in de botdetails welk handelspaar en welke gegevens deze bot zelf gebruikt "
+                "voordat je hem wijzigt of bijkoopt.")
+    if (setup and row.get("is_live") is False
+            and str(setup.get("setup_type") or "").lower() == "dca"
+            and setup.get("dca_trigger_mode") != "benchmark"):
+        today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+        if not dca_due_on_date(setup, today):
+            next_day = _next_buy_day(setup, today)
+            return (f"{opening} Volgens je opgeslagen {asset}-DCA-plan is vandaag "
+                    "(Amsterdamse tijd) geen koopdag. "
+                    f"Een handmatige Paper-koop via deze bot wordt daarom geblokkeerd. "
+                    f"Controleer {f'op {next_day} ' if next_day else 'op de volgende koopdag '}"
+                    "het nieuwe voorstel en bevestig het pas als je dat wilt.")
+        return (f"{opening} Vandaag (Amsterdamse tijd) valt wel op de koopdag van dit plan. "
+                "Controleer eerst of het voorstel nog geldig is en of deze periode al een koop heeft; "
+                "bevestig daarna pas bewust een Paper-aankoop.")
+    if setup and str(setup.get("setup_type") or "").lower() == "dca" \
+            and setup.get("dca_trigger_mode") == "benchmark":
+        return (f"{opening} Dit gekoppelde DCA-plan gebruikt een scorevoorwaarde in plaats van "
+                "een vaste kalenderkoopdag. Controleer de actuele score voor het exacte handelspaar "
+                "en de nieuwe botbeslissing voordat je een aankoop bevestigt.")
+    if setup:
+        return (f"{opening} Controleer de huidige voorwaarden van de gekoppelde setup "
+                "en de nieuwe botbeslissing voordat je bijkoopt.")
+    return (f"{opening} Ik kan dit besluit niet aan een eenduidig opgeslagen koopplan koppelen. "
+            "Controleer de gekoppelde setup en de huidige botstatus voordat je bijkoopt.")
