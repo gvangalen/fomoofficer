@@ -6,8 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 
-Phase: `BUILD_LOCAL_GREEN_AWAITING_CI`. Branch:
-`codex/cfo-three-flow-acceptance-20261213`. De onafhankelijke ingelogde QA
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
+`codex/cfo-three-flow-acceptance-20261213`,
+[PR #1664](https://github.com/gvangalen/fomoofficer/pull/1664),
+productcommit `bbbffa83`. De onafhankelijke ingelogde QA
 op live `e46de3b8b2d042cf80763febc733f66f28dc8788` accepteerde een verse
 BTC-botbesluitkaart: de zichtbare gespreksknop opende de juiste bewerkbare
 vraag, markeerde de kaart gelezen, en CFO gaf reden, geen vulling en een
@@ -39,7 +41,14 @@ Smart DCA- en kalender-DCA-verificaties. De definitieve matrix heeft checksum
 De echte Responses-providerselectie
 slaagde in de developmentset **20/20** en de regressieset **109/109**, beide
 met nul provider- of schemafouten. De historische vraag moet na
-deployment opnieuw onafhankelijk live worden getoetst.
+deployment opnieuw onafhankelijk live worden getoetst. De
+[PR-CI 49119588555](https://github.com/gvangalen/fomoofficer/actions/runs/49119588555)
+en [main-CI 49120365040](https://github.com/gvangalen/fomoofficer/actions/runs/49120365040)
+slaagden elk 5/5. De
+[Auto Deploy 49121087305](https://github.com/gvangalen/fomoofficer/actions/runs/49121087305)
+slaagde op `042147f3c03815186f8beb5ae71a850ed10ec817`.
+Publieke backend `/api/health` en frontend `/build-info.json` gaven beide
+HTTP 200 en deze SHA, met buildtijd `2026-12-13T14:23:47Z`.
 
 ## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
 
