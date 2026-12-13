@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 
-Phase: `LIVE_AWAITING_INDEPENDENT_HISTORICAL_QA`. Product branch:
+Phase: `ACCEPTED_THREE_SCOPED_FLOWS`. Product branch:
 `codex/cfo-three-flow-acceptance-20261213`, follow-up branch
 `codex/cfo-historical-answer-clarity-20261213`,
 [PR #1664](https://github.com/gvangalen/fomoofficer/pull/1664),
@@ -95,6 +95,28 @@ SHA, met buildtijd `2026-12-13T15:37:09Z`. De onafhankelijke QA moet de
 expliciete historische BTC/EUR-vraag opnieuw in de ingelogde browser toetsen,
 inclusief status, bedrag, reden, ordervulling en volgende controle, daarna
 herhalen na refresh en afzonderlijk BTC/USDT toetsen op paarisolatie.
+
+De statuswijziging is via
+[PR #1667](https://github.com/gvangalen/fomoofficer/pull/1667) gemerged.
+[PR-CI 49129013237](https://github.com/gvangalen/fomoofficer/actions/runs/49129013237)
+en [main-CI 49129793130](https://github.com/gvangalen/fomoofficer/actions/runs/49129793130)
+slaagden elk 5/5. [Auto Deploy 49130589777](https://github.com/gvangalen/fomoofficer/actions/runs/49130589777)
+slaagde op `b0df2052edab6cf409ca972559950b36f116f17d`; publieke backend
+en frontend gaven beide HTTP 200 en dezelfde SHA.
+
+Onafhankelijke ingelogde browser-QA gaf `ACCEPTED` voor de resterende
+historische expliciete-paarflow op deze SHA. CFO noemde voor bot 304 op
+27 november 2026 om 10:08 CET het BTC/EUR Koopvoorstel € 10,00, status
+Gepland, de opgeslagen Nederlandse planreden, geen gevulde Paper-order en
+één controle van de huidige BTC/EUR-botstatus. Na refresh bleef het antwoord
+gelijk. De afzonderlijke BTC/USDT-vraag op hetzelfde moment gaf geen besluit
+en nam het EUR-besluit ook na refresh niet over. Dit is zichtbare browser-QA;
+de backend-orderstatus is niet afzonderlijk gemeten. Er zijn geen
+botinstellingen, orders of Live-acties gewijzigd. Samen met de eerdere
+acceptatie van de verse botkaart, de beschermde `analysis_ready`-trigger en
+de portefeuilledoelroute zijn deze drie afgebakende flows afgetekend. Een
+zichtbare natuurlijke `analysis_ready`-kaart in de browser en andere
+CFO-vragen vallen buiten deze acceptatie.
 
 ## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
 
