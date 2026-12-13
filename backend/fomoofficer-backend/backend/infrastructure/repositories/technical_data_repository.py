@@ -1013,3 +1013,28 @@ class TechnicalDataRepository:
             ).order_by(MarketData.source_observed_at, MarketData.id)
         )
         return {row.source_observed_at.date(): float(row.price) for row in result.scalars().all()}
+
+    async def get_completed_candles_for_history(self, market_id: int, symbol: str, hours: int) -> list[dict]:
+        """Read genuine final candles of one pair, including warm-up for MA200/RSI."""
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        first = now - timedelta(hours=hours, days=400)
+        today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        result = await self.session.execute(
+            select(MarketData).where(
+                MarketData.market_id == market_id,
+                MarketData.symbol == symbol,
+                MarketData.is_final_candle.is_(True),
+                MarketData.source_observed_at >= first,
+                MarketData.source_observed_at < today,
+                MarketData.high.is_not(None),
+                MarketData.low.is_not(None),
+                MarketData.price.is_not(None),
+            ).order_by(MarketData.source_observed_at, MarketData.id)
+        )
+        by_day = {}
+        for row in result.scalars().all():
+            by_day[row.source_observed_at.date()] = {
+                "high": row.high, "low": row.low, "close": row.price,
+                "observed_at": row.source_observed_at,
+            }
+        return [by_day[day] for day in sorted(by_day)]

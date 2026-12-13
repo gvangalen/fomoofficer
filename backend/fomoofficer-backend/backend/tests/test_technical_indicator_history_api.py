@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime
+from datetime import datetime, time, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -18,6 +18,7 @@ def test_history_uses_exact_market_source_time_and_matching_candle(monkeypatch):
         get_candle_prices_for_history=AsyncMock(return_value={
             datetime(2026, 12, 12).date(): 48000.0,
         }),
+        get_completed_candles_for_history=AsyncMock(return_value=[]),
     )
     monkeypatch.setattr(technical_data_api, "TechnicalDataRepository", lambda _session: repository)
 
@@ -41,6 +42,7 @@ def test_history_never_invents_average_price_without_exact_candle(monkeypatch):
     repository = SimpleNamespace(
         get_indicator_history=AsyncMock(return_value=[reading]),
         get_candle_prices_for_history=AsyncMock(return_value={}),
+        get_completed_candles_for_history=AsyncMock(return_value=[]),
     )
     monkeypatch.setattr(technical_data_api, "TechnicalDataRepository", lambda _session: repository)
 
@@ -50,6 +52,55 @@ def test_history_never_invents_average_price_without_exact_candle(monkeypatch):
     ))
 
     assert result[0].reference_price is None
+
+
+def _candles(count=230):
+    today = datetime.now(timezone.utc).date()
+    candles = []
+    for index in range(count):
+        close = 100 + index * 0.1 + ((index % 7) - 3) * 0.4
+        candles.append({
+            "high": close + 1, "low": close - 1, "close": close,
+            "observed_at": datetime.combine(today - timedelta(days=count - index), time(23, 59, 59)),
+        })
+    return candles
+
+
+def test_history_reconstructs_ma_from_existing_completed_pair_candles(monkeypatch):
+    repository = SimpleNamespace(
+        get_indicator_history=AsyncMock(return_value=[]),
+        get_completed_candles_for_history=AsyncMock(return_value=_candles()),
+    )
+    monkeypatch.setattr(technical_data_api, "TechnicalDataRepository", lambda _session: repository)
+
+    result = asyncio.run(technical_data_api.get_indicator_history(
+        "ma_200", symbol="BTC", limit=90, market_id=71, hours=168,
+        current_user={"id": 5}, session=object(),
+    ))
+
+    assert len(result) >= 6
+    assert all(point.reference_price and point.reference_price > 0 for point in result)
+    assert result[-1].timestamp.date() == datetime.now(timezone.utc).date() - timedelta(days=1)
+    repository.get_completed_candles_for_history.assert_awaited_once_with(71, "BTC", 168)
+
+
+def test_live_rsi_reading_extends_closed_candle_history(monkeypatch):
+    live_time = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=5)
+    live = SimpleNamespace(value=32.45, source_observed_at=live_time)
+    repository = SimpleNamespace(
+        get_indicator_history=AsyncMock(return_value=[live]),
+        get_completed_candles_for_history=AsyncMock(return_value=_candles()),
+    )
+    monkeypatch.setattr(technical_data_api, "TechnicalDataRepository", lambda _session: repository)
+
+    result = asyncio.run(technical_data_api.get_indicator_history(
+        "rsi", symbol="BTC", limit=90, market_id=71, hours=168,
+        current_user={"id": 5}, session=object(),
+    ))
+
+    assert len(result) >= 7
+    assert result[-1].value == 32.45
+    assert result[-1].timestamp == live_time
 
 
 def test_history_query_is_scoped_to_owner_market_and_dated_sources():
@@ -78,3 +129,30 @@ def test_history_query_is_scoped_to_owner_market_and_dated_sources():
     assert "technical_indicators.market_id" in statement
     assert "technical_indicators.source_observed_at IS NOT NULL" in statement
     assert "technical_indicators.source_observed_at >=" in statement
+
+
+def test_candle_history_query_is_scoped_to_pair_and_final_candles():
+    class _Result:
+        def scalars(self):
+            return self
+
+        def all(self):
+            return []
+
+    class _Session:
+        def __init__(self):
+            self.statement = None
+
+        async def execute(self, statement):
+            self.statement = statement
+            return _Result()
+
+    session = _Session()
+    asyncio.run(TechnicalDataRepository(session).get_completed_candles_for_history(
+        71, "BTC", 168,
+    ))
+
+    statement = str(session.statement)
+    assert "market_data.market_id" in statement
+    assert "market_data.symbol" in statement
+    assert "market_data.is_final_candle IS true" in statement

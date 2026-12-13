@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 
@@ -19,6 +20,7 @@ from backend.services.technical_data_service import TechnicalDataService
 from backend.infrastructure.repositories.technical_data_repository import TechnicalDataRepository
 from backend.services.asset_catalog_service import AssetCatalogService
 from backend.services.indicator_score_refresh_service import queue_indicator_score_refresh
+from backend.domain.exact_market_technical import calculate_exact_market_technical
 
 logger = logging.getLogger(__name__)
 
@@ -279,16 +281,18 @@ async def get_indicator_history(
 ):
     user_id = current_user["id"]
     repo = TechnicalDataRepository(session)
+    normalized_symbol = symbol.upper()
+    normalized_indicator = indicator_name.lower()
     rows = await repo.get_indicator_history(
-        indicator_name, user_id, symbol=symbol.upper(), limit=limit,
+        indicator_name, user_id, symbol=normalized_symbol, limit=limit,
         market_id=market_id, hours=hours,
     )
     candle_prices = (
         await repo.get_candle_prices_for_history(market_id, rows[0].source_observed_at, rows[-1].source_observed_at)
-        if market_id is not None and rows and indicator_name.lower() in {"ma_50", "ma_200"}
+        if market_id is not None and rows and normalized_indicator in {"ma_50", "ma_200"}
         else {}
     )
-    return [
+    stored = [
         TechnicalIndicatorHistoryResponse(
             value=float(r.value),
             timestamp=r.source_observed_at,
@@ -297,6 +301,29 @@ async def get_indicator_history(
         )
         for r in rows
     ]
+    if market_id is None or hours is None or normalized_indicator not in {
+        "rsi", "ma_50", "ma_200", "ema_20_gap_pct", "ema_50_gap_pct",
+        "macd_hist_pct", "atr_pct", "adx",
+    }:
+        return stored
+
+    candles = await repo.get_completed_candles_for_history(market_id, normalized_symbol, hours)
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours)
+    by_day = {point.timestamp.date(): point for point in stored}
+    for index, candle in enumerate(candles):
+        observed_at = candle["observed_at"]
+        if observed_at < cutoff:
+            continue
+        value = calculate_exact_market_technical(candles[:index + 1]).get(normalized_indicator)
+        if value is None:
+            continue
+        by_day[observed_at.date()] = TechnicalIndicatorHistoryResponse(
+            value=value,
+            timestamp=observed_at,
+            reference_price=(float(candle["close"]) / value
+                             if normalized_indicator in {"ma_50", "ma_200"} and value > 0 else None),
+        )
+    return sorted(by_day.values(), key=lambda point: point.timestamp)[-limit:]
 
 
 @router.get("/technical/preferences", response_model=TechnicalIndicatorPreferenceResponse)
