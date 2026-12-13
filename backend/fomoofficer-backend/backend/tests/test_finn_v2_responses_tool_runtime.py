@@ -351,6 +351,26 @@ def test_review_tool_uses_explicit_id_before_verified_prior_id(message, expected
     assert service.review_adapter.execute.await_args.kwargs["user_id"] == 7
 
 
+def test_explicit_historical_paper_clock_does_not_reuse_prior_feed_selection():
+    service = object.__new__(FinnV2ToolExecutionService)
+    service.review_adapter = SimpleNamespace(
+        requested_review_id=lambda _text: None,
+        requested_week_start=lambda _text, **_kwargs: None,
+        execute=AsyncMock(return_value={"data": {"selected_feed_decision": None}}),
+    )
+    asyncio.run(service._dispatch_tool(
+        tool_name="read_review_history", user_id=7,
+        selector={"asset": "AAPL", "_historical_paper_decision_with_setup":
+                  "2026-12-10T22:45:00+00:00"},
+        run=SimpleNamespace(message="Bespreek het AAPL Paper-botbesluit van 10 december 2026 om 23:45 CET",
+                            client_context_json={"feed_item_id": "older-selected-card"}),
+        shared_state={},
+    ))
+    kwargs = service.review_adapter.execute.await_args.kwargs
+    assert kwargs["selected_feed_decision_id"] is None
+    assert kwargs["selector"]["_historical_paper_decision_with_setup"] == "2026-12-10T22:45:00+00:00"
+
+
 def test_selected_report_week_is_forwarded_only_from_report_context():
     service = object.__new__(FinnV2ToolExecutionService)
     service.review_adapter = SimpleNamespace(
@@ -17845,6 +17865,54 @@ def test_referenced_aapl_bot_decision_uses_saved_reason_not_later_quote():
     assert "Reguliere sessie gesloten; actuele koers ontbreekt" in answer
     assert "Nieuwe beoordeling" not in answer
     assert "geen order" in answer
+
+
+def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_setup():
+    question = (
+        "Bespreek alleen het historische Paper-botbesluit van AAPL op 10 december 2026 "
+        "om 23:45 CET. Waarom wachtte de bot en werd een Paper-order gevuld? "
+        "Maak onderscheid tussen de toenmalige beslisregel en de huidige scoreband van "
+        "deze botsetup. Noem één concrete volgende controle. Lees alleen; wijzig niets."
+    )
+    calls = []
+
+    class FakeRead:
+        async def __call__(self, call):
+            calls.append(call)
+            return {"status": "completed", "results": [{
+                "scope": "read_review_history", "status": "completed", "data": {
+                    "selected_feed_decision": {
+                        "symbol": "AAPL", "action": "hold", "pair": None,
+                        "decision_at": "2026-12-10T22:45:18+00:00",
+                        "paper_executed": False,
+                        "reasons": ["De laatst bekende koers was te oud voor een Paper-order"],
+                        "current_setup": {"min_benchmark_score": 61,
+                                          "max_benchmark_score": 75},
+                        "current_setup_label": "AAPL",
+                    },
+                },
+            }]}
+
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="free-historical-paper", model_led_coach=True)
+    front.reads = FakeRead()
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="AAPL",
+        workspace_hints={"page": "/bot", "symbol": "AAPL"},
+    ))
+    assert result.response.answer_kind == "factual_source"
+    assert calls[0].inputs["_historical_paper_decision_with_setup"] == "2026-12-10T22:45:00+00:00"
+    assert calls[0].read_tools == ("read_review_history",)
+    assert "23:45:18" in result.response.text
+    assert "geen gevulde Paper-order" in result.response.text
+    assert "61–75/100" in result.response.text
+    assert "nieuwe koersupdate" in result.response.text
+    assert "AAPL/USDT" not in result.response.text
+    checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+    ))
+    assert checked.status == "completed", (checked.reason, checked.rejection_details)
 
 
 def test_dutch_dated_botcheck_resolves_local_cet_minute():

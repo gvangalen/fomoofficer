@@ -4,6 +4,28 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Losse historische Paper-botvraag met huidige setup (13 december 2026)
+
+Phase: `LOCAL_VALIDATED_AWAITING_CI`. Branch:
+`codex/cfo-free-chat-source-20261213`. De onafhankelijke AAPL-feedkaartproef
+hieronder was `ACCEPTED`, maar de afzonderlijke chatvraag op de botpagina
+eindigde eerder in een bronmomentfout. Een diagnostische ingelogde Build-proef
+met een losse AAPL-vraag gaf op de toenmalige live versie een onduidelijke
+bot- en Paper-bronnenmelding.
+
+De losse, expliciet gedateerde Paper-botvraag leest nu eerst de eigenaargebonden
+feedmomentopname voor die minuut. Daarmee blijft een historisch hold-besluit
+herkenbaar als de onderliggende botrij later is bijgewerkt. CFO gebruikt dezelfde
+feitelijke uitleg als de feedkaart, met de huidige scoreband apart van het
+historische besluit. Bij meerdere of ontbrekende matches wordt geen andere bot
+of later besluit ingevuld. Een expliciet handelspaar vereist een exacte match.
+De route is alleen-lezen en gebruikt geen modelaanroep of actiecontract.
+
+Lokale volledige backendset: **6.661 geslaagd, 11 overgeslagen**. Na de laatste
+kleine wijzigingen zijn de twee gerichte bronbestanden opnieuw volledig
+getest: **1.154 geslaagd**. CI, deployment en onafhankelijke ingelogde QA voor
+deze kandidaat zijn nog niet uitgevoerd; er is nog geen live acceptatieclaim.
+
 ## Historische Paper-botkaart houdt zichtbaar gesprek (12 december 2026)
 
 Phase: `ACCEPTED_HISTORICAL_AAPL_CARD_FLOW`. Branch:

@@ -2236,7 +2236,7 @@ class FinnResponsesFrontDoor:
     def _referenced_bot_check_minute(message: str) -> str | None:
         """Resolve an explicit local bot-check clock to one owner-read UTC minute."""
         match = re.search(
-            r"\b(?:bot|botcheck|check|beoordeling)\b[^.!?\n]{0,100}?"
+            r"\b(?:bot(?:besluit|beslissing|check)?|check|beoordeling)\b[^.!?\n]{0,100}?"
             r"\b([01]?\d|2[0-3]):([0-5]\d)\s*(CET|CEST)\b",
             message, re.I,
         )
@@ -3438,7 +3438,17 @@ class FinnResponsesFrontDoor:
                     bot_reason_followup = True
             report_technical_comparison = is_report_technical_comparison_request(message)
             fact_kind = None
-            if (len(symbols) == 1 and not pair_mentions
+            historical_paper_minute = self._referenced_bot_check_minute(message)
+            if (len(symbols) == 1 and self._asks_about_bot_decision(message)
+                    and re.search(r"\bPaper\b", message, re.I)
+                    and historical_paper_minute
+                    and re.search(r"\b(?:plan|setup|scoreband|scorevoorwaarde)\b", message, re.I)
+                    and not re.search(r"\b(?:dagrapport|rapport)\b", message, re.I)
+                    and len({item.upper() for item in pair_mentions}) <= 1
+                    and coached_pair_ok and not unsupported_catalog_pair_mention(message)):
+                fact_kind = "historical_paper_decision_setup"
+                symbol = next(iter(symbols))
+            elif (len(symbols) == 1 and not pair_mentions
                     and re.search(r"\b(?:plan|setup)\b", message, re.I)
                     and re.search(r"\bscore\w*\b", message, re.I)
                     and re.search(r"\b(?:dagrapport|rapport)\b", message, re.I)
@@ -3632,6 +3642,15 @@ class FinnResponsesFrontDoor:
                                    read_tools=("read_review_history",),
                                    inputs={"asset": symbol, "_latest_bot_decisions_only": True})
                     call = self._bind_bot_decision_evidence(call, message=message, read_only=True)
+                elif fact_kind == "historical_paper_decision_setup":
+                    bot_id = focused_bot_id(message, previous_response)
+                    call = replace(catalog.validate("get_decision_history", {"asset": symbol}),
+                                   read_tools=("read_review_history",),
+                                   inputs={"asset": symbol, "_latest_bot_decisions_only": True,
+                                           "_historical_paper_decision_with_setup": historical_paper_minute,
+                                           **({"pair": f"{pair[0]}/{pair[1]}"}
+                                              if pair and pair[0] == symbol else {}),
+                                           **({"bot_id": bot_id} if bot_id is not None else {})})
                 elif fact_kind == "portfolio_read_time":
                     call = replace(catalog.validate("get_portfolio_and_exposure", {}),
                                    read_tools=("read_portfolio",), inputs={"environment": "paper"})
@@ -3667,6 +3686,12 @@ class FinnResponsesFrontDoor:
                         pair=f"{pair[0]}/{pair[1]}" if pair and pair[0] == symbol else None,
                         bot_id=focused_bot_id(message, previous_response),
                         referenced_minute=bool(call.inputs.get("_decision_window_start_utc")),
+                    )
+                elif fact_kind == "historical_paper_decision_setup":
+                    fact_text = render_selected_paper_feed_decision(
+                        read_result, symbol=symbol,
+                        user_time_zone=workspace_hints.get("time_zone") or "Europe/Amsterdam",
+                        from_feed_card=False,
                     )
                 elif fact_kind == "portfolio_read_time":
                     fact_text = render_portfolio_read_time(read_result)
