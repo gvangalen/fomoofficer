@@ -3292,6 +3292,57 @@ class FinnResponsesFrontDoor:
                     ), None, previous_response, locale=locale,
                 )
         bot_position_asset = bot_position_coaching_asset(message)
+        # A question about whether to buy or wait after a bot proposal is a
+        # decision review, even when it contains the verb "kopen". Read the
+        # owner's decision before the model can answer from chat text alone.
+        # This is read-only; a separate confirmed action handles any order.
+        decision_assets = mentioned_catalog_symbols(message)
+        if (getattr(self, "model_led_coach", False)
+                and locale.lower().startswith("nl")
+                and not resuming_clarification
+                and not conversation_context.get("active_guided_operation")
+                and bot_position_asset is None
+                and len(decision_assets) == 1
+                and self._asks_about_bot_decision(message)
+                and (re.search(r"\b(?:weekbot|bot\s*#?\s*\d+)\b", message, re.I)
+                     or (re.search(r"\bbot\b", message, re.I)
+                         and re.search(r"\b(?:benchmarkdata|onvoldoende\s+data)\b", message, re.I)))
+                and not re.search(r"\b(?:conceptsetup|indicator\w*|weging\w*)\b", message, re.I)
+                and not _personal_saved_smart_dca_question(message)
+                and not _saved_smart_dca_coach_question(message)
+                and re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
+                and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)):
+            asset = next(iter(decision_assets))
+            call = replace(
+                catalog.validate("get_decision_history", {"asset": asset}),
+                read_tools=("read_review_history",),
+                inputs={"asset": asset, "_latest_bot_decisions_only": True},
+            )
+            call = self._bind_bot_decision_evidence(
+                call, message=message, read_only=True,
+            )
+            try:
+                decision_read = await self.reads(call)
+            except Exception:
+                logger.exception("FINN bot buy/wait decision read failed")
+                decision_read = {"status": "unavailable", "results": []}
+            trace = ({"name": call.name,
+                      "status": decision_read.get("status", "unavailable"),
+                      "arguments": call.inputs, "result": decision_read},)
+            pair = requested_catalog_trading_pair(message)
+            answer = render_bot_decision_coach_answer(
+                message, trace, asset=asset,
+                user_time_zone=workspace_hints.get("time_zone"),
+                requested_pair=(f"{pair[0]}/{pair[1]}" if pair and pair[0] == asset else None),
+            )
+            if answer is not None:
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text=answer, response_id=f"bot-decision-coach-{self.run_id}",
+                        tool_trace=trace, answer_kind="factual_source",
+                        model_led_coach=False, response_id_reusable=False,
+                    ), None, previous_response, locale=locale,
+                )
         if (getattr(self, "model_led_coach", False)
                 and locale.lower().startswith("nl")
                 and not resuming_clarification

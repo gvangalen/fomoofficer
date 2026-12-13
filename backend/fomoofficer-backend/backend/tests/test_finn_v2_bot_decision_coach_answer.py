@@ -82,6 +82,28 @@ def test_planned_decision_with_fill_conflict_does_not_claim_no_purchase():
     assert "geen aankoop" not in answer
 
 
+def test_live_bot_decision_does_not_use_paper_fill_as_live_order_evidence():
+    trace = _trace(
+        ("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "action": "buy",
+             "is_live": True, "persistence_status": "planned",
+             "paper_order_filled": False},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"setup_id": 4, "symbol": "ETH", "pair": "ETH/EUR",
+             "setup_type": "dca", "dca_frequency": "weekly",
+             "linked_bots": [{"bot_id": 21}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot heeft een koopvoorstel; mag ik vandaag kopen?",
+        trace, asset="ETH",
+    )
+    assert "Live-ordergeschiedenis" in answer
+    assert "geen gevulde Paper-order" not in answer
+    assert "handmatige Paper-koop" not in answer
+
+
 def test_current_setup_with_different_pair_cannot_set_historical_buy_day():
     trace = _trace(
         ("read_review_history", {"referenced_bot_decisions": [
@@ -132,6 +154,22 @@ def test_visible_pair_score_does_not_hide_explicit_bot_on_another_pair():
     assert "ander handelspaar" in answer
     assert "Onvoldoende benchmarkdata" in answer
     assert "BTC/EUR-score van 33" in answer
+
+
+def test_saved_data_gap_reason_is_explained_without_a_guardrail_state():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 129, "symbol": "BTC", "is_live": False,
+         "action": "hold", "safety_reason": "Onvoldoende benchmarkdata voor dit botplan"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-score is 33 maar BTC-bot 129 zegt dat de benchmarkdata "
+        "onvoldoende zijn. Moet ik bijkopen of wachten?",
+        trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "Onvoldoende benchmarkdata voor dit botplan" in answer
+    assert "BTC/EUR-score van 33" in answer
+    assert "ontbrekende gegevens bij deze bot" in answer
+    assert "handelspaar" in answer
 
 
 def test_explicit_bot_pair_refuses_other_market_decision():
