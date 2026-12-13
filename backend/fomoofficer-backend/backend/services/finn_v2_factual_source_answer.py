@@ -696,15 +696,47 @@ def render_bot_decision(
     order_text = ""
     if referenced_minute and paper is False:
         filled = row.get("paper_order_filled")
-        if filled is True and action == "hold":
-            return (f"Het opgeslagen besluit voor {label} vermeldt geen order, maar er is "
-                    "wel een gevulde Paper-order aan dit besluit gekoppeld. "
-                    "Controleer de botgeschiedenis; ik kan dit niet als eenduidig besluit uitleggen.")
+        persisted_status = str(row.get("persistence_status") or "").lower()
+        if ((filled is True and (action == "hold" or safety_state in {"blocked", "error"}
+                                 or persisted_status in {"planned", "skipped", "failed"}))
+                or (filled is False and persisted_status == "executed")):
+            return (f"De opgeslagen status van {label} past niet bij de gekoppelde "
+                    "Paper-ordergegevens. Controleer dit besluit in de botgeschiedenis; "
+                    "ik kan de uitvoering niet eenduidig bevestigen.")
         order_text = (" Voor dit besluit is een gevulde Paper-order vastgelegd."
                       if filled is True else
                       " Voor dit besluit is geen gevulde Paper-order vastgelegd."
                       if filled is False else
                       " Of een Paper-order is gevuld, kan ik niet verifiëren.")
+        amount = None
+        try:
+            value = Decimal(str(row.get("amount_eur")))
+            if value.is_finite() and value > 0:
+                amount = format(value, ",.2f").replace(",", "_").replace(".", ",").replace("_", ".")
+        except (InvalidOperation, TypeError, ValueError):
+            pass
+        if safety_state in {"blocked", "error"}:
+            activity = f"blokkeerde op {at} een trade; er is geen order voorgesteld"
+        elif action == "hold":
+            activity = f"stelde op {at} geen order voor"
+        else:
+            proposal = ("Koopbesluit" if action == "buy" else "Verkoopbesluit") if (
+                filled is True or persisted_status == "executed"
+            ) else ("Koopvoorstel" if action == "buy" else "Verkoopvoorstel")
+            if amount:
+                proposal += f" van € {amount}"
+            activity = f"had op {at} een {proposal}"
+        status_label = {"planned": "Gepland", "completed": "Afgerond",
+                        "skipped": "Afgerond zonder order", "executed": "Uitgevoerd",
+                        "failed": "Mislukt"}.get(str(row.get("persistence_status") or ""),
+                                        "Onbekend")
+        if saved_reason == "Scheduled DCA amount selected from the confirmed plan":
+            saved_reason = "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
+        reason_text = (f" Reden: {saved_reason.rstrip('.')}." if saved_reason else
+                       " Er is geen concrete reden bij dit besluit opgeslagen.")
+        next_check = f" Volgende controle: bekijk de huidige botstatus voor {pair or symbol}."
+        return (f"Je {label} Paper-bot {activity}. "
+                f"Status: {status_label}.{reason_text}{order_text}{next_check}")
     return (f"{prefix} van je {label} {mode}-bot is {action_text}, "
             f"op {at} ({zone_name}). Dit is een {kind}, geen actuele "
             f"marktbeoordeling. Opslagstatus: {status}.{safety_text}{order_text}")

@@ -6,8 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
-`codex/cfo-three-flow-acceptance-20261213`,
+Phase: `BUILD_LOCAL_GREEN_AWAITING_CI`. Product branch:
+`codex/cfo-three-flow-acceptance-20261213`, follow-up branch
+`codex/cfo-historical-answer-clarity-20261213`,
 [PR #1664](https://github.com/gvangalen/fomoofficer/pull/1664),
 productcommit `bbbffa83`. De onafhankelijke ingelogde QA
 op live `e46de3b8b2d042cf80763febc733f66f28dc8788` accepteerde een verse
@@ -49,6 +50,40 @@ slaagden elk 5/5. De
 slaagde op `042147f3c03815186f8beb5ae71a850ed10ec817`.
 Publieke backend `/api/health` en frontend `/build-info.json` gaven beide
 HTTP 200 en deze SHA, met buildtijd `2026-12-13T14:23:47Z`.
+
+De statusupdate volgde via
+[PR #1665](https://github.com/gvangalen/fomoofficer/pull/1665). De laatste
+[main-CI 49122071354](https://github.com/gvangalen/fomoofficer/actions/runs/49122071354)
+en [Auto Deploy 49122741271](https://github.com/gvangalen/fomoofficer/actions/runs/49122741271)
+slaagden op `6146bb5c564d9f5d02badc85507cd50078b853fc`. Publieke backend
+en frontend gaven beide HTTP 200 en deze laatste SHA.
+
+Onafhankelijke ingelogde QA gaf `NOT_ACCEPTED` voor de volledige historische
+BTC/EUR-vraag op deze SHA. CFO vond nu het juiste besluit en hield BTC/USDT
+gescheiden, ook na refresh, en claimde terecht geen gevulde Paper-order.
+Het antwoord noemde echter `koopbesluit (buy)` en `besluit opgeslagen` in
+plaats van het zichtbare `Koopvoorstel € 10,00` en `Gepland`, liet de
+opgeslagen DCA-reden in het Engels zien en gaf geen volgende controle.
+De follow-up leest het opgeslagen voorstelbedrag, gebruikt dezelfde
+Nederlandse DCA-reden als de botpagina, toont de geplande status letterlijk
+en geeft één controle van de huidige botstatus. Tegenstrijdige opgeslagen
+status- en ordergegevens leiden tot een expliciete onzekerheid. De volledige
+backendset slaagde **6.679**, met 11 skips. De definitieve lokale worker-matrix
+slaagde **18/18** action contracts, checksum
+`32a15fc3a0712a43580492bbefd237c89e8c652300f9b0a972956f8f330fcae6`,
+de adapterregistry **28/28**, plus Smart DCA- en kalender-DCA-verificaties.
+De echte Responses-providerontwikkeling slaagde **20/20**.
+
+De eerste twee providerregressies op de follow-up waren **108/109**: dezelfde
+algemene, ongespecificeerde verbeterwens werd ten onrechte `off_topic`
+in plaats van `clarify_request`. De selector kreeg die verduidelijkingsgrens
+alleen in een lange, afgekorte contractbeschrijving te zien. De grens staat
+nu in de eerste zichtbare contractzin met algemene NL/EN/DE-voorbeelden;
+de volledige providerregressie op die correctie slaagde **109/109**, zonder
+provider- of schemafouten. De eerdere vage wens werd nu `clarify_request`;
+de expliciete planbeoordeling bleef `evaluate_plan`. Onafhankelijke QA- en
+Security-codecontroles vonden na beide correcties geen blocker.
+Live heracceptatie op de definitieve follow-up SHA blijft nodig.
 
 ## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
 

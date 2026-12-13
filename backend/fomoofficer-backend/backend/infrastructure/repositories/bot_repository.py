@@ -420,7 +420,7 @@ class BotRepository:
         result = await self.session.execute(text("""
             SELECT d.id AS decision_id, d.bot_id, b.name AS bot_name,
                    b.is_live, COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol) AS symbol,
-                   d.action, d.status, d.decision_ts,
+                   d.action, d.status, d.amount_eur, d.decision_ts,
                    d.decision_kind, d.created_at, d.scores_json, d.reason_json,
                    d.market_id AS decision_market_id,
                    tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
