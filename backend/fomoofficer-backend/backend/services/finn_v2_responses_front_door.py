@@ -3299,8 +3299,6 @@ class FinnResponsesFrontDoor:
         decision_assets = mentioned_catalog_symbols(message)
         if (getattr(self, "model_led_coach", False)
                 and locale.lower().startswith("nl")
-                and not resuming_clarification
-                and not conversation_context.get("active_guided_operation")
                 and bot_position_asset is None
                 and len(decision_assets) == 1
                 and self._asks_about_bot_decision(message)
