@@ -186,7 +186,8 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
             assert start_utc.isoformat() == "2026-11-27T09:08:00+00:00"
             assert end_utc.isoformat() == "2026-11-27T09:09:00+00:00"
             common = {"symbol": "BTC", "is_live": False, "action": "buy",
-                      "status": "planned", "decision_kind": "evaluation",
+                      "status": "planned", "amount_eur": 10,
+                      "decision_kind": "evaluation",
                       "decision_ts": datetime(2026, 11, 27, 9, 8, 12),
                       "created_at": datetime(2026, 11, 27, 9, 8, 12),
                       "scores_json": {}, "market_asset_symbol": "BTC"}
@@ -216,10 +217,14 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
     rows = eur["data"].referenced_bot_decisions
     assert len(rows) == 1 and rows[0]["pair"] == "BTC/EUR"
     assert rows[0]["bot_id"] == 304 and rows[0]["paper_order_filled"] is False
+    assert rows[0]["amount_eur"] == 10
     answer = render_bot_decision({"results": [{"scope": "read_review_history",
         "status": "completed", "data": eur["data"].dict()}]},
         symbol="BTC", paper=False, pair="BTC/EUR", referenced_minute=True)
     assert "periodieke aankoopbedrag" in answer
+    assert "Koopvoorstel van € 10,00" in answer
+    assert "Status: Gepland" in answer
+    assert "Volgende controle:" in answer
     assert "geen gevulde Paper-order vastgelegd" in answer
     assert "USDT" not in answer
 

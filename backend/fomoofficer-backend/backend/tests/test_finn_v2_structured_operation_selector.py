@@ -205,6 +205,15 @@ def test_selector_manifest_preserves_registry_semantics_without_runtime_metadata
     assert entry["canonical_action_polarity"] == "activate"
 
 
+def test_selector_manifest_keeps_vague_trading_improvement_as_clarification():
+    contract = FinnV2OperationRegistry().get("clarify_request")
+    entry = FinnV2StructuredOperationSelectorService._selector_manifest((contract,))[0]
+
+    assert "vague wish to improve" in entry["description"]
+    assert "what should change" in entry["description"]
+    assert any("beter handelen" in example for example in entry["positive_examples"])
+
+
 def test_selector_prompt_preserves_indicator_read_fact_as_a_contract_constraint():
     captured = {}
 

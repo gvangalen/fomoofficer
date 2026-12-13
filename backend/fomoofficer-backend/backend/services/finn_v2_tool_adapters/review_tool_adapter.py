@@ -494,6 +494,7 @@ class ReviewToolAdapter:
                         "pair": decision_pair,
                         "action": row.get("action"), "decision_kind": row.get("decision_kind"),
                         "persistence_status": row.get("status"),
+                        "amount_eur": row.get("amount_eur"),
                         "paper_order_filled": row.get("paper_order_filled"),
                         "decision_at": self._utc_instant(row["decision_ts"]).isoformat(),
                         "decision_at_amsterdam": amsterdam_source_moment(row["decision_ts"]),

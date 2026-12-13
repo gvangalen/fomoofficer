@@ -625,11 +625,14 @@ _OPERATION_SELECTION_METADATA: Mapping[str, dict] = {
         "positive_examples": ("Help me mijn traderprofiel op te bouwen voordat we een plan maken.", "Update my trader profile with my goals and experience."),
     },
     "clarify_request": {
-        "semantic_description": "Ask one focused clarification for an ambiguous request about the user's FINN trading workspace only when the requested object or supported operation itself is not identifiable. A vague request to improve, change or optimize the user's trading approach without saying what should change is ambiguous and must be clarified, not treated as an unsupported financial operation. Missing inputs for an identifiable typed operation belong to that operation's guided flow, not clarify_request. Never classify a trading-workspace request as off-topic merely because details are missing.",
+        "semantic_description": "Clarify a vague wish to improve the user's trading when they have not identified what should change. Also clarify ambiguous FINN workspace requests when the object or supported operation is not identifiable. Missing inputs for an identifiable typed operation belong to that operation's guided flow, not clarify_request. Never classify a trading-workspace request as off-topic or unsupported merely because details are missing.",
         "positive_examples": (
             "Doe hetzelfde ermee.",
             "Do the same with it.",
             "Mach dasselbe damit.",
+            "Ik wil beter handelen, maar weet nog niet wat ik wil aanpassen.",
+            "I want to improve my trading but do not know what to change yet.",
+            "Ich möchte besser handeln, weiß aber noch nicht, was ich ändern will.",
         ),
         "allowed_action_polarities": ("update",),
     },

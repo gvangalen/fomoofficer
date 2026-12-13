@@ -1001,12 +1001,17 @@ def test_dated_btc_eur_paper_decision_uses_exact_pair_and_states_no_fill():
             "symbol": "BTC", "pair": "BTC/EUR", "bot_id": 304,
             "bot_name": "QA BTC/EUR", "is_live": False, "action": "buy",
             "persistence_status": "planned", "paper_order_filled": False,
+            "amount_eur": 10,
             "decision_at": "2026-11-27T09:08:12+00:00",
-            "safety_reason": "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan.",
+            "safety_reason": "Scheduled DCA amount selected from the confirmed plan",
         }]}}])
     assert call.inputs["_decision_window_start_utc"] == "2026-11-27T09:08:00+00:00"
     assert "BTC/EUR" in response.text
     assert "periodieke aankoopbedrag" in response.text
+    assert "Scheduled DCA amount" not in response.text
+    assert "Koopvoorstel van € 10,00" in response.text
+    assert "Status: Gepland" in response.text
+    assert "Volgende controle:" in response.text
     assert "geen gevulde Paper-order vastgelegd" in response.text
 
 
@@ -1025,12 +1030,20 @@ def test_historical_paper_fill_answer_uses_all_order_evidence_and_unknown_state(
 
     assert "kan ik niet verifiëren" in answer(row)
     # A later failed order must not hide an earlier filled order for this decision.
-    assert "een gevulde Paper-order vastgelegd" in answer({**row,
-        "paper_order_filled": True, "paper_order_status": "failed"})
-    assert "tegenstrijdig" not in answer({**row, "paper_order_filled": True})
+    executed = {**row, "persistence_status": "executed", "paper_order_filled": True}
+    assert "Koopbesluit" in answer({**executed, "paper_order_status": "failed"})
+    assert "een gevulde Paper-order vastgelegd" in answer(executed)
+    assert "Koopvoorstel" not in answer(executed)
+    assert "past niet bij" in answer({**row, "paper_order_filled": True})
     hold = answer({**row, "action": "hold", "paper_order_filled": True})
-    assert "wel een gevulde Paper-order" in hold
-    assert "niet als eenduidig besluit" in hold
+    assert "past niet bij" in hold
+    assert "uitvoering niet eenduidig" in hold
+    assert "past niet bij" in answer({**executed, "safety_state": "blocked"})
+    assert "geen order" not in answer({**executed, "safety_state": "blocked"})
+    assert "past niet bij" in answer({**row, "persistence_status": "skipped",
+                                     "paper_order_filled": True})
+    assert "past niet bij" in answer({**row, "persistence_status": "executed",
+                                     "paper_order_filled": False})
 
 
 def test_paper_portfolio_read_time_is_not_quote_source_time():
