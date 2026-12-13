@@ -2075,6 +2075,20 @@ class FinnResponsesFrontDoor:
         return asks_about_bot_decision(message)
 
     @staticmethod
+    def _asks_about_historical_setup(message: str) -> bool:
+        """Recognize requested setup terms without adding expressly excluded context."""
+        terms = (r"(?:plan(?:voorwaard(?:e|en)?|regel(?:s)?|status)?|"
+                 r"setup(?:voorwaard(?:e|en)?|score)?|scoreband(?:en)?|"
+                 r"scorevoorwaard(?:e|en)?)")
+        if not re.search(rf"\b{terms}\b", message, re.I):
+            return False
+        return not re.search(
+            rf"\b(?:zonder|geen|niet)\s+"
+            rf"(?:(?:de|het|mijn|huidige|actuele)\s+){{0,3}}{terms}\b",
+            message, re.I,
+        )
+
+    @staticmethod
     def _chart_coaching_pair(
         message: str, *, workspace_hints: Mapping[str, object], verified_asset: str | None,
     ) -> tuple[str, str] | None:
@@ -3442,7 +3456,7 @@ class FinnResponsesFrontDoor:
             if (len(symbols) == 1 and self._asks_about_bot_decision(message)
                     and re.search(r"\bPaper\b", message, re.I)
                     and historical_paper_minute
-                    and re.search(r"\b(?:plan|setup|scoreband|scorevoorwaarde)\w*\b", message, re.I)
+                    and self._asks_about_historical_setup(message)
                     and not re.search(r"\b(?:dagrapport|rapport)\b", message, re.I)
                     and len(slash_pairs) <= 1):
                 fact_kind = "historical_paper_decision_setup"

@@ -17936,6 +17936,19 @@ def test_dutch_dated_botcheck_resolves_local_cet_minute():
     assert minute == "2026-11-19T20:30:00+00:00"
 
 
+@pytest.mark.parametrize("term", [
+    "setup", "setupvoorwaarden", "planvoorwaarden", "planregels", "scoreband",
+])
+def test_historical_paper_setup_intent_respects_explicit_exclusion(term):
+    prefix = "Bespreek het AAPL Paper-botbesluit van 10 december 2026 om 23:45 CET"
+    assert FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix} en de huidige {term}."
+    )
+    assert not FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix}, zonder de huidige {term}."
+    )
+
+
 def test_short_exact_reason_followup_rechecks_only_the_same_owner_bot(monkeypatch):
     @asynccontextmanager
     async def session_factory():
