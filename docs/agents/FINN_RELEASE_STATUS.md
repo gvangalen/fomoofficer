@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
-Phase: `LOCAL_REPAIR_QA2`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
+Phase: `LIVE_QA_PENDING_QA2`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
 [PR #1669](https://github.com/gvangalen/fomoofficer/pull/1669),
 productcommit `c110dd4b`.
 Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
@@ -99,8 +99,17 @@ typecheck, 142 commandtests en build zijn groen. Onafhankelijke read-only
 QA-, Security- en Architecture-codecontrole vond na de herstelronde geen
 release-blocker. Er is geen actiecontract gewijzigd; de worker-actiematrix
 uit de eerste reparatie blijft de laatste toepasselijke actieproef.
-Providerselectie zelf is in deze reparatie niet gewijzigd. CI en de
-ingelogde browserherproef moeten voor deze kandidaat nog afronden.
+Providerselectie zelf is in deze reparatie niet gewijzigd. De tweede reparatie
+staat in [PR #1674](https://github.com/gvangalen/fomoofficer/pull/1674),
+productcommit `e5bc109c`, mergecommit `c17a825534ea1d49cfe0adfefd3927ee249776fb`.
+[PR-CI 49167637457](https://github.com/gvangalen/fomoofficer/actions/runs/49167637457)
+en [main-CI 49168336544](https://github.com/gvangalen/fomoofficer/actions/runs/49168336544)
+slaagden elk 5/5. [Auto Deploy 49169132725](https://github.com/gvangalen/fomoofficer/actions/runs/49169132725)
+slaagde op dezelfde mergecommit. Publieke backend `/api/health` en frontend
+`/build-info.json` gaven beide HTTP 200 met exact die SHA. De ingelogde
+browserherproef blijft verplicht op de definitieve live revisie; deze
+statusupdate veroorzaakt nog een nieuwe revisie. De QA-matrix bevat dezelfde
+drie eerste-beurtvragen en herhalingen na refresh. Geen bot- of orderactie.
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 
