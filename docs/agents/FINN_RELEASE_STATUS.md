@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 
-Phase: `BUILD_LOCAL_GREEN_AWAITING_CI`. Product branch:
+Phase: `LIVE_AWAITING_INDEPENDENT_HISTORICAL_QA`. Product branch:
 `codex/cfo-three-flow-acceptance-20261213`, follow-up branch
 `codex/cfo-historical-answer-clarity-20261213`,
 [PR #1664](https://github.com/gvangalen/fomoofficer/pull/1664),
@@ -84,6 +84,17 @@ provider- of schemafouten. De eerdere vage wens werd nu `clarify_request`;
 de expliciete planbeoordeling bleef `evaluate_plan`. Onafhankelijke QA- en
 Security-codecontroles vonden na beide correcties geen blocker.
 Live heracceptatie op de definitieve follow-up SHA blijft nodig.
+
+De follow-up staat in [PR #1666](https://github.com/gvangalen/fomoofficer/pull/1666).
+De [PR-CI 49127204250](https://github.com/gvangalen/fomoofficer/actions/runs/49127204250)
+en [main-CI 49127988156](https://github.com/gvangalen/fomoofficer/actions/runs/49127988156)
+slaagden elk 5/5. [Auto Deploy 49128772083](https://github.com/gvangalen/fomoofficer/actions/runs/49128772083)
+slaagde op `82da5db34550e553f1f47484a30ffff64b5910f0`. De publieke backend
+`/api/health` en frontend `/build-info.json` gaven beide HTTP 200 en deze
+SHA, met buildtijd `2026-12-13T15:37:09Z`. De onafhankelijke QA moet de
+expliciete historische BTC/EUR-vraag opnieuw in de ingelogde browser toetsen,
+inclusief status, bedrag, reden, ordervulling en volgende controle, daarna
+herhalen na refresh en afzonderlijk BTC/USDT toetsen op paarisolatie.
 
 ## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
 
