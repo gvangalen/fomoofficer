@@ -17870,15 +17870,21 @@ def test_referenced_aapl_bot_decision_uses_saved_reason_not_later_quote():
 @pytest.mark.parametrize("asset_name, expected_pair", [
     ("AAPL", None), ("AAPL/USD", "AAPL/USD"),
 ])
-@pytest.mark.parametrize("natural_question", [False, True])
+@pytest.mark.parametrize("question_variant", ["explicit", "natural", "mixed"])
 def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_setup(
-    asset_name, expected_pair, natural_question,
+    asset_name, expected_pair, question_variant,
 ):
-    if natural_question:
+    if question_variant == "natural":
         question = (
             f"Wat was het {asset_name} Paper-botbesluit van 10 december 2026 om "
             "23:45 CET, waarom wachtte de bot, is er een order gevuld, en wat betekenen "
             "de huidige setupvoorwaarden voor mijn volgende stap?"
+        )
+    elif question_variant == "mixed":
+        question = (
+            f"Wat was het {asset_name} Paper-botbesluit van 10 december 2026 om "
+            "23:45 CET, zonder de huidige planregels; wat zijn de huidige "
+            "setupvoorwaarden en één volgende controle?"
         )
     else:
         question = (
@@ -17946,6 +17952,12 @@ def test_historical_paper_setup_intent_respects_explicit_exclusion(term):
     )
     assert not FinnResponsesFrontDoor._asks_about_historical_setup(
         f"{prefix}, zonder de huidige {term}."
+    )
+    assert FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix}, zonder de huidige {term}; wat zijn de huidige setupvoorwaarden?"
+    )
+    assert not FinnResponsesFrontDoor._asks_about_historical_setup(
+        f"{prefix}, zonder de huidige planregels en {term}?"
     )
 
 

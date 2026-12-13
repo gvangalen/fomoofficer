@@ -2080,13 +2080,23 @@ class FinnResponsesFrontDoor:
         terms = (r"(?:plan(?:voorwaard(?:e|en)?|regel(?:s)?|status)?|"
                  r"setup(?:voorwaard(?:e|en)?|score)?|scoreband(?:en)?|"
                  r"scorevoorwaard(?:e|en)?)")
-        if not re.search(rf"\b{terms}\b", message, re.I):
-            return False
-        return not re.search(
-            rf"\b(?:zonder|geen|niet)\s+"
-            rf"(?:(?:de|het|mijn|huidige|actuele)\s+){{0,3}}{terms}\b",
+        modifiers = r"(?:(?:de|het|mijn|huidige|actuele)\s+){0,3}"
+        excluded = set()
+        for negative in re.finditer(
+            rf"\b(?:zonder|geen|niet)\s+{modifiers}(?P<term>{terms})\b",
             message, re.I,
-        )
+        ):
+            excluded.add(negative.span("term"))
+            cursor = negative.end()
+            while continuation := re.match(
+                rf"(?:,\s*|\s+(?:en|of)\s+){modifiers}(?P<term>{terms})\b",
+                message[cursor:], re.I,
+            ):
+                start, end = continuation.span("term")
+                excluded.add((cursor + start, cursor + end))
+                cursor += continuation.end()
+        return any(match.span() not in excluded
+                   for match in re.finditer(rf"\b{terms}\b", message, re.I))
 
     @staticmethod
     def _chart_coaching_pair(
