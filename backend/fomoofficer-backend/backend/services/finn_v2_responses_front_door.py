@@ -3442,7 +3442,7 @@ class FinnResponsesFrontDoor:
             if (len(symbols) == 1 and self._asks_about_bot_decision(message)
                     and re.search(r"\bPaper\b", message, re.I)
                     and historical_paper_minute
-                    and re.search(r"\b(?:plan|setup|scoreband|scorevoorwaarde)\b", message, re.I)
+                    and re.search(r"\b(?:plan|setup|scoreband|scorevoorwaarde)\w*\b", message, re.I)
                     and not re.search(r"\b(?:dagrapport|rapport)\b", message, re.I)
                     and len(slash_pairs) <= 1):
                 fact_kind = "historical_paper_decision_setup"

@@ -17870,15 +17870,23 @@ def test_referenced_aapl_bot_decision_uses_saved_reason_not_later_quote():
 @pytest.mark.parametrize("asset_name, expected_pair", [
     ("AAPL", None), ("AAPL/USD", "AAPL/USD"),
 ])
+@pytest.mark.parametrize("natural_question", [False, True])
 def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_setup(
-    asset_name, expected_pair,
+    asset_name, expected_pair, natural_question,
 ):
-    question = (
-        f"Bespreek alleen het historische Paper-botbesluit van {asset_name} op 10 december 2026 "
-        "om 23:45 CET. Waarom wachtte de bot en werd een Paper-order gevuld? "
-        "Maak onderscheid tussen de toenmalige beslisregel en de huidige scoreband van "
-        "deze botsetup. Noem één concrete volgende controle. Lees alleen; wijzig niets."
-    )
+    if natural_question:
+        question = (
+            f"Wat was het {asset_name} Paper-botbesluit van 10 december 2026 om "
+            "23:45 CET, waarom wachtte de bot, is er een order gevuld, en wat betekenen "
+            "de huidige setupvoorwaarden voor mijn volgende stap?"
+        )
+    else:
+        question = (
+            f"Bespreek alleen het historische Paper-botbesluit van {asset_name} op 10 december 2026 "
+            "om 23:45 CET. Waarom wachtte de bot en werd een Paper-order gevuld? "
+            "Maak onderscheid tussen de toenmalige beslisregel en de huidige scoreband van "
+            "deze botsetup. Noem één concrete volgende controle. Lees alleen; wijzig niets."
+        )
     calls = []
 
     class FakeRead:
