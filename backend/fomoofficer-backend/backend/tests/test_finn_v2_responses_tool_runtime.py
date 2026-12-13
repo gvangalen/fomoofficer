@@ -16996,6 +16996,7 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo
     import backend.services.finn_v2_responses_front_door as front_module
+    import backend.services.finn_v2_bot_decision_coach_answer as answer_module
 
     class FixedDateTime(datetime):
         @classmethod
@@ -17004,6 +17005,7 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
             return value.astimezone(tz) if tz else value
 
     monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    monkeypatch.setattr(answer_module, "datetime", FixedDateTime)
     selected_calls = []
 
     class FakeRead:
@@ -17012,7 +17014,17 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
         async def __call__(self, call):
             selected_calls.append(call)
             return {"status": "completed", "results": [
-                {"scope": scope, "status": "completed", "data": {}}
+                {"scope": scope, "status": "completed", "data": (
+                    {"referenced_bot_decisions": [{
+                        "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+                        "action": "buy", "persistence_status": "planned", "amount_eur": 10,
+                        "decision_at": "2026-12-06T23:00:33+00:00",
+                    }]} if scope == "read_review_history" else
+                        {"setups": [{"setup_id": 4, "symbol": "ETH", "pair": "ETH/EUR", "setup_type": "dca",
+                                 "dca_frequency": "weekly", "dca_day": "1",
+                                 "dca_trigger_mode": "calendar", "linked_bots": [{"bot_id": 21}]}]}
+                    if scope == "read_saved_setup_inventory" else {}
+                )}
                 for scope in call.read_tools
             ]}
 
@@ -17025,7 +17037,7 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
         run_id="natural-eth-weekbot", model_led_coach=True,
     )
     front.reads = FakeRead()
-    asyncio.run(front.run(
+    result = asyncio.run(front.run(
         message=("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
                  "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?"),
         instructions=front._model_led_instructions("nl"),
@@ -17037,6 +17049,64 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
                and call.inputs.get("_decision_window_start_utc") == "2026-12-06T23:00:00+00:00"
                and call.inputs.get("_decision_window_end_utc") == "2026-12-07T23:00:00+00:00"
                for call in selected_calls)
+    assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
+    assert "7 december 2026" in result.response.text
+    assert "14 december 2026" in result.response.text
+    assert "geen koopdag" in result.response.text
+
+
+def test_natural_btc_pair_score_bot_block_and_position_first_turn():
+    selected_calls = []
+
+    class FakeRead:
+        session_factory = None
+
+        async def __call__(self, call):
+            selected_calls.append(call)
+            data = {
+                "read_review_history": {"latest_bot_decisions": [
+                    {"bot_id": 129, "symbol": "BTC", "is_live": False,
+                     "action": "hold", "safety_state": "blocked",
+                     "safety_reason": "Onvoldoende benchmarkdata voor dit botplan",
+                     "decision_at": "2026-12-13T10:00:00+00:00"},
+                ]},
+                "read_saved_setup_inventory": {"setups": []},
+                "read_portfolio": {"environment": "paper", "bots": [
+                    {"bot_id": 129, "symbol": "BTC", "position_qty": 0.0002},
+                ]},
+            }
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": data.get(scope, {})}
+                for scope in call.read_tools
+            ]}
+
+    fake = FakeResponses(
+        response("btc-read", calls=[tool_call("call-btc", "get_decision_history", {"asset": "BTC"})]),
+        response("btc-answer", text="Welke setup bedoel je?"),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="natural-btc-bot-coach", model_led_coach=True,
+    )
+    front.reads = FakeRead()
+    question = ("Mijn BTC/EUR-score is 33, maar mijn BTC-bot 129 zegt dat de benchmarkdata "
+                "onvoldoende zijn. Ik heb ook nog een kleine BTC Paper-positie. "
+                "Zou jij vandaag bijkopen of wachten, en wat moet ik met die bot doen?")
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert any("read_review_history" in call.read_tools
+               and "read_saved_setup_inventory" in call.read_tools
+               for call in selected_calls)
+    assert any("read_portfolio" in call.read_tools
+               and call.inputs.get("environment") == "paper" for call in selected_calls)
+    assert "bot 129 blokkeerde de trade" in result.response.text
+    assert "Onvoldoende benchmarkdata" in result.response.text
+    assert "Paper-positie" in result.response.text
+    assert "zichtbaar handelspaar" in result.response.text
+    assert "Welke setup bedoel je" not in result.response.text
 
 
 def test_explicit_bot_status_and_decision_require_separate_owner_reads():

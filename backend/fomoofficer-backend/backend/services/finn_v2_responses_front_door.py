@@ -91,6 +91,7 @@ from backend.services.finn_v2_paper_position_answer import (
     PAPER_POSITION_CASH_UNAVAILABLE, asks_about_bot_decision,
     render_paper_position_cash_answer,
 )
+from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
 from backend.services.finn_v2_factual_source_answer import (
     is_report_technical_comparison_request, render_bot_decision, render_closed_paper_exit_facts,
     render_selected_paper_feed_decision, render_latest_quote,
@@ -2281,6 +2282,9 @@ class FinnResponsesFrontDoor:
                           if not referenced_minute else None)
         named_assets = mentioned_catalog_symbols(message) if referenced_day else set()
         return replace(call, inputs={**call.inputs,
+                                     **({"environment": "paper"}
+                                        if needs_portfolio and re.search(r"\bPaper\b", message, re.I)
+                                        and not re.search(r"\bLive\b", message, re.I) else {}),
                                      **({"asset": next(iter(named_assets))}
                                         if referenced_day and len(named_assets) == 1
                                         and not call.inputs.get("asset") else {}),
@@ -2293,6 +2297,9 @@ class FinnResponsesFrontDoor:
                                         if referenced_day else {})},
                        read_tools=tuple(dict.fromkeys((
             *base_tools, "read_review_history",
+            *(("read_saved_setup_inventory",) if re.search(
+                r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I,
+            ) else ()),
             *(("read_portfolio",) if needs_portfolio or
               (call.name != "get_decision_history" and not report_requested) else ()),
             *(('read_bot_status',) if needs_bot_status else ()),
@@ -8717,6 +8724,21 @@ class FinnResponsesFrontDoor:
                 result = replace(
                     result, text=canonical_answer, model_owned_repair=False,
                     response_id_reusable=False, account_source_projection=True,
+                )
+        if (is_read_only_turn and str(locale).lower().startswith("nl")
+                and not personal_saved_smart_dca
+                and result.answer_kind == "free_text" and result.tool_trace
+                and len(mentioned_assets) == 1 and self._asks_about_bot_decision(message)):
+            decision_answer = render_bot_decision_coach_answer(
+                message, result.tool_trace, asset=next(iter(mentioned_assets)),
+                user_time_zone=workspace_hints.get("time_zone"),
+                requested_pair=("/".join(next(iter(mentioned_pairs)))
+                                if len(mentioned_pairs) == 1 else None),
+            )
+            if decision_answer is not None:
+                result = replace(
+                    result, text=decision_answer, answer_kind="factual_source",
+                    model_owned_repair=False, response_id_reusable=False,
                 )
         if (personal_saved_smart_dca
                 and len(mentioned_pairs) == 1 and result.answer_kind == "free_text"):
