@@ -6,8 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Losse historische Paper-botvraag met huidige setup (13 december 2026)
 
-Phase: `LOCAL_VALIDATED_AWAITING_CI`. Branch:
-`codex/cfo-free-chat-source-20261213`. De onafhankelijke AAPL-feedkaartproef
+Phase: `CI_AND_PROVIDER_VALIDATED_AWAITING_DEPLOY`. Branch:
+`codex/cfo-free-chat-source-20261213`, productcommit `1a8d110d`.
+De onafhankelijke AAPL-feedkaartproef
 hieronder was `ACCEPTED`, maar de afzonderlijke chatvraag op de botpagina
 eindigde eerder in een bronmomentfout. Een diagnostische ingelogde Build-proef
 met een losse AAPL-vraag gaf op de toenmalige live versie een onduidelijke
@@ -26,10 +27,17 @@ aandelenparen, exact.
 
 Lokale volledige backendset: **6.661 geslaagd, 11 overgeslagen**. Na de laatste
 kleine wijzigingen zijn de twee gerichte bronbestanden opnieuw volledig
-getest: **1.158 geslaagd**. De CI-workflow is lokaal met `actionlint`
-gecontroleerd; de handmatige echte-providerregressie is voorbereid.
-CI, deployment en onafhankelijke ingelogde QA voor
-deze kandidaat zijn nog niet uitgevoerd; er is nog geen live acceptatieclaim.
+getest: **1.158 geslaagd**; de latere parametercast heeft nog zeven gerichte
+tests doorlopen. De CI-workflow is lokaal met `actionlint` gecontroleerd.
+Onafhankelijke QA- en Security-codecontroles vonden na reparatie geen blocker.
+De [PR-CI 49094227739](https://github.com/gvangalen/fomoofficer/actions/runs/49094227739)
+en handmatige [providerregressie 49094244981](https://github.com/gvangalen/fomoofficer/actions/runs/49094244981)
+slaagden beide 5/5 op productcommit `1a8d110d`. In de handmatige run slaagden
+zowel de echte-providerproef voor persoonlijke plancoaching als de echte
+Responses-selectorontwikkeling en -regressie. Deze brongebonden antwoordroute
+zelf roept geen model aan; dit zijn providerregressies rondom de wijziging.
+Deployment en onafhankelijke ingelogde QA voor deze kandidaat zijn nog niet
+uitgevoerd; er is nog geen live acceptatieclaim.
 
 ## Historische Paper-botkaart houdt zichtbaar gesprek (12 december 2026)
 
