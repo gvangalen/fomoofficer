@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
+Phase: `ACCEPTED_HISTORICAL_AAPL_FREE_CHAT_FLOW`. Branch:
 `codex/cfo-historical-natural-question-20261213`,
 [PR #1659](https://github.com/gvangalen/fomoofficer/pull/1659),
 productcommit `43bdcf3b`.
@@ -37,17 +37,33 @@ en handmatige
 slaagden beide 5/5. Na merge slaagden de
 [main-CI 49108418299](https://github.com/gvangalen/fomoofficer/actions/runs/49108418299)
 en [Auto Deploy 49109100465](https://github.com/gvangalen/fomoofficer/actions/runs/49109100465)
-op `926151a34d756e1a7409dcea008088a269b3114a`; dit is de huidige
-main-revisie en bevat de reparatie. Backend `/api/health` en frontend
-`/build-info.json` gaven beide HTTP 200 en dezelfde SHA.
+op `926151a34d756e1a7409dcea008088a269b3114a`; deze revisie bevat de
+reparatie. De statusupdate volgde via
+[PR #1661](https://github.com/gvangalen/fomoofficer/pull/1661). De laatste
+[main-CI 49110245440](https://github.com/gvangalen/fomoofficer/actions/runs/49110245440)
+en [Auto Deploy 49110959827](https://github.com/gvangalen/fomoofficer/actions/runs/49110959827)
+slaagden op `531452fa3b6469f2cb7bf80f0a080e4d18bbecae`. De publieke
+backend `/api/health` en frontend `/build-info.json` gaven beide HTTP 200 en
+dezelfde SHA.
 
 Een diagnostische ingelogde Codex-browserproef in het bestaande Paper-testaccount
 stelde de exacte AAPL-vraag opnieuw op deze live revisie. CFO noemde het
 historische hold-besluit, geen bevestigde gevulde order, de huidige AAPL-scoreband
 61–75/100 en één volgende controle na een koersupdate. Hetzelfde antwoord bleef
 zichtbaar na refresh en kwam terug in een nieuw gesprek na refresh. Er zijn geen
-bots, orders of accountinstellingen gewijzigd. Dit is Build-bewijs en geen
-onafhankelijke QA-acceptatie; die moet nog een verdict geven.
+bots, orders of accountinstellingen gewijzigd. Dit is diagnostisch Build-bewijs.
+
+De onafhankelijke ingelogde browser-QA gaf `ACCEPTED` op
+`531452fa3b6469f2cb7bf80f0a080e4d18bbecae` voor deze afgebakende
+AAPL-chatflow. De exacte vraag is in twee nieuwe gesprekken gesteld, met een
+refresh ertussen. Beide antwoorden noemden het historische wachtbesluit op
+10 december 2026 om 23:45:18 CET wegens een te oude marktprijs, geen
+bevestigde gevulde Paper-order, de huidige AAPL-scoreband 61–75/100 en één
+controle na een nieuwe koersupdate in de botgeschiedenis. Geen bronmomentfout,
+verzonnen handelspaar, botactie of orderactie was zichtbaar. Een afwijkend
+expliciet AAPL-paar, de ruwe eigenaargebonden tooltrace en backend-orderstatus
+zijn in deze browserproef niet afzonderlijk geverifieerd. De acceptatie geldt
+alleen voor deze vraag en dit testaccount.
 
 ## Losse historische Paper-botvraag met huidige setup (13 december 2026)
 
