@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
-Phase: `LIVE_QA_PENDING_QA2`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
+Phase: `BUILD_QA3_IN_PROGRESS`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
 [PR #1669](https://github.com/gvangalen/fomoofficer/pull/1669),
 productcommit `c110dd4b`.
 Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
@@ -110,6 +110,31 @@ slaagde op dezelfde mergecommit. Publieke backend `/api/health` en frontend
 browserherproef blijft verplicht op de definitieve live revisie; deze
 statusupdate veroorzaakt nog een nieuwe revisie. De QA-matrix bevat dezelfde
 drie eerste-beurtvragen en herhalingen na refresh. Geen bot- of orderactie.
+
+De onafhankelijke zichtbare browserproef op `4da3c92c` gaf opnieuw
+`NOT_ACCEPTED`. De historische ETH-vraag kreeg twee keer een los antwoord
+over zelf kopen zonder het opgeslagen voorstel en de volgende koopdag.
+Productielogs toonden rond die beurten twee terminale lifecycle-time-outs;
+de precieze bijbehorende run-ID is niet vastgelegd, dus een één-op-één
+koppeling met de zichtbare antwoorden is niet bewezen. De BTC-vraag zonder
+nummer vroeg om een botnummer en verloor na het antwoord `129` de
+oorspronkelijke vraag. Met `129` in de eerste vraag las CFO wel de blokkade,
+maar legde niet expliciet uit dat het oude botbesluit geen exact handelspaar
+heeft. De zondagavondvraag was voor en na verversen goed. Geen acties.
+De QA3-codekandidaat laat een expliciete bot-koop/wachtvraag ook bij oude
+begeleidingscontext door de eigenaargebonden, alleen-lezen route lopen. Zij
+selecteert één bot op basis van een unieke opgeslagen data-gapreden als de
+gebruiker geen nummer noemt, en zegt bij een ontbrekend handelspaar dat de
+genoemde paarscore niet aan die bot is gekoppeld. De code heeft gerichte
+regressies. De volledige lokale backendset slaagde met **6.710 geslaagd,
+11 overgeslagen en 51 waarschuwingen**. Frontend typecheck, 142 commandtests
+en build zijn groen. Onafhankelijke read-only QA- en Security-codecontroles
+vonden geen blocker; de openstaande begeleiding wordt in de gerichte test
+bij een alleen-lezen tussenvraag niet gewijzigd. De actiecontracten en
+providerselectie zijn in deze kandidaat niet gewijzigd; de 18/18
+worker-actiematrix en 20/20 + 109/109 echte providerselectieproeven uit de
+voorgaande batch zijn de laatste toepasselijke integratieproeven. Deze
+evidentie bewijst geen geslaagde live chat; CI en ingelogde herproef volgen.
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 

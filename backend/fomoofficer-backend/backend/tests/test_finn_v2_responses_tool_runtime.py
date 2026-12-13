@@ -17005,7 +17005,8 @@ def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatc
     ) is None
 
 
-def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
+@pytest.mark.parametrize("stale_guidance", [False, True])
+def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_guidance):
     from datetime import datetime
     from zoneinfo import ZoneInfo
     import backend.services.finn_v2_responses_front_door as front_module
@@ -17050,11 +17051,15 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
         run_id="natural-eth-weekbot", model_led_coach=True,
     )
     front.reads = FakeRead()
+    pending_context = ({"active_guided_operation": {"operation_id": "create_setup",
+                                                     "missing_required_inputs": ["name"]}}
+                       if stale_guidance else {})
     result = asyncio.run(front.run(
         message=("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
                  "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?"),
         instructions=front._model_led_instructions("nl"),
-        conversation_context={}, verified_asset="ETH",
+        conversation_context=pending_context, verified_asset="ETH",
+        resuming_clarification=stale_guidance,
         workspace_hints={"page": "/bot", "symbol": "ETH", "time_zone": "Europe/Amsterdam"},
     ))
     assert any("read_review_history" in call.read_tools
@@ -17067,6 +17072,9 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch):
     assert "14 december 2026" in result.response.text
     assert "geen koopdag" in result.response.text
     assert fake.requests == []
+    if stale_guidance:
+        assert pending_context["active_guided_operation"]["operation_id"] == "create_setup"
+        assert pending_context["active_guided_operation"]["missing_required_inputs"] == ["name"]
     verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
         message=("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
                  "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?"),

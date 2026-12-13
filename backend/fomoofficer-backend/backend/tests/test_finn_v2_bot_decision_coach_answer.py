@@ -170,6 +170,41 @@ def test_saved_data_gap_reason_is_explained_without_a_guardrail_state():
     assert "BTC/EUR-score van 33" in answer
     assert "ontbrekende gegevens bij deze bot" in answer
     assert "handelspaar" in answer
+    assert "geen handelspaar vastgelegd" in answer
+    assert "niet aan deze bot gekoppeld" in answer
+
+
+def test_quoted_data_gap_selects_only_matching_bot_not_other_btc_bot():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 129, "symbol": "BTC", "is_live": False,
+         "action": "hold", "safety_state": "blocked",
+         "safety_reason": "Onvoldoende benchmarkdata voor dit botplan"},
+        {"bot_id": 130, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+         "action": "hold", "safety_reason": "Wachten op koersvoorwaarde"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat de benchmarkdata "
+        "onvoldoende zijn. Zou jij bijkopen of wachten?", trace, asset="BTC",
+        requested_pair="BTC/EUR",
+    )
+    assert "bot 129 blokkeerde de trade" in answer
+    assert "bot 130" not in answer
+    assert "geen handelspaar vastgelegd" in answer
+
+
+def test_quoted_data_gap_keeps_clarification_when_two_bots_match():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": bot_id, "symbol": "BTC", "is_live": False,
+         "action": "hold", "safety_state": "blocked",
+         "safety_reason": "Onvoldoende benchmarkdata voor dit botplan"}
+        for bot_id in (129, 130)
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC-bot zegt dat de benchmarkdata onvoldoende zijn. "
+        "Zou jij bijkopen of wachten?", trace, asset="BTC",
+    )
+    assert "Welke bot bedoel je?" in answer
+    assert "bot 129 blokkeerde" not in answer
 
 
 def test_explicit_bot_pair_refuses_other_market_decision():

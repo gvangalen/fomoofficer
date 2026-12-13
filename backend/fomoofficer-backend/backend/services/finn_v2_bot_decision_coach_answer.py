@@ -106,6 +106,18 @@ def render_bot_decision_coach_answer(
                       if setup.get("setup_type") == "dca" and setup.get("dca_frequency") == "weekly"
                       for bot in setup.get("linked_bots") or [] if isinstance(bot, dict)}
         rows = [row for row in rows if row.get("bot_id") in weekly_ids]
+    # The user's quoted blocker can identify one bot even when several bots
+    # trade the same asset. Match the saved reason, never a score from a
+    # different market, and keep asking when more than one bot still fits.
+    if bot_id is None and len({row.get("bot_id") for row in rows}) > 1 \
+            and re.search(r"\b(?:benchmarkdata|onvoldoende\s+(?:benchmark)?data)\b", message, re.I):
+        blocked = [row for row in rows if re.search(
+            r"(?:onvoldoende|ontbrekend\w*|geen)\s+(?:actuele\s+)?(?:benchmark)?(?:gegevens|data|score\w*)"
+            r"|benchmark\w*\s+(?:zijn\s+)?onvoldoende",
+            str(row.get("safety_reason") or ""), re.I,
+        )]
+        if len({row.get("bot_id") for row in blocked}) == 1:
+            rows = blocked
     unique = {row.get("bot_id") for row in rows if isinstance(row.get("bot_id"), int)}
     if len(rows) != 1 or len(unique) != 1:
         if len(unique) == 1 and len(rows) > 1:
@@ -157,6 +169,9 @@ def render_bot_decision_coach_answer(
     if requested_pair and pair and pair != requested_pair.upper():
         opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "
                     f"handelspaar dan deze bot ({pair}).")
+    elif requested_pair and not pair:
+        opening += (f" Bij dit opgeslagen botbesluit is geen handelspaar vastgelegd. "
+                    f"De score voor {requested_pair.upper()} is daardoor niet aan deze bot gekoppeld.")
     if decision == "buy" and status in {"planned", "pending"}:
         filled = row.get("paper_order_filled")
         if filled is True:
