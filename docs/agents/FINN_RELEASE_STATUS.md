@@ -4,6 +4,28 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
+
+Phase: `LOCAL_VALIDATED_AWAITING_CI_PROVIDER_DEPLOY`. Branch:
+`codex/cfo-historical-natural-question-20261213`, productcommit `411d9a51`.
+De vorige correctie werd live op `5c77959c3cec17dc505c54849cc6bec556636726`
+gezet, maar onafhankelijke browser-QA kwam niet voorbij een verlopen Chrome-login.
+Een ingelogde Codex-browserproef in het bestaande Paper-testaccount stelde de
+losse AAPL-vraag over 10 december 2026 23:45 CET tweemaal, ook na refresh.
+CFO las wel het historische besluit en de blokkadereden, maar liet de
+huidige setupvoorwaarden en concrete volgende controle weg. De browserproef
+is diagnostisch Build-bewijs en geen onafhankelijke acceptatie.
+
+De oorzaak is dat de deterministische bronroute alleen het losse woord
+`setup` herkende, niet de natuurlijke formulering `setupvoorwaarden`. De
+route herkent nu woordvormen van plan, setup, scoreband en scorevoorwaarde
+voor elk asset, mits een expliciet gedateerd Paper-botbesluit en één asset
+aanwezig zijn. AAPL en AAPL/USD hebben de exacte browservraag als regressie.
+De gerichte backendbestanden slaagden **1.182/1.182**; de volledige canonieke
+backendset vanaf de repository-root slaagde **6.668**, met 11 skips.
+CI, providerregressie, deployment en onafhankelijke ingelogde QA voor deze
+reparatie volgen nog. Er is geen acceptatieclaim.
+
 ## Losse historische Paper-botvraag met huidige setup (13 december 2026)
 
 Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
