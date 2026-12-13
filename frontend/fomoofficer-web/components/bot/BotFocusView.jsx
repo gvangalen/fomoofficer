@@ -256,6 +256,12 @@ export default function BotFocusView({
               </div>
             </div>
 
+            {!activeBot.market_id && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950" role="status">
+                {copy.legacyPairMissing?.replaceAll("{asset}", String(activeBot.symbol || ""))}
+              </p>
+            )}
+
             {activeBot.is_live && !activeBot.is_active ? (
               <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900" role="status">
                 <h3 className="font-black">{copy.deferredLiveTitle}</h3>

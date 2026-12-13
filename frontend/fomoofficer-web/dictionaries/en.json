@@ -2472,6 +2472,7 @@
       "botListLabel": "Bot list",
       "noBots": "No bots yet.",
       "botOverview": "BOT OVERVIEW",
+      "legacyPairMissing": "This older {asset} bot has no saved trading pair. A score for a specific pair does not automatically apply to it or remove a block. Check the linked plan and use a bot with an exact trading pair for a new assessment.",
       "live": "Live",
       "paper": "Paper",
       "active": "Bot active",

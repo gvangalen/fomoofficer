@@ -675,6 +675,36 @@ def current_source_moments_supported(
     ):
         return reject("bot_decision_clock_mismatch")
 
+    # A date without a clock can still be wrong when a UTC decision falls on
+    # the next Amsterdam calendar day. Check only an explicitly dated bot
+    # decision with an unambiguous owner-read day; other source dates are not
+    # bot decision claims.
+    decision_day = re.compile(
+        r"\b(?:bot(?:besluit|beslissing|check|beoordeling)|laatste\s+besluit)"
+        r"\s+(?:was\s+)?(?:van|op)\s+(\d{1,2})\s+(" + _MONTH_PATTERN + r")"
+        r"(?:\s+(20\d{2}))?\b", re.I,
+    )
+    for claim in decision_day.finditer(answer):
+        latest_claim = bool(re.search(
+            r"\blaatste\s+(?:bot)?(?:besluit|beslissing)\b",
+            answer[max(0, claim.start()-20):claim.end()], re.I,
+        ))
+        rows = [row for item in evidence
+                if item.get("scope") == "read_review_history" and item.get("status") == "completed"
+                and isinstance(item.get("data"), dict)
+                for row in ((item["data"].get("referenced_bot_decisions") or [])
+                            if not latest_claim and item["data"].get("referenced_bot_decisions")
+                            else (item["data"].get("latest_bot_decisions") or []))
+                if isinstance(row, dict)]
+        days = {instant.astimezone(_AMSTERDAM).date() for row in rows
+                if (instant := _utc(row.get("decision_at"))) is not None}
+        if len(days) == 1:
+            actual = next(iter(days))
+            if (actual.day != int(claim.group(1))
+                    or actual.month != _MONTHS[claim.group(2).lower()]
+                    or (claim.group(3) and actual.year != int(claim.group(3)))):
+                return reject("bot_decision_local_date_mismatch")
+
     # A shared status/portfolio sentence asserts one clock for two independent
     # reads. Both sources must really have that clock before it may be shown.
     for shared in re.finditer(

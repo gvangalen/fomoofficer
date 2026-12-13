@@ -683,6 +683,30 @@ def test_historical_exit_clock_cannot_replace_current_bot_clock():
     )
 
 
+def test_historical_bot_decision_day_uses_amsterdam_calendar_date():
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+
+    prepared = _prepared(text="Het historische botbesluit van 6 december 2026 was wachten.")
+    row = prepared.response.tool_trace[0]["result"]["results"][0]
+    row["data"]["referenced_bot_decisions"] = [{
+        "bot_id": 300, "symbol": "ETH", "decision_at": "2026-12-06T23:00:00+00:00",
+    }]
+    row["data"]["latest_bot_decisions"] = [{
+        "bot_id": 300, "symbol": "ETH", "decision_at": "2026-12-13T23:00:00+00:00",
+    }]
+    assert not current_source_moments_supported(
+        prepared.response.text, (row,), question="Wat deed de ETH-weekbot afgelopen maandag?",
+    )
+    assert current_source_moments_supported(
+        "Het botbesluit van 7 december 2026 was wachten.",
+        (row,), question="Wat deed de ETH-weekbot afgelopen maandag?",
+    )
+    assert not current_source_moments_supported(
+        "Het laatste botbesluit van 7 december 2026 was wachten.",
+        (row,), question="Wat was het laatste ETH-botbesluit?",
+    )
+
+
 def test_minimal_live_read_does_not_complete_mismatched_or_missing_sources():
     text = "De AAPL-exit en weekreflectie zijn besproken."
     for prepared in (_prepared(text=text, trade_date="2026-11-05T14:59:00+00:00"),

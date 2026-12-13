@@ -11,6 +11,15 @@ QUESTION = (
 )
 
 
+@pytest.mark.parametrize("question", [
+    "Mijn ETH-weekbot had maandag een koopvoorstel; mag ik zaterdag zelf kopen?",
+    "Mijn ETH-weekbot laat voor maandag een koopmoment zien; mag ik vanavond instappen?",
+    "Mijn BTC-bot zegt dat de benchmarkdata onvoldoende zijn, maar BTC/EUR heeft een score.",
+])
+def test_natural_bot_questions_require_persisted_decision_history(question):
+    assert asks_about_bot_decision(question)
+
+
 def _trace(*, rows, status="completed", environment="paper"):
     return ({"result": {"results": [{"scope": "read_portfolio", "status": status,
              "data": {"environment": environment, "bots": rows}}]}},)
