@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
-Phase: `REPAIR_IN_BUILD`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
+Phase: `LIVE_QA_PENDING`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
 [PR #1669](https://github.com/gvangalen/fomoofficer/pull/1669),
 productcommit `c110dd4b`.
 Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
@@ -49,7 +49,9 @@ opgeslagen blokkade van bot 129 weg. De komende maandagvraag slaagde wel.
 De botdetailwaarschuwing voor een legacy-bot zonder exact paar was zichtbaar.
 Er is in deze QA geen order of botwijziging gedaan.
 
-De reparatie staat op `codex/cfo-trader-logbook-repair-20261213`. Zij bindt
+De reparatie staat in
+[PR #1672](https://github.com/gvangalen/fomoofficer/pull/1672),
+productcommit `57779eab`, mergecommit `06fdc4be`. Zij bindt
 de antwoordbeurt aan de eigenaargebonden botgeschiedenis en de gekoppelde
 setup-inventaris. Een historisch besluit mag niet uit een nieuwer besluit
 worden afgeleid; meerdere besluiten op dezelfde dag vereisen verduidelijking.
@@ -58,13 +60,24 @@ dat er geen aankoop was. De weekkoopdag wordt alleen uit een eenduidig
 gekoppelde Paper-setup met hetzelfde exacte handelspaar afgeleid; een
 botblokkade gaat altijd voor. Voor de BTC-vraag blijft de zichtbare
 BTC/EUR-score gescheiden van de opgeslagen blokkade van bot 129.
-De gerichte eerste-beurttests en antwoordtests slagen. De herhaalde lokale
+De gerichte eerste-beurttests en antwoordtests slagen. De canonieke lokale
+backendset slaagt 6.701/6.701 met 11 skips en 51 waarschuwingen; frontend
+typecheck en 142 commandtests zijn groen. De herhaalde lokale
 worker-matrix slaagt 18/18 zonder brokerorder of Live-aanroep; checksum
 `6c82fee7b0de0a1c8ddcf57a5f10c4fe1b7f1ce6d8bf75cb19d28961abffc067`.
 De echte providerdevelopmentset slaagt 20/20 met nul provider- of schemafouten;
-de synthetische persoonlijke providerproef slaagt 16/16 controles.
-De volledige backend- en providerregressieset lopen nog. Deploy en onafhankelijke
-live herproef volgen pas na groene gates. De maandagproef op 14 december blijft
+de providerregressieset 109/109 met nul provider- of schemafouten en
+de synthetische persoonlijke providerproef 16/16 controles.
+De definitieve [PR-CI 49161085992](https://github.com/gvangalen/fomoofficer/actions/runs/49161085992)
+en [main-CI 49161870937](https://github.com/gvangalen/fomoofficer/actions/runs/49161870937)
+slaagden elk 5/5. Onafhankelijke read-only QA-, Security- en
+Architecture-codecontrole vond na reparatie geen release-blocker.
+[Auto Deploy 49162638932](https://github.com/gvangalen/fomoofficer/actions/runs/49162638932)
+slaagde op `06fdc4bec93409b6813175babdc789af0430ea47`. Publieke backend
+`/api/health` en frontend `/build-info.json` gaven beide HTTP 200 en dezelfde
+SHA. De ingelogde herproef moet nog op de uiteindelijke live revisie worden
+uitgevoerd; de statusupdate zelf veroorzaakt een nieuwe revisie.
+De maandagproef op 14 december blijft
 afzonderlijk nodig; de reparatie plaatst geen order.
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
