@@ -175,6 +175,61 @@ def test_referenced_bot_minute_reads_owner_scoped_historical_reason():
     assert "reguliere handelstijden" in rows[0]["safety_reason"]
 
 
+def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate():
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    from backend.services.bot_service import BotService
+    from backend.services.finn_v2_factual_source_answer import render_bot_decision
+
+    class Repository:
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc):
+            assert user_id == 42
+            assert start_utc.isoformat() == "2026-11-27T09:08:00+00:00"
+            assert end_utc.isoformat() == "2026-11-27T09:09:00+00:00"
+            common = {"symbol": "BTC", "is_live": False, "action": "buy",
+                      "status": "planned", "decision_kind": "evaluation",
+                      "decision_ts": datetime(2026, 11, 27, 9, 8, 12),
+                      "created_at": datetime(2026, 11, 27, 9, 8, 12),
+                      "scores_json": {}, "market_asset_symbol": "BTC"}
+            return [
+                {**common, "decision_id": 1, "bot_id": 304, "bot_name": "EUR bot",
+                 "decision_market_id": 2, "quote_currency": "EUR",
+                 "paper_order_filled": False,
+                 "reason_json": ["Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan."]},
+                {**common, "decision_id": 2, "bot_id": 305, "bot_name": "USDT bot",
+                 "decision_market_id": 3, "quote_currency": "USDT",
+                 "paper_order_filled": True,
+                 "reason_json": ["Een afzonderlijk USDT-besluit."]},
+            ]
+
+        async def get_latest_bot_decisions_for_owner(self, _user_id):
+            return []
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.repository = Repository()
+    adapter.bot_service = BotService(None)
+    adapter.sources = FinnV2InformationSourceRegistry()
+    minute = "2026-11-27T09:08:00+00:00"
+    eur = asyncio.run(adapter.execute(user_id=42, asset="BTC", selector={
+        "_latest_bot_decisions_only": True, "_decision_window_start_utc": minute,
+        "pair": "BTC/EUR",
+    }))
+    rows = eur["data"].referenced_bot_decisions
+    assert len(rows) == 1 and rows[0]["pair"] == "BTC/EUR"
+    assert rows[0]["bot_id"] == 304 and rows[0]["paper_order_filled"] is False
+    answer = render_bot_decision({"results": [{"scope": "read_review_history",
+        "status": "completed", "data": eur["data"].dict()}]},
+        symbol="BTC", paper=False, pair="BTC/EUR", referenced_minute=True)
+    assert "periodieke aankoopbedrag" in answer
+    assert "geen gevulde Paper-order vastgelegd" in answer
+    assert "USDT" not in answer
+
+    usdt = asyncio.run(adapter.execute(user_id=42, asset="BTC", selector={
+        "_latest_bot_decisions_only": True, "_decision_window_start_utc": minute,
+        "pair": "BTC/USDT",
+    }))
+    assert [row["pair"] for row in usdt["data"].referenced_bot_decisions] == ["BTC/USDT"]
+
+
 def test_latest_hold_uses_saved_decision_reason_before_generic_no_proposal_guardrail():
     from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
     from backend.services.bot_service import BotService

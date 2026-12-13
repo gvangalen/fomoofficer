@@ -457,6 +457,18 @@ class ReviewToolAdapter:
                     if (asset and str(row.get("symbol") or "").upper().split("/", 1)[0]
                             != str(asset).upper().split("/", 1)[0]):
                         continue
+                    decision_symbol = str(row.get("symbol") or "").upper()
+                    market_asset = str(row.get("market_asset_symbol") or "").upper()
+                    market_quote = str(row.get("quote_currency") or "").upper()
+                    market_pair = (f"{market_asset}/{market_quote}"
+                                   if row.get("decision_market_id") is not None
+                                   and market_asset and market_quote else None)
+                    decision_pair = (decision_symbol if "/" in decision_symbol
+                                     and (market_pair is None or decision_symbol == market_pair) else
+                                     market_pair if market_asset == decision_symbol else None)
+                    requested_pair = str((selector or {}).get("pair") or "").upper()
+                    if requested_pair and decision_pair != requested_pair:
+                        continue
                     scores = self.bot_service._safe_json(row.get("scores_json"), {})
                     reasons = self.bot_service._display_reasons(
                         self.bot_service._safe_json(row.get("reason_json"), []),
@@ -479,8 +491,10 @@ class ReviewToolAdapter:
                     referenced_bot_decisions.append({
                         "bot_id": row["bot_id"], "bot_name": str(row.get("bot_name") or "")[:100],
                         "symbol": row.get("symbol"), "is_live": bool(row.get("is_live")),
+                        "pair": decision_pair,
                         "action": row.get("action"), "decision_kind": row.get("decision_kind"),
                         "persistence_status": row.get("status"),
+                        "paper_order_filled": row.get("paper_order_filled"),
                         "decision_at": self._utc_instant(row["decision_ts"]).isoformat(),
                         "decision_at_amsterdam": amsterdam_source_moment(row["decision_ts"]),
                         "safety_state": safety.get("state"),

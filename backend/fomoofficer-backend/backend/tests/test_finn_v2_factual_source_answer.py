@@ -992,6 +992,47 @@ def test_bot_decision_with_explicit_pair_does_not_mix_pair_rows():
     assert "koopbesluit" not in response.text
 
 
+def test_dated_btc_eur_paper_decision_uses_exact_pair_and_states_no_fill():
+    message = ("Wat was het BTC/EUR Paper-botbesluit van 27 november 2026 om "
+               "10:08 CET, wat was de reden en status, en is er werkelijk een "
+               "order gevuld? Lees alleen.")
+    response, call = _run(message, [{"scope": "read_review_history",
+        "status": "completed", "data": {"referenced_bot_decisions": [{
+            "symbol": "BTC", "pair": "BTC/EUR", "bot_id": 304,
+            "bot_name": "QA BTC/EUR", "is_live": False, "action": "buy",
+            "persistence_status": "planned", "paper_order_filled": False,
+            "decision_at": "2026-11-27T09:08:12+00:00",
+            "safety_reason": "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan.",
+        }]}}])
+    assert call.inputs["_decision_window_start_utc"] == "2026-11-27T09:08:00+00:00"
+    assert "BTC/EUR" in response.text
+    assert "periodieke aankoopbedrag" in response.text
+    assert "geen gevulde Paper-order vastgelegd" in response.text
+
+
+def test_historical_paper_fill_answer_uses_all_order_evidence_and_unknown_state():
+    from backend.services.finn_v2_factual_source_answer import render_bot_decision
+
+    row = {"symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+           "action": "buy", "persistence_status": "planned",
+           "decision_at": "2026-11-27T09:08:12+00:00",
+           "safety_reason": "Het periodieke aankoopbedrag is gekozen volgens het plan."}
+
+    def answer(decision):
+        return render_bot_decision({"results": [{"scope": "read_review_history",
+            "status": "completed", "data": {"referenced_bot_decisions": [decision]}}]},
+            symbol="BTC", paper=False, pair="BTC/EUR", referenced_minute=True)
+
+    assert "kan ik niet verifiëren" in answer(row)
+    # A later failed order must not hide an earlier filled order for this decision.
+    assert "een gevulde Paper-order vastgelegd" in answer({**row,
+        "paper_order_filled": True, "paper_order_status": "failed"})
+    assert "tegenstrijdig" not in answer({**row, "paper_order_filled": True})
+    hold = answer({**row, "action": "hold", "paper_order_filled": True})
+    assert "wel een gevulde Paper-order" in hold
+    assert "niet als eenduidig besluit" in hold
+
+
 def test_paper_portfolio_read_time_is_not_quote_source_time():
     message = ("Wanneer heb je mijn Paper-portefeuille uitgelezen? "
                "Geef het exacte uitleesmoment in CET/CEST en leg uit of dat een koersbronmoment is.")

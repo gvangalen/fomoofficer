@@ -421,11 +421,21 @@ class BotRepository:
             SELECT d.id AS decision_id, d.bot_id, b.name AS bot_name,
                    b.is_live, COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol) AS symbol,
                    d.action, d.status, d.decision_ts,
-                   d.decision_kind, d.created_at, d.scores_json, d.reason_json
+                   d.decision_kind, d.created_at, d.scores_json, d.reason_json,
+                   d.market_id AS decision_market_id,
+                   tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
+                   EXISTS (
+                       SELECT 1 FROM bot_orders o
+                       WHERE o.user_id = d.user_id AND o.bot_id = d.bot_id
+                         AND o.decision_id = d.id
+                         AND o.execution_environment = 'paper'
+                         AND o.status = 'filled'
+                   ) AS paper_order_filled
             FROM bot_decisions d
             JOIN bot_configs b ON b.id = d.bot_id AND b.user_id = d.user_id
             LEFT JOIN strategies s ON s.id = b.strategy_id AND s.user_id = b.user_id
             LEFT JOIN setups st ON st.id = s.setup_id AND st.user_id = b.user_id
+            LEFT JOIN trading_markets tm ON tm.id = d.market_id
             WHERE d.user_id = :user_id
               AND d.decision_ts >= :start_utc AND d.decision_ts < :end_utc
             ORDER BY d.decision_ts DESC, d.id DESC
