@@ -3,6 +3,8 @@ from datetime import datetime, time, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+from sqlalchemy import create_engine, text
+
 from backend.api import technical_data_api
 from backend.infrastructure.repositories.technical_data_repository import TechnicalDataRepository
 
@@ -199,3 +201,32 @@ def test_market_and_macro_history_queries_keep_pair_and_owner_scope():
     assert "macro_data.user_id" in session.statements[0]
     assert "macro_data.symbol" in session.statements[0]
     assert "macro_data.source_observed_at >=" in session.statements[0]
+
+
+def test_macro_history_deduplicates_before_limiting_old_days():
+    engine = create_engine("sqlite:///:memory:")
+    today = datetime.now(timezone.utc).date()
+    dates = [datetime.combine(today - timedelta(days=offset), time(12)) for offset in (3, 2, 1)]
+    with engine.begin() as connection:
+        connection.execute(text("""CREATE TABLE macro_data (
+            id INTEGER PRIMARY KEY, user_id INTEGER, symbol TEXT, name TEXT,
+            value REAL, source_observed_at DATETIME
+        )"""))
+        connection.execute(text("""INSERT INTO macro_data
+            (id, user_id, symbol, name, value, source_observed_at)
+            VALUES (:id, 5, 'BTC', 'dxy', :value, :stamp)"""), [
+                {"id": 1, "value": 100, "stamp": dates[0]},
+                {"id": 2, "value": 101, "stamp": dates[1]},
+                {"id": 3, "value": 102, "stamp": dates[2]},
+                {"id": 4, "value": 103, "stamp": dates[2] + timedelta(hours=1)},
+            ])
+
+    class _Session:
+        async def execute(self, statement):
+            with engine.connect() as connection:
+                return connection.execute(statement).freeze()()
+
+    result = asyncio.run(TechnicalDataRepository(_Session()).get_non_technical_history(
+        "macro", "dxy", 5, "BTC", None, 168, 3,
+    ))
+    assert [point["value"] for point in result] == [100, 101, 103]

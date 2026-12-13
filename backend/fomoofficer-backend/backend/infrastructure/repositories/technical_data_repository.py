@@ -48,6 +48,25 @@ class TechnicalDataRepository:
     def _eq_or_null(column, value):
         return column.is_(None) if value is None else column == value
 
+    async def _distinct_source_history(self, model, value_column, conditions,
+                                       hours: int, limit: int):
+        """Deduplicate before LIMIT so repeated updates cannot hide older days."""
+        stamp = model.source_observed_at
+        bucket = func.date(stamp) if hours > 24 else stamp
+        ranked = select(
+            value_column.label("value"), stamp.label("observed_at"),
+            func.row_number().over(
+                partition_by=bucket,
+                order_by=(stamp.desc(), model.id.desc()),
+            ).label("source_rank"),
+        ).where(*conditions).subquery()
+        return (await self.session.execute(
+            select(ranked.c.value, ranked.c.observed_at)
+            .where(ranked.c.source_rank == 1)
+            .order_by(ranked.c.observed_at.desc())
+            .limit(limit)
+        )).all()
+
     async def get_non_technical_history(self, category: str, indicator: str,
                                         user_id: int, symbol: str, market_id: int | None,
                                         hours: int, limit: int) -> list[dict]:
@@ -58,42 +77,41 @@ class TechnicalDataRepository:
         """
         cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours)
         if category == "macro":
-            query = select(MacroData.value, MacroData.source_observed_at).where(
+            rows = await self._distinct_source_history(MacroData, MacroData.value, (
                 MacroData.user_id == user_id,
                 MacroData.symbol == symbol,
                 func.lower(MacroData.name) == indicator,
                 MacroData.source_observed_at >= cutoff,
                 MacroData.value.is_not(None),
-            ).order_by(MacroData.source_observed_at.desc(), MacroData.id.desc()).limit(limit)
-            rows = (await self.session.execute(query)).all()
+            ), hours, limit)
             return [{"value": float(value), "timestamp": stamp} for value, stamp in reversed(rows)]
 
-        query = select(MarketDataIndicator.value, MarketDataIndicator.source_observed_at).where(
+        rows = await self._distinct_source_history(MarketDataIndicator, MarketDataIndicator.value, (
             MarketDataIndicator.user_id == user_id,
             MarketDataIndicator.symbol == symbol,
             self._eq_or_null(MarketDataIndicator.market_id, market_id),
             func.lower(MarketDataIndicator.name) == indicator,
             MarketDataIndicator.source_observed_at >= cutoff,
             MarketDataIndicator.value.is_not(None),
-        ).order_by(MarketDataIndicator.source_observed_at.desc(), MarketDataIndicator.id.desc()).limit(limit)
-        rows = (await self.session.execute(query)).all()
+        ), hours, limit)
         points = {stamp: {"value": float(value), "timestamp": stamp}
                   for value, stamp in rows}
 
         if indicator in {"price", "volume"}:
             column = MarketData.price if indicator == "price" else MarketData.volume
-            source = select(column, MarketData.source_observed_at).where(
+            conditions = [
                 MarketData.symbol == symbol,
                 self._eq_or_null(MarketData.market_id, market_id),
                 MarketData.source_observed_at >= cutoff,
                 column.is_not(None),
-            )
+            ]
             if hours > 24:
                 # Final daily candles cover longer ranges without hundreds of
                 # transient quotes masking the start of the selected period.
-                source = source.where(MarketData.is_final_candle.is_(True))
-            source = source.order_by(MarketData.source_observed_at.desc(), MarketData.id.desc()).limit(limit)
-            for value, stamp in (await self.session.execute(source)).all():
+                conditions.append(MarketData.is_final_candle.is_(True))
+            for value, stamp in await self._distinct_source_history(
+                MarketData, column, conditions, hours, limit,
+            ):
                 points[stamp] = {"value": float(value), "timestamp": stamp}
         return sorted(points.values(), key=lambda point: point["timestamp"])[-limit:]
 
