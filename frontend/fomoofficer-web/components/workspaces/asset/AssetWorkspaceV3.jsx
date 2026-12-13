@@ -150,12 +150,13 @@ function getUiCopy(locale = "nl") {
       combinedScore: "Combined score",
       benchmarkTitle: "Market conditions",
       benchmarkScore: "Your benchmark score",
-      benchmarkHeading: "Your benchmark",
+      benchmarkHeading: "Benchmark",
       selectedPeriodScore: "Selected period score",
       benchmarkExplanation: "A weighted average of your Market, Macro and Technical indicators. Your setup is compared with it; the strategy decides whether a trade follows.",
       benchmarkDetails: "See indicators and weights",
       benchmarkEdit: "Adjust benchmark",
-      activePlan: "Your plan",
+      activePlan: "Plan",
+      marketPhase: "Market phase",
       openPlan: "Open plan",
       createPlan: "Create a plan",
       selectPlan: "Select plan",
@@ -397,12 +398,13 @@ function getUiCopy(locale = "nl") {
       combinedScore: "Kombinierter score",
       benchmarkTitle: "Marktbedingungen",
       benchmarkScore: "Dein Benchmark-Score",
-      benchmarkHeading: "Dein Benchmark",
+      benchmarkHeading: "Benchmark",
       selectedPeriodScore: "Score des gewählten Zeitraums",
       benchmarkExplanation: "Gewichteter Durchschnitt deiner Markt-, Makro- und technischen Indikatoren. Dein Setup wird damit verglichen; die Strategie entscheidet über einen Trade.",
       benchmarkDetails: "Indikatoren und Gewichtung ansehen",
       benchmarkEdit: "Benchmark anpassen",
-      activePlan: "Dein Plan",
+      activePlan: "Plan",
+      marketPhase: "Marktphase",
       openPlan: "Plan öffnen",
       createPlan: "Plan erstellen",
       selectPlan: "Plan auswählen",
@@ -643,12 +645,13 @@ function getUiCopy(locale = "nl") {
     combinedScore: "Gecombineerde score",
     benchmarkTitle: "Marktomstandigheden",
     benchmarkScore: "Jouw benchmarkscore",
-    benchmarkHeading: "Jouw benchmark",
+    benchmarkHeading: "Benchmark",
     selectedPeriodScore: "Score gekozen periode",
     benchmarkExplanation: "Gewogen gemiddelde van jouw Markt-, Macro- en Technisch-indicatoren. Je setup wordt hiermee vergeleken; de strategie bepaalt of er een trade volgt.",
     benchmarkDetails: "Bekijk indicatoren en weging",
     benchmarkEdit: "Pas je benchmark aan",
-    activePlan: "Jouw plan",
+    activePlan: "Plan",
+    marketPhase: "Marktfase",
     openPlan: "Open plan",
     createPlan: "Maak een plan",
     selectPlan: "Kies plan",
@@ -2026,7 +2029,7 @@ function ActiveAssetCard({
       : "text-red-600"
     : "text-slate-400";
   const condition = marketConditionForScore(combinedSummary.score);
-  const situation = condition ? conditionOptions?.[condition.id]?.title : ui.unavailable;
+  const situation = condition ? conditionOptions?.[condition.id]?.title : null;
   const partialScore = isDailyBenchmark && combinedSummary.score === null
     ? normalizeScore(indicativeScore) : null;
   const selectedMatch = selectedBenchmarkSetupMatch(setupMatches, selectedSetupId);
@@ -2092,13 +2095,17 @@ function ActiveAssetCard({
         </div>
 
         <div className="flex min-w-0 flex-col justify-start border-t border-slate-200 py-5 xl:border-l xl:border-t-0 xl:px-7 xl:py-0">
-          <div className="text-base font-medium text-slate-600">
-            {partialScore !== null ? ui.indicativeBenchmark : isDailyBenchmark ? ui.benchmarkHeading : ui.selectedPeriodScore}
-          </div>
+          <div className="text-[13px] font-bold uppercase tracking-[0.08em] text-blue-600">{ui.benchmarkHeading}</div>
           <div className="mt-1 text-[30px] font-bold leading-none tracking-tight text-slate-950 sm:text-[32px]">
             {combinedSummary.score === null && partialScore === null ? "—" : `${formatBenchmarkScore(combinedSummary.score ?? partialScore, locale)}/100`}
           </div>
-          <div className="mt-1 text-base text-slate-600">{partialScore !== null ? ui.unavailable : situation}</div>
+          {partialScore !== null ? <p className="mt-1 text-xs font-semibold text-amber-700">{ui.indicativeBenchmark}</p> : null}
+          {!isDailyBenchmark ? <p className="mt-1 text-xs font-semibold text-slate-500">{ui.selectedPeriodScore}</p> : null}
+          {isDailyBenchmark || combinedSummary.score === null ? (
+            <div className="mt-1 text-sm text-slate-600">
+              {partialScore !== null || !situation ? ui.unavailable : <><span>{ui.marketPhase}: </span><strong className="font-semibold text-slate-800">{situation}</strong></>}
+            </div>
+          ) : null}
           {partialScore !== null ? <p className="mt-1 text-xs text-amber-700">{ui.indicativeNotForBots}</p> : null}
           {quoteStatus === "closed_session" && combinedSummary.score !== null ? <p className="mt-1 text-xs text-amber-700">{ui.closedSessionScore}</p> : null}
           <button type="button" onClick={onEditBenchmark} className="mt-2 inline-flex w-fit items-center gap-1 text-sm font-bold text-blue-700 hover:underline">
@@ -2107,7 +2114,7 @@ function ActiveAssetCard({
         </div>
 
         <div className="flex min-w-0 flex-col justify-start border-t border-slate-200 pt-5 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
-          <div className="text-base font-medium text-slate-600">{ui.activePlan}</div>
+          <div className="text-[13px] font-bold uppercase tracking-[0.08em] text-blue-600">{ui.activePlan}</div>
           {selectedMatch ? (
             <>
               {setupMatches.length > 1 ? (
