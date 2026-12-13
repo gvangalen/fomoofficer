@@ -6,7 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
-Phase: `LOCAL_VALIDATION`. Branch: `codex/cfo-trader-logbook-fixes-20261213`.
+Phase: `LIVE_QA_PENDING`. Branch: `codex/cfo-trader-logbook-fixes-20261213`,
+[PR #1669](https://github.com/gvangalen/fomoofficer/pull/1669),
+productcommit `c110dd4b`.
 Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
 maandagvoorstel miste, een verouderde BTC-bot zonder exact handelspaar naast
 zichtbare BTC/EUR- en BTC/USDT-scores verwarring gaf, en CFO het botbesluit van
@@ -26,7 +28,19 @@ De canonieke backendset slaagde 6.687 tests met 11 skips en 51 waarschuwingen.
 Frontend typecheck, i18n, command- en proposaltests en build zijn groen.
 Een echte Responses-providerproef met een synthetisch persoonlijk SPY-plan
 slaagde op alle 16 bron-, antwoord- en veiligheidscontroles.
-CI, deployment en onafhankelijke ingelogde QA zijn nog niet afgerond.
+De eerste PR-CI faalde uitsluitend omdat de meegecommitte frontendexport
+ontbrak; die export is in de tweede commit toegevoegd. De definitieve
+[PR-CI 49154765819](https://github.com/gvangalen/fomoofficer/actions/runs/49154765819)
+en [main-CI 49155480542](https://github.com/gvangalen/fomoofficer/actions/runs/49155480542)
+slaagden elk 5/5. [Auto Deploy 49156213645](https://github.com/gvangalen/fomoofficer/actions/runs/49156213645)
+slaagde op `86b2b3396c245cb04aa29624bb301830173335c3`; publieke backend
+`/api/health` en frontend `/build-info.json` gaven beide HTTP 200 en die
+SHA. Onafhankelijke ingelogde QA moet de drie logboekvragen als eerste
+beurt, na refresh en in een nieuw gesprek beoordelen. Specifiek moet zij
+historisch ETH-maandagvoorstel en huidige koopdag scheiden, de score van
+BTC/EUR van bot129 zonder exact handelspaar scheiden en het lokale
+besluitmoment 7 december 00:00 CET correct noemen. Er mag geen order of
+botwijziging plaatsvinden.
 De maandagproef op 14 december is
 afzonderlijk nodig; deze kandidaat plaatst geen order.
 
