@@ -17867,9 +17867,14 @@ def test_referenced_aapl_bot_decision_uses_saved_reason_not_later_quote():
     assert "geen order" in answer
 
 
-def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_setup():
+@pytest.mark.parametrize("asset_name, expected_pair", [
+    ("AAPL", None), ("AAPL/USD", "AAPL/USD"),
+])
+def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_setup(
+    asset_name, expected_pair,
+):
     question = (
-        "Bespreek alleen het historische Paper-botbesluit van AAPL op 10 december 2026 "
+        f"Bespreek alleen het historische Paper-botbesluit van {asset_name} op 10 december 2026 "
         "om 23:45 CET. Waarom wachtte de bot en werd een Paper-order gevuld? "
         "Maak onderscheid tussen de toenmalige beslisregel en de huidige scoreband van "
         "deze botsetup. Noem één concrete volgende controle. Lees alleen; wijzig niets."
@@ -17882,7 +17887,7 @@ def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_s
             return {"status": "completed", "results": [{
                 "scope": "read_review_history", "status": "completed", "data": {
                     "selected_feed_decision": {
-                        "symbol": "AAPL", "action": "hold", "pair": None,
+                        "symbol": "AAPL", "action": "hold", "pair": expected_pair,
                         "decision_at": "2026-12-10T22:45:18+00:00",
                         "paper_executed": False,
                         "reasons": ["De laatst bekende koers was te oud voor een Paper-order"],
@@ -17903,6 +17908,7 @@ def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_s
     ))
     assert result.response.answer_kind == "factual_source"
     assert calls[0].inputs["_historical_paper_decision_with_setup"] == "2026-12-10T22:45:00+00:00"
+    assert calls[0].inputs.get("pair") == expected_pair
     assert calls[0].read_tools == ("read_review_history",)
     assert "23:45:18" in result.response.text
     assert "geen gevulde Paper-order" in result.response.text

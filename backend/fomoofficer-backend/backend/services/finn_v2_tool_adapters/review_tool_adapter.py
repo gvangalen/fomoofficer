@@ -267,14 +267,18 @@ class ReviewToolAdapter:
                 requested_pair = str((selector or {}).get("pair") or "").upper() or None
                 feed_rows = await self.session.execute(text("""
                     SELECT subject_id, source_observed_at, evidence
-                    FROM finn_coach_feed_items
-                    WHERE user_id=:user_id AND event_type='bot_decision'
-                      AND UPPER(SPLIT_PART(symbol, '/', 1))=:asset
-                      AND (:bot_id IS NULL OR subject_id=:bot_id)
-                      AND (:pair IS NULL OR UPPER(evidence->>'trading_pair')=:pair)
-                      AND source_observed_at >= :start_utc
-                      AND source_observed_at < :end_utc
-                    ORDER BY source_observed_at DESC, id DESC LIMIT 2
+                    FROM finn_coach_feed_items f
+                    LEFT JOIN trading_markets tm ON tm.id=CASE
+                      WHEN f.evidence->>'market_id' ~ '^[0-9]{1,12}$'
+                      THEN (f.evidence->>'market_id')::BIGINT END
+                    WHERE f.user_id=:user_id AND f.event_type='bot_decision'
+                      AND UPPER(SPLIT_PART(f.symbol, '/', 1))=:asset
+                      AND (:bot_id IS NULL OR f.subject_id=:bot_id)
+                      AND (:pair IS NULL OR
+                           UPPER(tm.asset_symbol || '/' || tm.quote_currency)=:pair)
+                      AND f.source_observed_at >= :start_utc
+                      AND f.source_observed_at < :end_utc
+                    ORDER BY f.source_observed_at DESC, f.id DESC LIMIT 2
                 """), {"user_id": user_id, "asset": requested_base,
                         "bot_id": str(requested_bot) if type(requested_bot) is int else None,
                         "pair": requested_pair,
@@ -311,7 +315,7 @@ class ReviewToolAdapter:
         if review_id is None and type(selected_feed_decision_id) is int and selected_feed_decision_id > 0:
             selected_result = await self.session.execute(text("""
                 SELECT d.id, d.bot_id, d.action, d.status, d.decision_ts,
-                       d.symbol AS decision_symbol,
+                       d.symbol AS decision_symbol, d.reason_json AS decision_reasons_json,
                        d.amount_eur, b.name AS bot_name,
                        b.symbol AS bot_symbol, s.symbol AS strategy_symbol,
                        COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol, b.symbol) AS symbol,
@@ -410,6 +414,13 @@ class ReviewToolAdapter:
                 decision_at = snapshot["at"] if snapshot else self._utc_instant(selected["decision_ts"])
                 paper_executed = (snapshot["status"] == "executed" and snapshot["order_status"] == "filled"
                                   if snapshot else selected["status"] == "executed" and selected["order_status"] == "filled")
+                raw_reasons = selected.get("decision_reasons_json")
+                if isinstance(raw_reasons, str):
+                    try:
+                        raw_reasons = json.loads(raw_reasons)
+                    except ValueError:
+                        raw_reasons = []
+                saved_reasons = BotService._display_reasons(raw_reasons)[:2]
                 selected_feed_decision = {
                     "bot_name": selected["bot_name"],
                     "symbol": display_symbol, "action": snapshot["action"] if snapshot else selected["action"],
@@ -418,7 +429,7 @@ class ReviewToolAdapter:
                     "decision_at": decision_at.isoformat(),
                     "decision_at_amsterdam": amsterdam_source_moment(decision_at),
                     "paper_order_status": snapshot["order_status"] if snapshot else selected["order_status"],
-                    "reasons": snapshot["reasons"] if snapshot else [],
+                    "reasons": snapshot["reasons"] if snapshot else saved_reasons,
                     "paper_executed": paper_executed,
                     "filled_amount_eur": (snapshot["amount_eur"] if snapshot and paper_executed
                                           else selected["filled_amount_eur"] if paper_executed else None),

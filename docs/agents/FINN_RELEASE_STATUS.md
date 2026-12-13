@@ -20,10 +20,15 @@ feitelijke uitleg als de feedkaart, met de huidige scoreband apart van het
 historische besluit. Bij meerdere of ontbrekende matches wordt geen andere bot
 of later besluit ingevuld. Een expliciet handelspaar vereist een exacte match.
 De route is alleen-lezen en gebruikt geen modelaanroep of actiecontract.
+De QA-codecontrole vond twee gaten; de reparatie leest ook zonder feedkaart de
+opgeslagen besluitreden en bindt expliciet genoemde paren, inclusief
+aandelenparen, exact.
 
 Lokale volledige backendset: **6.661 geslaagd, 11 overgeslagen**. Na de laatste
 kleine wijzigingen zijn de twee gerichte bronbestanden opnieuw volledig
-getest: **1.154 geslaagd**. CI, deployment en onafhankelijke ingelogde QA voor
+getest: **1.158 geslaagd**. De CI-workflow is lokaal met `actionlint`
+gecontroleerd; de handmatige echte-providerregressie is voorbereid.
+CI, deployment en onafhankelijke ingelogde QA voor
 deze kandidaat zijn nog niet uitgevoerd; er is nog geen live acceptatieclaim.
 
 ## Historische Paper-botkaart houdt zichtbaar gesprek (12 december 2026)

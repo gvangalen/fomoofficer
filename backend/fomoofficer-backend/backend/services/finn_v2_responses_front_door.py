@@ -3444,8 +3444,7 @@ class FinnResponsesFrontDoor:
                     and historical_paper_minute
                     and re.search(r"\b(?:plan|setup|scoreband|scorevoorwaarde)\b", message, re.I)
                     and not re.search(r"\b(?:dagrapport|rapport)\b", message, re.I)
-                    and len({item.upper() for item in pair_mentions}) <= 1
-                    and coached_pair_ok and not unsupported_catalog_pair_mention(message)):
+                    and len(slash_pairs) <= 1):
                 fact_kind = "historical_paper_decision_setup"
                 symbol = next(iter(symbols))
             elif (len(symbols) == 1 and not pair_mentions
@@ -3644,12 +3643,12 @@ class FinnResponsesFrontDoor:
                     call = self._bind_bot_decision_evidence(call, message=message, read_only=True)
                 elif fact_kind == "historical_paper_decision_setup":
                     bot_id = focused_bot_id(message, previous_response)
+                    historical_pair = next(iter(slash_pairs), None)
                     call = replace(catalog.validate("get_decision_history", {"asset": symbol}),
                                    read_tools=("read_review_history",),
                                    inputs={"asset": symbol, "_latest_bot_decisions_only": True,
                                            "_historical_paper_decision_with_setup": historical_paper_minute,
-                                           **({"pair": f"{pair[0]}/{pair[1]}"}
-                                              if pair and pair[0] == symbol else {}),
+                                           **({"pair": historical_pair} if historical_pair else {}),
                                            **({"bot_id": bot_id} if bot_id is not None else {})})
                 elif fact_kind == "portfolio_read_time":
                     call = replace(catalog.validate("get_portfolio_and_exposure", {}),
