@@ -54,6 +54,7 @@ import { FINN_INDICATOR_MODAL_COMPLETED_EVENT } from "@/lib/finnCommandSearch";
 import { formatBenchmarkScore, indicatorSourceFreshness, oldestScoredEvidenceSource, validatedDayEvidence } from "@/lib/workspace/canonicalScorePresentation.mjs";
 import { quotePresentationStatus } from "@/lib/workspace/quotePresentationStatus.mjs";
 import { marketConditionForScore } from "@/lib/setup/scoreConditions.mjs";
+import { isActiveWatchlistRow, watchlistScorePresentation } from "@/lib/workspace/watchlistScorePresentation.mjs";
 import { availableTradingQuotes, benchmarkScaleBands, benchmarkSetupSessionKey, benchmarkSetupView, matchesForAnalysisMarket, resolveTradingQuote, selectedBenchmarkSetupMatch, tradingQuoteSessionKey, withSelectedBenchmarkSetup, withSelectedTradingQuote } from "@/lib/setup/benchmarkScale.mjs";
 
 const SEARCH_OPEN_EVENT = "finn-command-search:open";
@@ -169,6 +170,7 @@ function getUiCopy(locale = "nl") {
       benchmarkNoCondition: "This setup has no benchmark condition. Review its other rules in My Plan.",
       benchmarkMissing: "No complete current benchmark. The missing component scores are shown below.",
       indicativeBenchmark: "Indicative score from available indicators",
+      indicativeShort: "Indicative · not for bots",
       indicativeNotForBots: "An incomplete score cannot trigger an automatic order.",
       missingIndicators: "No current score for",
       benchmarkUpdating: "The setup comparison is updating. No current match can be confirmed yet.",
@@ -414,6 +416,7 @@ function getUiCopy(locale = "nl") {
       benchmarkNoCondition: "Dieses Setup hat keine Benchmark-Bedingung. Die übrigen Regeln stehen in Mein Plan.",
       benchmarkMissing: "Kein vollständiger aktueller Benchmark. Die fehlenden Teilwerte stehen unten.",
       indicativeBenchmark: "Vorläufiger Wert aus verfügbaren Indikatoren",
+      indicativeShort: "Vorläufig · nicht für Bots",
       indicativeNotForBots: "Ein unvollständiger Wert löst keine automatische Order aus.",
       missingIndicators: "Kein aktueller Wert für",
       benchmarkUpdating: "Der Setup-Vergleich wird aktualisiert. Eine aktuelle Übereinstimmung ist noch nicht bestätigt.",
@@ -658,6 +661,7 @@ function getUiCopy(locale = "nl") {
     benchmarkNoCondition: "Deze setup heeft geen benchmarkvoorwaarde. Bekijk de overige regels in Mijn Plan.",
     benchmarkMissing: "Geen complete actuele benchmark. De ontbrekende deelscores staan hieronder.",
       indicativeBenchmark: "Indicatieve score uit beschikbare indicatoren",
+      indicativeShort: "Indicatief · geen botsignaal",
       indicativeNotForBots: "Een onvolledige score leidt niet automatisch tot een order.",
       missingIndicators: "Geen actuele score voor",
     benchmarkUpdating: "De setupvergelijking wordt bijgewerkt. Een actuele match is nog niet bevestigd.",
@@ -2128,6 +2132,12 @@ function AssetList({
   rows,
   activeSymbol,
   activeQuoteCurrency,
+  activeMarketId,
+  activeScore,
+  indicativeScore,
+  activeWorkspaceReady,
+  isDailyBenchmark,
+  locale,
   activeGroup,
   onSelect,
   onRemove,
@@ -2181,9 +2191,18 @@ function AssetList({
         </div>
         <div>
           {rows.length ? rows.map((row) => {
-            const active = row.symbol === activeSymbol && (!row.quoteCurrency || row.quoteCurrency === activeQuoteCurrency);
-            const condition = marketConditionForScore(row.rawScore);
-            const situation = condition ? conditionOptions?.[condition.id]?.title : ui.unavailable;
+            const active = isActiveWatchlistRow(row, {
+              symbol: activeSymbol, quoteCurrency: activeQuoteCurrency, marketId: activeMarketId,
+            });
+            const shown = watchlistScorePresentation({
+              rowScore: row.rawScore, active, activeWorkspaceReady, activeScore,
+              indicativeScore, isDailyBenchmark,
+            });
+            const condition = shown.basis === "indicative" ? null : marketConditionForScore(shown.score);
+            const situation = shown.basis === "indicative" ? ui.indicativeShort
+              : condition ? conditionOptions?.[condition.id]?.title : ui.unavailable;
+            const scoreLabel = shown.basis === "selected_period" ? ui.selectedPeriodScore
+              : shown.basis === "indicative" ? ui.indicativeBenchmark : ui.benchmarkScore;
             return (
               <div
                 key={row.marketId ? `market:${row.marketId}` : `symbol:${row.symbol}`}
@@ -2227,7 +2246,7 @@ function AssetList({
                 </div>
                 <div className="text-right">
                   <div className="text-[12px] font-black text-slate-900">{situation}</div>
-                  <div className="text-[10px] font-semibold text-slate-500">{ui.benchmarkScore}: {condition ? `${row.score}/100` : "—"}</div>
+                  <div className="text-[10px] font-semibold text-slate-500">{scoreLabel}: {shown.score === null ? "—" : `${formatBenchmarkScore(shown.score, locale)}/100`}</div>
                 </div>
                 <div className="flex justify-end">
                   <button
@@ -3659,6 +3678,12 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
         rows={visibleWatchlistRows}
         activeSymbol={activeSymbol}
         activeQuoteCurrency={activeQuoteCurrency}
+        activeMarketId={workspace?.market_id}
+        activeScore={combinedSummary.score}
+        indicativeScore={workspace?.daily?.indicative_benchmark_score}
+        activeWorkspaceReady={Boolean(workspace)}
+        isDailyBenchmark={Object.values(periods).every((period) => period === "day")}
+        locale={locale}
         onSelect={handleAssetSelect}
         onRemove={handleRemoveWatchlistAsset}
         activeGroup={activeAssetGroup}
