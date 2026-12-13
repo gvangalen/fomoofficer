@@ -10,6 +10,8 @@ from backend.infrastructure.models import (
     AssetCatalog,
     TechnicalDataIndicator,
     MarketData,
+    MarketDataIndicator,
+    MacroData,
     Indicator,
     TechnicalIndicatorRule,
     UserIndicatorConfig,
@@ -45,6 +47,55 @@ class TechnicalDataRepository:
     @staticmethod
     def _eq_or_null(column, value):
         return column.is_(None) if value is None else column == value
+
+    async def get_non_technical_history(self, category: str, indicator: str,
+                                        user_id: int, symbol: str, market_id: int | None,
+                                        hours: int, limit: int) -> list[dict]:
+        """Return source-dated readings for market and macro chart rows.
+
+        Scores are intentionally absent: the chart shows measured values, not
+        a reconstructed historical decision or today's score.
+        """
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours)
+        if category == "macro":
+            query = select(MacroData.value, MacroData.source_observed_at).where(
+                MacroData.user_id == user_id,
+                MacroData.symbol == symbol,
+                func.lower(MacroData.name) == indicator,
+                MacroData.source_observed_at >= cutoff,
+                MacroData.value.is_not(None),
+            ).order_by(MacroData.source_observed_at.desc(), MacroData.id.desc()).limit(limit)
+            rows = (await self.session.execute(query)).all()
+            return [{"value": float(value), "timestamp": stamp} for value, stamp in reversed(rows)]
+
+        query = select(MarketDataIndicator.value, MarketDataIndicator.source_observed_at).where(
+            MarketDataIndicator.user_id == user_id,
+            MarketDataIndicator.symbol == symbol,
+            self._eq_or_null(MarketDataIndicator.market_id, market_id),
+            func.lower(MarketDataIndicator.name) == indicator,
+            MarketDataIndicator.source_observed_at >= cutoff,
+            MarketDataIndicator.value.is_not(None),
+        ).order_by(MarketDataIndicator.source_observed_at.desc(), MarketDataIndicator.id.desc()).limit(limit)
+        rows = (await self.session.execute(query)).all()
+        points = {stamp: {"value": float(value), "timestamp": stamp}
+                  for value, stamp in rows}
+
+        if indicator in {"price", "volume"}:
+            column = MarketData.price if indicator == "price" else MarketData.volume
+            source = select(column, MarketData.source_observed_at).where(
+                MarketData.symbol == symbol,
+                self._eq_or_null(MarketData.market_id, market_id),
+                MarketData.source_observed_at >= cutoff,
+                column.is_not(None),
+            )
+            if hours > 24:
+                # Final daily candles cover longer ranges without hundreds of
+                # transient quotes masking the start of the selected period.
+                source = source.where(MarketData.is_final_candle.is_(True))
+            source = source.order_by(MarketData.source_observed_at.desc(), MarketData.id.desc()).limit(limit)
+            for value, stamp in (await self.session.execute(source)).all():
+                points[stamp] = {"value": float(value), "timestamp": stamp}
+        return sorted(points.values(), key=lambda point: point["timestamp"])[-limit:]
 
     async def _get_user_config_columns(self) -> set[str]:
         # The deploy schema gate guarantees this exact contract before the

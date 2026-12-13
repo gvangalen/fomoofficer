@@ -2270,6 +2270,7 @@ function SectionScorePill({ score }) {
 }
 
 const TECHNICAL_HISTORY_HOURS = [24, 168, 720, 2160];
+const HISTORY_HOURS_BY_TIMEFRAME = { day: 24, week: 168, month: 720, quarter: 2160 };
 
 function historyMoment(timestamp) {
   if (!timestamp) return null;
@@ -2342,6 +2343,7 @@ function TechnicalHistoryChart({ points, hours, label, locale, compact = false }
 
 function EvidenceRow({
   row,
+  category,
   expanded,
   onToggle,
   onEdit,
@@ -2358,7 +2360,7 @@ function EvidenceRow({
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(false);
   const [historyKey, setHistoryKey] = useState(null);
-  const requestedHistoryKey = `${historySymbol}:${historyMarketId ?? "base"}:${row.name}:${historyHours}`;
+  const requestedHistoryKey = `${category}:${historySymbol}:${historyMarketId ?? "base"}:${row.name}:${historyHours}`;
   useEffect(() => {
     if (historyHours === null || !historySymbol) return;
     let active = true;
@@ -2367,7 +2369,7 @@ function EvidenceRow({
     setHistoryError(false);
     setHistoryLoading(true);
     fetchIndicatorHistory(row.name, 500, {
-      symbol: historySymbol, marketId: historyMarketId, hours: historyHours,
+      symbol: historySymbol, marketId: historyMarketId, hours: historyHours, category,
     }).then((data) => {
       if (active) {
         setHistory(Array.isArray(data) ? data : []);
@@ -2383,11 +2385,11 @@ function EvidenceRow({
       if (active) setHistoryLoading(false);
     });
     return () => { active = false; };
-  }, [historyHours, historyMarketId, historySymbol, requestedHistoryKey, row.name]);
-  const historyPoints = technicalHistoryPoints(historyKey === requestedHistoryKey ? history : [], row.name);
+  }, [category, historyHours, historyMarketId, historySymbol, requestedHistoryKey, row.name]);
+  const historyPoints = technicalHistoryPoints(historyKey === requestedHistoryKey ? history : [], category === "technical" ? row.name : "");
   const pendingHistory = historyHours !== null && (historyLoading || historyKey !== requestedHistoryKey);
   const failedHistory = historyKey === requestedHistoryKey && historyError;
-  const isAverage = row.name === "ma_50" || row.name === "ma_200";
+  const isAverage = category === "technical" && (row.name === "ma_50" || row.name === "ma_200");
   const currentRatio = Number(row.raw?.value ?? row.raw?.waarde);
   const currentGap = isAverage && Number.isFinite(currentRatio) && currentRatio > 0
     ? (currentRatio - 1) * 100 : null;
@@ -2399,8 +2401,11 @@ function EvidenceRow({
     : row.value;
   const firstPoint = historyPoints[0];
   const change = historyPoints.length >= 2 ? latestPoint.value - firstPoint.value : null;
-  const percentageUnit = isAverage || /(?:_pct|_gap_pct)$/.test(row.name);
-  const changeText = change === null ? "—" : `${change > 0 ? "+" : "−"}${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Math.abs(change))} ${percentageUnit ? ui.historyPercentagePoints : ui.historyPoints}`;
+  const percentageUnit = isAverage || /(?:_pct|_gap_pct|change_24h)$/.test(row.name);
+  const changeUnit = percentageUnit ? ui.historyPercentagePoints
+    : category === "technical" || ["dxy", "sp500", "fear_greed_index"].includes(row.name) ? ui.historyPoints
+    : row.name === "price" && quoteCurrency ? quoteCurrency : "";
+  const changeText = change === null ? "—" : `${change > 0 ? "+" : "−"}${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Math.abs(change))}${changeUnit ? ` ${changeUnit}` : ""}`;
   const changeDate = (time) => new Intl.DateTimeFormat(locale, {
     day: "numeric", month: "short", timeZone: "Europe/Amsterdam",
     ...(historyHours === 24 ? { hour: "2-digit", minute: "2-digit" } : {}),
@@ -2468,7 +2473,7 @@ function EvidenceRow({
             {historyHours === null ? <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-[9px] font-bold text-slate-600">
               <span className={`h-2 w-2 rounded-full ${row.signalTone.dot}`} />{row.direction}
             </span> : pendingHistory ? <span className="text-xs text-slate-500">{ui.historyLoading}</span>
-              : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={row.name} locale={locale} compact />
+              : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={isAverage ? row.name : ""} locale={locale} compact />
               : <span className="text-xs text-slate-500">{failedHistory ? ui.historyFailed : ui.historyUnavailable}</span>}
           </div>
 
@@ -2500,7 +2505,7 @@ function EvidenceRow({
           {historyHours !== null ? <div className="mb-4 rounded-xl border border-slate-200 p-4">
             <h3 className="mb-2 text-sm font-bold text-slate-900">{row.label} · {ui.historyPeriods[historyHours]}</h3>
             {pendingHistory ? <p className="text-xs text-slate-500">{ui.historyLoading}</p>
-              : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={row.name} locale={locale} />
+              : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={isAverage ? row.name : ""} locale={locale} />
               : <p className="text-xs text-slate-500">{failedHistory ? ui.historyFailed : ui.historyUnavailable}</p>}
             <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p>
           </div> : null}
@@ -2626,7 +2631,7 @@ function EvidenceSection({
           </div>
           <div className="mt-1 flex items-center gap-3">
             <h2 className="text-[18px] font-black tracking-tight text-slate-950">{title}</h2>
-            {historyHours === null ? <SectionScorePill score={score} /> : <span className="rounded-full bg-slate-100 px-3 py-1 text-[12px] font-semibold text-slate-900">
+            {id !== "technical" ? <SectionScorePill score={score} /> : <span className="rounded-full bg-slate-100 px-3 py-1 text-[12px] font-semibold text-slate-900">
               {ui.currentScore} {normalizeScore(score) === null ? "—" : `${Math.round(normalizeScore(score))}/100`}
             </span>}
           </div>
@@ -2667,6 +2672,7 @@ function EvidenceSection({
               <EvidenceRow
                 key={rowKey}
                 row={row}
+                category={id}
                 expanded={expandedRowKey === rowKey}
                 onToggle={() => onToggleRow(rowKey)}
                 onEdit={onEditIndicator ? () => onEditIndicator(id, row) : null}
@@ -3785,7 +3791,8 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
             }
             locale={locale}
             ui={ui}
-            historyHours={section.id === "technical" ? technicalHistoryHours : null}
+            historyHours={section.id === "technical" ? technicalHistoryHours
+              : HISTORY_HOURS_BY_TIMEFRAME[section.id === "market" ? marketTimeframe : macroTimeframe] ?? 24}
             historySymbol={activeSymbol}
             historyMarketId={workspace?.market_id}
             quoteCurrency={workspace?.quote_currency}

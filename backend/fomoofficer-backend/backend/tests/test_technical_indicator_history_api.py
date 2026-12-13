@@ -156,3 +156,46 @@ def test_candle_history_query_is_scoped_to_pair_and_final_candles():
     assert "market_data.market_id" in statement
     assert "market_data.symbol" in statement
     assert "market_data.is_final_candle IS true" in statement
+
+
+def test_macro_history_uses_owner_symbol_and_source_dates(monkeypatch):
+    reading = {"value": 105.67, "timestamp": datetime(2026, 12, 12, 18, 0)}
+    repository = SimpleNamespace(get_non_technical_history=AsyncMock(return_value=[reading]))
+    monkeypatch.setattr(technical_data_api, "TechnicalDataRepository", lambda _session: repository)
+    result = asyncio.run(technical_data_api.get_market_or_macro_indicator_history(
+        "macro", "DXY", symbol="btc", market_id=71, hours=168, limit=500,
+        current_user={"id": 5}, session=object(),
+    ))
+    repository.get_non_technical_history.assert_awaited_once_with(
+        "macro", "dxy", 5, "BTC", 71, 168, 500,
+    )
+    assert result[0].value == 105.67
+    assert result[0].timestamp == reading["timestamp"]
+
+
+def test_market_and_macro_history_queries_keep_pair_and_owner_scope():
+    class _Result:
+        def all(self):
+            return []
+
+    class _Session:
+        def __init__(self):
+            self.statements = []
+
+        async def execute(self, statement):
+            self.statements.append(str(statement))
+            return _Result()
+
+    session = _Session()
+    repository = TechnicalDataRepository(session)
+    asyncio.run(repository.get_non_technical_history("market", "price", 5, "BTC", 71, 168, 500))
+    assert "market_data_indicators.user_id" in session.statements[0]
+    assert "market_data_indicators.market_id" in session.statements[0]
+    assert "market_data_indicators.source_observed_at >=" in session.statements[0]
+    assert "market_data.market_id" in session.statements[1]
+    assert "market_data.is_final_candle IS true" in session.statements[1]
+    session.statements.clear()
+    asyncio.run(repository.get_non_technical_history("macro", "dxy", 5, "BTC", 71, 168, 500))
+    assert "macro_data.user_id" in session.statements[0]
+    assert "macro_data.symbol" in session.statements[0]
+    assert "macro_data.source_observed_at >=" in session.statements[0]

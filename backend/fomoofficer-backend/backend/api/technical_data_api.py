@@ -326,6 +326,26 @@ async def get_indicator_history(
     return sorted(by_day.values(), key=lambda point: point.timestamp)[-limit:]
 
 
+@router.get("/indicator/history/{category}/{indicator_name}", response_model=List[TechnicalIndicatorHistoryResponse])
+async def get_market_or_macro_indicator_history(
+    category: str,
+    indicator_name: str,
+    symbol: str = Query(..., min_length=1),
+    market_id: Optional[int] = Query(None, ge=1),
+    hours: int = Query(168, ge=1, le=2160),
+    limit: int = Query(500, ge=1, le=500),
+    current_user: dict = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db),
+):
+    if category not in {"market", "macro"}:
+        raise HTTPException(404, "indicator_category_not_found")
+    rows = await TechnicalDataRepository(session).get_non_technical_history(
+        category, indicator_name.strip().lower(), current_user["id"],
+        symbol.strip().upper(), market_id, hours, limit,
+    )
+    return [TechnicalIndicatorHistoryResponse(**row) for row in rows]
+
+
 @router.get("/technical/preferences", response_model=TechnicalIndicatorPreferenceResponse)
 async def get_technical_preferences(
     symbol: str = Query(...),
