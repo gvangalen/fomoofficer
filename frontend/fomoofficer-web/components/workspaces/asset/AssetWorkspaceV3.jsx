@@ -52,6 +52,7 @@ import { matchesWorkspaceAsset } from "@/lib/workspace/workspaceAssetScope.mjs";
 import { marketDisplayLabel, marketDisplayQuote } from "@/lib/workspace/marketDisplay.mjs";
 import { FINN_INDICATOR_MODAL_COMPLETED_EVENT } from "@/lib/finnCommandSearch";
 import { formatBenchmarkScore, indicatorSourceFreshness, oldestScoredEvidenceSource, validatedDayEvidence } from "@/lib/workspace/canonicalScorePresentation.mjs";
+import { formatSignedPercent } from "@/lib/workspace/formatSignedPercent.mjs";
 import { quotePresentationStatus } from "@/lib/workspace/quotePresentationStatus.mjs";
 import { marketConditionForScore } from "@/lib/setup/scoreConditions.mjs";
 import { isActiveWatchlistRow, watchlistScorePresentation } from "@/lib/workspace/watchlistScorePresentation.mjs";
@@ -2044,11 +2045,12 @@ function ActiveAssetCard({
   const planBounds = planView.zone
     ? `${ui.benchmarkSetupZone}: ${ui.benchmarkCustom(planView.minimum, planView.maximum)}/100`
     : null;
+  const priceWithUnit = /^(.*?)\s+([A-Z]{3,6})$/u.exec(String(price ?? ""));
 
   return (
     <section className="rounded-[26px] border border-blue-400 bg-white px-5 py-5 shadow-[0_16px_44px_-34px_rgba(37,99,235,0.32)] sm:px-7 sm:py-6">
       <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <div className="flex items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.22em] text-blue-600">
+        <div className="flex items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.12em] text-blue-600">
             <Brain size={17} />
             {ui.activeAnalysis}
         </div>
@@ -2080,20 +2082,20 @@ function ActiveAssetCard({
               ) : null}
               <span>{activeMarketLabel || "…"}</span>
             </button>
-            <span className="whitespace-nowrap text-[29px] font-black leading-none tracking-tight text-slate-950 sm:text-[36px]">
-              {price}
+            <span className="whitespace-nowrap text-[30px] font-bold leading-none tracking-tight text-slate-950 sm:text-[32px]">
+              {priceWithUnit ? <>{priceWithUnit[1]} <span className="text-[20px] font-medium tracking-normal text-slate-700">{priceWithUnit[2]}</span></> : price}
             </span>
-            <span className={`shrink-0 text-lg font-black ${changeClass}`}>
-              {formatPercent(change24h)}
+            <span className={`shrink-0 text-base font-semibold ${changeClass}`}>
+              {formatSignedPercent(change24h, locale)}
             </span>
             <span className="shrink-0 text-sm font-bold uppercase tracking-[0.08em] text-slate-400"><span aria-hidden="true">·</span> 1D</span>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center border-t border-slate-200 py-5 xl:border-l xl:border-t-0 xl:px-7 xl:py-0">
+        <div className="flex min-w-0 flex-col justify-start border-t border-slate-200 py-5 xl:border-l xl:border-t-0 xl:px-7 xl:py-0">
           <div className="text-base font-medium text-slate-600">
             {partialScore !== null ? ui.indicativeBenchmark : isDailyBenchmark ? ui.benchmarkHeading : ui.selectedPeriodScore}
           </div>
-          <div className="mt-1 text-[36px] font-black leading-none tracking-tight text-slate-950">
+          <div className="mt-1 text-[30px] font-bold leading-none tracking-tight text-slate-950 sm:text-[32px]">
             {combinedSummary.score === null && partialScore === null ? "—" : `${formatBenchmarkScore(combinedSummary.score ?? partialScore, locale)}/100`}
           </div>
           <div className="mt-1 text-base text-slate-600">{partialScore !== null ? ui.unavailable : situation}</div>
@@ -2104,19 +2106,19 @@ function ActiveAssetCard({
           </button>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center border-t border-slate-200 pt-5 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
+        <div className="flex min-w-0 flex-col justify-start border-t border-slate-200 pt-5 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
           <div className="text-base font-medium text-slate-600">{ui.activePlan}</div>
           {selectedMatch ? (
             <>
               {setupMatches.length > 1 ? (
                 <div className="relative mt-1 w-fit max-w-full">
                   <select value={String(selectedMatch.setup_id)} onChange={(event) => onSelectSetup(event.target.value)} aria-label={ui.selectPlan}
-                    className="max-w-full appearance-none bg-transparent py-0.5 pr-8 text-xl font-black text-slate-950 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+                    className="max-w-full cursor-pointer appearance-none bg-transparent py-0.5 pr-8 text-base font-semibold text-slate-950 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
                     {setupMatches.map((match) => <option key={match.setup_id} value={match.setup_id}>{match.name}</option>)}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-slate-950" />
                 </div>
-              ) : <strong className="mt-1 truncate text-xl font-black text-slate-950" title={selectedMatch.name}>{selectedMatch.name}</strong>}
+              ) : <strong className="mt-1 truncate text-base font-semibold text-slate-950" title={selectedMatch.name}>{selectedMatch.name}</strong>}
               {planBounds ? <p className="mt-1 text-sm font-semibold text-slate-700">{planBounds}</p> : null}
             </>
           ) : null}
@@ -3338,7 +3340,7 @@ export default function AssetWorkspaceV3({ initialTab = "market", variant = "v3"
         marketId: saved.market_id ?? null,
         quoteCurrency,
         lastPrice: row ? formatQuotePrice(row.price, locale, quoteCurrency) : previous?.lastPrice || "—",
-        change24h: row ? formatPercent(changeValue, 2) : previous?.change24h || "—",
+        change24h: row ? formatSignedPercent(changeValue, locale) : previous?.change24h || "—",
         changeTone: row
           ? Number.isFinite(changeValue) ? changeValue >= 0 ? "text-emerald-600" : "text-red-600" : "text-slate-400"
           : previous?.changeTone || "text-slate-400",
