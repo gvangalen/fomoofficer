@@ -17105,7 +17105,7 @@ def test_natural_btc_pair_score_bot_block_and_position_first_turn():
     assert "bot 129 blokkeerde de trade" in result.response.text
     assert "Onvoldoende benchmarkdata" in result.response.text
     assert "Paper-positie" in result.response.text
-    assert "zichtbaar handelspaar" in result.response.text
+    assert "BTC/EUR-score van 33" in result.response.text
     assert "Welke setup bedoel je" not in result.response.text
 
 

@@ -86,6 +86,7 @@ def render_bot_decision_coach_answer(
         re.search(rf"\b{re.escape(requested_pair)}[-\s]+bot\b", message, re.I)
         or re.search(rf"\bbot\b[^.!?]{{0,35}}\b(?:voor|op)\s+{re.escape(requested_pair)}\b",
                      message, re.I)
+        or re.search(rf"\bbot\s*#?\s*\d*\s+{re.escape(requested_pair)}\b", message, re.I)
     ))
     if requested_pair and bot_pair_explicit:
         conflicting = [row for row in rows if row.get("pair") and
@@ -164,7 +165,15 @@ def render_bot_decision_coach_answer(
             for item in portfolios)
         position_text = (f" Je bestaande {asset} Paper-positie maakt bijkopen een extra keuze over je blootstelling."
                          if has_position else "")
-        return (f"{opening}{position_text} Een score op een zichtbaar handelspaar heft deze botblokkade niet op. "
+        pair_score_text = "Een score op een zichtbaar handelspaar"
+        if requested_pair:
+            reported = re.search(
+                rf"{re.escape(requested_pair)}[-\s]*score[^.!?]{{0,24}}?\b(\d+(?:[,.]\d+)?)\b",
+                message, re.I,
+            )
+            pair_score_text = (f"De door jou genoemde {requested_pair}-score"
+                               + (f" van {reported.group(1)}" if reported else ""))
+        return (f"{opening}{position_text} {pair_score_text} heft deze botblokkade niet op. "
                 "Controleer in de botdetails welk handelspaar en welke gegevens deze bot zelf gebruikt "
                 "voordat je hem wijzigt of bijkoopt.")
     if (setup and row.get("is_live") is False
@@ -173,7 +182,7 @@ def render_bot_decision_coach_answer(
         today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
         if not dca_due_on_date(setup, today):
             next_day = _next_buy_day(setup, today)
-            return (f"{opening} Volgens je opgeslagen {asset}-weekplan is vandaag "
+            return (f"{opening} Volgens je opgeslagen {asset}-DCA-plan is vandaag "
                     "(Amsterdamse tijd) geen koopdag. "
                     f"Een handmatige Paper-koop via deze bot wordt daarom geblokkeerd. "
                     f"Controleer {f'op {next_day} ' if next_day else 'op de volgende koopdag '}"

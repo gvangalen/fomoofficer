@@ -131,6 +131,7 @@ def test_visible_pair_score_does_not_hide_explicit_bot_on_another_pair():
     assert "bot 129 (BTC/USDT)" in answer
     assert "ander handelspaar" in answer
     assert "Onvoldoende benchmarkdata" in answer
+    assert "BTC/EUR-score van 33" in answer
 
 
 def test_explicit_bot_pair_refuses_other_market_decision():
