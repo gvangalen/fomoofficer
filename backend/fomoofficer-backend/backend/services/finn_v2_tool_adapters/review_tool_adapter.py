@@ -273,8 +273,8 @@ class ReviewToolAdapter:
                       THEN (f.evidence->>'market_id')::BIGINT END
                     WHERE f.user_id=:user_id AND f.event_type='bot_decision'
                       AND UPPER(SPLIT_PART(f.symbol, '/', 1))=:asset
-                      AND (:bot_id IS NULL OR f.subject_id=:bot_id)
-                      AND (:pair IS NULL OR
+                      AND (CAST(:bot_id AS TEXT) IS NULL OR f.subject_id=:bot_id)
+                      AND (CAST(:pair AS TEXT) IS NULL OR
                            UPPER(tm.asset_symbol || '/' || tm.quote_currency)=:pair)
                       AND f.source_observed_at >= :start_utc
                       AND f.source_observed_at < :end_utc
