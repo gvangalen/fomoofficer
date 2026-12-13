@@ -6,8 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Natuurlijke setupvraag bij historisch Paper-botbesluit (13 december 2026)
 
-Phase: `LOCAL_VALIDATED_AWAITING_CI_PROVIDER_DEPLOY`. Branch:
-`codex/cfo-historical-natural-question-20261213`, productcommit `43bdcf3b`.
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
+`codex/cfo-historical-natural-question-20261213`,
+[PR #1659](https://github.com/gvangalen/fomoofficer/pull/1659),
+productcommit `43bdcf3b`.
 De vorige correctie werd live op `5c77959c3cec17dc505c54849cc6bec556636726`
 gezet, maar onafhankelijke browser-QA kwam niet voorbij een verlopen Chrome-login.
 Een ingelogde Codex-browserproef in het bestaande Paper-testaccount stelde de
@@ -28,9 +30,24 @@ backendbestanden slaagden **1.182/1.182** vóór de laatste verfijning; de
 definitieve gerichte intentsuite slaagde **11/11**. De volledige canonieke
 backendset vanaf de repository-root slaagde **6.675**, met 11 skips.
 Onafhankelijke read-only QA-codecontrole vond na twee gerichte reparaties
-geen blocker in deze intentgrens.
-CI, providerregressie, deployment en onafhankelijke ingelogde QA voor deze
-reparatie volgen nog. Er is geen acceptatieclaim.
+geen blocker in deze intentgrens. De
+[PR-CI 49106237646](https://github.com/gvangalen/fomoofficer/actions/runs/49106237646)
+en handmatige
+[providerregressie 49106247239](https://github.com/gvangalen/fomoofficer/actions/runs/49106247239)
+slaagden beide 5/5. Na merge slaagden de
+[main-CI 49108418299](https://github.com/gvangalen/fomoofficer/actions/runs/49108418299)
+en [Auto Deploy 49109100465](https://github.com/gvangalen/fomoofficer/actions/runs/49109100465)
+op `926151a34d756e1a7409dcea008088a269b3114a`; dit is de huidige
+main-revisie en bevat de reparatie. Backend `/api/health` en frontend
+`/build-info.json` gaven beide HTTP 200 en dezelfde SHA.
+
+Een diagnostische ingelogde Codex-browserproef in het bestaande Paper-testaccount
+stelde de exacte AAPL-vraag opnieuw op deze live revisie. CFO noemde het
+historische hold-besluit, geen bevestigde gevulde order, de huidige AAPL-scoreband
+61–75/100 en één volgende controle na een koersupdate. Hetzelfde antwoord bleef
+zichtbaar na refresh en kwam terug in een nieuw gesprek na refresh. Er zijn geen
+bots, orders of accountinstellingen gewijzigd. Dit is Build-bewijs en geen
+onafhankelijke QA-acceptatie; die moet nog een verdict geven.
 
 ## Losse historische Paper-botvraag met huidige setup (13 december 2026)
 
