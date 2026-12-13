@@ -149,6 +149,7 @@ function getUiCopy(locale = "nl") {
       combinedScore: "Combined score",
       benchmarkTitle: "Market conditions",
       benchmarkScore: "Your benchmark score",
+      benchmarkHeading: "Your benchmark",
       selectedPeriodScore: "Selected period score",
       benchmarkExplanation: "A weighted average of your Market, Macro and Technical indicators. Your setup is compared with it; the strategy decides whether a trade follows.",
       benchmarkDetails: "See indicators and weights",
@@ -395,6 +396,7 @@ function getUiCopy(locale = "nl") {
       combinedScore: "Kombinierter score",
       benchmarkTitle: "Marktbedingungen",
       benchmarkScore: "Dein Benchmark-Score",
+      benchmarkHeading: "Dein Benchmark",
       selectedPeriodScore: "Score des gewählten Zeitraums",
       benchmarkExplanation: "Gewichteter Durchschnitt deiner Markt-, Makro- und technischen Indikatoren. Dein Setup wird damit verglichen; die Strategie entscheidet über einen Trade.",
       benchmarkDetails: "Indikatoren und Gewichtung ansehen",
@@ -640,6 +642,7 @@ function getUiCopy(locale = "nl") {
     combinedScore: "Gecombineerde score",
     benchmarkTitle: "Marktomstandigheden",
     benchmarkScore: "Jouw benchmarkscore",
+    benchmarkHeading: "Jouw benchmark",
     selectedPeriodScore: "Score gekozen periode",
     benchmarkExplanation: "Gewogen gemiddelde van jouw Markt-, Macro- en Technisch-indicatoren. Je setup wordt hiermee vergeleken; de strategie bepaalt of er een trade volgt.",
     benchmarkDetails: "Bekijk indicatoren en weging",
@@ -2043,14 +2046,13 @@ function ActiveAssetCard({
     : null;
 
   return (
-    <section className="relative overflow-hidden rounded-[24px] border border-slate-200/80 bg-white px-4 py-3.5 shadow-[0_18px_40px_-36px_rgba(15,23,42,0.26)]">
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-blue-500 via-blue-200 to-transparent" />
+    <section className="rounded-[26px] border border-blue-400 bg-white px-5 py-5 shadow-[0_16px_44px_-34px_rgba(37,99,235,0.32)] sm:px-7 sm:py-6">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-blue-600">
-            <Brain size={12} />
+        <div className="flex items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.22em] text-blue-600">
+            <Brain size={17} />
             {ui.activeAnalysis}
         </div>
-        <div className="shrink-0 text-right text-[11px] font-semibold text-slate-400">
+        <div className="shrink-0 text-right text-xs font-semibold text-slate-400">
           {updatedAt ? <>{ui.quoteMoment} <span className="text-slate-600">{updatedAt}</span></> : ui.quoteMomentUnknown}
           {statusLabel ? (
             <div className="mt-0.5 text-[10px] font-black uppercase tracking-[0.14em] text-amber-600">
@@ -2060,66 +2062,68 @@ function ActiveAssetCard({
         </div>
       </div>
 
-      <div className="mt-2.5 grid gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(190px,0.7fr)_minmax(260px,1fr)] xl:items-stretch">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="mt-6 grid gap-0 xl:grid-cols-[minmax(0,1.45fr)_minmax(220px,0.7fr)_minmax(300px,0.95fr)] xl:items-stretch">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 pb-5 xl:pb-0 xl:pr-8">
             <button
               type="button"
               onClick={onSelectAsset}
-              className="inline-flex shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[13px] font-black tracking-tight text-slate-950 transition hover:border-blue-200 hover:text-blue-600"
+              className="inline-flex shrink-0 items-center gap-2.5 rounded-lg text-base font-black tracking-tight text-slate-950 transition hover:text-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
             >
               {assetLogoUrl ? (
                 <img
                   src={assetLogoUrl}
                   alt={`${assetName || activeSymbol} logo`}
-                  className="h-5 w-5 rounded-full object-cover"
+                  className="h-9 w-9 rounded-full object-cover"
                   loading="lazy"
                   referrerPolicy="no-referrer"
                 />
               ) : null}
               <span>{activeMarketLabel || "…"}</span>
-              <span className="hidden text-slate-400 sm:inline">{assetName || "Asset"}</span>
             </button>
-            <span className="whitespace-nowrap text-[26px] font-black leading-none tracking-tight text-slate-950 sm:text-[29px] lg:text-[31px]">
+            <span className="whitespace-nowrap text-[29px] font-black leading-none tracking-tight text-slate-950 sm:text-[36px]">
               {price}
             </span>
-            <span className={`shrink-0 text-base font-black ${changeClass}`}>
+            <span className={`shrink-0 text-lg font-black ${changeClass}`}>
               {formatPercent(change24h)}
             </span>
-            <span className="shrink-0 text-[12px] font-black uppercase tracking-[0.14em] text-slate-400">1D</span>
+            <span className="shrink-0 text-sm font-bold uppercase tracking-[0.08em] text-slate-400"><span aria-hidden="true">·</span> 1D</span>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3">
-          <div className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-600">
-            {partialScore !== null ? ui.indicativeBenchmark : isDailyBenchmark ? ui.benchmarkScore : ui.selectedPeriodScore}
+        <div className="flex min-w-0 flex-col justify-center border-t border-slate-200 py-5 xl:border-l xl:border-t-0 xl:px-7 xl:py-0">
+          <div className="text-base font-medium text-slate-600">
+            {partialScore !== null ? ui.indicativeBenchmark : isDailyBenchmark ? ui.benchmarkHeading : ui.selectedPeriodScore}
           </div>
-          <div className="mt-1 text-[27px] font-black leading-none tracking-tight text-slate-950">
+          <div className="mt-1 text-[36px] font-black leading-none tracking-tight text-slate-950">
             {combinedSummary.score === null && partialScore === null ? "—" : `${formatBenchmarkScore(combinedSummary.score ?? partialScore, locale)}/100`}
           </div>
-          <div className="mt-1 text-xs font-semibold text-slate-600">{partialScore !== null ? ui.unavailable : situation}</div>
-          {partialScore !== null ? <p className="mt-1 text-[11px] text-amber-700">{ui.indicativeNotForBots}</p> : null}
-          {quoteStatus === "closed_session" && combinedSummary.score !== null ? <p className="mt-1 text-[11px] text-amber-700">{ui.closedSessionScore}</p> : null}
-          <button type="button" onClick={onEditBenchmark} className="mt-2 inline-flex w-fit items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
-            {ui.benchmarkEdit} <ArrowRight size={12} aria-hidden="true" />
+          <div className="mt-1 text-base text-slate-600">{partialScore !== null ? ui.unavailable : situation}</div>
+          {partialScore !== null ? <p className="mt-1 text-xs text-amber-700">{ui.indicativeNotForBots}</p> : null}
+          {quoteStatus === "closed_session" && combinedSummary.score !== null ? <p className="mt-1 text-xs text-amber-700">{ui.closedSessionScore}</p> : null}
+          <button type="button" onClick={onEditBenchmark} className="mt-2 inline-flex w-fit items-center gap-1 text-sm font-bold text-blue-700 hover:underline">
+            {ui.benchmarkEdit}
           </button>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3 lg:col-span-2 xl:col-span-1">
-          <div className="text-[10px] font-black uppercase tracking-[0.16em] text-blue-600">{ui.activePlan}</div>
+        <div className="flex min-w-0 flex-col justify-center border-t border-slate-200 pt-5 xl:border-l xl:border-t-0 xl:pl-7 xl:pt-0">
+          <div className="text-base font-medium text-slate-600">{ui.activePlan}</div>
           {selectedMatch ? (
             <>
               {setupMatches.length > 1 ? (
-                <select value={String(selectedMatch.setup_id)} onChange={(event) => onSelectSetup(event.target.value)} aria-label={ui.selectPlan}
-                  className="mt-1 min-w-0 max-w-full rounded-lg border border-blue-200 bg-white px-2 py-1.5 text-sm font-bold text-slate-950">
-                  {setupMatches.map((match) => <option key={match.setup_id} value={match.setup_id}>{match.name}</option>)}
-                </select>
-              ) : <strong className="mt-1 truncate text-base font-black text-slate-950" title={selectedMatch.name}>{selectedMatch.name}</strong>}
-              {planBounds ? <p className="mt-1 text-xs font-semibold text-slate-700">{planBounds}</p> : null}
+                <div className="relative mt-1 w-fit max-w-full">
+                  <select value={String(selectedMatch.setup_id)} onChange={(event) => onSelectSetup(event.target.value)} aria-label={ui.selectPlan}
+                    className="max-w-full appearance-none bg-transparent py-0.5 pr-8 text-xl font-black text-slate-950 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600">
+                    {setupMatches.map((match) => <option key={match.setup_id} value={match.setup_id}>{match.name}</option>)}
+                  </select>
+                  <ChevronDown size={18} aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-slate-950" />
+                </div>
+              ) : <strong className="mt-1 truncate text-xl font-black text-slate-950" title={selectedMatch.name}>{selectedMatch.name}</strong>}
+              {planBounds ? <p className="mt-1 text-sm font-semibold text-slate-700">{planBounds}</p> : null}
             </>
           ) : null}
-          <p className="mt-1 text-xs leading-relaxed text-slate-600" role="status">{planStatus}</p>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600" role="status">{planStatus}</p>
           {setupMatches !== null ? (
-            <button type="button" onClick={() => onOpenPlan(selectedMatch?.setup_id)} className="mt-2 inline-flex w-fit items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
-              {selectedMatch ? ui.openPlan : ui.createPlan} <ArrowRight size={12} aria-hidden="true" />
+            <button type="button" onClick={() => onOpenPlan(selectedMatch?.setup_id)} className="mt-2 inline-flex w-fit items-center gap-1 text-sm font-bold text-blue-700 hover:underline">
+              {selectedMatch ? ui.openPlan : ui.createPlan}
             </button>
           ) : null}
         </div>
