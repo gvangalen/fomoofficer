@@ -271,17 +271,29 @@ async def get_rules_for_indicator(
 async def get_indicator_history(
     indicator_name: str,
     symbol: str = "BTC",
-    limit: int = 30,
+    limit: int = Query(30, ge=1, le=500),
+    market_id: Optional[int] = Query(None, ge=1),
+    hours: Optional[int] = Query(None, ge=1, le=2160),
     current_user: dict = Depends(get_current_user),
     session: AsyncSession = Depends(get_db)
 ):
     user_id = current_user["id"]
     repo = TechnicalDataRepository(session)
-    rows = await repo.get_indicator_history(indicator_name, user_id, symbol=symbol, limit=limit)
+    rows = await repo.get_indicator_history(
+        indicator_name, user_id, symbol=symbol.upper(), limit=limit,
+        market_id=market_id, hours=hours,
+    )
+    candle_prices = (
+        await repo.get_candle_prices_for_history(market_id, rows[0].source_observed_at, rows[-1].source_observed_at)
+        if market_id is not None and rows and indicator_name.lower() in {"ma_50", "ma_200"}
+        else {}
+    )
     return [
         TechnicalIndicatorHistoryResponse(
             value=float(r.value),
-            timestamp=r.timestamp
+            timestamp=r.source_observed_at,
+            reference_price=(candle_prices.get(r.source_observed_at.date()) / float(r.value)
+                             if candle_prices.get(r.source_observed_at.date()) and float(r.value) > 0 else None),
         )
         for r in rows
     ]

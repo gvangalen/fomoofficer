@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 from backend.infrastructure.models import (
     AssetCatalog,
     TechnicalDataIndicator,
+    MarketData,
     Indicator,
     TechnicalIndicatorRule,
     UserIndicatorConfig,
@@ -968,21 +969,27 @@ class TechnicalDataRepository:
 
         return rows
 
-    async def get_indicator_history(self, indicator_name: str, user_id: int, symbol: str = "BTC", limit: int = 30) -> List[TechnicalDataIndicator]:
+    async def get_indicator_history(self, indicator_name: str, user_id: int, symbol: str = "BTC", limit: int = 30,
+                                    market_id: int | None = None, hours: int | None = None) -> List[TechnicalDataIndicator]:
         """
         Haalt de laatste 'limit' datapunten op voor een specifieke indicator.
         Handig voor sparklines (trend-visualisatie).
         """
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        filters = [
+            func.lower(TechnicalDataIndicator.indicator) == func.lower(indicator_name),
+            TechnicalDataIndicator.user_id == user_id,
+            TechnicalDataIndicator.symbol == symbol,
+            TechnicalDataIndicator.market_id == market_id if market_id is not None else TechnicalDataIndicator.market_id.is_(None),
+            TechnicalDataIndicator.source_observed_at.is_not(None),
+            TechnicalDataIndicator.value.is_not(None),
+            TechnicalDataIndicator.source_observed_at <= now,
+        ]
+        if hours is not None:
+            filters.append(TechnicalDataIndicator.source_observed_at >= now - timedelta(hours=hours))
         result = await self.session.execute(
             select(TechnicalDataIndicator)
-            .where(
-                and_(
-                    func.lower(TechnicalDataIndicator.indicator) == func.lower(indicator_name),
-                    TechnicalDataIndicator.user_id == user_id,
-                    TechnicalDataIndicator.symbol == symbol,
-                    TechnicalDataIndicator.market_id.is_(None),
-                )
-            )
+            .where(*filters)
             .order_by(TechnicalDataIndicator.source_observed_at.desc().nulls_last(),
                       TechnicalDataIndicator.timestamp.desc(), TechnicalDataIndicator.id.desc())
             .limit(limit)
@@ -991,3 +998,18 @@ class TechnicalDataRepository:
         rows = list(result.scalars().all())
         rows.reverse()
         return rows
+
+    async def get_candle_prices_for_history(self, market_id: int, first: datetime, last: datetime) -> dict:
+        """Return source-day closes from the same exact market as the technical readings."""
+        start = first.replace(hour=0, minute=0, second=0, microsecond=0)
+        end = last.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        result = await self.session.execute(
+            select(MarketData).where(
+                MarketData.market_id == market_id,
+                MarketData.is_final_candle.is_(True),
+                MarketData.source_observed_at >= start,
+                MarketData.source_observed_at < end,
+                MarketData.price.is_not(None),
+            ).order_by(MarketData.source_observed_at, MarketData.id)
+        )
+        return {row.source_observed_at.date(): float(row.price) for row in result.scalars().all()}
