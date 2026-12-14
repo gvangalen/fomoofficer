@@ -1076,11 +1076,13 @@ class TechnicalDataRepository:
             TechnicalDataIndicator.value.is_not(None),
             TechnicalDataIndicator.source_observed_at <= now,
         ]
-        if hours is not None:
-            filters.append(TechnicalDataIndicator.source_observed_at >= now - timedelta(hours=hours))
+        cutoff = now - timedelta(hours=hours) if hours is not None else None
+        current_filters = [*filters]
+        if cutoff is not None:
+            current_filters.append(TechnicalDataIndicator.source_observed_at >= cutoff)
         result = await self.session.execute(
             select(TechnicalDataIndicator)
-            .where(*filters)
+            .where(*current_filters)
             .order_by(TechnicalDataIndicator.source_observed_at.desc().nulls_last(),
                       TechnicalDataIndicator.timestamp.desc(), TechnicalDataIndicator.id.desc())
             .limit(limit)
@@ -1088,6 +1090,24 @@ class TechnicalDataRepository:
         # We halen de nieuwste eerst op, en draaien ze om in de lijst voor chronologische volgorde (L -> R)
         rows = list(result.scalars().all())
         rows.reverse()
+        # A daily technical source can have one fresh reading in a 24-hour
+        # window. Use its preceding, genuinely dated reading for comparison,
+        # just as macro history does. Never create an old-only trend.
+        if cutoff is not None and hours <= 24 and len(rows) == 1 and limit > 1:
+            previous_result = await self.session.execute(
+                select(TechnicalDataIndicator)
+                .where(
+                    *filters,
+                    TechnicalDataIndicator.source_observed_at < cutoff,
+                    TechnicalDataIndicator.source_observed_at >= cutoff - timedelta(days=7),
+                )
+                .order_by(TechnicalDataIndicator.source_observed_at.desc().nulls_last(),
+                          TechnicalDataIndicator.timestamp.desc(), TechnicalDataIndicator.id.desc())
+                .limit(1)
+            )
+            previous = previous_result.scalars().first()
+            if previous is not None:
+                rows.insert(0, previous)
         return rows
 
     async def get_candle_prices_for_history(self, market_id: int, first: datetime, last: datetime) -> dict:

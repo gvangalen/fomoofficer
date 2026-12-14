@@ -3,7 +3,9 @@ from datetime import datetime, time, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import pytest
 from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
 from backend.api import technical_data_api
 from backend.infrastructure.repositories.technical_data_repository import TechnicalDataRepository
@@ -131,6 +133,105 @@ def test_history_query_is_scoped_to_owner_market_and_dated_sources():
     assert "technical_indicators.market_id" in statement
     assert "technical_indicators.source_observed_at IS NOT NULL" in statement
     assert "technical_indicators.source_observed_at >=" in statement
+
+
+@pytest.mark.parametrize("indicator", [
+    "rsi", "ma_50", "ma_200", "ema_20_gap_pct", "ema_50_gap_pct",
+    "macd_hist_pct", "atr_pct", "adx",
+])
+def test_daily_technical_history_uses_previous_dated_reading_for_every_indicator(indicator):
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    current = SimpleNamespace(value=1.5, source_observed_at=now - timedelta(hours=2))
+    previous = SimpleNamespace(value=1.0, source_observed_at=now - timedelta(hours=27))
+
+    class _Result:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return self.rows
+
+        def first(self):
+            return self.rows[0] if self.rows else None
+
+    class _Session:
+        def __init__(self):
+            self.statements = []
+
+        async def execute(self, statement):
+            self.statements.append(str(statement))
+            return _Result([current] if len(self.statements) == 1 else [previous])
+
+    session = _Session()
+    rows = asyncio.run(TechnicalDataRepository(session).get_indicator_history(
+        indicator, 5, symbol="BTC", market_id=71, hours=24,
+    ))
+
+    assert rows == [previous, current]
+    assert len(session.statements) == 2
+    assert all("technical_indicators.user_id" in query and
+               "technical_indicators.market_id" in query and
+               "technical_indicators.source_observed_at" in query
+               for query in session.statements)
+    assert "technical_indicators.source_observed_at <" in session.statements[1]
+
+
+def test_daily_technical_history_never_shows_old_only_trend():
+    class _Result:
+        def scalars(self):
+            return self
+
+        def all(self):
+            return []
+
+    session = SimpleNamespace(execute=AsyncMock(return_value=_Result()))
+    rows = asyncio.run(TechnicalDataRepository(session).get_indicator_history(
+        "macd_hist_pct", 5, symbol="BTC", market_id=71, hours=24,
+    ))
+
+    assert rows == []
+    session.execute.assert_awaited_once()
+
+
+def test_daily_technical_comparison_keeps_owner_pair_and_indicator_scope():
+    engine = create_engine("sqlite:///:memory:")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with engine.begin() as connection:
+        connection.execute(text("""CREATE TABLE technical_indicators (
+            id INTEGER PRIMARY KEY, indicator TEXT, value REAL, score REAL,
+            advies TEXT, uitleg TEXT, symbol TEXT, market_id INTEGER,
+            user_id INTEGER, timestamp DATETIME, source_observed_at DATETIME
+        )"""))
+        connection.execute(text("""INSERT INTO technical_indicators
+            (id, indicator, value, symbol, market_id, user_id, timestamp, source_observed_at)
+            VALUES (:id, :indicator, :value, :symbol, :market_id, :user_id, :stamp, :stamp)
+        """), [
+            {"id": 1, "indicator": "macd_hist_pct", "value": 0.4, "symbol": "BTC", "market_id": 71,
+             "user_id": 5, "stamp": now - timedelta(hours=2)},
+            {"id": 2, "indicator": "macd_hist_pct", "value": -0.5, "symbol": "BTC", "market_id": 71,
+             "user_id": 5, "stamp": now - timedelta(hours=27)},
+            {"id": 3, "indicator": "macd_hist_pct", "value": 2, "symbol": "BTC", "market_id": 71,
+             "user_id": 6, "stamp": now - timedelta(hours=26)},
+            {"id": 4, "indicator": "macd_hist_pct", "value": 3, "symbol": "ETH", "market_id": 71,
+             "user_id": 5, "stamp": now - timedelta(hours=25)},
+            {"id": 5, "indicator": "macd_hist_pct", "value": 4, "symbol": "BTC", "market_id": 72,
+             "user_id": 5, "stamp": now - timedelta(hours=25)},
+            {"id": 6, "indicator": "rsi", "value": 30, "symbol": "BTC", "market_id": 71,
+             "user_id": 5, "stamp": now - timedelta(hours=25)},
+        ])
+
+    class _Session:
+        async def execute(self, statement):
+            with Session(engine) as db:
+                return db.execute(statement).freeze()()
+
+    rows = asyncio.run(TechnicalDataRepository(_Session()).get_indicator_history(
+        "macd_hist_pct", 5, symbol="BTC", market_id=71, hours=24,
+    ))
+    assert [row.id for row in rows] == [2, 1]
 
 
 def test_candle_history_query_is_scoped_to_pair_and_final_candles():
