@@ -68,6 +68,9 @@ def test_v2_history_is_owner_scoped_and_restores_only_visible_text(monkeypatch):
                                    "candidate_text": "Ik wil rustig vermogen opbouwen.", "version": 1}])
                 if "FROM finn_advice_decisions" in str(statement):
                     return _Rows([])
+                if "FROM finn_answer_feedback" in str(statement):
+                    return _Rows([{"source_run_id": "run-first", "rating": "down",
+                                   "reason": "too_generic"}])
             sql = str(statement.compile(
                 dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True},
             ))
@@ -111,7 +114,8 @@ def test_v2_history_is_owner_scoped_and_restores_only_visible_text(monkeypatch):
         {"role": "user", "content": "Welke setup heb ik?"},
         {"role": "assistant", "content": "Je BTC-setup.",
          "run_id": "run-first", "memory_offer": "Ik wil rustig vermogen opbouwen.",
-         "memory_offer_id": "offer-first", "memory_offer_version": 1},
+         "memory_offer_id": "offer-first", "memory_offer_version": 1,
+         "answer_feedback": {"rating": "down", "reason": "too_generic"}},
         {"role": "user", "content": "Maak een voorstel"},
         {"role": "assistant", "content": "Dit is het voorstel."},
         {"role": "user", "content": "Maak een BTC-setup"},
