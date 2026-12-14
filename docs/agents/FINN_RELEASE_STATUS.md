@@ -6,7 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (14 december 2026)
 
-Phase: `BUILD_CANDIDATE`. Branch: `codex/cfo-general-decision-coaching-20261214`.
+Phase: `DEPLOYED_PENDING_INDEPENDENT_QA`. Productbranch:
+`codex/cfo-general-decision-coaching-20261214`; productmerge:
+`0a0a7cd0fb2944d2b3c9f48713980b20458f4910`.
 Een persoonlijke koop-of-wachtvraag over een bestaande bot leest het
 eigenaargebonden botbesluit, de gekoppelde setup en het bevestigde
 risicoprofiel. Pas na selectie van de bot, het handelspaar en de Paper/Live
@@ -18,14 +20,35 @@ blijven buiten deze besluitroute totdat die bronnen gezamenlijk zijn gelezen.
 
 Gerichte regressies voor SOL, AAPL, SPY en BTC, uiteenlopende formuleringen,
 voorstel/blokkade/uitvoering, gemengde handelsparen en een uitgevallen
-portefeuillebron zijn toegevoegd; **1.232 gerichte tests slagen** (één
-bestaande async-mockwaarschuwing). De volledige backendrun op de bouwbatch
-slaagde met **6.776 tests, 10 overgeslagen, 70 waarschuwingen**. Drie aanvullende
-regressies voor geblokkeerde Live-besluiten en een tegenstrijdige geplande
-Paper-beslissing slagen afzonderlijk; deze volgen ook in PR-CI. PR-CI, de
-providerproef, deployment en onafhankelijke live QA zijn voor deze kandidaat
-nog niet afgetekend. Er is geen uitvoerbare orderactie aan het contract
-toegevoegd.
+portefeuillebron zijn toegevoegd. De definitieve lokale backendrun slaagde
+met **6.781 tests, 10 overgeslagen, 70 waarschuwingen**. Read-only QA,
+Security en Architecture controleerden de code onafhankelijk; hun gevonden
+randgevallen zijn hersteld met regressies. [PR #1693](https://github.com/gvangalen/fomoofficer/pull/1693)
+is samengevoegd na [PR-CI 49400688790](https://github.com/gvangalen/fomoofficer/actions/runs/49400688790)
+(5/5 groen). De echte providerselectieproef op dezelfde kandidaat in
+[workflow 49400699104](https://github.com/gvangalen/fomoofficer/actions/runs/49400699104)
+slaagde met **20/20 development** en **109/109 regressie**, met
+geverifieerde providerantwoorden en schone parse/validatie. Dit is een
+selectieproef, geen volledige live CFO-antwoordproef. [Main-CI 49403546164](https://github.com/gvangalen/fomoofficer/actions/runs/49403546164)
+en [Auto Deploy 49404807139](https://github.com/gvangalen/fomoofficer/actions/runs/49404807139)
+slaagden. Publieke backend `/api/health` en frontend `/build-info.json`
+gaven beide HTTP 200 en de productmerge-SHA.
+
+**Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
+statusupdate:** gebruik het ingelogde beschermde testaccount en bestaande
+Paper-botbesluiten. Toets in nieuwe en hervatte chat minstens één natuurlijke
+voorstelvraag, één blokkadevraag en één uitgevoerd besluit; vergelijk bot,
+handelspaar, reden, gekoppeld plan en volgende controle met de botpagina.
+Controleer afzonderlijk BTC/EUR tegenover BTC/USDT, de scheiding tussen
+Paper-botkas en totale Paper-kas waar data bestaan, een Live-positie alleen
+als die zonder orderactie in de QA-omgeving veilig beschikbaar is, en dat
+er geen voorstel, botwijziging of order ontstaat. Toets terminale polling/SSE
+en een refresh. Deze QA-opdracht is read-only: `manifest_id=none`, beide
+fixture-actieflags `false`; geen nieuwe fixturewrites of Live-orders. Als
+een vereist voorstel-, blokkade- of uitvoeringsgeval niet in bestaande
+QA-data aanwezig is, markeer dat geval `UNTESTED` en geef geen volledige
+acceptatie. De QA Agent bepaalt onafhankelijk `ACCEPTED` of `NOT_ACCEPTED`
+voor deze matrix.
 
 ## CFO-antwoordfeedback (14 december 2026)
 
