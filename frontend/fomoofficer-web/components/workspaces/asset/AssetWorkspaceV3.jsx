@@ -299,6 +299,8 @@ function getUiCopy(locale = "nl") {
       historyTrend: "Trend",
       historyChange: "Change",
       historyUnavailable: "Not enough dated readings to show a trend for this period",
+      historyPreviousMacroReading: "Compared with the previous source reading",
+      historyMacroDailyUnavailable: "This source updates by trading day. No new reading in the last 24 hours; choose 7 days to view its trend.",
       historyFailed: "History could not be loaded",
       historyLoading: "Loading history…",
       historyPoints: "points",
@@ -547,6 +549,8 @@ function getUiCopy(locale = "nl") {
       historyTrend: "Verlauf",
       historyChange: "Veränderung",
       historyUnavailable: "Für diesen Zeitraum gibt es zu wenige datierte Messwerte für einen Verlauf",
+      historyPreviousMacroReading: "Verglichen mit der vorherigen Quellenmessung",
+      historyMacroDailyUnavailable: "Diese Quelle aktualisiert sich pro Handelstag. Keine neue Messung in den letzten 24 Stunden; wähle 7 Tage für den Verlauf.",
       historyFailed: "Die Historie konnte nicht geladen werden",
       historyLoading: "Historie wird geladen…",
       historyPoints: "Punkte",
@@ -794,6 +798,8 @@ function getUiCopy(locale = "nl") {
       historyTrend: "Verloop",
       historyChange: "Verandering",
       historyUnavailable: "Te weinig gedateerde metingen voor een verloop in deze periode",
+      historyPreviousMacroReading: "Vergeleken met de vorige bronmeting",
+      historyMacroDailyUnavailable: "Deze bron wordt per handelsdag bijgewerkt. Geen nieuwe meting in de laatste 24 uur; kies 7 dagen voor het verloop.",
       historyFailed: "Historie kon niet worden geladen",
       historyLoading: "Historie laden…",
       historyPoints: "punten",
@@ -2340,10 +2346,12 @@ function TechnicalHistoryChart({ points, hours, label, locale, compact = false }
   const y = (value) => pad + (high - value) / span * (height - pad * 2);
   const maxGap = (hours === 24 ? 6 : 48) * 3600000;
   const segments = [];
+  const gaps = [];
   let segment = [];
   points.forEach((point, index) => {
     if (index && point.time - points[index - 1].time > maxGap) {
       if (segment.length > 1) segments.push(segment);
+      gaps.push([points[index - 1], point]);
       segment = [];
     }
     segment.push(point);
@@ -2362,6 +2370,9 @@ function TechnicalHistoryChart({ points, hours, label, locale, compact = false }
         {isAverage ? <line x1={pad} x2={width - pad} y1={y(0)} y2={y(0)} stroke="#94a3b8" strokeDasharray="5 5" /> : null}
         {segments.map((line, index) => <polyline key={index} points={line.map((point) => `${x(point)},${y(point.value)}`).join(" ")}
           fill="none" stroke="#2563eb" strokeWidth={compact ? 2.5 : 2} strokeLinecap="round" strokeLinejoin="round" />)}
+        {gaps.map(([start, end], index) => <line key={`gap-${index}`} x1={x(start)} y1={y(start.value)}
+          x2={x(end)} y2={y(end.value)} stroke="#93c5fd" strokeWidth={compact ? 1.5 : 1.5}
+          strokeDasharray="4 4" />)}
         {points.map((point, index) => <circle key={`${point.time}-${index}`} cx={x(point)} cy={y(point.value)} r={compact ? 2 : 2.5} fill="#2563eb" />)}
         {!compact ? <text x={width - pad} y={Math.max(14, y(points.at(-1).value) - 8)} textAnchor="end"
           fill="#1d4ed8" fontSize="12" fontWeight="700">
@@ -2443,6 +2454,11 @@ function EvidenceRow({
     ...(historyHours === 24 ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(new Date(time));
   const changeRange = change === null ? null : `${changeDate(firstPoint.time)} – ${changeDate(latestPoint.time)}`;
+  const previousMacroReading = category === "macro" && historyHours === 24 &&
+    historyPoints.length >= 2 && firstPoint.time < Date.now() - 24 * 3600000;
+  const unavailableHistoryText = failedHistory ? ui.historyFailed
+    : category === "macro" && historyHours === 24 && historyPoints.length === 0 ? ui.historyMacroDailyUnavailable
+    : ui.historyUnavailable;
   const contribution = row.raw?.score_contribution;
   const weightText = row.score !== null && contribution?.status === "available"
     ? `${Math.round(Number(contribution.weight || 0) * 100)}%`
@@ -2506,7 +2522,7 @@ function EvidenceRow({
               <span className={`h-2 w-2 rounded-full ${row.signalTone.dot}`} />{row.direction}
             </span> : pendingHistory ? <span className="text-xs text-slate-500">{ui.historyLoading}</span>
               : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={isAverage ? row.name : ""} locale={locale} compact />
-              : <span className="text-xs text-slate-500">{failedHistory ? ui.historyFailed : ui.historyUnavailable}</span>}
+              : <span className="text-xs text-slate-500">{unavailableHistoryText}</span>}
           </div>
 
           <div>
@@ -2527,6 +2543,7 @@ function EvidenceRow({
               </> : null}
             </div>
             {historyHours !== null && changeRange ? <div className="mt-1 text-[11px] text-slate-500">{changeRange}</div> : null}
+            {previousMacroReading ? <div className="mt-1 text-[11px] text-slate-500">{ui.historyPreviousMacroReading}</div> : null}
           </div>
         </div>
         {historyHours === null ? <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p> : null}
@@ -2538,7 +2555,7 @@ function EvidenceRow({
             <h3 className="mb-2 text-sm font-bold text-slate-900">{row.label} · {ui.historyPeriods[historyHours]}</h3>
             {pendingHistory ? <p className="text-xs text-slate-500">{ui.historyLoading}</p>
               : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={isAverage ? row.name : ""} locale={locale} />
-              : <p className="text-xs text-slate-500">{failedHistory ? ui.historyFailed : ui.historyUnavailable}</p>}
+              : <p className="text-xs text-slate-500">{unavailableHistoryText}</p>}
             <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p>
           </div> : null}
           {onEdit || onRemove ? (

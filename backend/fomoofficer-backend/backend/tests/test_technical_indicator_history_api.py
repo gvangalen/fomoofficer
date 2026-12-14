@@ -230,3 +230,75 @@ def test_macro_history_deduplicates_before_limiting_old_days():
         "macro", "dxy", 5, "BTC", None, 168, 3,
     ))
     assert [point["value"] for point in result] == [100, 101, 103]
+
+
+def test_macro_day_history_uses_previous_real_source_reading_only_with_current_reading():
+    engine = create_engine("sqlite:///:memory:")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with engine.begin() as connection:
+        connection.execute(text("""CREATE TABLE macro_data (
+            id INTEGER PRIMARY KEY, user_id INTEGER, symbol TEXT, name TEXT,
+            value REAL, source_observed_at DATETIME
+        )"""))
+        connection.execute(text("""INSERT INTO macro_data
+            (id, user_id, symbol, name, value, source_observed_at)
+            VALUES (:id, 5, 'BTC', 'dxy', :value, :stamp)"""), [
+                {"id": 1, "value": 104, "stamp": now - timedelta(days=2)},
+                {"id": 2, "value": 105, "stamp": now - timedelta(hours=2)},
+            ])
+
+    class _Session:
+        async def execute(self, statement):
+            with engine.connect() as connection:
+                return connection.execute(statement).freeze()()
+
+    repository = TechnicalDataRepository(_Session())
+    points = asyncio.run(repository.get_non_technical_history(
+        "macro", "dxy", 5, "BTC", None, 24, 500,
+    ))
+    assert [point["value"] for point in points] == [104, 105]
+    stale = asyncio.run(repository.get_non_technical_history(
+        "macro", "dxy", 5, "BTC", None, 1, 500,
+    ))
+    assert stale == []
+
+
+def test_market_change_history_uses_dated_quotes_and_one_point_per_day():
+    engine = create_engine("sqlite:///:memory:")
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    yesterday = now - timedelta(days=2)
+    with engine.begin() as connection:
+        connection.execute(text("""CREATE TABLE market_data_indicators (
+            id INTEGER PRIMARY KEY, user_id INTEGER, symbol TEXT, market_id INTEGER,
+            name TEXT, value REAL, source_observed_at DATETIME
+        )"""))
+        connection.execute(text("""CREATE TABLE market_data (
+            id INTEGER PRIMARY KEY, symbol TEXT, market_id INTEGER,
+            change_24h REAL, source_observed_at DATETIME, is_final_candle BOOLEAN
+        )"""))
+        connection.execute(text("""INSERT INTO market_data_indicators
+            (id, user_id, symbol, market_id, name, value, source_observed_at)
+            VALUES (1, 5, 'BTC', 71, 'change_24h', -3, :stamp)"""),
+            {"stamp": yesterday})
+        connection.execute(text("""INSERT INTO market_data
+            (id, symbol, market_id, change_24h, source_observed_at, is_final_candle)
+            VALUES (:id, 'BTC', :market_id, :value, :stamp, 0)"""), [
+                {"id": 1, "market_id": 71, "value": -2, "stamp": yesterday + timedelta(minutes=5)},
+                {"id": 2, "market_id": 71, "value": 1, "stamp": now - timedelta(hours=2)},
+                {"id": 3, "market_id": 71, "value": 2, "stamp": now - timedelta(hours=1)},
+                {"id": 4, "market_id": 72, "value": 99, "stamp": now - timedelta(minutes=30)},
+            ])
+
+    class _Session:
+        async def execute(self, statement):
+            with engine.connect() as connection:
+                return connection.execute(statement).freeze()()
+
+    points = asyncio.run(TechnicalDataRepository(_Session()).get_non_technical_history(
+        "market", "change_24h", 5, "BTC", 71, 168, 500,
+    ))
+    assert [point["value"] for point in points] == [-2, 2]
+    intraday = asyncio.run(TechnicalDataRepository(_Session()).get_non_technical_history(
+        "market", "change_24h", 5, "BTC", 71, 24, 500,
+    ))
+    assert [point["value"] for point in intraday] == [1, 2]
