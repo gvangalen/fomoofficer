@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "../lib/finnProposalCardState.mjs";
+import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "../lib/finnProposalCardState.mjs";
 import { conversationQuestionChoices, hasConfirmableDraft } from "../lib/finnDraftConversation.mjs";
 
 test("a restored verified answer keeps a separate memory invitation", () => {
@@ -11,6 +11,20 @@ test("a restored verified answer keeps a separate memory invitation", () => {
   assert.equal(message.text, "Je portefeuille is als volgt verdeeld.");
   assert.equal(message.memoryOffer, "Ik wil rustig vermogen opbouwen.");
   assert.equal(hasConfirmableDraft(message), false);
+});
+
+test("answer quality feedback survives chat restore without becoming a trade choice", () => {
+  const [message] = mapBackendSessionMessages([{ role: "assistant",
+    content: "Je plan vraagt om een controle.", run_id: "finn-v2-run-123",
+    answer_feedback: { rating: "down", reason: "too_generic" },
+  }]);
+  assert.equal(message.state.run_id, "finn-v2-run-123");
+  assert.equal(message.feedbackRating, "down");
+  assert.equal(message.feedbackReason, "too_generic");
+  assert.equal(message.adviceRecorded, undefined);
+  assert.equal(message.memoryOffer, undefined);
+  assert.equal(shouldRemoveAnswerFeedback(message.feedbackRating, "down", null), true);
+  assert.equal(shouldRemoveAnswerFeedback(message.feedbackRating, "down", "wrong_facts"), false);
 });
 
 test("a restored guided question keeps its server-approved reply choices", () => {

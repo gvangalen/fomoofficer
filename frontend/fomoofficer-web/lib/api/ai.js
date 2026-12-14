@@ -29,6 +29,16 @@ export const deleteFinnAdviceDecision = (decisionId) => fetchAuth(
   { method: 'DELETE' },
 );
 
+export const saveFinnAnswerFeedback = (payload) => fetchAuth(
+  '/api/assistant/v2/answer-feedback',
+  { method: 'PUT', body: JSON.stringify(payload) },
+);
+
+export const deleteFinnAnswerFeedback = (runId) => fetchAuth(
+  `/api/assistant/v2/answer-feedback/${encodeURIComponent(runId)}`,
+  { method: 'DELETE' },
+);
+
 export const listPaperEligibleFinnAdvice = (marketId) => fetchAuth(
   `/api/assistant/v2/advice-decisions/paper-eligible?market_id=${encodeURIComponent(marketId)}`,
   { method: 'GET', signal: AbortSignal.timeout(8000) },
