@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import asyncio
 import json
 import logging
 import os
@@ -438,6 +439,17 @@ def _fallback(kind: str, subject: str, evidence: dict, *, focus: str = "brief") 
             bodies["en"] += f" At the verified Live balance check, EUR was {cash_pct}%."
             bodies["de"] += f" Bei der geprüften Live-Bilanz betrug der EUR-Anteil {cash_pct}%."
         return {locale: {"title": titles[locale], "body": bodies[locale]} for locale in LOCALES}
+    if kind == "live_deposit_received":
+        currency = str(evidence.get("currency") or "").upper()[:20]
+        amount = str(evidence.get("amount") or "")
+        return {
+            "nl": {"title": "Storting bij Bitvavo ontvangen",
+                   "body": f"Bitvavo bevestigt een storting van {amount} {currency}. Bekijk de actuele verdeling van je Live-portefeuille."},
+            "en": {"title": "Deposit received at Bitvavo",
+                   "body": f"Bitvavo confirms a deposit of {amount} {currency}. Review your current Live portfolio allocation."},
+            "de": {"title": "Einzahlung bei Bitvavo eingegangen",
+                   "body": f"Bitvavo bestätigt eine Einzahlung von {amount} {currency}. Prüfe die aktuelle Verteilung deines Live-Portfolios."},
+        }
     if kind == "live_order_attention":
         uncertain = evidence.get("order_status") == "unknown_exchange_state"
         return {
@@ -756,7 +768,7 @@ class FinnCoachFeedService:
                       expires_at: datetime | None = None,
                       revision: str | None = None) -> str | None:
         """One row per owner/event. Unchanged evidence never reopens or regenerates."""
-        if not event_key or event_type not in {"plan_match", "plan_review", "position_risk", "portfolio_cash_low", "live_portfolio_cash_low", "live_trade_filled", "live_order_attention", "trade_review_ready", "live_broker_data_blocked", "weekly_reflection", "improvement_suggestion", "data_blocked", "proposal_pending", "market_move", "bot_decision", "live_bot_paused", "daily_report_ready", "periodic_report_ready", "watchlist_added", "analysis_ready", "strategy_next_step", "paper_next_step"}:
+        if not event_key or event_type not in {"plan_match", "plan_review", "position_risk", "portfolio_cash_low", "live_portfolio_cash_low", "live_trade_filled", "live_deposit_received", "live_order_attention", "trade_review_ready", "live_broker_data_blocked", "weekly_reflection", "improvement_suggestion", "data_blocked", "proposal_pending", "market_move", "bot_decision", "live_bot_paused", "daily_report_ready", "periodic_report_ready", "watchlist_added", "analysis_ready", "strategy_next_step", "paper_next_step"}:
             raise ValueError("feed_event_invalid")
         facts = {**evidence, "subject": str(subject or "")[:120]}
         digest = hashlib.sha256(str(revision or _json(facts)).encode()).hexdigest()
@@ -884,7 +896,7 @@ class FinnCoachFeedService:
                         old_facts = {}
                 if not isinstance(old_facts, dict):
                     old_facts = {}
-                if event_type in {"portfolio_cash_low", "live_portfolio_cash_low", "live_trade_filled", "live_order_attention", "live_broker_data_blocked"} and current["status"] in VISIBLE:
+                if event_type in {"portfolio_cash_low", "live_portfolio_cash_low", "live_trade_filled", "live_deposit_received", "live_order_attention", "live_broker_data_blocked"} and current["status"] in VISIBLE:
                     await self.session.execute(text("""
                         UPDATE finn_coach_feed_items
                         SET evidence=CAST(:evidence AS JSONB),
@@ -956,7 +968,7 @@ class FinnCoachFeedService:
             "source_observed_at": source_observed_at,
             "copy_json": _json(_fallback(event_type, subject, facts)),
             "copy_source": ("verified_facts" if event_type in {
-                                "position_risk", "portfolio_cash_low", "live_portfolio_cash_low", "live_trade_filled", "live_order_attention", "trade_review_ready", "live_broker_data_blocked", "weekly_reflection", "improvement_suggestion",
+                                "position_risk", "portfolio_cash_low", "live_portfolio_cash_low", "live_trade_filled", "live_deposit_received", "live_order_attention", "trade_review_ready", "live_broker_data_blocked", "weekly_reflection", "improvement_suggestion",
                                 "bot_decision", "watchlist_added", "analysis_ready", "strategy_next_step", "paper_next_step", "daily_report_ready", "periodic_report_ready"} or event_type == "data_blocked" and facts.get("bot_id")
                             else "fact_fallback"),
             "expires_at": expires_at,
@@ -1327,6 +1339,91 @@ class FinnCoachFeedService:
             expires_at=observed + timedelta(days=7), priority=2,
             revision=f"trade-review-ready:{review_id}",
         )
+
+    async def reconcile_bitvavo_deposits(self, *, user_id: int) -> list[str]:
+        """Publish recent confirmed deposits, identified by provider transaction ID.
+
+        A balance increase is not evidence of a deposit. Account history is
+        read separately from bot order history so manual deposits are covered.
+        """
+        from backend.infrastructure.repositories.exchange_repository import ExchangeRepository
+        from backend.services.exchange_service import ExchangeService
+        from backend.services.finn_exchange_import_service import normalize_bitvavo_movement
+
+        active = await self.session.execute(text("""
+            SELECT is_active FROM users WHERE id=:user_id
+        """), {"user_id": user_id})
+        if active.scalar_one_or_none() is not True:
+            return []
+        keys = await ExchangeRepository(self.session).get_active_keys(user_id)
+        if len(keys) != 1 or str(keys[0].exchange_name).lower() != "bitvavo":
+            return []
+        key = keys[0]
+        now = datetime.now(timezone.utc)
+        until_ms = int(now.timestamp() * 1000)
+        # A bounded replay window catches deposits after a temporary worker or
+        # provider outage. Stable transaction IDs keep replay idempotent.
+        since_ms = until_ms - 7 * 24 * 60 * 60 * 1000
+        client = None
+        rows = []
+        try:
+            client = await ExchangeService.get_client(
+                key.exchange_name, key.api_key, key.api_secret, key.api_passphrase)
+            for page in range(1, 6):
+                response = await asyncio.wait_for(client.request(
+                    "account/history", "private", "GET",
+                    {"fromDate": since_ms, "toDate": until_ms, "type": "deposit",
+                     "page": page, "maxItems": 100}), timeout=8)
+                if (not isinstance(response, dict) or not isinstance(response.get("items"), list)
+                        or len(response["items"]) > 100
+                        or int(response.get("currentPage") or 0) != page):
+                    return []
+                total_pages = int(response.get("totalPages") or 0)
+                if total_pages < page or total_pages > 5:
+                    # Incomplete pagination must not silently omit deposits.
+                    return []
+                rows.extend(response["items"])
+                if page == total_pages:
+                    break
+        except Exception:
+            logger.warning("Bitvavo deposit history unavailable for user_id=%s", user_id,
+                           exc_info=True)
+            return []
+        finally:
+            if client is not None:
+                try:
+                    await client.close()
+                except Exception:
+                    logger.warning("Bitvavo deposit history client close failed for user_id=%s", user_id)
+
+        created = []
+        for raw in rows:
+            if not isinstance(raw, dict) or str(raw.get("type") or "").lower() != "deposit":
+                continue
+            try:
+                movement = normalize_bitvavo_movement(raw, since_ms, until_ms)
+                currency = movement["received_currency"]
+                amount = movement["received_amount"]
+                if (movement["evidence_status"] != "complete" or not currency
+                        or amount is None or amount <= 0):
+                    continue
+                provider_id = movement["provider_transaction_id"]
+            except (TypeError, ValueError, KeyError):
+                continue
+            amount_text = format(amount.normalize(), "f")
+            item = await self.publish(
+                user_id=user_id,
+                event_key=f"bitvavo-deposit:{provider_id}",
+                event_type="live_deposit_received", subject_type="portfolio",
+                subject_id="live", subject="Live-portefeuille", symbol=None,
+                priority=2, evidence={"environment": "live", "exchange_name": "bitvavo",
+                                      "currency": currency, "amount": amount_text},
+                source_observed_at=movement["occurred_at"],
+                revision=f"bitvavo-deposit:{provider_id}",
+            )
+            if item:
+                created.append(item)
+        return created
 
     async def reconcile_live_portfolio_events(self, *, user_id: int) -> list[str]:
         """Observe confirmed Live fills and a verified broker cash threshold.
