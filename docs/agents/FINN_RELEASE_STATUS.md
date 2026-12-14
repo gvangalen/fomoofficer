@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-antwoordfeedback (14 december 2026)
 
-Phase: `LIVE_QA_PENDING`. Branch: `codex/cfo-answer-feedback-20261214`.
+Phase: `ACCEPTED_VISIBLE_BROWSER_QA`. Branch: `codex/cfo-answer-feedback-20261214`.
 De drie bestaande advieskeuzes zijn in de webchat kleiner en neutraler
 weergegeven. Afgeronde CFO-antwoorden met een blijvend run-ID krijgen in web
 en mobiele chat een duim omhoog of omlaag; bij omlaag kan de gebruiker
@@ -31,10 +31,23 @@ is samengevoegd na [PR-CI 49382889248](https://github.com/gvangalen/fomoofficer/
 [main-CI 49384593343](https://github.com/gvangalen/fomoofficer/actions/runs/49384593343)
 en [Auto Deploy 49385901813](https://github.com/gvangalen/fomoofficer/actions/runs/49385901813)
 slaagden. Backend `/api/health` en frontend `/build-info.json` gaven beide
-HTTP 200 en de productmerge-SHA. Na deze statusupdate moeten de laatste
-main-CI, Auto Deploy en publieke SHA opnieuw overeenkomen. Onafhankelijke
-ingelogde browseracceptatie staat nog open; de native chat is lokaal gebouwd
-en gebundeld maar niet op een toestel beproefd of als storeversie uitgebracht.
+HTTP 200 en de productmerge-SHA. De statusupdate is samengevoegd via
+[PR #1690](https://github.com/gvangalen/fomoofficer/pull/1690).
+[Main-CI 49389552984](https://github.com/gvangalen/fomoofficer/actions/runs/49389552984)
+en [Auto Deploy 49390831416](https://github.com/gvangalen/fomoofficer/actions/runs/49390831416)
+slaagden; backend en frontend gaven daarna beide HTTP 200 en SHA
+`4fdce750859f5ff8f9141ef4e506393414177fc8`.
+
+Onafhankelijke QA accepteerde de zichtbare ingelogde browserflow op die SHA:
+duim omhoog/omlaag, een optionele reden kiezen of overslaan, wisselen,
+intrekken en herstel van de duimstatus na refresh en via chatgeschiedenis
+werkten. De drie bestaande advieskeuzes zijn kleiner en blijven apart.
+Testfeedback is ingetrokken. Ongeauthenticeerd opslaan gaf HTTP 401.
+De gekozen reden wordt na heropenen niet zichtbaar getoond en kon daarom
+niet via de UI worden terugbevestigd. Scheiding tussen twee ingelogde
+eigenaren, mobiele productie-UI en backend-neveneffecten zijn niet live
+gemeten. De native chat is lokaal gebouwd en gebundeld maar niet op een
+toestel beproefd of als storeversie uitgebracht.
 
 ## Trader-logboek QA5: natuurlijke ETH-weekbotvraag (14 december 2026)
 
