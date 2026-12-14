@@ -5,6 +5,7 @@ import {
   AssistantFeedItem,
 } from '../types/assistant';
 import { canReviewDraft, draftChoices } from './finnDraftConversation';
+import { completedAnswerRunId } from './answerFeedbackState';
 
 export function mapAssistantEnvelopeToFeedItems(envelope: AssistantEnvelope, language = 'nl'): AssistantFeedItem[] {
   const suffix = envelope.trace_id || Date.now().toString();
@@ -14,6 +15,7 @@ export function mapAssistantEnvelopeToFeedItems(envelope: AssistantEnvelope, lan
       type: 'message',
       role: 'assistant',
       text: envelope.response,
+      runId: completedAnswerRunId(envelope.state),
       summary: envelope.summary ?? null,
       riskSummary: envelope.risk_summary ?? null,
       nextBestAction: envelope.next_best_action ?? null,

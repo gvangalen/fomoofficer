@@ -71,6 +71,9 @@ function ScopedFinnOverlayProvider({ children, accountKey }: { children: ReactNo
           type: 'message',
           role: item.role,
           text: item.content,
+          runId: item.role === 'assistant' ? item.run_id : undefined,
+          feedbackRating: item.role === 'assistant' ? item.answer_feedback?.rating : undefined,
+          feedbackReason: item.role === 'assistant' ? item.answer_feedback?.reason : undefined,
         })));
       } catch {
         // A temporarily unavailable history must not prevent a new chat.

@@ -7,9 +7,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 ## CFO-antwoordfeedback (14 december 2026)
 
 Phase: `BUILD_READY`. Branch: `codex/cfo-answer-feedback-20261214`.
-De drie bestaande advieskeuzes zijn kleiner en neutraler weergegeven.
-Afgeronde CFO-antwoorden met een blijvend run-ID krijgen een duim omhoog of
-omlaag; bij omlaag kan de gebruiker optioneel één vaste reden kiezen.
+De drie bestaande advieskeuzes zijn in de webchat kleiner en neutraler
+weergegeven. Afgeronde CFO-antwoorden met een blijvend run-ID krijgen in web
+en mobiele chat een duim omhoog of omlaag; bij omlaag kan de gebruiker
+optioneel één vaste reden kiezen.
 De beoordeling is per gebruiker en antwoord opgeslagen en wordt bij het
 hervatten van een gesprek teruggelezen. Zij verandert geen traderprofiel,
 adviesbesluit, bot of order. Het antwoord zelf wordt niet opnieuw opgeslagen.
@@ -18,7 +19,9 @@ Een tweede klik verwijdert de beoordeling, ook na een bewaarde reden.
 De volledige lokale backendset slaagde met **6.752 geslaagd, 10 overgeslagen,
 70 waarschuwingen**. Frontend `typecheck`, `lint:i18n`, `test:proposals`
 (12/12), `test:commands` (142/142), `test:i18n` (60/60) en de productiebuild
-slaagden. Onafhankelijke read-only QA-, Security- en architectuurcodecontrole
+slaagden. Mobiele `typecheck`, `test:chat` (32/32), lint (0 fouten,
+87 bestaande waarschuwingen) en iOS/Android-bundelproeven slaagden.
+Onafhankelijke read-only QA-, Security- en architectuurcodecontrole
 vonden na de klikreparatie geen releaseblokkade. Actiecontracten,
 providerselectie en modelinstructies zijn niet gewijzigd; daarom is voor
 deze UI- en feedbackopslagwijziging geen nieuwe worker- of providerproef

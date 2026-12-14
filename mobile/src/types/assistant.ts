@@ -118,6 +118,9 @@ export type AssistantFeedItem =
       type: 'message';
       role: ChatRole;
       text: string;
+      runId?: string;
+      feedbackRating?: 'up' | 'down' | null;
+      feedbackReason?: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null;
       summary?: string | null;
       riskSummary?: string | null;
       nextBestAction?: string | null;
