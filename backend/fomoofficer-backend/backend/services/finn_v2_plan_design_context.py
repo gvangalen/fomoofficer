@@ -175,6 +175,19 @@ def asks_personal_recent_trade_learning(message: str) -> bool:
 def requests_execution_capability_question(message: str, context: dict[str, Any] | None = None) -> bool:
     """Route explicit feasibility questions through the executable contracts."""
     text = str(message or "")
+    if (
+        re.search(r"\b(?:mijn|my|mein(?:e|en|er|es)?)\b", text, re.I)
+        and re.search(r"\b(?:weekbot|bots?|bot\s*#?\s*\d+)\b", text, re.I)
+        and re.search(r"\b(?:had|heeft|vorige|afgelopen|laatste|last|letzte[nr]?)\b", text, re.I)
+        and re.search(r"\b(?:koopvoorstel|koopbesluit|beslissing|besluit|buy\s+proposal)\b", text, re.I)
+        and re.search(r"\b(?:kan ik|mag ik|moet ik|zou ik|can i|should i)\b", text, re.I)
+        and re.search(r"\b(?:zelf\s+)?(?:kopen|bijkopen|wachten|buy|wait)\b", text, re.I)
+        and not re.search(r"\b(?:automatisch|automated?|uitvoer\w*|execut\w*|activeer\w*|plaats\w*|orders?)\b", text, re.I)
+    ):
+        # A question about acting after an existing bot proposal needs the
+        # owner's decision and current plan. The generic capability explainer
+        # has neither and otherwise intercepts "kan ik vandaag kopen?".
+        return False
     if asks_personal_recent_trade_learning(text):
         # A question about the user's last trade requires its owner-bound
         # review. The generic "kan/can" wording is not an execution-capability
