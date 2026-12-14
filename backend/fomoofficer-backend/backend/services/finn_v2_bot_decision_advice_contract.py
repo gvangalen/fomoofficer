@@ -1,0 +1,94 @@
+"""Read-only evidence contract for coaching about an owner's bot decision.
+
+This selects a decision question, not an asset or an executable operation.
+The catalog resolver and owner-scoped tools still establish the actual bot,
+pair, plan and account state before an answer can be rendered.
+"""
+
+from __future__ import annotations
+
+import re
+
+
+BOT_DECISION_ADVICE_READS = (
+    "read_review_history",
+    "read_saved_setup_inventory",
+    "read_profile",
+)
+
+BOT_DECISION_PERSONAL_READS = ("read_profile",)
+
+_BOT = re.compile(r"\b(?:weekbot|bots?|bot\s*#?\s*\d+|bot(?:voorstel|besluit|beslissing))\b", re.I)
+_DECISION = re.compile(
+    r"\b(?:koop\w*|bijkopen|wacht\w*|voorstel\w*|besluit\w*|besliss\w*|"
+    r"bot(?:voorstel|besluit|beslissing)\w*|"
+    r"geblokkeerd|blokkade\w*|uitgevoerd|gevuld|aankoop|gekocht|"
+    r"buy|wait|proposal|decision|blocked|filled)\b", re.I,
+)
+_PERSONAL = re.compile(r"\b(?:mijn|ik|me|my|mein\w*|ons|onze)\b", re.I)
+_ADVICE = re.compile(
+    r"\b(?:wat\s+(?:doe|moet|kan|zou)\s+ik|wat\s+is\s+(?:mijn|de)\s+volgende\s+stap|"
+    r"welke\s+(?:volgende\s+)?stap|"
+    r"hoe\s+verder|wat\s+betekent|kopen\s+of\s+wachten|"
+    r"(?:kan|mag|moet|zou)\s+ik|verstandig|advies|advis\w*|"
+    r"should\s+i|what\s+should\s+i|next\s+step)\b", re.I,
+)
+_CAPABILITY = re.compile(
+    r"\b(?:automatisch|automated?|uitvoeren|execut\w*|activeer\w*|"
+    r"plaats\w*|order\s+plaatsen|configureer\w*|instellen)\b", re.I,
+)
+_OTHER_SOURCE_DOMAINS = re.compile(
+    r"\b(?:benchmark\w*|score\w*|koers\w*|\w*rapport\w*)\b", re.I,
+)
+
+
+def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False) -> bool:
+    """Recognize a personal decision review across assets and natural phrasings.
+
+    The decision and advice cues are independent of any asset or exact bot
+    name. Pure historical readback stays on the narrower source route.
+    Explicit automation or order-capability requests remain on their action
+    contracts and cannot be answered by this read-only coach route.
+    """
+    text = str(message or "")
+    return bool(_PERSONAL.search(text) and _BOT.search(text)
+                and _DECISION.search(text) and _ADVICE.search(text)
+                and not _CAPABILITY.search(text)
+                and (allow_other_domains or not _OTHER_SOURCE_DOMAINS.search(text)))
+
+
+def pair_identifies_bot(message: str, pair: str | None) -> bool:
+    if not pair:
+        return False
+    return bool(
+        re.search(rf"\b{re.escape(pair)}[-\s]+bot(?:\b|voorstel\b|besluit\b|beslissing\b)", message, re.I)
+        or re.search(rf"\bbot\b[^.!?]{{0,35}}\b(?:voor|op)\s+{re.escape(pair)}\b", message, re.I)
+        or re.search(rf"\bbot\s*#?\s*\d*\s+{re.escape(pair)}\b", message, re.I)
+    )
+
+
+def decision_environment(message: str, results: list[dict], asset: str) -> str | None:
+    """Resolve one owner's bot before choosing a Paper/Live portfolio read."""
+    from backend.services.asset_catalog_service import requested_catalog_trading_pair
+
+    rows = [row for item in results if item.get("scope") == "read_review_history"
+            and item.get("status") == "completed"
+            for row in ((item.get("data") or {}).get("referenced_bot_decisions")
+                        or (item.get("data") or {}).get("latest_bot_decisions") or [])
+            if isinstance(row, dict) and str(row.get("symbol") or "").upper().split("/", 1)[0] == asset]
+    match = re.search(r"\bbot\s*#?\s*(\d+)\b", message, re.I)
+    if match:
+        rows = [row for row in rows if row.get("bot_id") == int(match.group(1))]
+    requested = requested_catalog_trading_pair(message)
+    pair = f"{requested[0]}/{requested[1]}" if requested and requested[0] == asset else None
+    if pair and pair_identifies_bot(message, pair):
+        rows = [row for row in rows if str(row.get("pair") or "").upper() == pair]
+    if re.search(r"\bweekbot\b", message, re.I) and not match:
+        weekly_ids = {bot.get("bot_id") for item in results
+                      if item.get("scope") == "read_saved_setup_inventory" and item.get("status") == "completed"
+                      for setup in (item.get("data") or {}).get("setups") or []
+                      if isinstance(setup, dict) and str(setup.get("symbol") or "").upper() == asset
+                      and setup.get("setup_type") == "dca" and setup.get("dca_frequency") == "weekly"
+                      for bot in setup.get("linked_bots") or [] if isinstance(bot, dict)}
+        rows = [row for row in rows if row.get("bot_id") in weekly_ids]
+    return ("live" if rows[0]["is_live"] else "paper") if len(rows) == 1 and type(rows[0].get("is_live")) is bool else None

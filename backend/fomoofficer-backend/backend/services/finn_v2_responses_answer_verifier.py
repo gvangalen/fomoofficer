@@ -3493,18 +3493,39 @@ class FinnResponsesAnswerVerifier:
                 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 
                 assets = mentioned_catalog_symbols(message)
-                call = calls[0] if len(calls) in {1, 2} else None
+                call = calls[0] if len(calls) in {1, 2, 3} else None
                 args = (call.get("arguments") or {}) if isinstance(call, dict) else {}
                 asset = next(iter(assets)) if len(assets) == 1 else None
                 history_window = FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
                 previous_window = FinnResponsesFrontDoor._ambiguous_previous_bot_weekday_window(message)
-                previous_call = calls[1] if len(calls) == 2 else None
+                portfolio_call = (calls[1] if len(calls) > 1
+                                  and calls[1].get("name") == "get_portfolio_and_exposure"
+                                  else None)
+                previous_call = (calls[-1] if previous_window and len(calls) > 1
+                                 and calls[-1].get("name") == "get_decision_history"
+                                 else None)
                 previous_args = ((previous_call.get("arguments") or {})
                                  if isinstance(previous_call, dict) else {})
+                from backend.services.finn_v2_bot_decision_advice_contract import decision_environment
+                selected_environment = decision_environment(
+                    message, (call.get("result") or {}).get("results") or [], asset,
+                ) if asset else None
+                portfolio_result = portfolio_call.get("result") if portfolio_call else None
+                portfolio_valid = (portfolio_call is None or (
+                    selected_environment is not None
+                    and portfolio_call.get("arguments") == {"environment": selected_environment}
+                    and isinstance(portfolio_result, dict)
+                    and (any(item.get("scope") == "read_portfolio"
+                             for item in portfolio_result.get("results") or []
+                             if isinstance(item, dict))
+                         or (portfolio_result.get("status") == "unavailable"
+                             and portfolio_result.get("results") == []))
+                ))
                 valid = (
                     asset is not None
                     and isinstance(call, dict)
-                    and (len(calls) == 1 if previous_window is None else len(calls) == 2)
+                    and len(calls) == 1 + int(portfolio_call is not None) + int(previous_window is not None)
+                    and portfolio_valid
                     and call.get("name") == "get_decision_history"
                     and isinstance(call.get("result"), dict)
                     and args.get("asset") == asset

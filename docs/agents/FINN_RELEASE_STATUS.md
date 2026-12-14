@@ -4,6 +4,28 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO botbesluitadvies voor meerdere assets (14 december 2026)
+
+Phase: `BUILD_CANDIDATE`. Branch: `codex/cfo-general-decision-coaching-20261214`.
+Een persoonlijke koop-of-wachtvraag over een bestaande bot leest het
+eigenaargebonden botbesluit, de gekoppelde setup en het bevestigde
+risicoprofiel. Pas na selectie van de bot, het handelspaar en de Paper/Live
+omgeving wordt de bijbehorende portefeuille gelezen. De Paper-kas komt van
+de gekozen bot; een niet-gereconcilieerde Live-positie wordt als onzeker
+benoemd. CFO antwoordt met de opgeslagen reden en één concrete controle.
+Vragen die expliciet een actuele score, koers of rapportvergelijking verlangen,
+blijven buiten deze besluitroute totdat die bronnen gezamenlijk zijn gelezen.
+
+Gerichte regressies voor SOL, AAPL, SPY en BTC, uiteenlopende formuleringen,
+voorstel/blokkade/uitvoering, gemengde handelsparen en een uitgevallen
+portefeuillebron zijn toegevoegd; **1.232 gerichte tests slagen** (één
+bestaande async-mockwaarschuwing). Een eerdere volledige backendrun tijdens
+dezelfde bouwbatch slaagde met **6.763 tests, 10 overgeslagen**; de volledige
+run op de definitieve wijziging loopt nog. PR-CI, de
+providerproef, deployment en onafhankelijke live QA zijn voor deze kandidaat
+nog niet afgetekend. Er is geen uitvoerbare orderactie aan het contract
+toegevoegd.
+
 ## CFO-antwoordfeedback (14 december 2026)
 
 Phase: `ACCEPTED_VISIBLE_BROWSER_QA`. Branch: `codex/cfo-answer-feedback-20261214`.

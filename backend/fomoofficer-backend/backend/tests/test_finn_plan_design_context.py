@@ -92,6 +92,15 @@ def test_existing_weekbot_proposal_question_reads_owner_decision_before_capabili
     assert requests_execution_capability_question(
         "Mijn ETH-weekbot had maandag een koopvoorstel. Kan de bot automatisch kopen?", {},
     )
+    assert not requests_execution_capability_question(
+        "Wat doe ik met mijn SOL-botvoorstel?", {},
+    )
+    assert not requests_execution_capability_question(
+        "Mijn AAPL-bot is geblokkeerd; wat is mijn volgende stap?", {},
+    )
+    assert not requests_execution_capability_question(
+        "Kan ik nu kopen na mijn SOL-botvoorstel volgens mijn plan?", {},
+    )
 
 
 @pytest.mark.parametrize("question", [

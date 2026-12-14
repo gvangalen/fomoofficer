@@ -3,12 +3,65 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
+from backend.services.finn_v2_bot_decision_advice_contract import (
+    asks_bot_decision_advice, BOT_DECISION_ADVICE_READS,
+)
 
 
 def _trace(*items):
     return ({"result": {"results": [
         {"scope": scope, "status": "completed", "data": data} for scope, data in items
     ]}},)
+
+
+@pytest.mark.parametrize("question, expected", [
+    ("Wat doe ik met mijn SOL-botvoorstel?", True),
+    ("Mijn AAPL-bot is geblokkeerd, hoe verder?", True),
+    ("Wat gebeurde er met mijn SPY-botbesluit?", False),
+    ("Mijn ETH-weekbot had maandag een koopvoorstel; kopen of wachten?", True),
+    ("Kan mijn ETH-weekbot automatisch kopen?", False),
+    ("Maak een nieuwe SOL-bot die automatisch koopt", False),
+])
+def test_bot_decision_advice_intent_is_asset_agnostic(question, expected):
+    assert asks_bot_decision_advice(question) is expected
+    assert BOT_DECISION_ADVICE_READS[:2] == (
+        "read_review_history", "read_saved_setup_inventory",
+    )
+
+
+def test_sol_bot_proposal_gets_owner_bound_next_step_without_eth_wording():
+    trace = _trace(
+        ("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+             "action": "buy", "persistence_status": "planned", "amount_eur": 12,
+             "paper_order_filled": False},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"setup_id": 9, "symbol": "SOL", "pair": "SOL/EUR", "setup_type": "dca",
+             "dca_frequency": "weekly", "dca_day": "1", "dca_trigger_mode": "calendar",
+             "linked_bots": [{"bot_id": 41}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn SOL-botvoorstel?", trace, asset="SOL",
+    )
+    assert "bot 41 (SOL/EUR)" in answer
+    assert "€12,00" in answer
+    assert "plan" in answer
+    assert "ETH" not in answer
+
+
+def test_compound_bot_proposal_keeps_exact_pair_boundary():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 41, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+         "action": "buy", "persistence_status": "planned"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn BTC/EUR-botvoorstel?", trace, asset="BTC",
+        requested_pair="BTC/EUR",
+    )
+    assert "ander handelspaar" in answer
+    assert "maakte een koopvoorstel" not in answer
 
 
 def test_past_weekly_proposal_uses_linked_bot_and_next_due_day(monkeypatch):
@@ -384,3 +437,99 @@ def test_missing_weekbot_link_does_not_borrow_other_bot_decision():
     )
     assert "niet eenduidig" in answer
     assert "bot 22" not in answer
+
+@pytest.mark.parametrize("question", [
+    "Wat betekent het koopvoorstel van mijn SOL-bot voor mijn plan en wat moet ik doen?",
+    "Mijn AAPL-bot is geblokkeerd; wat betekent dit voor mijn setup en mijn volgende stap?",
+])
+def test_decision_advice_with_plan_or_score_still_reads_bot_decision(question):
+    assert asks_bot_decision_advice(question)
+
+
+@pytest.mark.parametrize("question", [
+    "Mijn BTC-bot deed een koopvoorstel; wat is de huidige score en wat moet ik doen?",
+    "Mijn BTC-bot heeft een voorstel maar de score is laag; moet ik wachten?",
+    "Mijn BTC-bot heeft een voorstel; hoe staat de koers en wat moet ik doen?",
+    "Wat betekent het BTC-botvoorstel voor mijn dagrapport en wat moet ik doen?",
+])
+def test_source_comparison_stays_outside_decision_only_route(question):
+    assert not asks_bot_decision_advice(question)
+
+
+def test_blocked_decision_overrides_conflicting_executed_status():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+         "action": "buy", "persistence_status": "executed", "paper_order_filled": False,
+         "safety_state": "blocked", "safety_reason": "Onvoldoende benchmarkdata"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn SOL-botvoorstel?", trace, asset="SOL",
+    )
+    assert "Wacht met bijkopen" in answer
+    assert "voerde een Paper-koop uit" not in answer
+
+
+def test_unverified_executed_status_does_not_claim_fill():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+         "action": "buy", "persistence_status": "executed", "paper_order_filled": False},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn SOL-botvoorstel?", trace, asset="SOL",
+    )
+    assert "geen gevulde Paper-order bevestigen" in answer
+    assert "voerde een Paper-koop uit" not in answer
+
+
+def test_unreconciled_live_ledger_position_is_not_presented_as_broker_position():
+    trace = (
+        *_trace(("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": True,
+             "action": "buy", "persistence_status": "planned"},
+        ]})),
+        {"arguments": {"environment": "live"}, "result": {"results": [
+            {"scope": "read_portfolio", "status": "completed", "data": {
+                "environment": "live", "available_cash_eur": 12, "bots": [
+                    {"bot_id": 21, "symbol": "SOL", "is_live": True,
+                     "position_qty": 2, "valuation_status": "unreconciled_live"},
+                ],
+            }},
+        ]}},
+    )
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn SOL-botvoorstel?", trace, asset="SOL",
+    )
+    assert "botadministratie toont een SOL-positie; controleer de brokerbalans" in answer
+    assert "deze bot heeft al een SOL-positie" not in answer
+
+
+def test_blocked_pair_gives_one_check_tied_to_saved_reason():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 21, "symbol": "AAPL", "pair": "AAPL/USD", "is_live": False,
+         "action": "hold", "safety_state": "blocked",
+         "safety_reason": "Onvoldoende benchmarkdata"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn AAPL-bot is geblokkeerd; wat is mijn volgende stap?", trace, asset="AAPL",
+    )
+    assert "Onvoldoende benchmarkdata" in answer
+    assert "Ververs in de botdetails de benchmarkgegevens voor AAPL/USD" in answer
+    assert "Wacht met bijkopen" in answer
+
+
+def test_non_dca_plan_ties_next_check_to_exact_pair():
+    trace = _trace(
+        ("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+             "action": "buy", "persistence_status": "planned", "paper_order_filled": False},
+        ]}),
+        ("read_saved_setup_inventory", {"setups": [
+            {"symbol": "SOL", "pair": "SOL/EUR", "setup_type": "swing",
+             "linked_bots": [{"bot_id": 21}]},
+        ]}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn SOL-botvoorstel?", trace, asset="SOL",
+    )
+    assert "opgeslagen setup voor SOL/EUR" in answer
+    assert "instap- en bevestigingsvoorwaarden" in answer
