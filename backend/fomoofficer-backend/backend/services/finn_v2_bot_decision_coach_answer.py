@@ -223,9 +223,14 @@ def render_bot_decision_coach_answer(
                     f"Een handmatige Paper-koop via deze bot wordt daarom geblokkeerd. "
                     f"Controleer {f'op {next_day} ' if next_day else 'op de volgende koopdag '}"
                     "het nieuwe voorstel en bevestig het pas als je dat wilt.")
-        return (f"{opening} Vandaag (Amsterdamse tijd) valt wel op de koopdag van dit plan. "
-                "Controleer eerst of het voorstel nog geldig is en of deze periode al een koop heeft; "
-                "bevestig daarna pas bewust een Paper-aankoop.")
+        next_day = _next_buy_day(setup, today)
+        next_clause = (f" De geplande koopdag daarna is {next_day}."
+                       if next_day and re.search(r"\bvolgende\b.*\bkoopdag\b", message, re.I)
+                       else "")
+        today_label = f"{today.day} {_MONTHS[today.month - 1]} {today.year}"
+        return (f"{opening} Vandaag, {today_label} (Amsterdamse tijd), valt op de koopdag van dit plan."
+                f"{next_clause} Controleer eerst of het voorstel nog geldig is en of deze periode "
+                "al een koop heeft; bevestig daarna pas bewust een Paper-aankoop.")
     if setup and str(setup.get("setup_type") or "").lower() == "dca" \
             and setup.get("dca_trigger_mode") == "benchmark":
         return (f"{opening} Dit gekoppelde DCA-plan gebruikt een scorevoorwaarde in plaats van "

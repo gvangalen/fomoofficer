@@ -17006,7 +17006,8 @@ def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatc
 
 
 @pytest.mark.parametrize("stale_guidance", [False, True])
-def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_guidance):
+@pytest.mark.parametrize("historical_only", [False, True])
+def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_guidance, historical_only):
     from datetime import datetime
     from zoneinfo import ZoneInfo
     import backend.services.finn_v2_responses_front_door as front_module
@@ -17054,9 +17055,13 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
     pending_context = ({"active_guided_operation": {"operation_id": "create_setup",
                                                      "missing_required_inputs": ["name"]}}
                        if stale_guidance else {})
+    message = (("Wat gebeurde er met mijn ETH/EUR-weekbot vorige maandag (7 december)? "
+                "Was het koopvoorstel uitgevoerd, en wanneer is de volgende geplande koopdag volgens mijn huidige plan?")
+               if historical_only else
+               ("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
+                "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?"))
     result = asyncio.run(front.run(
-        message=("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
-                 "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?"),
+        message=message,
         instructions=front._model_led_instructions("nl"),
         conversation_context=pending_context, verified_asset="ETH",
         resuming_clarification=stale_guidance,
@@ -17070,15 +17075,73 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
     assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
     assert "7 december 2026" in result.response.text
     assert "14 december 2026" in result.response.text
-    assert "geen koopdag" in result.response.text
+    if not historical_only:
+        assert "geen koopdag" in result.response.text
     assert fake.requests == []
     if stale_guidance:
         assert pending_context["active_guided_operation"]["operation_id"] == "create_setup"
         assert pending_context["active_guided_operation"]["missing_required_inputs"] == ["name"]
     verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
-                 "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?"),
+        message=message,
         result=result.response, locale="nl", user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", verified.reason
+
+
+def test_historical_paper_portfolio_first_turn_reads_dated_snapshot_not_current_balance(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_historical_paper_portfolio as paper_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 14, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(paper_module, "datetime", FixedDateTime)
+    calls = []
+
+    class FakeRead:
+        session_factory = None
+
+        async def __call__(self, call):
+            calls.append(call)
+            return {"status": "completed", "results": [{
+                "scope": "read_portfolio", "status": "completed", "data": {
+                    "historical_snapshot": {
+                        "captured_at": "2026-12-13T04:19:00+00:00",
+                        "equity_eur": 10003.42, "cash_eur": 9995.61,
+                        "position_value_eur": 7.81,
+                        "position_coverage_complete": True,
+                        "positions": [{"symbol": "ETH", "quantity": 0}],
+                    },
+                },
+            }]}
+
+    fake = FakeResponses(response("unexpected", text="current balance"))
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="dated-paper-portfolio", model_led_coach=True,
+    )
+    front.reads = FakeRead()
+    question = ("Hoe stond mijn totale Paper-portefeuille er zondagavond 13 december voor, "
+                "inclusief ETH-positie en cash, en wat is één passende volgende controle voor mijn plan?")
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="ETH",
+        workspace_hints={"page": "/portfolio", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert len(calls) == 1
+    assert calls[0].inputs == {"environment": "paper", "historical_date": "2026-12-13",
+                               "historical_time_zone_name": "Europe/Amsterdam"}
+    assert "geen avondmeting" in result.response.text
+    assert "€10.003,42" in result.response.text
+    assert "0 ETH" in result.response.text
+    assert fake.requests == []
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+        user_time_zone="Europe/Amsterdam",
     ))
     assert verified.status == "completed", verified.reason
 

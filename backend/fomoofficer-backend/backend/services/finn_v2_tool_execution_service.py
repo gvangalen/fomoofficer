@@ -774,10 +774,12 @@ class FinnV2ToolExecutionService:
             # ``asset`` is an optional slot on the resolved portfolio
             # contract. It originates from the persisted contract-derived
             # selector view, never a client-supplied user identity.
-            return await self.portfolio_adapter.execute(
-                user_id=user_id, asset=selector.get("asset"),
-                environment=selector.get("environment"),
-            )
+            kwargs = {"user_id": user_id, "asset": selector.get("asset"),
+                      "environment": selector.get("environment")}
+            if selector.get("historical_date"):
+                kwargs["historical_date"] = selector["historical_date"]
+                kwargs["historical_time_zone_name"] = selector.get("historical_time_zone_name")
+            return await self.portfolio_adapter.execute(**kwargs)
         if tool_name == "read_latest_report":
             feed_context = getattr(run, "client_context_json", {}) or {}
             feed_item_id = str(feed_context.get("feed_item_id") or "").strip()
