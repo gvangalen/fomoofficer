@@ -19,6 +19,7 @@ import { preferenceColors, useAppPreferences } from '../../preferences/AppPrefer
 import { mapAssistantEnvelopeToFeedItems } from '../../services/assistantEnvelopeMapper';
 import { coachFeedDraftWasEdited } from '../../services/coachFeedDiscussion';
 import { assistantApi } from '../../services/tradamindApi';
+import { shouldRemoveAnswerFeedback } from '../../services/answerFeedbackState';
 import type { FinnManualTradePlanRecord, FinnV2ProposalSummary } from '../../services/tradamindApi';
 import { FinnV2ProposalReviewSheetContent } from '../sheets/SheetContent';
 import type { AssistantFeedItem } from '../../types/assistant';
@@ -62,6 +63,9 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
   const [proposalSaving, setProposalSaving] = useState(false);
   const [proposalError, setProposalError] = useState<string | null>(null);
   const [pendingFeedItemId, setPendingFeedItemId] = useState(feedItemId);
+  const [feedbackReasonOpenId, setFeedbackReasonOpenId] = useState<string | null>(null);
+  const [feedbackSavingId, setFeedbackSavingId] = useState<string | null>(null);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
   const copy = language === 'nl'
@@ -69,6 +73,17 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
     : language === 'de'
       ? { placeholder: 'Frag CFO, was das für deinen Plan bedeutet...', addAsset: 'Asset hinzufügen', addIndicator: 'Indikator hinzufügen', addAssetPrompt: 'Hilf mir, ein Asset hinzuzufügen.', addIndicatorPrompt: 'Hilf mir, einen Indikator hinzuzufügen.', newConversation: 'Neues Gespräch', savedPlans: 'Handelspläne', emptyPlans: 'Noch keine gespeicherten Handelspläne.', noOrder: 'Nur ein Plan; keine Order.', error: 'CFO konnte deine Frage nicht beantworten', retry: 'Erneut versuchen', working: 'CFO verarbeitet deine Frage...', stopped: 'Antwort gestoppt.', starters: ['Meinen Plan prüfen', 'Was braucht Aufmerksamkeit?', 'Meinen Score erklären'], prompts: ['Prüfe meinen aktuellen Plan.', 'Was braucht jetzt meine Aufmerksamkeit in meinen Plänen?', 'Erkläre den aktuellen Score für dieses Asset.'] }
       : { placeholder: 'Ask CFO what this means for your plan...', addAsset: 'Add asset', addIndicator: 'Add indicator', addAssetPrompt: 'Help me add an asset.', addIndicatorPrompt: 'Help me add an indicator.', newConversation: 'New conversation', savedPlans: 'Trade plans', emptyPlans: 'No saved trade plans yet.', noOrder: 'Plan only; no order.', error: 'CFO could not answer your question', retry: 'Retry', working: 'CFO is working on your question...', stopped: 'Response stopped.', starters: ['Review my plan', 'What needs my attention?', 'Explain my score'], prompts: ['Review my current plan.', 'What needs my attention in my plans now?', 'Explain the current score for this asset.'] };
+  const feedbackCopy = language === 'nl'
+    ? { up: 'Goed antwoord', down: 'Dit hielp niet', why: 'Wat ging er mis? (optioneel)', wrong_facts: 'Gegevens kloppen niet', too_generic: 'Te algemeen', unclear: 'Onduidelijk', not_relevant: 'Niet relevant', skip: 'Geen reden toevoegen', error: 'Feedback opslaan lukte niet.' }
+    : language === 'de'
+      ? { up: 'Gute Antwort', down: 'Das half nicht', why: 'Was war falsch? (optional)', wrong_facts: 'Falsche Angaben', too_generic: 'Zu allgemein', unclear: 'Unklar', not_relevant: 'Nicht relevant', skip: 'Keinen Grund angeben', error: 'Feedback konnte nicht gespeichert werden.' }
+      : { up: 'Good answer', down: 'This did not help', why: 'What went wrong? (optional)', wrong_facts: 'Incorrect facts', too_generic: 'Too generic', unclear: 'Unclear', not_relevant: 'Not relevant', skip: 'Skip reason', error: 'Could not save feedback.' };
+
+  useEffect(() => {
+    if (!feedbackError) return;
+    const timer = setTimeout(() => setFeedbackError(null), 4000);
+    return () => clearTimeout(timer);
+  }, [feedbackError]);
 
   useEffect(() => {
     if (!showSavedPlans) return;
@@ -125,6 +140,25 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
   }, [activeSymbol, contextMetric, prefill, setQuery]);
 
   const visibleMessages = messages.filter((item) => item.type === 'message');
+
+  async function updateFeedback(item: Extract<AssistantFeedItem, { type: 'message' }>, rating: 'up' | 'down', reason: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null = null) {
+    if (!item.runId || feedbackSavingId) return;
+    setFeedbackSavingId(item.id);
+    setFeedbackError(null);
+    try {
+      const remove = shouldRemoveAnswerFeedback(item.feedbackRating, rating, reason);
+      if (remove) await assistantApi.deleteAnswerFeedback(item.runId);
+      else await assistantApi.saveAnswerFeedback(item.runId, rating, reason);
+      setMessages((current) => current.map((entry) => entry.id === item.id && entry.type === 'message'
+        ? { ...entry, feedbackRating: remove ? null : rating, feedbackReason: remove ? null : reason }
+        : entry));
+      setFeedbackReasonOpenId(!remove && rating === 'down' && reason === null ? item.id : null);
+    } catch {
+      setFeedbackError(feedbackCopy.error);
+    } finally {
+      setFeedbackSavingId(null);
+    }
+  }
 
   async function handleSend(prompt?: string, retry = false) {
     const trimmed = (prompt ?? query).trim();
@@ -256,6 +290,8 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                   activeRequest.current = null;
                   setSending(false);
                   setChatError(null);
+                  setFeedbackReasonOpenId(null);
+                  setFeedbackError(null);
                   setPendingFeedItemId(undefined);
                   setManualPlanProposal(null);
                   setProposalError(null);
@@ -334,6 +370,30 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                         <Text style={[styles.messageText, { color: colors.text }]}>
                           {isUser ? item.text : renderAssistantText(item.text)}
                         </Text>
+                        {!isUser && item.runId ? <>
+                          <View style={styles.feedbackActions}>
+                            {(['up', 'down'] as const).map((rating) => <Pressable key={rating}
+                              accessibilityLabel={feedbackCopy[rating]}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: item.feedbackRating === rating, disabled: feedbackSavingId !== null }}
+                              disabled={feedbackSavingId !== null}
+                              onPress={() => void updateFeedback(item, rating)}
+                              style={[styles.feedbackButton, item.feedbackRating === rating && { backgroundColor: colors.backgroundSoft }]}>
+                              <Feather color={item.feedbackRating === rating ? theme.colors.accent : colors.textDim}
+                                name={rating === 'up' ? 'thumbs-up' : 'thumbs-down'} size={17} />
+                            </Pressable>)}
+                          </View>
+                          {feedbackReasonOpenId === item.id && item.feedbackRating === 'down' ? <View style={styles.feedbackReasons}>
+                            <Text style={[styles.feedbackLabel, { color: colors.textMuted }]}>{feedbackCopy.why}</Text>
+                            {(['wrong_facts', 'too_generic', 'unclear', 'not_relevant'] as const).map((reason) => <Pressable key={reason}
+                              accessibilityRole="button" disabled={feedbackSavingId !== null}
+                              onPress={() => void updateFeedback(item, 'down', reason)}
+                              style={[styles.feedbackReason, { borderColor: colors.border }]}>
+                              <Text style={[styles.feedbackLabel, { color: colors.textSoft }]}>{feedbackCopy[reason]}</Text>
+                            </Pressable>)}
+                            <Pressable onPress={() => setFeedbackReasonOpenId(null)}><Text style={[styles.feedbackLabel, { color: colors.textDim }]}>{feedbackCopy.skip}</Text></Pressable>
+                          </View> : null}
+                        </> : null}
                       </View>
                     );
                   })}
@@ -353,6 +413,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                   <Text style={[styles.errorText, { color: theme.colors.danger }]}>{copy.error}: {chatError} · {copy.retry}</Text>
                 </Pressable>
               ) : null}
+              {feedbackError ? <Text style={[styles.errorText, { color: theme.colors.danger }]}>{feedbackError}</Text> : null}
 
               <View style={[styles.composer, { backgroundColor: colors.backgroundSoft, borderColor: colors.border }]}>
                 <Pressable onPress={() => setMenuOpen((current) => !current)}
@@ -405,6 +466,11 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingBottom: 20,
   },
+  feedbackActions: { flexDirection: 'row', gap: 4, marginTop: 6 },
+  feedbackButton: { alignItems: 'center', borderRadius: 8, height: 34, justifyContent: 'center', width: 34 },
+  feedbackLabel: { fontSize: 11, lineHeight: 16 },
+  feedbackReason: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5 },
+  feedbackReasons: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   messages: { flex: 1 },
   progress: { fontSize: 12, paddingHorizontal: 4 },
   starter: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 14 },

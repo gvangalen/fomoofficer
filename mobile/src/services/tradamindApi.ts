@@ -12,6 +12,11 @@ export type FinnV2ConversationDetail = {
   messages: {
     role: 'assistant' | 'user';
     content: string;
+    run_id?: string;
+    answer_feedback?: {
+      rating: 'up' | 'down';
+      reason: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null;
+    };
     pending_proposal?: { proposal_id: string };
   }[];
 };
@@ -426,6 +431,16 @@ export const assistantApi = {
 
   v2ConversationDetail(conversationId: string) {
     return apiClient.get<FinnV2ConversationDetail>(`/api/assistant/v2/conversations/${encodeURIComponent(conversationId)}`);
+  },
+
+  saveAnswerFeedback(runId: string, rating: 'up' | 'down', reason: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null = null) {
+    return apiClient.put('/api/assistant/v2/answer-feedback', {
+      source_run_id: runId, rating, reason,
+    });
+  },
+
+  deleteAnswerFeedback(runId: string) {
+    return apiClient.delete(`/api/assistant/v2/answer-feedback/${encodeURIComponent(runId)}`);
   },
 
 };

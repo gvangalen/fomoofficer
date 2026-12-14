@@ -3,8 +3,8 @@
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
-import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal } from "lucide-react";
+import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, saveFinnAnswerFeedback, deleteFinnAnswerFeedback, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
+import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { invalidateWatchlist, useWatchlist } from "@/hooks/useWatchlist";
@@ -31,7 +31,7 @@ import { affirmativeJourneyReply, journeyNextStepAfterConfirmedWrite } from "@/l
 import { clearActiveFinnConversation, readActiveFinnConversation, writeActiveFinnConversation } from "@/lib/finnActiveConversation.mjs";
 import { parseFinnChatText } from "@/lib/finnChatText.mjs";
 import { finnSubmissionLocale } from "@/lib/finnChatLocale.mjs";
-import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
+import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
 import { conversationQuestionChoices, draftConversationCopy, hasConfirmableDraft, isCollectingDraft, isOpenClarification } from "@/lib/finnDraftConversation.mjs";
 import { matchAssetsInText, fetchTradingMarkets } from "@/lib/api/assets";
 import { fetchWatchlist } from "@/lib/api/watchlist";
@@ -645,6 +645,28 @@ function AIAssistantContent({
       copyFeedbackTimerRef.current = setTimeout(() => setCopiedMessageIndex(null), 2000);
     } catch {
       showSnackbar(uiText.copyMessageFailed, "error");
+    }
+  };
+  const updateAnswerFeedback = async (runId, rating, reason = null) => {
+    const currentMessage = messagesRef.current.find((item) => item?.state?.run_id === runId);
+    if (!currentMessage || currentMessage.feedbackSaving) return;
+    setMessages((current) => current.map((item) => item?.state?.run_id === runId
+      ? { ...item, feedbackSaving: true } : item));
+    try {
+      if (shouldRemoveAnswerFeedback(currentMessage.feedbackRating, rating, reason)) {
+        await deleteFinnAnswerFeedback(runId);
+        setMessages((current) => current.map((item) => item?.state?.run_id === runId
+          ? { ...item, feedbackRating: null, feedbackReason: null, feedbackReasonOpen: false, feedbackSaving: false } : item));
+      } else {
+        await saveFinnAnswerFeedback({ source_run_id: runId, rating, reason });
+        setMessages((current) => current.map((item) => item?.state?.run_id === runId
+          ? { ...item, feedbackRating: rating, feedbackReason: reason,
+              feedbackReasonOpen: rating === "down" && reason === null, feedbackSaving: false } : item));
+      }
+    } catch {
+      setMessages((current) => current.map((item) => item?.state?.run_id === runId
+        ? { ...item, feedbackSaving: false } : item));
+      showSnackbar(at("draftCards.feedbackSaveError"), "warning");
     }
   };
   const isFeedHandoff = Boolean(
@@ -3305,8 +3327,8 @@ function AIAssistantContent({
                   </div>
                 )}
                 {m.role === "assistant" && m.isComplete !== false && m.adviceCapture?.market_id && m.state?.run_id && !m.adviceRecorded && !m.isError && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-slate-600 dark:text-slate-300">{at("draftCards.adviceChoiceQuestion", "", { pair: m.adviceCapture.trading_pair })}</span>
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">{at("draftCards.adviceChoiceQuestion", "", { pair: m.adviceCapture.trading_pair })}</span>
                     {[["consider", at("draftCards.adviceConsider")], ["depart", at("draftCards.adviceDepart")], ["skip", at("draftCards.adviceSkip")]].map(([choice, label]) => (
                       <button key={choice} type="button" disabled={loading || executingAction}
                         onClick={async () => {
@@ -3322,7 +3344,7 @@ function AIAssistantContent({
                             showSnackbar("Deze keuze kon niet worden vastgelegd. Probeer het opnieuw.", "warning");
                           }
                         }}
-                        className="rounded-lg border border-blue-200 px-2.5 py-1.5 font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-60 dark:border-blue-900 dark:text-blue-300">
+                        className="rounded-md border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50 hover:text-blue-700 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
                         {label}
                       </button>
                     ))}
@@ -3439,6 +3461,30 @@ function AIAssistantContent({
                     >
                       {copiedMessageIndex === i ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
                     </button>
+                    {m.role === "assistant" && m.state?.run_id && !m.isError && ["up", "down"].map((rating) => (
+                      <button key={rating} type="button" disabled={m.feedbackSaving}
+                        onClick={() => void updateAnswerFeedback(m.state.run_id, rating)}
+                        aria-label={at(rating === "up" ? "draftCards.feedbackUp" : "draftCards.feedbackDown")}
+                        aria-pressed={m.feedbackRating === rating}
+                        title={at(rating === "up" ? "draftCards.feedbackUp" : "draftCards.feedbackDown")}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 ${m.feedbackRating === rating ? "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300" : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"}`}>
+                        {rating === "up" ? <ThumbsUp size={17} aria-hidden="true" /> : <ThumbsDown size={17} aria-hidden="true" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {m.role === "assistant" && m.feedbackRating === "down" && m.feedbackReasonOpen && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span>{at("draftCards.feedbackWhy")}</span>
+                    {[["wrong_facts", "feedbackWrongFacts"], ["too_generic", "feedbackTooGeneric"], ["unclear", "feedbackUnclear"], ["not_relevant", "feedbackNotRelevant"]].map(([reason, key]) => (
+                      <button key={reason} type="button" disabled={m.feedbackSaving}
+                        onClick={() => void updateAnswerFeedback(m.state.run_id, "down", reason)}
+                        className="rounded-md border border-slate-200 px-2 py-1 hover:bg-slate-50 hover:text-blue-700 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                        {at(`draftCards.${key}`)}
+                      </button>
+                    ))}
+                    <button type="button" onClick={() => setMessages((current) => current.map((item) => item?.state?.run_id === m.state.run_id ? { ...item, feedbackReasonOpen: false } : item))}
+                      className="px-2 py-1 hover:underline">{at("draftCards.feedbackSkipReason")}</button>
                   </div>
                 )}
               </div>

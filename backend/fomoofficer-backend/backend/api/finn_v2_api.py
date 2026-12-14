@@ -115,6 +115,39 @@ class AdviceDecisionRequest(BaseModel):
     idempotency_key: constr(min_length=8, max_length=128)
 
 
+class AnswerFeedbackRequest(BaseModel):
+    source_run_id: constr(min_length=8, max_length=128)
+    rating: constr(regex="^(up|down)$")
+    reason: constr(regex="^(wrong_facts|too_generic|unclear|not_relevant)$") | None = None
+
+
+@router.put("/assistant/v2/answer-feedback")
+async def save_answer_feedback(
+    payload: AnswerFeedbackRequest,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.finn_answer_feedback_service import FinnAnswerFeedbackService
+
+    return await FinnAnswerFeedbackService(db).save(
+        user_id=int(current_user["id"]), source_run_id=payload.source_run_id,
+        rating=payload.rating, reason=payload.reason,
+    )
+
+
+@router.delete("/assistant/v2/answer-feedback/{source_run_id}")
+async def delete_answer_feedback(
+    source_run_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.finn_answer_feedback_service import FinnAnswerFeedbackService
+
+    return await FinnAnswerFeedbackService(db).delete(
+        user_id=int(current_user["id"]), source_run_id=source_run_id,
+    )
+
+
 @router.post("/assistant/v2/advice-decisions")
 async def record_advice_decision(
     payload: AdviceDecisionRequest,
@@ -252,6 +285,15 @@ async def get_finn_v2_conversation(
         WHERE user_id=:user_id AND conversation_id=:conversation_id
     """), {"user_id": user_id, "conversation_id": conversation_id})).mappings().all()
     decisions_by_run = {item["source_run_id"]: item for item in decisions}
+    feedback_rows = (await db.execute(text("""
+        SELECT source_run_id, rating, reason FROM finn_answer_feedback
+        WHERE user_id=:user_id AND source_run_id IN (
+            SELECT id FROM finn_v2_runs
+            WHERE user_id=:user_id AND conversation_id=:conversation_id
+              AND visibility='visible'
+        )
+    """), {"user_id": user_id, "conversation_id": conversation_id})).mappings().all()
+    feedback_by_run = {item["source_run_id"]: item for item in feedback_rows}
     from backend.infrastructure.repositories.finn_v2_proposal_repository import FinnV2ProposalRepository
 
     latest_open = await FinnV2ProposalRepository(db).get_latest_open_for_conversation(
@@ -293,6 +335,11 @@ async def get_finn_v2_conversation(
             message = {"role": "assistant", "content": content}
             if getattr(run, "status", None) == "completed" and isinstance(response, dict):
                 message["run_id"] = run.id
+                feedback = feedback_by_run.get(run.id)
+                if feedback is not None:
+                    message["answer_feedback"] = {
+                        "rating": feedback["rating"], "reason": feedback["reason"],
+                    }
                 candidate = offered_by_run.get(run.id)
                 if candidate is not None and response.get("memory_offer") == candidate["candidate_text"]:
                     message["memory_offer"] = candidate["candidate_text"]
