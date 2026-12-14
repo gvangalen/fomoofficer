@@ -77,13 +77,26 @@ class TechnicalDataRepository:
         """
         cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=hours)
         if category == "macro":
-            rows = await self._distinct_source_history(MacroData, MacroData.value, (
+            scope = (
                 MacroData.user_id == user_id,
                 MacroData.symbol == symbol,
                 func.lower(MacroData.name) == indicator,
-                MacroData.source_observed_at >= cutoff,
                 MacroData.value.is_not(None),
+            )
+            rows = await self._distinct_source_history(MacroData, MacroData.value, (
+                *scope, MacroData.source_observed_at >= cutoff,
             ), hours, limit)
+            # Daily macro sources often provide only one observation inside a
+            # 24-hour window. Include the preceding real observation as an
+            # explicitly dated comparison point, never a fabricated intraday
+            # value. Do not show an old-only trend when today's source is stale.
+            if hours <= 24 and len(rows) == 1 and limit > 1:
+                previous = await self._distinct_source_history(MacroData, MacroData.value, (
+                    *scope,
+                    MacroData.source_observed_at < cutoff,
+                    MacroData.source_observed_at >= cutoff - timedelta(days=7),
+                ), hours, 1)
+                rows = [*rows, *previous]
             return [{"value": float(value), "timestamp": stamp} for value, stamp in reversed(rows)]
 
         rows = await self._distinct_source_history(MarketDataIndicator, MarketDataIndicator.value, (
@@ -97,15 +110,19 @@ class TechnicalDataRepository:
         points = {stamp: {"value": float(value), "timestamp": stamp}
                   for value, stamp in rows}
 
-        if indicator in {"price", "volume"}:
-            column = MarketData.price if indicator == "price" else MarketData.volume
+        if indicator in {"price", "volume", "change_24h"}:
+            column = {
+                "price": MarketData.price,
+                "volume": MarketData.volume,
+                "change_24h": MarketData.change_24h,
+            }[indicator]
             conditions = [
                 MarketData.symbol == symbol,
                 self._eq_or_null(MarketData.market_id, market_id),
                 MarketData.source_observed_at >= cutoff,
                 column.is_not(None),
             ]
-            if hours > 24:
+            if hours > 24 and indicator in {"price", "volume"}:
                 # Final daily candles cover longer ranges without hundreds of
                 # transient quotes masking the start of the selected period.
                 conditions.append(MarketData.is_final_candle.is_(True))
@@ -113,6 +130,11 @@ class TechnicalDataRepository:
                 MarketData, column, conditions, hours, limit,
             ):
                 points[stamp] = {"value": float(value), "timestamp": stamp}
+        if hours > 24:
+            by_day = {}
+            for point in sorted(points.values(), key=lambda item: item["timestamp"]):
+                by_day[point["timestamp"].date()] = point
+            points = {point["timestamp"]: point for point in by_day.values()}
         return sorted(points.values(), key=lambda point: point["timestamp"])[-limit:]
 
     async def _get_user_config_columns(self) -> set[str]:
