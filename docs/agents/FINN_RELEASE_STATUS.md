@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek QA5: natuurlijke ETH-weekbotvraag (14 december 2026)
 
-Phase: `LOCAL_VALIDATION`. Onafhankelijke ingelogde QA beoordeelde de vorige
+Phase: `LIVE_QA_PENDING_QA5`. Onafhankelijke ingelogde QA beoordeelde de vorige
 live kandidaat `8d57fb2c8ea8c3e2f20ed10bd44c2a15e860512c` als
 `NOT_ACCEPTED`: de natuurlijke vraag "Mijn ETH-weekbot had maandag een
 koopvoorstel, maar ik heb nog geen ETH. Kan ik vandaag zelf voor €10 kopen of
@@ -36,8 +36,20 @@ artifact SHA-256 respectievelijk
 `b1af2f010f77d3b5a7320c58b16bf2540f5ea19248f48b029653b0ad89f57a65`
 en `5da392ddf30ad4676ce51072d9f265204d51a23d09e3d290945c39240dcd75b3`.
 Onafhankelijke read-only QA- en Security-codecontrole vonden na de
-reparaties geen resterende blokkade. CI, deploy en ingelogde live-uitkomsten
-volgen pas na meting.
+reparaties geen resterende blokkade. De reparatie staat in
+[PR #1683](https://github.com/gvangalen/fomoofficer/pull/1683), kandidaat
+`40ae255ff841558238502718399d7390ba160d13`, productmerge
+`ccd38921335e2595d725f4b5d3b7a85f3980391e`.
+[PR-CI 49365272067](https://github.com/gvangalen/fomoofficer/actions/runs/49365272067)
+en [main-CI 49366919841](https://github.com/gvangalen/fomoofficer/actions/runs/49366919841)
+slaagden elk 5/5. [Auto Deploy 49368379108](https://github.com/gvangalen/fomoofficer/actions/runs/49368379108)
+slaagde. Publieke backend `/api/health` en frontend `/build-info.json` gaven
+beide HTTP 200 en de productmerge-SHA. Na deze statusupdate moet vóór QA
+opnieuw de laatste main/CI/Auto Deploy en publieke SHA worden vergeleken.
+Ingelogde live acceptatie van de natuurlijke ETH-vraag (eerste beurt, na
+refresh, nieuw gesprek), de expliciet gedateerde ETH-vraag, de zondagavond
+Paper-portefeuille en BTC-bot129 blijft onafhankelijk `UNTESTED` op de
+uiteindelijke live SHA. Geen orders of botwijzigingen zijn onderdeel van die QA.
 
 ## Trader-logboek QA4: eerste BTC-vraag en ETH-feedkaart (14 december 2026)
 
