@@ -239,7 +239,8 @@ def render_bot_decision_coach_answer(
             qty = Decimal(str(linked_fill.get("filled_qty")))
             if qty.is_finite() and qty > 0:
                 filled_qty = format(qty.normalize(), "f").replace(".", ",")
-                filled_amount = _money(linked_fill.get("filled_amount_eur"))
+                filled_amount = (_money(linked_fill.get("displayed_trade_amount_eur"))
+                                 if pair.endswith("/EUR") else None) or _money(linked_fill.get("filled_amount_eur"))
         except (InvalidOperation, TypeError, ValueError):
             pass
     nearby_qty = nearby_amount = None
@@ -248,7 +249,8 @@ def render_bot_decision_coach_answer(
             qty = Decimal(str(nearby_fill.get("filled_qty")))
             if qty.is_finite() and qty > 0:
                 nearby_qty = format(qty.normalize(), "f").replace(".", ",")
-                nearby_amount = _money(nearby_fill.get("filled_amount_eur"))
+                nearby_amount = (_money(nearby_fill.get("displayed_trade_amount_eur"))
+                                 if pair.endswith("/EUR") else None) or _money(nearby_fill.get("filled_amount_eur"))
         except (InvalidOperation, TypeError, ValueError):
             pass
     if state in {"blocked", "error"}:
@@ -277,6 +279,14 @@ def render_bot_decision_coach_answer(
                     + (f" voor {nearby_amount}. " if nearby_amount else
                        "; het eurobedrag is niet betrouwbaar vast te stellen. ")
                     + "Ik kan niet bewijzen dat die order bij dit voorstel hoort.")
+    shown_fill = linked_fill if linked_fill is not None and filled_qty else nearby_fill
+    shown_amount = filled_amount if shown_fill is linked_fill else nearby_amount
+    if shown_fill is not None:
+        ledger_amount = _money(shown_fill.get("filled_amount_eur"))
+        if shown_amount and ledger_amount and shown_amount != ledger_amount:
+            opening += (f" De botgeschiedenis toont {shown_amount} als tradebedrag, "
+                        f"terwijl de Paper-ledger {ledger_amount} kasafschrijving toont; "
+                        "het verschil kan ik hier niet onderbouwen.")
     if reason and state not in {"blocked", "error"}:
         readable_reason = ("Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
                            if reason == "Scheduled DCA amount selected from the confirmed plan"

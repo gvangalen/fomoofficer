@@ -1284,16 +1284,21 @@ class BotRepository:
     async def get_owner_paper_fills(self, user_id: int, *, asset: str | None = None,
                                     quote_currency: str | None = None,
                                     bot_id: int | None = None, market_id: int | None = None,
-                                    limit: int = 30, decision_id: int | None = None) -> List[dict]:
+                                    limit: int = 30, decision_id: int | None = None,
+                                    executed_from: datetime | None = None,
+                                    executed_until: datetime | None = None) -> List[dict]:
         """Filter owner, market and fill state before limiting coach evidence."""
         result = await self.session.execute(text("""
             SELECT e.id AS execution_id, o.bot_id, o.decision_id,
                    b.name AS bot_name, o.market_id,
                    o.symbol, tm.quote_currency, o.side, e.filled_qty,
                    e.avg_fill_price, fill_ledger.filled_amount_eur,
+                   CASE WHEN UPPER(tm.quote_currency)='EUR'
+                         AND fill_ledger.verified_eur IS TRUE
+                         AND e.filled_qty > 0 AND e.avg_fill_price > 0
+                        THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
-                   COALESCE(fill_ledger.ts, CASE WHEN o.decision_id IS NULL
-                     THEN e.created_at ELSE e.updated_at END) AS executed_at,
+                   COALESCE(fill_ledger.ts, e.created_at) AS executed_at,
                    CASE WHEN o.decision_id IS NULL THEN 'manual' ELSE 'decision' END AS source
             FROM bot_executions e
             JOIN bot_orders o ON o.id=e.bot_order_id AND o.user_id=e.user_id
@@ -1301,6 +1306,7 @@ class BotRepository:
             LEFT JOIN trading_markets tm ON tm.id=o.market_id
             LEFT JOIN LATERAL (
               SELECT MIN(ts) AS ts,
+                     COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2) AS verified_eur,
                      CASE WHEN COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2)
                           THEN ABS(SUM(cash_delta_eur)) END AS filled_amount_eur
               FROM bot_ledger l
@@ -1314,11 +1320,16 @@ class BotRepository:
               AND (CAST(:bot_id AS BIGINT) IS NULL OR o.bot_id=CAST(:bot_id AS BIGINT))
               AND (CAST(:market_id AS BIGINT) IS NULL OR o.market_id=CAST(:market_id AS BIGINT))
               AND (CAST(:decision_id AS BIGINT) IS NULL OR o.decision_id=CAST(:decision_id AS BIGINT))
+              AND (CAST(:executed_from AS TIMESTAMPTZ) IS NULL
+                   OR fill_ledger.ts >= CAST(:executed_from AS TIMESTAMPTZ))
+              AND (CAST(:executed_until AS TIMESTAMPTZ) IS NULL
+                   OR fill_ledger.ts < CAST(:executed_until AS TIMESTAMPTZ))
             ORDER BY executed_at DESC, e.id DESC
             LIMIT :limit
         """), {"user_id": user_id, "asset": asset.upper() if asset else None,
                "quote_currency": quote_currency.upper() if quote_currency else None,
                "bot_id": bot_id, "market_id": market_id, "decision_id": decision_id,
+               "executed_from": executed_from, "executed_until": executed_until,
                "limit": min(max(limit, 1), 30)})
         return [dict(row) for row in result.mappings().all()]
 
@@ -1327,6 +1338,16 @@ class BotRepository:
         """Find historical fills by exact owner-bound decision, beyond the recent window."""
         return await self.get_owner_paper_fills(
             user_id, asset=asset, decision_id=decision_id, limit=30,
+        )
+
+    async def get_owner_paper_fills_near_decision(self, user_id: int, *, bot_id: int,
+                                                  asset: str, quote_currency: str,
+                                                  decision_at: datetime) -> List[dict]:
+        """Find same-bot, same-pair fills around a saved decision, including old trades."""
+        return await self.get_owner_paper_fills(
+            user_id, bot_id=bot_id, asset=asset, quote_currency=quote_currency,
+            executed_from=decision_at - timedelta(minutes=10),
+            executed_until=decision_at + timedelta(minutes=10), limit=30,
         )
 
     async def get_bot_decision(self, user_id: int, decision_id: int) -> bool:

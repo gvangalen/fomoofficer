@@ -265,6 +265,51 @@ def test_latest_decision_reads_exact_fill_beyond_recent_asset_window():
     assert result["data"].paper_fills[0]["filled_amount_eur"] == 9.88
 
 
+def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    from backend.services.bot_service import BotService
+
+    instant = datetime(2026, 11, 27, 9, 8, tzinfo=timezone.utc)
+
+    class Repository:
+        async def get_latest_bot_decisions_for_owner(self, user_id):
+            assert user_id == 42
+            return [{"decision_id": 701, "bot_id": 304, "bot_name": "BTC Paper",
+                     "symbol": "BTC", "quote_currency": "EUR", "is_live": False,
+                     "action": "buy", "status": "planned", "decision_ts": instant}]
+
+        async def get_owner_paper_fills(self, user_id, *, asset, quote_currency,
+                                        bot_id, market_id, limit):
+            assert (user_id, asset, bot_id, limit) == (42, "BTC", 304, 30)
+            return []
+
+        async def get_owner_paper_fills_for_decision(self, user_id, decision_id, *, asset):
+            assert (user_id, decision_id, asset) == (42, 701, "BTC")
+            return []
+
+        async def get_owner_paper_fills_near_decision(self, user_id, *, bot_id,
+                                                       asset, quote_currency, decision_at):
+            assert (user_id, bot_id, asset, quote_currency, decision_at) == (
+                42, 304, "BTC", "EUR", instant)
+            return [{"execution_id": 902, "decision_id": None, "bot_id": 304,
+                     "symbol": "BTC", "quote_currency": "EUR", "side": "buy",
+                     "filled_qty": 0.000176, "displayed_trade_amount_eur": 9.88,
+                     "filled_amount_eur": 9.90, "status": "filled",
+                     "execution_environment": "paper", "executed_at": instant,
+                     "source": "manual"}]
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.repository = Repository()
+    adapter.bot_service = BotService(None)
+    adapter.sources = FinnV2InformationSourceRegistry()
+    result = asyncio.run(adapter.execute(
+        user_id=42, asset="BTC", selector={"_latest_bot_decisions_only": True,
+                                           "bot_id": 304},
+    ))
+    assert result["data"].paper_fills[0]["decision_id"] is None
+    assert result["data"].paper_fills[0]["displayed_trade_amount_eur"] == 9.88
+
+
 def test_historical_window_filters_asset_before_database_limit():
     from backend.infrastructure.repositories.bot_repository import BotRepository
 
@@ -1012,6 +1057,7 @@ def test_review_history_separates_owner_bot_decisions_from_closed_trade_evidence
             "bot_name": "BTC Paper", "symbol": "BTC",
         "pair": "BTC/EUR",
         "side": "buy", "filled_qty": 0.0002, "filled_amount_eur": None,
+        "displayed_trade_amount_eur": None,
         "order_quote_amount_eur": 10,
         "executed_at": instant.isoformat(), "source": "manual",
     }]
