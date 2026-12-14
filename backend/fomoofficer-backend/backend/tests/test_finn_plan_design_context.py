@@ -79,6 +79,21 @@ def test_read_only_fomo_plan_questions_bypass_capability_explainer():
     )
 
 
+def test_existing_weekbot_proposal_question_reads_owner_decision_before_capability():
+    question = ("Mijn ETH-weekbot had maandag een koopvoorstel, maar ik heb nog geen ETH. "
+                "Kan ik vandaag zelf voor €10 kopen of moet ik wachten?")
+    assert not requests_execution_capability_question(question, {})
+    assert not requests_execution_capability_question(
+        question, {"plan_design_focus": {"kind": "unsaved_capability_design"}},
+    )
+    assert requests_execution_capability_question(
+        "Kan mijn ETH-weekbot een koopvoorstel automatisch uitvoeren?", {},
+    )
+    assert requests_execution_capability_question(
+        "Mijn ETH-weekbot had maandag een koopvoorstel. Kan de bot automatisch kopen?", {},
+    )
+
+
 @pytest.mark.parametrize("question", [
     "kan je mij vertellen wat mijn trader profiel zegt?",
     "Kan je mijn traderprofiel uitlezen?",

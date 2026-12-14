@@ -73,7 +73,7 @@ def render_bot_decision_coach_answer(
     if not histories:
         return f"Ik kan de opgeslagen beslissing van je {asset}-bot nu niet controleren. Bekijk eerst de botgeschiedenis voordat je beslist over bijkopen."
     inventory = _completed(trace, "read_saved_setup_inventory")
-    history = next((source for source in reversed(histories)
+    history = next((source for source in histories
                     if source.get("referenced_bot_decisions")), histories[-1])
     referenced = [row for row in history.get("referenced_bot_decisions") or [] if isinstance(row, dict)]
     latest = [row for row in history.get("latest_bot_decisions") or [] if isinstance(row, dict)]
@@ -164,6 +164,33 @@ def render_bot_decision_coach_answer(
     else:
         decision_text = f"{name} heeft een opgeslagen beslissing"
     opening = f"{decision_text}{f' op {at}' if at else ''}."
+    if len(histories) > 1:
+        # An unqualified "had maandag" on Monday can describe this morning
+        # or the previous Monday. Show both owner-bound decisions, never pick
+        # one silently or borrow another bot's proposal.
+        earlier = [candidate for source in histories[1:]
+                   for candidate in source.get("referenced_bot_decisions") or []
+                   if isinstance(candidate, dict) and candidate.get("bot_id") == row.get("bot_id")
+                   and str(candidate.get("symbol") or "").upper().split("/", 1)[0] == asset
+                   and str(candidate.get("pair") or "").upper() == pair]
+        if len(earlier) == 1:
+            earlier_day = _local_day(earlier[0].get("decision_at"), user_time_zone)
+            if earlier_day and earlier_day != at:
+                earlier_state = str(earlier[0].get("safety_state") or "").lower()
+                earlier_action = str(earlier[0].get("action") or "").lower()
+                earlier_status = str(earlier[0].get("persistence_status") or "").lower()
+                if earlier_state in {"blocked", "error"}:
+                    opening += f" Op {earlier_day} blokkeerde dezelfde bot een trade."
+                elif earlier_action == "hold":
+                    opening += f" Op {earlier_day} koos dezelfde bot voor wachten."
+                elif earlier_action == "buy" and earlier_status in {"planned", "pending"}:
+                    earlier_amount = _money(earlier[0].get("amount_eur"))
+                    opening += (f" Dezelfde bot maakte ook op {earlier_day} een koopvoorstel"
+                                f"{f' van {earlier_amount}' if earlier_amount else ''}.")
+                    if earlier[0].get("paper_order_filled") is False:
+                        opening += " Ook voor dat eerdere voorstel is geen gevulde Paper-order vastgelegd."
+                else:
+                    opening += f" Op {earlier_day} is ook een beslissing van dezelfde bot vastgelegd."
     if row.get("is_live") is True:
         # A Paper fill flag is not evidence about a broker order. Keep Live
         # execution questions on their own order history and never infer a

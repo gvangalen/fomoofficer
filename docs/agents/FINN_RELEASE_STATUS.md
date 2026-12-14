@@ -4,6 +4,41 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Trader-logboek QA5: natuurlijke ETH-weekbotvraag (14 december 2026)
+
+Phase: `LOCAL_VALIDATION`. Onafhankelijke ingelogde QA beoordeelde de vorige
+live kandidaat `8d57fb2c8ea8c3e2f20ed10bd44c2a15e860512c` als
+`NOT_ACCEPTED`: de natuurlijke vraag "Mijn ETH-weekbot had maandag een
+koopvoorstel, maar ik heb nog geen ETH. Kan ik vandaag zelf voor €10 kopen of
+moet ik wachten?" kreeg een generiek antwoord zonder opgeslagen botbesluit of
+plan, ook na refresh. Een ingelogde Build-diagnose reproduceerde dit op
+dezelfde SHA zonder order of botwijziging. De oorzaak is de eerdere
+uitvoerbaarheidsroute, die `kan ik ... kopen` als algemene platformvraag
+afhandelde vóór de eigenaargebonden botlezing.
+
+Reparatiebranch: `codex/cfo-eth-weekbot-natural-repair-20261214`. Alleen een
+persoonlijke vraag over een reeds opgeslagen botvoorstel met zelf kopen of
+wachten krijgt voorrang boven die uitvoerbaarheidsroute; expliciete vragen
+over automatisch uitvoeren of orders blijven daar. Op de genoemde koopdag
+is "had maandag ... vandaag" dubbelzinnig: CFO leest daarom zowel vandaag
+als de vorige week via twee afzonderlijke eigenaargebonden beslisvensters.
+Het tweede besluit wordt uitsluitend met zijn werkelijke actie en status
+beschreven. De verifier controleert beide vensters en berekent de tekst
+opnieuw. De huidige planregel wordt afzonderlijk gelezen. Gerichte
+regressies: **32 geslaagd**. De definitieve volledige backendset slaagde met
+**6.734 geslaagd, 10 overgeslagen en 58 waarschuwingen**; frontend-typecheck
+is groen. De geïsoleerde worker-matrix slaagde **38/38**, zonder sealed
+QA-materiaal; artifact SHA-256
+`f49c035bf1b85b5812ac0ea3c549cbd233adf07e1394f08596df9729c7f40539`.
+De echte providerdevelopment- en regressiesets slaagden **20/20** en
+**109/109**, beide met 0 provider-, schema-, parse- en validatiefouten;
+artifact SHA-256 respectievelijk
+`b1af2f010f77d3b5a7320c58b16bf2540f5ea19248f48b029653b0ad89f57a65`
+en `5da392ddf30ad4676ce51072d9f265204d51a23d09e3d290945c39240dcd75b3`.
+Onafhankelijke read-only QA- en Security-codecontrole vonden na de
+reparaties geen resterende blokkade. CI, deploy en ingelogde live-uitkomsten
+volgen pas na meting.
+
 ## Trader-logboek QA4: eerste BTC-vraag en ETH-feedkaart (14 december 2026)
 
 Phase: `LIVE_QA_PENDING_QA4`. Reparatiebranch:

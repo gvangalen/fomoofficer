@@ -3493,13 +3493,18 @@ class FinnResponsesAnswerVerifier:
                 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 
                 assets = mentioned_catalog_symbols(message)
-                call = calls[0] if len(calls) == 1 else None
+                call = calls[0] if len(calls) in {1, 2} else None
                 args = (call.get("arguments") or {}) if isinstance(call, dict) else {}
                 asset = next(iter(assets)) if len(assets) == 1 else None
                 history_window = FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
+                previous_window = FinnResponsesFrontDoor._ambiguous_previous_bot_weekday_window(message)
+                previous_call = calls[1] if len(calls) == 2 else None
+                previous_args = ((previous_call.get("arguments") or {})
+                                 if isinstance(previous_call, dict) else {})
                 valid = (
                     asset is not None
                     and isinstance(call, dict)
+                    and (len(calls) == 1 if previous_window is None else len(calls) == 2)
                     and call.get("name") == "get_decision_history"
                     and isinstance(call.get("result"), dict)
                     and args.get("asset") == asset
@@ -3511,6 +3516,18 @@ class FinnResponsesAnswerVerifier:
                     and any(item.get("scope") == "read_review_history"
                             for item in call["result"].get("results") or []
                             if isinstance(item, dict))
+                    and (previous_window is None or (
+                        isinstance(previous_call, dict)
+                        and previous_call.get("name") == "get_decision_history"
+                        and previous_args.get("asset") == asset
+                        and previous_args.get("_latest_bot_decisions_only") is True
+                        and previous_args.get("_decision_window_start_utc") == previous_window[0]
+                        and previous_args.get("_decision_window_end_utc") == previous_window[1]
+                        and isinstance(previous_call.get("result"), dict)
+                        and any(item.get("scope") == "read_review_history"
+                                for item in previous_call["result"].get("results") or []
+                                if isinstance(item, dict))
+                    ))
                 )
                 pair = requested_catalog_trading_pair(message)
                 expected = (render_bot_decision_coach_answer(

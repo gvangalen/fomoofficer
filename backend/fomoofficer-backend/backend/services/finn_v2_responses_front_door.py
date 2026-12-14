@@ -2111,6 +2111,22 @@ class FinnResponsesFrontDoor:
         return start.astimezone(ZoneInfo("UTC")).isoformat(), (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat()
 
     @staticmethod
+    def _ambiguous_previous_bot_weekday_window(message: str) -> tuple[str, str] | None:
+        """On the named weekday, read last week's proposal too when 'had' is ambiguous."""
+        match = re.search(
+            r"\bhad\s+(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
+            message, re.I,
+        )
+        if not match or not re.search(r"\bvandaag\b", message, re.I):
+            return None
+        weekday = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag").index(match.group(1).lower())
+        now = datetime.now(ZoneInfo("Europe/Amsterdam"))
+        if now.weekday() != weekday:
+            return None
+        start = datetime.combine(now.date() - timedelta(days=7), datetime.min.time(), ZoneInfo("Europe/Amsterdam"))
+        return start.astimezone(ZoneInfo("UTC")).isoformat(), (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat()
+
+    @staticmethod
     def _asks_about_historical_setup(message: str) -> bool:
         """Recognize requested setup terms without adding expressly excluded context."""
         terms = (r"(?:plan(?:voorwaard(?:e|en)?|regel(?:s)?|status)?|"
@@ -3374,6 +3390,21 @@ class FinnResponsesFrontDoor:
             trace = ({"name": call.name,
                       "status": decision_read.get("status", "unavailable"),
                       "arguments": call.inputs, "result": decision_read},)
+            previous_window = self._ambiguous_previous_bot_weekday_window(message)
+            if previous_window:
+                previous_call = replace(call, inputs={
+                    **call.inputs,
+                    "_decision_window_start_utc": previous_window[0],
+                    "_decision_window_end_utc": previous_window[1],
+                }, read_tools=("read_review_history",))
+                try:
+                    previous_read = await self.reads(previous_call)
+                except Exception:
+                    logger.exception("FINN previous bot weekday decision read failed")
+                    previous_read = {"status": "unavailable", "results": []}
+                trace += ({"name": previous_call.name,
+                           "status": previous_read.get("status", "unavailable"),
+                           "arguments": previous_call.inputs, "result": previous_read},)
             pair = requested_catalog_trading_pair(message)
             answer = render_bot_decision_coach_answer(
                 message, trace, asset=asset,

@@ -1,5 +1,6 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import pytest
 
 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
 
@@ -61,6 +62,53 @@ def test_past_weekly_proposal_uses_linked_bot_and_next_due_day(monkeypatch):
     )
     assert "Vandaag, 14 december 2026" in monday_answer
     assert "koopdag daarna is 21 december 2026" in monday_answer
+
+
+@pytest.mark.parametrize("earlier_action,earlier_state,expected", [
+    ("hold", None, "koos dezelfde bot voor wachten"),
+    ("buy", "blocked", "blokkeerde dezelfde bot een trade"),
+])
+def test_ambiguous_monday_does_not_call_previous_hold_a_proposal(
+    monkeypatch, earlier_action, earlier_state, expected,
+):
+    import backend.services.finn_v2_bot_decision_coach_answer as module
+
+    class MondayDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 14, 10, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(module, "datetime", MondayDateTime)
+    current = {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+               "action": "buy", "persistence_status": "planned", "amount_eur": 10,
+               "decision_at": "2026-12-13T23:00:33+00:00"}
+    previous = {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+                "action": earlier_action, "safety_state": earlier_state,
+                "persistence_status": "planned", "amount_eur": 10,
+                "decision_at": "2026-12-06T23:00:33+00:00"}
+    trace = (
+        {"result": {"results": [
+            {"scope": "read_review_history", "status": "completed",
+             "data": {"referenced_bot_decisions": [current]}},
+            {"scope": "read_saved_setup_inventory", "status": "completed",
+             "data": {"setups": [{"setup_id": 4, "symbol": "ETH", "pair": "ETH/EUR",
+                                  "setup_type": "dca", "dca_frequency": "weekly",
+                                  "dca_day": "1", "dca_trigger_mode": "calendar",
+                                  "linked_bots": [{"bot_id": 21}]}]}},
+        ]}},
+        {"result": {"results": [
+            {"scope": "read_review_history", "status": "completed",
+             "data": {"referenced_bot_decisions": [previous]}},
+        ]}},
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; kan ik vandaag zelf kopen of wachten?",
+        trace, asset="ETH",
+    )
+    assert expected in answer
+    assert "ook op 7 december 2026 een koopvoorstel" not in answer
+    assert "Vandaag, 14 december 2026" in answer
 
 
 def test_missing_historical_day_does_not_borrow_latest_decision():

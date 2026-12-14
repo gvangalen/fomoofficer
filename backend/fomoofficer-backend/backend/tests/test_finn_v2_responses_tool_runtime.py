@@ -17001,13 +17001,20 @@ def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatc
         "Mijn ETH-weekbot had vorige maandag een koopvoorstel."
     ) == ("2026-12-06T23:00:00+00:00", "2026-12-07T23:00:00+00:00")
     assert FinnResponsesFrontDoor._referenced_bot_weekday_window(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; kan ik vandaag zelf kopen?"
+    ) == ("2026-12-13T23:00:00+00:00", "2026-12-14T23:00:00+00:00")
+    assert FinnResponsesFrontDoor._ambiguous_previous_bot_weekday_window(
+        "Mijn ETH-weekbot had maandag een koopvoorstel; kan ik vandaag zelf kopen?"
+    ) == ("2026-12-06T23:00:00+00:00", "2026-12-07T23:00:00+00:00")
+    assert FinnResponsesFrontDoor._referenced_bot_weekday_window(
         "Mijn ETH-weekbot laat voor maandag een koopmoment zien."
     ) is None
 
 
 @pytest.mark.parametrize("stale_guidance", [False, True])
 @pytest.mark.parametrize("historical_only", [False, True])
-def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_guidance, historical_only):
+@pytest.mark.parametrize("current_day", [12, 14])
+def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_guidance, historical_only, current_day):
     from datetime import datetime
     from zoneinfo import ZoneInfo
     import backend.services.finn_v2_responses_front_door as front_module
@@ -17016,7 +17023,7 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
     class FixedDateTime(datetime):
         @classmethod
         def now(cls, tz=None):
-            value = cls(2026, 12, 12, 10, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            value = cls(2026, 12, current_day, 10, tzinfo=ZoneInfo("Europe/Amsterdam"))
             return value.astimezone(tz) if tz else value
 
     monkeypatch.setattr(front_module, "datetime", FixedDateTime)
@@ -17028,12 +17035,15 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
 
         async def __call__(self, call):
             selected_calls.append(call)
+            at = ("2026-12-13T23:00:33+00:00"
+                  if str(call.inputs.get("_decision_window_start_utc") or "").startswith("2026-12-13")
+                  else "2026-12-06T23:00:33+00:00")
             return {"status": "completed", "results": [
                 {"scope": scope, "status": "completed", "data": (
                     {"referenced_bot_decisions": [{
                         "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
                         "action": "buy", "persistence_status": "planned", "amount_eur": 10,
-                        "decision_at": "2026-12-06T23:00:33+00:00",
+                        "decision_at": at, "paper_order_filled": False,
                     }]} if scope == "read_review_history" else
                         {"setups": [{"setup_id": 4, "symbol": "ETH", "pair": "ETH/EUR", "setup_type": "dca",
                                  "dca_frequency": "weekly", "dca_day": "1",
@@ -17072,11 +17082,16 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
                and call.inputs.get("_decision_window_start_utc") == "2026-12-06T23:00:00+00:00"
                and call.inputs.get("_decision_window_end_utc") == "2026-12-07T23:00:00+00:00"
                for call in selected_calls)
+    if current_day == 14 and not historical_only:
+        assert any(call.inputs.get("_decision_window_start_utc") == "2026-12-13T23:00:00+00:00"
+                   for call in selected_calls)
     assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
     assert "7 december 2026" in result.response.text
     assert "14 december 2026" in result.response.text
-    if not historical_only:
+    if not historical_only and current_day == 12:
         assert "geen koopdag" in result.response.text
+    if not historical_only and current_day == 14:
+        assert "Vandaag, 14 december 2026" in result.response.text
     assert fake.requests == []
     if stale_guidance:
         assert pending_context["active_guided_operation"]["operation_id"] == "create_setup"
