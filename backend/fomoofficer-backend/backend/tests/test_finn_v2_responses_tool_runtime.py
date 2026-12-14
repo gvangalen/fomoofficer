@@ -17103,6 +17103,86 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
     assert verified.status == "completed", verified.reason
 
 
+@pytest.mark.parametrize("asset,quote,question,action,status", [
+    ("SOL", "EUR", "Wat doe ik met mijn SOL-botvoorstel?", "buy", "planned"),
+    ("SOL", "EUR", "Wat betekent het koopvoorstel van mijn SOL-bot voor mijn plan en wat moet ik doen?", "buy", "planned"),
+    ("AAPL", "USD", "Mijn AAPL-bot is geblokkeerd; wat is mijn volgende stap?", "hold", "blocked"),
+    ("AAPL", "USD", "Mijn AAPL-bot is geblokkeerd; wat betekent dit voor mijn setup en mijn volgende stap?", "hold", "blocked"),
+    ("SPY", "USD", "Wat betekent het uitgevoerde besluit van mijn SPY-bot voor mij?", "buy", "executed"),
+])
+def test_bot_decision_advice_variants_read_one_personal_contract(
+    asset, quote, question, action, status,
+):
+    from backend.services.finn_v2_bot_decision_advice_contract import BOT_DECISION_ADVICE_READS
+
+    calls = []
+
+    class Reads:
+        session_factory = None
+
+        async def __call__(self, call):
+            calls.append(call)
+            decision = {
+                "bot_id": 41, "symbol": asset, "pair": f"{asset}/{quote}",
+                "is_live": False, "action": action,
+                "persistence_status": status, "paper_order_filled": status == "executed",
+                "safety_state": "blocked" if status == "blocked" else "allowed",
+                "safety_reason": "Voorwaarde ontbreekt" if status == "blocked" else "",
+            }
+            data = {
+                "read_review_history": {"latest_bot_decisions": [decision]},
+                "read_saved_setup_inventory": {"setups": [{
+                    "setup_id": 9, "symbol": asset, "pair": f"{asset}/{quote}",
+                    "setup_type": "dca", "dca_trigger_mode": "benchmark",
+                    "linked_bots": [{"bot_id": 41}],
+                }]},
+                "read_profile": {"has_profile": True, "trader_profile": {
+                    "risk_profiles": ["conservative"]}},
+                "read_portfolio": {"environment": "paper", "global": {
+                    "currency": "EUR", "cash_balance": 100}, "bots": [{
+                    "bot_id": 41, "symbol": asset, "is_live": False,
+                    "cash_eur": 25,
+                    "position_qty": 2 if status == "executed" else 0,
+                }]},
+                "read_confirmed_lessons": {"lessons": []},
+                "read_bot_status": {"bot_id": 41, "status": "active"},
+            }
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": data[scope]}
+                for scope in call.read_tools
+            ]}
+
+    fake = FakeResponses(response("unexpected", text="generic answer"))
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id=f"decision-{asset}", model_led_coach=True,
+    )
+    front.reads = Reads()
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset=asset,
+        workspace_hints={"page": "/bot", "symbol": asset},
+    ))
+    assert len(calls) == 2
+    assert set(BOT_DECISION_ADVICE_READS) <= set(calls[0].read_tools)
+    assert calls[0].inputs["asset"] == asset
+    assert calls[1].read_tools == ("read_portfolio",)
+    assert calls[1].inputs["environment"] == "paper"
+    assert result.response.answer_kind == "factual_source"
+    assert f"bot 41 ({asset}/{quote})" in result.response.text
+    assert "opgeslagen risicostijl is voorzichtig" in result.response.text
+    assert "kas bij deze Paper-bot is €25,00" in result.response.text
+    assert "€100,00" not in result.response.text
+    if status == "executed":
+        assert f"{asset}-positie" in result.response.text
+    assert fake.requests == []
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+        user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", verified.reason
+
+
 def test_historical_paper_portfolio_first_turn_reads_dated_snapshot_not_current_balance(monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -22741,3 +22821,54 @@ def test_paper_hold_coach_does_not_call_conflicting_saved_risks_normal():
     text = render_bot_hold_quote_coach(decision, quote, symbol="BTC")
     assert "geen eenduidig normaal risicoprofiel" in text
     assert "risicoprofiel is normaal" not in text
+
+
+def test_bot_decision_advice_survives_optional_portfolio_read_failure():
+    question = "Wat doe ik met mijn SOL-botvoorstel?"
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        if call.name == "get_portfolio_and_exposure":
+            raise RuntimeError("broker read unavailable")
+        return {"status": "completed", "results": [
+            {"scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR",
+                                          "is_live": False, "action": "buy",
+                                          "persistence_status": "planned",
+                                          "paper_order_filled": False}]}},
+            {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+                "setups": [{"symbol": "SOL", "pair": "SOL/EUR", "setup_type": "dca",
+                            "dca_trigger_mode": "benchmark", "linked_bots": [{"bot_id": 41}]}]}},
+        ]}
+
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="decision-portfolio-unavailable", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="SOL",
+        workspace_hints={"page": "/bot", "symbol": "SOL"},
+    ))
+    assert len(calls) == 2
+    assert "bot 41 (SOL/EUR)" in result.response.text
+    assert "kas" not in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+        user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", verified.reason
+
+
+def test_bot_decision_environment_uses_explicit_pair_before_portfolio_read():
+    from backend.services.finn_v2_bot_decision_advice_contract import decision_environment
+    results = [
+        {"scope": "read_review_history", "status": "completed", "data": {
+            "latest_bot_decisions": [
+                {"bot_id": 1, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False},
+                {"bot_id": 2, "symbol": "BTC", "pair": "BTC/USDT", "is_live": True},
+            ]}},
+    ]
+    assert decision_environment("Wat doe ik met mijn BTC/EUR-botvoorstel?", results, "BTC") == "paper"
+    assert decision_environment("Wat doe ik met mijn BTC-botvoorstel?", results, "BTC") is None
+    assert decision_environment("BTC/EUR-score is laag; wat doe ik met mijn bot 2?", results, "BTC") == "live"

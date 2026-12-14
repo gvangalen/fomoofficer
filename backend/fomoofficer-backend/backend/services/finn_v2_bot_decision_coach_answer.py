@@ -9,6 +9,7 @@ from typing import Any, Mapping
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from backend.domain.finn_dca_plan_contract import dca_due_on_date
+from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice, pair_identifies_bot
 
 
 def _completed(trace: tuple[dict, ...], scope: str) -> list[dict[str, Any]]:
@@ -26,6 +27,49 @@ def _money(value: Any) -> str | None:
     if not amount.is_finite() or amount <= 0:
         return None
     return f"€{amount:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _personal_decision_context(trace: tuple[dict, ...], *, asset: str, bot_id: int,
+                               is_live: bool) -> str:
+    """Use only verified owner facts; never turn a bot budget into free cash."""
+    parts = []
+    profiles = _completed(trace, "read_profile")
+    if len(profiles) == 1 and profiles[0].get("has_profile") is True:
+        profile = profiles[0].get("trader_profile")
+        risks = profile.get("risk_profiles") if isinstance(profile, dict) else None
+        if risks == ["conservative"]:
+            parts.append("Je opgeslagen risicostijl is voorzichtig")
+        elif risks == ["balanced"]:
+            parts.append("Je opgeslagen risicostijl is gebalanceerd")
+    expected_environment = "live" if is_live else "paper"
+    portfolios = [item["data"] for call in trace
+                  if (call.get("arguments") or {}).get("environment") == expected_environment
+                  for item in (call.get("result") or {}).get("results") or []
+                  if isinstance(item, dict) and item.get("scope") == "read_portfolio"
+                  and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+                  and item["data"].get("environment") == expected_environment]
+    if len(portfolios) == 1:
+        portfolio = portfolios[0]
+        bots = [row for row in portfolio.get("bots") or [] if isinstance(row, dict)
+                and row.get("bot_id") == bot_id
+                and str(row.get("symbol") or "").upper() == asset
+                and row.get("is_live") is is_live]
+        if len(bots) == 1:
+            quantity = bots[0].get("position_qty")
+            if isinstance(quantity, (int, float)) and not isinstance(quantity, bool) and quantity > 0:
+                if not is_live or bots[0].get("valuation_status") == "available":
+                    parts.append(f"deze bot heeft al een {asset}-positie")
+                else:
+                    parts.append(f"de botadministratie toont een {asset}-positie; controleer de brokerbalans")
+        # A mixed-environment projection has no trustworthy account cash.
+        # For Live, use broker-verified available cash, never bot allocations.
+        cash = (portfolio.get("available_cash_eur") if is_live else
+                bots[0].get("cash_eur") if len(bots) == 1 else None)
+        if (isinstance(cash, (int, float)) and not isinstance(cash, bool)
+                and cash >= 0 and cash < float("inf")):
+            amount = _money(cash) if cash > 0 else "€0,00"
+            parts.append(f"{'vrije Live-brokerkas' if is_live else 'kas bij deze Paper-bot'} is {amount}")
+    return ("; ".join(parts) + ". ") if parts else ""
 
 
 def _local_day(value: Any, user_time_zone: str | None) -> str | None:
@@ -65,9 +109,11 @@ def render_bot_decision_coach_answer(
         and re.search(r"\b(?:benchmark\w*|score\w*)\b", message, re.I)
         and re.search(r"\b(?:onvoldoende|ontbreek\w*|blokkade\w*|geblokkeerd)\b", message, re.I)
     )
-    if not score_gap_question and not re.search(r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I):
+    if not score_gap_question and not asks_bot_decision_advice(message) and not re.search(
+        r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I,
+    ):
         return None
-    if not re.search(r"\bbot\b|\bweekbot\b|\bbot\d+\b", message, re.I):
+    if not re.search(r"\bbot\b|\bweekbot\b|\bbot\d+\b|\bbot(?:voorstel|besluit|beslissing)\b", message, re.I):
         return None
     histories = _completed(trace, "read_review_history")
     if not histories:
@@ -87,12 +133,7 @@ def render_bot_decision_coach_answer(
     bot_id = int(bot_match.group(1)) if bot_match else None
     rows = [row for row in rows if str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
             and (bot_id is None or row.get("bot_id") == bot_id)]
-    bot_pair_explicit = bool(requested_pair and (
-        re.search(rf"\b{re.escape(requested_pair)}[-\s]+bot\b", message, re.I)
-        or re.search(rf"\bbot\b[^.!?]{{0,35}}\b(?:voor|op)\s+{re.escape(requested_pair)}\b",
-                     message, re.I)
-        or re.search(rf"\bbot\s*#?\s*\d*\s+{re.escape(requested_pair)}\b", message, re.I)
-    ))
+    bot_pair_explicit = pair_identifies_bot(message, requested_pair)
     if requested_pair and bot_pair_explicit:
         conflicting = [row for row in rows if row.get("pair") and
                        str(row["pair"]).upper() != requested_pair.upper()]
@@ -136,6 +177,9 @@ def render_bot_decision_coach_answer(
         for bot in setup.get("linked_bots") or [])]
     setup = matching[0] if len(matching) == 1 else None
     name = f"bot {row['bot_id']}"
+    personal = _personal_decision_context(
+        trace, asset=asset, bot_id=row["bot_id"], is_live=row.get("is_live") is True,
+    )
     pair = str(row.get("pair") or "").upper()
     setup_pair = str((setup or {}).get("pair") or "").upper()
     if setup and (not pair or not setup_pair or pair != setup_pair):
@@ -158,7 +202,9 @@ def render_bot_decision_coach_answer(
     elif decision == "buy" and status in {"planned", "pending"}:
         decision_text = f"{name} maakte een koopvoorstel{f' van {amount}' if amount else ''}"
     elif decision == "buy" and status in {"executed", "completed"}:
-        decision_text = f"{name} registreerde een koopbesluit"
+        decision_text = (f"{name} voerde een Paper-koop uit"
+                         if row.get("is_live") is False and row.get("paper_order_filled") is True
+                         else f"{name} registreerde een koopbesluit")
     elif decision == "hold":
         decision_text = f"{name} koos voor wachten"
     else:
@@ -196,7 +242,11 @@ def render_bot_decision_coach_answer(
         # execution questions on their own order history and never infer a
         # missing purchase from this decision read.
         detail = f" Opgeslagen reden: {reason.rstrip('.')}." if reason else ""
-        return (f"{opening}{detail} Dit is een Live-botbesluit. Controleer eerst de "
+        if state in {"blocked", "error"} or data_gap:
+            return (f"Wacht met bijkopen via deze Live-bot tot de blokkade is opgehelderd. "
+                    f"{opening}{detail} {personal}Controleer de Live-ordergeschiedenis, "
+                    "brokerpositie en de ontbrekende gegevens in de botdetails voordat je opnieuw koopt.")
+        return (f"{opening}{detail} {personal}Dit is een Live-botbesluit. Controleer eerst de "
                 "Live-ordergeschiedenis en de huidige brokerpositie voordat je opnieuw koopt.")
     if requested_pair and pair and pair != requested_pair.upper():
         opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "
@@ -210,6 +260,10 @@ def render_bot_decision_coach_answer(
     if decision == "buy" and status in {"planned", "pending"}:
         filled = row.get("paper_order_filled")
         if filled is True:
+            if state in {"blocked", "error"} or data_gap:
+                return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "
+                        f"De status van {name} is gepland, maar er staat ook een gevulde Paper-order "
+                        "bij dit besluit. Controleer de botgeschiedenis en Paper-positie.")
             return (f"De status van {name} is gepland, maar er staat ook een gevulde Paper-order "
                     "bij dit besluit. Controleer de botgeschiedenis en de Paper-positie voordat je opnieuw koopt.")
         opening += (" Voor dit besluit is geen gevulde Paper-order vastgelegd."
@@ -226,7 +280,7 @@ def render_bot_decision_coach_answer(
                 for bot in item.get("bots") or [])
             for item in portfolios)
         position_text = (f" Je bestaande {asset} Paper-positie maakt bijkopen een extra keuze over je blootstelling."
-                         if has_position else "")
+                         if has_position and "-positie" not in personal else "")
         pair_score_text = "Een score op een zichtbaar handelspaar"
         if requested_pair:
             reported = re.search(
@@ -236,18 +290,29 @@ def render_bot_decision_coach_answer(
             pair_score_text = (f"De door jou genoemde {requested_pair}-score"
                                + (f" van {reported.group(1)}" if reported else ""))
         issue = "deze botblokkade" if state in {"blocked", "error"} else "de ontbrekende gegevens bij deze bot"
-        return (f"{opening}{position_text} {pair_score_text} heft {issue} niet op. "
-                "Controleer in de botdetails welk handelspaar en welke gegevens deze bot zelf gebruikt "
-                "voordat je hem wijzigt of bijkoopt.")
+        next_check = (
+            f"Ververs in de botdetails de benchmarkgegevens voor {pair} en laat deze bot opnieuw beoordelen."
+            if data_gap and pair else
+            "Controleer de opgeslagen blokkadereden in de botdetails en laat deze bot opnieuw beoordelen."
+        )
+        return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "
+                f"{opening}{personal}{position_text} {pair_score_text} heft {issue} niet op. "
+                f"{next_check}")
+    if decision == "buy" and status in {"executed", "completed"}:
+        if row.get("paper_order_filled") is not True:
+            return (f"{opening} {personal}De status zegt uitgevoerd, maar ik kan geen gevulde "
+                    "Paper-order bevestigen. Controleer de botgeschiedenis en positie voordat je opnieuw koopt.")
+        return (f"{opening} {personal}Controleer je huidige {asset}-positie en de voorwaarden van "
+                "je gekoppelde plan voordat je een extra aankoop overweegt.")
     if (setup and row.get("is_live") is False
             and str(setup.get("setup_type") or "").lower() == "dca"
             and setup.get("dca_trigger_mode") != "benchmark"):
         today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
         if not dca_due_on_date(setup, today):
             next_day = _next_buy_day(setup, today)
-            return (f"{opening} Volgens je opgeslagen {asset}-DCA-plan is vandaag "
-                    "(Amsterdamse tijd) geen koopdag. "
-                    f"Een handmatige Paper-koop via deze bot wordt daarom geblokkeerd. "
+            return (f"Volgens je opgeslagen {asset}-DCA-plan is vandaag "
+                    f"(Amsterdamse tijd) geen koopdag. {opening} {personal}"
+                    "Een handmatige Paper-koop via deze bot wordt daarom geblokkeerd. "
                     f"Controleer {f'op {next_day} ' if next_day else 'op de volgende koopdag '}"
                     "het nieuwe voorstel en bevestig het pas als je dat wilt.")
         next_day = _next_buy_day(setup, today)
@@ -255,16 +320,19 @@ def render_bot_decision_coach_answer(
                        if next_day and re.search(r"\bvolgende\b.*\bkoopdag\b", message, re.I)
                        else "")
         today_label = f"{today.day} {_MONTHS[today.month - 1]} {today.year}"
-        return (f"{opening} Vandaag, {today_label} (Amsterdamse tijd), valt op de koopdag van dit plan."
+        return (f"Vandaag, {today_label} (Amsterdamse tijd), valt op de koopdag van je plan. "
+                f"{opening} {personal}"
                 f"{next_clause} Controleer eerst of het voorstel nog geldig is en of deze periode "
                 "al een koop heeft; bevestig daarna pas bewust een Paper-aankoop.")
     if setup and str(setup.get("setup_type") or "").lower() == "dca" \
             and setup.get("dca_trigger_mode") == "benchmark":
-        return (f"{opening} Dit gekoppelde DCA-plan gebruikt een scorevoorwaarde in plaats van "
+        return (f"Controleer eerst de scorevoorwaarde van je gekoppelde plan. "
+                f"{opening} {personal}Dit gekoppelde DCA-plan gebruikt een scorevoorwaarde in plaats van "
                 "een vaste kalenderkoopdag. Controleer de actuele score voor het exacte handelspaar "
                 "en de nieuwe botbeslissing voordat je een aankoop bevestigt.")
     if setup:
-        return (f"{opening} Controleer de huidige voorwaarden van de gekoppelde setup "
-                "en de nieuwe botbeslissing voordat je bijkoopt.")
-    return (f"{opening} Ik kan dit besluit niet aan een eenduidig opgeslagen koopplan koppelen. "
+        return (f"{opening} {personal}Dit besluit hoort bij je opgeslagen setup voor {pair}. "
+                "Vergelijk de instap- en bevestigingsvoorwaarden in die setup met een nieuwe botbeoordeling "
+                "voordat je bijkoopt.")
+    return (f"{opening} {personal}Ik kan dit besluit niet aan een eenduidig opgeslagen koopplan koppelen. "
             "Controleer de gekoppelde setup en de huidige botstatus voordat je bijkoopt.")

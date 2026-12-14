@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from backend.services.finn_v2_factual_source_answer import is_report_technical_comparison_request
+from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice
 
 
 _NEW_SETUP = re.compile(
@@ -175,6 +176,10 @@ def asks_personal_recent_trade_learning(message: str) -> bool:
 def requests_execution_capability_question(message: str, context: dict[str, Any] | None = None) -> bool:
     """Route explicit feasibility questions through the executable contracts."""
     text = str(message or "")
+    if asks_bot_decision_advice(text, allow_other_domains=True):
+        # A personal decision question belongs to an owner-scoped read. The
+        # contract itself excludes explicit automation/order capability asks.
+        return False
     if (
         re.search(r"\b(?:mijn|my|mein(?:e|en|er|es)?)\b", text, re.I)
         and re.search(r"\b(?:weekbot|bots?|bot\s*#?\s*\d+)\b", text, re.I)

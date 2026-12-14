@@ -95,6 +95,9 @@ from backend.services.finn_v2_paper_position_answer import (
     render_paper_position_cash_answer,
 )
 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
+from backend.services.finn_v2_bot_decision_advice_contract import (
+    asks_bot_decision_advice, BOT_DECISION_ADVICE_READS, BOT_DECISION_PERSONAL_READS,
+)
 from backend.services.finn_v2_factual_source_answer import (
     is_report_technical_comparison_request, render_bot_decision, render_closed_paper_exit_facts,
     render_selected_paper_feed_decision, render_latest_quote,
@@ -2322,6 +2325,7 @@ class FinnResponsesFrontDoor:
             *(("read_portfolio",) if needs_portfolio or
               (call.name != "get_decision_history" and not report_requested) else ()),
             *(('read_bot_status',) if needs_bot_status else ()),
+            *(BOT_DECISION_ADVICE_READS if asks_bot_decision_advice(message) else ()),
         ))))
 
     @staticmethod
@@ -3363,20 +3367,27 @@ class FinnResponsesFrontDoor:
                 and locale.lower().startswith("nl")
                 and bot_position_asset is None
                 and len(decision_assets) == 1
-                and self._asks_about_bot_decision(message)
-                and (re.search(r"\b(?:weekbot|bot\s*#?\s*\d+)\b", message, re.I)
+                and (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message))
+                and (asks_bot_decision_advice(message)
+                     or re.search(r"\b(?:weekbot|bot\s*#?\s*\d+)\b", message, re.I)
                      or (re.search(r"\bbot\b", message, re.I)
                          and re.search(r"\b(?:benchmarkdata|onvoldoende\s+data)\b", message, re.I)))
                 and not re.search(r"\b(?:conceptsetup|indicator\w*|weging\w*)\b", message, re.I)
                 and not _personal_saved_smart_dca_question(message)
                 and not _saved_smart_dca_coach_question(message)
-                and (explicit_bot_score_gap or historical_bot_outcome or (
+                and (asks_bot_decision_advice(message) or explicit_bot_score_gap or historical_bot_outcome or (
                     re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
                     and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)))):
             asset = next(iter(decision_assets))
             call = replace(
                 catalog.validate("get_decision_history", {"asset": asset}),
-                read_tools=("read_review_history",),
+                read_tools=(BOT_DECISION_ADVICE_READS if asks_bot_decision_advice(message)
+                            else ("read_review_history",)),
+                primary_read_tools=(("read_review_history", "read_saved_setup_inventory")
+                                    if asks_bot_decision_advice(message)
+                                    else ("read_review_history",)),
+                personal_context_reads=(BOT_DECISION_PERSONAL_READS
+                                        if asks_bot_decision_advice(message) else ()),
                 inputs={"asset": asset, "_latest_bot_decisions_only": True},
             )
             call = self._bind_bot_decision_evidence(
@@ -3390,6 +3401,28 @@ class FinnResponsesFrontDoor:
             trace = ({"name": call.name,
                       "status": decision_read.get("status", "unavailable"),
                       "arguments": call.inputs, "result": decision_read},)
+            # A mixed Paper/Live projection cannot establish available cash.
+            # Scope a second read only after the owner's bot decision has
+            # established one execution environment. Never infer it from the
+            # symbol, a bot budget, or the user's wording alone.
+            from backend.services.finn_v2_bot_decision_advice_contract import decision_environment
+            selected_environment = decision_environment(
+                message, decision_read.get("results") or [], asset,
+            )
+            if asks_bot_decision_advice(message) and selected_environment:
+                environment = selected_environment
+                portfolio_call = replace(
+                    catalog.validate("get_portfolio_and_exposure", {"environment": environment}),
+                    read_tools=("read_portfolio",), inputs={"environment": environment},
+                )
+                try:
+                    portfolio_read = await self.reads(portfolio_call)
+                except Exception:
+                    logger.exception("FINN bot decision portfolio read failed")
+                    portfolio_read = {"status": "unavailable", "results": []}
+                trace += ({"name": portfolio_call.name,
+                           "status": portfolio_read.get("status", "unavailable"),
+                           "arguments": portfolio_call.inputs, "result": portfolio_read},)
             previous_window = self._ambiguous_previous_bot_weekday_window(message)
             if previous_window:
                 previous_call = replace(call, inputs={
