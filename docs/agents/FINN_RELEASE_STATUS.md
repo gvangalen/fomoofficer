@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (14 december 2026)
 
-Phase: `NOT_ACCEPTED_LIVE_QA_REPAIR_IN_PROGRESS`. Productbranch:
+Phase: `DEPLOYED_PENDING_INDEPENDENT_QA`. Productbranch:
 `codex/cfo-general-decision-coaching-20261214`; productmerge:
 `0a0a7cd0fb2944d2b3c9f48713980b20458f4910`.
 Een persoonlijke koop-of-wachtvraag over een bestaande bot leest het
@@ -46,8 +46,27 @@ bot-ID, handelspaar en bron; een losse order rond hetzelfde beslismoment
 wordt afzonderlijk benoemd. De eerste vraag over een oud paarloos besluit
 krijgt nu dezelfde gecontroleerde route. Het antwoord gebruikt de laatste
 op omgeving begrensde portefeuillemeting en noemt de opgeslagen reden.
-Deze reparatie wacht nog op volledige validatie, deployment en nieuwe
-onafhankelijke live QA; de eerdere `NOT_ACCEPTED` blijft geldig tot dan.
+De definitieve backendrun op reparatiecommit
+`624f74ffd137654335dad7fc9ba0365a1a02f1ff` slaagde met **6.793
+geslaagd, 10 overgeslagen en 70 waarschuwingen**. De gerichte suite had
+**1.392 geslaagde tests**; een aanvullende test bewees dat een oudere
+uitvoering via de exacte besluit-ID kan worden gevonden. Onafhankelijke
+read-only QA, Security en Architectuur vonden in de gerepareerde code geen
+releaseblokkade. [PR #1695](https://github.com/gvangalen/fomoofficer/pull/1695)
+is samengevoegd na [PR-CI 49413213130](https://github.com/gvangalen/fomoofficer/actions/runs/49413213130)
+(5/5 groen) en de [echte providerselectieproef 49413246375](https://github.com/gvangalen/fomoofficer/actions/runs/49413246375)
+(5/5 groen, inclusief de vastgelegde development- en regressiechecks).
+Productmerge: `7c9b02d5370c6a3d0b22874fb1ceecd465cda4a7`.
+[Main-CI 49416016363](https://github.com/gvangalen/fomoofficer/actions/runs/49416016363)
+en [Auto Deploy 49417361243](https://github.com/gvangalen/fomoofficer/actions/runs/49417361243)
+slaagden. Publieke backend `/api/health` en frontend `/build-info.json`
+gaven beide HTTP 200 en de productmerge-SHA. Na deze statusupdate moet de
+laatste main-CI, Auto Deploy en publieke SHA opnieuw worden vergeleken.
+De eerdere onafhankelijke `NOT_ACCEPTED` blijft gelden tot een nieuwe QA-
+uitspraak op die laatste SHA. De actieve QA-matrix hieronder omvat de drie
+concrete eerdere fouten: bot 304 met voorstel, reden, uitgevoerde order en
+gescheiden kas; bot 129 zonder vast handelspaar; bot 300 met opgeslagen
+DCA-reden. QA vergelijkt deze in een nieuw én hervat gesprek met de botpagina.
 
 **Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
 statusupdate:** gebruik het ingelogde beschermde testaccount en bestaande
