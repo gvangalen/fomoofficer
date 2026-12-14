@@ -533,3 +533,33 @@ def test_non_dca_plan_ties_next_check_to_exact_pair():
     )
     assert "opgeslagen setup voor SOL/EUR" in answer
     assert "instap- en bevestigingsvoorwaarden" in answer
+
+
+@pytest.mark.parametrize("state,reason", [
+    ("blocked", "Orderlimiet bereikt"),
+    ("allowed", "Onvoldoende benchmarkdata"),
+])
+def test_live_blocked_or_data_gap_requires_wait_before_rebuy(state, reason):
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": True,
+         "action": "buy", "persistence_status": "executed", "safety_state": state,
+         "safety_reason": reason},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn SOL-botvoorstel?", trace, asset="SOL",
+    )
+    assert "Wacht met bijkopen via deze Live-bot" in answer
+    assert reason in answer
+
+
+def test_planned_filled_blocked_paper_decision_keeps_blocker_priority():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+         "action": "buy", "persistence_status": "planned", "paper_order_filled": True,
+         "safety_state": "blocked", "safety_reason": "Orderlimiet bereikt"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn SOL-botvoorstel?", trace, asset="SOL",
+    )
+    assert "Wacht met bijkopen" in answer
+    assert "gevulde Paper-order" in answer

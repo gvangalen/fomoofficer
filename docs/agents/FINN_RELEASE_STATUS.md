@@ -19,9 +19,10 @@ blijven buiten deze besluitroute totdat die bronnen gezamenlijk zijn gelezen.
 Gerichte regressies voor SOL, AAPL, SPY en BTC, uiteenlopende formuleringen,
 voorstel/blokkade/uitvoering, gemengde handelsparen en een uitgevallen
 portefeuillebron zijn toegevoegd; **1.232 gerichte tests slagen** (één
-bestaande async-mockwaarschuwing). Een eerdere volledige backendrun tijdens
-dezelfde bouwbatch slaagde met **6.763 tests, 10 overgeslagen**; de volledige
-run op de definitieve wijziging loopt nog. PR-CI, de
+bestaande async-mockwaarschuwing). De volledige backendrun op de bouwbatch
+slaagde met **6.776 tests, 10 overgeslagen, 70 waarschuwingen**. Drie aanvullende
+regressies voor geblokkeerde Live-besluiten en een tegenstrijdige geplande
+Paper-beslissing slagen afzonderlijk; deze volgen ook in PR-CI. PR-CI, de
 providerproef, deployment en onafhankelijke live QA zijn voor deze kandidaat
 nog niet afgetekend. Er is geen uitvoerbare orderactie aan het contract
 toegevoegd.
