@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
-Phase: `BUILD_QA3_IN_PROGRESS`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
+Phase: `LIVE_QA_PENDING_QA3`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
 [PR #1669](https://github.com/gvangalen/fomoofficer/pull/1669),
 productcommit `c110dd4b`.
 Het testtraderlogboek meldde dat een natuurlijke ETH-weekbotvraag het opgeslagen
@@ -134,7 +134,20 @@ bij een alleen-lezen tussenvraag niet gewijzigd. De actiecontracten en
 providerselectie zijn in deze kandidaat niet gewijzigd; de 18/18
 worker-actiematrix en 20/20 + 109/109 echte providerselectieproeven uit de
 voorgaande batch zijn de laatste toepasselijke integratieproeven. Deze
-evidentie bewijst geen geslaagde live chat; CI en ingelogde herproef volgen.
+evidentie bewijst geen geslaagde live chat. De QA3-reparatie staat in
+[PR #1676](https://github.com/gvangalen/fomoofficer/pull/1676),
+productcommit `a4b9b304`, mergecommit `9b45be79`.
+[PR-CI 49173103359](https://github.com/gvangalen/fomoofficer/actions/runs/49173103359)
+en [main-CI 49173946323](https://github.com/gvangalen/fomoofficer/actions/runs/49173946323)
+slaagden. [Auto Deploy 49174743142](https://github.com/gvangalen/fomoofficer/actions/runs/49174743142)
+slaagde op 14 december 2026 voor `9b45be79aeb638f66e79fdbc7b6ebd639eb913d9`.
+Publieke backend `/api/health` en frontend `/build-info.json` gaven beide HTTP
+200 en dezelfde SHA. Een losse ingelogde Build-diagnose zag bij de
+ETH/EUR-weekbot een gepland Paper-koopvoorstel van €10,00 op 14 december
+00:00 CET, naast het voorstel van 7 december. Dit is geen onafhankelijke
+CFO-acceptatie. De statusupdate zelf veroorzaakt een latere revisie; QA
+moet de definitieve live SHA controleren voordat zij de drie vragen als
+eerste beurt en na refresh beoordeelt. Geen bot- of orderactie.
 
 ## Drie CFO-coachflows: historisch paar, verse kaart en portefeuilledoel (13 december 2026)
 
