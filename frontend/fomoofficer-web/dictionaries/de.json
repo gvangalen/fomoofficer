@@ -2358,6 +2358,10 @@
   },
   "portfolioPage": {
     "goalTitle": "Dein Portfolioziel",
+    "allocationTitle": "Aktuelle Verteilung",
+    "allocationUnavailable": "Die Verteilung erscheint, sobald alle Positionen einen geprüften Wert haben.",
+    "cashSlice": "EUR-Guthaben",
+    "otherSlice": "Sonstige",
     "goalHelp": "Beschreibe, wie du dein Portfolio aufteilen möchtest. CFO nutzt dies als persönlichen Kontext; Positionen und Bots bleiben unverändert.",
     "goalDiscuss": "Meine Aufteilung mit CFO besprechen",
     "goalField": "Gewünschte Aufteilung in deinen Worten",

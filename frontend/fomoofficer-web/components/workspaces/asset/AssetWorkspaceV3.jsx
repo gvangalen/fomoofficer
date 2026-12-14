@@ -2454,7 +2454,7 @@ function EvidenceRow({
     ...(historyHours === 24 ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(new Date(time));
   const changeRange = change === null ? null : `${changeDate(firstPoint.time)} – ${changeDate(latestPoint.time)}`;
-  const previousMacroReading = category === "macro" && historyHours === 24 &&
+  const previousSourceReading = ["macro", "technical"].includes(category) && historyHours === 24 &&
     historyPoints.length >= 2 && firstPoint.time < Date.now() - 24 * 3600000;
   const unavailableHistoryText = failedHistory ? ui.historyFailed
     : category === "macro" && historyHours === 24 && historyPoints.length === 0 ? ui.historyMacroDailyUnavailable
@@ -2543,7 +2543,7 @@ function EvidenceRow({
               </> : null}
             </div>
             {historyHours !== null && changeRange ? <div className="mt-1 text-[11px] text-slate-500">{changeRange}</div> : null}
-            {previousMacroReading ? <div className="mt-1 text-[11px] text-slate-500">{ui.historyPreviousMacroReading}</div> : null}
+            {previousSourceReading ? <div className="mt-1 text-[11px] text-slate-500">{ui.historyPreviousMacroReading}</div> : null}
           </div>
         </div>
         {historyHours === null ? <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p> : null}
@@ -2553,6 +2553,7 @@ function EvidenceRow({
         <div className="border-t border-slate-100 px-4 py-4">
           {historyHours !== null ? <div className="mb-4 rounded-xl border border-slate-200 p-4">
             <h3 className="mb-2 text-sm font-bold text-slate-900">{row.label} · {ui.historyPeriods[historyHours]}</h3>
+            {previousSourceReading ? <p className="mb-2 text-xs text-slate-500">{ui.historyPreviousMacroReading}</p> : null}
             {pendingHistory ? <p className="text-xs text-slate-500">{ui.historyLoading}</p>
               : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={isAverage ? row.name : ""} locale={locale} />
               : <p className="text-xs text-slate-500">{unavailableHistoryText}</p>}

@@ -2340,6 +2340,10 @@
   },
   "portfolioPage": {
     "goalTitle": "Your portfolio goal",
+    "allocationTitle": "Current allocation",
+    "allocationUnavailable": "The allocation appears once every position has a verified value.",
+    "cashSlice": "EUR cash",
+    "otherSlice": "Other",
     "goalHelp": "Describe how you want to allocate your portfolio. CFO uses this as personal context; it changes no positions or bots.",
     "goalDiscuss": "Discuss my allocation with CFO",
     "goalField": "Desired allocation in your own words",

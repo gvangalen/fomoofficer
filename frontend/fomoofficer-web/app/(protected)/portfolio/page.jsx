@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, RefreshCw, Wallet } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { fetchBotTrades, fetchPortfolioSummary, fetchVerifiedPortfolioHistory, transferPaperCash } from "@/lib/api/botApi";
 import { getAssistantPreferences } from "@/lib/api/ai";
@@ -13,6 +13,21 @@ import { PORTFOLIO_TIME_OPTIONS } from "@/lib/portfolioDateTime.mjs";
 import { useTranslation } from "@/app/providers/I18nProvider";
 
 const known = (value) => value !== null && value !== undefined && Number.isFinite(Number(value));
+const allocationColors = ["#315cf5", "#0f1b3d", "#44a5bd", "#8b9bca", "#b0c1db", "#d8e2f1", "#e8edf5"];
+
+function portfolioSlices(allocations, copy) {
+  const entries = Object.entries(allocations || {})
+    .filter(([, value]) => known(value) && Number(value) > 0)
+    .map(([name, value]) => ({ name: name === "Cash" ? copy.cashSlice : name, value: Number(value), cash: name === "Cash" }))
+    .sort((a, b) => b.value - a.value);
+  if (entries.length <= 6) return entries;
+  const cash = entries.find((entry) => entry.cash);
+  const assets = entries.filter((entry) => !entry.cash);
+  const shown = [...assets.slice(0, cash ? 4 : 5), ...(cash ? [cash] : [])]
+    .sort((a, b) => b.value - a.value);
+  return [...shown, { name: copy.otherSlice,
+    value: assets.slice(cash ? 4 : 5).reduce((sum, entry) => sum + entry.value, 0) }];
+}
 
 function PortfolioPageInner() {
   const { t, locale } = useTranslation();
@@ -120,6 +135,7 @@ function PortfolioPageInner() {
 
   const global = overview?.global || {};
   const valuationAvailable = Boolean(overview?.valuation_available);
+  const allocation = valuationAvailable ? portfolioSlices(global.allocations_pct, copy) : [];
   const cashPercent = valuationAvailable && known(global.cash_balance) && known(global.total_equity)
     && Number(global.total_equity) > 0
     ? 100 * Number(global.cash_balance) / Number(global.total_equity) : null;
@@ -213,7 +229,8 @@ function PortfolioPageInner() {
       {error && <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-200">{copy.loadError} {error}</div>}
       {statusMessage && !loading && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{statusMessage}</p>}
       {environment === "paper" && <p className="text-xs text-slate-500 dark:text-slate-400">{copy.paperMoney}</p>}
-      <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800" aria-label={copy.goalTitle}>
+      <section className="grid gap-6 rounded-2xl border border-slate-200 p-5 dark:border-slate-800 lg:grid-cols-[minmax(0,1fr)_300px]" aria-label={copy.goalTitle}>
+        <div>
         <h2 className="text-lg font-semibold">{copy.goalTitle}</h2>
         {portfolioPreferencesStatus === "ready" && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
           {portfolioPreferences.goal || copy.goalMissing}
@@ -231,6 +248,26 @@ function PortfolioPageInner() {
         <Link href="/profile#portfolio-preferences" className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">
           {copy.goalEdit}
         </Link>
+        </div>
+        <div className="border-t border-slate-200 pt-5 dark:border-slate-800 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{copy.allocationTitle}</h3>
+          {allocation.length > 0 ? <>
+            <div className="mx-auto h-44 w-44" role="img" aria-label={`${copy.allocationTitle}: ${allocation.map((item) => `${item.name} ${formatNumber(item.value, locale, { maximumFractionDigits: 1 })}%`).join(", ")}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart><Pie data={allocation} dataKey="value" nameKey="name" innerRadius={49} outerRadius={76} stroke="#fff" strokeWidth={2} isAnimationActive={false}>
+                  {allocation.map((item, index) => <Cell key={item.name} fill={allocationColors[index]} />)}
+                </Pie></PieChart>
+              </ResponsiveContainer>
+            </div>
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+              {allocation.map((item, index) => <li key={item.name} className="flex min-w-0 items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: allocationColors[index] }} />
+                <span className="truncate" title={item.name}>{item.name}</span>
+                <span className="ml-auto tabular-nums">{formatNumber(item.value, locale, { maximumFractionDigits: 1 })}%</span>
+              </li>)}
+            </ul>
+          </> : <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{copy.allocationUnavailable}</p>}
+        </div>
       </section>
 
       {environment === "paper" && bots.length > 1 && <form onSubmit={savePaperTransfer}

@@ -2341,6 +2341,10 @@
   },
   "portfolioPage": {
     "goalTitle": "Jouw portefeuilledoel",
+    "allocationTitle": "Huidige verdeling",
+    "allocationUnavailable": "De verdeling verschijnt zodra alle posities een gecontroleerde waarde hebben.",
+    "cashSlice": "EUR-cash",
+    "otherSlice": "Overig",
     "goalHelp": "Leg vast hoe je je portefeuille wilt verdelen. CFO gebruikt dit als persoonlijke context; het verandert geen posities of bots.",
     "goalDiscuss": "Bespreek mijn verdeling met CFO",
     "goalField": "Gewenste verdeling in je eigen woorden",
