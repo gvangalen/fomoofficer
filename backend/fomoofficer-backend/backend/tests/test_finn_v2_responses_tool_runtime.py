@@ -22872,3 +22872,177 @@ def test_bot_decision_environment_uses_explicit_pair_before_portfolio_read():
     assert decision_environment("Wat doe ik met mijn BTC/EUR-botvoorstel?", results, "BTC") == "paper"
     assert decision_environment("Wat doe ik met mijn BTC-botvoorstel?", results, "BTC") is None
     assert decision_environment("BTC/EUR-score is laag; wat doe ik met mijn bot 2?", results, "BTC") == "live"
+
+
+def test_first_turn_pairless_bot_score_gap_reads_owner_decision_not_model():
+    question = ("Mijn BTC/EUR-score is 33 en BTC/USDT is een ander paar. Hoort het opgeslagen "
+                "wachtbesluit van BTC-Paper-bot 129 bij BTC/EUR of BTC/USDT, en heft een van "
+                "die paarscores zijn blokkade op? Lees alleen.")
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [
+            {"scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{
+                    "bot_id": 129, "symbol": "BTC", "pair": None, "is_live": False,
+                    "action": "hold", "persistence_status": "skipped",
+                    "safety_state": "blocked", "safety_reason": "Onvoldoende actuele benchmarkgegevens",
+                }]}}
+        ]}
+
+    fake = FakeResponses(response("unexpected", text="Bot 129 is gekoppeld aan BTC/USDT"))
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="pairless-first-turn", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC"},
+    ))
+    assert calls and calls[0].name == "get_decision_history"
+    assert "geen exact handelspaar vastgelegd" in result.response.text
+    assert "gekoppeld aan BTC/USDT" not in result.response.text
+    assert fake.requests == []
+
+
+def test_first_turn_historical_execution_question_reads_exact_linked_fill():
+    question = ("Bot 304 had op 27 november 2026 om 10:08 CET een BTC/EUR-koopvoorstel. "
+                "Is daarvan werkelijk iets uitgevoerd? Noem de opgeslagen reden, de "
+                "uitgevoerde hoeveelheid en het bedrag. Lees alleen.")
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [
+            {"scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{
+                    "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
+                    "is_live": False, "action": "buy", "persistence_status": "planned",
+                    "amount_eur": 10,
+                    "safety_reason": "Scheduled DCA amount selected from the confirmed plan",
+                }],
+                "paper_fills": [{
+                    "decision_id": 701, "execution_id": 902, "bot_id": 304,
+                    "symbol": "BTC", "pair": "BTC/EUR", "side": "buy",
+                    "source": "decision", "filled_qty": 0.000176,
+                    "filled_amount_eur": 9.88,
+                }],
+            }},
+        ]}
+
+    fake = FakeResponses(response("unexpected", text="Ik kan dit niet onderbouwen"))
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="linked-fill-first-turn", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls and calls[0].name == "get_decision_history"
+    assert "voerde een Paper-koop uit" in result.response.text
+    assert "0,000176 BTC" in result.response.text and "€9,88" in result.response.text
+    assert "Opgeslagen reden: Het periodieke aankoopbedrag" in result.response.text
+    assert fake.requests == []
+
+
+def test_first_turn_executed_paper_trade_separates_bot_and_total_cash():
+    question = ("Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel en er staat "
+                "een uitgevoerde BTC-trade. Zou ik nu bijkopen of wachten? Wat was de reden, "
+                "hoeveel is uitgevoerd en hoeveel Paper-kas heeft deze bot tegenover mijn "
+                "totale Paper-kas? Lees alleen.")
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        facts = {
+            "read_review_history": {
+                "latest_bot_decisions": [{"bot_id": 304, "decision_id": 701,
+                                          "symbol": "BTC", "pair": "BTC/EUR",
+                                          "is_live": False, "action": "buy",
+                                          "persistence_status": "planned", "amount_eur": 10,
+                                          "safety_reason": "Scheduled DCA amount selected from the confirmed plan"}],
+                "paper_fills": [{"decision_id": 701, "execution_id": 902, "bot_id": 304,
+                                 "symbol": "BTC", "pair": "BTC/EUR", "side": "buy",
+                                 "source": "decision", "filled_qty": 0.000176,
+                                 "filled_amount_eur": 9.88}],
+            },
+            "read_saved_setup_inventory": {"setups": [{"symbol": "BTC", "pair": "BTC/EUR",
+                                                       "setup_type": "dca", "dca_trigger_mode": "benchmark",
+                                                       "linked_bots": [{"bot_id": 304}]}]},
+            "read_profile": {"has_profile": True, "trader_profile": {"risk_profiles": ["balanced"]}},
+            "read_portfolio": {"environment": "paper", "global": {"cash_balance": 9995.61},
+                               "bots": [{"bot_id": 304, "symbol": "BTC", "is_live": False,
+                                         "position_qty": 0.000176, "cash_eur": 19.98}]},
+        }
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": facts[scope]}
+            for scope in call.read_tools
+        ]}
+
+    fake = FakeResponses(response("unexpected", text="algemeen antwoord"))
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="executed-trade-cash", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC"},
+    ))
+    assert len(calls) == 2 and calls[1].inputs["environment"] == "paper"
+    assert "0,000176 BTC" in result.response.text and "€9,88" in result.response.text
+    assert "Opgeslagen reden: Het periodieke aankoopbedrag" in result.response.text
+    assert "kas bij deze Paper-bot is €19,98" in result.response.text
+    assert "totale Paper-kas over alle bots is €9.995,61" in result.response.text
+    assert fake.requests == []
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+        user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", verified.reason
+
+
+def test_first_turn_eth_weekbot_proposal_includes_saved_reason():
+    question = ("Mijn ETH/EUR-weekbot 300 toont vandaag een koopvoorstel van €10. "
+                "Heeft deze bot al ETH gekocht, of moet ik wachten? Waarom kwam het "
+                "voorstel en wat controleer ik nu? Lees alleen.")
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        facts = {
+            "read_review_history": {"latest_bot_decisions": [{
+                "bot_id": 300, "decision_id": 801, "symbol": "ETH", "pair": "ETH/EUR",
+                "is_live": False, "action": "buy", "persistence_status": "planned",
+                "amount_eur": 10, "paper_order_filled": False,
+                "safety_reason": "Scheduled DCA amount selected from the confirmed plan",
+            }]},
+            "read_saved_setup_inventory": {"setups": [{
+                "symbol": "ETH", "pair": "ETH/EUR", "setup_type": "dca",
+                "dca_trigger_mode": "time", "dca_frequency": "weekly",
+                "linked_bots": [{"bot_id": 300}],
+            }]},
+            "read_profile": {"has_profile": False},
+            "read_portfolio": {"environment": "paper", "global": {"cash_balance": 9995.61},
+                               "bots": [{"bot_id": 300, "symbol": "ETH", "is_live": False,
+                                         "cash_eur": 19.98, "position_qty": 0}]},
+        }
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": facts[scope]}
+            for scope in call.read_tools
+        ]}
+
+    fake = FakeResponses(response("unexpected", text="algemeen antwoord"))
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="eth-reason-first-turn", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="ETH",
+        workspace_hints={"page": "/bot", "symbol": "ETH"},
+    ))
+    assert calls and calls[0].name == "get_decision_history"
+    assert "Opgeslagen reden: Het periodieke aankoopbedrag" in result.response.text
+    assert "geen gevulde Paper-order" in result.response.text
+    assert fake.requests == []

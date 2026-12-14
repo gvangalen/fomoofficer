@@ -563,3 +563,136 @@ def test_planned_filled_blocked_paper_decision_keeps_blocker_priority():
     )
     assert "Wacht met bijkopen" in answer
     assert "gevulde Paper-order" in answer
+
+
+def test_exact_decision_paper_fill_overrides_stale_planned_status():
+    trace = _trace(("read_review_history", {
+        "latest_bot_decisions": [{
+            "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
+            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "amount_eur": 10,
+            "safety_reason": "Scheduled DCA amount selected from the confirmed plan",
+        }],
+        "paper_fills": [{
+            "execution_id": 902, "decision_id": 701, "bot_id": 304,
+            "symbol": "BTC", "pair": "BTC/EUR", "side": "buy",
+            "source": "decision", "filled_qty": 0.000176,
+            "filled_amount_eur": 9.88,
+        }],
+    }))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR Paper-bot 304 had een koopvoorstel en er staat een uitgevoerde "
+        "BTC-trade. Zou ik nu bijkopen of wachten? Wat was de reden, hoeveel is uitgevoerd?",
+        trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "voerde een Paper-koop uit" in answer
+    assert "0,000176 BTC" in answer
+    assert "€9,88" in answer
+    assert "gevulde Paper-order bewijst wel uitvoering" in answer
+    assert "Opgeslagen reden: Het periodieke aankoopbedrag" in answer
+
+
+def test_historical_referenced_decision_uses_exact_fill_beyond_recent_history():
+    trace = _trace(("read_review_history", {
+        "referenced_bot_decisions": [{
+            "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
+            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "decision_at": "2026-11-27T09:08:00+00:00",
+        }],
+        "paper_fills": [{
+            "decision_id": 701, "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
+            "side": "buy", "source": "decision", "filled_qty": 0.000176,
+            "filled_amount_eur": 9.88,
+        }],
+    }))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-bot 304 had vorige vrijdag een koopvoorstel; is het uitgevoerd?",
+        trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "voerde een Paper-koop uit: 0,000176 BTC voor €9,88" in answer
+
+
+def test_legacy_fill_proves_quantity_without_unverified_euro_amount():
+    trace = _trace(("read_review_history", {
+        "latest_bot_decisions": [{
+            "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/USDT",
+            "is_live": False, "action": "buy", "persistence_status": "planned",
+        }],
+        "paper_fills": [{
+            "decision_id": 701, "bot_id": 304, "symbol": "BTC", "pair": "BTC/USDT",
+            "side": "buy", "source": "decision", "filled_qty": 0.000176,
+            "filled_amount_eur": None,
+        }],
+    }))
+    answer = render_bot_decision_coach_answer(
+        "Wat gebeurde er met mijn BTC/USDT-bot 304-koopvoorstel?",
+        trace, asset="BTC", requested_pair="BTC/USDT",
+    )
+    assert "voerde een Paper-koop uit: 0,000176 BTC" in answer
+    assert "eurobedrag kan ik niet betrouwbaar vaststellen" in answer
+    assert "€9,88" not in answer
+
+
+def test_other_bot_fill_does_not_prove_named_decision_executed():
+    trace = _trace(("read_review_history", {
+        "latest_bot_decisions": [{
+            "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
+            "is_live": False, "action": "buy", "persistence_status": "planned",
+        }],
+        "paper_fills": [{
+            "decision_id": 702, "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
+            "side": "buy", "source": "decision", "filled_qty": 0.000176,
+            "filled_amount_eur": 9.88,
+        }],
+    }))
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn BTC/EUR-botvoorstel?", trace, asset="BTC",
+        requested_pair="BTC/EUR",
+    )
+    assert "voerde een Paper-koop uit" not in answer
+    assert "€9,88" not in answer
+
+
+def test_requested_bot_cash_and_total_paper_cash_are_separate():
+    trace = (
+        *_trace(("read_review_history", {"latest_bot_decisions": [
+            {"bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+             "action": "buy", "persistence_status": "planned"},
+        ]})),
+        {"arguments": {"environment": "paper"}, "result": {"results": [
+            {"scope": "read_portfolio", "status": "completed", "data": {
+                "environment": "paper", "global": {"cash_balance": 9995.61},
+                "bots": [{"bot_id": 304, "symbol": "BTC", "is_live": False,
+                          "cash_eur": 19.98, "position_qty": 0}],
+            }},
+        ]}},
+    )
+    answer = render_bot_decision_coach_answer(
+        "Wat doe ik met mijn BTC/EUR-botvoorstel en de kas van deze bot tegenover mijn "
+        "totale Paper-kas?", trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "kas bij deze Paper-bot is €19,98" in answer
+    assert "totale Paper-kas over alle bots is €9.995,61" in answer
+
+
+def test_nearby_manual_fill_is_reported_without_claiming_proposal_link():
+    trace = _trace(("read_review_history", {
+        "latest_bot_decisions": [{
+            "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
+            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "decision_at": "2026-11-27T09:08:00+00:00",
+        }],
+        "paper_fills": [{
+            "decision_id": None, "execution_id": 902, "bot_id": 304,
+            "symbol": "BTC", "pair": "BTC/EUR", "side": "buy", "source": "manual",
+            "filled_qty": 0.000176, "filled_amount_eur": 9.88,
+            "executed_at": "2026-11-27T09:08:20+00:00",
+        }],
+    }))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR Paper-bot 304 had een koopvoorstel; is er iets uitgevoerd?",
+        trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "aparte Paper-koop van 0,000176 BTC voor €9,88" in answer
+    assert "niet bewijzen dat die order bij dit voorstel hoort" in answer
+    assert "voerde een Paper-koop uit" not in answer

@@ -1284,11 +1284,13 @@ class BotRepository:
     async def get_owner_paper_fills(self, user_id: int, *, asset: str | None = None,
                                     quote_currency: str | None = None,
                                     bot_id: int | None = None, market_id: int | None = None,
-                                    limit: int = 30) -> List[dict]:
+                                    limit: int = 30, decision_id: int | None = None) -> List[dict]:
         """Filter owner, market and fill state before limiting coach evidence."""
         result = await self.session.execute(text("""
-            SELECT e.id AS execution_id, o.bot_id, b.name AS bot_name, o.market_id,
+            SELECT e.id AS execution_id, o.bot_id, o.decision_id,
+                   b.name AS bot_name, o.market_id,
                    o.symbol, tm.quote_currency, o.side, e.filled_qty,
+                   e.avg_fill_price, fill_ledger.filled_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
                    COALESCE(fill_ledger.ts, CASE WHEN o.decision_id IS NULL
                      THEN e.created_at ELSE e.updated_at END) AS executed_at,
@@ -1298,9 +1300,12 @@ class BotRepository:
             JOIN bot_configs b ON b.id=o.bot_id AND b.user_id=e.user_id
             LEFT JOIN trading_markets tm ON tm.id=o.market_id
             LEFT JOIN LATERAL (
-              SELECT ts FROM bot_ledger l
-              WHERE l.user_id=e.user_id AND l.order_id=o.id AND l.entry_type='execute'
-              ORDER BY l.id LIMIT 1
+              SELECT MIN(ts) AS ts,
+                     CASE WHEN COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2)
+                          THEN ABS(SUM(cash_delta_eur)) END AS filled_amount_eur
+              FROM bot_ledger l
+              WHERE l.user_id=e.user_id AND l.bot_id=o.bot_id
+                AND l.order_id=o.id AND l.entry_type='execute'
             ) fill_ledger ON TRUE
             WHERE e.user_id=:user_id AND o.execution_environment='paper'
               AND e.status='filled'
@@ -1308,13 +1313,21 @@ class BotRepository:
               AND (CAST(:quote_currency AS TEXT) IS NULL OR UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT))
               AND (CAST(:bot_id AS BIGINT) IS NULL OR o.bot_id=CAST(:bot_id AS BIGINT))
               AND (CAST(:market_id AS BIGINT) IS NULL OR o.market_id=CAST(:market_id AS BIGINT))
+              AND (CAST(:decision_id AS BIGINT) IS NULL OR o.decision_id=CAST(:decision_id AS BIGINT))
             ORDER BY executed_at DESC, e.id DESC
             LIMIT :limit
         """), {"user_id": user_id, "asset": asset.upper() if asset else None,
                "quote_currency": quote_currency.upper() if quote_currency else None,
-               "bot_id": bot_id, "market_id": market_id,
+               "bot_id": bot_id, "market_id": market_id, "decision_id": decision_id,
                "limit": min(max(limit, 1), 30)})
         return [dict(row) for row in result.mappings().all()]
+
+    async def get_owner_paper_fills_for_decision(self, user_id: int, decision_id: int,
+                                                  *, asset: str | None = None) -> List[dict]:
+        """Find historical fills by exact owner-bound decision, beyond the recent window."""
+        return await self.get_owner_paper_fills(
+            user_id, asset=asset, decision_id=decision_id, limit=30,
+        )
 
     async def get_bot_decision(self, user_id: int, decision_id: int) -> bool:
         query = text("""

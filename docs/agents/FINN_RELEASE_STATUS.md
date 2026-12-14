@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (14 december 2026)
 
-Phase: `DEPLOYED_PENDING_INDEPENDENT_QA`. Productbranch:
+Phase: `NOT_ACCEPTED_LIVE_QA_REPAIR_IN_PROGRESS`. Productbranch:
 `codex/cfo-general-decision-coaching-20261214`; productmerge:
 `0a0a7cd0fb2944d2b3c9f48713980b20458f4910`.
 Een persoonlijke koop-of-wachtvraag over een bestaande bot leest het
@@ -33,6 +33,21 @@ selectieproef, geen volledige live CFO-antwoordproef. [Main-CI 49403546164](http
 en [Auto Deploy 49404807139](https://github.com/gvangalen/fomoofficer/actions/runs/49404807139)
 slaagden. Publieke backend `/api/health` en frontend `/build-info.json`
 gaven beide HTTP 200 en de productmerge-SHA.
+
+De onafhankelijke zichtbare live QA op de latere status-SHA
+`b8f57ebb8102acad5ade462c64af8ba0151284f4` gaf `NOT_ACCEPTED`.
+Een eerste bot-304-vraag miste een zichtbare gevulde BTC/EUR-Paper-order en
+de afzonderlijke bot- en totale Paper-kas. Een eerste bot-129-vraag schreef
+een paarloos oud besluit ten onrechte toe aan BTC/USDT. Een bot-300-vraag
+liet de opgeslagen DCA-reden weg. Er ontstonden geen orders of botwijzigingen.
+De reparatiekandidaat `codex/cfo-decision-live-qa-repair-20261214` verbindt
+een gevulde Paper-order alleen bij een exact eigenaargebonden besluit-ID,
+bot-ID, handelspaar en bron; een losse order rond hetzelfde beslismoment
+wordt afzonderlijk benoemd. De eerste vraag over een oud paarloos besluit
+krijgt nu dezelfde gecontroleerde route. Het antwoord gebruikt de laatste
+op omgeving begrensde portefeuillemeting en noemt de opgeslagen reden.
+Deze reparatie wacht nog op volledige validatie, deployment en nieuwe
+onafhankelijke live QA; de eerdere `NOT_ACCEPTED` blijft geldig tot dan.
 
 **Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
 statusupdate:** gebruik het ingelogde beschermde testaccount en bestaande

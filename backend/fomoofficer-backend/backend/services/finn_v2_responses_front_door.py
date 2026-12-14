@@ -96,7 +96,8 @@ from backend.services.finn_v2_paper_position_answer import (
 )
 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
 from backend.services.finn_v2_bot_decision_advice_contract import (
-    asks_bot_decision_advice, BOT_DECISION_ADVICE_READS, BOT_DECISION_PERSONAL_READS,
+    asks_bot_decision_advice, asks_bot_execution_readback,
+    BOT_DECISION_ADVICE_READS, BOT_DECISION_PERSONAL_READS,
 )
 from backend.services.finn_v2_factual_source_answer import (
     is_report_technical_comparison_request, render_bot_decision, render_closed_paper_exit_facts,
@@ -3367,7 +3368,8 @@ class FinnResponsesFrontDoor:
                 and locale.lower().startswith("nl")
                 and bot_position_asset is None
                 and len(decision_assets) == 1
-                and (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message))
+                and (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message)
+                     or explicit_bot_score_gap or asks_bot_execution_readback(message))
                 and (asks_bot_decision_advice(message)
                      or re.search(r"\b(?:weekbot|bot\s*#?\s*\d+)\b", message, re.I)
                      or (re.search(r"\bbot\b", message, re.I)
@@ -3375,7 +3377,8 @@ class FinnResponsesFrontDoor:
                 and not re.search(r"\b(?:conceptsetup|indicator\w*|weging\w*)\b", message, re.I)
                 and not _personal_saved_smart_dca_question(message)
                 and not _saved_smart_dca_coach_question(message)
-                and (asks_bot_decision_advice(message) or explicit_bot_score_gap or historical_bot_outcome or (
+                and (asks_bot_decision_advice(message) or asks_bot_execution_readback(message)
+                     or explicit_bot_score_gap or historical_bot_outcome or (
                     re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
                     and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)))):
             asset = next(iter(decision_assets))
@@ -3388,11 +3391,20 @@ class FinnResponsesFrontDoor:
                                     else ("read_review_history",)),
                 personal_context_reads=(BOT_DECISION_PERSONAL_READS
                                         if asks_bot_decision_advice(message) else ()),
-                inputs={"asset": asset, "_latest_bot_decisions_only": True},
+                inputs={"asset": asset, "_latest_bot_decisions_only": True,
+                        **({"bot_id": int(named_bot.group(1))}
+                           if (named_bot := re.search(r"\bbot\s*#?\s*(\d+)\b", message, re.I))
+                           else {})},
             )
             call = self._bind_bot_decision_evidence(
                 call, message=message, read_only=True,
             )
+            if asks_bot_decision_advice(message):
+                # The portfolio is read after the decision establishes Paper
+                # or Live. Avoid an earlier duplicate or mixed projection.
+                call = replace(call, read_tools=tuple(
+                    tool for tool in call.read_tools if tool != "read_portfolio"
+                ))
             try:
                 decision_read = await self.reads(call)
             except Exception:

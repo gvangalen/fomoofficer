@@ -46,11 +46,13 @@ def test_owner_paper_fills_filter_pair_and_fill_before_limit():
             sql = str(query)
             assert "e.user_id=:user_id" in sql
             assert "o.execution_environment='paper'" in sql
+            assert "o.decision_id" in sql and "e.avg_fill_price" in sql
             assert "e.status='filled'" in sql
             assert "UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT)" in sql
             assert "tm.id=o.market_id" in sql
             assert "fill_ledger.ts" in sql
             assert "l.entry_type='execute'" in sql
+            assert "l.bot_id=o.bot_id" in sql
             assert "o.market_id=CAST(:market_id AS BIGINT)" in sql
             assert "CAST(:asset AS TEXT) IS NULL" in sql
             assert "CAST(:quote_currency AS TEXT) IS NULL" in sql
@@ -60,7 +62,8 @@ def test_owner_paper_fills_filter_pair_and_fill_before_limit():
             assert "o.execution_environment" in sql
             assert sql.index("UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT)") < sql.index("LIMIT :limit")
             assert params == {"user_id": 7, "asset": "BTC", "quote_currency": "EUR",
-                              "bot_id": 9, "market_id": 42, "limit": 30}
+                              "bot_id": 9, "market_id": 42, "decision_id": None,
+                              "limit": 30}
             class Result:
                 def mappings(self):
                     return self
@@ -72,6 +75,34 @@ def test_owner_paper_fills_filter_pair_and_fill_before_limit():
         7, asset="BTC", quote_currency="EUR", bot_id=9, market_id=42, limit=100,
     ))
     assert rows == [{"execution_id": 81, "symbol": "BTC", "quote_currency": "EUR"}]
+
+
+def test_historical_paper_fill_lookup_filters_owner_and_exact_decision():
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+
+    class Session:
+        async def execute(self, query, params):
+            sql = str(query)
+            assert "e.user_id=:user_id" in sql
+            assert "o.decision_id=CAST(:decision_id AS BIGINT)" in sql
+            assert "BOOL_AND(valuation_version >= 2)" in sql
+            assert params["user_id"] == 7 and params["decision_id"] == 701
+            assert params["asset"] == "BTC"
+
+            class Result:
+                def mappings(self):
+                    return self
+
+                def all(self):
+                    return [{"execution_id": 902, "decision_id": 701,
+                             "filled_amount_eur": 9.88}]
+
+            return Result()
+
+    rows = asyncio.run(BotRepository(Session()).get_owner_paper_fills_for_decision(
+        7, 701, asset="BTC",
+    ))
+    assert rows[0]["filled_amount_eur"] == 9.88
 
 
 def test_paper_price_reads_saved_exact_market_only():

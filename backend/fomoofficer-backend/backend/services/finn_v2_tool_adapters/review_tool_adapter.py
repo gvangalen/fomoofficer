@@ -503,7 +503,8 @@ class ReviewToolAdapter:
                     reason = (safety.get("reason") if safety.get("state") in {"blocked", "error"}
                               else None) or next(iter(reasons), None) or safety.get("reason")
                     referenced_bot_decisions.append({
-                        "bot_id": row["bot_id"], "bot_name": str(row.get("bot_name") or "")[:100],
+                        "bot_id": row["bot_id"], "decision_id": row.get("decision_id"),
+                        "bot_name": str(row.get("bot_name") or "")[:100],
                         "symbol": row.get("symbol"), "is_live": bool(row.get("is_live")),
                         "pair": decision_pair,
                         "action": row.get("action"), "decision_kind": row.get("decision_kind"),
@@ -595,6 +596,26 @@ class ReviewToolAdapter:
                 quote_currency=requested_quote or None,
                 bot_id=requested_bot, market_id=requested_market, limit=30,
             )
+            if hasattr(self.repository, "get_owner_paper_fills_for_decision"):
+                # Only one owner's bot is answerable without ambiguity. Fetch
+                # its exact decision fill even when >30 newer fills exist.
+                answerable = (referenced_bot_decisions or latest_decisions)
+                if requested_bot is not None:
+                    answerable = [row for row in answerable if row.get("bot_id") == requested_bot]
+                elif len({row.get("bot_id") for row in answerable}) != 1:
+                    answerable = []
+                seen_decisions: set[int] = set()
+                for decision in answerable:
+                    if type(decision.get("decision_id")) is not int or decision.get("is_live") is True:
+                        continue
+                    if decision["decision_id"] in seen_decisions:
+                        continue
+                    seen_decisions.add(decision["decision_id"])
+                    exact = await self.repository.get_owner_paper_fills_for_decision(
+                        user_id, decision["decision_id"], asset=requested_asset or None,
+                    )
+                    known = {item.get("execution_id") for item in recent}
+                    recent.extend(item for item in exact if item.get("execution_id") not in known)
             for fill in recent:
                 if (str(fill.get("execution_environment") or "").lower() != "paper"
                         or str(fill.get("status") or "").lower() != "filled"
@@ -609,6 +630,7 @@ class ReviewToolAdapter:
                 paper_fills.append({
                     "execution_id": fill.get("execution_id"),
                     "bot_id": fill.get("bot_id"),
+                    "decision_id": fill.get("decision_id"),
                     "market_id": fill.get("market_id"),
                     "bot_name": fill.get("bot_name"),
                     "symbol": fill.get("symbol"),
@@ -616,6 +638,7 @@ class ReviewToolAdapter:
                     if fill.get("symbol") and fill.get("quote_currency") else None,
                     "side": fill.get("side"),
                     "filled_qty": fill.get("filled_qty"),
+                    "filled_amount_eur": fill.get("filled_amount_eur"),
                     "order_quote_amount_eur": fill.get("quote_amount_eur"),
                     "executed_at": self._utc_instant(at).isoformat() if at else None,
                     "source": fill.get("source"),
