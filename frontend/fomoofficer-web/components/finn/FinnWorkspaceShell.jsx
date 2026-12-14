@@ -65,6 +65,7 @@ export default function FinnWorkspaceShell({ children }) {
   const commandNonceRef = useRef(0);
   const onboardingProfileHandoffRef = useRef(false);
   const isAnalysisV3 = searchParams.get("variant") !== "legacy";
+  const isSettingsRoute = pathname === "/profile" || pathname?.startsWith("/settings");
   const isAdminRoute = pathname?.startsWith("/admin");
   const onboardingQueryMode = searchParams.get("onboarding") === "1";
   const isOnboardingRoute = pathname?.startsWith("/onboarding") || onboardingQueryMode;
@@ -279,7 +280,7 @@ export default function FinnWorkspaceShell({ children }) {
                 chatOpen ? "pb-8" : "pb-10 lg:pb-12"
               }`}
             >
-              {!isOnboardingRoute ? (
+              {!isOnboardingRoute && !isSettingsRoute ? (
                 <FinnCoachFeed key={user?.id || "anonymous"} onDiscuss={discussFeedItem} />
               ) : null}
 

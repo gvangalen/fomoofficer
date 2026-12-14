@@ -5,7 +5,7 @@ import { ArrowRight, RefreshCw, Wallet } from "lucide-react";
 import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { fetchBotTrades, fetchPortfolioSummary, fetchVerifiedPortfolioHistory, transferPaperCash } from "@/lib/api/botApi";
-import { getAssistantPreferences } from "@/lib/api/ai";
+import { getAssistantPreferences, updateAssistantPreferences } from "@/lib/api/ai";
 import { openFinnContext } from "@/lib/finnCommandSearch";
 import Link from "next/link";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/i18n";
@@ -50,6 +50,31 @@ function PortfolioPageInner() {
   const [portfolioPreferencesStatus, setPortfolioPreferencesStatus] = useState("loading");
   const [portfolioPreferencesReload, setPortfolioPreferencesReload] = useState(0);
   const transferKey = useRef(null);
+  const [cashAlertDraft, setCashAlertDraft] = useState({ paper: "", live: "" });
+  const [cashAlertEnabled, setCashAlertEnabled] = useState({ paper: false, live: false });
+  const [cashAlertSaving, setCashAlertSaving] = useState(false);
+  const [cashAlertMessage, setCashAlertMessage] = useState(null);
+
+  const saveCashAlert = async (event) => {
+    event.preventDefault();
+    const target = environment;
+    const value = cashAlertEnabled[target] ? Number(cashAlertDraft[target]) : 0;
+    if (cashAlertEnabled[target] && (!Number.isInteger(value) || value < 1 || value > 99)) {
+      setCashAlertMessage({ error: true, text: copy.cashAlertError });
+      return;
+    }
+    setCashAlertSaving(true);
+    setCashAlertMessage(null);
+    try {
+      await updateAssistantPreferences({ [`${target}_cash_alert_below_pct`]: value });
+      setPortfolioPreferences((current) => ({ ...current, [target]: value }));
+      setCashAlertMessage({ error: false, text: copy.cashAlertSaved });
+    } catch {
+      setCashAlertMessage({ error: true, text: copy.cashAlertSaveFailed });
+    } finally {
+      setCashAlertSaving(false);
+    }
+  };
 
   const money = useCallback((value) => known(value)
     ? formatCurrency(Number(value), locale, "EUR", { maximumFractionDigits: 2 })
@@ -100,6 +125,8 @@ function PortfolioPageInner() {
         paper: Number(preferences.paper_cash_alert_below_pct) || 0,
         live: Number(preferences.live_cash_alert_below_pct) || 0,
       });
+      setCashAlertDraft({ paper: preferences.paper_cash_alert_below_pct > 0 ? String(preferences.paper_cash_alert_below_pct) : "", live: preferences.live_cash_alert_below_pct > 0 ? String(preferences.live_cash_alert_below_pct) : "" });
+      setCashAlertEnabled({ paper: preferences.paper_cash_alert_below_pct > 0, live: preferences.live_cash_alert_below_pct > 0 });
       setPortfolioPreferencesStatus("ready");
     }).catch(() => { if (active) setPortfolioPreferencesStatus("error"); });
     loadPortfolioPreferences();
@@ -166,6 +193,7 @@ function PortfolioPageInner() {
     setError(null);
     setSelectedId(null);
     setEnvironment(nextEnvironment);
+    setCashAlertMessage(null);
   };
 
   const updatePaperTransfer = (change) => {
@@ -214,7 +242,7 @@ function PortfolioPageInner() {
         <div className="flex items-center gap-2">
           <div className="flex rounded-xl border border-slate-200 p-1 dark:border-slate-700" role="group" aria-label={copy.environment}>
             {(["paper", "live"]).map((item) => (
-              <button key={item} type="button" onClick={() => selectEnvironment(item)}
+              <button key={item} type="button" disabled={cashAlertSaving} onClick={() => selectEnvironment(item)}
                 aria-pressed={environment === item}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold ${environment === item ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>
                 {copy[item]}
@@ -242,11 +270,26 @@ function PortfolioPageInner() {
         </div>}
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
           <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
-          {portfolioPreferencesStatus === "ready" && <span>{copy.cashAlertStatus}: <strong>{portfolioPreferences[environment] > 0
-            ? copy.cashAlertBelow.replace("{percentage}", formatNumber(portfolioPreferences[environment], locale))
-            : copy.cashAlertNotSet}</strong></span>}
         </div>
-        {portfolioPreferencesStatus === "ready" && <p className="mt-2 text-xs text-slate-500">{copy.goalVsFloorHelp}</p>}
+        {portfolioPreferencesStatus === "ready" && <form onSubmit={saveCashAlert} className="mt-4 space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-900">
+          <fieldset disabled={cashAlertSaving} className="space-y-3 disabled:opacity-60">
+            <legend className="text-sm font-semibold">{copy.cashAlertStatus}</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={cashAlertEnabled[environment]}
+                onChange={(event) => { setCashAlertEnabled((current) => ({ ...current, [environment]: event.target.checked })); setCashAlertMessage(null); }} />
+              {copy.cashAlertEnable}
+            </label>
+            <p className="text-xs text-slate-500">{copy.goalVsFloorHelp}</p>
+            {cashAlertEnabled[environment] && <label className="flex flex-wrap items-center gap-2 text-sm">
+              {copy.cashAlertThreshold}
+              <input type="number" required min="1" max="99" step="1" value={cashAlertDraft[environment]}
+                onChange={(event) => { setCashAlertDraft((current) => ({ ...current, [environment]: event.target.value })); setCashAlertMessage(null); }}
+                className="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-950" /> %
+            </label>}
+            <button type="submit" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white">{cashAlertSaving ? copy.cashAlertSaving : copy.cashAlertSave}</button>
+          </fieldset>
+          {cashAlertMessage && <p role={cashAlertMessage.error ? "alert" : "status"} className={`text-xs ${cashAlertMessage.error ? "text-red-600" : "text-emerald-700"}`}>{cashAlertMessage.text}</p>}
+        </form>}
         <Link href="/profile#portfolio-preferences" className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">
           {copy.goalEdit}
         </Link>
