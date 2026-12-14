@@ -325,6 +325,7 @@ class ReviewToolAdapter:
                        st.symbol AS setup_symbol,
                        st.min_benchmark_score AS setup_min_score,
                        st.max_benchmark_score AS setup_max_score,
+                       st.setup_type, st.dca_frequency, st.dca_trigger_mode, st.dca_day,
                        COALESCE(b.is_live,FALSE) AS is_live,
                        o.status AS order_status, o.quote_amount_eur AS filled_amount_eur
                 FROM bot_decisions d JOIN bot_configs b
@@ -382,6 +383,9 @@ class ReviewToolAdapter:
                 current_setup = {
                     "min_benchmark_score": selected.get("setup_min_score"),
                     "max_benchmark_score": selected.get("setup_max_score"),
+                    **{key: selected[key] for key in (
+                        "setup_type", "dca_frequency", "dca_trigger_mode", "dca_day",
+                    ) if selected.get(key) is not None},
                 }
             snapshot = None
             if selected and isinstance(selected_feed_snapshot, dict):
@@ -431,6 +435,8 @@ class ReviewToolAdapter:
                     "paper_order_status": snapshot["order_status"] if snapshot else selected["order_status"],
                     "reasons": snapshot["reasons"] if snapshot else saved_reasons,
                     "paper_executed": paper_executed,
+                    "proposal_amount_eur": (snapshot["amount_eur"] if snapshot
+                                             else selected.get("amount_eur")),
                     "filled_amount_eur": (snapshot["amount_eur"] if snapshot and paper_executed
                                           else selected["filled_amount_eur"] if paper_executed else None),
                     "source_row_changed": bool(snapshot and decision_at != self._utc_instant(selected["decision_ts"])),

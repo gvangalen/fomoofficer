@@ -1120,6 +1120,10 @@ def render_selected_paper_feed_decision(
                      + (f" voor €{amount}" if amount else "") + ".")
     else:
         execution = "Bij dit besluit is geen gevulde Paper-order bevestigd."
+    proposal_amount = _number(selected.get("proposal_amount_eur"))
+    proposal_text = (f" Het opgeslagen koopvoorstel was €{proposal_amount}."
+                     if action == "buy" and selected.get("paper_executed") is not True
+                     and proposal_amount and Decimal(proposal_amount) > 0 else "")
     reasons = selected.get("reasons")
     saved_reasons = []
     seen_reasons = set()
@@ -1127,6 +1131,8 @@ def render_selected_paper_feed_decision(
         if not isinstance(reason, str) or not reason.strip():
             continue
         cleaned = reason.strip()[:240].rstrip(".!? ")
+        if cleaned == "Scheduled DCA amount selected from the confirmed plan":
+            cleaned = "Het periodieke aankoopbedrag volgt je bevestigde plan"
         normalized = cleaned.casefold()
         if normalized in seen_reasons:
             continue
@@ -1158,6 +1164,17 @@ def render_selected_paper_feed_decision(
             setup_text = (f" De huidige setup van deze bot voor {current_label} gebruikt een score van {zone}."
                           if current_label else
                           f" Je huidige setup voor {label} vraagt een score van {zone}.")
+        if (str(setup.get("setup_type") or "").lower() == "dca"
+                and str(setup.get("dca_frequency") or "").lower() == "weekly"
+                and str(setup.get("dca_trigger_mode") or "calendar").lower() == "calendar"):
+            weekdays = {"1": "maandag", "2": "dinsdag", "3": "woensdag",
+                        "4": "donderdag", "5": "vrijdag", "6": "zaterdag", "7": "zondag",
+                        "monday": "maandag", "tuesday": "dinsdag", "wednesday": "woensdag",
+                        "thursday": "donderdag", "friday": "vrijdag", "saturday": "zaterdag",
+                        "sunday": "zondag"}
+            buy_day = weekdays.get(str(setup.get("dca_day") or "").lower())
+            if buy_day:
+                setup_text += f" Het huidige gekoppelde weekplan heeft {buy_day} als koopdag."
     reasons_lower = " ".join(saved_reasons).casefold()
     if action == "sell" and selected.get("paper_executed") is True:
         next_step = (" De gevulde order alleen bewijst niet dat de hele positie is gesloten; "
@@ -1186,7 +1203,7 @@ def render_selected_paper_feed_decision(
                      + ("het moment op de kaart." if from_feed_card else "het genoemde historische moment.")
                      if selected.get("source_row_changed") is True else "")
     return (f"Je Paper-bot voor {label} besloot op {at} ({zone_name}) te "
-            f"{action_text}. {execution}"
+            f"{action_text}. {execution}{proposal_text}"
             f"{reason_text}{setup_text}{next_step}{revision_note}")
 
 

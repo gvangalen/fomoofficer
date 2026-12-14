@@ -3297,6 +3297,11 @@ class FinnResponsesFrontDoor:
         # owner's decision before the model can answer from chat text alone.
         # This is read-only; a separate confirmed action handles any order.
         decision_assets = mentioned_catalog_symbols(message)
+        explicit_bot_score_gap = bool(
+            re.search(r"\bbot\s*#?\s*\d+\b", message, re.I)
+            and re.search(r"\b(?:benchmark\w*|score\w*)\b", message, re.I)
+            and re.search(r"\b(?:onvoldoende|ontbreek\w*|blokkade\w*|geblokkeerd)\b", message, re.I)
+        )
         if (getattr(self, "model_led_coach", False)
                 and locale.lower().startswith("nl")
                 and bot_position_asset is None
@@ -3308,8 +3313,9 @@ class FinnResponsesFrontDoor:
                 and not re.search(r"\b(?:conceptsetup|indicator\w*|weging\w*)\b", message, re.I)
                 and not _personal_saved_smart_dca_question(message)
                 and not _saved_smart_dca_coach_question(message)
-                and re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
-                and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)):
+                and (explicit_bot_score_gap or (
+                    re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
+                    and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)))):
             asset = next(iter(decision_assets))
             call = replace(
                 catalog.validate("get_decision_history", {"asset": asset}),

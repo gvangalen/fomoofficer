@@ -500,6 +500,25 @@ def test_clicked_paper_buy_card_keeps_verified_filled_amount():
     assert "kopen (buy)" in text and "€393.01" in text
 
 
+def test_clicked_weekly_paper_proposal_shows_amount_and_day_in_dutch():
+    from backend.services.finn_v2_factual_source_answer import render_selected_paper_feed_decision
+    text = render_selected_paper_feed_decision({"results": [{"scope": "read_review_history",
+        "status": "completed", "data": {"selected_feed_decision": {
+            "symbol": "ETH/EUR", "pair": "ETH/EUR", "action": "buy",
+            "decision_at": "2026-12-13T23:00:18+00:00", "paper_executed": False,
+            "proposal_amount_eur": 10,
+            "reasons": ["Scheduled DCA amount selected from the confirmed plan"],
+            "current_setup": {"setup_type": "dca", "dca_frequency": "weekly",
+                              "dca_trigger_mode": "calendar", "dca_day": "1"},
+        }}}]}, symbol="ETH", user_time_zone="Europe/Amsterdam")
+    assert "2026-12-14 00:00:18 CET" in text
+    assert "koopvoorstel was €10" in text
+    assert "maandag als koopdag" in text
+    assert "Het periodieke aankoopbedrag volgt je bevestigde plan" in text
+    assert "Scheduled DCA" not in text
+    assert "geen gevulde Paper-order bevestigd" in text
+
+
 def test_legacy_houd_vast_action_is_a_selected_wait_card():
     from backend.services.finn_v2_factual_source_answer import render_selected_paper_feed_decision
     text = render_selected_paper_feed_decision({"results": [{"scope": "read_review_history",

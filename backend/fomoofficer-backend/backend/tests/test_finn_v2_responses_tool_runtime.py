@@ -17244,6 +17244,45 @@ def test_saved_smart_dca_question_keeps_its_plan_route_before_bot_coaching(monke
     assert result.response.response_id == "answer"
 
 
+def test_named_bot_score_gap_reads_saved_decision_before_coaching():
+    question = ("Waarom meldt de BTC-bot 129 dat benchmarkgegevens onvoldoende zijn "
+                "terwijl ik BTC/EUR- en BTC/USDT-scores zie? Controleer de botbeslissing van vandaag.")
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [{
+            "scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{
+                    "bot_id": 129, "symbol": "BTC", "pair": None, "is_live": False,
+                    "action": "hold", "persistence_status": "planned",
+                    "safety_reason": "Actuele benchmarkgegevens zijn onvoldoende voor deze trade.",
+                    "decision_at": "2026-12-14T16:45:33+00:00",
+                }],
+            },
+        }]}
+
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="named-bot-score-gap", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC", locale="nl",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert len(calls) == 1 and calls[0].name == "get_decision_history"
+    assert calls[0].inputs["asset"] == "BTC"
+    assert "read_review_history" in calls[0].read_tools
+    assert "geen exact handelspaar" in result.response.text
+    assert "BTC/EUR" not in result.response.text or "niet aan dit botbesluit" in result.response.text
+    assert "onvoldoende" in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+        user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", verified.reason
+
+
 def test_explicit_bot_status_and_decision_require_separate_owner_reads():
     question = (
         "Beoordeel het laatste Paper-Holdbesluit van mijn bestaande Strategie long term dca btc Bot voor BTC. "

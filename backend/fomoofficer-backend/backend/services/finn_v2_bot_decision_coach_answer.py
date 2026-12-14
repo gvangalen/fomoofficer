@@ -60,7 +60,12 @@ def render_bot_decision_coach_answer(
     user_time_zone: str | None = None, requested_pair: str | None = None,
 ) -> str | None:
     """Handle only buy/wait coaching with a named bot; leave other chat model-led."""
-    if not re.search(r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I):
+    score_gap_question = bool(
+        re.search(r"\bbot\s*#?\s*\d+\b", message, re.I)
+        and re.search(r"\b(?:benchmark\w*|score\w*)\b", message, re.I)
+        and re.search(r"\b(?:onvoldoende|ontbreek\w*|blokkade\w*|geblokkeerd)\b", message, re.I)
+    )
+    if not score_gap_question and not re.search(r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I):
         return None
     if not re.search(r"\bbot\b|\bweekbot\b|\bbot\d+\b", message, re.I):
         return None
@@ -172,6 +177,9 @@ def render_bot_decision_coach_answer(
     elif requested_pair and not pair:
         opening += (f" Bij dit opgeslagen botbesluit is geen handelspaar vastgelegd. "
                     f"De score voor {requested_pair.upper()} is daardoor niet aan deze bot gekoppeld.")
+    elif score_gap_question and not pair:
+        opening += (" Bij deze oudere bot is geen exact handelspaar vastgelegd. "
+                    "Scores voor afzonderlijke handelsparen zijn daardoor niet aan dit botbesluit gekoppeld.")
     if decision == "buy" and status in {"planned", "pending"}:
         filled = row.get("paper_order_filled")
         if filled is True:

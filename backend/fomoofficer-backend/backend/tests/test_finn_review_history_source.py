@@ -487,6 +487,50 @@ def test_selected_historical_paper_decision_survives_newer_bot_decision():
     assert result["as_of"] == datetime(2026, 11, 10, 14, tzinfo=timezone.utc)
 
 
+def test_selected_weekly_paper_proposal_projects_saved_amount_and_buy_day():
+    class Empty:
+        async def recent(self, user_id, *, days, limit, symbol=None):
+            return {"status": "no_data", "coverage": {"trades": 0, "analyzed": 0,
+                "pending": 0, "unavailable": 0}, "reviews": []}
+
+    class Session:
+        async def execute(self, _query, params):
+            assert params == {"user_id": 42, "decision_id": 814}
+            class Result:
+                def mappings(self):
+                    return self
+                def first(self):
+                    return {"id": 814, "bot_id": 300, "bot_name": "ETH weekkoop",
+                            "symbol": "ETH", "decision_symbol": "ETH",
+                            "market_asset_symbol": "ETH", "quote_currency": "EUR",
+                            "decision_market_id": 14, "bot_market_id": 14,
+                            "strategy_market_id": 14, "setup_market_id": 14,
+                            "bot_symbol": "ETH", "strategy_symbol": "ETH", "setup_symbol": "ETH",
+                            "setup_type": "dca", "dca_frequency": "weekly",
+                            "dca_trigger_mode": "calendar", "dca_day": "1",
+                            "setup_min_score": None, "setup_max_score": None,
+                            "action": "buy", "status": "planned", "amount_eur": 10,
+                            "reason_json": [], "decision_ts": datetime(2026, 12, 13, 23, tzinfo=timezone.utc),
+                            "order_status": None, "filled_amount_eur": None}
+            return Result()
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.session = Session()
+    adapter.repository = Empty()
+    adapter.bot_service = Empty()
+    adapter.closed_trades = Empty()
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    adapter.sources = FinnV2InformationSourceRegistry()
+    result = asyncio.run(adapter.execute(user_id=42, asset="ETH",
+        selector={"_latest_bot_decisions_only": True}, selected_feed_decision_id=814))
+    selected = result["data"].selected_feed_decision
+    assert selected["pair"] == "ETH/EUR"
+    assert selected["proposal_amount_eur"] == 10
+    assert selected["filled_amount_eur"] is None
+    assert selected["current_setup"]["dca_frequency"] == "weekly"
+    assert selected["current_setup"]["dca_day"] == "1"
+
+
 @pytest.mark.parametrize("requested_pair", [None, "AAPL/USD"])
 def test_free_chat_historical_minute_uses_owner_feed_snapshot_after_row_revision(requested_pair):
     original = datetime(2026, 12, 10, 22, 45, 18, tzinfo=timezone.utc)
@@ -802,6 +846,56 @@ def test_same_day_bot_row_update_preserves_owner_feed_snapshot():
     assert selected["paper_executed"] is False
     assert selected["reasons"] == ["Score buiten de opgeslagen koopzone"]
     assert result["as_of"] == datetime(2026, 11, 16, 6, 0, 18, tzinfo=timezone.utc)
+
+
+def test_selected_weekly_feed_keeps_snapshot_amount_separate_from_current_buy_day():
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+
+    class Empty:
+        async def get_latest_bot_decisions_for_owner(self, user_id):
+            return []
+        async def get_bot_history(self, user_id, days):
+            return []
+        async def recent(self, user_id, *, days, limit, symbol=None):
+            return {"status": "no_data", "reviews": []}
+
+    class Session:
+        async def execute(self, _query, params):
+            assert params == {"user_id": 42, "decision_id": 813}
+            class Result:
+                def mappings(self):
+                    return self
+                def first(self):
+                    return {"id": 813, "bot_id": 300, "bot_name": "ETH weekbot",
+                            "symbol": "ETH", "bot_symbol": "ETH", "strategy_symbol": "ETH",
+                            "setup_symbol": "ETH", "quote_currency": "EUR",
+                            "market_asset_symbol": "ETH", "decision_market_id": 5,
+                            "bot_market_id": 5, "strategy_market_id": 5, "setup_market_id": 5,
+                            "action": "buy", "status": "planned", "amount_eur": 20,
+                            "setup_type": "dca", "dca_frequency": "weekly",
+                            "dca_trigger_mode": "calendar", "dca_day": 2,
+                            "decision_ts": datetime(2026, 12, 14, 11, tzinfo=timezone.utc),
+                            "order_status": None, "filled_amount_eur": None}
+            return Result()
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.session = Session()
+    adapter.repository = Empty()
+    adapter.bot_service = Empty()
+    adapter.closed_trades = Empty()
+    adapter.sources = FinnV2InformationSourceRegistry()
+    snapshot = {"event_type": "bot_decision", "subject_id": "300",
+                "source_observed_at": "2026-12-14T00:00:00+00:00", "evidence": {
+                    "decision_id": 813, "action": "buy", "status": "planned",
+                    "amount_eur": 10,
+                    "source_observed_at": "2026-12-14T00:00:00+00:00"}}
+    result = asyncio.run(adapter.execute(user_id=42, asset="ETH",
+        selector={"_latest_bot_decisions_only": True}, selected_feed_decision_id=813,
+        selected_feed_snapshot=snapshot))
+    selected = result["data"].selected_feed_decision
+    assert selected["proposal_amount_eur"] == 10
+    assert selected["current_setup"]["dca_day"] == 2
+    assert selected["source_row_changed"] is True
 
 
 

@@ -4,6 +4,30 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Trader-logboek QA4: eerste BTC-vraag en ETH-feedkaart (14 december 2026)
+
+Phase: `LOCAL_VALIDATED_CANDIDATE`. Branch:
+`codex/cfo-trader-logbook-feed-qa4-20261214`. Een ingelogde Build-diagnose
+op live `1473a8ef127ffb50373d55a6b6927334a78d6bf1` vond twee
+zichtbare fouten: de eerste vraag waarom bot 129 onvoldoende data meldt naast
+BTC-paarscores eindigde zonder bronantwoord; de aangeklikte ETH/EUR-weekkoopkaart
+noemde het opgeslagen voorstelbedrag en de gekoppelde huidige koopdag niet en
+toonde een ruwe Engelstalige reden. Er is geen order of botinstelling gewijzigd.
+De reparatie leidt een expliciete genummerde bot-scoreblokkade via de
+eigenaargebonden besluitlezing, zonder BTC/EUR of BTC/USDT aan een oude bot
+zonder exact handelspaar toe te schrijven. De geselecteerde Paper-kaart toont
+het historische voorstelbedrag uit haar onveranderlijke snapshot en labelt
+de koopdag als huidige gekoppelde planregel. De ruwe DCA-reden is vertaald.
+Gerichte tests: **1.245 geslaagd**, één bestaande AsyncMock-waarschuwing.
+De volledige backendset: **6.714 geslaagd, 10 overgeslagen, 51 waarschuwingen**.
+Frontend-typecheck is groen; de frontendcode is niet gewijzigd.
+Onafhankelijke read-only QA-codecontrole vond geen releaseblokkade.
+Actiecontracten en providerselectie zijn niet gewijzigd; de 18/18 lokale
+worker-actiematrix en 20/20 + 109/109 echte providerselectieproeven uit de
+voorgaande batch blijven de laatste toepasselijke integratieproeven.
+Een ingelogde herproef en onafhankelijke live acceptatie op de definitieve
+deploy-SHA zijn nog nodig. De Build-browserdiagnose is geen QA-verdict.
+
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
 Phase: `LIVE_QA_PENDING_QA3`. Eerste branch: `codex/cfo-trader-logbook-fixes-20261213`,
