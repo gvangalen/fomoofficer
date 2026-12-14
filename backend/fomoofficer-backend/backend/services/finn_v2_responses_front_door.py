@@ -44,6 +44,9 @@ from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolErr
 from backend.services.finn_v2_responses_tool_relevance import FinnResponsesToolRelevanceGuard
 from backend.services.finn_v2_verified_turn_context import project_verified_turn
 from backend.services.finn_v2_bot_subject_claims import focused_bot_id
+from backend.services.finn_v2_historical_paper_portfolio import (
+    requested_historical_paper_day, render_historical_paper_portfolio, historical_time_zone,
+)
 from backend.services.finn_v2_verified_setup_reference import (
     listed_setup_ordinal, references_selected_setup, verified_selected_setup,
     verified_selected_setup_asset,
@@ -3291,6 +3294,38 @@ class FinnResponsesFrontDoor:
                         response_id_reusable=False,
                     ), None, previous_response, locale=locale,
                 )
+        historical_zone = historical_time_zone(workspace_hints.get("time_zone")).key
+        historical_paper = (requested_historical_paper_day(message, time_zone=historical_zone)
+                            if locale.lower().startswith("nl") else None)
+        if getattr(self, "model_led_coach", False) and historical_paper:
+            requested_day, requested_evening = historical_paper
+            historical_assets = mentioned_catalog_symbols(message)
+            historical_asset = next(iter(historical_assets)) if len(historical_assets) == 1 else None
+            call = replace(
+                catalog.validate("get_portfolio_and_exposure", {"environment": "paper"}),
+                read_tools=("read_portfolio",),
+                inputs={"environment": "paper", "historical_date": requested_day.isoformat(),
+                        "historical_time_zone_name": historical_zone},
+            )
+            try:
+                historical_read = await self.reads(call)
+            except Exception:
+                logger.exception("FINN historical Paper portfolio read failed")
+                historical_read = {"status": "unavailable", "results": []}
+            trace = ({"name": call.name,
+                      "status": historical_read.get("status", "unavailable"),
+                      "arguments": call.inputs, "result": historical_read},)
+            return FinnResponsesFrontDoorResult(
+                FinnResponsesResult(
+                    text=render_historical_paper_portfolio(
+                        historical_read, day=requested_day,
+                        evening=requested_evening, asset=historical_asset,
+                        time_zone=historical_zone),
+                    response_id=f"historical-paper-portfolio-{self.run_id}",
+                    tool_trace=trace, answer_kind="factual_source",
+                    model_led_coach=False, response_id_reusable=False,
+                ), None, previous_response, locale=locale,
+            )
         bot_position_asset = bot_position_coaching_asset(message)
         # A question about whether to buy or wait after a bot proposal is a
         # decision review, even when it contains the verb "kopen". Read the
@@ -3301,6 +3336,12 @@ class FinnResponsesFrontDoor:
             re.search(r"\bbot\s*#?\s*\d+\b", message, re.I)
             and re.search(r"\b(?:benchmark\w*|score\w*)\b", message, re.I)
             and re.search(r"\b(?:onvoldoende|ontbreek\w*|blokkade\w*|geblokkeerd)\b", message, re.I)
+        )
+        historical_bot_outcome = bool(
+            re.search(r"\b(?:vorige|afgelopen)\s+(?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
+                      message, re.I)
+            and re.search(r"\b(?:koopvoorstel|besluit|beslissing)\b", message, re.I)
+            and re.search(r"\b(?:uitgevoerd|gevuld|aankoop|gekocht|volgende)\b", message, re.I)
         )
         if (getattr(self, "model_led_coach", False)
                 and locale.lower().startswith("nl")
@@ -3313,7 +3354,7 @@ class FinnResponsesFrontDoor:
                 and not re.search(r"\b(?:conceptsetup|indicator\w*|weging\w*)\b", message, re.I)
                 and not _personal_saved_smart_dca_question(message)
                 and not _saved_smart_dca_coach_question(message)
-                and (explicit_bot_score_gap or (
+                and (explicit_bot_score_gap or historical_bot_outcome or (
                     re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
                     and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)))):
             asset = next(iter(decision_assets))

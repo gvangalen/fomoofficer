@@ -371,10 +371,22 @@ class PortfolioBrokerHoldingData(BaseModel):
     value_eur: Optional[float] = None
 
 
+class HistoricalPaperPortfolioSnapshotData(BaseModel):
+    captured_at: datetime
+    source_min_at: Optional[datetime] = None
+    equity_eur: float
+    cash_eur: float
+    position_value_eur: float
+    covered_bot_count: int
+    position_coverage_complete: bool = False
+    positions: List[Dict[str, Any]] = Field(default_factory=list)
+
+
 class PortfolioData(BaseModel):
     global_: PortfolioGlobalData = Field(default_factory=PortfolioGlobalData, alias="global")
     bots: List[PortfolioBotData] = Field(default_factory=list)
     broker_holdings: List[PortfolioBrokerHoldingData] = Field(default_factory=list)
+    historical_snapshot: Optional[HistoricalPaperPortfolioSnapshotData] = None
     read_at: Optional[datetime] = None
     valuation_available: bool = False
     environment: Optional[Literal["paper", "live"]] = None

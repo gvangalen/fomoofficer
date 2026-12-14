@@ -47,6 +47,21 @@ def test_past_weekly_proposal_uses_linked_bot_and_next_due_day(monkeypatch):
     assert "handmatige Paper-koop" in answer
     assert "bot 22" not in answer
 
+    class MondayDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 14, 10, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(module, "datetime", MondayDateTime)
+    monday_answer = render_bot_decision_coach_answer(
+        "Wat gebeurde er met mijn ETH/EUR-weekbot vorige maandag (7 december)? "
+        "Was het koopvoorstel uitgevoerd, en wanneer is de volgende geplande koopdag volgens mijn huidige plan?",
+        trace, asset="ETH", requested_pair="ETH/EUR",
+    )
+    assert "Vandaag, 14 december 2026" in monday_answer
+    assert "koopdag daarna is 21 december 2026" in monday_answer
+
 
 def test_missing_historical_day_does_not_borrow_latest_decision():
     trace = _trace(("read_review_history", {"referenced_bot_decisions": [],

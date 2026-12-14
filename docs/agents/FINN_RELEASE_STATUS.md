@@ -6,7 +6,8 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek QA4: eerste BTC-vraag en ETH-feedkaart (14 december 2026)
 
-Phase: `LOCAL_VALIDATED_CANDIDATE`. Branch:
+Phase: `LOCAL_VALIDATED_CANDIDATE`. Reparatiebranch:
+`codex/cfo-trader-logbook-qa4-repair-20261214`. Eerste branch:
 `codex/cfo-trader-logbook-feed-qa4-20261214`. Een ingelogde Build-diagnose
 op live `1473a8ef127ffb50373d55a6b6927334a78d6bf1` vond twee
 zichtbare fouten: de eerste vraag waarom bot 129 onvoldoende data meldt naast
@@ -25,8 +26,28 @@ Onafhankelijke read-only QA-codecontrole vond geen releaseblokkade.
 Actiecontracten en providerselectie zijn niet gewijzigd; de 18/18 lokale
 worker-actiematrix en 20/20 + 109/109 echte providerselectieproeven uit de
 voorgaande batch blijven de laatste toepasselijke integratieproeven.
-Een ingelogde herproef en onafhankelijke live acceptatie op de definitieve
-deploy-SHA zijn nog nodig. De Build-browserdiagnose is geen QA-verdict.
+De eerste batch is via PR #1678 gedeployed als `69ebdda1e544a27fae7a23f8cf3be119dbecfe39`:
+PR-CI 49342774043, main-CI 49344332616 en Auto Deploy 49345794304 slaagden.
+Publieke backend en frontend toonden beide die SHA en HTTP 200. In een ingelogde
+Build-browserdiagnose slaagden de exacte BTC-bot129-vraag en ETH-feedkaart.
+Twee nieuwe vrije vragen faalden: de historische ETH/EUR-weekbotvraag gaf geen
+bronantwoord, en een vraag naar de Paper-portefeuille van zondagavond kreeg
+het actuele saldo in plaats van de gedateerde meting. Dit is geen onafhankelijk
+QA-verdict. Er is geen order of botinstelling gewijzigd.
+
+De tweede batch routeert ook een historische ETH-weekbotvraag rechtstreeks naar
+de eigenaargebonden besluit- en planlezing; op maandag noemt CFO zowel de
+koopdag van vandaag als de koopdag erna. Een expliciete historische
+Paper-portefeuillevraag leest uitsluitend een eigenaargebonden v2-uurmeting van
+de gevraagde lokale dag. Het antwoord maakt het uurvak zichtbaar en meldt of
+een avondmeting ontbreekt. De verifier herleidt het antwoord opnieuw uit
+dezelfde bron. Er is geen terugval naar het huidige saldo. De volledige
+backendset slaagde met **6.724 geslaagd, 10 overgeslagen, 51 waarschuwingen**;
+na de tijdzonecorrectie slaagden de betrokken **1.194 tests**. QA-, Security- en
+Architecture-codecontrole vond na reparatie geen blokkade voor de geteste
+Amsterdamse route. Actiecontract en providerselectie zijn niet gewijzigd;
+de voorgaande worker- en echte-providerintegratieproeven blijven toepasselijk.
+PR-CI, main-CI, Auto Deploy en ingelogde live herproef zijn nog nodig.
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 

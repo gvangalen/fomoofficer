@@ -3457,6 +3457,37 @@ class FinnResponsesAnswerVerifier:
             return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
+            if result.response_id.startswith("historical-paper-portfolio-"):
+                from backend.services.finn_v2_historical_paper_portfolio import (
+                    requested_historical_paper_day, render_historical_paper_portfolio,
+                    historical_time_zone,
+                )
+
+                historical_zone = historical_time_zone(user_time_zone).key
+                requested = requested_historical_paper_day(message, time_zone=historical_zone)
+                call = calls[0] if len(calls) == 1 else None
+                args = (call.get("arguments") or {}) if isinstance(call, dict) else {}
+                read = call.get("result") if isinstance(call, dict) else None
+                assets = mentioned_catalog_symbols(message)
+                valid = (
+                    requested is not None and isinstance(read, dict)
+                    and call.get("name") == "get_portfolio_and_exposure"
+                    and args == {"environment": "paper", "historical_date": requested[0].isoformat(),
+                                 "historical_time_zone_name": historical_zone}
+                    and any(item.get("scope") == "read_portfolio" for item in read.get("results") or []
+                            if isinstance(item, dict))
+                )
+                expected = (render_historical_paper_portfolio(
+                    read, day=requested[0], evening=requested[1],
+                    asset=next(iter(assets)) if len(assets) == 1 else None,
+                    time_zone=historical_zone,
+                ) if valid else None)
+                if expected is None or expected != result.text:
+                    return FinnResponsesVerifiedAnswer(
+                        "unavailable", self._fallback_copy("responses_evidence_not_verified", message=message, locale=locale),
+                        "historical_paper_portfolio_mismatch", (),
+                    )
+                return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", ())
             if result.response_id.startswith("bot-decision-coach-"):
                 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
                 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
