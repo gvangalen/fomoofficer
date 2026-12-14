@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek QA4: eerste BTC-vraag en ETH-feedkaart (14 december 2026)
 
-Phase: `LOCAL_VALIDATED_CANDIDATE`. Reparatiebranch:
+Phase: `LIVE_QA_PENDING_QA4`. Reparatiebranch:
 `codex/cfo-trader-logbook-qa4-repair-20261214`. Eerste branch:
 `codex/cfo-trader-logbook-feed-qa4-20261214`. Een ingelogde Build-diagnose
 op live `1473a8ef127ffb50373d55a6b6927334a78d6bf1` vond twee
@@ -47,7 +47,23 @@ na de tijdzonecorrectie slaagden de betrokken **1.194 tests**. QA-, Security- en
 Architecture-codecontrole vond na reparatie geen blokkade voor de geteste
 Amsterdamse route. Actiecontract en providerselectie zijn niet gewijzigd;
 de voorgaande worker- en echte-providerintegratieproeven blijven toepasselijk.
-PR-CI, main-CI, Auto Deploy en ingelogde live herproef zijn nog nodig.
+De reparatie staat in [PR #1680](https://github.com/gvangalen/fomoofficer/pull/1680),
+productcommit `97ac28ca`, mergecommit `09b881c5575454b125f43810b36063880e70b2a1`.
+[PR-CI 49350679231](https://github.com/gvangalen/fomoofficer/actions/runs/49350679231)
+en [main-CI 49352443322](https://github.com/gvangalen/fomoofficer/actions/runs/49352443322)
+slaagden elk 5/5. De echte providerstappen werden in beide CI-runs overgeslagen;
+zij tellen niet als nieuwe providerproef. Actiecontract en providerselectie zijn
+in deze batch niet gewijzigd. [Auto Deploy 49353880531](https://github.com/gvangalen/fomoofficer/actions/runs/49353880531)
+slaagde; publieke backend `/api/health` en frontend `/build-info.json` gaven
+beide HTTP 200 en dezelfde merge-SHA. De ingelogde Build-browserdiagnose op
+deze SHA slaagde voor vier eerste-beurtvragen: BTC-bot129 versus paarscores,
+ETH-feedkaart, het historische ETH/EUR-weekvoorstel en de Paper-portefeuille
+van zondagavond. De twee historische antwoorden bleven na refresh in een
+nieuw gesprek gelijk. De zondagmeting was het uurvak vanaf 23:00 CET, totaal
+€10.003,39, cash €9.995,61, posities €7,78 en 0 ETH. Er is niets verhandeld
+of aan bots gewijzigd. De Build-browserdiagnose is geen onafhankelijk QA-verdict.
+Onafhankelijke QA moet de definitieve status-SHA nog beoordelen; na deze
+statusupdate zijn laatste main-CI en Auto Deploy opnieuw te controleren.
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
