@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-antwoordfeedback (14 december 2026)
 
-Phase: `BUILD_READY`. Branch: `codex/cfo-answer-feedback-20261214`.
+Phase: `LIVE_QA_PENDING`. Branch: `codex/cfo-answer-feedback-20261214`.
 De drie bestaande advieskeuzes zijn in de webchat kleiner en neutraler
 weergegeven. Afgeronde CFO-antwoorden met een blijvend run-ID krijgen in web
 en mobiele chat een duim omhoog of omlaag; bij omlaag kan de gebruiker
@@ -25,8 +25,16 @@ Onafhankelijke read-only QA-, Security- en architectuurcodecontrole
 vonden na de klikreparatie geen releaseblokkade. Actiecontracten,
 providerselectie en modelinstructies zijn niet gewijzigd; daarom is voor
 deze UI- en feedbackopslagwijziging geen nieuwe worker- of providerproef
-toepasselijk. PR-CI, Auto Deploy, publieke SHA-controle en onafhankelijke
-ingelogde browseracceptatie staan nog open.
+toepasselijk. [PR #1688](https://github.com/gvangalen/fomoofficer/pull/1688)
+is samengevoegd na [PR-CI 49382889248](https://github.com/gvangalen/fomoofficer/actions/runs/49382889248)
+(5/5 groen). De productmerge is `b4963c93ab0564d6a0887628f3dbab8b01804feb`;
+[main-CI 49384593343](https://github.com/gvangalen/fomoofficer/actions/runs/49384593343)
+en [Auto Deploy 49385901813](https://github.com/gvangalen/fomoofficer/actions/runs/49385901813)
+slaagden. Backend `/api/health` en frontend `/build-info.json` gaven beide
+HTTP 200 en de productmerge-SHA. Na deze statusupdate moeten de laatste
+main-CI, Auto Deploy en publieke SHA opnieuw overeenkomen. Onafhankelijke
+ingelogde browseracceptatie staat nog open; de native chat is lokaal gebouwd
+en gebundeld maar niet op een toestel beproefd of als storeversie uitgebracht.
 
 ## Trader-logboek QA5: natuurlijke ETH-weekbotvraag (14 december 2026)
 
