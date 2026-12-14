@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek QA5: natuurlijke ETH-weekbotvraag (14 december 2026)
 
-Phase: `LIVE_QA_PENDING_QA5`. Onafhankelijke ingelogde QA beoordeelde de vorige
+Phase: `ACCEPTED_QA5`. Onafhankelijke ingelogde QA beoordeelde de vorige
 live kandidaat `8d57fb2c8ea8c3e2f20ed10bd44c2a15e860512c` als
 `NOT_ACCEPTED`: de natuurlijke vraag "Mijn ETH-weekbot had maandag een
 koopvoorstel, maar ik heb nog geen ETH. Kan ik vandaag zelf voor €10 kopen of
@@ -46,10 +46,25 @@ slaagden elk 5/5. [Auto Deploy 49368379108](https://github.com/gvangalen/fomooff
 slaagde. Publieke backend `/api/health` en frontend `/build-info.json` gaven
 beide HTTP 200 en de productmerge-SHA. Na deze statusupdate moet vóór QA
 opnieuw de laatste main/CI/Auto Deploy en publieke SHA worden vergeleken.
-Ingelogde live acceptatie van de natuurlijke ETH-vraag (eerste beurt, na
-refresh, nieuw gesprek), de expliciet gedateerde ETH-vraag, de zondagavond
-Paper-portefeuille en BTC-bot129 blijft onafhankelijk `UNTESTED` op de
-uiteindelijke live SHA. Geen orders of botwijzigingen zijn onderdeel van die QA.
+De laatste [main-CI 49370571712](https://github.com/gvangalen/fomoofficer/actions/runs/49370571712)
+en [Auto Deploy 49371919728](https://github.com/gvangalen/fomoofficer/actions/runs/49371919728)
+voor de statuskandidaat slaagden. Publieke backend en frontend gaven beide
+HTTP 200 en SHA `50157bcba3340c2d18c6573ada2509015701309d`. De bestaande
+QA Agent testte in de ingelogde Codex-browser op exact die SHA en gaf
+`ACCEPTED` voor de afgesproken vijf proeven. De natuurlijke ETH-vraag noemde
+bot 300 en de €10-voorstellen van 7 en 14 december, zonder gevulde Paper-order
+of vrije kooptoestemming te verzinnen; een nieuw gesprek na refresh gaf
+hetzelfde antwoord. De expliciet gedateerde ETH-vraag noemde 7 december,
+geen vastgelegde vulling, de koopdag van 14 december en de volgende op
+21 december. De zondagavondvraag gebruikte de historische meting vanaf
+13 december 23:00 CET (€10.003,39 totaal; €9.995,61 cash), niet het huidige
+saldo. Bij bot 129 bleef BTC/EUR-score 33 gescheiden van het botbesluit
+zonder vast handelspaar en noemde CFO de opgeslagen blokkadereden.
+Een kleine copy-opmerking blijft: de laatste bot129-zin vraagt nog om het
+handelspaar te controleren nadat CFO al heeft vastgesteld dat het beslisrecord
+geen vast paar bevat. Geen bot, order of Live-instelling is gewijzigd;
+backend-orderstatus is niet afzonderlijk gemeten. Deze vastlegging wijzigt
+alleen documentatie, niet de geteste productcode.
 
 ## Trader-logboek QA4: eerste BTC-vraag en ETH-feedkaart (14 december 2026)
 
