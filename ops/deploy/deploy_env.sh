@@ -489,6 +489,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   run_migration backend/scripts/migrations/2026_11_23_rsi_momentum_calibration.py
   run_migration backend/scripts/migrations/2026_11_28_finn_live_balance_observations.py
   run_migration backend/scripts/migrations/2026_12_05_finn_learning.py
+  run_migration backend/scripts/migrations/2026_12_14_finn_answer_feedback.py
   run_migration backend/scripts/migrations/2026_12_11_live_manual_order_preflight.py
   run_migration backend/scripts/migrations/2026_12_12_live_client_order_identity.py
   run_migration backend/scripts/migrations/2026_12_12_finn_coach_feed_read_state.py

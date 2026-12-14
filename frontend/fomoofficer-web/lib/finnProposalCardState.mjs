@@ -5,6 +5,10 @@ export function inactiveProposalIds(proposalIds, settledResults) {
   ));
 }
 
+export function shouldRemoveAnswerFeedback(currentRating, nextRating, nextReason) {
+  return currentRating === nextRating && nextReason === null;
+}
+
 export function setupDraftFrequencyLabel(supplied, translate) {
   if (supplied?.setup_type !== "dca") return "";
   const label = (value) => {
@@ -124,6 +128,9 @@ export function mapBackendSessionMessages(messages = []) {
         ...(message.role === "assistant" && message.advice_decision
           ? { adviceRecorded: message.advice_decision.choice,
               adviceDecisionId: message.advice_decision.id } : {}),
+        ...(message.role === "assistant" && message.answer_feedback
+          ? { feedbackRating: message.answer_feedback.rating,
+              feedbackReason: message.answer_feedback.reason } : {}),
         ...(message.role === "assistant" && message.run_id
           ? { state: { run_id: message.run_id, run_status: "completed" } } : {}),
       };
