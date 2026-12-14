@@ -30,7 +30,7 @@ def _money(value: Any) -> str | None:
 
 
 def _personal_decision_context(trace: tuple[dict, ...], *, asset: str, bot_id: int,
-                               is_live: bool) -> str:
+                               is_live: bool, message: str) -> str:
     """Use only verified owner facts; never turn a bot budget into free cash."""
     parts = []
     profiles = _completed(trace, "read_profile")
@@ -48,8 +48,11 @@ def _personal_decision_context(trace: tuple[dict, ...], *, asset: str, bot_id: i
                   if isinstance(item, dict) and item.get("scope") == "read_portfolio"
                   and item.get("status") == "completed" and isinstance(item.get("data"), dict)
                   and item["data"].get("environment") == expected_environment]
-    if len(portfolios) == 1:
-        portfolio = portfolios[0]
+    if portfolios:
+        # The decision read can already contain a portfolio snapshot. A later
+        # environment-scoped read is fresher; duplicate snapshots must not
+        # suppress cash and position facts from the answer.
+        portfolio = portfolios[-1]
         bots = [row for row in portfolio.get("bots") or [] if isinstance(row, dict)
                 and row.get("bot_id") == bot_id
                 and str(row.get("symbol") or "").upper() == asset
@@ -69,6 +72,10 @@ def _personal_decision_context(trace: tuple[dict, ...], *, asset: str, bot_id: i
                 and cash >= 0 and cash < float("inf")):
             amount = _money(cash) if cash > 0 else "€0,00"
             parts.append(f"{'vrije Live-brokerkas' if is_live else 'kas bij deze Paper-bot'} is {amount}")
+        if not is_live and re.search(r"\btotale\s+Paper[-\s]?(?:kas|cash)\b", message, re.I):
+            total = (portfolio.get("global") or {}).get("cash_balance")
+            if isinstance(total, (int, float)) and not isinstance(total, bool) and 0 <= total < float("inf"):
+                parts.append(f"totale Paper-kas over alle bots is {_money(total) if total else '€0,00'}")
     return ("; ".join(parts) + ". ") if parts else ""
 
 
@@ -179,6 +186,7 @@ def render_bot_decision_coach_answer(
     name = f"bot {row['bot_id']}"
     personal = _personal_decision_context(
         trace, asset=asset, bot_id=row["bot_id"], is_live=row.get("is_live") is True,
+        message=message,
     )
     pair = str(row.get("pair") or "").upper()
     setup_pair = str((setup or {}).get("pair") or "").upper()
@@ -197,8 +205,58 @@ def render_bot_decision_coach_answer(
     ))
     status = str(row.get("persistence_status") or "").lower()
     amount = _money(row.get("amount_eur"))
+    linked_fills = [fill for source in histories for fill in source.get("paper_fills") or []
+                    if isinstance(fill, dict) and fill.get("source") == "decision"
+                    and row.get("is_live") is False
+                    and type(fill.get("decision_id")) is int
+                    and fill.get("decision_id") == row.get("decision_id")
+                    and fill.get("bot_id") == row.get("bot_id")
+                    and str(fill.get("symbol") or "").upper().split("/", 1)[0] == asset
+                    and str(fill.get("pair") or "").upper() == pair
+                    and str(fill.get("side") or "").lower() == "buy"]
+    linked_fill = linked_fills[0] if len(linked_fills) == 1 else None
+    nearby_fills = []
+    if linked_fill is None and row.get("is_live") is False and row.get("decision_at") and pair:
+        try:
+            decision_at = datetime.fromisoformat(str(row["decision_at"]).replace("Z", "+00:00"))
+            for source in histories:
+                for fill in source.get("paper_fills") or []:
+                    if not isinstance(fill, dict) or fill.get("bot_id") != row.get("bot_id"):
+                        continue
+                    if (str(fill.get("pair") or "").upper() != pair
+                            or str(fill.get("side") or "").lower() != "buy"):
+                        continue
+                    fill_at = datetime.fromisoformat(str(fill.get("executed_at") or "").replace("Z", "+00:00"))
+                    if decision_at.tzinfo and fill_at.tzinfo and abs((fill_at - decision_at).total_seconds()) <= 600:
+                        nearby_fills.append(fill)
+        except (TypeError, ValueError):
+            nearby_fills = []
+    nearby_fill = nearby_fills[0] if len(nearby_fills) == 1 else None
+    filled_qty = None
+    filled_amount = None
+    if linked_fill is not None:
+        try:
+            qty = Decimal(str(linked_fill.get("filled_qty")))
+            if qty.is_finite() and qty > 0:
+                filled_qty = format(qty.normalize(), "f").replace(".", ",")
+                filled_amount = _money(linked_fill.get("filled_amount_eur"))
+        except (InvalidOperation, TypeError, ValueError):
+            pass
+    nearby_qty = nearby_amount = None
+    if nearby_fill is not None:
+        try:
+            qty = Decimal(str(nearby_fill.get("filled_qty")))
+            if qty.is_finite() and qty > 0:
+                nearby_qty = format(qty.normalize(), "f").replace(".", ",")
+                nearby_amount = _money(nearby_fill.get("filled_amount_eur"))
+        except (InvalidOperation, TypeError, ValueError):
+            pass
     if state in {"blocked", "error"}:
         decision_text = f"{name} blokkeerde de trade"
+    elif decision == "buy" and linked_fill is not None and filled_qty:
+        decision_text = (f"{name} voerde een Paper-koop uit: {filled_qty} {asset}"
+                         + (f" voor {filled_amount}" if filled_amount else
+                            "; het eurobedrag kan ik niet betrouwbaar vaststellen"))
     elif decision == "buy" and status in {"planned", "pending"}:
         decision_text = f"{name} maakte een koopvoorstel{f' van {amount}' if amount else ''}"
     elif decision == "buy" and status in {"executed", "completed"}:
@@ -210,6 +268,20 @@ def render_bot_decision_coach_answer(
     else:
         decision_text = f"{name} heeft een opgeslagen beslissing"
     opening = f"{decision_text}{f' op {at}' if at else ''}."
+    if linked_fill is not None and filled_qty and status in {"planned", "pending"}:
+        opening += (" Het opgeslagen voorstel staat nog op Gepland; de exact gekoppelde "
+                    "gevulde Paper-order bewijst wel uitvoering.")
+    elif nearby_fill is not None and nearby_qty:
+        opening += (f" Rond hetzelfde beslismoment staat bij deze bot en {pair} een aparte "
+                    f"Paper-koop van {nearby_qty} {asset}"
+                    + (f" voor {nearby_amount}. " if nearby_amount else
+                       "; het eurobedrag is niet betrouwbaar vast te stellen. ")
+                    + "Ik kan niet bewijzen dat die order bij dit voorstel hoort.")
+    if reason and state not in {"blocked", "error"}:
+        readable_reason = ("Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
+                           if reason == "Scheduled DCA amount selected from the confirmed plan"
+                           else reason.rstrip("."))
+        opening += f" Opgeslagen reden: {readable_reason}."
     if len(histories) > 1:
         # An unqualified "had maandag" on Monday can describe this morning
         # or the previous Monday. Show both owner-bound decisions, never pick
@@ -259,6 +331,19 @@ def render_bot_decision_coach_answer(
                     "Scores voor afzonderlijke handelsparen zijn daardoor niet aan dit botbesluit gekoppeld.")
     if decision == "buy" and status in {"planned", "pending"}:
         filled = row.get("paper_order_filled")
+        if linked_fill is not None and filled_qty:
+            if state in {"blocked", "error"} or data_gap:
+                return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "
+                        f"{opening} De opgeslagen blokkade en gevulde order zijn tegenstrijdig; "
+                        "controleer de botgeschiedenis en Paper-positie.")
+            return (f"{opening} {personal}Controleer je huidige {asset}-positie en de voorwaarden van "
+                    "je gekoppelde plan voordat je een extra aankoop overweegt.")
+        if nearby_fill is not None and nearby_qty:
+            if state in {"blocked", "error"} or data_gap:
+                return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "
+                        f"{opening} Controleer het besluit en de aparte order in de botgeschiedenis.")
+            return (f"{opening} {personal}Controleer eerst de botgeschiedenis en je huidige "
+                    f"{asset}-positie voordat je opnieuw koopt.")
         if filled is True:
             if state in {"blocked", "error"} or data_gap:
                 return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "

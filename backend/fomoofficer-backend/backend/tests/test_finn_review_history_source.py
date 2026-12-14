@@ -172,6 +172,7 @@ def test_referenced_bot_minute_reads_owner_scoped_historical_reason():
     rows = result["data"].referenced_bot_decisions
     assert len(rows) == 1
     assert rows[0]["bot_id"] == 130
+    assert rows[0]["decision_id"] == 101
     assert rows[0]["decision_at"] == "2026-11-19T09:00:18+00:00"
     assert "reguliere handelstijden" in rows[0]["safety_reason"]
 
@@ -213,6 +214,7 @@ def test_referenced_monday_reads_historical_eth_proposal_with_local_date():
     rows = result["data"].referenced_bot_decisions
     assert len(rows) == 1
     assert rows[0]["pair"] == "ETH/EUR"
+    assert rows[0]["decision_id"] == 301
     assert rows[0]["decision_at_amsterdam"] == "2026-12-07 00:00:00 CET"
     assert rows[0]["amount_eur"] == 10
     assert rows[0]["paper_order_filled"] is False
@@ -221,6 +223,46 @@ def test_referenced_monday_reads_historical_eth_proposal_with_local_date():
         result["data"].dict(), "read_review_history",
     )
     assert projected["referenced_bot_decisions"][0]["decision_at_amsterdam"] == "2026-12-07 00:00:00 CET"
+
+
+def test_latest_decision_reads_exact_fill_beyond_recent_asset_window():
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    from backend.services.bot_service import BotService
+
+    class Repository:
+        async def get_latest_bot_decisions_for_owner(self, user_id):
+            assert user_id == 42
+            return [{"decision_id": 701, "bot_id": 304, "bot_name": "BTC Paper",
+                     "symbol": "BTC", "quote_currency": "EUR", "is_live": False,
+                     "action": "buy", "status": "planned",
+                     "decision_ts": datetime(2026, 11, 27, 9, 8, tzinfo=timezone.utc),
+                     "reason_json": ["Gepland volgens plan"]}]
+
+        async def get_owner_paper_fills(self, user_id, *, asset, quote_currency,
+                                        bot_id, market_id, limit):
+            assert (user_id, asset, limit) == (42, "BTC", 30)
+            return []  # More than 30 newer BTC fills exist.
+
+        async def get_owner_paper_fills_for_decision(self, user_id, decision_id, *, asset):
+            assert (user_id, decision_id, asset) == (42, 701, "BTC")
+            return [{"execution_id": 902, "decision_id": 701, "bot_id": 304,
+                     "bot_name": "BTC Paper", "symbol": "BTC", "quote_currency": "EUR",
+                     "side": "buy", "filled_qty": 0.000176, "filled_amount_eur": 9.88,
+                     "status": "filled", "execution_environment": "paper",
+                     "executed_at": datetime(2026, 11, 27, 9, 8, tzinfo=timezone.utc),
+                     "source": "decision"}]
+
+    adapter = object.__new__(ReviewToolAdapter)
+    adapter.repository = Repository()
+    adapter.bot_service = BotService(None)
+    adapter.sources = FinnV2InformationSourceRegistry()
+    result = asyncio.run(adapter.execute(
+        user_id=42, asset="BTC", selector={"_latest_bot_decisions_only": True,
+                                           "bot_id": 304},
+    ))
+    assert result["data"].latest_bot_decisions[0]["decision_id"] == 701
+    assert result["data"].paper_fills[0]["decision_id"] == 701
+    assert result["data"].paper_fills[0]["filled_amount_eur"] == 9.88
 
 
 def test_historical_window_filters_asset_before_database_limit():
@@ -966,9 +1008,11 @@ def test_review_history_separates_owner_bot_decisions_from_closed_trade_evidence
     assert len(result["data"].latest_bot_decisions) == 1
     assert result["data"].latest_bot_decisions[0]["decision_at_amsterdam"] == "2026-10-09 14:00:00 CEST"
     assert result["data"].paper_fills == [{
-            "execution_id": 81, "bot_id": 9, "market_id": None, "bot_name": "BTC Paper", "symbol": "BTC",
+            "execution_id": 81, "bot_id": 9, "decision_id": None, "market_id": None,
+            "bot_name": "BTC Paper", "symbol": "BTC",
         "pair": "BTC/EUR",
-        "side": "buy", "filled_qty": 0.0002, "order_quote_amount_eur": 10,
+        "side": "buy", "filled_qty": 0.0002, "filled_amount_eur": None,
+        "order_quote_amount_eur": 10,
         "executed_at": instant.isoformat(), "source": "manual",
     }]
 
