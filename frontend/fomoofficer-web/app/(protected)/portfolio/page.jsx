@@ -242,7 +242,9 @@ function PortfolioPageInner() {
         </div>}
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
           <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
-          {portfolioPreferencesStatus === "ready" && <span>{copy.optionalFloor}: <strong>{portfolioPreferences[environment] > 0 ? `${portfolioPreferences[environment]}%` : copy.cashAlertOff}</strong></span>}
+          {portfolioPreferencesStatus === "ready" && <span>{copy.cashAlertStatus}: <strong>{portfolioPreferences[environment] > 0
+            ? copy.cashAlertBelow.replace("{percentage}", formatNumber(portfolioPreferences[environment], locale))
+            : copy.cashAlertNotSet}</strong></span>}
         </div>
         {portfolioPreferencesStatus === "ready" && <p className="mt-2 text-xs text-slate-500">{copy.goalVsFloorHelp}</p>}
         <Link href="/profile#portfolio-preferences" className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">
@@ -254,7 +256,7 @@ function PortfolioPageInner() {
           {allocation.length > 0 ? <>
             <div className="mx-auto h-44 w-44" role="img" aria-label={`${copy.allocationTitle}: ${allocation.map((item) => `${item.name} ${formatNumber(item.value, locale, { maximumFractionDigits: 1 })}%`).join(", ")}`}>
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart><Pie data={allocation} dataKey="value" nameKey="name" innerRadius={49} outerRadius={76} stroke="#fff" strokeWidth={2} isAnimationActive={false}>
+                <PieChart><Pie data={allocation} dataKey="value" nameKey="name" innerRadius={49} outerRadius={76} startAngle={90} endAngle={-270} stroke="#fff" strokeWidth={2} isAnimationActive={false}>
                   {allocation.map((item, index) => <Cell key={item.name} fill={allocationColors[index]} />)}
                 </Pie></PieChart>
               </ResponsiveContainer>
