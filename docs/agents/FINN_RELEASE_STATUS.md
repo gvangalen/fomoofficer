@@ -6,8 +6,11 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Trader-logboek QA4: eerste BTC-vraag en ETH-feedkaart (14 december 2026)
 
-Phase: `LOCAL_VALIDATED_CANDIDATE`. Branch:
-`codex/cfo-trader-logbook-feed-qa4-20261214`. Een ingelogde Build-diagnose
+Phase: `LIVE_QA_PENDING_QA4`. Branch:
+`codex/cfo-trader-logbook-feed-qa4-20261214`,
+[PR #1678](https://github.com/gvangalen/fomoofficer/pull/1678),
+productcommit `ade55251`, mergecommit `69ebdda1`.
+Een ingelogde Build-diagnose
 op live `1473a8ef127ffb50373d55a6b6927334a78d6bf1` vond twee
 zichtbare fouten: de eerste vraag waarom bot 129 onvoldoende data meldt naast
 BTC-paarscores eindigde zonder bronantwoord; de aangeklikte ETH/EUR-weekkoopkaart
@@ -25,8 +28,16 @@ Onafhankelijke read-only QA-codecontrole vond geen releaseblokkade.
 Actiecontracten en providerselectie zijn niet gewijzigd; de 18/18 lokale
 worker-actiematrix en 20/20 + 109/109 echte providerselectieproeven uit de
 voorgaande batch blijven de laatste toepasselijke integratieproeven.
-Een ingelogde herproef en onafhankelijke live acceptatie op de definitieve
-deploy-SHA zijn nog nodig. De Build-browserdiagnose is geen QA-verdict.
+[PR-CI 49342774043](https://github.com/gvangalen/fomoofficer/actions/runs/49342774043)
+en [main-CI 49344332616](https://github.com/gvangalen/fomoofficer/actions/runs/49344332616)
+slaagden elk 5/5. [Auto Deploy 49345794304](https://github.com/gvangalen/fomoofficer/actions/runs/49345794304)
+slaagde voor `69ebdda1e544a27fae7a23f8cf3be119dbecfe39`. Publieke backend
+`/api/health` en frontend `/build-info.json` gaven beide HTTP 200 met exact
+die SHA. Deze statusupdate veroorzaakt een latere revisie; Build wacht op
+de laatste main-CI en Auto Deploy en verifieert de definitieve publieke SHA
+vóór QA-handoff. Een ingelogde herproef en onafhankelijke live acceptatie op
+die definitieve revisie zijn nog nodig. De Build-browserdiagnose is geen
+QA-verdict.
 
 ## Trader-logboek: ETH-weekbot, BTC-botbron en botdatum (13 december 2026)
 
