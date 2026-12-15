@@ -2115,6 +2115,37 @@ class FinnResponsesFrontDoor:
         return start.astimezone(ZoneInfo("UTC")).isoformat(), (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat()
 
     @staticmethod
+    def _referenced_bot_calendar_day_window(message: str) -> tuple[str, str] | None:
+        """Resolve one explicit historical calendar day to its Amsterdam day window."""
+        months = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
+                  "augustus", "september", "oktober", "november", "december")
+        month_pattern = "|".join(months)
+        dutch = list(re.finditer(
+            rf"\b([0-3]?\d)\s+({month_pattern})(?:\s+(20\d{{2}}))?\b", message, re.I,
+        ))
+        iso = list(re.finditer(r"\b(20\d{2})-(\d{2})-(\d{2})\b", message))
+        if len(dutch) + len(iso) != 1:
+            return None
+        now = datetime.now(ZoneInfo("Europe/Amsterdam"))
+        try:
+            if dutch:
+                match = dutch[0]
+                year = int(match.group(3)) if match.group(3) else now.year
+                day = date(year, months.index(match.group(2).lower()) + 1, int(match.group(1)))
+                if not match.group(3) and day > now.date():
+                    day = date(year - 1, day.month, day.day)
+            else:
+                match = iso[0]
+                day = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
+        if day > now.date():
+            return None
+        start = datetime.combine(day, datetime.min.time(), ZoneInfo("Europe/Amsterdam"))
+        return (start.astimezone(ZoneInfo("UTC")).isoformat(),
+                (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat())
+
+    @staticmethod
     def _ambiguous_previous_bot_weekday_window(message: str) -> tuple[str, str] | None:
         """On the named weekday, read last week's proposal too when 'had' is ambiguous."""
         match = re.search(
@@ -2301,7 +2332,8 @@ class FinnResponsesFrontDoor:
             r"\b(?:trade|transactie)\b", message, re.I,
         )
         referenced_minute = FinnResponsesFrontDoor._referenced_bot_check_minute(message)
-        referenced_day = (FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
+        referenced_day = (FinnResponsesFrontDoor._referenced_bot_calendar_day_window(message)
+                          or FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
                           if not referenced_minute else None)
         named_assets = mentioned_catalog_symbols(message) if referenced_day else set()
         named_bot_id = focused_bot_id(message, None)
@@ -7553,7 +7585,8 @@ class FinnResponsesFrontDoor:
                         extra_results.extend(portfolio_result.get("results") or [])
                     if self._asks_about_bot_decision(message) and "read_review_history" not in completed_scopes:
                         referenced_minute = self._referenced_bot_check_minute(message)
-                        referenced_day = self._referenced_bot_weekday_window(message) if not referenced_minute else None
+                        referenced_day = (self._referenced_bot_calendar_day_window(message)
+                                          or self._referenced_bot_weekday_window(message)) if not referenced_minute else None
                         decision_result = await self.reads(replace(
                             call, name="get_decision_history",
                             inputs={

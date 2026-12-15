@@ -16908,7 +16908,18 @@ def test_paper_cash_position_budget_question_renders_verified_bot_facts():
     assert checked.text == result.response.text
 
 
-def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool():
+def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
     assert FinnResponsesFrontDoor._asks_about_bot_decision(
         "Vergelijk mijn BTC- en AAPL-bots met hun checks om 20:00 CET."
     )
@@ -16952,11 +16963,46 @@ def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool()
         read_only=True,
     )
     assert named.inputs["bot_id"] == 304
+    assert named.inputs["_decision_window_start_utc"] == "2026-11-26T23:00:00+00:00"
+    assert named.inputs["_decision_window_end_utc"] == "2026-11-27T23:00:00+00:00"
     assert "read_review_history" in named.read_tools
     report_question = FinnResponsesFrontDoor._bind_bot_decision_evidence(
         exact, message="Vergelijk mijn laatste botbesluit met mijn dagrapport.", read_only=True,
     )
     assert report_question.read_tools == ("read_review_history", "read_latest_report")
+
+
+def test_bot_decision_calendar_day_is_bounded_and_unambiguous(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    window = ("2026-11-26T23:00:00+00:00", "2026-11-27T23:00:00+00:00")
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel."
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 27 november 2026 een koopvoorstel."
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 2026-11-27 een koopvoorstel."
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn bot had op 31 november een voorstel."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Vergelijk 27 november met 28 november."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn bot heeft op 21 december 2026 een koopdag."
+    ) is None
 
 
 def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatch):

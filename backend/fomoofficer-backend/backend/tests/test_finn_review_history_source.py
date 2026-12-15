@@ -274,10 +274,22 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
     class Repository:
         async def get_latest_bot_decisions_for_owner(self, user_id):
             assert user_id == 42
+            return [{"decision_id": 702, "bot_id": 304, "bot_name": "BTC Paper",
+                     "symbol": "BTC/EUR", "decision_market_id": None,
+                     "quote_currency": None, "is_live": False,
+                     "action": "hold", "status": "planned",
+                     "decision_ts": datetime(2026, 12, 1, 9, tzinfo=timezone.utc)}]
+
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None):
+            assert (user_id, asset) == (42, "BTC")
+            assert start_utc.isoformat() == "2026-11-26T23:00:00+00:00"
+            assert end_utc.isoformat() == "2026-11-27T23:00:00+00:00"
             return [{"decision_id": 701, "bot_id": 304, "bot_name": "BTC Paper",
                      "symbol": "BTC/EUR", "decision_market_id": None,
                      "quote_currency": None, "is_live": False,
-                     "action": "buy", "status": "planned", "decision_ts": instant}]
+                     "action": "buy", "status": "planned", "decision_ts": instant,
+                     "created_at": instant, "scores_json": {}, "reason_json": [],
+                     "paper_order_filled": False}]
 
         async def get_owner_paper_fills(self, user_id, *, asset, quote_currency,
                                         bot_id, market_id, limit):
@@ -305,8 +317,12 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
     adapter.sources = FinnV2InformationSourceRegistry()
     result = asyncio.run(adapter.execute(
         user_id=42, asset="BTC", selector={"_latest_bot_decisions_only": True,
-                                           "bot_id": 304},
+                                           "bot_id": 304,
+                                           "_decision_window_start_utc": "2026-11-26T23:00:00+00:00",
+                                           "_decision_window_end_utc": "2026-11-27T23:00:00+00:00"},
     ))
+    assert result["data"].latest_bot_decisions[0]["decision_id"] == 702
+    assert result["data"].referenced_bot_decisions[0]["decision_id"] == 701
     assert result["data"].paper_fills[0]["decision_id"] is None
     assert result["data"].paper_fills[0]["displayed_trade_amount_eur"] == 9.88
     assert result["data"].latest_bot_decisions[0]["pair"] == "BTC/EUR"
