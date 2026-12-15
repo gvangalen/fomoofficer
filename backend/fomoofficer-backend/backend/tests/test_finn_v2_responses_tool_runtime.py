@@ -17078,7 +17078,51 @@ def test_report_date_does_not_trigger_bot_date_clarification():
         workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
     ))
     assert calls
+    assert "read_latest_report" in calls[0].read_tools
+    assert calls[0].inputs["report_date"] == "2026-11-27"
     assert "Welke datum" not in result.response.text
+    assert "niet betrouwbaar vergelijken" in result.response.text
+
+
+def test_available_dated_report_is_compared_with_same_bot_decision():
+    question = ("Mijn BTC-bot 304 was door onvoldoende benchmarkdata geblokkeerd; "
+                "vergelijk met 27 november dagrapport, moet ik bijkopen?")
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="report-bot-match", model_led_coach=True)
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        facts = {
+            "read_review_history": {"latest_bot_decisions": [{
+                "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+                "action": "hold", "persistence_status": "completed",
+                "decision_at": "2026-11-27T09:08:00+00:00",
+                "safety_reason": "Onvoldoende benchmarkdata",
+            }]},
+            "read_latest_report": {"report_date": "2026-11-27",
+                "generated_at": "2026-11-27T05:00:00+00:00",
+                "score_source_snapshot": {"report_v2": {"automation": {"bots": [{
+                    "bot_id": 304, "symbol": "BTC", "latest_decision": {
+                        "at": "2026-11-27T04:55:00+00:00", "reason": "Koopzone niet bereikt",
+                    },
+                }]}}}},
+        }
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": facts[scope]}
+            for scope in call.read_tools if scope in facts
+        ]}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls and "read_latest_report" in calls[0].read_tools
+    assert calls[0].inputs["report_date"] == "2026-11-27"
+    assert "Koopzone niet bereikt" in result.response.text
+    assert "Onvoldoende benchmarkdata" in result.response.text
 
 
 def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatch):

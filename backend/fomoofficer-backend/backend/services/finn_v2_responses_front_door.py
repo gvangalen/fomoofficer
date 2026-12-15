@@ -2400,6 +2400,7 @@ class FinnResponsesFrontDoor:
                                         if referenced_day else {})},
                        read_tools=tuple(dict.fromkeys((
             *base_tools, "read_review_history",
+            *(("read_latest_report",) if report_requested else ()),
             *(("read_saved_setup_inventory",) if re.search(
                 r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I,
             ) else ()),
@@ -3492,6 +3493,11 @@ class FinnResponsesFrontDoor:
                 call, message=message, read_only=True,
                 user_time_zone=workspace_hints.get("time_zone"),
             )
+            if re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I):
+                call = self._bind_explicit_report_evidence(
+                    call, message=message, read_only=True,
+                    previous_response=previous_response, owner_user_id=self.user_id,
+                )
             if asks_bot_decision_advice(message):
                 # The portfolio is read after the decision establishes Paper
                 # or Live. Avoid an earlier duplicate or mixed projection.
