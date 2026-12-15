@@ -457,6 +457,30 @@ def test_blocked_bot_keeps_saved_reason_separate_from_visible_pair_score():
     assert "zichtbaar handelspaar" in answer
 
 
+def test_blocked_bot_names_saved_decision_and_distinct_guardrail_reason():
+    trace = _trace(
+        ("read_review_history", {"referenced_bot_decisions": [{
+            "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD",
+            "is_live": False, "action": "hold", "safety_state": "error",
+            "safety_reason_code": "market_price_stale",
+            "decision_reason": "De reguliere AAPL-beurssessie was gesloten en er ontbrak een actuele koers.",
+            "guardrail_reason": "De marktprijs is te oud voor een Paper-order.",
+            "safety_reason": "De reguliere AAPL-beurssessie was gesloten en er ontbrak een actuele koers.",
+            "decision_at": "2026-12-14T22:45:00+00:00",
+        }]}),
+        ("read_saved_setup_inventory", {"setups": []}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Mijn AAPL-bot 130 had op 14 december 2026 om 23:45 CET een geblokkeerd "
+        "besluit. Moet ik wachten? Noem de opgeslagen reden; lees alleen.",
+        trace, asset="AAPL", user_time_zone="Europe/Amsterdam",
+    )
+    assert "Wacht met bijkopen" in answer
+    assert "Opgeslagen beslisreden: De reguliere AAPL-beurssessie was gesloten" in answer
+    assert "Veiligheidsblokkade: De marktprijs is te oud voor een Paper-order." in answer
+    assert "Paper-order. Controleer" not in answer
+
+
 def test_blocked_weekly_bot_never_offers_buy_on_due_day(monkeypatch):
     import backend.services.finn_v2_bot_decision_coach_answer as module
 

@@ -57,8 +57,10 @@ botgeschiedenisreden over de gesloten beurssessie en ontbrekende actuele
 koers. ETH/EUR, BTC/EUR en Paper/Live-verduidelijking slaagden. Een positieve
 Live-botkasproef bleef `UNTESTED` omdat het testaccount geen Live-bot heeft.
 De lokale reparatie koppelt ook een datum zonder jaartal aan het eerdere
-kalenderjaar indien nodig en geeft de daadwerkelijk opgeslagen besluitreden
-voorrang boven een afgeleide beveiligingszin. Validatie en nieuwe deployment
+kalenderjaar indien nodig. Beslisreden en beveiligingsreden blijven nu als
+afzonderlijke bronnen zichtbaar, inclusief de getypeerde beveiligingscode;
+het wachtadvies blijft van de blokkadestatus afhangen. De ruimte tussen
+zinnen in het blokkeerantwoord is hersteld. Validatie en nieuwe deployment
 staan nog open.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het

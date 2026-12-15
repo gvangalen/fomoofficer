@@ -180,6 +180,9 @@ def test_referenced_bot_minute_reads_owner_scoped_historical_reason():
     assert rows[0]["safety_reason"] == (
         "De reguliere AAPL-beurssessie was gesloten en er ontbrak een actuele koers."
     )
+    assert rows[0]["decision_reason"] == rows[0]["safety_reason"]
+    assert rows[0]["guardrail_reason"] == "De marktprijs is te oud voor een Paper-order."
+    assert rows[0]["safety_reason_code"] == "market_price_stale"
 
 
 def test_referenced_monday_reads_historical_eth_proposal_with_local_date():
@@ -475,6 +478,8 @@ def test_latest_hold_uses_saved_decision_reason_before_generic_no_proposal_guard
     ))
     row = result["data"].latest_bot_decisions[0]
     assert row["safety_reason"] == "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark."
+    assert row["decision_reason"] == row["safety_reason"]
+    assert row["guardrail_reason"] == "Er is voor deze beslissing geen koopvoorstel."
     assert "geen koopvoorstel" not in row["safety_reason"]
 
 

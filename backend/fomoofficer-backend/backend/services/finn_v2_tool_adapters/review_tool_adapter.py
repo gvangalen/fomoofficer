@@ -18,6 +18,11 @@ from backend.services.finn_trade_review_rollout import trade_review_enabled
 from backend.services.finn_v2_tool_adapters.display_source_moment import amsterdam_source_moment
 
 
+def _bounded_decision_reason(value):
+    return (re.sub(r"[\x00-\x1f\x7f]+", " ", value).strip()[:300]
+            if isinstance(value, str) and value.strip() else None)
+
+
 class ReviewToolAdapter:
     _WEEK_SUBJECT = re.compile(
         r"\b(?:weekreflectie|wekelijkse reflectie|weekly reflection|weekly review|wochenreflexion|"
@@ -503,7 +508,8 @@ class ReviewToolAdapter:
                     # reason_json entry. A no-proposal guardrail may add a
                     # generic safety sentence; it must not replace the actual
                     # reason why this bot held.
-                    reason = next(iter(reasons), None) or safety.get("reason")
+                    saved_reason = _bounded_decision_reason(next(iter(reasons), None))
+                    guardrail_reason = _bounded_decision_reason(safety.get("reason"))
                     referenced_bot_decisions.append({
                         "bot_id": row["bot_id"], "decision_id": row.get("decision_id"),
                         "bot_name": str(row.get("bot_name") or "")[:100],
@@ -516,8 +522,10 @@ class ReviewToolAdapter:
                         "decision_at": self._utc_instant(row["decision_ts"]).isoformat(),
                         "decision_at_amsterdam": amsterdam_source_moment(row["decision_ts"]),
                         "safety_state": safety.get("state"),
-                        "safety_reason": re.sub(r"[\x00-\x1f\x7f]+", " ", reason).strip()[:300]
-                        if isinstance(reason, str) and reason.strip() else None,
+                        "safety_reason_code": safety.get("reason_code"),
+                        "decision_reason": saved_reason,
+                        "guardrail_reason": guardrail_reason,
+                        "safety_reason": saved_reason or guardrail_reason,
                     })
         latest_rows = ([] if (review_id is not None and not (selector or {}).get("_include_latest_bot_decisions"))
                        or selected_feed_decision else
@@ -573,10 +581,14 @@ class ReviewToolAdapter:
             if isinstance(guardrails, dict) or scores.get("execution_failure"):
                 decision["safety_state"] = safety["state"]
                 decision["safety_reason_code"] = safety["reason_code"]
-            saved_reason = next(iter(BotService._display_reasons(reasons)), None)
-            reason = saved_reason or safety.get("reason")
-            if isinstance(reason, str) and reason.strip():
-                decision["safety_reason"] = re.sub(r"[\x00-\x1f\x7f]+", " ", reason).strip()[:300]
+            saved_reason = _bounded_decision_reason(next(iter(BotService._display_reasons(reasons)), None))
+            guardrail_reason = _bounded_decision_reason(safety.get("reason"))
+            if saved_reason:
+                decision["decision_reason"] = saved_reason
+            if guardrail_reason:
+                decision["guardrail_reason"] = guardrail_reason
+            if saved_reason or guardrail_reason:
+                decision["safety_reason"] = saved_reason or guardrail_reason
             if safety.get("checked_at"):
                 decision["safety_checked_at"] = safety["checked_at"]
             decision_symbol = str(row.get("symbol") or "").upper()
