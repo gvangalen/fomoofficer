@@ -13,6 +13,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import OrderCashNotice from "@/components/bot/OrderCashNotice";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { formatNumber, getIntlLocale } from "@/lib/i18n";
 import { canConfirmManualOrder, isManualOrderExecutionBlocked } from "@/lib/bot/manualOrderReadiness.mjs";
@@ -329,6 +330,7 @@ export default function OrderPreviewModal({
         <div className="overflow-y-auto px-6 py-6">
           <div className="grid gap-6 lg:grid-cols-[1.25fr_0.95fr]">
             <div className="space-y-6">
+              <OrderCashNotice context={preview?.portfolio_cash_context} copy={copy.cashContext} locale={locale} />
               <div className="rounded-[1.5rem] border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-950/45">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">

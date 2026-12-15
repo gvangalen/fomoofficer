@@ -3231,6 +3231,19 @@
       "incompleteDiagnosticsBody": "Deze bot heeft nog geen complete keten. Koppel eerst een strategie of hervat de bot voordat diepere diagnostiek zinvol wordt."
     },
     "orderPreview": {
+      "cashContext": {
+        "unavailable": "Het cashaandeel na deze order kon niet betrouwbaar worden berekend. Controleer je portefeuille voordat je bevestigt.",
+        "warning": "Let op je cashpositie",
+        "title": "Gevolg voor je cashpositie",
+        "projection": "Je cashaandeel is nu {before} en wordt na deze order naar schatting {after}.",
+        "noTarget": "Er is geen eenduidig cashdoel beschikbaar voor deze vergelijking.",
+        "target": "Je bevestigde cashdoel is {target}.",
+        "floor": "Je cashmelding staat ingesteld op minder dan {floor}.",
+        "confirmQuestion": "Na deze order ligt je cashaandeel onder je cashdoel of ingestelde meldingsgrens. Weet je zeker dat je wilt doorgaan?",
+        "feesIncluded": "Schatting bij de huidige portefeuillewaardering, inclusief geschatte Paper-orderkosten. Uitvoering en koersen kunnen afwijken.",
+        "feesExcluded": "Cash omvat ook gereserveerde EUR. Schatting bij de huidige portefeuillewaardering, exclusief Live-orderkosten en koersverschillen. Het uiteindelijke cashaandeel kan afwijken.",
+        "asOf": "Portefeuillemoment"
+      },
       "finnLoadError": "CFO kon deze preflight-review nu niet laden.",
       "pathLabel": "Pad",
       "liveManualOrder": "Live handmatige order",
