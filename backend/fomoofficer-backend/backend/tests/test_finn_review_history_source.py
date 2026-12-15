@@ -7,6 +7,33 @@ from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestP
 from backend.services.finn_v2_operation_classification_service import FinnV2OperationClassificationService
 
 
+def test_latest_decision_repository_reads_bot_and_plan_market_binding_for_owner():
+    from types import SimpleNamespace
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+
+    class Session:
+        async def execute(self, query, params):
+            sql = str(query)
+            assert params == {"user_id": 42}
+            assert "b.market_id AS bot_market_id" in sql
+            assert "s.market_id AS strategy_market_id" in sql
+            assert "st.market_id AS setup_market_id" in sql
+            assert "WHERE b.user_id = :user_id" in sql
+            return SimpleNamespace(fetchall=lambda: [SimpleNamespace(_mapping={
+                "bot_id": 129, "decision_market_id": 77,
+                "bot_market_id": None, "strategy_market_id": None,
+                "setup_market_id": None,
+            })])
+
+    repository = BotRepository(Session())
+    async def has_table(_name):
+        return True
+    repository.check_table_exists = has_table
+    rows = asyncio.run(repository.get_latest_bot_decisions_for_owner(42))
+    assert rows[0]["decision_market_id"] == 77
+    assert rows[0]["bot_market_id"] is None
+
+
 def test_saved_week_reflection_question_selects_owner_review_read():
     facts = FinnV2RequestPreprocessorService().preprocess(
         message="Wat staat in mijn opgeslagen weekreflectie van 9 november?"
@@ -408,10 +435,12 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
             return [
                 {**common, "decision_id": 1, "bot_id": 304, "bot_name": "EUR bot",
                  "decision_market_id": 2, "quote_currency": "EUR",
+                 "bot_market_id": 2, "strategy_market_id": 2, "setup_market_id": 2,
                  "paper_order_filled": False,
                  "reason_json": ["Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan."]},
                 {**common, "decision_id": 2, "bot_id": 305, "bot_name": "USDT bot",
                  "decision_market_id": 3, "quote_currency": "USDT",
+                 "bot_market_id": 3, "strategy_market_id": 3, "setup_market_id": 3,
                  "paper_order_filled": True,
                  "reason_json": ["Een afzonderlijk USDT-besluit."]},
             ]
@@ -1169,6 +1198,8 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
             return [
                 {"bot_id": 129, "decision_id": 5001,
                  "bot_name": "BTC Paper", "is_live": False, "symbol": "BTC",
+                     "decision_market_id": 88, "market_asset_symbol": "BTC",
+                     "quote_currency": "USDT", "bot_market_id": None,
                  "action": "hold", "status": "completed",
                  "decision_ts": datetime(2026, 10, 18, 7, 48, 54, tzinfo=timezone.utc)},
                 {"bot_name": "AAPL Paper", "is_live": False, "symbol": "AAPL",
@@ -1176,8 +1207,17 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
                 {"bot_name": "BTC Live", "is_live": True, "symbol": "BTC",
                  "decision_market_id": 77, "market_asset_symbol": "BTC",
+                     "bot_market_id": 77, "strategy_market_id": 77,
+                     "setup_market_id": 77,
                  "quote_currency": "USDT", "action": "hold", "status": "completed",
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
+                    {"bot_id": 130, "bot_name": "BTC configured conflict",
+                     "is_live": False, "symbol": "BTC",
+                     "decision_market_id": 77, "market_asset_symbol": "BTC",
+                     "bot_market_id": 88, "strategy_market_id": 88,
+                     "setup_market_id": 88, "quote_currency": "USDT",
+                     "action": "hold", "status": "completed",
+                     "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
             ]
 
     class ClosedTrades:
@@ -1194,14 +1234,20 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
     result = asyncio.run(adapter.execute(user_id=42, asset="BTC"))
     assert result["data"].latest_bot_decisions[0] == {
         "bot_id": 129, "decision_id": 5001,
-        "bot_name": "BTC Paper", "symbol": "BTC", "is_live": False,
+        "bot_name": "BTC Paper", "symbol": "BTC", "pair": "BTC/USDT",
+        "is_live": False,
         "action": "hold", "persistence_status": "completed",
         "decision_kind": "assessment", "decision_at": "2026-10-18T07:48:54+00:00",
         "decision_at_amsterdam": "2026-10-18 09:48:54 CEST",
+        "bot_pair_bound": False,
+        "bot_pair_configured": False,
     }
-    assert len(result["data"].latest_bot_decisions) == 2
+    assert len(result["data"].latest_bot_decisions) == 3
     assert result["data"].latest_bot_decisions[1]["pair"] == "BTC/USDT"
+    assert result["data"].latest_bot_decisions[1]["bot_pair_bound"] is True
     assert result["data"].latest_bot_decisions[1]["is_live"] is True
+    assert result["data"].latest_bot_decisions[2]["bot_pair_configured"] is True
+    assert result["data"].latest_bot_decisions[2]["bot_pair_bound"] is False
 
 
 def test_bot_decision_only_read_survives_unavailable_trade_review_and_legacy_history():

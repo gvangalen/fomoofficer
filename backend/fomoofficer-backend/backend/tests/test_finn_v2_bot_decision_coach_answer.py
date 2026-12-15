@@ -28,6 +28,8 @@ def _trace(*items):
     ("Mijn AAPL-bot is geblokkeerd, hoe verder?", True),
     ("Wat gebeurde er met mijn SPY-botbesluit?", False),
     ("Mijn ETH-weekbot had maandag een koopvoorstel; kopen of wachten?", True),
+    ("Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat benchmarkgegevens "
+     "onvoldoende zijn. Kopen of wachten? Lees alleen.", True),
     ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik "
      "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten of kopen? Lees alleen.", True),
     ("Vergelijk mijn AAPL-botbesluit met het dagrapport; moet ik wachten?", False),
@@ -46,7 +48,7 @@ def test_bot_decision_advice_intent_is_asset_agnostic(question, expected):
 def test_sol_bot_proposal_gets_owner_bound_next_step_without_eth_wording():
     trace = _trace(
         ("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+            {"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "buy", "persistence_status": "planned", "amount_eur": 12,
              "paper_order_filled": False},
         ]}),
@@ -68,7 +70,7 @@ def test_sol_bot_proposal_gets_owner_bound_next_step_without_eth_wording():
 def test_bot_advice_uses_saved_style_and_relevant_portfolio_goal_as_context():
     trace = _trace(
         ("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+            {"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "hold", "safety_state": "allowed"},
         ]}),
         ("read_profile", {"has_profile": True, "trader_profile": {
@@ -86,7 +88,7 @@ def test_bot_advice_uses_saved_style_and_relevant_portfolio_goal_as_context():
 def test_user_goal_is_quoted_without_injecting_a_new_instruction():
     trace = _trace(
         ("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+            {"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "hold", "safety_state": "allowed"},
         ]}),
         ("read_profile", {"has_profile": True, "trader_profile": {},
@@ -103,7 +105,7 @@ def test_paper_only_bot_question_does_not_read_or_answer_from_live_bot():
     question = "Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper."
     history = {"scope": "read_review_history", "status": "completed", "data": {
         "latest_bot_decisions": [{"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR",
-                                  "is_live": True, "action": "buy",
+                                  "bot_pair_bound": True, "is_live": True, "action": "buy",
                                   "persistence_status": "planned"}],
     }}
     assert requested_bot_environment(question) == "paper"
@@ -122,7 +124,7 @@ def test_paper_only_bot_question_does_not_read_or_answer_from_live_bot():
 
 def test_compound_bot_proposal_keeps_exact_pair_boundary():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 41, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+        {"bot_id": 41, "symbol": "BTC", "pair": "BTC/USDT", "bot_pair_bound": True, "is_live": False,
          "action": "buy", "persistence_status": "planned"},
     ]}))
     answer = render_bot_decision_coach_answer(
@@ -145,11 +147,11 @@ def test_past_weekly_proposal_uses_linked_bot_and_next_due_day(monkeypatch):
     monkeypatch.setattr(module, "datetime", FixedDateTime)
     trace = _trace(
         ("read_review_history", {"referenced_bot_decisions": [
-            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "buy", "persistence_status": "planned", "amount_eur": 10,
              "paper_order_filled": False,
              "decision_at": "2026-12-06T23:00:33+00:00"},
-            {"bot_id": 22, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+            {"bot_id": 22, "symbol": "ETH", "pair": "ETH/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "hold", "decision_at": "2026-12-07T08:00:00+00:00"},
         ]}),
         ("read_saved_setup_inventory", {"setups": [
@@ -202,10 +204,10 @@ def test_ambiguous_monday_does_not_call_previous_hold_a_proposal(
             return value.astimezone(tz) if tz else value
 
     monkeypatch.setattr(module, "datetime", MondayDateTime)
-    current = {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+    current = {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "bot_pair_bound": True, "is_live": False,
                "action": "buy", "persistence_status": "planned", "amount_eur": 10,
                "decision_at": "2026-12-13T23:00:33+00:00"}
-    previous = {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+    previous = {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "bot_pair_bound": True, "is_live": False,
                 "action": earlier_action, "safety_state": earlier_state,
                 "persistence_status": "planned", "amount_eur": 10,
                 "decision_at": "2026-12-06T23:00:33+00:00"}
@@ -327,7 +329,7 @@ def test_current_setup_without_pair_cannot_set_historical_buy_day():
 
 def test_visible_pair_score_does_not_hide_explicit_bot_on_another_pair():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+        {"bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT", "bot_pair_bound": True, "is_live": False,
          "action": "hold", "safety_state": "blocked",
          "safety_reason": "Onvoldoende benchmarkdata"},
     ]}))
@@ -359,12 +361,49 @@ def test_saved_data_gap_reason_is_explained_without_a_guardrail_state():
     assert "niet aan deze bot gekoppeld" in answer
 
 
+def test_decision_market_does_not_become_a_legacy_bots_fixed_pair():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT",
+         "bot_pair_bound": False, "is_live": False, "action": "hold",
+         "safety_state": "blocked",
+         "safety_reason": "Onvoldoende benchmarkgegevens voor dit botplan"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat benchmarkgegevens "
+        "onvoldoende zijn. Kopen of wachten? Lees alleen.", trace,
+        asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "geen handelspaar vastgelegd" in answer
+    assert "BTC/EUR" in answer
+    assert "bot 129 (BTC/USDT)" not in answer
+    assert "bot (BTC/USDT)" not in answer
+    assert "Wacht met bijkopen" in answer
+
+
+def test_configured_bot_with_conflicting_decision_market_is_not_called_pairless():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 130, "symbol": "BTC", "pair": "BTC/USDT",
+         "bot_pair_bound": False, "bot_pair_configured": True,
+         "is_live": False, "action": "hold", "safety_state": "blocked",
+         "safety_reason": "Onvoldoende benchmarkgegevens voor dit botplan"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat benchmarkgegevens "
+        "onvoldoende zijn. Kopen of wachten? Lees alleen.", trace,
+        asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "beslispaar is niet aan het vaste botpaar gekoppeld" in answer
+    assert "geen handelspaar vastgelegd" not in answer
+    assert "bot 130 (BTC/USDT)" not in answer
+    assert "BTC/EUR" in answer
+
+
 def test_quoted_data_gap_selects_only_matching_bot_not_other_btc_bot():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
         {"bot_id": 129, "symbol": "BTC", "is_live": False,
          "action": "hold", "safety_state": "blocked",
          "safety_reason": "Onvoldoende benchmarkdata voor dit botplan"},
-        {"bot_id": 130, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+        {"bot_id": 130, "symbol": "BTC", "pair": "BTC/USDT", "bot_pair_bound": True, "is_live": False,
          "action": "hold", "safety_reason": "Wachten op koersvoorwaarde"},
     ]}))
     answer = render_bot_decision_coach_answer(
@@ -394,7 +433,7 @@ def test_quoted_data_gap_keeps_clarification_when_two_bots_match():
 
 def test_explicit_bot_pair_refuses_other_market_decision():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+        {"bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT", "bot_pair_bound": True, "is_live": False,
          "action": "hold", "safety_state": "blocked"},
     ]}))
     answer = render_bot_decision_coach_answer(
@@ -421,7 +460,7 @@ def test_explicit_bot_pair_rejects_legacy_bot_without_pair():
 def test_linked_benchmark_dca_is_not_called_unlinked():
     trace = _trace(
         ("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "hold"},
         ]}),
         ("read_saved_setup_inventory", {"setups": [
@@ -466,7 +505,7 @@ def test_blocked_bot_names_saved_decision_and_distinct_guardrail_reason():
     trace = _trace(
         ("read_review_history", {"referenced_bot_decisions": [{
             "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD",
-            "is_live": False, "action": "hold", "safety_state": "error",
+            "bot_pair_bound": True, "is_live": False, "action": "hold", "safety_state": "error",
             "safety_reason_code": "market_price_stale",
             "decision_reason": "De reguliere AAPL-beurssessie was gesloten en er ontbrak een actuele koers.",
             "guardrail_reason": "De marktprijs is te oud voor een Paper-order.",
@@ -490,7 +529,7 @@ def test_stale_paper_reason_is_not_mislabeled_as_distinct_decision_reason():
     trace = _trace(
         ("read_review_history", {"referenced_bot_decisions": [{
             "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD",
-            "is_live": False, "action": "hold", "safety_state": "blocked",
+            "bot_pair_bound": True, "is_live": False, "action": "hold", "safety_state": "blocked",
             "safety_reason_code": "market_price_stale",
             "decision_reason": "De marktprijs is te oud voor een Paper-order.",
             "guardrail_reason": "De marktprijs is te oud voor een Paper-order.",
@@ -540,7 +579,7 @@ def test_blocked_weekly_bot_never_offers_buy_on_due_day(monkeypatch):
     monkeypatch.setattr(module, "datetime", FixedDateTime)
     trace = _trace(
         ("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+            {"bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "hold", "safety_state": "blocked",
              "safety_reason": "Onvoldoende benchmarkdata"},
         ]}),
@@ -594,7 +633,7 @@ def test_source_comparison_stays_outside_decision_only_route(question):
 
 def test_blocked_decision_overrides_conflicting_executed_status():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": False,
          "action": "buy", "persistence_status": "executed", "paper_order_filled": False,
          "safety_state": "blocked", "safety_reason": "Onvoldoende benchmarkdata"},
     ]}))
@@ -607,7 +646,7 @@ def test_blocked_decision_overrides_conflicting_executed_status():
 
 def test_unverified_executed_status_does_not_claim_fill():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": False,
          "action": "buy", "persistence_status": "executed", "paper_order_filled": False},
     ]}))
     answer = render_bot_decision_coach_answer(
@@ -620,7 +659,7 @@ def test_unverified_executed_status_does_not_claim_fill():
 def test_unreconciled_live_ledger_position_is_not_presented_as_broker_position():
     trace = (
         *_trace(("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": True,
+            {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": True,
              "action": "buy", "persistence_status": "planned"},
         ]})),
         {"arguments": {"environment": "live"}, "result": {"results": [
@@ -641,7 +680,7 @@ def test_unreconciled_live_ledger_position_is_not_presented_as_broker_position()
 
 def test_blocked_pair_gives_one_check_tied_to_saved_reason():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 21, "symbol": "AAPL", "pair": "AAPL/USD", "is_live": False,
+        {"bot_id": 21, "symbol": "AAPL", "pair": "AAPL/USD", "bot_pair_bound": True, "is_live": False,
          "action": "hold", "safety_state": "blocked",
          "safety_reason": "Onvoldoende benchmarkdata"},
     ]}))
@@ -656,7 +695,7 @@ def test_blocked_pair_gives_one_check_tied_to_saved_reason():
 def test_non_dca_plan_ties_next_check_to_exact_pair():
     trace = _trace(
         ("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+            {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "buy", "persistence_status": "planned", "paper_order_filled": False},
         ]}),
         ("read_saved_setup_inventory", {"setups": [
@@ -677,7 +716,7 @@ def test_non_dca_plan_ties_next_check_to_exact_pair():
 ])
 def test_live_blocked_or_data_gap_requires_wait_before_rebuy(state, reason):
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": True,
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": True,
          "action": "buy", "persistence_status": "executed", "safety_state": state,
          "safety_reason": reason},
     ]}))
@@ -690,7 +729,7 @@ def test_live_blocked_or_data_gap_requires_wait_before_rebuy(state, reason):
 
 def test_planned_filled_blocked_paper_decision_keeps_blocker_priority():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
-        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "is_live": False,
+        {"bot_id": 21, "symbol": "SOL", "pair": "SOL/EUR", "bot_pair_bound": True, "is_live": False,
          "action": "buy", "persistence_status": "planned", "paper_order_filled": True,
          "safety_state": "blocked", "safety_reason": "Orderlimiet bereikt"},
     ]}))
@@ -705,7 +744,7 @@ def test_exact_decision_paper_fill_overrides_stale_planned_status():
     trace = _trace(("read_review_history", {
         "latest_bot_decisions": [{
             "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
-            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "bot_pair_bound": True, "is_live": False, "action": "buy", "persistence_status": "planned",
             "amount_eur": 10,
             "safety_reason": "Scheduled DCA amount selected from the confirmed plan",
         }],
@@ -732,7 +771,7 @@ def test_historical_referenced_decision_uses_exact_fill_beyond_recent_history():
     trace = _trace(("read_review_history", {
         "referenced_bot_decisions": [{
             "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
-            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "bot_pair_bound": True, "is_live": False, "action": "buy", "persistence_status": "planned",
             "decision_at": "2026-11-27T09:08:00+00:00",
         }],
         "paper_fills": [{
@@ -752,7 +791,7 @@ def test_legacy_fill_proves_quantity_without_unverified_euro_amount():
     trace = _trace(("read_review_history", {
         "latest_bot_decisions": [{
             "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/USDT",
-            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "bot_pair_bound": True, "is_live": False, "action": "buy", "persistence_status": "planned",
         }],
         "paper_fills": [{
             "decision_id": 701, "bot_id": 304, "symbol": "BTC", "pair": "BTC/USDT",
@@ -773,7 +812,7 @@ def test_other_bot_fill_does_not_prove_named_decision_executed():
     trace = _trace(("read_review_history", {
         "latest_bot_decisions": [{
             "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
-            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "bot_pair_bound": True, "is_live": False, "action": "buy", "persistence_status": "planned",
         }],
         "paper_fills": [{
             "decision_id": 702, "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
@@ -792,7 +831,7 @@ def test_other_bot_fill_does_not_prove_named_decision_executed():
 def test_requested_bot_cash_and_total_paper_cash_are_separate():
     trace = (
         *_trace(("read_review_history", {"latest_bot_decisions": [
-            {"bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+            {"bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "bot_pair_bound": True, "is_live": False,
              "action": "buy", "persistence_status": "planned"},
         ]})),
         {"arguments": {"environment": "paper"}, "result": {"results": [
@@ -815,7 +854,7 @@ def test_nearby_manual_fill_is_reported_without_claiming_proposal_link():
     trace = _trace(("read_review_history", {
         "latest_bot_decisions": [{
             "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
-            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "bot_pair_bound": True, "is_live": False, "action": "buy", "persistence_status": "planned",
             "decision_at": "2026-11-27T09:08:00+00:00",
         }],
         "paper_fills": [{
@@ -841,7 +880,7 @@ def test_nearby_legacy_base_only_fill_does_not_inherit_decision_pair():
     trace = _trace(("read_review_history", {
         "referenced_bot_decisions": [{
             "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
-            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "bot_pair_bound": True, "is_live": False, "action": "buy", "persistence_status": "planned",
             "decision_at": "2026-11-27T09:08:00+00:00",
             "paper_order_filled": False,
         }],
@@ -868,7 +907,7 @@ def test_pairless_fill_without_verified_ui_amount_does_not_call_ledger_a_price()
     trace = _trace(("read_review_history", {
         "latest_bot_decisions": [{
             "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
-            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "bot_pair_bound": True, "is_live": False, "action": "buy", "persistence_status": "planned",
             "decision_at": "2026-11-27T09:08:00+00:00",
         }],
         "paper_fills": [{
@@ -897,7 +936,7 @@ def test_dated_bot_question_never_borrows_a_newer_decision_when_day_is_empty():
                                 "data": {"referenced_bot_decisions": [],
                                          "latest_bot_decisions": [{
                                              "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
-                                             "is_live": False, "action": "buy",
+                                             "bot_pair_bound": True, "is_live": False, "action": "buy",
                                              "decision_at": "2026-12-01T09:00:00+00:00",
                                          }]}}]},
     },)
@@ -912,7 +951,7 @@ def test_dated_bot_question_never_borrows_a_newer_decision_when_day_is_empty():
 def test_available_report_compares_same_bot_snapshot_with_current_decision():
     trace = _trace(
         ("read_review_history", {"latest_bot_decisions": [{
-            "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+            "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "bot_pair_bound": True, "is_live": False,
             "action": "hold", "persistence_status": "completed",
             "decision_at": "2026-11-27T09:08:00+00:00",
             "safety_reason": "Onvoldoende benchmarkdata",

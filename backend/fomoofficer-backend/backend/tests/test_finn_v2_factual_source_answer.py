@@ -385,7 +385,8 @@ def test_explicit_bot_id_selects_only_its_saved_decision():
 
 def test_historical_block_keeps_saved_and_guardrail_reasons_distinct():
     row = {
-        "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD", "is_live": False,
+        "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD",
+        "bot_pair_bound": True, "is_live": False,
         "action": "hold", "safety_state": "blocked", "persistence_status": "skipped",
         "decision_at": "2026-12-14T22:45:00+00:00",
         "decision_reason": "De reguliere AAPL-beurssessie was gesloten.",
@@ -400,6 +401,32 @@ def test_historical_block_keeps_saved_and_guardrail_reasons_distinct():
     assert "Reden: De reguliere AAPL-beurssessie was gesloten." in answer
     assert "Veiligheidsblokkade: De marktprijs is te oud voor een Paper-order." in answer
     assert "geen order" in answer
+
+
+def test_factual_bot_read_separates_decision_market_from_legacy_bot_binding():
+    row = {
+        "bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT",
+        "bot_pair_bound": False, "is_live": False,
+        "action": "hold", "persistence_status": "completed",
+        "decision_at": "2026-12-15T10:00:00+00:00",
+    }
+    result = {"results": [{"scope": "read_review_history", "status": "completed",
+                           "data": {"latest_bot_decisions": [row]}}]}
+    answer = render_bot_decision(result, symbol="BTC", paper=False, bot_id=129)
+    assert "bot 129 (BTC)" in answer
+    assert "De beslismarkt was BTC/USDT" in answer
+    assert "geen vast handelspaar bewezen" in answer
+    assert "bot 129 (BTC/USDT)" not in answer
+    explicit = render_bot_decision(result, symbol="BTC", paper=False,
+                                   pair="BTC/USDT", bot_id=129)
+    assert "Ik vind geen opgeslagen besluit" in explicit
+    conflict = {**row, "bot_pair_configured": True}
+    conflict_result = {"results": [{"scope": "read_review_history",
+        "status": "completed", "data": {"latest_bot_decisions": [conflict]}}]}
+    conflicted = render_bot_decision(conflict_result, symbol="BTC", paper=False,
+                                     bot_id=129)
+    assert "niet aan het vaste botpaar gekoppeld" in conflicted
+    assert "geen vast handelspaar bewezen" not in conflicted
 
 
 def test_clicked_paper_wait_card_uses_selected_decision_not_later_history():
@@ -1239,9 +1266,11 @@ def test_bot_decision_with_explicit_pair_does_not_mix_pair_rows():
     message = "Wat is het laatste opgeslagen besluit van mijn BTC/USDT Paper-bot?"
     response, _ = _run(message, [{"scope": "read_review_history", "status": "completed", "data": {
         "latest_bot_decisions": [
-            {"symbol": "BTC", "pair": "BTC/EUR", "bot_name": "EUR", "is_live": False,
+            {"symbol": "BTC", "pair": "BTC/EUR", "bot_pair_bound": True,
+             "bot_name": "EUR", "is_live": False,
              "action": "buy", "decision_at": "2026-11-14T10:00:00+00:00"},
-            {"symbol": "BTC", "pair": "BTC/USDT", "bot_name": "USDT", "is_live": False,
+            {"symbol": "BTC", "pair": "BTC/USDT", "bot_pair_bound": True,
+             "bot_name": "USDT", "is_live": False,
              "action": "hold", "decision_at": "2026-11-14T09:00:00+00:00"},
         ],
     }}])
@@ -1255,7 +1284,8 @@ def test_dated_btc_eur_paper_decision_uses_exact_pair_and_states_no_fill():
                "order gevuld? Lees alleen.")
     response, call = _run(message, [{"scope": "read_review_history",
         "status": "completed", "data": {"referenced_bot_decisions": [{
-            "symbol": "BTC", "pair": "BTC/EUR", "bot_id": 304,
+            "symbol": "BTC", "pair": "BTC/EUR", "bot_pair_bound": True,
+            "bot_id": 304,
             "bot_name": "QA BTC/EUR", "is_live": False, "action": "buy",
             "persistence_status": "planned", "paper_order_filled": False,
             "amount_eur": 10,
@@ -1275,7 +1305,8 @@ def test_dated_btc_eur_paper_decision_uses_exact_pair_and_states_no_fill():
 def test_historical_paper_fill_answer_uses_all_order_evidence_and_unknown_state():
     from backend.services.finn_v2_factual_source_answer import render_bot_decision
 
-    row = {"symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+    row = {"symbol": "BTC", "pair": "BTC/EUR",
+           "bot_pair_bound": True, "is_live": False,
            "action": "buy", "persistence_status": "planned",
            "decision_at": "2026-11-27T09:08:12+00:00",
            "safety_reason": "Het periodieke aankoopbedrag is gekozen volgens het plan."}
