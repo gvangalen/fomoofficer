@@ -4,6 +4,59 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO botbesluitadvies voor meerdere assets (15 december 2026)
+
+Phase: `BUILD_VALIDATED_AWAITING_CI`. De voorgaande browserproef op live
+`eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
+rapportkaartflow. Terminale polling/SSE-pariteit en de afzonderlijke
+backend-orderkoppeling bleven daarbij `UNTESTED`; de gebruiker heeft besloten
+die proef niet verder uit te breiden en het algemene coachantwoord op te
+pakken.
+
+Deze nieuwe kandidaat herkent meer natuurlijke koop-of-wachtvragen voor
+persoonlijke bots, ongeacht het asset. CFO selecteert het eigenaargebonden
+botbesluit en de bijbehorende plan- en profielcontext. Bij een eenduidige
+Paper-bot leest hij ook de Paper-portefeuille. Live-rekeninggegevens blijven
+op het afzonderlijke portefeuillecontract. Een vraag die tegelijk naar de
+actuele Live-kas vraagt, krijgt daarom expliciet te horen dat die kas in dit
+botbesluitantwoord niet is opgehaald. Een Paper/Live-conflict vraagt om
+verduidelijking; een ontkende orderopdracht blijft alleen-lezen.
+
+Na samenvoeging van `main` op `2e40489332620968e4c7a9d9ec76a17156e4bf18`
+slaagde de volledige lokale backendtest: **6.850 geslaagd,
+10 overgeslagen, 70 waarschuwingen**. De echte providerselectieproef slaagde
+met **20/20 development** en **109/109 regressie**, zonder provider-, parse-,
+schema- of validatiefouten. De geïsoleerde prefork worker- en
+actiecontractmatrix had `all_passed: true` (38/38), alle 16 actiecontracten,
+9 herkomstcontroles, HTTP 200 voor elk geval en terminale p95 9,52 s binnen
+budget. Er werd geen afgeschermd QA-materiaal gebruikt. Artifact:
+`.local-finn-parity-artifacts/cfo-decision-merged-20261215.json`, SHA-256
+`c6951fb0c9c26f0a13adcdeec48c8ab236e3d3db7091bfc666f28a6c6352cac8`.
+Onafhankelijke read-only Security-controle vond geen blokkade op de
+samengevoegde code.
+Een latere `main`-wijziging aan het handmatige ordervoorbeeld is daarna
+zonder conflict mee gemerged op `8d99424599f4ea0bf0b112ec00f14cade2e88621`.
+De gecombineerde gerichte CFO- en ordertests slaagden **1.273/1.273**;
+de volledige CI op deze laatste combinatie staat nog open.
+Er is voor deze kandidaat nog geen deployment of onafhankelijke live-QA.
+
+**Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
+bestaande eigenaargebonden testaccount in de browser uitsluitend
+alleen-lezen CFO-vragen. Vergelijk een natuurlijke en een expliciete
+koop-of-wachtvraag voor minstens twee beschikbare assets/handelsparen,
+waaronder de ETH/EUR-weekbot en een ander crypto- of aandelenpaar. Controleer
+per antwoord het juiste botbesluit, het gekoppelde actuele plan, opgeslagen
+profielcontext, eventuele Paper-positie/kas, en één begrijpelijke volgende
+controle. Test een geblokkeerd voorstel, een historisch uitgevoerd besluit
+waar data beschikbaar zijn, een ontkende orderopdracht, Paper/Live-conflict
+en een gecombineerde Live-botbesluit/Live-kasvraag. Bij die laatste mag CFO
+geen rekeninggegevens uit het besluit afleiden en moet hij aangeven dat de
+actuele Live-kas apart gecontroleerd moet worden. Herhaal één vraag na
+refresh en in een nieuwe chat. Geen botwijzigingen, voorstelbevestiging,
+orders, fixturewrites of wijzigingen in gewone accounts. QA beoordeelt
+onafhankelijk `ACCEPTED` of `NOT_ACCEPTED` voor deze afgebakende matrix;
+ontbrekende bestaande testdata worden `UNTESTED` gemeld.
+
 ## CFO-portefeuilleverdeling: kandidaat (15 december 2026)
 
 Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch:

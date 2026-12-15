@@ -29,13 +29,22 @@ _PERSONAL = re.compile(r"\b(?:mijn|ik|me|my|mein\w*|ons|onze)\b", re.I)
 _ADVICE = re.compile(
     r"\b(?:wat\s+(?:doe|moet|kan|zou)\s+ik|wat\s+is\s+(?:mijn|de)\s+volgende\s+stap|"
     r"welke\s+(?:volgende\s+)?stap|"
-    r"hoe\s+verder|wat\s+betekent|kopen\s+of\s+wachten|"
+    r"hoe\s+verder|hoe\s+kijk\s+je|wat\s+(?:vind|denk|raad)\s+je|"
+    r"wat\s+raad\s+je\s+(?:me|mij)\s+aan|wat\s+betekent|"
+    r"(?:zal|zou)\s+ik|ik\s+twijfel|kopen\s+of\s+wachten|"
     r"(?:kan|mag|moet|zou)\s+ik|verstandig|advies|advis\w*|"
     r"should\s+i|what\s+should\s+i|next\s+step)\b", re.I,
 )
 _CAPABILITY = re.compile(
     r"\b(?:automatisch|automated?|uitvoeren|execut\w*|activeer\w*|"
     r"plaats\w*|order\s+plaatsen|configureer\w*|instellen)\b", re.I,
+)
+_NEGATED_ACTION = re.compile(
+    r"\b(?:plaats\s+geen\s+(?:(?:paper|live)[-\s]?)?orders?|"
+    r"geen\s+(?:(?:paper|live)[-\s]?)?orders?\s+plaatsen|"
+    r"activeer\s+geen\s+bot|voer\s+niets\s+uit|niet\s+automatisch\s+uitvoeren|"
+    r"do\s+not\s+place\s+an?\s+order|don't\s+place\s+an?\s+order)\b",
+    re.I,
 )
 _OTHER_SOURCE_DOMAINS = re.compile(
     r"\b(?:benchmark\w*|score\w*|koers\w*|\w*rapport\w*)\b", re.I,
@@ -53,7 +62,7 @@ def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False)
     text = str(message or "")
     return bool(_PERSONAL.search(text) and _BOT.search(text)
                 and _DECISION.search(text) and _ADVICE.search(text)
-                and not _CAPABILITY.search(text)
+                and not _CAPABILITY.search(_NEGATED_ACTION.sub("", text))
                 and (allow_other_domains or not _OTHER_SOURCE_DOMAINS.search(text)))
 
 
@@ -63,7 +72,7 @@ def asks_bot_execution_readback(message: str) -> bool:
     return bool(_BOT.search(text) and _DECISION.search(text)
                 and re.search(r"\b(?:uitgevoerd|gevuld|aangekocht|gekocht|trade)\b", text, re.I)
                 and re.search(r"\b(?:voorstel|besluit|beslissing|koopvoorstel)\w*\b", text, re.I)
-                and not _CAPABILITY.search(text)
+                and not _CAPABILITY.search(_NEGATED_ACTION.sub("", text))
                 and not _OTHER_SOURCE_DOMAINS.search(text))
 
 
@@ -75,6 +84,34 @@ def pair_identifies_bot(message: str, pair: str | None) -> bool:
         or re.search(rf"\bbot\b[^.!?]{{0,35}}\b(?:voor|op)\s+{re.escape(pair)}\b", message, re.I)
         or re.search(rf"\bbot\s*#?\s*\d*\s+{re.escape(pair)}\b", message, re.I)
     )
+
+
+def requested_bot_environment(message: str) -> str | None:
+    """Resolve an explicit environment restriction; ambiguity fails closed."""
+    text = str(message or "")
+    exclusion = re.compile(
+        r"\b(?:geen|zonder|niet\s+(?:in|op)?|no|without)\s+(?:mijn\s+)?"
+        r"(paper|live)(?:[-\s]?bot)?\b(?![-\s]?order)"
+        r"|\b(paper|live)[-\s]?bot\b[^.!?;]{0,40}\b"
+        r"(?:niet\s+meenemen|buiten\s+beschouwing|uitsluiten|negeren)\b",
+        re.I,
+    )
+    excluded = {(match.group(1) or match.group(2)).lower()
+                for match in exclusion.finditer(text)}
+    selectable = exclusion.sub("", text)
+    selected = {
+        (match.group(1) or match.group(2)).lower()
+        for match in re.finditer(
+            r"\b(?:alleen|uitsluitend|in|op)\s+(?:mijn\s+)?(paper|live)\b"
+            r"|\b(paper|live)[-\s]?bot\b",
+            selectable, re.I,
+        )
+        if (match.group(1) or match.group(2))
+    }
+    allowed = selected - excluded if selected else {"paper", "live"} - excluded
+    if len(selected) > 1 or len(allowed) != 1 or selected & excluded:
+        return "ambiguous" if selected or excluded else None
+    return next(iter(allowed))
 
 
 def decision_environment(message: str, results: list[dict], asset: str) -> str | None:
@@ -101,4 +138,18 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
                       and setup.get("setup_type") == "dca" and setup.get("dca_frequency") == "weekly"
                       for bot in setup.get("linked_bots") or [] if isinstance(bot, dict)}
         rows = [row for row in rows if row.get("bot_id") in weekly_ids]
-    return ("live" if rows[0]["is_live"] else "paper") if len(rows) == 1 and type(rows[0].get("is_live")) is bool else None
+    requested_environment = requested_bot_environment(message)
+    if requested_environment == "ambiguous":
+        return None
+    # This generic bot-decision route can read Paper cash/position. Live account
+    # state belongs to the dedicated portfolio read contract; free-text intent
+    # cannot authorize a Live account lookup here.
+    if requested_environment:
+        rows = [row for row in rows if ("live" if row.get("is_live") is True else
+                                   "paper" if row.get("is_live") is False else None)
+                == requested_environment]
+    if len(rows) != 1 or type(rows[0].get("is_live")) is not bool:
+        return None
+    if rows[0]["is_live"] is True:
+        return None
+    return "paper"
