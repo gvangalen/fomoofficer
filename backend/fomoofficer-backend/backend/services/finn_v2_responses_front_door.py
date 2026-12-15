@@ -106,6 +106,7 @@ from backend.services.finn_v2_factual_source_answer import (
     render_paper_exit_position_status,
     render_portfolio_read_time, render_report_and_quote_times,
     render_report_and_technical_read, render_report_bot_check_comparison,
+    report_source_fingerprint, bot_decision_source_fingerprint,
     render_multi_asset_report_bot_comparison, render_account_market_report_facts,
     latest_paper_bot_pair, asset_wide_paper_hold, render_bot_hold_quote_coach,
 )
@@ -2411,6 +2412,24 @@ class FinnResponsesFrontDoor:
         ))))
 
     @staticmethod
+    def _report_comparison_anaforic_followup(message: str) -> bool:
+        """Use prior report selectors only when the user names no new subject."""
+        return bool(
+            re.search(r"\b(?:welk(?:e)?\s+(?:handelspaar|paar)|handelspaar)\b", message, re.I)
+            and re.search(r"\b(?:momenten?|tijd(?:stippen?)?|tegenstrijd\w*)\b", message, re.I)
+            and not mentioned_catalog_symbols(message)
+            and not requested_catalog_trading_pair(message)
+            and focused_bot_id(message, None) is None
+            and not FinnResponsesFrontDoor._calendar_date_matches(message)
+            and not re.search(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\b", message)
+            and not re.search(
+                r"\b(?:vandaag|gisteren|morgen|eergisteren|overmorgen|"
+                r"vorige|afgelopen|komende|volgende)\b|"
+                r"\b(?:dag|week|maand|kwartaal|jaar|ochtend)rapport\b", message, re.I,
+            )
+        )
+
+    @staticmethod
     def _referenced_bot_check_minute(message: str) -> str | None:
         """Resolve an explicit local bot-check clock to one owner-read UTC minute."""
         candidate_matches = list(re.finditer(
@@ -3764,6 +3783,74 @@ class FinnResponsesFrontDoor:
                     tool_trace=(), answer_kind="free_text", response_id_reusable=False,
                 ), None, previous_response, locale=locale,
             )
+        # A question about the pair and two source moments in the preceding
+        # comparison re-reads those same owner-bound sources. The open page's
+        # market selection must not replace the previously verified pair.
+        if (str(locale).lower().startswith("nl")
+                and self._report_comparison_anaforic_followup(message)
+                and (previous_response or {}).get("owner_user_id") == self.user_id
+                and (previous_response or {}).get("terminal_status") == "completed"):
+            prior_comparisons = [prior for prior in (previous_response or {}).get("tool_trace") or []
+                                 if isinstance(prior, dict) and prior.get("name") == "get_decision_history"
+                                 and isinstance(prior.get("arguments"), dict)
+                                 and isinstance(prior.get("result"), dict)
+                                 and {item.get("scope") for item in prior["result"].get("results") or []
+                                      if isinstance(item, dict)} ==
+                                 {"read_review_history", "read_latest_report"}]
+            if len(prior_comparisons) == 1:
+                prior_args = prior_comparisons[0]["arguments"]
+                prior_reports = [item["data"] for item in prior_comparisons[0]["result"].get("results") or []
+                                 if isinstance(item, dict) and item.get("scope") == "read_latest_report"
+                                 and item.get("status") == "completed"
+                                 and isinstance(item.get("data"), dict)]
+                prior_histories = [item["data"] for item in prior_comparisons[0]["result"].get("results") or []
+                                   if isinstance(item, dict) and item.get("scope") == "read_review_history"
+                                   and item.get("status") == "completed"
+                                   and isinstance(item.get("data"), dict)]
+                if (prior_args.get("asset") and prior_args.get("report_date")
+                        and prior_args.get("_decision_window_start_utc")
+                        and isinstance(prior_args.get("pair"), str)
+                        and type(prior_args.get("bot_id")) is int
+                        and len(prior_reports) == 1 and len(prior_histories) == 1):
+                    expected_fingerprint = report_source_fingerprint(prior_reports[0])
+                    expected_bot_fingerprint = bot_decision_source_fingerprint(
+                        prior_histories[0], symbol=str(prior_args["asset"]),
+                        pair=prior_args["pair"], bot_id=prior_args["bot_id"],
+                    )
+                    if expected_bot_fingerprint is None:
+                        return FinnResponsesFrontDoorResult(
+                            FinnResponsesResult(
+                                text="Ik kan het eerdere botbesluit niet eenduidig verifiëren. Open het besluit opnieuw.",
+                                response_id=f"report-comparison-unbound-{self.run_id}",
+                                tool_trace=(), answer_kind="free_text", response_id_reusable=False,
+                            ), None, previous_response, locale=locale,
+                        )
+                    call = replace(
+                        catalog.validate("get_decision_history", {"asset": prior_args["asset"]}),
+                        inputs={**prior_args, "_expected_report_fingerprint": expected_fingerprint,
+                                "_expected_bot_decision_fingerprint": expected_bot_fingerprint},
+                        read_tools=("read_review_history", "read_latest_report"),
+                    )
+                    try:
+                        read_result = await self.reads(call)
+                    except Exception:
+                        logger.exception("FINN report comparison follow-up read failed")
+                        read_result = {"status": "unavailable", "results": []}
+                    answer = render_report_bot_check_comparison(
+                        read_result, symbol=str(prior_args["asset"]).upper(), message=message,
+                        pair=str(prior_args["pair"]).upper(), bot_id=prior_args["bot_id"],
+                        expected_report_fingerprint=expected_fingerprint,
+                        expected_bot_decision_fingerprint=expected_bot_fingerprint,
+                    )
+                    return FinnResponsesFrontDoorResult(
+                        FinnResponsesResult(
+                            text=answer, response_id=f"report-comparison-followup-{self.run_id}",
+                            tool_trace=({"name": call.name, "status": read_result.get("status", "unavailable"),
+                                         "arguments": call.inputs, "result": read_result},),
+                            answer_kind="factual_source", model_led_coach=True,
+                            response_id_reusable=False,
+                        ), None, previous_response, locale=locale,
+                    )
         # Narrow factual source questions have a server-owned answer. The
         # source read and its dated facts must not depend on a model deciding
         # to call a tool or transcribing UTC/CET correctly in a later round.

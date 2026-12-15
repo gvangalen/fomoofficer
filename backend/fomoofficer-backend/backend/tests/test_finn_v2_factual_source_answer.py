@@ -1,4 +1,5 @@
 import asyncio
+import copy
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -184,7 +185,7 @@ def test_historical_bot_clock_verifier_uses_the_user_zone_on_all_paths():
     assert without_zone.status == "unavailable"
 
 
-def _run(message, results, *, verified_asset=None, workspace_hints=None):
+def _run(message, results, *, verified_asset=None, workspace_hints=None, previous_response=None):
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="factual-source-test", model_led_coach=True)
     calls = []
@@ -197,6 +198,7 @@ def _run(message, results, *, verified_asset=None, workspace_hints=None):
     prepared = asyncio.run(front.run(
         message=message, instructions="", conversation_context={},
         verified_asset=verified_asset, locale="nl", workspace_hints=workspace_hints,
+        previous_response=previous_response,
     ))
     assert len(calls) == 1
     checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
@@ -720,8 +722,8 @@ def test_report_and_bot_dates_bind_separately_with_explicit_pair():
         [{"scope": "read_review_history", "status": "completed", "data": {
             "referenced_bot_decisions": [{
                 "bot_id": 304, "decision_id": 44, "symbol": "BTC", "pair": "BTC/EUR",
-                "action": "buy", "decision_at": "2026-11-27T09:08:00+00:00",
-                "safety_reason": "Voorstel van tien euro",
+                "action": "buy", "decision_at": "2026-11-27T09:08:00.123+00:00",
+                "safety_reason": "Scheduled DCA amount selected from the confirmed plan",
             }, {
                 "bot_id": 305, "decision_id": 45, "symbol": "BTC", "pair": "BTC/USDT",
                 "action": "hold", "decision_at": "2026-11-27T09:08:20+00:00",
@@ -731,7 +733,7 @@ def test_report_and_bot_dates_bind_separately_with_explicit_pair():
                 "bot_id": 304, "decision_id": None, "symbol": "BTC", "pair": None,
                 "side": "buy", "filled_qty": "0.00017557",
                 "executed_at": "2026-11-27T09:08:45+00:00",
-                "displayed_trade_amount_eur": "9.88", "filled_amount_eur": "9.90",
+                "displayed_trade_amount_eur": "9.8754016662", "filled_amount_eur": "9.90",
             }],
         }},
          {"scope": "read_latest_report", "status": "completed", "data": {
@@ -739,7 +741,8 @@ def test_report_and_bot_dates_bind_separately_with_explicit_pair():
              "score_source_snapshot": {"report_v2": {"automation": {"bots": [{
                  "bot_id": 304, "symbol": "BTC", "trading_pair": "BTC/EUR",
                  "latest_decision": {"id": 44, "at": "2026-11-27T09:08:00+00:00",
-                                     "reason": "Voorstel van tien euro"},
+                                     "reason": "Scheduled DCA amount selected from the confirmed plan",
+                                     "reason_key": "scheduled_dca_amount"},
              }]}}},
          }}],
         verified_asset="BTC", workspace_hints={"page": "/bot", "symbol": "BTC", "trading_pair": "BTC/USDT"},
@@ -750,7 +753,10 @@ def test_report_and_bot_dates_bind_separately_with_explicit_pair():
     assert "0.00017557 BTC" in response.text
     assert "los van het voorstel" in response.text
     assert "berekend tradebedrag" in response.text
-    assert "€9,90" not in response.text
+    assert "€9,88" in response.text and "€9,90" in response.text
+    assert "€9,8754016662" not in response.text
+    assert "Scheduled DCA amount" not in response.text
+    assert "BTC/EUR-dagrapport" in response.text
     assert "niet eenduidig" not in response.text
     assert "Ander handelspaar" not in response.text
     assert "hetzelfde eerdere botbesluit" in response.text
@@ -758,6 +764,45 @@ def test_report_and_bot_dates_bind_separately_with_explicit_pair():
         message=question, result=response, locale="nl",
     ))
     assert verified.status == "completed", (verified.reason, verified.rejection_details)
+    prior = {"owner_user_id": 7, "terminal_status": "completed",
+             "tool_trace": response.tool_trace}
+    followup, followup_call = _run(
+        "Welk paar en welke twee momenten zijn hier tegenstrijdig?",
+        response.tool_trace[0]["result"]["results"],
+        verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "trading_pair": "BTC/USDT"},
+        previous_response=prior,
+    )
+    assert followup_call.inputs["pair"] == "BTC/EUR"
+    assert "BTC/EUR-dagrapport" in followup.text
+    assert "bronmomenten spreken elkaar tegen" not in followup.text
+    changed_results = copy.deepcopy(response.tool_trace[0]["result"]["results"])
+    changed_results[1]["data"]["generated_at"] = "2026-12-14T05:21:00+00:00"
+    changed_followup, _ = _run(
+        "Welk paar en welke twee momenten zijn hier tegenstrijdig?",
+        changed_results, verified_asset="BTC", previous_response=prior,
+    )
+    assert "sinds mijn vorige antwoord gewijzigd" in changed_followup.text
+    assert "hetzelfde eerdere botbesluit" not in changed_followup.text
+    changed_decision_results = copy.deepcopy(response.tool_trace[0]["result"]["results"])
+    changed_decision_results[0]["data"]["referenced_bot_decisions"][0]["safety_reason"] = "Nieuw besluit"
+    changed_decision_followup, _ = _run(
+        "Welk paar en welke twee momenten zijn hier tegenstrijdig?",
+        changed_decision_results, verified_asset="BTC", previous_response=prior,
+    )
+    assert "botbesluit voor BTC/EUR is sinds mijn vorige antwoord gewijzigd" in changed_decision_followup.text
+    assert "Nieuw besluit" not in changed_decision_followup.text
+
+
+def test_report_followup_does_not_borrow_prior_selectors_for_new_pair_bot_or_date():
+    followup = FinnResponsesFrontDoor._report_comparison_anaforic_followup
+    assert followup("Welk paar en welke twee momenten zijn hier tegenstrijdig?")
+    assert not followup("Welk handelspaar en welke momenten zijn tegenstrijdig voor BTC/USDT?")
+    assert not followup("Welk paar en welke momenten zijn tegenstrijdig bij bot 305?")
+    assert not followup("Welk paar en welke momenten zijn tegenstrijdig in het rapport van 15 december 2026?")
+    assert not followup("Welk paar en welke momenten waren vorige maandag tegenstrijdig?")
+    assert not followup("Welk paar en welke momenten zijn in het weekrapport tegenstrijdig?")
+    assert not followup("Welk paar en welke twee momenten zijn hier om 11:30 CET tegenstrijdig?")
 
 
 def test_report_clock_is_not_used_as_historical_bot_clock_or_date():
