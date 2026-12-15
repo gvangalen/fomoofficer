@@ -4,6 +4,72 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Orderpreview: cashpositie en bevestigd doel (15 december 2026)
+
+Phase: `DEPLOYED_TARGETED_QA_PARTIAL_SUCCESS_PREVIEW_UNTESTED`. PR #1716, branch
+`codex/order-cash-goal-warning`, bron-SHA
+`5eb483b3b73cfe7179ae56f7b5b4947dc1ceef1b`.
+Een succesvolle niet-geblokkeerde orderpreview toont actuele en geschatte
+cashpercentages naast het canoniek bevestigde cashdoel en de optionele
+cashdrempel. Een onderschrijding geeft een advieswaarschuwing; bestaande
+orderbeveiligingen en de uitvoering blijven ongewijzigd. Onbetrouwbare
+waarderingen geven expliciet geen berekend percentage. Paper neemt geverifieerde
+kosten mee; Live vereist een servergeverifieerd EUR-paar en meldt dat kosten
+niet in de raming zitten. De raming gebruikt de bestaande portefeuillesnapshot,
+inclusief gereserveerde EUR, en corrigeert voor verschil tussen snapshot- en
+transactieprijs. Vergelijking volgt de getoonde precisie van twee decimalen.
+
+Gemeten lokaal: volledige backendset **6.846 geslaagd, 10 bestaande skips,
+70 waarschuwingen** (314,93 seconden). Gerichte order-/preflightset:
+**34 geslaagd, één bestaande skip**. Frontend typecheck, i18n-lint,
+**144/144** commandtests, **60/60** i18ntests, **12/12** voorsteltests,
+productiebuild en audit op hoge kwetsbaarheden geslaagd; audit noemt één
+bestaande moderate Next.js-melding. PR-CI **49629951377** geslaagd op
+bovengenoemde bron-SHA. Onafhankelijke read-only QA, Security en Architecture
+vonden geen codeblokkade. Een Live cachemiss kan extra brokerleeslatentie
+veroorzaken. Directe Paper-preflight zonder voldoende geverifieerde velden
+geeft bewust unavailable; de Paper-UI gebruikt orders/preview.
+Er zijn geen worker- of modelactiecontracten gewijzigd: nieuwe worker/provider-
+proeven zijn voor deze deterministische verrijking niet van toepassing.
+
+Main-CI **49633151854** is geslaagd. Auto Deploy **49634489756**
+is voltooid met success; latere Auto Deploy **49634788038** is skipped.
+GitHub main, backend `/api/health` (HTTP 200) en frontend `/build-info.json`
+(HTTP 200) melden dezelfde uiteindelijke product-SHA
+`a54d8d15e826230ea2fc78cf8a0c3c0d087973c9`, buildtijd
+`2026-12-15T20:02:24Z`. Er was bij de handoff geen nieuwere main-SHA of
+lopende deployment. Build heeft uitsluitend beschikbaarheid/identiteit
+gecontroleerd; onafhankelijke account-QA moet nog plaatsvinden.
+
+De gebruiker autoriseert het trader-testaccount voor onafhankelijke browser-QA,
+uitsluitend previews en tijdelijk herstelbare testvoorkeuren, geen orders.
+Voorbereiding: papertests@example.com heeft een leeg doel en lege Paper/Live-
+cashdrempels. BTC-bot129 blokkeert previews bij ontbrekende scores; AAPL-bot130
+bij score27 onder minimum61. De enige positie zit in gepauzeerde bot304;
+deze blijft gepauzeerd. Die bestaande beperkingen zijn geen geslaagde live
+acceptatie van de nieuwe melding. Na deploy moet QA op de exacte SHA opnieuw
+verifiëren, eventuele resterende ontestbaarheid melden en testvoorkeuren herstellen.
+
+Onafhankelijke live-QA op exacte product-SHA `a54d8d15e826230ea2fc78cf8a0c3c0d087973c9`:
+inline `/portfolio` Paper-cashmelding aangezet op 15%, opgeslagen en na reload
+als aan/15 bevestigd; vervolgens uitgezet, opgeslagen en na reload als uit
+bevestigd. Via `/profile` zijn het oorspronkelijke lege doel en lege Paper/Live-
+drempels opnieuw bevestigd. Profiel zonder CFO-feed: PASS. BTC129 en AAPL130
+€10-kooppreviews blijven terecht geblokkeerd, bevestigingsknop disabled en geen
+verzonnen cashprojectie: PASS. De geldige-previewweergave van current/after/
+target/floor is **UNTESTED** op dit account door de bestaande scoreblokkades.
+Dit is gedeeltelijke gerichte QA, geen volledige featureacceptatie. Er zijn
+geen orders, bots, setups, portefeuilledoelen of Paper-geldacties uitgevoerd.
+Alle tijdelijke testvoorkeuren zijn aantoonbaar exact hersteld.
+
+Na de oorspronkelijke SHA-handoff werd afzonderlijk PR #1715 gemerged als
+`69a2c89a6852998e0bf8e95a6f2994d52d93d4e2` (CI49634926919 nog lopend
+bij registratie). Dit is een andere CFO-coachwijziging. De hier genoemde
+browsermetingen gelden uitsluitend voor a54...; zij zijn geen QA-verdict
+voor die nieuwere integratie. De nieuwe orderpreviewcode blijft daarin opgenomen.
+Deze evidencewijziging wordt apart als draft aangeboden en triggert geen
+nieuwe productdeployment.
+
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
 Phase: `BUILD_VALIDATED_AWAITING_CI`. De voorgaande browserproef op live
@@ -59,7 +125,7 @@ ontbrekende bestaande testdata worden `UNTESTED` gemeld.
 
 ## CFO-portefeuilleverdeling: kandidaat (15 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch:
+Phase: `ACCEPTED_PORTFOLIO_UI_SCOPE`. Branch:
 `codex/cfo-allocation-proposal`, PR #1713. Bij een leeg portefeuilledoel
 maakt CFO een bewerkbaar voorstel voor cash, aandelen/ETF's en crypto op basis
 van het eigenaargebonden profiel en maximaal 40 opgeslagen setups. Na expliciete
@@ -91,13 +157,34 @@ Engelstalige en Duitstalige uitleg, integerpercentages en som 100. Dit
 bevestigt de onderzochte uitvoer, geen universele taal- of adviesgarantie.
 Er zijn bij deze providerproef geen portefeuilledoelen, bots of orders gewijzigd.
 
-CI op de uiteindelijke commit en Auto Deploy staan nog open. Na succesvolle
-deploy verifieert Build uitsluitend publieke gezondheid en SHA-identiteit.
-Onafhankelijke QA test daarna op die SHA met het expliciet toegestane
-trader-testaccount: voorstel laden, percentages bewerken, bevestigen,
-herladen en het doel teruglezen; vervolgens het oorspronkelijke lege doel
-herstellen. QA controleert ook Paper-cashmelding aan/opslaan/herladen/uit
-en afwezigheid van de feed op het profiel. Er worden geen sealed fixtures of handelsacties gebruikt.
+[PR-CI 49621472319](https://github.com/gvangalen/fomoofficer/actions/runs/49621472319)
+en [main-CI 49623155723](https://github.com/gvangalen/fomoofficer/actions/runs/49623155723)
+hadden vijf geslaagde jobs; [Auto Deploy 49624570032](https://github.com/gvangalen/fomoofficer/actions/runs/49624570032)
+slaagde. GitHub main en publieke backend `/api/health` en frontend
+`/build-info.json` rapporteerden HTTP 200 en exact productmerge
+`465efa4485c74b21a7dee45c007e5e0cbd0cda21`, met buildtijd
+`2026-12-15T19:15:26Z`. Er was geen nieuwere main-SHA of productdeploy in
+uitvoering bij overdracht. Deze statusnotitie is documentatie voor de
+onafhankelijke QA en wordt afzonderlijk als concept ter review aangeboden;
+zij vervangt de hierboven geverifieerde runtime-SHA niet.
+Onafhankelijke ingelogde browser-QA accepteerde dit portefeuillescope op
+exact deze runtime-SHA. Bij een leeg doel verscheen een voorstel 20/50/30;
+na aanpassen naar 25/45/30 en bevestigen bleef het doel na herladen exact
+bewaard. Een bestaand doel veroorzaakte geen automatisch nieuw voorstel.
+Het doel is daarna via het profiel leeggemaakt en opnieuw leeg teruggelezen.
+Paper-cashmelding 15% is zowel via profiel als via de inline Portfolio-instelling
+opgeslagen en na herladen teruggelezen; uitzetten bleef na herladen uit.
+Het profiel toonde geen CFO-feed; Portfolio behield de feed.
+
+De oorspronkelijke testtoestand is hersteld: leeg portefeuilledoel,
+Paper-cashmelding uit en lege Live-drempel. QA voerde geen orders, botacties
+of geldmutaties uit en gebruikte geen sealed fixtures. Dit verdict betreft
+het gewijzigde portefeuilledoel-/instellingenpad; eerdere FINN-chatmatrices
+zijn hiermee niet opnieuw geaccepteerd. Bij de afsluitende Build-controle
+bleven main, backend en frontend exact op bovenstaande product-SHA en was
+de Auto Deploy geslaagd. Deze documentatienotitie wordt als afzonderlijke
+concept-PR aangeboden om de geaccepteerde productrevisie tijdens de test
+ongewijzigd te houden.
 
 ## CFO-chatkop: vraagpaar en paginacontext (15 december 2026)
 
