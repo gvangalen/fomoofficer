@@ -372,3 +372,5 @@ export const assistantChatStream = async (
     }
   }
 };
+
+export const fetchAllocationProposal = (locale) => fetchAuth(`/api/assistant/portfolio-allocation-proposal?locale=${encodeURIComponent(locale)}`, { method: "POST" });

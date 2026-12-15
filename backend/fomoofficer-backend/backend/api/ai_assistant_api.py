@@ -677,6 +677,39 @@ async def assistant_chat_stream(
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
+allocation_proposal_limiter = SharedRateLimiter(10, 3600, "portfolio-allocation-proposal")
+
+
+@router.post("/assistant/portfolio-allocation-proposal")
+async def portfolio_allocation_proposal(
+    locale: str = "nl",
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.infrastructure.repositories.setup_repository import SetupRepository
+    from backend.services.portfolio_allocation_proposal_service import suggest_allocation, allocation_cache_key, cached_allocation, cache_allocation
+    if locale not in {"nl", "en", "de"}:
+        raise HTTPException(status_code=422, detail="Unsupported locale")
+    user = await UserRepository(db).get_by_id(current_user["id"])
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    setups = await SetupRepository(db).get_user_setups(current_user["id"])
+    preferences = getattr(user, "ai_preferences", {}) or {}
+    cache_key = allocation_cache_key(current_user["id"], preferences, setups, locale)
+    cached = cached_allocation(cache_key)
+    if cached is not None:
+        return cached
+    allocation_proposal_limiter.check_rate_limit(str(current_user["id"]))
+    try:
+        from backend.services.ai_usage_observability_service import ai_usage_context
+        with ai_usage_context(user_id=current_user["id"], entry_point="portfolio_allocation_proposal", feature="portfolio"):
+            result = await suggest_allocation(preferences, setups, locale)
+        cache_allocation(cache_key, result)
+        return result
+    except (ValueError, TimeoutError):
+        raise HTTPException(status_code=503, detail="Allocation proposal unavailable")
+
+
 @router.get("/assistant/preferences", response_model=AssistantPreferences)
 async def get_preferences(
     current_user: dict = Depends(get_current_user),
