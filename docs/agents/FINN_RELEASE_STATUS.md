@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `AAPL_REASON_SOURCE_PRODUCT_DEPLOYED_STATUS_PENDING`. Product PR:
+Phase: `LEGACY_BOT_PAIR_QA_NOT_ACCEPTED_REPAIR_LOCAL`. Product PR:
 [#1722](https://github.com/gvangalen/fomoofficer/pull/1722).
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
@@ -86,6 +86,22 @@ slaagde; GitHub `main`, backend `/api/health` en frontend
 statuswijziging maakt een nieuwe `main`-SHA. De laatste main-CI,
 Auto Deploy en beide publieke SHA's worden opnieuw gecontroleerd voordat
 de onafhankelijke live QA begint.
+
+De onafhankelijke browser-QA op de uiteindelijke SHA
+`40c6f44db485b62b67da2b613ed52f53579f7b3e` gaf `NOT_ACCEPTED`
+voor de volledige matrix. De twee AAPL-vragen, waaronder de gemengde
+rapportdatum, slaagden. Ook ETH/EUR, Paper/Live en refresh bleven goed.
+Bij “Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat benchmarkgegevens
+onvoldoende zijn. Kopen of wachten? Lees alleen.” schreef CFO bot 129
+ten onrechte BTC/USDT als vast handelspaar toe. De botpagina meldt juist
+dat deze oudere bot geen vast paar heeft. Er was geen order of botwijziging.
+Een positieve Live-bot/kasproef bleef `UNTESTED` omdat er geen Live-bot is.
+De lokale vervolgkandidaat `codex/cfo-legacy-bot-pair-source-20261215`
+houdt een handelspaar in een opgeslagen besluit apart van de vaste
+paarbinding van bot, strategie en setup. De natuurlijke vraag met
+“benchmarkgegevens onvoldoende” gaat naar de eigenaargebonden
+alleen-lezen besluitroute. Nieuwe regressies toetsen de bronbinding en
+de exacte vraag; volledige releasevalidatie en live herproef volgen.
 
 De onafhankelijke live browserproef op de uiteindelijke SHA
 `5a4d68ea721adf8de2f279980215a236bd4167f3` gaf `NOT_ACCEPTED`.

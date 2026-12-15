@@ -213,6 +213,10 @@ def render_bot_decision_coach_answer(
         rows = scoped
     bot_pair_explicit = pair_identifies_bot(message, requested_pair)
     if requested_pair and bot_pair_explicit:
+        if any(row.get("bot_pair_bound") is not True for row in rows):
+            return (f"Ik kan de genoemde bot niet eenduidig als {requested_pair}-bot bevestigen: "
+                    "bij minstens één opgeslagen bot ontbreekt een vast handelspaar. "
+                    "Controleer de botdetails voordat je de score aan dat botbesluit koppelt.")
         conflicting = [row for row in rows if row.get("pair") and
                        str(row["pair"]).upper() != requested_pair.upper()]
         if conflicting and not any(not row.get("pair") or str(row["pair"]).upper() == requested_pair.upper()
@@ -278,9 +282,10 @@ def render_bot_decision_coach_answer(
     )
     pair = str(row.get("pair") or "").upper()
     setup_pair = str((setup or {}).get("pair") or "").upper()
-    if setup and (not pair or not setup_pair or pair != setup_pair):
+    pair_is_bot_bound = row.get("bot_pair_bound") is True
+    if setup and (not pair_is_bot_bound or not pair or not setup_pair or pair != setup_pair):
         setup = None
-    if pair.startswith(f"{asset}/"):
+    if pair_is_bot_bound and pair.startswith(f"{asset}/"):
         name += f" ({pair})"
     at = _local_day(row.get("decision_at"), user_time_zone)
     decision = str(row.get("action") or "").lower()
@@ -462,13 +467,13 @@ def render_bot_decision_coach_answer(
                     "brokerpositie en de ontbrekende gegevens in de botdetails voordat je opnieuw koopt.")
         return (f"{opening}{detail}{account_note} {personal}Dit is een Live-botbesluit. Controleer eerst de "
                 "Live-ordergeschiedenis en de huidige brokerpositie voordat je opnieuw koopt.")
-    if requested_pair and pair and pair != requested_pair.upper():
+    if requested_pair and pair_is_bot_bound and pair and pair != requested_pair.upper():
         opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "
                     f"handelspaar dan deze bot ({pair}).")
-    elif requested_pair and not pair:
-        opening += (f" Bij dit opgeslagen botbesluit is geen handelspaar vastgelegd. "
+    elif requested_pair and not pair_is_bot_bound:
+        opening += (f" Bij deze bot is geen handelspaar vastgelegd als vaste binding. "
                     f"De score voor {requested_pair.upper()} is daardoor niet aan deze bot gekoppeld.")
-    elif score_gap_question and not pair:
+    elif score_gap_question and not pair_is_bot_bound:
         opening += (" Bij deze oudere bot is geen exact handelspaar vastgelegd. "
                     "Scores voor afzonderlijke handelsparen zijn daardoor niet aan dit botbesluit gekoppeld.")
     if decision == "buy" and status in {"planned", "pending"}:
@@ -519,7 +524,7 @@ def render_bot_decision_coach_answer(
         issue = "deze botblokkade" if state in {"blocked", "error"} else "de ontbrekende gegevens bij deze bot"
         next_check = (
             f"Ververs in de botdetails de benchmarkgegevens voor {pair} en laat deze bot opnieuw beoordelen."
-            if data_gap and pair else
+            if data_gap and pair_is_bot_bound and pair else
             "Controleer de opgeslagen blokkadereden in de botdetails en laat deze bot opnieuw beoordelen."
         )
         coach_context = " ".join(part.strip() for part in (personal, position_text) if part.strip())

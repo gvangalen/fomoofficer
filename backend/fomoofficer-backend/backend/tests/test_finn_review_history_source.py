@@ -1169,6 +1169,8 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
             return [
                 {"bot_id": 129, "decision_id": 5001,
                  "bot_name": "BTC Paper", "is_live": False, "symbol": "BTC",
+                     "decision_market_id": 88, "market_asset_symbol": "BTC",
+                     "quote_currency": "USDT", "bot_market_id": None,
                  "action": "hold", "status": "completed",
                  "decision_ts": datetime(2026, 10, 18, 7, 48, 54, tzinfo=timezone.utc)},
                 {"bot_name": "AAPL Paper", "is_live": False, "symbol": "AAPL",
@@ -1176,6 +1178,8 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
                 {"bot_name": "BTC Live", "is_live": True, "symbol": "BTC",
                  "decision_market_id": 77, "market_asset_symbol": "BTC",
+                     "bot_market_id": 77, "strategy_market_id": 77,
+                     "setup_market_id": 77,
                  "quote_currency": "USDT", "action": "hold", "status": "completed",
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
             ]
@@ -1194,13 +1198,16 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
     result = asyncio.run(adapter.execute(user_id=42, asset="BTC"))
     assert result["data"].latest_bot_decisions[0] == {
         "bot_id": 129, "decision_id": 5001,
-        "bot_name": "BTC Paper", "symbol": "BTC", "is_live": False,
+        "bot_name": "BTC Paper", "symbol": "BTC", "pair": "BTC/USDT",
+        "is_live": False,
         "action": "hold", "persistence_status": "completed",
         "decision_kind": "assessment", "decision_at": "2026-10-18T07:48:54+00:00",
         "decision_at_amsterdam": "2026-10-18 09:48:54 CEST",
+        "bot_pair_bound": False,
     }
     assert len(result["data"].latest_bot_decisions) == 2
     assert result["data"].latest_bot_decisions[1]["pair"] == "BTC/USDT"
+    assert result["data"].latest_bot_decisions[1]["bot_pair_bound"] is True
     assert result["data"].latest_bot_decisions[1]["is_live"] is True
 
 

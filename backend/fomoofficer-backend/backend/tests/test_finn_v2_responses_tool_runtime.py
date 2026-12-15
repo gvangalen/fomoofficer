@@ -17306,7 +17306,8 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
             return {"status": "completed", "results": [
                 {"scope": scope, "status": "completed", "data": (
                     {"referenced_bot_decisions": [{
-                        "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+                        "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR",
+                        "bot_pair_bound": True, "is_live": False,
                         "action": "buy", "persistence_status": "planned", "amount_eur": 10,
                         "decision_at": at, "paper_order_filled": False,
                     }]} if scope == "read_review_history" else
@@ -17393,6 +17394,7 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
             calls.append(call)
             decision = {
                 "bot_id": 41, "symbol": asset, "pair": f"{asset}/{quote}",
+                "bot_pair_bound": True,
                 "is_live": False, "action": action,
                 "persistence_status": status, "paper_order_filled": status == "executed",
                 "safety_state": "blocked" if status == "blocked" else "allowed",
@@ -17673,6 +17675,55 @@ def test_natural_btc_pair_score_bot_block_and_position_first_turn(with_bot_numbe
     assert tampered.status == "unavailable"
 
 
+def test_score_gap_with_benchmarkgegevens_reads_legacy_bot_without_borrowing_decision_pair():
+    selected_calls = []
+
+    class FakeRead:
+        session_factory = None
+
+        async def __call__(self, call):
+            selected_calls.append(call)
+            data = {
+                "read_review_history": {"latest_bot_decisions": [{
+                    "bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT",
+                    "bot_pair_bound": False, "is_live": False,
+                    "action": "hold", "safety_state": "blocked",
+                    "safety_reason": "Onvoldoende benchmarkgegevens voor dit botplan",
+                }]},
+                "read_saved_setup_inventory": {"setups": []},
+                "read_portfolio": {"environment": "paper", "bots": []},
+            }
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": data.get(scope, {})}
+                for scope in call.read_tools
+            ]}
+
+    fake = FakeResponses(response("unexpected", text="De opgeslagen BTC-bot gebruikt BTC/USDT."))
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="legacy-btc-bot-pair", model_led_coach=True,
+    )
+    front.reads = FakeRead()
+    question = ("Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat "
+                "benchmarkgegevens onvoldoende zijn. Kopen of wachten? Lees alleen.")
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert fake.requests == []
+    assert any("read_review_history" in call.read_tools for call in selected_calls)
+    assert "geen handelspaar vastgelegd" in result.response.text
+    assert "BTC/EUR" in result.response.text
+    assert "bot 129 (BTC/USDT)" not in result.response.text
+    assert "Wacht met bijkopen" in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+        user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", verified.reason
+
+
 def test_sunday_eth_weekbot_question_requires_owner_read_before_answer(monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -17694,7 +17745,8 @@ def test_sunday_eth_weekbot_question_requires_owner_read_before_answer(monkeypat
             selected_calls.append(call)
             data = {
                 "read_review_history": {"latest_bot_decisions": [{
-                    "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+                    "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR",
+                    "bot_pair_bound": True, "is_live": False,
                     "action": "buy", "persistence_status": "planned", "amount_eur": 10,
                     "decision_at": "2026-12-06T23:00:33+00:00",
                 }]},
@@ -23223,6 +23275,7 @@ def test_bot_decision_advice_survives_optional_portfolio_read_failure():
         return {"status": "completed", "results": [
             {"scope": "read_review_history", "status": "completed", "data": {
                 "latest_bot_decisions": [{"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR",
+                                          "bot_pair_bound": True,
                                           "is_live": False, "action": "buy",
                                           "persistence_status": "planned",
                                           "paper_order_filled": False}]}},
@@ -23254,8 +23307,10 @@ def test_bot_decision_environment_uses_explicit_pair_before_portfolio_read():
     results = [
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [
-                {"bot_id": 1, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False},
-                {"bot_id": 2, "symbol": "BTC", "pair": "BTC/USDT", "is_live": True},
+                {"bot_id": 1, "symbol": "BTC", "pair": "BTC/EUR",
+                 "bot_pair_bound": True, "is_live": False},
+                {"bot_id": 2, "symbol": "BTC", "pair": "BTC/USDT",
+                 "bot_pair_bound": True, "is_live": True},
             ]}},
     ]
     assert decision_environment("Wat doe ik met mijn BTC/EUR-botvoorstel?", results, "BTC") == "paper"
