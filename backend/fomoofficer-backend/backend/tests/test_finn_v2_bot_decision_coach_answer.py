@@ -699,3 +699,51 @@ def test_nearby_manual_fill_is_reported_without_claiming_proposal_link():
     assert "Paper-ledger €9,90 kasafschrijving" in answer
     assert "verschil kan ik hier niet onderbouwen" in answer
     assert "voerde een Paper-koop uit" not in answer
+
+
+def test_dated_bot_question_never_borrows_a_newer_decision_when_day_is_empty():
+    trace = ({
+        "name": "get_decision_history",
+        "arguments": {"asset": "BTC", "bot_id": 304,
+                      "_decision_window_start_utc": "2026-11-26T23:00:00+00:00",
+                      "_decision_window_end_utc": "2026-11-27T23:00:00+00:00"},
+        "result": {"results": [{"scope": "read_review_history", "status": "completed",
+                                "data": {"referenced_bot_decisions": [],
+                                         "latest_bot_decisions": [{
+                                             "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
+                                             "is_live": False, "action": "buy",
+                                             "decision_at": "2026-12-01T09:00:00+00:00",
+                                         }]}}]},
+    },)
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel; "
+        "zou ik bijkopen of wachten?", trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "geen opgeslagen besluit" in answer
+    assert "maakte een koopvoorstel" not in answer
+
+
+def test_available_report_compares_same_bot_snapshot_with_current_decision():
+    trace = _trace(
+        ("read_review_history", {"latest_bot_decisions": [{
+            "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+            "action": "hold", "persistence_status": "completed",
+            "decision_at": "2026-11-27T09:08:00+00:00",
+            "safety_reason": "Onvoldoende benchmarkdata",
+        }]}),
+        ("read_latest_report", {
+            "report_date": "2026-11-27", "generated_at": "2026-11-27T05:00:00+00:00",
+            "score_source_snapshot": {"report_v2": {"automation": {"bots": [{
+                "bot_id": 304, "symbol": "BTC", "latest_decision": {
+                    "at": "2026-11-27T04:55:00+00:00", "reason": "Koopzone niet bereikt",
+                },
+            }]}}},
+        }),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Wat zegt het dagrapport van 27 november over mijn BTC-bot 304 en moet ik bijkopen?",
+        trace, asset="BTC",
+    )
+    assert "Koopzone niet bereikt" in answer
+    assert "Onvoldoende benchmarkdata" in answer
+    assert "twee beoordelingen op verschillende momenten" in answer

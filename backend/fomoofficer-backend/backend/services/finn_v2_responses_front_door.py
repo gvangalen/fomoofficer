@@ -2097,8 +2097,10 @@ class FinnResponsesFrontDoor:
         return asks_about_bot_decision(message)
 
     @staticmethod
-    def _referenced_bot_weekday_window(message: str) -> tuple[str, str] | None:
-        """Resolve an explicitly past weekday to its bounded Amsterdam day."""
+    def _referenced_bot_weekday_window(
+        message: str, user_time_zone: str | None = None,
+    ) -> tuple[str, str] | None:
+        """Resolve an explicitly past weekday to its bounded local day."""
         match = re.search(
             r"\b(?:had\s+(?:afgelopen\s+|vorige\s+)?|afgelopen\s+|vorige\s+)"
             r"(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
@@ -2107,15 +2109,90 @@ class FinnResponsesFrontDoor:
         if not match:
             return None
         weekday = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag").index(match.group(1).lower())
-        now = datetime.now(ZoneInfo("Europe/Amsterdam"))
+        zone = historical_time_zone(user_time_zone)
+        now = datetime.now(zone)
         days_back = (now.weekday() - weekday) % 7
         if days_back == 0 and re.search(r"\b(?:afgelopen|vorige)\b", match.group(0), re.I):
             days_back = 7
-        start = datetime.combine(now.date() - timedelta(days=days_back), datetime.min.time(), ZoneInfo("Europe/Amsterdam"))
+        start = datetime.combine(now.date() - timedelta(days=days_back), datetime.min.time(), zone)
         return start.astimezone(ZoneInfo("UTC")).isoformat(), (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat()
 
     @staticmethod
-    def _ambiguous_previous_bot_weekday_window(message: str) -> tuple[str, str] | None:
+    def _referenced_bot_calendar_day_window(
+        message: str, user_time_zone: str | None = None,
+    ) -> tuple[str, str] | None:
+        """Resolve one explicit historical calendar day to its Amsterdam day window."""
+        months = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
+                  "augustus", "september", "oktober", "november", "december")
+        month_pattern = "|".join(months)
+        dutch = list(re.finditer(
+            rf"\b([0-3]?\d)\s+({month_pattern})(?:\s+(20\d{{2}}))?\b", message, re.I,
+        ))
+        iso = list(re.finditer(r"\b(20\d{2})-(\d{2})-(\d{2})\b", message))
+        if len(dutch) + len(iso) != 1:
+            return None
+        match = (dutch or iso)[0]
+        # A report date must not silently become the date of the bot decision.
+        if FinnResponsesFrontDoor._calendar_date_owner(message, match.start(), match.end()) != "bot":
+            return None
+        zone = historical_time_zone(user_time_zone)
+        now = datetime.now(zone)
+        try:
+            if dutch:
+                year = int(match.group(3)) if match.group(3) else now.year
+                day = date(year, months.index(match.group(2).lower()) + 1, int(match.group(1)))
+                if not match.group(3) and day > now.date():
+                    day = date(year - 1, day.month, day.day)
+            else:
+                day = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
+        if day > now.date():
+            return None
+        start = datetime.combine(day, datetime.min.time(), zone)
+        return (start.astimezone(ZoneInfo("UTC")).isoformat(),
+                (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat())
+
+    @staticmethod
+    def _calendar_date_owner(message: str, start: int, end: int) -> str | None:
+        before = message[max(0, start - 90):start]
+        after = message[end:end + 90]
+        cue_pattern = r"\b(?:bot\w*|besluit\w*|beslissing\w*|koopvoorstel\w*|dagrapport|rapport|report)\b"
+        cues = [
+            (distance, "report" if re.fullmatch(r"(?:dagrapport|rapport|report)", cue.group(), re.I)
+             else "bot")
+            for segment, offset in ((before, 0), (after, 1))
+            for cue in re.finditer(cue_pattern, segment, re.I)
+            for distance in [len(before) - cue.end() if offset == 0 else cue.start()]
+        ]
+        return min(cues, key=lambda item: (item[0], item[1] != "report"))[1] if cues else None
+
+    @staticmethod
+    def _referenced_bot_day_window(
+        message: str, user_time_zone: str | None = None,
+    ) -> tuple[str, str] | None:
+        calendar_dates = FinnResponsesFrontDoor._calendar_date_mentions(message)
+        if len(calendar_dates) > 1:
+            return None
+        return (FinnResponsesFrontDoor._referenced_bot_calendar_day_window(message, user_time_zone)
+                or FinnResponsesFrontDoor._referenced_bot_weekday_window(message, user_time_zone))
+
+    @staticmethod
+    def _calendar_date_mentions(message: str) -> list[str]:
+        return [match.group() for match in FinnResponsesFrontDoor._calendar_date_matches(message)]
+
+    @staticmethod
+    def _calendar_date_matches(message: str) -> list[re.Match[str]]:
+        return list(re.finditer(
+            r"\b(?:[0-3]?\d\s+(?:januari|februari|maart|april|mei|juni|juli|augustus|"
+            r"september|oktober|november|december)(?:\s+20\d{2})?|20\d{2}-\d{2}-\d{2})\b",
+            message, re.I,
+        ))
+
+    @staticmethod
+    def _ambiguous_previous_bot_weekday_window(
+        message: str, user_time_zone: str | None = None,
+    ) -> tuple[str, str] | None:
         """On the named weekday, read last week's proposal too when 'had' is ambiguous."""
         match = re.search(
             r"\bhad\s+(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
@@ -2124,10 +2201,11 @@ class FinnResponsesFrontDoor:
         if not match or not re.search(r"\bvandaag\b", message, re.I):
             return None
         weekday = ("maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag").index(match.group(1).lower())
-        now = datetime.now(ZoneInfo("Europe/Amsterdam"))
+        zone = historical_time_zone(user_time_zone)
+        now = datetime.now(zone)
         if now.weekday() != weekday:
             return None
-        start = datetime.combine(now.date() - timedelta(days=7), datetime.min.time(), ZoneInfo("Europe/Amsterdam"))
+        start = datetime.combine(now.date() - timedelta(days=7), datetime.min.time(), zone)
         return start.astimezone(ZoneInfo("UTC")).isoformat(), (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat()
 
     @staticmethod
@@ -2278,7 +2356,7 @@ class FinnResponsesFrontDoor:
     @staticmethod
     def _bind_bot_decision_evidence(
         call: FinnResponsesToolCall, *, message: str, read_only: bool,
-        account_bundle: bool = False,
+        account_bundle: bool = False, user_time_zone: str | None = None,
     ) -> FinnResponsesToolCall:
         if (not read_only or not (account_bundle or FinnResponsesFrontDoor._asks_about_bot_decision(message))
                 or not call.read_tools
@@ -2301,10 +2379,12 @@ class FinnResponsesFrontDoor:
             r"\b(?:trade|transactie)\b", message, re.I,
         )
         referenced_minute = FinnResponsesFrontDoor._referenced_bot_check_minute(message)
-        referenced_day = (FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
+        referenced_day = (FinnResponsesFrontDoor._referenced_bot_day_window(message, user_time_zone)
                           if not referenced_minute else None)
         named_assets = mentioned_catalog_symbols(message) if referenced_day else set()
+        named_bot_id = focused_bot_id(message, None)
         return replace(call, inputs={**call.inputs,
+                                     **({"bot_id": named_bot_id} if named_bot_id is not None else {}),
                                      **({"environment": "paper"}
                                         if needs_portfolio and re.search(r"\bPaper\b", message, re.I)
                                         and not re.search(r"\bLive\b", message, re.I) else {}),
@@ -2320,6 +2400,7 @@ class FinnResponsesFrontDoor:
                                         if referenced_day else {})},
                        read_tools=tuple(dict.fromkeys((
             *base_tools, "read_review_history",
+            *(("read_latest_report",) if report_requested else ()),
             *(("read_saved_setup_inventory",) if re.search(
                 r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I,
             ) else ()),
@@ -3382,6 +3463,18 @@ class FinnResponsesFrontDoor:
                     re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
                     and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)))):
             asset = next(iter(decision_assets))
+            if (any(self._calendar_date_owner(message, match.start(), match.end()) == "bot"
+                    for match in self._calendar_date_matches(message))
+                    and not self._referenced_bot_check_minute(message)
+                    and not self._referenced_bot_calendar_day_window(
+                        message, workspace_hints.get("time_zone"))):
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text="Je noemt een datum, maar ik kan het bedoelde botbesluit niet eenduidig bepalen. Welke datum en welk voorstel bedoel je?",
+                        response_id=f"bot-decision-date-clarify-{self.run_id}",
+                        tool_trace=(), answer_kind="free_text", response_id_reusable=False,
+                    ), None, previous_response, locale=locale,
+                )
             call = replace(
                 catalog.validate("get_decision_history", {"asset": asset}),
                 read_tools=(BOT_DECISION_ADVICE_READS if asks_bot_decision_advice(message)
@@ -3398,7 +3491,13 @@ class FinnResponsesFrontDoor:
             )
             call = self._bind_bot_decision_evidence(
                 call, message=message, read_only=True,
+                user_time_zone=workspace_hints.get("time_zone"),
             )
+            if re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I):
+                call = self._bind_explicit_report_evidence(
+                    call, message=message, read_only=True,
+                    previous_response=previous_response, owner_user_id=self.user_id,
+                )
             if asks_bot_decision_advice(message):
                 # The portfolio is read after the decision establishes Paper
                 # or Live. Avoid an earlier duplicate or mixed projection.
@@ -3435,7 +3534,8 @@ class FinnResponsesFrontDoor:
                 trace += ({"name": portfolio_call.name,
                            "status": portfolio_read.get("status", "unavailable"),
                            "arguments": portfolio_call.inputs, "result": portfolio_read},)
-            previous_window = self._ambiguous_previous_bot_weekday_window(message)
+            previous_window = self._ambiguous_previous_bot_weekday_window(
+                message, workspace_hints.get("time_zone"))
             if previous_window:
                 previous_call = replace(call, inputs={
                     **call.inputs,
@@ -3788,7 +3888,8 @@ class FinnResponsesFrontDoor:
                                         read_tools=("read_review_history", "read_profile"),
                                         inputs={"asset": symbol, "_latest_bot_decisions_only": True})
                 decision_call = self._bind_bot_decision_evidence(
-                    decision_call, message=message, read_only=True)
+                    decision_call, message=message, read_only=True,
+                    user_time_zone=workspace_hints.get("time_zone"))
                 try:
                     decision_read = await self.reads(decision_call)
                 except Exception:
@@ -3869,7 +3970,9 @@ class FinnResponsesFrontDoor:
                     call = replace(catalog.validate("get_decision_history", {"asset": symbol}),
                                    read_tools=("read_review_history", "read_latest_report"),
                                    inputs={"asset": symbol, "_latest_bot_decisions_only": True})
-                    call = self._bind_bot_decision_evidence(call, message=message, read_only=True)
+                    call = self._bind_bot_decision_evidence(
+                        call, message=message, read_only=True,
+                        user_time_zone=workspace_hints.get("time_zone"))
                     call = self._bind_explicit_report_evidence(
                         call, message=message, read_only=True,
                         previous_response=previous_response, owner_user_id=self.user_id,
@@ -3885,7 +3988,9 @@ class FinnResponsesFrontDoor:
                     call = replace(catalog.validate("get_decision_history", {"asset": symbol}),
                                    read_tools=("read_review_history",),
                                    inputs={"asset": symbol, "_latest_bot_decisions_only": True})
-                    call = self._bind_bot_decision_evidence(call, message=message, read_only=True)
+                    call = self._bind_bot_decision_evidence(
+                        call, message=message, read_only=True,
+                        user_time_zone=workspace_hints.get("time_zone"))
                 elif fact_kind == "historical_paper_decision_setup":
                     bot_id = focused_bot_id(message, previous_response)
                     historical_pair = next(iter(slash_pairs), None)
@@ -6869,6 +6974,7 @@ class FinnResponsesFrontDoor:
                 call = self._bind_bot_decision_evidence(
                     call, message=message, read_only=is_read_only_turn and not pending_operation,
                     account_bundle=account_state_bundle,
+                    user_time_zone=workspace_hints.get("time_zone"),
                 )
                 call = self._bind_explicit_report_evidence(
                     call, message=message, read_only=call.operation_id is None and not pending_operation,
@@ -7551,11 +7657,14 @@ class FinnResponsesFrontDoor:
                         extra_results.extend(portfolio_result.get("results") or [])
                     if self._asks_about_bot_decision(message) and "read_review_history" not in completed_scopes:
                         referenced_minute = self._referenced_bot_check_minute(message)
-                        referenced_day = self._referenced_bot_weekday_window(message) if not referenced_minute else None
+                        referenced_day = (self._referenced_bot_day_window(
+                            message, workspace_hints.get("time_zone")) if not referenced_minute else None)
                         decision_result = await self.reads(replace(
                             call, name="get_decision_history",
                             inputs={
                                 **({"asset": next(iter(mentioned_assets))} if len(mentioned_assets) == 1 else {}),
+                                **({"bot_id": named_bot_id} if
+                                   (named_bot_id := focused_bot_id(message, None)) is not None else {}),
                                 "_latest_bot_decisions_only": True,
                                 **({"_decision_window_start_utc": referenced_minute}
                                    if referenced_minute else {}),

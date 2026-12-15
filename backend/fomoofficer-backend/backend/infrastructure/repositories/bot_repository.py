@@ -413,7 +413,7 @@ class BotRepository:
 
     async def get_bot_decisions_in_window(
         self, user_id: int, start_utc: datetime, end_utc: datetime,
-        *, asset: str | None = None,
+        *, asset: str | None = None, bot_id: int | None = None,
     ) -> List[dict]:
         """Owner-scoped historical checks for one bounded time window."""
         if not await self.check_table_exists("bot_decisions"):
@@ -439,6 +439,7 @@ class BotRepository:
             LEFT JOIN trading_markets tm ON tm.id = d.market_id
             WHERE d.user_id = :user_id
               AND d.decision_ts >= :start_utc AND d.decision_ts < :end_utc
+              AND (CAST(:bot_id AS BIGINT) IS NULL OR d.bot_id = :bot_id)
               AND (CAST(:asset AS TEXT) IS NULL OR UPPER(SPLIT_PART(
                   COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol), '/', 1
               )) = :asset)
@@ -449,6 +450,7 @@ class BotRepository:
             "start_utc": start_utc.replace(tzinfo=None),
             "end_utc": end_utc.replace(tzinfo=None),
             "asset": asset.upper().split("/", 1)[0] if asset else None,
+            "bot_id": bot_id,
         })
         return [dict(row._mapping) for row in result.fetchall()]
 
@@ -459,21 +461,23 @@ class BotRepository:
         result = await self.session.execute(text("""
             SELECT b.name AS bot_name, b.is_live, b.id AS bot_id,
                    COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol) AS symbol,
-                   tm.quote_currency, d.action, d.status, d.decision_ts,
+                   d.market_id AS decision_market_id,
+                   tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
+                   d.action, d.status, d.decision_ts,
                    d.decision_kind, d.id AS decision_id, d.created_at,
                    d.scores_json, d.reason_json
             FROM bot_configs b
             LEFT JOIN strategies s ON s.id = b.strategy_id AND s.user_id = b.user_id
             LEFT JOIN setups st ON st.id = s.setup_id AND st.user_id = b.user_id
-            LEFT JOIN trading_markets tm ON tm.id = b.market_id
             JOIN LATERAL (
-                SELECT id, symbol, action, status, decision_ts, decision_kind,
+                SELECT id, symbol, market_id, action, status, decision_ts, decision_kind,
                        created_at, scores_json, reason_json
                 FROM bot_decisions
                 WHERE user_id = b.user_id AND bot_id = b.id
                 ORDER BY decision_ts DESC, id DESC
                 LIMIT 1
             ) d ON TRUE
+            LEFT JOIN trading_markets tm ON tm.id = d.market_id
             WHERE b.user_id = :user_id
             ORDER BY b.id
         """), {"user_id": user_id})
@@ -1291,14 +1295,20 @@ class BotRepository:
         result = await self.session.execute(text("""
             SELECT e.id AS execution_id, o.bot_id, o.decision_id,
                    b.name AS bot_name, o.market_id,
-                   o.symbol, tm.quote_currency, o.side, e.filled_qty,
+                   SPLIT_PART(o.symbol, '/', 1) AS symbol,
+                   COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                            CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                 THEN UPPER(tm.quote_currency) END) AS quote_currency,
+                   o.side, e.filled_qty,
                    e.avg_fill_price, fill_ledger.filled_amount_eur,
-                   CASE WHEN UPPER(tm.quote_currency)='EUR'
+                   CASE WHEN COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                                      CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                           THEN UPPER(tm.quote_currency) END)='EUR'
                          AND fill_ledger.verified_eur IS TRUE
                          AND e.filled_qty > 0 AND e.avg_fill_price > 0
                         THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
-                   COALESCE(fill_ledger.ts, e.created_at) AS executed_at,
+                   e.created_at AS executed_at,
                    CASE WHEN o.decision_id IS NULL THEN 'manual' ELSE 'decision' END AS source
             FROM bot_executions e
             JOIN bot_orders o ON o.id=e.bot_order_id AND o.user_id=e.user_id
@@ -1316,14 +1326,20 @@ class BotRepository:
             WHERE e.user_id=:user_id AND o.execution_environment='paper'
               AND e.status='filled'
               AND (CAST(:asset AS TEXT) IS NULL OR UPPER(SPLIT_PART(o.symbol, '/', 1))=CAST(:asset AS TEXT))
-              AND (CAST(:quote_currency AS TEXT) IS NULL OR UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT))
+              AND (POSITION('/' IN o.symbol)=0 OR tm.id IS NULL
+                   OR (UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                       AND UPPER(tm.quote_currency)=UPPER(SPLIT_PART(o.symbol, '/', 2))))
+              AND (CAST(:quote_currency AS TEXT) IS NULL OR
+                   COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                            CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                 THEN UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT))
               AND (CAST(:bot_id AS BIGINT) IS NULL OR o.bot_id=CAST(:bot_id AS BIGINT))
               AND (CAST(:market_id AS BIGINT) IS NULL OR o.market_id=CAST(:market_id AS BIGINT))
               AND (CAST(:decision_id AS BIGINT) IS NULL OR o.decision_id=CAST(:decision_id AS BIGINT))
               AND (CAST(:executed_from AS TIMESTAMPTZ) IS NULL
-                   OR fill_ledger.ts >= CAST(:executed_from AS TIMESTAMPTZ))
+                   OR e.created_at >= CAST(:executed_from AS TIMESTAMPTZ))
               AND (CAST(:executed_until AS TIMESTAMPTZ) IS NULL
-                   OR fill_ledger.ts < CAST(:executed_until AS TIMESTAMPTZ))
+                   OR e.created_at < CAST(:executed_until AS TIMESTAMPTZ))
             ORDER BY executed_at DESC, e.id DESC
             LIMIT :limit
         """), {"user_id": user_id, "asset": asset.upper() if asset else None,

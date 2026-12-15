@@ -366,7 +366,11 @@ def test_macro_day_history_uses_previous_real_source_reading_only_with_current_r
 
 def test_market_change_history_uses_dated_quotes_and_one_point_per_day():
     engine = create_engine("sqlite:///:memory:")
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    # Keep both synthetic intraday quotes on the same UTC date, including
+    # when the suite runs shortly after midnight.
+    now = datetime.now(timezone.utc).replace(
+        hour=12, minute=0, second=0, microsecond=0, tzinfo=None,
+    )
     yesterday = now - timedelta(days=2)
     with engine.begin() as connection:
         connection.execute(text("""CREATE TABLE market_data_indicators (

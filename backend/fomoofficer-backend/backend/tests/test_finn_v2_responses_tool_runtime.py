@@ -16908,7 +16908,18 @@ def test_paper_cash_position_budget_question_renders_verified_bot_facts():
     assert checked.text == result.response.text
 
 
-def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool():
+def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
     assert FinnResponsesFrontDoor._asks_about_bot_decision(
         "Vergelijk mijn BTC- en AAPL-bots met hun checks om 20:00 CET."
     )
@@ -16945,10 +16956,173 @@ def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool()
         read_only=True,
     )
     assert historical.inputs["_decision_window_start_utc"] == "2026-11-19T09:00:00+00:00"
+    named = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        exact,
+        message=("Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel "
+                 "en er staat een uitgevoerde BTC-trade. Zou ik nu bijkopen of wachten?"),
+        read_only=True,
+    )
+    assert named.inputs["bot_id"] == 304
+    assert named.inputs["_decision_window_start_utc"] == "2026-11-26T23:00:00+00:00"
+    assert named.inputs["_decision_window_end_utc"] == "2026-11-27T23:00:00+00:00"
+    assert "read_review_history" in named.read_tools
     report_question = FinnResponsesFrontDoor._bind_bot_decision_evidence(
         exact, message="Vergelijk mijn laatste botbesluit met mijn dagrapport.", read_only=True,
     )
     assert report_question.read_tools == ("read_review_history", "read_latest_report")
+
+
+def test_bot_decision_calendar_day_is_bounded_and_unambiguous(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    window = ("2026-11-26T23:00:00+00:00", "2026-11-27T23:00:00+00:00")
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel."
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 27 november 2026 een koopvoorstel."
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 2026-11-27 een koopvoorstel."
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Op 27 november had mijn BTC/EUR Paper-bot 304 een koopvoorstel; hoeveel is uitgevoerd?"
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel.",
+        "America/New_York",
+    ) == ("2026-11-27T05:00:00+00:00", "2026-11-28T05:00:00+00:00")
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn bot had op 31 november een voorstel."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Vergelijk 27 november met 28 november."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Mijn ETH-weekbot had vorige maandag 7 december en maandag 14 december "
+        "een koopvoorstel; wat moet ik doen?"
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Vergelijk mijn laatste botbesluit met het dagrapport van 27 november."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Vergelijk mijn laatste botbesluit met 27 november dagrapport."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn bot heeft op 21 december 2026 een koopdag."
+    ) is None
+
+
+@pytest.mark.parametrize("question", [
+    "Mijn BTC/EUR Paper-bot 304 had op 27 november en 28 november een koopvoorstel; wat moet ik doen?",
+    "Mijn BTC/EUR Paper-bot 304 had op 31 november een koopvoorstel; wat moet ik doen?",
+    "Mijn BTC/EUR Paper-bot 304 had op 21 december 2026 een koopvoorstel; wat moet ik doen?",
+])
+def test_ambiguous_historical_bot_date_clarifies_before_latest_read(monkeypatch, question):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="ambiguous-date", model_led_coach=True)
+    async def no_read(_call):
+        raise AssertionError("must clarify before reading latest decision")
+    front.reads = no_read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert "Welke datum" in result.response.text
+
+
+def test_report_date_does_not_trigger_bot_date_clarification():
+    question = ("Mijn BTC-bot 304 was door onvoldoende benchmarkdata geblokkeerd; "
+                "vergelijk met 27 november dagrapport, wat moet ik doen?")
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="report-date", model_led_coach=True)
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [{
+            "scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{
+                    "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
+                    "is_live": False, "action": "hold",
+                    "safety_reason": "Onvoldoende benchmarkdata",
+                }],
+            },
+        }]}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls
+    assert "read_latest_report" in calls[0].read_tools
+    assert calls[0].inputs["report_date"] == "2026-11-27"
+    assert "Welke datum" not in result.response.text
+    assert "niet betrouwbaar vergelijken" in result.response.text
+
+
+def test_available_dated_report_is_compared_with_same_bot_decision():
+    question = ("Mijn BTC-bot 304 was door onvoldoende benchmarkdata geblokkeerd; "
+                "vergelijk met 27 november dagrapport, moet ik bijkopen?")
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="report-bot-match", model_led_coach=True)
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        facts = {
+            "read_review_history": {"latest_bot_decisions": [{
+                "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False,
+                "action": "hold", "persistence_status": "completed",
+                "decision_at": "2026-11-27T09:08:00+00:00",
+                "safety_reason": "Onvoldoende benchmarkdata",
+            }]},
+            "read_latest_report": {"report_date": "2026-11-27",
+                "generated_at": "2026-11-27T05:00:00+00:00",
+                "score_source_snapshot": {"report_v2": {"automation": {"bots": [{
+                    "bot_id": 304, "symbol": "BTC", "latest_decision": {
+                        "at": "2026-11-27T04:55:00+00:00", "reason": "Koopzone niet bereikt",
+                    },
+                }]}}}},
+        }
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": facts[scope]}
+            for scope in call.read_tools if scope in facts
+        ]}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls and "read_latest_report" in calls[0].read_tools
+    assert calls[0].inputs["report_date"] == "2026-11-27"
+    assert "Koopzone niet bereikt" in result.response.text
+    assert "Onvoldoende benchmarkdata" in result.response.text
 
 
 def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatch):
@@ -22916,7 +23090,7 @@ def test_first_turn_historical_execution_question_reads_exact_linked_fill():
         calls.append(call)
         return {"status": "completed", "results": [
             {"scope": "read_review_history", "status": "completed", "data": {
-                "latest_bot_decisions": [{
+                "referenced_bot_decisions": [{
                     "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
                     "is_live": False, "action": "buy", "persistence_status": "planned",
                     "amount_eur": 10,
@@ -22958,7 +23132,7 @@ def test_first_turn_executed_paper_trade_separates_bot_and_total_cash():
         calls.append(call)
         facts = {
             "read_review_history": {
-                "latest_bot_decisions": [{"bot_id": 304, "decision_id": 701,
+                "referenced_bot_decisions": [{"bot_id": 304, "decision_id": 701,
                                           "symbol": "BTC", "pair": "BTC/EUR",
                                           "is_live": False, "action": "buy",
                                           "persistence_status": "planned", "amount_eur": 10,

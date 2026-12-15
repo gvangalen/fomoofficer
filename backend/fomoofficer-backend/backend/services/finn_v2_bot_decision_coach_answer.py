@@ -135,7 +135,15 @@ def render_bot_decision_coach_answer(
         r"(?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
         message, re.I,
     ))
-    rows = referenced if historical_day else referenced or latest
+    historical_targeted = any(
+        (call.get("arguments") or {}).get("_decision_window_start_utc")
+        for call in trace if isinstance(call, dict)
+        and call.get("name") == "get_decision_history"
+    )
+    rows = referenced if historical_day or historical_targeted else referenced or latest
+    if historical_targeted and not rows:
+        return (f"Ik vind voor de genoemde datum geen opgeslagen besluit van je {asset}-bot. "
+                "Controleer de datum in de botgeschiedenis voordat je op dit voorstel reageert.")
     bot_match = re.search(r"\bbot\s*#?\s*(\d+)\b", message, re.I)
     bot_id = int(bot_match.group(1)) if bot_match else None
     rows = [row for row in rows if str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
@@ -179,6 +187,20 @@ def render_bot_decision_coach_answer(
         return (f"Ik kan het besluit niet eenduidig aan één {asset}-bot koppelen. "
                 "Welke bot bedoel je? Dan controleer ik zijn plan en laatste beslissing.")
     row = rows[0]
+    if re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I):
+        reports = _completed(trace, "read_latest_report")
+        if not reports:
+            return (f"Ik heb het opgeslagen besluit van je {asset}-bot gelezen, maar het gevraagde "
+                    "dagrapport kan ik nu niet verifiëren. Ik kan de twee daarom niet betrouwbaar "
+                    "vergelijken. Controleer het rapport voordat je over bijkopen beslist.")
+        from backend.services.finn_v2_factual_source_answer import render_report_bot_check_comparison
+        comparison = render_report_bot_check_comparison({"results": [
+            {"scope": "read_review_history", "status": "completed",
+             "data": {"referenced_bot_decisions": [row]}},
+            {"scope": "read_latest_report", "status": "completed", "data": reports[-1]},
+        ]}, symbol=asset, message=message)
+        return (comparison + "\n\nControleer daarna je actuele plan en het nieuwste botbesluit "
+                "voordat je over bijkopen beslist.")
     matching = [setup for setup in setups if any(
         isinstance(bot, dict) and bot.get("bot_id") == row.get("bot_id")
         for bot in setup.get("linked_bots") or [])]

@@ -117,8 +117,20 @@ van de laatste testcorrectie slaagde; backend `/api/health` en frontend
 `24d614976bd3de2c4be7e7cf7dfcf94f5669360f`. Na deze statuswijziging
 moet de nieuwe publieke SHA opnieuw met de laatste main-CI en Auto Deploy
 worden vergeleken vóór de QA-handoff.
-Het eerdere onafhankelijke `NOT_ACCEPTED` blijft gelden tot live QA op de
-laatste publieke SHA de volledige matrix accepteert.
+De onafhankelijke zichtbare live QA op de latere status-SHA
+`b1196313e23f9b3b3f96452d8f7aa811efda4059` gaf opnieuw
+`NOT_ACCEPTED`. Bot 300 en de paarloze bot 129 slaagden, ook na refresh.
+Bot 304 gaf de opgeslagen reden en de gescheiden Paper-kassen correct,
+maar noemde in de eerste brede en de smalle historische vraag de zichtbaar
+uitgevoerde BTC/EUR-Paper-trade van 27 november 10:08 CET nog steeds niet.
+De botpagina toont 0,000176 BTC en €9,88. Terminale polling/SSE,
+backend-orderstatus en een Live-positie bleven `UNTESTED`; er waren geen
+botwijzigingen of nieuwe orders. De nieuwe reparatiekandidaat
+`codex/cfo-paper-fill-ui-parity-20261215` gebruikt voor het historische
+zoekvenster dezelfde uitvoeringstijd als de botpagina. Zij leidt een
+expliciet handelspaar uit de order zelf af als het markt-ID ontbreekt,
+zonder een paarloos order aan een willekeurige markt toe te schrijven.
+De eerdere `NOT_ACCEPTED` blijft gelden tot een nieuwe volledige live QA.
 
 **Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
 statusupdate:** gebruik het ingelogde beschermde testaccount en bestaande

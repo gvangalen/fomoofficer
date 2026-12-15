@@ -3496,8 +3496,11 @@ class FinnResponsesAnswerVerifier:
                 call = calls[0] if len(calls) in {1, 2, 3} else None
                 args = (call.get("arguments") or {}) if isinstance(call, dict) else {}
                 asset = next(iter(assets)) if len(assets) == 1 else None
-                history_window = FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
-                previous_window = FinnResponsesFrontDoor._ambiguous_previous_bot_weekday_window(message)
+                history_minute = FinnResponsesFrontDoor._referenced_bot_check_minute(message)
+                history_window = (FinnResponsesFrontDoor._referenced_bot_day_window(
+                    message, user_time_zone) if not history_minute else None)
+                previous_window = FinnResponsesFrontDoor._ambiguous_previous_bot_weekday_window(
+                    message, user_time_zone)
                 portfolio_call = (calls[1] if len(calls) > 1
                                   and calls[1].get("name") == "get_portfolio_and_exposure"
                                   else None)
@@ -3530,6 +3533,7 @@ class FinnResponsesAnswerVerifier:
                     and isinstance(call.get("result"), dict)
                     and args.get("asset") == asset
                     and args.get("_latest_bot_decisions_only") is True
+                    and (not history_minute or args.get("_decision_window_start_utc") == history_minute)
                     and (not history_window or (
                         args.get("_decision_window_start_utc") == history_window[0]
                         and args.get("_decision_window_end_utc") == history_window[1]

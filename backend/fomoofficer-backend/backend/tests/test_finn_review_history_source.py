@@ -274,9 +274,22 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
     class Repository:
         async def get_latest_bot_decisions_for_owner(self, user_id):
             assert user_id == 42
+            return [{"decision_id": 702, "bot_id": 304, "bot_name": "BTC Paper",
+                     "symbol": "BTC/EUR", "decision_market_id": None,
+                     "quote_currency": None, "is_live": False,
+                     "action": "hold", "status": "planned",
+                     "decision_ts": datetime(2026, 12, 1, 9, tzinfo=timezone.utc)}]
+
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None, bot_id=None):
+            assert (user_id, asset, bot_id) == (42, "BTC", 304)
+            assert start_utc.isoformat() == "2026-11-26T23:00:00+00:00"
+            assert end_utc.isoformat() == "2026-11-27T23:00:00+00:00"
             return [{"decision_id": 701, "bot_id": 304, "bot_name": "BTC Paper",
-                     "symbol": "BTC", "quote_currency": "EUR", "is_live": False,
-                     "action": "buy", "status": "planned", "decision_ts": instant}]
+                     "symbol": "BTC/EUR", "decision_market_id": None,
+                     "quote_currency": None, "is_live": False,
+                     "action": "buy", "status": "planned", "decision_ts": instant,
+                     "created_at": instant, "scores_json": {}, "reason_json": [],
+                     "paper_order_filled": False}]
 
         async def get_owner_paper_fills(self, user_id, *, asset, quote_currency,
                                         bot_id, market_id, limit):
@@ -304,10 +317,15 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
     adapter.sources = FinnV2InformationSourceRegistry()
     result = asyncio.run(adapter.execute(
         user_id=42, asset="BTC", selector={"_latest_bot_decisions_only": True,
-                                           "bot_id": 304},
+                                           "bot_id": 304,
+                                           "_decision_window_start_utc": "2026-11-26T23:00:00+00:00",
+                                           "_decision_window_end_utc": "2026-11-27T23:00:00+00:00"},
     ))
+    assert result["data"].latest_bot_decisions[0]["decision_id"] == 702
+    assert result["data"].referenced_bot_decisions[0]["decision_id"] == 701
     assert result["data"].paper_fills[0]["decision_id"] is None
     assert result["data"].paper_fills[0]["displayed_trade_amount_eur"] == 9.88
+    assert result["data"].latest_bot_decisions[0]["pair"] == "BTC/EUR"
 
 
 def test_historical_window_filters_asset_before_database_limit():
@@ -318,7 +336,9 @@ def test_historical_window_filters_asset_before_database_limit():
             sql = str(query)
             assert "AND (CAST(:asset AS TEXT) IS NULL OR" in sql
             assert sql.index("AND (CAST(:asset AS TEXT) IS NULL OR") < sql.index("LIMIT 20")
+            assert sql.index("AND (CAST(:bot_id AS BIGINT) IS NULL") < sql.index("LIMIT 20")
             assert params["asset"] == "ETH"
+            assert params["bot_id"] == 300
             class Result:
                 def fetchall(self):
                     return []
@@ -330,7 +350,7 @@ def test_historical_window_filters_asset_before_database_limit():
     repository.check_table_exists = table_exists
     rows = asyncio.run(repository.get_bot_decisions_in_window(
         42, datetime(2026, 12, 6, 23, tzinfo=timezone.utc),
-        datetime(2026, 12, 7, 23, tzinfo=timezone.utc), asset="ETH",
+        datetime(2026, 12, 7, 23, tzinfo=timezone.utc), asset="ETH", bot_id=300,
     ))
     assert rows == []
 
@@ -1120,6 +1140,7 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
                  "action": "buy", "status": "completed",
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
                 {"bot_name": "BTC Live", "is_live": True, "symbol": "BTC",
+                 "decision_market_id": 77, "market_asset_symbol": "BTC",
                  "quote_currency": "USDT", "action": "hold", "status": "completed",
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
             ]
