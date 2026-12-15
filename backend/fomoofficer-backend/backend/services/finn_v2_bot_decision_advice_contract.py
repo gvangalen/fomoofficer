@@ -49,18 +49,6 @@ _NEGATED_ACTION = re.compile(
 _OTHER_SOURCE_DOMAINS = re.compile(
     r"\b(?:benchmark\w*|score\w*|koers\w*|\w*rapport\w*)\b", re.I,
 )
-_LIVE_SCOPE_NEGATED = re.compile(
-    r"\b(?:geen|zonder|niet|vermijd\w*|negeer\w*|uitsluit\w*)\b"
-    r"[^.!?;]{0,60}\blive\b|\blive\b[^.!?;]{0,60}"
-    r"\b(?:geen|zonder|niet|vermijd\w*|negeer\w*|uitsluit\w*|buiten)\b",
-    re.I,
-)
-_LIVE_ACCOUNT_READ = re.compile(
-    r"\b(?:lees|gebruik|controleer|betrek|haal|bekijk|toon|read|use|check|show)\w*\b"
-    r"[^.!?;]{0,80}\b(?:mijn|my)?\s*live[-\s]?"
-    r"(?:broker\w*|portefeuille|portfolio|positie|position|kas|cash|saldo|balance)\b",
-    re.I,
-)
 
 
 def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False) -> bool:
@@ -126,13 +114,6 @@ def requested_bot_environment(message: str) -> str | None:
     return next(iter(allowed))
 
 
-def asks_for_live_account_read(message: str) -> bool:
-    """A Live-bot mention alone never authorizes a Live account lookup."""
-    text = str(message or "")
-    return bool(_LIVE_ACCOUNT_READ.search(text)
-                and not _LIVE_SCOPE_NEGATED.search(text))
-
-
 def decision_environment(message: str, results: list[dict], asset: str) -> str | None:
     """Resolve one owner's bot before choosing a Paper/Live portfolio read."""
     from backend.services.asset_catalog_service import requested_catalog_trading_pair
@@ -160,17 +141,15 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
     requested_environment = requested_bot_environment(message)
     if requested_environment == "ambiguous":
         return None
-    # A generic decision question may read its Paper position. Live account
-    # data needs a separate explicit read request; a Live-bot mention or an
-    # exclusion of Paper alone cannot broaden the account scope.
+    # This generic bot-decision route can read Paper cash/position. Live account
+    # state belongs to the dedicated portfolio read contract; free-text intent
+    # cannot authorize a Live account lookup here.
     if requested_environment:
         rows = [row for row in rows if ("live" if row.get("is_live") is True else
                                    "paper" if row.get("is_live") is False else None)
                 == requested_environment]
     if len(rows) != 1 or type(rows[0].get("is_live")) is not bool:
         return None
-    if rows[0]["is_live"] is True and (
-        requested_environment != "live" or not asks_for_live_account_read(message)
-    ):
+    if rows[0]["is_live"] is True:
         return None
-    return "live" if rows[0]["is_live"] else "paper"
+    return "paper"
