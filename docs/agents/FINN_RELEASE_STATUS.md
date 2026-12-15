@@ -4,6 +4,57 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO-chatkop: vraagpaar en paginacontext (15 december 2026)
+
+Phase: `PRODUCT_DEPLOYED_AWAITING_FINAL_STATUS_SHA_AND_INDEPENDENT_QA`.
+De voorafgaande onafhankelijke browser-QA accepteerde de rapport- en
+botantwoordmatrix, maar zag BTC/USDT in de chatkop bij een expliciete
+BTC/EUR-vraag. Terminale polling/SSE-pariteit en backend-orderstatus bleven
+`UNTESTED`. [PR #1711](https://github.com/gvangalen/fomoofficer/pull/1711)
+scheidt nu letterlijk genoemde handelsparen in de nieuwste vraag (`In vraag`)
+van het geselecteerde instrument van de geopende pagina (`Pagina`). De
+kop herkent ook een expliciet paar buiten de watchlist, verwijdert URL's
+voordat hij paren zoekt en kan op smalle schermen afbreken. De kop is een
+weergave en verandert de backendselectie of een botbesluit niet.
+
+De exacte broncommit `6dcdf801c2bfcbc9083dd517274b418cd6ff30a0`
+had lokaal 144 geslaagde frontend commandtests, 60 i18ntests, groene
+i18n-lint, typecheck en productiebuild. De high-severity audit slaagde
+met één gemelde moderate Next.js-advisory. Backendactiecontracten,
+providerselectie en ordercode zijn niet gewijzigd; daarvoor was geen
+nieuwe lokale worker- of providerproef van toepassing. Onafhankelijke
+read-only codereview vond geen blokkade. Een hoofdlettertoken als
+`PLAN/EUR` kan nog als letterlijke vermelding verschijnen; dit is geen
+bevestiging van een geldig handelsinstrument. Smalle browserweergave
+moet nog live worden bekeken.
+
+[PR-CI 49500201361](https://github.com/gvangalen/fomoofficer/actions/runs/49500201361)
+en [main-CI 49501448987](https://github.com/gvangalen/fomoofficer/actions/runs/49501448987)
+slaagden. [Auto Deploy 49502659890](https://github.com/gvangalen/fomoofficer/actions/runs/49502659890)
+slaagde. GitHub main, backend `/api/health` en frontend `/build-info.json`
+gaven HTTP 200 en dezelfde product-SHA
+`d12ebf2c38cdbe970b0c81026b7710990bb089d6`. De statuswijziging
+creëert een nieuwe main-SHA; CI, de laatste Auto Deploy en beide publieke
+SHA's moeten daarna opnieuw gelijk worden bevonden voordat QA begint.
+
+**Actief onafhankelijk QA-doel na geverifieerde laatste deployment:**
+gebruik het bestaande ingelogde alleen-lezen testaccount. Open bot 129 op
+de BTC/USDT-pagina en stel de eerder geteste expliciete BTC/EUR-rapportvraag
+over 14 december en bot 304 van 27 november. Vereis `In vraag: BTC/EUR`
+naast een duidelijk als `Pagina` gemarkeerde BTC/USDT-selectie; controleer
+dat het antwoord BTC/EUR bij rapport en botbesluit houdt en het orderpaar
+onbekend laat zonder bron. Test refresh, hervat gesprek, een nieuwe chat,
+een expliciet ander assetpaar en een smalle browserbreedte. Vraag daarna
+het eerdere exacte vervolg over BTC/EUR of BTC/USDT; laat de antwoordbron
+en de huidige kop apart beoordelen. Vergelijk voor dezelfde voltooide run
+de terminale polling- en SSE-envelop. Lees voor bot 304 afzonderlijk de
+vastgelegde Paper-orderstatus en besluitkoppeling uit een toegestane
+backendbron; als die niet observeerbaar is, rapporteer `UNTESTED` in
+plaats van een vulling uit de tekst af te leiden. Geen voorstellen
+bevestigen, fixturewrites, bot- of orderacties, Live-acties of wijzigingen
+in gewone accounts. QA beslist onafhankelijk `ACCEPTED` of
+`NOT_ACCEPTED` voor deze afgebakende matrix.
+
 ## CFO rapportvervolg met twee handelsparen (15 december 2026)
 
 Phase: `INDEPENDENT_LIVE_QA_ACCEPTED`. Onafhankelijke ingelogde QA op live SHA
