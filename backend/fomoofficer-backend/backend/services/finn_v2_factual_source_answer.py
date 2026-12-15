@@ -703,7 +703,8 @@ def render_bot_decision(
                  if isinstance(row, dict)
                  and str(row.get("symbol") or "").upper().split("/", 1)[0] == symbol
                  and (bot_id is None or row.get("bot_id") == bot_id)
-                 and (pair is None or str(row.get("pair") or row.get("symbol") or "").upper() == pair)
+                 and (pair is None or (row.get("bot_pair_bound") is True
+                                      and str(row.get("pair") or "").upper() == pair))
                  and (paper is None or bool(row.get("is_live")) is paper)]
     if not decisions:
         label = f"bot {bot_id} ({symbol})" if bot_id is not None else f"{symbol}-bot"
@@ -742,6 +743,10 @@ def render_bot_decision(
         historical = True
     kind = "historische opgeslagen beoordeling" if historical else "opgeslagen beoordeling"
     label = f"bot {bot_id} ({pair or symbol})" if bot_id is not None else pair or symbol
+    decision_pair = str(row.get("pair") or "").upper()
+    pair_source = (f" De beslismarkt was {decision_pair}; voor deze bot is geen vast "
+                   "handelspaar bewezen."
+                   if decision_pair and row.get("bot_pair_bound") is not True else "")
     prefix = "Het opgeslagen besluit" if referenced_minute else "Het laatst opgeslagen besluit"
     order_text = ""
     if referenced_minute and paper is False:
@@ -788,10 +793,10 @@ def render_bot_decision(
             reason_text += f" Veiligheidsblokkade: {guardrail_reason.rstrip('.')}."
         next_check = f" Volgende controle: bekijk de huidige botstatus voor {pair or symbol}."
         return (f"Je {label} Paper-bot {activity}. "
-                f"Status: {status_label}.{reason_text}{order_text}{next_check}")
+                f"Status: {status_label}.{pair_source}{reason_text}{order_text}{next_check}")
     return (f"{prefix} van je {label} {mode}-bot is {action_text}, "
             f"op {at} ({zone_name}). Dit is een {kind}, geen actuele "
-            f"marktbeoordeling. Opslagstatus: {status}.{safety_text}{order_text}")
+            f"marktbeoordeling. Opslagstatus: {status}.{pair_source}{safety_text}{order_text}")
 
 
 def latest_paper_hold_decision(
@@ -806,7 +811,8 @@ def latest_paper_hold_decision(
             and str(row.get("symbol") or "").upper().split("/", 1)[0] == symbol
             and (bot_id is None or row.get("bot_id") == bot_id)
             and (requested_pair is None
-                 or str(row.get("pair") or row.get("symbol") or "").upper() == requested_pair)]
+                 or (row.get("bot_pair_bound") is True
+                     and str(row.get("pair") or "").upper() == requested_pair))]
     if len(rows) != 1:
         return None
     if (str(rows[0].get("action") or "").lower() != "hold"
@@ -824,7 +830,9 @@ def latest_paper_bot_pair(
         result, symbol=symbol, bot_id=bot_id, requested_pair=requested_pair,
     )
     pair = str((row or {}).get("pair") or "").upper()
-    return pair if re.fullmatch(rf"{re.escape(symbol)}/(?:EUR|USDT)", pair) else None
+    return pair if row and row.get("bot_pair_bound") is True and re.fullmatch(
+        rf"{re.escape(symbol)}/(?:EUR|USDT)", pair,
+    ) else None
 
 
 def asset_wide_paper_hold(
@@ -835,7 +843,7 @@ def asset_wide_paper_hold(
         result, symbol=symbol, bot_id=bot_id, requested_pair=requested_pair,
     )
     return bool(row and requested_pair is None
-                and not str(row.get("pair") or "").strip()
+                and row.get("bot_pair_bound") is not True
                 and str(row.get("symbol") or "").upper() == symbol)
 
 

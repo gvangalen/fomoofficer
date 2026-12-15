@@ -7,6 +7,33 @@ from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestP
 from backend.services.finn_v2_operation_classification_service import FinnV2OperationClassificationService
 
 
+def test_latest_decision_repository_reads_bot_and_plan_market_binding_for_owner():
+    from types import SimpleNamespace
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+
+    class Session:
+        async def execute(self, query, params):
+            sql = str(query)
+            assert params == {"user_id": 42}
+            assert "b.market_id AS bot_market_id" in sql
+            assert "s.market_id AS strategy_market_id" in sql
+            assert "st.market_id AS setup_market_id" in sql
+            assert "WHERE b.user_id = :user_id" in sql
+            return SimpleNamespace(fetchall=lambda: [SimpleNamespace(_mapping={
+                "bot_id": 129, "decision_market_id": 77,
+                "bot_market_id": None, "strategy_market_id": None,
+                "setup_market_id": None,
+            })])
+
+    repository = BotRepository(Session())
+    async def has_table(_name):
+        return True
+    repository.check_table_exists = has_table
+    rows = asyncio.run(repository.get_latest_bot_decisions_for_owner(42))
+    assert rows[0]["decision_market_id"] == 77
+    assert rows[0]["bot_market_id"] is None
+
+
 def test_saved_week_reflection_question_selects_owner_review_read():
     facts = FinnV2RequestPreprocessorService().preprocess(
         message="Wat staat in mijn opgeslagen weekreflectie van 9 november?"
@@ -408,10 +435,12 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
             return [
                 {**common, "decision_id": 1, "bot_id": 304, "bot_name": "EUR bot",
                  "decision_market_id": 2, "quote_currency": "EUR",
+                 "bot_market_id": 2, "strategy_market_id": 2, "setup_market_id": 2,
                  "paper_order_filled": False,
                  "reason_json": ["Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan."]},
                 {**common, "decision_id": 2, "bot_id": 305, "bot_name": "USDT bot",
                  "decision_market_id": 3, "quote_currency": "USDT",
+                 "bot_market_id": 3, "strategy_market_id": 3, "setup_market_id": 3,
                  "paper_order_filled": True,
                  "reason_json": ["Een afzonderlijk USDT-besluit."]},
             ]

@@ -22943,7 +22943,8 @@ def test_latest_paper_hold_coach_reads_exact_pair_quote_and_saved_risk():
             return {"status": "completed", "results": [
                 {"scope": "read_review_history", "status": "completed", "data": {
                     "latest_bot_decisions": [{
-                        "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+                        "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT",
+                        "bot_pair_bound": True, "is_live": False,
                         "action": "hold", "persistence_status": "skipped",
                         "decision_at": "2026-11-26T18:33:29+00:00",
                         "safety_state": "blocked",
@@ -23010,7 +23011,8 @@ def test_paper_hold_coach_without_quote_does_not_imply_a_quote_moment():
     decision = {"status": "completed", "results": [
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [{
-                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT",
+                "bot_pair_bound": True, "is_live": False,
                 "action": "hold", "persistence_status": "skipped",
                 "decision_at": "2026-11-26T18:33:29+00:00",
             }],
@@ -23241,7 +23243,8 @@ def test_paper_hold_coach_does_not_call_conflicting_saved_risks_normal():
     decision = {"status": "completed", "results": [
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [{
-                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT",
+                "bot_pair_bound": True, "is_live": False,
                 "action": "hold", "persistence_status": "planned",
                 "decision_at": "2026-11-26T18:33:29+00:00",
                 "safety_state": "blocked", "safety_reason": "Valuta niet bevestigd",
