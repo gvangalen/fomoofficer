@@ -47,7 +47,13 @@ _NEGATED_ACTION = re.compile(
     re.I,
 )
 _OTHER_SOURCE_DOMAINS = re.compile(
-    r"\b(?:benchmark\w*|score\w*|koers\w*|\w*rapport\w*)\b", re.I,
+    r"\b(?:benchmark\w*|score\w*|koers\w*)\b", re.I,
+)
+_REPORT_COMPARISON = re.compile(r"\b(?:vergelijk\w*|verschil\w*|tegenover|versus)\b", re.I)
+_REPORT = re.compile(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", re.I)
+_REPORT_PRIMARY = re.compile(
+    r"\bwat\s+betekent\b[^.!?\n]{0,100}\b(?:voor|in)\s+(?:mijn|het|de)\s+"
+    r"(?:dagrapport|ochtendrapport|rapport|report)\b", re.I,
 )
 
 
@@ -63,7 +69,10 @@ def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False)
     return bool(_PERSONAL.search(text) and _BOT.search(text)
                 and _DECISION.search(text) and _ADVICE.search(text)
                 and not _CAPABILITY.search(_NEGATED_ACTION.sub("", text))
-                and (allow_other_domains or not _OTHER_SOURCE_DOMAINS.search(text)))
+                and (allow_other_domains or (not _OTHER_SOURCE_DOMAINS.search(text)
+                     and not (_REPORT.search(text)
+                              and (_REPORT_COMPARISON.search(text)
+                                   or _REPORT_PRIMARY.search(text))))))
 
 
 def asks_bot_execution_readback(message: str) -> bool:

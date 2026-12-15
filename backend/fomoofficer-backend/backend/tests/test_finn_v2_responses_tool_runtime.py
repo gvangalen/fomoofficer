@@ -17084,6 +17084,97 @@ def test_report_date_does_not_trigger_bot_date_clarification():
     assert "niet betrouwbaar vergelijken" in result.response.text
 
 
+@pytest.mark.parametrize("question", [
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+])
+def test_iso_report_date_and_yearless_bot_clock_keep_separate_sources(monkeypatch, question):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="report-and-bot-date", model_led_coach=True)
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        facts = {
+            "read_review_history": {"referenced_bot_decisions": [{
+                "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD",
+                "is_live": False, "action": "hold", "safety_state": "blocked",
+                "persistence_status": "skipped",
+                "decision_at": "2026-12-14T22:45:00+00:00",
+                "decision_reason": "De marktprijs is te oud voor een Paper-order.",
+                "safety_reason_code": "market_price_stale",
+                "paper_order_filled": False,
+            }]},
+            "read_latest_report": {"report_date": "2026-12-15",
+                "generated_at": "2026-12-15T04:21:00+00:00",
+                "score_source_snapshot": {"report_v2": {"automation": {"bots": []}}}},
+        }
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": facts[scope]}
+            for scope in call.read_tools if scope in facts
+        ]}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="AAPL",
+        workspace_hints={"page": "/bot", "symbol": "AAPL", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls and calls[0].inputs.get("report_date") == "2026-12-15"
+    assert calls[0].inputs.get("_decision_window_start_utc") == "2026-12-14T22:45:00+00:00"
+    assert "bot 130" in result.response.text, [(call.inputs, call.read_tools) for call in calls]
+    assert "14 december" in result.response.text
+
+
+def test_report_without_date_does_not_borrow_yearless_bot_date():
+    question = ("Het dagrapport noemt AAPL en mijn AAPL-botbesluit van "
+                "14 december om 23:45 CET is geblokkeerd. Wat doe ik?")
+    call = replace(
+        FinnResponsesToolCatalog().validate("get_decision_history", {"asset": "AAPL"}),
+        read_tools=("read_review_history",),
+    )
+    bound = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call, message=question, read_only=True,
+    )
+    assert "report_date" not in bound.inputs
+    assert "read_latest_report" in bound.read_tools
+    separated = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; mijn "
+                 "AAPL-botbesluit van 14 december om 23:45 CET is geblokkeerd.")
+    with_explicit_report_date = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call,
+        message=separated,
+        read_only=True,
+    )
+    assert with_explicit_report_date.inputs["report_date"] == "2026-12-15"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(separated) == (
+        "2026-12-14T22:45:00+00:00"
+    )
+    report_only_date = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; "
+                        "mijn AAPL-botbesluit om 23:45 CET is geblokkeerd.")
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(report_only_date) is None
+    lower_case_next_sentence = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. "
+                                "mijn AAPL-botbesluit om 23:45 CET is geblokkeerd.")
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(lower_case_next_sentence) is None
+
+
 def test_available_dated_report_is_compared_with_same_bot_decision():
     question = ("Mijn BTC-bot 304 was door onvoldoende benchmarkdata geblokkeerd; "
                 "vergelijk met 27 november dagrapport, moet ik bijkopen?")
