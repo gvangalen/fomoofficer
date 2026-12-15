@@ -4,6 +4,62 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO legacy Paper-trade naast historisch botbesluit (15 december 2026)
+
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. De onafhankelijke ingelogde QA op
+publieke SHA `13507e7fe043de0d6564f6ad35730f387d8e7931` gaf
+`NOT_ACCEPTED`: bij bot 304 noemde CFO ook na refresh de afzonderlijk
+zichtbare Paper-koop van 27 november 10:08 CET (0,000176 BTC, €9,88) niet.
+De opgeslagen reden en gescheiden Paper-kassen waren correct. Bot 300 en
+de paarloze bot 129 slaagden in die matrix. Terminale polling/SSE,
+backend-orderstatus en Live-positie bleven `UNTESTED`; er waren geen orders
+of botwijzigingen.
+
+De reparatie in [PR #1702](https://github.com/gvangalen/fomoofficer/pull/1702)
+is als product-SHA `61b30ae2faf10bce7599bf94ea49bacb88f3b98e`
+samengevoegd. Een historische, gevulde Paper-order met alleen een
+assetsymbool kan nu naast een botbesluit worden getoond wanneer eigenaar,
+bot, asset en beslismoment overeenkomen. CFO houdt het handelspaar onbekend
+en claimt geen oorzakelijke koppeling met het voorstel. Een berekend
+eurotradebedrag vereist een expliciet in EUR vastgelegde handmatige
+ordervoorvertoning en een bijpassende geverifieerde EUR-ledgerbeweging.
+Anders blijft de prijs onbevestigd. Orders van een ander bekend handels-
+paar of een conflicterende markt worden vóór de zoeklimiet uitgesloten.
+
+De definitieve lokale backendset op kandidaatcommit
+`906ed40d46842eb82f10cb21209d2f92184a792d` had **6.807 geslaagd,
+10 overgeslagen en 70 waarschuwingen**. De geïsoleerde lokale worker-
+actiecontractmatrix slaagde (`all_passed: true`), artifact
+`.local-finn-parity-artifacts/cfo-legacy-paper-order-final-20261215.json`,
+SHA-256 `16f86eb46d6efb8fc9c315f95f3631b435edc6c2ff53e64175ae10ac078c2229`.
+De echte providerselectieproef had **20/20 development** en **109/109
+regressie**, 15 respectievelijk 75 geverifieerde gestructureerde antwoorden
+en schone parse/validatie. Onafhankelijke read-only QA-, Security- en
+architectuurcodecontrole vond geen resterende blokkade. [PR-CI
+49447533739](https://github.com/gvangalen/fomoofficer/actions/runs/49447533739)
+slaagde. Live acceptatie van de historische trade ontbreekt nog.
+De [main-CI 49448714211](https://github.com/gvangalen/fomoofficer/actions/runs/49448714211)
+en [Auto Deploy 49449625776](https://github.com/gvangalen/fomoofficer/actions/runs/49449625776)
+slaagden op de product-SHA. Publieke backend `/api/health` en frontend
+`/build-info.json` gaven beide HTTP 200 en diezelfde SHA. Deze statuswijziging
+maakt een volgende main-SHA; CI, Auto Deploy en beide publieke SHA's moeten
+daarna opnieuw gelijk worden bevonden vóór QA start.
+
+**Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
+statusupdate:** gebruik dezelfde ingelogde, alleen-lezen bot-304-, 300- en
+129-matrix als hieronder beschreven. Begin met een nieuwe chat over bot 304
+op 27 november zonder tijd, daarna exact 10:08 CET; toets een hervatte
+chat en refresh. CFO moet de trade van 0,000176 BTC en het berekende
+tradebedrag €9,88 afzonderlijk noemen als de orderbron dat bewijst, de
+Paper-ledgerbeweging €9,90 onderscheiden, een ontbrekend orderpaar onbekend laten
+en geen niet-bewezen koppeling met het voorstel maken. Bot 300 moet de
+opgeslagen DCA-reden gebruiken; bot 129 blijft paarloos. Toets terminale
+polling/SSE en het ontbreken van voorstellen, botwijzigingen en orders.
+Controleer de rapportvergelijking alleen waar de beide gedateerde bronnen
+bestaan. `manifest_id=none`; beide fixture-actieflags `false` en geen
+fixturewrites, Live-acties of gewone accounts. QA beslist onafhankelijk
+`ACCEPTED` of `NOT_ACCEPTED`; ontbrekend bewijs wordt `UNTESTED`.
+
 ## CFO botbesluitadvies voor meerdere assets (14 december 2026)
 
 Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Productbranch:
