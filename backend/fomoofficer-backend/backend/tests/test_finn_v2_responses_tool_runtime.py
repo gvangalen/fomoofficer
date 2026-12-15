@@ -17362,7 +17362,13 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
     assert verified.status == "completed", verified.reason
 
 
-def test_paper_only_bot_advice_never_reads_live_portfolio():
+@pytest.mark.parametrize("question", [
+    "Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper.",
+    "Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper, geen Live.",
+    "Wat doe ik met mijn SOL-botvoorstel? Kijk niet in Live.",
+    "Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper en alleen in Live.",
+])
+def test_paper_only_bot_advice_never_reads_live_portfolio(question):
     calls = []
 
     class Reads:
@@ -17390,12 +17396,13 @@ def test_paper_only_bot_advice_never_reads_live_portfolio():
     )
     front.reads = Reads()
     result = asyncio.run(front.run(
-        message="Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper.",
+        message=question,
         instructions=front._model_led_instructions("nl"), conversation_context={},
         verified_asset="SOL", workspace_hints={"page": "/bot", "symbol": "SOL"},
     ))
     assert len(calls) == 1
-    assert "andere omgeving" in result.response.text
+    assert ("andere omgeving" in result.response.text
+            or "niet eenduidig" in result.response.text)
     assert "Live-botbesluit" not in result.response.text
 
 

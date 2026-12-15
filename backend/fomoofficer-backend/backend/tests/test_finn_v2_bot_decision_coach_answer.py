@@ -106,7 +106,9 @@ def test_paper_only_bot_question_does_not_read_or_answer_from_live_bot():
     )
     assert "andere omgeving" in answer
     assert "Live-botbesluit" not in answer
-    assert requested_bot_environment("Geen Live-orders; kijk naar mijn SOL-botvoorstel") is None
+    assert requested_bot_environment("Geen Live-orders; kijk naar mijn SOL-botvoorstel") == "paper"
+    assert requested_bot_environment("Kijk alleen in Paper en niet in Live") == "paper"
+    assert requested_bot_environment("Kijk alleen in Paper en alleen in Live") == "ambiguous"
 
 
 def test_compound_bot_proposal_keeps_exact_pair_boundary():

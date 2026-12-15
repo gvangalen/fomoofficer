@@ -172,6 +172,9 @@ def render_bot_decision_coach_answer(
     rows = [row for row in rows if str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
             and (bot_id is None or row.get("bot_id") == bot_id)]
     requested_environment = requested_bot_environment(message)
+    if requested_environment == "ambiguous":
+        return ("Je noemt Paper en Live op een manier die ik niet eenduidig kan afbakenen. "
+                "Welke omgeving bedoel je? Dan lees ik alleen het bijbehorende botplan.")
     if requested_environment and rows:
         scoped = [row for row in rows if ("live" if row.get("is_live") is True else
                                           "paper" if row.get("is_live") is False else None)

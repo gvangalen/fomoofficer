@@ -86,17 +86,28 @@ def pair_identifies_bot(message: str, pair: str | None) -> bool:
 
 
 def requested_bot_environment(message: str) -> str | None:
-    """Use only an explicit Paper/Live bot restriction, not a safety aside."""
-    found = {
+    """Resolve an explicit environment restriction; ambiguity fails closed."""
+    text = str(message or "")
+    exclusion = re.compile(
+        r"\b(?:geen|zonder|niet\s+(?:in|op)?|no|without)\s+(paper|live)\b"
+        r"|\b(paper|live)\s+uitsluiten\b", re.I,
+    )
+    excluded = {(match.group(1) or match.group(2)).lower()
+                for match in exclusion.finditer(text)}
+    selectable = exclusion.sub("", text)
+    selected = {
         (match.group(1) or match.group(2)).lower()
         for match in re.finditer(
             r"\b(?:alleen|uitsluitend|in|op)\s+(?:mijn\s+)?(paper|live)\b"
             r"|\b(paper|live)[-\s]?bot\b",
-            str(message or ""), re.I,
+            selectable, re.I,
         )
         if (match.group(1) or match.group(2))
     }
-    return next(iter(found)) if len(found) == 1 else None
+    allowed = selected - excluded if selected else {"paper", "live"} - excluded
+    if len(selected) > 1 or len(allowed) != 1 or selected & excluded:
+        return "ambiguous" if selected or excluded else None
+    return next(iter(allowed))
 
 
 def decision_environment(message: str, results: list[dict], asset: str) -> str | None:
@@ -124,6 +135,8 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
                       for bot in setup.get("linked_bots") or [] if isinstance(bot, dict)}
         rows = [row for row in rows if row.get("bot_id") in weekly_ids]
     requested_environment = requested_bot_environment(message)
+    if requested_environment == "ambiguous":
+        return None
     if requested_environment:
         rows = [row for row in rows if ("live" if row.get("is_live") is True else
                                    "paper" if row.get("is_live") is False else None)
