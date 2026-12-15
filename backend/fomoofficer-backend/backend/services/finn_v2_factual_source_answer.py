@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import hashlib
+import json
+import math
 import re
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -587,7 +590,51 @@ _REPORT_BLOCK_REASON_NL = {
 def _report_reason(decision: dict[str, Any]) -> tuple[str, str]:
     raw = str(decision.get("reason") or "").strip()
     display = _REPORT_BLOCK_REASON_NL.get(str(decision.get("block_code") or ""), raw)
+    if str(decision.get("reason_key") or "") == "scheduled_dca_amount" or \
+            raw == "Scheduled DCA amount selected from the confirmed plan":
+        display = "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
     return display, raw
+
+
+def _eur_two_decimals(value: Any) -> str | None:
+    try:
+        amount = Decimal(str(value))
+        if not amount.is_finite() or amount < 0:
+            return None
+        projected = round(float(amount), 2)
+        if not math.isfinite(projected):
+            return None
+        return f"€{projected:,.2f}".replace(
+            ",", "_",
+        ).replace(".", ",").replace("_", ".")
+    except (InvalidOperation, OverflowError, TypeError, ValueError):
+        return None
+
+
+def report_source_fingerprint(report: dict[str, Any]) -> str:
+    """Identify the exact saved report snapshot used for an anaphoric follow-up."""
+    identity = {key: report.get(key) for key in (
+        "id", "report_date", "generated_at", "score_source_snapshot",
+    )}
+    encoded = json.dumps(identity, sort_keys=True, default=str, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def bot_decision_source_fingerprint(history: dict[str, Any], *, symbol: str,
+                                    pair: str, bot_id: int) -> str | None:
+    """Bind a follow-up to one previously verified historical decision row."""
+    matches = [row for row in history.get("referenced_bot_decisions") or []
+               if isinstance(row, dict) and row.get("bot_id") == bot_id
+               and str(row.get("symbol") or "").upper().split("/", 1)[0] == symbol.upper()
+               and str(row.get("pair") or "").upper() == pair.upper()]
+    if len(matches) != 1 or type(matches[0].get("decision_id")) is not int:
+        return None
+    keys = ("decision_id", "bot_id", "symbol", "pair", "is_live", "action",
+            "decision_kind", "persistence_status", "amount_eur", "paper_order_filled",
+            "decision_at", "safety_state", "safety_reason")
+    encoded = json.dumps({key: matches[0].get(key) for key in keys},
+                         sort_keys=True, default=str, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def render_closed_paper_exit_facts(message: str, tool_trace: Any) -> str | None:
@@ -901,6 +948,8 @@ def render_bot_hold_quote_coach(
 def render_report_bot_check_comparison(
     result: dict[str, Any], *, symbol: str, message: str = "",
     pair: str | None = None, bot_id: int | None = None,
+    expected_report_fingerprint: str | None = None,
+    expected_bot_decision_fingerprint: str | None = None,
 ) -> str:
     """Compare one requested historical check with the saved report, by bot ID."""
     history, history_error = _read(result, "read_review_history")
@@ -913,6 +962,18 @@ def render_report_bot_check_comparison(
             missing.append(f"het dagrapport ({report_error})")
         return (f"Ik kan {' en '.join(missing)} voor {symbol} nu niet vergelijken. "
                 "Verander de weging of bot niet om een koop te forceren; controleer de bronnen opnieuw.")
+    if expected_report_fingerprint and report_source_fingerprint(report) != expected_report_fingerprint:
+        return (f"Het opgeslagen {pair or symbol}-dagrapport is sinds mijn vorige antwoord gewijzigd. "
+                "Ik kan de twee momenten uit die eerdere vergelijking daarom niet aan deze nieuwe "
+                "rapportsnapshot toeschrijven. Open het rapport opnieuw en vraag me de actuele "
+                "bronnen opnieuw te vergelijken.")
+    if expected_bot_decision_fingerprint and bot_decision_source_fingerprint(
+        history, symbol=symbol, pair=pair or "", bot_id=bot_id or 0,
+    ) != expected_bot_decision_fingerprint:
+        return (f"Het opgeslagen botbesluit voor {pair or symbol} is sinds mijn vorige antwoord gewijzigd. "
+                "Ik kan de twee momenten uit die eerdere vergelijking daarom niet aan deze nieuwe "
+                "botsnapshot toeschrijven. Open het besluit opnieuw en vraag me de actuele "
+                "bronnen opnieuw te vergelijken.")
     requested_report_clock = re.search(
         r"\b(?:dagrapport|ochtendrapport|rapport)\b[^.!?\n]{0,80}?\b([01]?\d|2[0-3]):([0-5]\d)\b",
         message, re.I,
@@ -965,13 +1026,17 @@ def render_report_bot_check_comparison(
     check_at = check.get("decision_at_amsterdam") or _moment(check.get("decision_at"))
     report_reason, raw_report_reason = _report_reason(report_decision)
     check_reason = str(check.get("safety_reason") or "").strip()
-    lines = [f"Ik heb de opgeslagen besluiten van dezelfde {symbol}-bot vergeleken."]
+    if check_reason == "Scheduled DCA amount selected from the confirmed plan":
+        check_reason = "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
+    scope_label = pair or symbol
+    lines = [f"Ik heb het {scope_label}-dagrapport en botbesluit van bot {check.get('bot_id')} vergeleken."]
     lines.append(
         f"Het dagrapport{f' van {report_generated}' if report_generated else ''} is een momentopname. "
         f"Het botbesluit daarin is van {report_at or 'een onbekend bronmoment'}: "
         f"{report_reason.rstrip('.') if report_reason else 'geen controleerbare reden opgeslagen'}."
     )
-    if raw_report_reason and raw_report_reason != report_reason:
+    if (raw_report_reason and raw_report_reason != report_reason
+            and raw_report_reason != "Scheduled DCA amount selected from the confirmed plan"):
         lines.append(f"De ruwe opgeslagen botreden in de rapportsnapshot luidt: {raw_report_reason.rstrip('.')}.")
     lines.append(
         f"De afzonderlijke botcheck van {check_at or 'een onbekend bronmoment'} vermeldt "
@@ -1001,30 +1066,37 @@ def render_report_bot_check_comparison(
     if len(fills) == 1:
         fill = fills[0]
         quantity = _number(fill.get("filled_qty"))
-        amount = _number(fill.get("displayed_trade_amount_eur"))
+        amount = _eur_two_decimals(fill.get("displayed_trade_amount_eur"))
+        ledger_amount = _eur_two_decimals(fill.get("filled_amount_eur"))
         if fill.get("side") == "buy" and quantity:
             trade = (f"een gevulde Paper-koop van {quantity} {symbol}"
-                     + (f" voor €{amount.replace('.', ',')}" if amount and fill.get("pair") else ""))
+                     + (f" voor {amount}" if amount and fill.get("pair") else ""))
             linked = (type(fill.get("decision_id")) is int
                       and fill.get("decision_id") == check.get("decision_id"))
             lines.append(
                 (f"Bij dit besluit staat {trade}."
                  + (" Het handelspaar van die order is niet opgeslagen."
                     if not fill.get("pair") else "")
-                 + (f" De botgeschiedenis toont €{amount.replace('.', ',')} als berekend tradebedrag."
+                 + (f" De botgeschiedenis toont {amount} als berekend tradebedrag."
                     if amount and not fill.get("pair") else "")
                  if linked else
                  f"Rond dit beslismoment staat los van het voorstel {trade}. "
                  + ("Het handelspaar van die order is niet opgeslagen. " if not fill.get("pair") else "")
-                 + (f"De botgeschiedenis toont €{amount.replace('.', ',')} als berekend tradebedrag. "
+                 + (f"De botgeschiedenis toont {amount} als berekend tradebedrag. "
                     if amount and not fill.get("pair") else "")
                  + "Een directe koppeling aan dit voorstel is niet vastgelegd.")
             )
+            if amount and ledger_amount and amount != ledger_amount:
+                lines.append(
+                    f"Het berekende tradebedrag is {amount}; de afzonderlijke Paper-ledger toont "
+                    f"{ledger_amount} kasafschrijving. Het verschil is hier niet verklaard."
+                )
     try:
         report_instant = datetime.fromisoformat(str(report_decision.get("at") or "").replace("Z", "+00:00"))
         check_instant = datetime.fromisoformat(str(check.get("decision_at") or "").replace("Z", "+00:00"))
         same_instant = bool(report_instant.tzinfo and check_instant.tzinfo
-                            and report_instant == check_instant)
+                            and report_instant.replace(microsecond=0) ==
+                            check_instant.replace(microsecond=0))
     except ValueError:
         same_instant = False
     same_id = (type(report_decision.get("id")) is int

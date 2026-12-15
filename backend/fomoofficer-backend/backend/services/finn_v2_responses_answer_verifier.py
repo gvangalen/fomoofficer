@@ -3820,6 +3820,8 @@ class FinnResponsesAnswerVerifier:
                     read, symbol=symbol, message=message,
                     pair=str(args.get("pair") or "").upper() or None,
                     bot_id=args.get("bot_id") if type(args.get("bot_id")) is int else None,
+                    expected_report_fingerprint=str(args.get("_expected_report_fingerprint") or "") or None,
+                    expected_bot_decision_fingerprint=str(args.get("_expected_bot_decision_fingerprint") or "") or None,
                 )
             elif scopes in ({"read_review_history"}, {"read_review_history", "read_portfolio"}) \
                     and exit_facts is not None:
