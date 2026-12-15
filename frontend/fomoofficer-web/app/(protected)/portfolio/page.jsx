@@ -235,8 +235,8 @@ function PortfolioPageInner() {
       <section className="grid gap-6 rounded-2xl border border-slate-200 p-5 dark:border-slate-800 lg:grid-cols-[minmax(0,1fr)_300px]" aria-label={copy.goalTitle}>
         <div>
         <h2 className="text-lg font-semibold">{copy.goalTitle}</h2>
-        {portfolioPreferencesStatus === "ready" && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-          {portfolioPreferences.goal || copy.goalMissing}
+        {portfolioPreferencesStatus === "ready" && portfolioPreferences.goal && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+          {portfolioPreferences.goal}
         </p>}
         {portfolioPreferencesStatus === "loading" && <p className="mt-2 text-sm text-slate-600" role="status">{copy.preferencesLoading}</p>}
         {portfolioPreferencesStatus === "error" && <div className="mt-2 text-sm text-slate-600" role="alert">
