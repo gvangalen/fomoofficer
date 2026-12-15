@@ -6,7 +6,8 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `PRODUCT_DEPLOYED_AWAITING_FINAL_STATUS_SHA_AND_INDEPENDENT_QA`.
+Phase: `AAPL_HISTORY_REPAIR_BUILD_VALIDATED_PENDING_CI`. Branch:
+`codex/cfo-aapl-history-repair-20261215`.
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
 rapportkaartflow. Terminale polling/SSE-pariteit en de afzonderlijke
@@ -47,7 +48,34 @@ slaagde. GitHub `main`, backend `/api/health` en frontend `/build-info.json`
 gaven HTTP 200 en dezelfde product-SHA. Deze statuswijziging maakt een
 nieuwe SHA: de laatste main-CI, Auto Deploy en publieke SHA's moeten daarna
 opnieuw gelijk worden bevonden voordat QA begint.
-Onafhankelijke live-QA staat nog open.
+
+Onafhankelijke browser-QA op `1b55ca080c011e5ce93768cc31fa3a57edc86488`
+gaf `NOT_ACCEPTED`: bij “mijn AAPL-botbesluit van 14 december om 23:45 CET”
+zocht CFO ten onrechte op de huidige dag, terwijl bot 130 op 14 december een
+geblokkeerd besluit had. Met expliciet jaartal vond hij het besluit, maar
+noemde een generieke koersbeveiliging als opgeslagen reden in plaats van de
+botgeschiedenisreden over de gesloten beurssessie en ontbrekende actuele
+koers. ETH/EUR, BTC/EUR en Paper/Live-verduidelijking slaagden. Een positieve
+Live-botkasproef bleef `UNTESTED` omdat het testaccount geen Live-bot heeft.
+De reparatie koppelt ook een datum zonder jaartal aan het eerdere kalenderjaar
+indien nodig. Een rapportdatum in dezelfde vraag kan de geselecteerde
+botdatum niet overschrijven. Beslisreden en beveiligingsreden blijven als
+afzonderlijke bronnen zichtbaar, ook in de feitelijke botgeschiedenis en
+rapportvergelijking; het wachtadvies blijft van de blokkadestatus afhangen.
+De ruimte tussen zinnen in het blokkeerantwoord is hersteld. Op de
+productcode van `aa4fcaea489ea8d9aaca243b6c7913a7544b26dc` slaagden
+de volledige backendset (**6.874 geslaagd, 10 overgeslagen, 70
+waarschuwingen**), echte providerselectie (**20/20 development, 109/109
+regressie; geen provider-, parse-, schema- of validatiefouten**) en de
+geïsoleerde prefork worker- en actiecontractmatrix (`all_passed: true`,
+38/38 gevallen, 16/16 actiecontracten, 9/9 herkomstcontroles, alle HTTP
+200, terminale p95 7,14 s binnen budget). Geen Live-acties en geen
+afgeschermd QA-materiaal. Matrixartifact:
+`.local-finn-parity-artifacts/cfo-aapl-repair-20261215.json`, SHA-256
+`0c2206e166f2ecfd0956a1699bb7c428de8b5892580576f05280a9b29a314455`.
+Onafhankelijke read-only Security-review vond geen releaseblokkade op
+`aa4fcaea489ea8d9aaca243b6c7913a7544b26dc`. CI, deployment en
+herhaalde onafhankelijke live QA staan nog open.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
 bestaande eigenaargebonden testaccount in de browser uitsluitend

@@ -255,11 +255,21 @@ def render_bot_decision_coach_answer(
     at = _local_day(row.get("decision_at"), user_time_zone)
     decision = str(row.get("action") or "").lower()
     state = str(row.get("safety_state") or "").lower()
-    reason = str(row.get("safety_reason") or "").strip()
+    saved_reason = str(row.get("decision_reason") or "").strip()
+    guardrail_reason = str(row.get("guardrail_reason") or "").strip()
+    reason = saved_reason or str(row.get("safety_reason") or "").strip()
+    reason_detail = " ".join(
+        part for part in (
+            f"Opgeslagen beslisreden: {saved_reason.rstrip('.')}." if saved_reason else
+            f"Reden: {reason.rstrip('.')}." if reason else "",
+            f"Veiligheidsblokkade: {guardrail_reason.rstrip('.')}."
+            if guardrail_reason and guardrail_reason != reason else "",
+        ) if part
+    )
     data_gap = bool(re.search(
         r"(?:onvoldoende|ontbrekend\w*|geen)\s+(?:actuele\s+)?(?:benchmark)?(?:gegevens|data|score\w*)"
         r"|benchmark\w*\s+(?:zijn\s+)?onvoldoende",
-        reason, re.I,
+        f"{reason} {guardrail_reason}", re.I,
     ))
     status = str(row.get("persistence_status") or "").lower()
     amount = _money(row.get("amount_eur"))
@@ -398,7 +408,7 @@ def render_bot_decision_coach_answer(
         # A Paper fill flag is not evidence about a broker order. Keep Live
         # execution questions on their own order history and never infer a
         # missing purchase from this decision read.
-        detail = f" Opgeslagen reden: {reason.rstrip('.')}." if reason else ""
+        detail = f" {reason_detail}" if reason_detail else ""
         account_note = (
             " Je actuele Live-kas en brokerpositie zijn hier niet opgehaald. "
             "Vraag apart naar je Live-portefeuille om die gegevens te controleren."
@@ -445,8 +455,8 @@ def render_bot_decision_coach_answer(
         opening += (" Voor dit besluit is geen gevulde Paper-order vastgelegd."
                     if filled is False else
                     " De status Gepland bewijst op zichzelf niet of er een aankoop is uitgevoerd.")
-    if (state in {"blocked", "error"} or data_gap) and reason:
-        opening += f" Reden: {reason.rstrip('.')}."
+    if (state in {"blocked", "error"} or data_gap) and reason_detail:
+        opening += f" {reason_detail}"
     if state in {"blocked", "error"} or data_gap:
         portfolios = _completed(trace, "read_portfolio")
         has_position = any(
@@ -471,8 +481,10 @@ def render_bot_decision_coach_answer(
             if data_gap and pair else
             "Controleer de opgeslagen blokkadereden in de botdetails en laat deze bot opnieuw beoordelen."
         )
+        coach_context = " ".join(part.strip() for part in (personal, position_text) if part.strip())
         return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "
-                f"{opening}{personal}{position_text} {pair_score_text} heft {issue} niet op. "
+                f"{opening}{' ' + coach_context if coach_context else ''} "
+                f"{pair_score_text} heft {issue} niet op. "
                 f"{next_check}")
     if decision == "buy" and status in {"executed", "completed"}:
         if row.get("paper_order_filled") is not True:
