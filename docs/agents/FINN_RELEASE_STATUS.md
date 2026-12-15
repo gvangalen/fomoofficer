@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `LEGACY_BOT_PAIR_QA_NOT_ACCEPTED_REPAIR_LOCAL`. Product PR:
+Phase: `LEGACY_BOT_PAIR_BUILD_VALIDATED_PENDING_CI`. Voorgaande product PR:
 [#1722](https://github.com/gvangalen/fomoofficer/pull/1722).
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
@@ -101,7 +101,26 @@ houdt een handelspaar in een opgeslagen besluit apart van de vaste
 paarbinding van bot, strategie en setup. De natuurlijke vraag met
 “benchmarkgegevens onvoldoende” gaat naar de eigenaargebonden
 alleen-lezen besluitroute. Nieuwe regressies toetsen de bronbinding en
-de exacte vraag; volledige releasevalidatie en live herproef volgen.
+de exacte vraag. Bij een Paper-Hold met wel een ingesteld botpaar maar zonder
+controleerbare beslismarkt zegt CFO nu dat de koppeling ontbreekt, zonder een
+koers aan het besluit toe te schrijven.
+
+Op commit `70e38638eb54080b443d47dd6b17ad4477ff9c52` slaagden de volledige
+backendset (**6.888 geslaagd, 10 overgeslagen, 70 waarschuwingen**), frontend
+typecheck, **144 commandtests** en de productiebuild. De eerste geïsoleerde
+worker- en actiecontractmatrix was niet groen: 37/38 gevallen, omdat de echte
+provider bij één Engelstalige vervolgzin over een SOL-setup een leesantwoord
+koos in plaats van een updatevoorstel. De ongewijzigde kandidaat slaagde bij
+de volledige herhaling: `all_passed: true`, **38/38 gevallen, 16/16
+actiecontracten, 9/9 herkomstcontroles**, alle HTTP 200, terminale p95
+6,84 s binnen budget, geen Live-acties of afgeschermd QA-materiaal. Artifact:
+`.local-finn-parity-artifacts/cfo-legacy-pair-final-rerun-20261216.json`,
+SHA-256 `de828551b2242ea03bba7129a02d62f5bc4a85826acb3697af967bb7c78dbc9c`.
+De echte providerselectie slaagde **20/20 development** en **109/109
+regressie**, met operation accuracy 1,0 en zonder provider-, parse-, schema-,
+timeout- of validatiefouten. De onafhankelijke read-only Security-review vond
+geen releaseblokkade op deze commit. CI, deployment en live QA zijn nog niet
+afgerond.
 
 De onafhankelijke live browserproef op de uiteindelijke SHA
 `5a4d68ea721adf8de2f279980215a236bd4167f3` gaf `NOT_ACCEPTED`.
