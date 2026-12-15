@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchAllocationProposal, updateAssistantPreferences } from "@/lib/api/ai";
 import Link from "next/link";
+import { formatDateTime } from "@/lib/i18n";
+import { PORTFOLIO_TIME_OPTIONS } from "@/lib/portfolioDateTime.mjs";
 
-export default function AllocationProposal({ copy, locale, savedGoal, onSaved, editor = false }) {
+export default function AllocationProposal({ copy, locale, savedGoal, onSaved, editor = false, environment = "paper" }) {
+  const profileHref = `/profile${environment === "live" ? "?portfolio=live" : ""}#portfolio-preferences`;
   const request = useRef(null);
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState(() => {
@@ -23,14 +26,18 @@ export default function AllocationProposal({ copy, locale, savedGoal, onSaved, e
     setResult(null);
     setDraft(null);
     setSaved(false);
-    request.current ||= fetchAllocationProposal(locale);
+    request.current ||= fetchAllocationProposal(locale, environment);
     request.current.then((response) => {
       if (!active) return;
       setResult(response);
       if (response.status === "ready") setDraft(response.proposal);
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; };
-  }, [locale, revision]);
+  }, [locale, revision, environment]);
+  const sourceTime = result?.portfolio_snapshot?.available && result.portfolio_snapshot.as_of
+    && Number.isFinite(new Date(result.portfolio_snapshot.as_of).getTime())
+    ? formatDateTime(new Date(result.portfolio_snapshot.as_of), locale, PORTFOLIO_TIME_OPTIONS) : null;
+  const label = (key) => key === "crypto" && result?.crypto_asset === "BTC" ? copy.bitcoin : copy[key];
   const total = draft ? ["cash", "stocks", "crypto"].reduce((sum, key) => sum + Number(draft[key]), 0) : 0;
   const valid = draft && total === 100 && ["cash", "stocks", "crypto"].every((key) => draft[key] !== "" && Number.isInteger(Number(draft[key])) && Number(draft[key]) >= 0 && Number(draft[key]) <= 100);
   const confirm = async (event) => {
@@ -46,14 +53,16 @@ export default function AllocationProposal({ copy, locale, savedGoal, onSaved, e
     } catch { setError(true); }
     finally { setSaving(false); }
   };
-  if (!editor && savedGoal) return <Link href="/profile#portfolio-preferences" className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline">{copy.adjust}</Link>;
+  if (!editor && savedGoal) return <Link href={profileHref} className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline">{copy.adjust}</Link>;
   return <section className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4 dark:border-blue-900 dark:bg-blue-950/20">
     <h3 className="text-sm font-semibold">{copy.title}</h3>
     {editor && <p className="mt-1 text-xs text-slate-500">{copy.scope}</p>}
     {(!savedGoal || revision > 0) && !result && !error && <p role="status" className="mt-3 text-sm">{copy.loading}</p>}
-    {result?.status === "needs_profile" && <p className="mt-3 text-sm">{copy.needsProfile} <Link href="/profile#portfolio-preferences" className="font-semibold text-blue-600">{copy.openProfile}</Link></p>}
+    {result?.status === "needs_profile" && <p className="mt-3 text-sm">{copy.needsProfile} <Link href={profileHref} className="font-semibold text-blue-600">{copy.openProfile}</Link></p>}
+    {result?.status === "unsupported_focus" && <p className="mt-3 text-sm">{copy.unsupportedFocus} <Link href={profileHref} className="font-semibold text-blue-600">{copy.openProfile}</Link></p>}
     {draft && <form onSubmit={confirm} className="mt-3 space-y-3">
       {editor && result?.proposal && <>
+        {sourceTime && <p className="text-xs text-slate-500">{copy.snapshot.replace("{environment}", result.portfolio_snapshot.environment === "live" ? "Live" : "Paper").replace("{time}", sourceTime)}</p>}
         <p className="text-sm text-slate-700 dark:text-slate-300">{result.proposal.explanation}</p>
         <p className="text-xs text-slate-500">{copy.assumptions}: {result.proposal.assumptions}</p>
         <p className="text-xs text-slate-500">{copy.sources.replace("{count}", String(result.setup_count))}</p>
@@ -62,13 +71,13 @@ export default function AllocationProposal({ copy, locale, savedGoal, onSaved, e
         <p className="text-sm text-slate-600 dark:text-slate-300">{copy.summary}</p>
         <dl className="grid grid-cols-3 gap-3 py-2">
           {["cash", "stocks", "crypto"].map((key) => <div key={key}>
-            <dt className="text-xs text-slate-500">{copy[key]}</dt>
+            <dt className="text-xs text-slate-500">{label(key)}</dt>
             <dd className="mt-1 text-2xl font-semibold tabular-nums text-slate-950 dark:text-white">{draft[key]}%</dd>
           </div>)}
         </dl>
       </>}
       {editor && <fieldset disabled={saving || saved} className="grid grid-cols-3 gap-3">
-        {["cash", "stocks", "crypto"].map((key) => <label key={key} className="text-xs font-medium">{copy[key]} (%)
+        {["cash", "stocks", "crypto"].map((key) => <label key={key} className="text-xs font-medium">{label(key)} (%)
           <input type="number" min="0" max="100" step="1" required value={draft[key]}
             onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
             className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
@@ -77,7 +86,7 @@ export default function AllocationProposal({ copy, locale, savedGoal, onSaved, e
       {!valid && <p role="status" className="text-xs text-amber-700">{copy.total.replace("{total}", String(total))}</p>}
       {editor && <p className="text-xs text-slate-500">{copy.confirmHelp}</p>}
       <button disabled={!valid || saving || saved} type="submit" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{saved ? copy.saved : saving ? copy.saving : copy.confirm}</button>
-      {!editor && <Link href="/profile#portfolio-preferences" className="ml-4 inline-block text-sm font-semibold text-blue-600 hover:underline">{copy.adjust}</Link>}
+      {!editor && <Link href={profileHref} className="ml-4 inline-block text-sm font-semibold text-blue-600 hover:underline">{copy.adjust}</Link>}
       {saved && <p role="status" className="text-xs text-emerald-700">{copy.saved}</p>}
     </form>}
     {error && <p role="alert" className="mt-3 text-sm text-red-600">{copy.error}</p>}

@@ -66,6 +66,8 @@ export default function ProfilePage() {
   const [timeZone, setTimeZone] = useState("");
   const [savingTimeZone, setSavingTimeZone] = useState(false);
   const [timeZoneError, setTimeZoneError] = useState(null);
+  const [allocationEnvironment, setAllocationEnvironment] = useState(null);
+  useEffect(() => { setAllocationEnvironment(new URLSearchParams(window.location.search).get("portfolio") === "live" ? "live" : "paper"); }, []);
   const [portfolioGoal, setPortfolioGoal] = useState("");
   const [cashFloorDraft, setCashFloorDraft] = useState({ paper: "", live: "" });
   const [savedPortfolioPreferences, setSavedPortfolioPreferences] = useState(null);
@@ -764,8 +766,9 @@ export default function ProfilePage() {
           })}>
           {t?.portfolioPage?.goalDiscuss}
         </button>
-        {!loadingPreferences && savedPortfolioPreferences && <AllocationProposal
-          key={`${user.id}:${locale}:${savedPortfolioPreferences.portfolio_goal}`}
+        {!loadingPreferences && savedPortfolioPreferences && allocationEnvironment && <AllocationProposal
+          key={`${user.id}:${locale}:${allocationEnvironment}:${savedPortfolioPreferences.portfolio_goal}`}
+          environment={allocationEnvironment}
           editor copy={t?.portfolioPage?.proposal} locale={locale?.split("-")[0] || "nl"}
           savedGoal={savedPortfolioPreferences.portfolio_goal}
           onSaved={(goal) => {

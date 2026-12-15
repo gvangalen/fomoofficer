@@ -245,7 +245,7 @@ function PortfolioPageInner() {
           {copy.preferencesLoadError} <button type="button" className="font-semibold text-blue-600 hover:underline"
             onClick={() => setPortfolioPreferencesReload((count) => count + 1)}>{copy.preferencesRetry}</button>
         </div>}
-        {preferencesReady && <AllocationProposal key={`${user?.id}:${locale}`} copy={copy.proposal} savedGoal={portfolioPreferences.goal} locale={locale?.split("-")[0] || "nl"}
+        {preferencesReady && <AllocationProposal key={`${user?.id}:${locale}:${environment}`} environment={environment} copy={copy.proposal} savedGoal={portfolioPreferences.goal} locale={locale?.split("-")[0] || "nl"}
           onSaved={(goal) => setPortfolioPreferences((current) => ({ ...current, goal }))} />}
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
           <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>

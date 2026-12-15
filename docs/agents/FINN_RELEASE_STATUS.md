@@ -4,26 +4,53 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Compact portefeuillevoorstel en profielinstellingen (15 december 2026)
+## Voorkeurgetrouw, compact portefeuillevoorstel (15 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Scope: de portefeuillekaart toont
-het bestaande profiel-/setupgebonden CFO-voorstel als drie read-only
-percentages met Bevestigen en Aanpassen. Aanpassen opent het profielanker;
-uitleg, aannames, bewerkbare percentages en cashinstellingen staan op het
-profiel. Een bestaand bevestigd doel genereert geen automatisch nieuw voorstel.
-Canonieke doelen in NL/EN/DE worden op het profiel als percentages hersteld.
-Bevestigen schrijft uitsluitend het portefeuilledoel via de bestaande route.
-Geen backend-, provider-, worker-, auth- of ordercontract is gewijzigd;
-daarom geen nieuwe worker/provider/backendmatrix voor deze UI-wijziging.
+Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Draft PR #1719,
+`codex/compact-portfolio-proposal`. De usercorrectie betreft zowel presentatie
+als inhoud: een uitsluitend BTC-gericht profiel kreeg een algemeen
+gebalanceerde 65%-aandelenmix zonder geverifieerde portefeuillecontext.
+Het model krijgt nu expliciete assetfocusvoorrang, uitsluitend eigenaargebonden
+Paper- of Live-momentopnamepercentages en begrensde setupgegevens. Exclusief
+BTC/crypto dwingt stocks=0 af; exclusief aandelen/ETF's dwingt crypto=0 af.
+Een modelafwijking wordt eenmaal hersteld en daarna afgewezen. Bij Bitcoin-only
+heet crypto expliciet Bitcoin, niet altcoins. Een gebalanceerd risicolabel of
+AAPL-setup overschrijft de assetfocus niet. Het model mag geen horizon van tien
+jaar uitvinden of de huidige weging blind als doel kopiëren.
 
-Gemeten lokaal: frontend typecheck, i18n-lint, 60 i18ntests, 144 bestaande
-commandtests en productiebuild geslaagd. Vier aanvullende componentcontract-
-tests controleren compact voorstel/bevestigen, profillink/bewerken/bevestigen,
-canoniek herladen in drie talen zonder modelaanvraag en blokkeren van een
-som ongelijk aan 100. Deze draaien zonder DOM/live writes en worden aan
-`test:commands` toegevoegd. Read-only QA vond geen codeblokkade; de genoemde
-ontbrekende gerichte testdekking is hiermee beperkt aangevuld. Browsernavigatie
-en live persistentie op deze UI-kandidaat zijn nog niet getest. Niet gedeployd.
+De bestaande portefeuilleadapter wordt alleen-lezen met geauthenticeerde
+owner en gevalideerde environment aangeroepen. Toelating 10/min geldt vóór
+DB/broker; de modelgrens 10/uur blijft gelden bij een cachemiss. Ontbrekend of
+niet ondersteund profiel stopt vóór de brokerlezing. Onbetrouwbare percentages,
+verkeerde omgeving of ongeldige assetlabels worden unavailable, geen verzonnen
+bezit. Er gaan geen credentials, account-ID's of orders naar het model.
+Cache-identiteit omvat owner, profiel/setups, taal, omgeving en materiële
+percentages. Alleen een nieuw klokmoment bij identieke percentages hergebruikt
+het voorstel; de originele `portfolio_snapshot.as_of` blijft behouden en wordt
+op het profiel expliciet als momentopname getoond. Een Live cachemiss kan extra
+brokerleeslatentie veroorzaken (bestaande cache/limiter worden hergebruikt).
+
+Portfolio toont drie read-only voorstelpercentages en Bevestigen/Aanpassen.
+Aanpassen opent het profiel en behoudt de Paper/Live-context. Uitleg, aannames,
+percentagevelden en cashinstellingen staan op het profiel. Canonieke NL/EN/DE
+doelen worden zonder nieuwe modelaanvraag hersteld. Een bestaand doel wordt
+niet automatisch vervangen; bevestigen blijft een expliciete voorkeurenwrite.
+Er zijn geen order- of workeractiecontracten gewijzigd: nieuwe workeractie-
+matrix is voor deze directe adviesroute niet van toepassing.
+
+Gemeten lokaal: 35 gerichte backendtests, 150 frontend commandtests inclusief
+zes componentcontracttests, 60 i18ntests, typecheck, i18n-lint en productiebuild
+geslaagd. De componenttests gebruiken echte render/handlers en de echte
+datumformatter, maar geen DOM/browser en geen echte writes. Echte
+Responses-provider met uitsluitend synthetisch BTC/gebalanceerd profiel,
+BTC/AAPL-setups en Live BTC/cash-momentopname: 3/3 NL/EN/DE geldige voorstellen,
+stocks=0, BTC-specifieke uitleg; geen gewone gebruikersdata of handelsacties.
+Dit bewijst de onderzochte uitvoer, geen universele financiële geschiktheid.
+Onafhankelijke QA, Security en Architecture vonden na reparaties geen resterende
+blokkade. De volledige backendset slaagde met 6.892 geslaagd, 10 bestaande
+skips en 70 waarschuwingen (321,72 seconden). De aanvullende gerichte set
+met de extra Live-ownerparameter slaagde met 35/35. Browsernavigatie en live persistentie
+van deze kandidaat zijn nog onbeproefd. Niet gedeployd.
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
