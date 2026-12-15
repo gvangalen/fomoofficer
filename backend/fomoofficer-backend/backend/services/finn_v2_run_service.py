@@ -271,6 +271,33 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     }
 
 
+def _trusted_latest_report_comparison(prior_contract, *, user_id: int,
+                                      conversation_id: str) -> dict | None:
+    """Recover one completed factual comparison when the UI has no response cursor."""
+    if (prior_contract is None or prior_contract.user_id != user_id
+            or prior_contract.conversation_id != conversation_id):
+        return None
+    state = dict(prior_contract.state_json or {})
+    exchange = dict(state.get("responses_exchange") or {})
+    trace = list(exchange.get("tool_trace") or [])
+    comparisons = [call for call in trace if isinstance(call, dict)
+                   and call.get("name") == "get_decision_history"
+                   and isinstance(call.get("result"), dict)
+                   and {row.get("scope") for row in call["result"].get("results") or []
+                        if isinstance(row, dict)} == {"read_review_history", "read_latest_report"}]
+    if (state.get("terminal_status") != "completed"
+            or exchange.get("answer_kind") != "factual_source"
+            or len(comparisons) != 1):
+        return None
+    return {
+        "run_id": prior_contract.run_id, "owner_user_id": user_id,
+        "response_id": None,
+        "answer": dict(state.get("terminal_response") or {}).get("content"),
+        "terminal_kind": "factual_source", "terminal_status": "completed",
+        "tool_trace": trace, "turn_contract": exchange.get("turn_contract"),
+    }
+
+
 def _prior_inputs_for_open_correction(
     origin_inputs: dict[str, object], *, retain_parent_ids: bool,
     target_change_requested: bool, explicit_proposal_correction: bool,
@@ -3791,6 +3818,10 @@ class FinnV2RunService:
                         "tool_trace": list(exchange.get("tool_trace") or progress.get("tool_trace") or []),
                         "turn_contract": exchange.get("turn_contract"),
                     }
+            if previous_response is None:
+                previous_response = _trusted_latest_report_comparison(
+                    prior_contract, user_id=user_id, conversation_id=conversation_id,
+                )
             if previous_response and previous_response.get("run_id"):
                 preceding_run = await orchestrator.runs.get_by_id_for_user(
                     run_id=str(previous_response["run_id"]), user_id=user_id,

@@ -1030,6 +1030,16 @@ def render_report_bot_check_comparison(
         check_reason = "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
     scope_label = pair or symbol
     lines = [f"Ik heb het {scope_label}-dagrapport en botbesluit van bot {check.get('bot_id')} vergeleken."]
+    pair_options = {option.upper() for option in re.findall(
+        r"\b[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10}\b", message,
+    )}
+    if expected_report_fingerprint and pair and len(pair_options) == 2 and pair.upper() in pair_options:
+        other_pair = next(option for option in pair_options if option != pair.upper())
+        lines.append(
+            f"Ik bedoel {pair.upper()} voor het dagrapport en het botbesluit; {other_pair} "
+            "is niet het handelspaar van die twee bronnen. Een eventuele Paper-koop "
+            "beoordeel ik op haar eigen ordergegevens; het botpaar alleen bewijst haar orderpaar niet."
+        )
     lines.append(
         f"Het dagrapport{f' van {report_generated}' if report_generated else ''} is een momentopname. "
         f"Het botbesluit daarin is van {report_at or 'een onbekend bronmoment'}: "

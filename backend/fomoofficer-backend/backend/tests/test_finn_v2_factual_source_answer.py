@@ -776,6 +776,34 @@ def test_report_and_bot_dates_bind_separately_with_explicit_pair():
     assert followup_call.inputs["pair"] == "BTC/EUR"
     assert "BTC/EUR-dagrapport" in followup.text
     assert "bronmomenten spreken elkaar tegen" not in followup.text
+    explicit_followup, explicit_call = _run(
+        "Bedoel je in die rapportvergelijking BTC/EUR of BTC/USDT? En welke twee "
+        "bronmomenten spreken volgens jou precies tegen? Lees alleen.",
+        response.tool_trace[0]["result"]["results"], verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "trading_pair": "BTC/USDT"},
+        previous_response=prior,
+    )
+    assert explicit_call.inputs["pair"] == "BTC/EUR"
+    assert "Ik bedoel BTC/EUR voor het dagrapport en het botbesluit" in explicit_followup.text
+    assert "het botpaar alleen bewijst haar orderpaar niet" in explicit_followup.text
+    assert "Het handelspaar van die order is niet opgeslagen" in explicit_followup.text
+    assert "Een directe koppeling aan dit voorstel is niet vastgelegd" in explicit_followup.text
+    assert "bronmomenten spreken elkaar tegen" not in explicit_followup.text
+    known_results = copy.deepcopy(response.tool_trace[0]["result"]["results"])
+    known_fill = known_results[0]["data"]["paper_fills"][0]
+    known_fill["pair"] = "BTC/EUR"
+    known_fill["decision_id"] = 44
+    known_first, _ = _run(question, known_results, verified_asset="BTC")
+    known_followup, _ = _run(
+        "Bedoel je in die rapportvergelijking BTC/EUR of BTC/USDT? En welke twee "
+        "bronmomenten spreken volgens jou precies tegen? Lees alleen.",
+        known_results, verified_asset="BTC",
+        previous_response={"owner_user_id": 7, "terminal_status": "completed",
+                           "tool_trace": known_first.tool_trace},
+    )
+    assert "Bij dit besluit staat een gevulde Paper-koop" in known_followup.text
+    assert "Het handelspaar van die order is niet opgeslagen" not in known_followup.text
+    assert "Een directe koppeling aan dit voorstel is niet vastgelegd" not in known_followup.text
     changed_results = copy.deepcopy(response.tool_trace[0]["result"]["results"])
     changed_results[1]["data"]["generated_at"] = "2026-12-14T05:21:00+00:00"
     changed_followup, _ = _run(
@@ -803,6 +831,32 @@ def test_report_followup_does_not_borrow_prior_selectors_for_new_pair_bot_or_dat
     assert not followup("Welk paar en welke momenten waren vorige maandag tegenstrijdig?")
     assert not followup("Welk paar en welke momenten zijn in het weekrapport tegenstrijdig?")
     assert not followup("Welk paar en welke twee momenten zijn hier om 11:30 CET tegenstrijdig?")
+    assert followup("Bedoel je in die rapportvergelijking BTC/EUR of BTC/USDT? "
+                    "En welke twee bronmomenten spreken volgens jou precies tegen? Lees alleen.")
+    assert not followup("Bedoel je in die rapportvergelijking BTC/EUR of BTC/USDT van "
+                        "15 december? Welke momenten spreken tegen?")
+
+
+def test_completed_report_comparison_can_be_recovered_without_ui_cursor_only_for_same_owner_conversation():
+    from backend.services.finn_v2_run_service import _trusted_latest_report_comparison
+
+    trace = [{"name": "get_decision_history", "result": {"results": [
+        {"scope": "read_review_history", "status": "completed", "data": {}},
+        {"scope": "read_latest_report", "status": "completed", "data": {}},
+    ]}}]
+    contract = SimpleNamespace(user_id=7, conversation_id="conversation-1", run_id="run-1",
+                               state_json={"terminal_status": "completed", "responses_exchange": {
+                                   "answer_kind": "factual_source", "tool_trace": trace,
+                               }, "terminal_response": {"content": "eerder antwoord"}})
+    recovered = _trusted_latest_report_comparison(
+        contract, user_id=7, conversation_id="conversation-1",
+    )
+    assert recovered["owner_user_id"] == 7 and recovered["tool_trace"] == trace
+    assert recovered["response_id"] is None
+    assert _trusted_latest_report_comparison(contract, user_id=8, conversation_id="conversation-1") is None
+    assert _trusted_latest_report_comparison(contract, user_id=7, conversation_id="conversation-2") is None
+    contract.state_json["responses_exchange"]["answer_kind"] = "free_text"
+    assert _trusted_latest_report_comparison(contract, user_id=7, conversation_id="conversation-1") is None
 
 
 def test_report_clock_is_not_used_as_historical_bot_clock_or_date():
