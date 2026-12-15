@@ -380,6 +380,24 @@ def test_decision_market_does_not_become_a_legacy_bots_fixed_pair():
     assert "Wacht met bijkopen" in answer
 
 
+def test_configured_bot_with_conflicting_decision_market_is_not_called_pairless():
+    trace = _trace(("read_review_history", {"latest_bot_decisions": [
+        {"bot_id": 130, "symbol": "BTC", "pair": "BTC/USDT",
+         "bot_pair_bound": False, "bot_pair_configured": True,
+         "is_live": False, "action": "hold", "safety_state": "blocked",
+         "safety_reason": "Onvoldoende benchmarkgegevens voor dit botplan"},
+    ]}))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat benchmarkgegevens "
+        "onvoldoende zijn. Kopen of wachten? Lees alleen.", trace,
+        asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "beslispaar is niet aan het vaste botpaar gekoppeld" in answer
+    assert "geen handelspaar vastgelegd" not in answer
+    assert "bot 130 (BTC/USDT)" not in answer
+    assert "BTC/EUR" in answer
+
+
 def test_quoted_data_gap_selects_only_matching_bot_not_other_btc_bot():
     trace = _trace(("read_review_history", {"latest_bot_decisions": [
         {"bot_id": 129, "symbol": "BTC", "is_live": False,

@@ -420,6 +420,13 @@ def test_factual_bot_read_separates_decision_market_from_legacy_bot_binding():
     explicit = render_bot_decision(result, symbol="BTC", paper=False,
                                    pair="BTC/USDT", bot_id=129)
     assert "Ik vind geen opgeslagen besluit" in explicit
+    conflict = {**row, "bot_pair_configured": True}
+    conflict_result = {"results": [{"scope": "read_review_history",
+        "status": "completed", "data": {"latest_bot_decisions": [conflict]}}]}
+    conflicted = render_bot_decision(conflict_result, symbol="BTC", paper=False,
+                                     bot_id=129)
+    assert "niet aan het vaste botpaar gekoppeld" in conflicted
+    assert "geen vast handelspaar bewezen" not in conflicted
 
 
 def test_clicked_paper_wait_card_uses_selected_decision_not_later_history():

@@ -214,9 +214,11 @@ def render_bot_decision_coach_answer(
     bot_pair_explicit = pair_identifies_bot(message, requested_pair)
     if requested_pair and bot_pair_explicit:
         if any(row.get("bot_pair_bound") is not True for row in rows):
+            source_issue = ("bij minstens één bot is de beslismarkt niet aan het vaste botpaar gekoppeld"
+                            if any(row.get("bot_pair_configured") is True for row in rows) else
+                            "bij minstens één opgeslagen bot ontbreekt een vast handelspaar")
             return (f"Ik kan de genoemde bot niet eenduidig als {requested_pair}-bot bevestigen: "
-                    "bij minstens één opgeslagen bot ontbreekt een vast handelspaar. "
-                    "Controleer de botdetails voordat je de score aan dat botbesluit koppelt.")
+                    f"{source_issue}. Controleer de botdetails voordat je de score aan dat besluit koppelt.")
         conflicting = [row for row in rows if row.get("pair") and
                        str(row["pair"]).upper() != requested_pair.upper()]
         if conflicting and not any(not row.get("pair") or str(row["pair"]).upper() == requested_pair.upper()
@@ -283,6 +285,7 @@ def render_bot_decision_coach_answer(
     pair = str(row.get("pair") or "").upper()
     setup_pair = str((setup or {}).get("pair") or "").upper()
     pair_is_bot_bound = row.get("bot_pair_bound") is True
+    pair_is_configured = row.get("bot_pair_configured") is True
     if setup and (not pair_is_bot_bound or not pair or not setup_pair or pair != setup_pair):
         setup = None
     if pair_is_bot_bound and pair.startswith(f"{asset}/"):
@@ -471,11 +474,17 @@ def render_bot_decision_coach_answer(
         opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "
                     f"handelspaar dan deze bot ({pair}).")
     elif requested_pair and not pair_is_bot_bound:
-        opening += (f" Bij deze bot is geen handelspaar vastgelegd als vaste binding. "
-                    f"De score voor {requested_pair.upper()} is daardoor niet aan deze bot gekoppeld.")
+        source_issue = ("Het beslispaar is niet aan het vaste botpaar gekoppeld."
+                        if pair_is_configured else
+                        "Bij deze bot is geen handelspaar vastgelegd als vaste binding.")
+        target = "dit botbesluit" if pair_is_configured else "deze bot"
+        opening += (f" {source_issue} De score voor {requested_pair.upper()} "
+                    f"is daardoor niet aan {target} gekoppeld.")
     elif score_gap_question and not pair_is_bot_bound:
-        opening += (" Bij deze oudere bot is geen exact handelspaar vastgelegd. "
-                    "Scores voor afzonderlijke handelsparen zijn daardoor niet aan dit botbesluit gekoppeld.")
+        opening += ((" Het beslispaar is niet aan het vaste botpaar gekoppeld. "
+                     if pair_is_configured else
+                     " Bij deze oudere bot is geen exact handelspaar vastgelegd. ")
+                    + "Scores voor afzonderlijke handelsparen zijn daardoor niet aan dit botbesluit gekoppeld.")
     if decision == "buy" and status in {"planned", "pending"}:
         filled = row.get("paper_order_filled")
         if linked_fill is not None and filled_qty:

@@ -1211,6 +1211,13 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
                      "setup_market_id": 77,
                  "quote_currency": "USDT", "action": "hold", "status": "completed",
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
+                    {"bot_id": 130, "bot_name": "BTC configured conflict",
+                     "is_live": False, "symbol": "BTC",
+                     "decision_market_id": 77, "market_asset_symbol": "BTC",
+                     "bot_market_id": 88, "strategy_market_id": 88,
+                     "setup_market_id": 88, "quote_currency": "USDT",
+                     "action": "hold", "status": "completed",
+                     "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
             ]
 
     class ClosedTrades:
@@ -1233,11 +1240,14 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
         "decision_kind": "assessment", "decision_at": "2026-10-18T07:48:54+00:00",
         "decision_at_amsterdam": "2026-10-18 09:48:54 CEST",
         "bot_pair_bound": False,
+        "bot_pair_configured": False,
     }
-    assert len(result["data"].latest_bot_decisions) == 2
+    assert len(result["data"].latest_bot_decisions) == 3
     assert result["data"].latest_bot_decisions[1]["pair"] == "BTC/USDT"
     assert result["data"].latest_bot_decisions[1]["bot_pair_bound"] is True
     assert result["data"].latest_bot_decisions[1]["is_live"] is True
+    assert result["data"].latest_bot_decisions[2]["bot_pair_configured"] is True
+    assert result["data"].latest_bot_decisions[2]["bot_pair_bound"] is False
 
 
 def test_bot_decision_only_read_survives_unavailable_trade_review_and_legacy_history():

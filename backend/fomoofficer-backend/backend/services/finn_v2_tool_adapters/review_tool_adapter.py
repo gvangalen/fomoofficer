@@ -515,6 +515,7 @@ class ReviewToolAdapter:
                         "bot_name": str(row.get("bot_name") or "")[:100],
                         "symbol": row.get("symbol"), "is_live": bool(row.get("is_live")),
                         "pair": decision_pair,
+                        "bot_pair_configured": row.get("bot_market_id") is not None,
                         "bot_pair_bound": bool(
                             row.get("decision_market_id") is not None
                             and row.get("bot_market_id") == row.get("decision_market_id")
@@ -616,6 +617,7 @@ class ReviewToolAdapter:
                 and row.get("setup_market_id") == row.get("decision_market_id")
                 and decision.get("pair")
             )
+            decision["bot_pair_configured"] = row.get("bot_market_id") is not None
             latest_decisions.append(decision)
         paper_fills = []
         if review_id is None and not selected_feed_decision and hasattr(self.repository, "get_owner_paper_fills"):

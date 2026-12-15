@@ -744,8 +744,10 @@ def render_bot_decision(
     kind = "historische opgeslagen beoordeling" if historical else "opgeslagen beoordeling"
     label = f"bot {bot_id} ({pair or symbol})" if bot_id is not None else pair or symbol
     decision_pair = str(row.get("pair") or "").upper()
-    pair_source = (f" De beslismarkt was {decision_pair}; voor deze bot is geen vast "
-                   "handelspaar bewezen."
+    pair_source = (f" De beslismarkt was {decision_pair}; "
+                   + ("dit besluit is niet aan het vaste botpaar gekoppeld."
+                      if row.get("bot_pair_configured") is True else
+                      "voor deze bot is geen vast handelspaar bewezen.")
                    if decision_pair and row.get("bot_pair_bound") is not True else "")
     prefix = "Het opgeslagen besluit" if referenced_minute else "Het laatst opgeslagen besluit"
     order_text = ""
@@ -843,7 +845,7 @@ def asset_wide_paper_hold(
         result, symbol=symbol, bot_id=bot_id, requested_pair=requested_pair,
     )
     return bool(row and requested_pair is None
-                and row.get("bot_pair_bound") is not True
+                and row.get("bot_pair_configured") is not True
                 and str(row.get("symbol") or "").upper() == symbol)
 
 
