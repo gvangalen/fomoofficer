@@ -64,6 +64,7 @@ def test_owner_paper_fills_filter_pair_and_fill_before_limit():
             assert params == {"user_id": 7, "asset": "BTC", "quote_currency": "EUR",
                               "bot_id": 9, "market_id": 42, "decision_id": None,
                               "executed_from": None, "executed_until": None,
+                          "include_unknown_quote": False,
                               "limit": 30}
             class Result:
                 def mappings(self):
@@ -106,7 +107,7 @@ def test_historical_paper_fill_lookup_filters_owner_and_exact_decision():
     assert rows[0]["filled_amount_eur"] == 9.88
 
 
-def test_historical_same_bot_pair_fill_lookup_filters_before_limit():
+def test_historical_same_bot_asset_fill_lookup_keeps_unknown_pair_before_limit():
     from backend.infrastructure.repositories.bot_repository import BotRepository
 
     instant = datetime(2026, 11, 27, 9, 8, tzinfo=timezone.utc)
@@ -123,8 +124,13 @@ def test_historical_same_bot_pair_fill_lookup_filters_before_limit():
             assert "SPLIT_PART(o.symbol, '/', 1) AS symbol" in sql
             assert "NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), '')" in sql
             assert "fill_ledger.verified_eur IS TRUE" in sql
+            assert "o.decision_id IS NULL AND o.quote_amount_eur > 0" in sql
+            assert "ABS(fill_ledger.filled_amount_eur - e.filled_qty * e.avg_fill_price)" in sql
+            assert "UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))" in sql
+            assert "CAST(:include_unknown_quote AS BOOLEAN) IS TRUE" in sql
             assert params["user_id"] == 7 and params["bot_id"] == 304
             assert params["asset"] == "BTC" and params["quote_currency"] == "EUR"
+            assert params["include_unknown_quote"] is True
             assert params["executed_from"] == instant - timedelta(minutes=10)
             assert params["executed_until"] == instant + timedelta(minutes=10)
 

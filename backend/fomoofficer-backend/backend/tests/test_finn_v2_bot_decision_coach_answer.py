@@ -701,6 +701,56 @@ def test_nearby_manual_fill_is_reported_without_claiming_proposal_link():
     assert "voerde een Paper-koop uit" not in answer
 
 
+def test_nearby_legacy_base_only_fill_does_not_inherit_decision_pair():
+    trace = _trace(("read_review_history", {
+        "referenced_bot_decisions": [{
+            "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
+            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "decision_at": "2026-11-27T09:08:00+00:00",
+            "paper_order_filled": False,
+        }],
+        "paper_fills": [{
+            "decision_id": None, "execution_id": 902, "bot_id": 304,
+            "symbol": "BTC", "pair": None, "side": "buy", "source": "manual",
+            "filled_qty": 0.000176, "order_quote_amount_eur": 10.00,
+            "filled_amount_eur": 9.90, "displayed_trade_amount_eur": 9.88,
+            "executed_at": "2026-11-27T09:08:20+00:00",
+        }],
+    }))
+    answer = render_bot_decision_coach_answer(
+        "Bot 304 had op 27 november 2026 een BTC/EUR-koopvoorstel. "
+        "Is er werkelijk iets uitgevoerd?", trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "aparte Paper-koop van 0,000176 BTC" in answer
+    assert "botgeschiedenis toont €9,88 als berekend tradebedrag" in answer
+    assert "Paper-ledger €9,90 kasafschrijving" in answer
+    assert "Het handelspaar van die order is niet opgeslagen" in answer
+    assert "niet bewijzen dat die order bij dit voorstel hoort" in answer
+
+
+def test_pairless_fill_without_verified_ui_amount_does_not_call_ledger_a_price():
+    trace = _trace(("read_review_history", {
+        "latest_bot_decisions": [{
+            "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
+            "is_live": False, "action": "buy", "persistence_status": "planned",
+            "decision_at": "2026-11-27T09:08:00+00:00",
+        }],
+        "paper_fills": [{
+            "decision_id": None, "execution_id": 902, "bot_id": 304,
+            "symbol": "BTC", "pair": None, "side": "buy", "source": "manual",
+            "filled_qty": 0.000176, "displayed_trade_amount_eur": None,
+            "filled_amount_eur": 9.90, "executed_at": "2026-11-27T09:08:20+00:00",
+        }],
+    }))
+    answer = render_bot_decision_coach_answer(
+        "Mijn BTC/EUR-bot 304 had een koopvoorstel; is er iets uitgevoerd?",
+        trace, asset="BTC", requested_pair="BTC/EUR",
+    )
+    assert "aparte Paper-koop van 0,000176 BTC" in answer
+    assert "voor €9,90" not in answer
+    assert "eurobedrag is niet betrouwbaar vast te stellen" in answer
+
+
 def test_dated_bot_question_never_borrows_a_newer_decision_when_day_is_empty():
     trace = ({
         "name": "get_decision_history",

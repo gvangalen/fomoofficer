@@ -608,6 +608,7 @@ class ReviewToolAdapter:
                 quote_currency=requested_quote or None,
                 bot_id=requested_bot, market_id=requested_market, limit=30,
             )
+            nearby_execution_ids: set[int] = set()
             if hasattr(self.repository, "get_owner_paper_fills_for_decision"):
                 # Only one owner's bot is answerable without ambiguity. Fetch
                 # its exact decision fill even when >30 newer fills exist.
@@ -644,15 +645,22 @@ class ReviewToolAdapter:
                                 user_id, bot_id=decision["bot_id"], asset=pair[0],
                                 quote_currency=pair[2], decision_at=decision_at,
                             )
+                            nearby_execution_ids.update(
+                                item["execution_id"] for item in nearby
+                                if type(item.get("execution_id")) is int
+                            )
                             known = {item.get("execution_id") for item in recent}
                             recent.extend(item for item in nearby if item.get("execution_id") not in known)
             for fill in recent:
+                fill_quote = str(fill.get("quote_currency") or "").upper()
+                pairless_nearby = (
+                    not fill_quote and fill.get("execution_id") in nearby_execution_ids
+                )
                 if (str(fill.get("execution_environment") or "").lower() != "paper"
                         or str(fill.get("status") or "").lower() != "filled"
                         or (requested_asset and str(fill.get("symbol") or "").upper().split("/", 1)[0]
                             != requested_asset)
-                        or (requested_quote and str(fill.get("quote_currency") or "").upper()
-                            != requested_quote)
+                        or (requested_quote and fill_quote != requested_quote and not pairless_nearby)
                         or (requested_bot and fill.get("bot_id") != requested_bot)
                         or (requested_market and fill.get("market_id") != requested_market)):
                     continue
