@@ -510,6 +510,14 @@ def test_stale_paper_reason_is_not_mislabeled_as_distinct_decision_reason():
     assert "reguliere AAPL-beurssessie gesloten" in answer
     assert "ontbrak een actuele koers" in answer
     assert "geen gevulde Paper-order bij dit besluit vastgelegd" in answer
+    trace[0]["result"]["results"][0]["data"]["referenced_bot_decisions"][0]["guardrail_reason"] = None
+    without_guardrail = render_bot_decision_coach_answer(
+        "Ik twijfel over mijn AAPL-botbesluit van 14 december om 23:45 CET. "
+        "Kopen of wachten? Lees alleen.",
+        trace, asset="AAPL", user_time_zone="Europe/Amsterdam",
+    )
+    assert "Opgeslagen bot- en veiligheidsreden" not in without_guardrail
+    assert "Veiligheidsstatus: verouderde marktprijs." in without_guardrail
 
 
 def test_stale_paper_quote_context_uses_catalog_market_not_specific_ticker():

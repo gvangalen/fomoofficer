@@ -2565,6 +2565,7 @@ class FinnResponsesFrontDoor:
         report_clause = message[report_mention.end():]
         clause_end = re.search(
             r";|\n|[!?]|\.\s+[A-ZÀ-Ö]|"
+            r"\b(?:bot(?:besluit|beslissing|check)?|weekbot)\b|"
             r"\b(?:met|tegen|versus|en)\s+(?:(?:de|het)\s+)?"
             r"(?:(?:actuele|huidige|nieuwste|laatste)\s+)?"
             r"(?:[A-Z]{2,6}[-\s]+)?(?:koers|prijs)\b",
@@ -2575,12 +2576,10 @@ class FinnResponsesFrontDoor:
         today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
         requested_date: date | None = None
         prior_report_type: str | None = None
+        # The clause ends before a later bot reference. A date inside this
+        # bounded report clause belongs to the report even if the next clause
+        # has a nearer bot cue.
         iso_report_date = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", report_clause)
-        if iso_report_date and FinnResponsesFrontDoor._calendar_date_owner(
-            message, report_mention.end() + iso_report_date.start(),
-            report_mention.end() + iso_report_date.end(),
-        ) != "report":
-            iso_report_date = None
         if iso_report_date:
             try:
                 requested_date = date.fromisoformat(iso_report_date.group(1))
@@ -2590,14 +2589,7 @@ class FinnResponsesFrontDoor:
             r"\b(\d{1,2})\s+(januari|februari|maart|april|mei|juni|juli|augustus|"
             r"september|oktober|november|december)\s*(20\d{2})?\b"
         )
-        explicit = None if requested_date else next(
-            (match for match in re.finditer(date_pattern, report_clause, re.I)
-             if FinnResponsesFrontDoor._calendar_date_owner(
-                 message, report_mention.end() + match.start(),
-                 report_mention.end() + match.end(),
-             ) == "report"),
-            None,
-        )
+        explicit = None if requested_date else re.search(date_pattern, report_clause, re.I)
         if not explicit:
             # "het 9 november dagrapport" names the report before the noun.
             # Do not borrow a quote date separated by "met mijn" or similar.

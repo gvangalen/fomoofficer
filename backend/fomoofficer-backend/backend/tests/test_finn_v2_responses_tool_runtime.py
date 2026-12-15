@@ -17148,6 +17148,13 @@ def test_report_without_date_does_not_borrow_yearless_bot_date():
     )
     assert "report_date" not in bound.inputs
     assert "read_latest_report" in bound.read_tools
+    with_explicit_report_date = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call,
+        message=("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; mijn "
+                 "AAPL-botbesluit van 14 december om 23:45 CET is geblokkeerd."),
+        read_only=True,
+    )
+    assert with_explicit_report_date.inputs["report_date"] == "2026-12-15"
 
 
 def test_available_dated_report_is_compared_with_same_bot_decision():

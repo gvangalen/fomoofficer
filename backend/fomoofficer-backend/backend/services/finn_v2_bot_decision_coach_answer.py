@@ -288,9 +288,10 @@ def render_bot_decision_coach_answer(
     saved_reason = str(row.get("decision_reason") or "").strip()
     guardrail_reason = str(row.get("guardrail_reason") or "").strip()
     reason = saved_reason or str(row.get("safety_reason") or "").strip()
-    same_block_reason = (state in {"blocked", "error"} and saved_reason
-                         and (guardrail_reason == saved_reason
-                              or (not guardrail_reason and row.get("safety_reason_code") == "market_price_stale")))
+    same_block_reason = bool(
+        state in {"blocked", "error"} and saved_reason and guardrail_reason
+        and guardrail_reason == saved_reason
+    )
     reason_detail = " ".join(
         part for part in (
             f"Opgeslagen bot- en veiligheidsreden: {saved_reason.rstrip('.')}." if same_block_reason else
@@ -298,6 +299,8 @@ def render_bot_decision_coach_answer(
             f"Reden: {reason.rstrip('.')}." if reason else "",
             f"Veiligheidsblokkade: {guardrail_reason.rstrip('.')}."
             if guardrail_reason and guardrail_reason != reason else "",
+            "Veiligheidsstatus: verouderde marktprijs."
+            if not guardrail_reason and row.get("safety_reason_code") == "market_price_stale" else "",
             _historical_stale_price_context(row, asset),
         ) if part
     )
