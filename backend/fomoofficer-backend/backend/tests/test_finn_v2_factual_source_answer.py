@@ -383,6 +383,25 @@ def test_explicit_bot_id_selects_only_its_saved_decision():
     assert "10:00:18 CET" not in answer
 
 
+def test_historical_block_keeps_saved_and_guardrail_reasons_distinct():
+    row = {
+        "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD", "is_live": False,
+        "action": "hold", "safety_state": "blocked", "persistence_status": "skipped",
+        "decision_at": "2026-12-14T22:45:00+00:00",
+        "decision_reason": "De reguliere AAPL-beurssessie was gesloten.",
+        "guardrail_reason": "De marktprijs is te oud voor een Paper-order.",
+        "safety_reason": "De reguliere AAPL-beurssessie was gesloten.",
+        "paper_order_filled": False,
+    }
+    result = {"results": [{"scope": "read_review_history", "status": "completed",
+                           "data": {"referenced_bot_decisions": [row]}}]}
+    answer = render_bot_decision(result, symbol="AAPL", paper=False, pair="AAPL/USD",
+                                 bot_id=130, referenced_minute=True)
+    assert "Reden: De reguliere AAPL-beurssessie was gesloten." in answer
+    assert "Veiligheidsblokkade: De marktprijs is te oud voor een Paper-order." in answer
+    assert "geen order" in answer
+
+
 def test_clicked_paper_wait_card_uses_selected_decision_not_later_history():
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="selected-feed-test", model_led_coach=True)
@@ -927,7 +946,10 @@ def test_report_bot_comparison_keeps_displayed_and_raw_block_reasons_distinct():
             "referenced_bot_decisions": [{
                 "bot_id": 130, "symbol": "AAPL", "action": "hold",
                 "decision_at": "2026-11-21T09:15:17+00:00",
-                "safety_reason": "De marktprijs is te oud voor een Paper-order.",
+                "safety_state": "blocked",
+                "decision_reason": "De reguliere AAPL-beurssessie was gesloten.",
+                "guardrail_reason": "De marktprijs is te oud voor een Paper-order.",
+                "safety_reason": "De reguliere AAPL-beurssessie was gesloten.",
             }],
         }},
         {"scope": "read_latest_report", "status": "completed", "data": {
@@ -957,6 +979,9 @@ def test_report_bot_comparison_keeps_displayed_and_raw_block_reasons_distinct():
     assert "De ruwe opgeslagen botreden in de rapportsnapshot luidt: " \
            "De marktprijs is te oud voor een Paper-order." in answer
     assert "afzonderlijke botcheck van" in answer and "10:15" in answer
+    assert "De reguliere AAPL-beurssessie was gesloten" in answer
+    assert "De veiligheidsblokkade bij die botcheck luidt: " \
+           "De marktprijs is te oud voor een Paper-order." in answer
 
 
 def test_multi_asset_report_bot_without_report_decision_still_shows_current_check():

@@ -720,14 +720,17 @@ def render_bot_decision(
     action_text = {"hold": "geen order (hold)", "buy": "koopbesluit (buy)",
                    "sell": "verkoopbesluit (sell)"}[action]
     safety_state = str(row.get("safety_state") or "").lower()
-    saved_reason = str(row.get("safety_reason") or "").strip()
+    saved_reason = str(row.get("decision_reason") or row.get("safety_reason") or "").strip()
+    guardrail_reason = str(row.get("guardrail_reason") or "").strip()
     safety_text = (f" Opgeslagen botreden: {saved_reason}." if saved_reason else
                    " De opgeslagen beslissing vermeldt geen concrete reden.")
     if safety_state in {"blocked", "error"}:
         action_text = "trade geblokkeerd / geen order"
-        safety_text = f" Opgeslagen blokkadereden: {saved_reason}." if saved_reason else (
+        safety_text = f" Opgeslagen blokkadereden: {saved_reason.rstrip('.')}." if saved_reason else (
             " De opgeslagen veiligheidscontrole vermeldt geen controleerbare reden."
         )
+        if guardrail_reason and guardrail_reason != saved_reason:
+            safety_text += f" Veiligheidsblokkade: {guardrail_reason.rstrip('.')}."
     status = {"planned": "besluit opgeslagen", "completed": "besluit afgerond",
               "skipped": "besluit zonder order afgerond", "executed": "besluit uitgevoerd",
               "failed": "besluit mislukt"}.get(str(row.get("persistence_status") or ""),
@@ -781,6 +784,8 @@ def render_bot_decision(
             saved_reason = "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
         reason_text = (f" Reden: {saved_reason.rstrip('.')}." if saved_reason else
                        " Er is geen concrete reden bij dit besluit opgeslagen.")
+        if safety_state in {"blocked", "error"} and guardrail_reason and guardrail_reason != saved_reason:
+            reason_text += f" Veiligheidsblokkade: {guardrail_reason.rstrip('.')}."
         next_check = f" Volgende controle: bekijk de huidige botstatus voor {pair or symbol}."
         return (f"Je {label} Paper-bot {activity}. "
                 f"Status: {status_label}.{reason_text}{order_text}{next_check}")
@@ -1025,7 +1030,8 @@ def render_report_bot_check_comparison(
     report_at = report_decision.get("at_amsterdam") or _moment(report_decision.get("at"))
     check_at = check.get("decision_at_amsterdam") or _moment(check.get("decision_at"))
     report_reason, raw_report_reason = _report_reason(report_decision)
-    check_reason = str(check.get("safety_reason") or "").strip()
+    check_reason = str(check.get("decision_reason") or check.get("safety_reason") or "").strip()
+    check_guardrail_reason = str(check.get("guardrail_reason") or "").strip()
     if check_reason == "Scheduled DCA amount selected from the confirmed plan":
         check_reason = "Het periodieke aankoopbedrag is gekozen volgens het bevestigde plan"
     scope_label = pair or symbol
@@ -1053,6 +1059,9 @@ def render_report_bot_check_comparison(
         f"{check_reason or 'geen controleerbare reden'}; "
         f"actie {check.get('action') or 'onbekend'}."
     )
+    if (str(check.get("safety_state") or "").lower() in {"blocked", "error"}
+            and check_guardrail_reason and check_guardrail_reason != check_reason):
+        lines.append(f"De veiligheidsblokkade bij die botcheck luidt: {check_guardrail_reason.rstrip('.')}.")
     try:
         check_instant = datetime.fromisoformat(str(check.get("decision_at") or "").replace("Z", "+00:00"))
     except ValueError:
