@@ -14,6 +14,7 @@ from backend.infrastructure.database import get_db, measure_read_connection_acqu
 from backend.utils.auth_utils import get_current_user
 from backend.utils.rate_limit import SharedRateLimiter, client_ip
 from backend.services.bot_service import BotService
+from backend.services.order_cash_context_service import add_order_cash_context
 from backend.services.finn_trade_review_service import FinnTradeReviewService
 from backend.services.finn_trade_screenshot import MAX_BYTES
 from backend.services.finn_trade_analysis_service import FinnTradeAnalysisService
@@ -252,7 +253,8 @@ async def preview_manual_order(
 ):
     try:
         service = BotService(db)
-        return await service.preview_manual_order(payload, current_user["id"])
+        preview = await service.preview_manual_order(payload, current_user["id"])
+        return await add_order_cash_context(db, current_user["id"], preview, bot_id=payload.bot_id)
     except HTTPException:
         raise
     except Exception as e:
@@ -290,7 +292,8 @@ async def preflight_manual_order(
     trace_id = getattr(request.state, "trace_id", None)
     _apply_sensitive_order_rate_limit(user_id=current_user["id"], request=request, action_key="manual_order_preflight")
     try:
-        return await service.preflight_manual_order(payload, current_user["id"], trace_id=trace_id)
+        preview = await service.preflight_manual_order(payload, current_user["id"], trace_id=trace_id)
+        return await add_order_cash_context(service.session, current_user["id"], preview, bot_id=payload.bot_id)
     except HTTPException as exc:
         await service.record_live_order_block_from_exception(
             payload,
