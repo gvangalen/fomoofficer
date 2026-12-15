@@ -17084,7 +17084,15 @@ def test_report_date_does_not_trigger_bot_date_clarification():
     assert "niet betrouwbaar vergelijken" in result.response.text
 
 
-def test_iso_report_date_and_yearless_bot_clock_keep_separate_sources(monkeypatch):
+@pytest.mark.parametrize("question", [
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+])
+def test_iso_report_date_and_yearless_bot_clock_keep_separate_sources(monkeypatch, question):
     from datetime import datetime
     from zoneinfo import ZoneInfo
     import backend.services.finn_v2_responses_front_door as front_module
@@ -17096,9 +17104,6 @@ def test_iso_report_date_and_yearless_bot_clock_keep_separate_sources(monkeypatc
             return value.astimezone(tz) if tz else value
 
     monkeypatch.setattr(front_module, "datetime", FixedDateTime)
-    question = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik "
-                "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
-                "of kopen? Lees alleen.")
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="report-and-bot-date", model_led_coach=True)
     calls = []
@@ -17148,13 +17153,20 @@ def test_report_without_date_does_not_borrow_yearless_bot_date():
     )
     assert "report_date" not in bound.inputs
     assert "read_latest_report" in bound.read_tools
+    separated = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; mijn "
+                 "AAPL-botbesluit van 14 december om 23:45 CET is geblokkeerd.")
     with_explicit_report_date = FinnResponsesFrontDoor._bind_explicit_report_evidence(
         call,
-        message=("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; mijn "
-                 "AAPL-botbesluit van 14 december om 23:45 CET is geblokkeerd."),
+        message=separated,
         read_only=True,
     )
     assert with_explicit_report_date.inputs["report_date"] == "2026-12-15"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(separated) == (
+        "2026-12-14T22:45:00+00:00"
+    )
+    report_only_date = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; "
+                        "mijn AAPL-botbesluit om 23:45 CET is geblokkeerd.")
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(report_only_date) is None
 
 
 def test_available_dated_report_is_compared_with_same_bot_decision():

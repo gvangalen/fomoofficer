@@ -100,7 +100,7 @@ Er waren geen orders of botwijzigingen. De lokale vervolgkandidaat
 `codex/cfo-aapl-reason-source-repair-20261215` scheidt de gezamenlijke
 ruwe bot-/veiligheidsreden van de afgeleide marktuitleg en laat een rapport
 als context de algemene koop-of-wachtroute niet overnemen. De gerichte
-tests slaagden: **1.346 geslaagd**. Volledige releasevalidatie en
+tests slaagden: **1.347 geslaagd**. Volledige releasevalidatie en
 onafhankelijke herproef staan nog open.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het

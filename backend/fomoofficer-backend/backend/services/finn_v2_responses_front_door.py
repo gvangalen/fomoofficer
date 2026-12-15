@@ -2156,8 +2156,9 @@ class FinnResponsesFrontDoor:
 
     @staticmethod
     def _calendar_date_owner(message: str, start: int, end: int) -> str | None:
-        before = message[max(0, start - 90):start]
-        after = message[end:end + 90]
+        boundary = r";|\n|[!?]|\.\s+(?=[A-ZÀ-Ö])"
+        before = re.split(boundary, message[max(0, start - 90):start])[-1]
+        after = re.split(boundary, message[end:end + 90])[0]
         cue_pattern = r"\b(?:bot\w*|besluit\w*|beslissing\w*|koopvoorstel\w*|dagrapport|rapport|report)\b"
         cues = [
             (distance, "report" if re.fullmatch(r"(?:dagrapport|rapport|report)", cue.group(), re.I)
@@ -2471,6 +2472,13 @@ class FinnResponsesFrontDoor:
         bot_dates = [item for item in all_dates
                      if FinnResponsesFrontDoor._calendar_date_owner(
                          message, item.start(), item.end()) == "bot"]
+        if (not bot_dates and len(all_dates) == 1
+                and FinnResponsesFrontDoor._calendar_date_owner(
+                    message, all_dates[0].start(), all_dates[0].end()) is None
+                and re.fullmatch(r"\s*(?:op|on)\s+", message[:all_dates[0].start()], re.I)):
+            # An opening "Op 19 november" dates the whole question. It is
+            # different from a date explicitly owned by a report clause.
+            bot_dates = all_dates
         if len(bot_dates) > 1 or (all_dates and not bot_dates):
             return None
         # Parse only the date classified as belonging to this bot check.
