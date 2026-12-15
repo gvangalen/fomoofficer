@@ -18726,6 +18726,10 @@ def test_yearless_dutch_botcheck_uses_recent_calendar_day(monkeypatch):
     assert FinnResponsesFrontDoor._referenced_bot_check_minute(
         "Mijn AAPL-botbesluit van 20 december om 23:45 CET"
     ) == "2025-12-20T22:45:00+00:00"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Vergelijk het rapport van 2026-12-10 met mijn AAPL-botbesluit "
+        "van 14 december om 23:45 CET."
+    ) == "2026-12-14T22:45:00+00:00"
 
 
 @pytest.mark.parametrize("term", [
