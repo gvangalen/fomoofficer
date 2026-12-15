@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (14 december 2026)
 
-Phase: `NOT_ACCEPTED_LIVE_QA_REPAIR_IN_PROGRESS`. Productbranch:
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Productbranch:
 `codex/cfo-general-decision-coaching-20261214`; productmerge:
 `0a0a7cd0fb2944d2b3c9f48713980b20458f4910`.
 Een persoonlijke koop-of-wachtvraag over een bestaande bot leest het
@@ -132,16 +132,46 @@ expliciet handelspaar uit de order zelf af als het markt-ID ontbreekt,
 zonder een paarloos order aan een willekeurige markt toe te schrijven.
 De eerdere `NOT_ACCEPTED` blijft gelden tot een nieuwe volledige live QA.
 
+[PR #1700](https://github.com/gvangalen/fomoofficer/pull/1700) is als
+product-SHA `e9d5789ea02d94219e803cef53bd7b70c07e23b5` samengevoegd.
+De historische vraag gebruikt nu de lokale kalenderdag of het exacte
+beslismoment, de genoemde bot-ID en het handelspaar. Een nieuwere beslissing
+vervangt een ontbrekend historisch besluit niet. Ongeldige of meervoudige
+botdatums vragen om verduidelijking. Een datum bij een dagrapport wordt
+afzonderlijk geselecteerd; bij aanwezige rapport- en botbronnen vergelijkt
+CFO hun opgeslagen redenen en bronmomenten. De werkelijke bot-304-trade is
+hiermee nog niet live afgetekend. De volledige lokale backendtestset op
+kandidaatcommit `51c65c656dc195a56774a64b8595b3ee368a4133` had **6.803
+geslaagd, 10 overgeslagen en 70 waarschuwingen**. De geïsoleerde lokale
+workeractie-matrix slaagde (`all_passed: true`), artifact
+`.local-finn-parity-artifacts/cfo-paper-fill-ui-parity-final-20261215.json`,
+SHA-256 `917214da058af7360ad14ecfba3a149cd5c7d77e17c2e9d01a6c51d5185e8560`.
+Read-only QA, Security en Architectuur vonden in de uiteindelijke code geen
+releaseblokkade. [PR-CI 49438242817](https://github.com/gvangalen/fomoofficer/actions/runs/49438242817)
+en [echte providerproef 49438249849](https://github.com/gvangalen/fomoofficer/actions/runs/49438249849)
+slaagden op dezelfde kandidaat. De providerproef had **20/20 development**
+en **109/109 regressie**, met schone parse/validatie. [Main-CI 49440456499](https://github.com/gvangalen/fomoofficer/actions/runs/49440456499)
+en [Auto Deploy 49441439219](https://github.com/gvangalen/fomoofficer/actions/runs/49441439219)
+slaagden. Publieke backend `/api/health` en frontend `/build-info.json`
+gaven beide HTTP 200 en de product-SHA. Na deze statuswijziging moeten de
+laatste main-SHA, CI, Auto Deploy en publieke SHA opnieuw gelijk worden
+bevonden vóór de QA-handoff. De eerdere `NOT_ACCEPTED` blijft gelden totdat
+onafhankelijke ingelogde QA de nieuwe live kandidaat beoordeelt.
+
 **Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
 statusupdate:** gebruik het ingelogde beschermde testaccount en bestaande
-Paper-botbesluiten. Toets in nieuwe en hervatte chat minstens één natuurlijke
-voorstelvraag, één blokkadevraag en één uitgevoerd besluit; vergelijk bot,
-handelspaar, reden, gekoppeld plan en volgende controle met de botpagina.
-Controleer afzonderlijk BTC/EUR tegenover BTC/USDT, de scheiding tussen
-Paper-botkas en totale Paper-kas waar data bestaan, een Live-positie alleen
-als die zonder orderactie in de QA-omgeving veilig beschikbaar is, en dat
-er geen voorstel, botwijziging of order ontstaat. Toets terminale polling/SSE
-en een refresh. Deze QA-opdracht is read-only: `manifest_id=none`, beide
+Paper-botbesluiten. Toets bot 304 in een nieuwe chat eerst met de natuurlijke
+vraag over **27 november zonder kloktijd**, daarna met de exacte **10:08 CET**-
+vraag. Vergelijk het afzonderlijk zichtbare Paper-order van **0,000176 BTC en
+€9,88** met het antwoord; laat CFO het order niet ten onrechte als vulling
+van het voorstel aanduiden. Controleer daarnaast de opgeslagen reden, de
+Paper-botkas tegenover de totale Paper-kas, bot 129 zonder vast handelspaar
+tegen BTC/EUR en BTC/USDT, en bot 300 met zijn opgeslagen DCA-reden. Toets
+een nieuwe en hervatte chat, een refresh en terminale polling/SSE. Beoordeel
+de gedateerde rapport/botvergelijking waar een rapport in het testaccount
+beschikbaar is. Controleer een Live-positie alleen als die zonder orderactie
+veilig beschikbaar is; er mag geen voorstel, botwijziging of order ontstaan.
+Deze QA-opdracht is read-only: `manifest_id=none`, beide
 fixture-actieflags `false`; geen nieuwe fixturewrites of Live-orders. Als
 een vereist voorstel-, blokkade- of uitvoeringsgeval niet in bestaande
 QA-data aanwezig is, markeer dat geval `UNTESTED` en geef geen volledige
