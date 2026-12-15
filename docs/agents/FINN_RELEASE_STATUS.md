@@ -4,6 +4,44 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO-portefeuilleverdeling: kandidaat (15 december 2026)
+
+Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch:
+`codex/cfo-allocation-proposal`, PR #1713. Bij een leeg portefeuilledoel
+maakt CFO een bewerkbaar voorstel voor cash, aandelen/ETF's en crypto op basis
+van het eigenaargebonden profiel en maximaal 40 opgeslagen setups. Na expliciete
+bevestiging worden de gekozen percentages als `portfolio_goal` opgeslagen via
+de bestaande voorkeurenroute. Bestaande doelen starten geen automatische
+modelaanvraag. Een begrensde cache is eigenaar-, invoer- en taalgebonden.
+Er zijn geen bot-, order-, cashmeldings- of workeractiecontracten gewijzigd;
+de nieuwe adviesroute werkt rechtstreeks en alleen-lezen. Daarom is een
+nieuwe workeractie-matrix niet van toepassing op deze wijziging.
+
+De lokale volledige backendset op de oorspronkelijke kandidaat slaagde met
+**6.823 geslaagd, 10 overgeslagen en 70 waarschuwingen**. De daarna gerepareerde
+taalinstructie en maximaal één herstelpoging bij schemafouten zijn gericht
+gecontroleerd met **13/13** geslaagde voorsteltests. Frontend typecheck,
+i18n-lint, **60/60** i18ntests, **144/144** commandtests, **12/12** voorsteltests,
+productiebuild en audit op hoge kwetsbaarheden slaagden (één bestaande
+moderate Next.js-melding). Onafhankelijke read-only QA-, Security- en
+architectuurcontrole vonden geen resterende codeblokkade.
+
+De echte Responses-provider is met de kandidaatmodule in een tijdelijke
+serverlocatie en uitsluitend synthetische profiel/setupgegevens getest.
+Een eerste Duitse uitvoer was Engels; de expliciete taalinstructie is
+hersteld. Schemafouten worden maximaal één keer ter correctie aangeboden.
+De uiteindelijke matrix gaf **3/3** geldige voorstellen met Nederlandstalige,
+Engelstalige en Duitstalige uitleg, integerpercentages en som 100. Dit
+bevestigt de onderzochte uitvoer, geen universele taal- of adviesgarantie.
+Er zijn bij deze providerproef geen portefeuilledoelen, bots of orders gewijzigd.
+
+CI op de uiteindelijke commit en Auto Deploy staan nog open. Na succesvolle
+deploy verifieert Build uitsluitend publieke gezondheid en SHA-identiteit.
+Onafhankelijke QA test daarna op die SHA met het expliciet toegestane
+trader-testaccount: voorstel laden, percentages bewerken, bevestigen,
+herladen en het doel teruglezen; vervolgens het oorspronkelijke lege doel
+herstellen. Er worden geen sealed fixtures of handelsacties gebruikt.
+
 ## CFO-chatkop: vraagpaar en paginacontext (15 december 2026)
 
 Phase: `PRODUCT_DEPLOYED_AWAITING_FINAL_STATUS_SHA_AND_INDEPENDENT_QA`.
