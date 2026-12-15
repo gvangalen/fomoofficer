@@ -40,13 +40,20 @@ _CAPABILITY = re.compile(
     r"plaats\w*|order\s+plaatsen|configureer\w*|instellen)\b", re.I,
 )
 _NEGATED_ACTION = re.compile(
-    r"\b(?:plaats\s+geen\s+order|geen\s+order\s+plaatsen|"
+    r"\b(?:plaats\s+geen\s+(?:(?:paper|live)[-\s]?)?orders?|"
+    r"geen\s+(?:(?:paper|live)[-\s]?)?orders?\s+plaatsen|"
     r"activeer\s+geen\s+bot|voer\s+niets\s+uit|niet\s+automatisch\s+uitvoeren|"
     r"do\s+not\s+place\s+an?\s+order|don't\s+place\s+an?\s+order)\b",
     re.I,
 )
 _OTHER_SOURCE_DOMAINS = re.compile(
     r"\b(?:benchmark\w*|score\w*|koers\w*|\w*rapport\w*)\b", re.I,
+)
+_LIVE_SCOPE_NEGATED = re.compile(
+    r"\b(?:geen|zonder|niet|vermijd\w*|negeer\w*|uitsluit\w*)\b"
+    r"[^.!?;]{0,60}\blive\b|\blive\b[^.!?;]{0,60}"
+    r"\b(?:geen|zonder|niet|vermijd\w*|negeer\w*|uitsluit\w*|buiten)\b",
+    re.I,
 )
 
 
@@ -89,8 +96,11 @@ def requested_bot_environment(message: str) -> str | None:
     """Resolve an explicit environment restriction; ambiguity fails closed."""
     text = str(message or "")
     exclusion = re.compile(
-        r"\b(?:geen|zonder|niet\s+(?:in|op)?|no|without)\s+(paper|live)\b"
-        r"|\b(paper|live)\s+uitsluiten\b", re.I,
+        r"\b(?:geen|zonder|niet\s+(?:in|op)?|no|without)\s+(?:mijn\s+)?"
+        r"(paper|live)(?:[-\s]?bot)?\b(?![-\s]?order)"
+        r"|\b(paper|live)[-\s]?bot\b[^.!?;]{0,40}\b"
+        r"(?:niet\s+meenemen|buiten\s+beschouwing|uitsluiten|negeren)\b",
+        re.I,
     )
     excluded = {(match.group(1) or match.group(2)).lower()
                 for match in exclusion.finditer(text)}
@@ -137,8 +147,17 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
     requested_environment = requested_bot_environment(message)
     if requested_environment == "ambiguous":
         return None
+    # A generic decision question may read its Paper position. Live account
+    # cash requires an affirmative Live-bot selection in the user's request.
+    # A bot history row alone cannot broaden the requested account scope.
     if requested_environment:
         rows = [row for row in rows if ("live" if row.get("is_live") is True else
                                    "paper" if row.get("is_live") is False else None)
                 == requested_environment]
-    return ("live" if rows[0]["is_live"] else "paper") if len(rows) == 1 and type(rows[0].get("is_live")) is bool else None
+    if len(rows) != 1 or type(rows[0].get("is_live")) is not bool:
+        return None
+    if rows[0]["is_live"] is True and (
+        requested_environment != "live" or _LIVE_SCOPE_NEGATED.search(message)
+    ):
+        return None
+    return "live" if rows[0]["is_live"] else "paper"

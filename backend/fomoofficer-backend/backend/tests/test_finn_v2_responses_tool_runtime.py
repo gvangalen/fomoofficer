@@ -17366,6 +17366,7 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
     "Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper.",
     "Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper, geen Live.",
     "Wat doe ik met mijn SOL-botvoorstel? Kijk niet in Live.",
+    "Wat doe ik met mijn SOL-botvoorstel? Mijn Live-bot moet buiten beschouwing blijven.",
     "Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper en alleen in Live.",
 ])
 def test_paper_only_bot_advice_never_reads_live_portfolio(question):
@@ -17404,6 +17405,43 @@ def test_paper_only_bot_advice_never_reads_live_portfolio(question):
     assert ("andere omgeving" in result.response.text
             or "niet eenduidig" in result.response.text)
     assert "Live-botbesluit" not in result.response.text
+
+
+def test_negated_live_order_keeps_owner_decision_route_without_live_account_read():
+    calls = []
+
+    class Reads:
+        session_factory = None
+
+        async def __call__(self, call):
+            calls.append(call)
+            assert call.name == "get_decision_history"
+            data = {
+                "read_review_history": {"latest_bot_decisions": [{
+                    "bot_id": 41, "symbol": "SPY", "pair": "SPY/USD",
+                    "is_live": True, "action": "hold", "persistence_status": "completed",
+                }]},
+                "read_saved_setup_inventory": {"setups": []},
+                "read_profile": {"has_profile": False, "trader_profile": {}},
+            }
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": data[scope]}
+                for scope in call.read_tools
+            ]}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=FakeResponses(response("unexpected", text="generic"))),
+        session=object(), user_id=7, run_id="negated-live-order", model_led_coach=True,
+    )
+    front.reads = Reads()
+    result = asyncio.run(front.run(
+        message="Wat vind je van mijn SPY-botbesluit, zal ik wachten? Plaats geen Live-order.",
+        instructions=front._model_led_instructions("nl"), conversation_context={},
+        verified_asset="SPY", workspace_hints={"page": "/bot", "symbol": "SPY"},
+    ))
+    assert len(calls) == 1
+    assert "bot 41" in result.response.text
+    assert "Live-botbesluit" in result.response.text
 
 
 def test_historical_paper_portfolio_first_turn_reads_dated_snapshot_not_current_balance(monkeypatch):
@@ -23094,7 +23132,9 @@ def test_bot_decision_environment_uses_explicit_pair_before_portfolio_read():
     ]
     assert decision_environment("Wat doe ik met mijn BTC/EUR-botvoorstel?", results, "BTC") == "paper"
     assert decision_environment("Wat doe ik met mijn BTC-botvoorstel?", results, "BTC") is None
-    assert decision_environment("BTC/EUR-score is laag; wat doe ik met mijn bot 2?", results, "BTC") == "live"
+    assert decision_environment("BTC/EUR-score is laag; wat doe ik met mijn bot 2?", results, "BTC") is None
+    assert decision_environment("Wat doe ik met mijn Live-bot 2 voor BTC/USDT?", results, "BTC") == "live"
+    assert decision_environment("Mijn Live-bot 2 blijft buiten beschouwing; wat doe ik met BTC?", results, "BTC") is None
 
 
 def test_first_turn_pairless_bot_score_gap_reads_owner_decision_not_model():

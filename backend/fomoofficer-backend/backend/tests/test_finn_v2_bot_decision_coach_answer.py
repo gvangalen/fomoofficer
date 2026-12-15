@@ -21,6 +21,8 @@ def _trace(*items):
     ("Ik twijfel over mijn AAPL-botvoorstel. Wat raad je me aan?", True),
     ("Wat vind je van mijn SPY-botbesluit, zal ik wachten?", True),
     ("Wat vind je van mijn SPY-botbesluit, zal ik wachten? Plaats geen order.", True),
+    ("Wat vind je van mijn SPY-botbesluit, zal ik wachten? Plaats geen Live-order.", True),
+    ("Wat vind je van mijn SPY-botbesluit, zal ik wachten? Plaats geen Live-orders.", True),
     ("Mijn AAPL-bot is geblokkeerd, hoe verder?", True),
     ("Wat gebeurde er met mijn SPY-botbesluit?", False),
     ("Mijn ETH-weekbot had maandag een koopvoorstel; kopen of wachten?", True),
@@ -106,7 +108,9 @@ def test_paper_only_bot_question_does_not_read_or_answer_from_live_bot():
     )
     assert "andere omgeving" in answer
     assert "Live-botbesluit" not in answer
-    assert requested_bot_environment("Geen Live-orders; kijk naar mijn SOL-botvoorstel") == "paper"
+    assert requested_bot_environment("Geen Live-orders; kijk naar mijn SOL-botvoorstel") is None
+    assert requested_bot_environment("Plaats geen Live-order bij mijn SOL-bot") is None
+    assert requested_bot_environment("Mijn Live-bot moet buiten beschouwing blijven") == "paper"
     assert requested_bot_environment("Kijk alleen in Paper en niet in Live") == "paper"
     assert requested_bot_environment("Kijk alleen in Paper en alleen in Live") == "ambiguous"
 
