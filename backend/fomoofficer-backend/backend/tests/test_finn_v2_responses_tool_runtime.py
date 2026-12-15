@@ -17052,6 +17052,35 @@ def test_ambiguous_historical_bot_date_clarifies_before_latest_read(monkeypatch,
     assert "Welke datum" in result.response.text
 
 
+def test_report_date_does_not_trigger_bot_date_clarification():
+    question = ("Mijn BTC-bot 304 was door onvoldoende benchmarkdata geblokkeerd; "
+                "vergelijk met 27 november dagrapport, wat moet ik doen?")
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="report-date", model_led_coach=True)
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [{
+            "scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{
+                    "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
+                    "is_live": False, "action": "hold",
+                    "safety_reason": "Onvoldoende benchmarkdata",
+                }],
+            },
+        }]}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls
+    assert "Welke datum" not in result.response.text
+
+
 def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo

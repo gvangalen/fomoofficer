@@ -2133,17 +2133,7 @@ class FinnResponsesFrontDoor:
             return None
         match = (dutch or iso)[0]
         # A report date must not silently become the date of the bot decision.
-        before = message[max(0, match.start() - 90):match.start()]
-        after = message[match.end():match.end() + 90]
-        cue_pattern = r"\b(?:bot\w*|besluit\w*|beslissing\w*|koopvoorstel\w*|dagrapport|rapport|report)\b"
-        cues = [
-            (distance, "report" if re.fullmatch(r"(?:dagrapport|rapport|report)", cue.group(), re.I)
-             else "bot")
-            for segment, offset in ((before, 0), (after, 1))
-            for cue in re.finditer(cue_pattern, segment, re.I)
-            for distance in [len(before) - cue.end() if offset == 0 else cue.start()]
-        ]
-        if not cues or min(cues, key=lambda item: (item[0], item[1] != "report"))[1] != "bot":
+        if FinnResponsesFrontDoor._calendar_date_owner(message, match.start(), match.end()) != "bot":
             return None
         zone = historical_time_zone(user_time_zone)
         now = datetime.now(zone)
@@ -2164,6 +2154,20 @@ class FinnResponsesFrontDoor:
                 (start + timedelta(days=1)).astimezone(ZoneInfo("UTC")).isoformat())
 
     @staticmethod
+    def _calendar_date_owner(message: str, start: int, end: int) -> str | None:
+        before = message[max(0, start - 90):start]
+        after = message[end:end + 90]
+        cue_pattern = r"\b(?:bot\w*|besluit\w*|beslissing\w*|koopvoorstel\w*|dagrapport|rapport|report)\b"
+        cues = [
+            (distance, "report" if re.fullmatch(r"(?:dagrapport|rapport|report)", cue.group(), re.I)
+             else "bot")
+            for segment, offset in ((before, 0), (after, 1))
+            for cue in re.finditer(cue_pattern, segment, re.I)
+            for distance in [len(before) - cue.end() if offset == 0 else cue.start()]
+        ]
+        return min(cues, key=lambda item: (item[0], item[1] != "report"))[1] if cues else None
+
+    @staticmethod
     def _referenced_bot_day_window(
         message: str, user_time_zone: str | None = None,
     ) -> tuple[str, str] | None:
@@ -2175,11 +2179,15 @@ class FinnResponsesFrontDoor:
 
     @staticmethod
     def _calendar_date_mentions(message: str) -> list[str]:
-        return re.findall(
+        return [match.group() for match in FinnResponsesFrontDoor._calendar_date_matches(message)]
+
+    @staticmethod
+    def _calendar_date_matches(message: str) -> list[re.Match[str]]:
+        return list(re.finditer(
             r"\b(?:[0-3]?\d\s+(?:januari|februari|maart|april|mei|juni|juli|augustus|"
             r"september|oktober|november|december)(?:\s+20\d{2})?|20\d{2}-\d{2}-\d{2})\b",
             message, re.I,
-        )
+        ))
 
     @staticmethod
     def _ambiguous_previous_bot_weekday_window(
@@ -3454,7 +3462,8 @@ class FinnResponsesFrontDoor:
                     re.search(r"\b(?:kan ik|mag ik|zou jij|moet ik)\b", message, re.I)
                     and re.search(r"\b(?:koop\w*|bijkopen|wachten)\b", message, re.I)))):
             asset = next(iter(decision_assets))
-            if (self._calendar_date_mentions(message)
+            if (any(self._calendar_date_owner(message, match.start(), match.end()) == "bot"
+                    for match in self._calendar_date_matches(message))
                     and not self._referenced_bot_check_minute(message)
                     and not self._referenced_bot_calendar_day_window(
                         message, workspace_hints.get("time_zone"))):
