@@ -4,9 +4,63 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO rapportvervolg met twee handelsparen (15 december 2026)
+
+Phase: `LOCAL_CANDIDATE_CI_RUNNING`. Onafhankelijke ingelogde QA op live SHA
+`2d84e0ff275e9adcf45e0e19f4a7f06090a7835c` gaf `NOT_ACCEPTED`. De
+eerste rapportvraag was hersteld, ook na refresh en in een nieuwe chat. De
+vervolgvraag “Bedoel je in die rapportvergelijking BTC/EUR of BTC/USDT? En
+welke twee bronmomenten spreken volgens jou precies tegen? Lees alleen.”
+viel soms terug op algemene, deels onjuiste scores en schreef in een andere
+run de losse Paper-koop ten onrechte aan BTC/EUR toe. De chatkop toonde
+BTC/USDT bij de expliciete BTC/EUR-vraag. Bot 304, ETH/EUR-bot 300 en de
+paarloze BTC-bot 129 slaagden als regressiegevallen. Geen botwijzigingen,
+orders of accountwrites; polling/SSE en backend-orderstatus bleven `UNTESTED`.
+
+De reparatiekandidaat is `bd15e7541af701f30fa0cab46b874f54845d5a7f`
+in PR #1708. De exacte twee-paarvraag en “bronmomenten” worden nu herkend
+als verduidelijking van de vorige geverifieerde vergelijking. De server kan
+een voltooide feitelijke vergelijking uit hetzelfde gesprek en dezelfde
+eigenaar terugvinden wanneer de UI geen antwoordcursor stuurt. Rapport en
+botbesluit worden opnieuw gelezen en met hun eerdere bronvingerafdrukken
+vergeleken. CFO bindt BTC/EUR uitsluitend aan rapport en botbesluit;
+het orderpaar en een besluitkoppeling volgen afzonderlijk uit de orderbron.
+Nieuwe datum, tijd, bot en rapportperiode hergebruiken de oude selectie niet.
+
+Op de exacte kandidaatcommit slaagden **6.812 backendtests**, 10 overgeslagen
+en 70 waarschuwingen; de gerichte suite had **1.229** geslaagde tests. De
+echte providerselectieproef had **20/20 development** bij schone herhaling en
+**109/109 regressie**, zonder parse-, validatie- of providerfouten. De eerste
+development-run had één providerfout en telt niet als groene gate. De
+geïsoleerde prefork worker- en actiecontractmatrix had `all_passed: true`
+(38/38), artifact
+`.local-finn-parity-artifacts/cfo-report-pair-choice-final-20261215.json`,
+SHA-256 `9685589988fe972c9953eeadbcf5dbedf72a8d2ac37a6033dadb92c58281b47f`.
+Onafhankelijke read-only QA-, Security- en Architecture-codecontrole vond
+geen resterende concrete blokkade. PR-CI, main-CI, Auto Deploy en live QA
+zijn nog niet afgerond.
+
+**Actief onafhankelijk QA-doel na geverifieerde deployment:** gebruik het
+ingelogde, alleen-lezen testaccount en test eerst exact: “Vergelijk het
+opgeslagen dagrapport van 14 december 2026 om 05:21 CET over BTC/EUR met
+het historische Paper-botbesluit van bot 304 op 27 november 2026 om 10:08
+CET en de afzonderlijke uitgevoerde trade. Welke bron zegt wat, en wat is
+nu onzeker? Lees alleen.” Vraag in hetzelfde gesprek
+exact: “Bedoel je in die rapportvergelijking BTC/EUR of BTC/USDT? En welke
+twee bronmomenten spreken volgens jou precies tegen? Lees alleen.” Herhaal
+na refresh, zonder “Paper” in de hoofdvraag en in een nieuwe chat. CFO moet
+het rapport- en botpaar benoemen, de bronmomenten verklaren en het orderpaar
+onbekend laten wanneer orderpaar en besluit-ID niet zijn opgeslagen. Hij mag
+geen actuele score aan het historische rapport toeschrijven. Herhaal de
+natuurlijke bot-304-, ETH/EUR-bot-300- en paarloze BTC-bot-129-vragen en
+controleer waar zichtbaar polling/SSE, geen voorstellen, writes of orders.
+`manifest_id=none`, beide fixture-actieflags `false`, geen fixturewrites of
+Live-acties. QA beslist onafhankelijk `ACCEPTED` of `NOT_ACCEPTED`;
+ontbrekend bewijs wordt `UNTESTED`.
+
 ## CFO rapportvergelijking: bronvast vervolg (15 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Onafhankelijke ingelogde QA op publieke
+Phase: `QA_NOT_ACCEPTED_REPAIRED_IN_LATER_CANDIDATE`. Onafhankelijke ingelogde QA op publieke
 SHA `d8d9548d6802cac99181596a2dc4772466e375e2` gaf `NOT_ACCEPTED` voor
 de exacte vraag over het BTC/EUR-dagrapport van 14 december en bot 304 van
 27 november. CFO vond het besluit en de afzonderlijke Paper-koop, maar liet
