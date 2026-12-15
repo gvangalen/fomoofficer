@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `AAPL_REASON_SOURCE_QA_NOT_ACCEPTED_REPAIR_LOCAL`. Product PR:
+Phase: `AAPL_REASON_SOURCE_BUILD_VALIDATED_PENDING_CI`. Product PR:
 [#1720](https://github.com/gvangalen/fomoofficer/pull/1720).
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
@@ -100,8 +100,19 @@ Er waren geen orders of botwijzigingen. De lokale vervolgkandidaat
 `codex/cfo-aapl-reason-source-repair-20261215` scheidt de gezamenlijke
 ruwe bot-/veiligheidsreden van de afgeleide marktuitleg en laat een rapport
 als context de algemene koop-of-wachtroute niet overnemen. De gerichte
-tests slaagden: **1.348 geslaagd**. Volledige releasevalidatie en
-onafhankelijke herproef staan nog open.
+tests slaagden: **1.348 geslaagd**. Op productcode
+`68755f58f577c6cfb41807c94db1e9eae85834e2` slaagde de volledige
+backendset (**6.882 geslaagd, 10 overgeslagen, 70 waarschuwingen**).
+De echte providerselectie slaagde met **20/20 development** en
+**109/109 regressie**, operation accuracy 1,0 en zonder provider- of
+schemafout. De geïsoleerde prefork worker- en actiecontractmatrix had
+`all_passed: true`: **38/38 gevallen, 16/16 actiecontracten, 9/9
+herkomstcontroles**, alle HTTP 200 en terminale p95 6,63 s binnen budget.
+Er waren geen Live-acties of afgeschermde QA-gegevens. Matrixartifact:
+`.local-finn-parity-artifacts/cfo-reason-repair-20261215.json`, SHA-256
+`612a0b7d5bc4212fdee4c289e0a8822b7c2db9f9ce1f035ed6be3ce654d26ed2`.
+Onafhankelijke read-only Security-review vond op deze code geen resterende
+releaseblokkade. CI, deployment en onafhankelijke herproef staan nog open.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
 bestaande eigenaargebonden testaccount in de browser uitsluitend
