@@ -83,8 +83,42 @@ zoekt een oudere afzonderlijke trade in een eigenaar-, bot-, exact-paar- en
 beslismomentgebonden venster, zonder die aan de voorstel-ID te koppelen.
 Bij geverifieerde EUR-waardering gebruikt CFO het tradebedrag van de
 botgeschiedenis en noemt hij een afwijkende Paper-kasafschrijving apart.
-Deze kandidaat wacht nog op volledige validatie, deployment en nieuwe
-onafhankelijke live QA; het `NOT_ACCEPTED`-oordeel blijft gelden.
+De lokale volledige backendtestset op kandidaatcommit
+`28652d71e797222de155b7fb442b88cfa0821c3f` slaagde met **6.795
+geslaagd, 10 overgeslagen en 70 waarschuwingen**. Gerichte tests: **1.395
+geslaagd**. De geïsoleerde FastAPI/PostgreSQL/Redis/prefork-Celery/echte
+Responses-matrix op de latere code slaagde met **16/16 actiecontracten**,
+**9/9 herkomstcontroles** en **38/38 HTTP-proeven**; er waren nul Live-bots
+en nul niet-toegestane uitvoeringen. Artifact
+`.local-finn-parity-artifacts/cfo-historical-paper-fill-20261215.json`,
+SHA-256 `12e5bed77d8a2188ee6d554dac5c340ee44660c6dc391ba8a011a732f5558f58`.
+Onafhankelijke read-only QA, Security en Architectuur vonden in
+de code geen releaseblokkade. [PR #1697](https://github.com/gvangalen/fomoofficer/pull/1697)
+is na [PR-CI 49422628410](https://github.com/gvangalen/fomoofficer/actions/runs/49422628410)
+en [echte providerselectieproef 49422647633](https://github.com/gvangalen/fomoofficer/actions/runs/49422647633)
+(beide 5/5 groen) samengevoegd als product-SHA
+`5d75ff30087a4fb1f838edb0cb29ea2116dc39a7`.
+[Main-CI 49424961692](https://github.com/gvangalen/fomoofficer/actions/runs/49424961692)
+slaagde na één gecontroleerde herkansing: de eerste backendpoging viel op een
+RSI-test die met twee actuele klokmetingen rond UTC-middernacht over een
+kalenderdag kon springen. [PR #1698](https://github.com/gvangalen/fomoofficer/pull/1698)
+heeft die test tijdvast gemaakt zonder productcode te wijzigen. De volledige
+lokale backendset slaagde opnieuw met **6.795 geslaagd, 10 overgeslagen en
+70 waarschuwingen**; de [PR-CI 49427350555](https://github.com/gvangalen/fomoofficer/actions/runs/49427350555)
+slaagde in één poging. De testcorrectie is samengevoegd als
+`24d614976bd3de2c4be7e7cf7dfcf94f5669360f`.
+[Main-CI 49428620223](https://github.com/gvangalen/fomoofficer/actions/runs/49428620223)
+voor deze laatste SHA slaagde. De eerdere
+[Auto Deploy 49426907323](https://github.com/gvangalen/fomoofficer/actions/runs/49426907323)
+van de product-SHA slaagde en beide publieke oppervlakken gaven HTTP 200
+met diezelfde SHA. [Auto Deploy 49429776546](https://github.com/gvangalen/fomoofficer/actions/runs/49429776546)
+van de laatste testcorrectie slaagde; backend `/api/health` en frontend
+`/build-info.json` gaven beide HTTP 200 en SHA
+`24d614976bd3de2c4be7e7cf7dfcf94f5669360f`. Na deze statuswijziging
+moet de nieuwe publieke SHA opnieuw met de laatste main-CI en Auto Deploy
+worden vergeleken vóór de QA-handoff.
+Het eerdere onafhankelijke `NOT_ACCEPTED` blijft gelden tot live QA op de
+laatste publieke SHA de volledige matrix accepteert.
 
 **Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
 statusupdate:** gebruik het ingelogde beschermde testaccount en bestaande
