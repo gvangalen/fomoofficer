@@ -122,7 +122,7 @@ def test_historical_same_bot_pair_fill_lookup_filters_before_limit():
             assert "fill_ledger.ts >=" not in sql
             assert "SPLIT_PART(o.symbol, '/', 1) AS symbol" in sql
             assert "NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), '')" in sql
-            assert "fill_ledger.verified_eur IS TRUE" not in sql
+            assert "fill_ledger.verified_eur IS TRUE" in sql
             assert params["user_id"] == 7 and params["bot_id"] == 304
             assert params["asset"] == "BTC" and params["quote_currency"] == "EUR"
             assert params["executed_from"] == instant - timedelta(minutes=10)

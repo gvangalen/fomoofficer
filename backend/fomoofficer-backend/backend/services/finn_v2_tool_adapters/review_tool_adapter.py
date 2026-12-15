@@ -578,8 +578,17 @@ class ReviewToolAdapter:
                 decision["safety_reason"] = re.sub(r"[\x00-\x1f\x7f]+", " ", reason).strip()[:300]
             if safety.get("checked_at"):
                 decision["safety_checked_at"] = safety["checked_at"]
-            if row.get("symbol") and row.get("quote_currency") and "/" not in str(row["symbol"]):
-                decision["pair"] = f'{row["symbol"]}/{row["quote_currency"]}'
+            decision_symbol = str(row.get("symbol") or "").upper()
+            market_asset = str(row.get("market_asset_symbol") or "").upper()
+            market_quote = str(row.get("quote_currency") or "").upper()
+            market_pair = (f"{market_asset}/{market_quote}"
+                           if row.get("decision_market_id") is not None
+                           and market_asset and market_quote else None)
+            if "/" in decision_symbol:
+                if market_pair is None or decision_symbol == market_pair:
+                    decision["pair"] = decision_symbol
+            elif market_pair and decision_symbol == market_asset:
+                decision["pair"] = market_pair
             latest_decisions.append(decision)
         paper_fills = []
         if review_id is None and not selected_feed_decision and hasattr(self.repository, "get_owner_paper_fills"):

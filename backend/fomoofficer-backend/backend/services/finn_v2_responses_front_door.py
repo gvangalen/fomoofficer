@@ -2304,7 +2304,9 @@ class FinnResponsesFrontDoor:
         referenced_day = (FinnResponsesFrontDoor._referenced_bot_weekday_window(message)
                           if not referenced_minute else None)
         named_assets = mentioned_catalog_symbols(message) if referenced_day else set()
+        named_bot_id = focused_bot_id(message, None)
         return replace(call, inputs={**call.inputs,
+                                     **({"bot_id": named_bot_id} if named_bot_id is not None else {}),
                                      **({"environment": "paper"}
                                         if needs_portfolio and re.search(r"\bPaper\b", message, re.I)
                                         and not re.search(r"\bLive\b", message, re.I) else {}),
@@ -7556,6 +7558,8 @@ class FinnResponsesFrontDoor:
                             call, name="get_decision_history",
                             inputs={
                                 **({"asset": next(iter(mentioned_assets))} if len(mentioned_assets) == 1 else {}),
+                                **({"bot_id": named_bot_id} if
+                                   (named_bot_id := focused_bot_id(message, None)) is not None else {}),
                                 "_latest_bot_decisions_only": True,
                                 **({"_decision_window_start_utc": referenced_minute}
                                    if referenced_minute else {}),

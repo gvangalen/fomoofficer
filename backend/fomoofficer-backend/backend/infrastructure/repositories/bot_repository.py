@@ -459,21 +459,23 @@ class BotRepository:
         result = await self.session.execute(text("""
             SELECT b.name AS bot_name, b.is_live, b.id AS bot_id,
                    COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol) AS symbol,
-                   tm.quote_currency, d.action, d.status, d.decision_ts,
+                   d.market_id AS decision_market_id,
+                   tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
+                   d.action, d.status, d.decision_ts,
                    d.decision_kind, d.id AS decision_id, d.created_at,
                    d.scores_json, d.reason_json
             FROM bot_configs b
             LEFT JOIN strategies s ON s.id = b.strategy_id AND s.user_id = b.user_id
             LEFT JOIN setups st ON st.id = s.setup_id AND st.user_id = b.user_id
-            LEFT JOIN trading_markets tm ON tm.id = b.market_id
             JOIN LATERAL (
-                SELECT id, symbol, action, status, decision_ts, decision_kind,
+                SELECT id, symbol, market_id, action, status, decision_ts, decision_kind,
                        created_at, scores_json, reason_json
                 FROM bot_decisions
                 WHERE user_id = b.user_id AND bot_id = b.id
                 ORDER BY decision_ts DESC, id DESC
                 LIMIT 1
             ) d ON TRUE
+            LEFT JOIN trading_markets tm ON tm.id = d.market_id
             WHERE b.user_id = :user_id
             ORDER BY b.id
         """), {"user_id": user_id})
@@ -1300,6 +1302,7 @@ class BotRepository:
                    CASE WHEN COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
                                       CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
                                            THEN UPPER(tm.quote_currency) END)='EUR'
+                         AND fill_ledger.verified_eur IS TRUE
                          AND e.filled_qty > 0 AND e.avg_fill_price > 0
                         THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,

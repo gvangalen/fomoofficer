@@ -16945,6 +16945,14 @@ def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool()
         read_only=True,
     )
     assert historical.inputs["_decision_window_start_utc"] == "2026-11-19T09:00:00+00:00"
+    named = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        exact,
+        message=("Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel "
+                 "en er staat een uitgevoerde BTC-trade. Zou ik nu bijkopen of wachten?"),
+        read_only=True,
+    )
+    assert named.inputs["bot_id"] == 304
+    assert "read_review_history" in named.read_tools
     report_question = FinnResponsesFrontDoor._bind_bot_decision_evidence(
         exact, message="Vergelijk mijn laatste botbesluit met mijn dagrapport.", read_only=True,
     )

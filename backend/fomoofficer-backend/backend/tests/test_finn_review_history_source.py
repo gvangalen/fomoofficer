@@ -275,7 +275,8 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
         async def get_latest_bot_decisions_for_owner(self, user_id):
             assert user_id == 42
             return [{"decision_id": 701, "bot_id": 304, "bot_name": "BTC Paper",
-                     "symbol": "BTC", "quote_currency": "EUR", "is_live": False,
+                     "symbol": "BTC/EUR", "decision_market_id": None,
+                     "quote_currency": None, "is_live": False,
                      "action": "buy", "status": "planned", "decision_ts": instant}]
 
         async def get_owner_paper_fills(self, user_id, *, asset, quote_currency,
@@ -308,6 +309,7 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
     ))
     assert result["data"].paper_fills[0]["decision_id"] is None
     assert result["data"].paper_fills[0]["displayed_trade_amount_eur"] == 9.88
+    assert result["data"].latest_bot_decisions[0]["pair"] == "BTC/EUR"
 
 
 def test_historical_window_filters_asset_before_database_limit():
@@ -1120,6 +1122,7 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
                  "action": "buy", "status": "completed",
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
                 {"bot_name": "BTC Live", "is_live": True, "symbol": "BTC",
+                 "decision_market_id": 77, "market_asset_symbol": "BTC",
                  "quote_currency": "USDT", "action": "hold", "status": "completed",
                  "decision_ts": datetime(2026, 11, 7, 19, tzinfo=timezone.utc)},
             ]
