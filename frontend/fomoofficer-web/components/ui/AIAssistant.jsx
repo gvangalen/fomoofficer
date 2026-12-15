@@ -17,7 +17,7 @@ import { useActiveBot } from "@/app/providers/ActiveBotProvider";
 import BrandMark from "@/components/ui/BrandMark";
 import { actionButtonStyles } from "@/components/ui/actionButtonStyles";
 import { getAssistantSessionId, trackAssistantEvent } from "@/lib/api/assistantAnalytics";
-import { feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
+import { explicitQuestionPairs, feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
 import { normalizeTraderProfilePreferences } from "@/lib/traderProfileOptions";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import FinnCommandCenter from "@/components/finn/FinnCommandCenter";
@@ -2872,9 +2872,17 @@ function AIAssistantContent({
   const displayedContextInstrument = finnSelectedInstrument(contextInstrumentOptions, {
     symbol: displayedContextSymbol, quote_currency: displayedContextQuote,
   })?.key || "";
-  const finnContextLabel = [workspaceContextLabel, displayedContextInstrument]
-    .filter(Boolean)
-    .join(" · ");
+  const questionPairs = explicitQuestionPairs(messages, contextInstrumentOptions.map((item) => item.symbol));
+  const questionPairLabel = questionPairs.length ? questionPairs.join(" · ") : "";
+  const contextLabels = {
+    nl: { question: "In vraag", page: "Pagina" },
+    en: { question: "In question", page: "Page" },
+    de: { question: "In Frage", page: "Seite" },
+  }[locale] || { question: "In vraag", page: "Pagina" };
+  const finnContextLabel = [
+    questionPairLabel ? `${contextLabels.question}: ${questionPairLabel}` : null,
+    `${contextLabels.page}: ${[workspaceContextLabel, displayedContextInstrument].filter(Boolean).join(" · ")}`,
+  ].filter(Boolean).join("  |  ");
   const compactFinnHeader = [
     "CFO",
     workspaceContextLabel,
@@ -3007,8 +3015,9 @@ function AIAssistantContent({
         } w-full md:w-[400px]`;
 
   const contextPicker = (
-    <div className={dock ? "flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300" : "mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"}>
-      <span>{compactFinnHeader[1]}</span>
+    <div className={dock ? "flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300" : "mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-xs text-slate-500 dark:text-slate-400"}>
+      {questionPairLabel ? <span className="min-w-0 break-words font-semibold text-blue-700 dark:text-blue-300">{contextLabels.question}: {questionPairLabel}</span> : null}
+      <span>{contextLabels.page}: {compactFinnHeader[1]}</span>
       <span aria-hidden="true">·</span>
       <select
         aria-label={at("uiText.assetContext")}
@@ -3061,9 +3070,9 @@ function AIAssistantContent({
                         <span className="text-[9px] font-black uppercase tracking-widest bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded">{finnModeLabel}</span>
                       ) : null}
                 </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
+                <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-[10px] font-bold text-secondary dark:text-slate-500 uppercase tracking-widest leading-none">
+                  <span className="min-w-0 break-words text-[10px] font-bold text-secondary dark:text-slate-500 uppercase tracking-widest leading-tight">
                     {finnContextLabel}
                   </span>
                 </div>
