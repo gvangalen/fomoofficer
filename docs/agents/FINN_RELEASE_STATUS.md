@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `AAPL_HISTORY_REPAIR_DEPLOYED_PENDING_FINAL_SHA_AND_QA`. Product PR:
+Phase: `AAPL_REASON_SOURCE_QA_NOT_ACCEPTED_REPAIR_LOCAL`. Product PR:
 [#1720](https://github.com/gvangalen/fomoofficer/pull/1720).
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
@@ -86,6 +86,22 @@ slaagde; GitHub `main`, backend `/api/health` en frontend
 statuswijziging maakt een nieuwe `main`-SHA. De laatste main-CI,
 Auto Deploy en beide publieke SHA's worden opnieuw gecontroleerd voordat
 de onafhankelijke live QA begint.
+
+De onafhankelijke live browserproef op de uiteindelijke SHA
+`5a4d68ea721adf8de2f279980215a236bd4167f3` gaf `NOT_ACCEPTED`.
+De natuurlijke jaarloze AAPL-vraag vond bot 130 nu op 14 december 2026
+23:45 CET, ook na refresh. CFO noemde echter de ruwe tekst
+“marktprijs te oud” ten onrechte een afzonderlijke opgeslagen beslisreden,
+terwijl de botpagina de beveiligingscode en het beslismoment vertaalt naar
+een gesloten beurssessie en ontbrekende actuele koers. Een vraag die een
+ISO-rapportdatum en jaarloze botdatum combineerde, kreeg geen bruikbaar
+coachantwoord. ETH/EUR, BTC/EUR en Paper/Live-verduidelijking bleven goed.
+Er waren geen orders of botwijzigingen. De lokale vervolgkandidaat
+`codex/cfo-aapl-reason-source-repair-20261215` scheidt de gezamenlijke
+ruwe bot-/veiligheidsreden van de afgeleide marktuitleg en laat een rapport
+als context de algemene koop-of-wachtroute niet overnemen. De gerichte
+tests slaagden: **1.345 geslaagd**. Volledige releasevalidatie en
+onafhankelijke herproef staan nog open.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
 bestaande eigenaargebonden testaccount in de browser uitsluitend

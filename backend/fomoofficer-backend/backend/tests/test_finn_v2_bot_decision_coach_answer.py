@@ -2,7 +2,9 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 import pytest
 
-from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
+from backend.services.finn_v2_bot_decision_coach_answer import (
+    _historical_stale_price_context, render_bot_decision_coach_answer,
+)
 from backend.services.finn_v2_bot_decision_advice_contract import (
     asks_bot_decision_advice, BOT_DECISION_ADVICE_READS,
     decision_environment, requested_bot_environment,
@@ -26,6 +28,9 @@ def _trace(*items):
     ("Mijn AAPL-bot is geblokkeerd, hoe verder?", True),
     ("Wat gebeurde er met mijn SPY-botbesluit?", False),
     ("Mijn ETH-weekbot had maandag een koopvoorstel; kopen of wachten?", True),
+    ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik "
+     "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten of kopen? Lees alleen.", True),
+    ("Vergelijk mijn AAPL-botbesluit met het dagrapport; moet ik wachten?", False),
     ("Kan mijn ETH-weekbot automatisch kopen?", False),
     ("Wat vind je van mijn SPY-botbesluit? Plaats nu een order.", False),
     ("Wat vind je van mijn SPY-botbesluit? Plaats geen order, maar activeer de bot.", False),
@@ -479,6 +484,38 @@ def test_blocked_bot_names_saved_decision_and_distinct_guardrail_reason():
     assert "Opgeslagen beslisreden: De reguliere AAPL-beurssessie was gesloten" in answer
     assert "Veiligheidsblokkade: De marktprijs is te oud voor een Paper-order." in answer
     assert "Paper-order. Controleer" not in answer
+
+
+def test_stale_paper_reason_is_not_mislabeled_as_distinct_decision_reason():
+    trace = _trace(
+        ("read_review_history", {"referenced_bot_decisions": [{
+            "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD",
+            "is_live": False, "action": "hold", "safety_state": "blocked",
+            "safety_reason_code": "market_price_stale",
+            "decision_reason": "De marktprijs is te oud voor een Paper-order.",
+            "guardrail_reason": "De marktprijs is te oud voor een Paper-order.",
+            "decision_at": "2026-12-14T22:45:00+00:00",
+        }]}),
+        ("read_saved_setup_inventory", {"setups": []}),
+    )
+    answer = render_bot_decision_coach_answer(
+        "Ik twijfel over mijn AAPL-botbesluit van 14 december om 23:45 CET. "
+        "Kopen of wachten? Lees alleen.",
+        trace, asset="AAPL", user_time_zone="Europe/Amsterdam",
+    )
+    assert "Wacht met bijkopen" in answer
+    assert "Opgeslagen bot- en veiligheidsreden: De marktprijs is te oud" in answer
+    assert "Opgeslagen beslisreden:" not in answer
+    assert "reguliere AAPL-beurssessie gesloten" in answer
+    assert "ontbrak een actuele koers" in answer
+    assert "geen Paper-order geplaatst" in answer
+
+
+def test_stale_paper_quote_context_uses_catalog_market_not_specific_ticker():
+    row = {"is_live": False, "safety_reason_code": "market_price_stale",
+           "decision_at": "2026-12-14T22:45:00+00:00"}
+    assert "MSFT-beurssessie gesloten" in _historical_stale_price_context(row, "MSFT")
+    assert "beurssessie gesloten" not in _historical_stale_price_context(row, "BTC")
 
 
 def test_blocked_weekly_bot_never_offers_buy_on_due_day(monkeypatch):
