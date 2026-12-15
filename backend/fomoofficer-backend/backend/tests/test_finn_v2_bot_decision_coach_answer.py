@@ -494,6 +494,7 @@ def test_stale_paper_reason_is_not_mislabeled_as_distinct_decision_reason():
             "safety_reason_code": "market_price_stale",
             "decision_reason": "De marktprijs is te oud voor een Paper-order.",
             "guardrail_reason": "De marktprijs is te oud voor een Paper-order.",
+            "paper_order_filled": False,
             "decision_at": "2026-12-14T22:45:00+00:00",
         }]}),
         ("read_saved_setup_inventory", {"setups": []}),
@@ -508,7 +509,7 @@ def test_stale_paper_reason_is_not_mislabeled_as_distinct_decision_reason():
     assert "Opgeslagen beslisreden:" not in answer
     assert "reguliere AAPL-beurssessie gesloten" in answer
     assert "ontbrak een actuele koers" in answer
-    assert "geen Paper-order geplaatst" in answer
+    assert "geen gevulde Paper-order bij dit besluit vastgelegd" in answer
 
 
 def test_stale_paper_quote_context_uses_catalog_market_not_specific_ticker():
@@ -516,6 +517,7 @@ def test_stale_paper_quote_context_uses_catalog_market_not_specific_ticker():
            "decision_at": "2026-12-14T22:45:00+00:00"}
     assert "MSFT-beurssessie gesloten" in _historical_stale_price_context(row, "MSFT")
     assert "beurssessie gesloten" not in _historical_stale_price_context(row, "BTC")
+    assert "geen gevulde Paper-order" not in _historical_stale_price_context(row, "MSFT")
 
 
 def test_blocked_weekly_bot_never_offers_buy_on_due_day(monkeypatch):

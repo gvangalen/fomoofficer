@@ -2576,6 +2576,11 @@ class FinnResponsesFrontDoor:
         requested_date: date | None = None
         prior_report_type: str | None = None
         iso_report_date = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", report_clause)
+        if iso_report_date and FinnResponsesFrontDoor._calendar_date_owner(
+            message, report_mention.end() + iso_report_date.start(),
+            report_mention.end() + iso_report_date.end(),
+        ) != "report":
+            iso_report_date = None
         if iso_report_date:
             try:
                 requested_date = date.fromisoformat(iso_report_date.group(1))
@@ -2585,7 +2590,14 @@ class FinnResponsesFrontDoor:
             r"\b(\d{1,2})\s+(januari|februari|maart|april|mei|juni|juli|augustus|"
             r"september|oktober|november|december)\s*(20\d{2})?\b"
         )
-        explicit = None if requested_date else re.search(date_pattern, report_clause, re.I)
+        explicit = None if requested_date else next(
+            (match for match in re.finditer(date_pattern, report_clause, re.I)
+             if FinnResponsesFrontDoor._calendar_date_owner(
+                 message, report_mention.end() + match.start(),
+                 report_mention.end() + match.end(),
+             ) == "report"),
+            None,
+        )
         if not explicit:
             # "het 9 november dagrapport" names the report before the noun.
             # Do not borrow a quote date separated by "met mijn" or similar.

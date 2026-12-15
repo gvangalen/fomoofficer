@@ -136,10 +136,12 @@ def _historical_stale_price_context(row: Mapping[str, Any], asset: str) -> str:
             or row.get("safety_reason_code") != "market_price_stale"):
         return ""
     meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    order_text = (" Er is geen gevulde Paper-order bij dit besluit vastgelegd."
+                  if row.get("paper_order_filled") is False else "")
     if (meta.get("asset_class") != "stock"
             or meta.get("market_region") != "us"
             or meta.get("timezone") != "America/New_York"):
-        return "Bij die beoordeling ontbrak een actuele koers; er is geen Paper-order geplaatst."
+        return "Bij die beoordeling ontbrak een actuele koers." + order_text
     try:
         instant = datetime.fromisoformat(str(row.get("decision_at") or "").replace("Z", "+00:00"))
         if instant.tzinfo is None:
@@ -148,10 +150,10 @@ def _historical_stale_price_context(row: Mapping[str, Any], asset: str) -> str:
         minutes = local.hour * 60 + local.minute
         if local.weekday() >= 5 or minutes < 570 or minutes >= 960:
             return (f"Op dat beslismoment was de reguliere {asset}-beurssessie gesloten "
-                    "en ontbrak een actuele koers; er is geen Paper-order geplaatst.")
+                    "en ontbrak een actuele koers." + order_text)
     except (TypeError, ValueError):
         pass
-    return "Bij die beoordeling ontbrak een actuele koers; er is geen Paper-order geplaatst."
+    return "Bij die beoordeling ontbrak een actuele koers." + order_text
 
 
 def render_bot_decision_coach_answer(

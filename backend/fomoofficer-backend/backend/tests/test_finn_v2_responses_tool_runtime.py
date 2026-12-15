@@ -17136,6 +17136,20 @@ def test_iso_report_date_and_yearless_bot_clock_keep_separate_sources(monkeypatc
     assert "14 december" in result.response.text
 
 
+def test_report_without_date_does_not_borrow_yearless_bot_date():
+    question = ("Het dagrapport noemt AAPL en mijn AAPL-botbesluit van "
+                "14 december om 23:45 CET is geblokkeerd. Wat doe ik?")
+    call = replace(
+        FinnResponsesToolCatalog().validate("get_decision_history", {"asset": "AAPL"}),
+        read_tools=("read_review_history",),
+    )
+    bound = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call, message=question, read_only=True,
+    )
+    assert "report_date" not in bound.inputs
+    assert "read_latest_report" in bound.read_tools
+
+
 def test_available_dated_report_is_compared_with_same_bot_decision():
     question = ("Mijn BTC-bot 304 was door onvoldoende benchmarkdata geblokkeerd; "
                 "vergelijk met 27 november dagrapport, moet ik bijkopen?")
