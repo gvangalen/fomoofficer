@@ -2359,6 +2359,8 @@
   "portfolioPage": {
     "proposal": {
       "title": "Vorschlag von CFO",
+      "adjust": "Anpassen",
+      "summary": "Auf Basis deines Tradingprofils und deiner gespeicherten Setups schlägt CFO diese Verteilung vor.",
       "scope": "Für dein Anlageportfolio. Dein Gesamtvermögen und Anlagen außerhalb verbundener Konten sind unbekannt.",
       "loading": "CFO prüft dein Profil und deine Setups…",
       "needsProfile": "Ergänze dein Risikoprofil und Anlageziel, damit CFO einen begründeten Vorschlag erstellen kann.",

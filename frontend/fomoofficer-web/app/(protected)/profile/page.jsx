@@ -4,6 +4,7 @@ import { useTranslation } from "@/app/providers/I18nProvider";
 import { getLocaleLabel } from "@/lib/i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { getAssistantPreferences, updateAssistantPreferences } from "@/lib/api/ai";
+import AllocationProposal from "@/components/portfolio/AllocationProposal";
 import TraderContextField from "@/components/profile/TraderContextField";
 import { openFinnContext } from "@/lib/finnCommandSearch";
 import Link from "next/link";
@@ -763,6 +764,14 @@ export default function ProfilePage() {
           })}>
           {t?.portfolioPage?.goalDiscuss}
         </button>
+        {!loadingPreferences && savedPortfolioPreferences && <AllocationProposal
+          key={`${user.id}:${locale}:${savedPortfolioPreferences.portfolio_goal}`}
+          editor copy={t?.portfolioPage?.proposal} locale={locale?.split("-")[0] || "nl"}
+          savedGoal={savedPortfolioPreferences.portfolio_goal}
+          onSaved={(goal) => {
+            setPortfolioGoal(goal);
+            setSavedPortfolioPreferences((current) => ({ ...current, portfolio_goal: goal }));
+          }} />}
         <label className="mt-5 block text-sm font-semibold text-slate-700">
           {t?.portfolioPage?.goalField}
           <textarea value={portfolioGoal} maxLength={1000} rows={3}

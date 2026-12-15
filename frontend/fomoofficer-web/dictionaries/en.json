@@ -2341,6 +2341,8 @@
   "portfolioPage": {
     "proposal": {
       "title": "CFO proposal",
+      "adjust": "Adjust",
+      "summary": "Based on your trading profile and saved setups, CFO proposes this allocation.",
       "scope": "For your investment portfolio. Your total wealth and assets outside connected accounts are unknown.",
       "loading": "CFO is reviewing your profile and setups…",
       "needsProfile": "Complete your risk profile and investment goal so CFO can prepare a supported proposal.",

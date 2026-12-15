@@ -4,6 +4,27 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Compact portefeuillevoorstel en profielinstellingen (15 december 2026)
+
+Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Scope: de portefeuillekaart toont
+het bestaande profiel-/setupgebonden CFO-voorstel als drie read-only
+percentages met Bevestigen en Aanpassen. Aanpassen opent het profielanker;
+uitleg, aannames, bewerkbare percentages en cashinstellingen staan op het
+profiel. Een bestaand bevestigd doel genereert geen automatisch nieuw voorstel.
+Canonieke doelen in NL/EN/DE worden op het profiel als percentages hersteld.
+Bevestigen schrijft uitsluitend het portefeuilledoel via de bestaande route.
+Geen backend-, provider-, worker-, auth- of ordercontract is gewijzigd;
+daarom geen nieuwe worker/provider/backendmatrix voor deze UI-wijziging.
+
+Gemeten lokaal: frontend typecheck, i18n-lint, 60 i18ntests, 144 bestaande
+commandtests en productiebuild geslaagd. Vier aanvullende componentcontract-
+tests controleren compact voorstel/bevestigen, profillink/bewerken/bevestigen,
+canoniek herladen in drie talen zonder modelaanvraag en blokkeren van een
+som ongelijk aan 100. Deze draaien zonder DOM/live writes en worden aan
+`test:commands` toegevoegd. Read-only QA vond geen codeblokkade; de genoemde
+ontbrekende gerichte testdekking is hiermee beperkt aangevuld. Browsernavigatie
+en live persistentie op deze UI-kandidaat zijn nog niet getest. Niet gedeployd.
+
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
 Phase: `BUILD_VALIDATED_AWAITING_CI`. De voorgaande browserproef op live
