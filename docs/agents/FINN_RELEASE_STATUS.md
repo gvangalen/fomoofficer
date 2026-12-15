@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-portefeuilleverdeling: kandidaat (15 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch:
+Phase: `ACCEPTED_PORTFOLIO_UI_SCOPE`. Branch:
 `codex/cfo-allocation-proposal`, PR #1713. Bij een leeg portefeuilledoel
 maakt CFO een bewerkbaar voorstel voor cash, aandelen/ETF's en crypto op basis
 van het eigenaargebonden profiel en maximaal 40 opgeslagen setups. Na expliciete
@@ -38,13 +38,34 @@ Engelstalige en Duitstalige uitleg, integerpercentages en som 100. Dit
 bevestigt de onderzochte uitvoer, geen universele taal- of adviesgarantie.
 Er zijn bij deze providerproef geen portefeuilledoelen, bots of orders gewijzigd.
 
-CI op de uiteindelijke commit en Auto Deploy staan nog open. Na succesvolle
-deploy verifieert Build uitsluitend publieke gezondheid en SHA-identiteit.
-Onafhankelijke QA test daarna op die SHA met het expliciet toegestane
-trader-testaccount: voorstel laden, percentages bewerken, bevestigen,
-herladen en het doel teruglezen; vervolgens het oorspronkelijke lege doel
-herstellen. QA controleert ook Paper-cashmelding aan/opslaan/herladen/uit
-en afwezigheid van de feed op het profiel. Er worden geen sealed fixtures of handelsacties gebruikt.
+[PR-CI 49621472319](https://github.com/gvangalen/fomoofficer/actions/runs/49621472319)
+en [main-CI 49623155723](https://github.com/gvangalen/fomoofficer/actions/runs/49623155723)
+hadden vijf geslaagde jobs; [Auto Deploy 49624570032](https://github.com/gvangalen/fomoofficer/actions/runs/49624570032)
+slaagde. GitHub main en publieke backend `/api/health` en frontend
+`/build-info.json` rapporteerden HTTP 200 en exact productmerge
+`465efa4485c74b21a7dee45c007e5e0cbd0cda21`, met buildtijd
+`2026-12-15T19:15:26Z`. Er was geen nieuwere main-SHA of productdeploy in
+uitvoering bij overdracht. Deze statusnotitie is documentatie voor de
+onafhankelijke QA en wordt afzonderlijk als concept ter review aangeboden;
+zij vervangt de hierboven geverifieerde runtime-SHA niet.
+Onafhankelijke ingelogde browser-QA accepteerde dit portefeuillescope op
+exact deze runtime-SHA. Bij een leeg doel verscheen een voorstel 20/50/30;
+na aanpassen naar 25/45/30 en bevestigen bleef het doel na herladen exact
+bewaard. Een bestaand doel veroorzaakte geen automatisch nieuw voorstel.
+Het doel is daarna via het profiel leeggemaakt en opnieuw leeg teruggelezen.
+Paper-cashmelding 15% is zowel via profiel als via de inline Portfolio-instelling
+opgeslagen en na herladen teruggelezen; uitzetten bleef na herladen uit.
+Het profiel toonde geen CFO-feed; Portfolio behield de feed.
+
+De oorspronkelijke testtoestand is hersteld: leeg portefeuilledoel,
+Paper-cashmelding uit en lege Live-drempel. QA voerde geen orders, botacties
+of geldmutaties uit en gebruikte geen sealed fixtures. Dit verdict betreft
+het gewijzigde portefeuilledoel-/instellingenpad; eerdere FINN-chatmatrices
+zijn hiermee niet opnieuw geaccepteerd. Bij de afsluitende Build-controle
+bleven main, backend en frontend exact op bovenstaande product-SHA en was
+de Auto Deploy geslaagd. Deze documentatienotitie wordt als afzonderlijke
+concept-PR aangeboden om de geaccepteerde productrevisie tijdens de test
+ongewijzigd te houden.
 
 ## CFO-chatkop: vraagpaar en paginacontext (15 december 2026)
 
