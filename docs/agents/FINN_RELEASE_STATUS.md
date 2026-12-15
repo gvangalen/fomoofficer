@@ -34,6 +34,10 @@ budget. Er werd geen afgeschermd QA-materiaal gebruikt. Artifact:
 `c6951fb0c9c26f0a13adcdeec48c8ab236e3d3db7091bfc666f28a6c6352cac8`.
 Onafhankelijke read-only Security-controle vond geen blokkade op de
 samengevoegde code.
+Een latere `main`-wijziging aan het handmatige ordervoorbeeld is daarna
+zonder conflict mee gemerged op `8d99424599f4ea0bf0b112ec00f14cade2e88621`.
+De gecombineerde gerichte CFO- en ordertests slaagden **1.273/1.273**;
+de volledige CI op deze laatste combinatie staat nog open.
 Er is voor deze kandidaat nog geen deployment of onafhankelijke live-QA.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
