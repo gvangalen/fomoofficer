@@ -82,3 +82,23 @@ def test_cache_is_owner_and_input_bound_and_expires(monkeypatch):
     monkeypatch.setattr(service, "monotonic", lambda: float("inf"))
     assert service.cached_allocation(key) is None
     service._CACHE.clear()
+
+
+def test_invalid_provider_contract_gets_one_bounded_repair(monkeypatch):
+    from backend.services.trader_profile_service import RISK_PROFILE_VALUES, GOAL_VALUES
+    profile = {"risk_profiles": [RISK_PROFILE_VALUES[0]], "investment_goals": [GOAL_VALUES[0]]}
+    provider = AsyncMock(side_effect=[{"parsed": {**VALID, "cash": 99}}, {"parsed": VALID}])
+    monkeypatch.setattr(service, "ask_gpt_structured_response_async", provider)
+    assert asyncio.run(service.suggest_allocation(profile, [], "nl"))["proposal"] == VALID
+    assert provider.await_count == 2
+    assert "previous response failed validation" in provider.await_args.kwargs["prompt"]
+
+
+def test_invalid_repair_fails_closed_after_two_attempts(monkeypatch):
+    from backend.services.trader_profile_service import RISK_PROFILE_VALUES, GOAL_VALUES
+    profile = {"risk_profiles": [RISK_PROFILE_VALUES[0]], "investment_goals": [GOAL_VALUES[0]]}
+    provider = AsyncMock(return_value={"parsed": {**VALID, "cash": 99}})
+    monkeypatch.setattr(service, "ask_gpt_structured_response_async", provider)
+    with pytest.raises(ValidationError):
+        asyncio.run(service.suggest_allocation(profile, [], "nl"))
+    assert provider.await_count == 2
