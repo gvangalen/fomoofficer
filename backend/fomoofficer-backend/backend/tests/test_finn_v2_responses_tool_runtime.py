@@ -16994,15 +16994,62 @@ def test_bot_decision_calendar_day_is_bounded_and_unambiguous(monkeypatch):
     assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
         "Mijn BTC/EUR Paper-bot 304 had op 2026-11-27 een koopvoorstel."
     ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Op 27 november had mijn BTC/EUR Paper-bot 304 een koopvoorstel; hoeveel is uitgevoerd?"
+    ) == window
+    assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
+        "Mijn BTC/EUR Paper-bot 304 had op 27 november een koopvoorstel.",
+        "America/New_York",
+    ) == ("2026-11-27T05:00:00+00:00", "2026-11-28T05:00:00+00:00")
     assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
         "Mijn bot had op 31 november een voorstel."
     ) is None
     assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
         "Vergelijk 27 november met 28 november."
     ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Mijn ETH-weekbot had vorige maandag 7 december en maandag 14 december "
+        "een koopvoorstel; wat moet ik doen?"
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Vergelijk mijn laatste botbesluit met het dagrapport van 27 november."
+    ) is None
+    assert FinnResponsesFrontDoor._referenced_bot_day_window(
+        "Vergelijk mijn laatste botbesluit met 27 november dagrapport."
+    ) is None
     assert FinnResponsesFrontDoor._referenced_bot_calendar_day_window(
         "Mijn bot heeft op 21 december 2026 een koopdag."
     ) is None
+
+
+@pytest.mark.parametrize("question", [
+    "Mijn BTC/EUR Paper-bot 304 had op 27 november en 28 november een koopvoorstel; wat moet ik doen?",
+    "Mijn BTC/EUR Paper-bot 304 had op 31 november een koopvoorstel; wat moet ik doen?",
+    "Mijn BTC/EUR Paper-bot 304 had op 21 december 2026 een koopvoorstel; wat moet ik doen?",
+])
+def test_ambiguous_historical_bot_date_clarifies_before_latest_read(monkeypatch, question):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="ambiguous-date", model_led_coach=True)
+    async def no_read(_call):
+        raise AssertionError("must clarify before reading latest decision")
+    front.reads = no_read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert "Welke datum" in result.response.text
 
 
 def test_past_monday_bot_question_resolves_amsterdam_day_not_utc_date(monkeypatch):
@@ -22970,7 +23017,7 @@ def test_first_turn_historical_execution_question_reads_exact_linked_fill():
         calls.append(call)
         return {"status": "completed", "results": [
             {"scope": "read_review_history", "status": "completed", "data": {
-                "latest_bot_decisions": [{
+                "referenced_bot_decisions": [{
                     "bot_id": 304, "decision_id": 701, "symbol": "BTC", "pair": "BTC/EUR",
                     "is_live": False, "action": "buy", "persistence_status": "planned",
                     "amount_eur": 10,
@@ -23012,7 +23059,7 @@ def test_first_turn_executed_paper_trade_separates_bot_and_total_cash():
         calls.append(call)
         facts = {
             "read_review_history": {
-                "latest_bot_decisions": [{"bot_id": 304, "decision_id": 701,
+                "referenced_bot_decisions": [{"bot_id": 304, "decision_id": 701,
                                           "symbol": "BTC", "pair": "BTC/EUR",
                                           "is_live": False, "action": "buy",
                                           "persistence_status": "planned", "amount_eur": 10,

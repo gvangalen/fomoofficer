@@ -280,8 +280,8 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
                      "action": "hold", "status": "planned",
                      "decision_ts": datetime(2026, 12, 1, 9, tzinfo=timezone.utc)}]
 
-        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None):
-            assert (user_id, asset) == (42, "BTC")
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None, bot_id=None):
+            assert (user_id, asset, bot_id) == (42, "BTC", 304)
             assert start_utc.isoformat() == "2026-11-26T23:00:00+00:00"
             assert end_utc.isoformat() == "2026-11-27T23:00:00+00:00"
             return [{"decision_id": 701, "bot_id": 304, "bot_name": "BTC Paper",
@@ -336,7 +336,9 @@ def test_historical_window_filters_asset_before_database_limit():
             sql = str(query)
             assert "AND (CAST(:asset AS TEXT) IS NULL OR" in sql
             assert sql.index("AND (CAST(:asset AS TEXT) IS NULL OR") < sql.index("LIMIT 20")
+            assert sql.index("AND (CAST(:bot_id AS BIGINT) IS NULL") < sql.index("LIMIT 20")
             assert params["asset"] == "ETH"
+            assert params["bot_id"] == 300
             class Result:
                 def fetchall(self):
                     return []
@@ -348,7 +350,7 @@ def test_historical_window_filters_asset_before_database_limit():
     repository.check_table_exists = table_exists
     rows = asyncio.run(repository.get_bot_decisions_in_window(
         42, datetime(2026, 12, 6, 23, tzinfo=timezone.utc),
-        datetime(2026, 12, 7, 23, tzinfo=timezone.utc), asset="ETH",
+        datetime(2026, 12, 7, 23, tzinfo=timezone.utc), asset="ETH", bot_id=300,
     ))
     assert rows == []
 

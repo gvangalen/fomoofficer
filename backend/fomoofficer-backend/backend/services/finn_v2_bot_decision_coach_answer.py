@@ -135,7 +135,15 @@ def render_bot_decision_coach_answer(
         r"(?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
         message, re.I,
     ))
-    rows = referenced if historical_day else referenced or latest
+    historical_targeted = any(
+        (call.get("arguments") or {}).get("_decision_window_start_utc")
+        for call in trace if isinstance(call, dict)
+        and call.get("name") == "get_decision_history"
+    )
+    rows = referenced if historical_day or historical_targeted else referenced or latest
+    if historical_targeted and not rows:
+        return (f"Ik vind voor de genoemde datum geen opgeslagen besluit van je {asset}-bot. "
+                "Controleer de datum in de botgeschiedenis voordat je op dit voorstel reageert.")
     bot_match = re.search(r"\bbot\s*#?\s*(\d+)\b", message, re.I)
     bot_id = int(bot_match.group(1)) if bot_match else None
     rows = [row for row in rows if str(row.get("symbol") or "").upper().split("/", 1)[0] == asset

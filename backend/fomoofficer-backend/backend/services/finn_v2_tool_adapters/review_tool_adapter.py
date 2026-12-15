@@ -466,6 +466,9 @@ class ReviewToolAdapter:
             if start_utc is not None and end_utc is not None:
                 rows_at_minute = await self.repository.get_bot_decisions_in_window(
                     user_id, start_utc, end_utc, asset=asset,
+                    **({"bot_id": (selector or {})["bot_id"]}
+                       if type((selector or {}).get("bot_id")) is int
+                       and (selector or {})["bot_id"] > 0 else {}),
                 )
                 for row in rows_at_minute:
                     if (asset and str(row.get("symbol") or "").upper().split("/", 1)[0]
