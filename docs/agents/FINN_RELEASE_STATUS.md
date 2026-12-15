@@ -13,7 +13,10 @@ van het eigenaargebonden profiel en maximaal 40 opgeslagen setups. Na expliciete
 bevestiging worden de gekozen percentages als `portfolio_goal` opgeslagen via
 de bestaande voorkeurenroute. Bestaande doelen starten geen automatische
 modelaanvraag. Een begrensde cache is eigenaar-, invoer- en taalgebonden.
-Er zijn geen bot-, order-, cashmeldings- of workeractiecontracten gewijzigd;
+De eerder aangevraagde inline cashmeldinginstelling (PR #1692) is in deze
+kandidaat opgenomen: Paper/Live-drempel opslaan of uitzetten in de kaart,
+en geen CFO-feed op profiel-/instellingenpagina’s. Voorkeuren worden bij een
+accountwissel opnieuw geladen. Er zijn geen bot-, order- of workeractiecontracten gewijzigd;
 de nieuwe adviesroute werkt rechtstreeks en alleen-lezen. Daarom is een
 nieuwe workeractie-matrix niet van toepassing op deze wijziging.
 
@@ -40,7 +43,8 @@ deploy verifieert Build uitsluitend publieke gezondheid en SHA-identiteit.
 Onafhankelijke QA test daarna op die SHA met het expliciet toegestane
 trader-testaccount: voorstel laden, percentages bewerken, bevestigen,
 herladen en het doel teruglezen; vervolgens het oorspronkelijke lege doel
-herstellen. Er worden geen sealed fixtures of handelsacties gebruikt.
+herstellen. QA controleert ook Paper-cashmelding aan/opslaan/herladen/uit
+en afwezigheid van de feed op het profiel. Er worden geen sealed fixtures of handelsacties gebruikt.
 
 ## CFO-chatkop: vraagpaar en paginacontext (15 december 2026)
 
