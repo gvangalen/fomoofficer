@@ -1,6 +1,25 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { explicitQuestionPairs } from "../lib/finnAssetIsolation.js";
+
+test("CFO distinguishes explicitly named question pairs from page context", () => {
+  assert.deepEqual(explicitQuestionPairs([
+    { role: "user", text: "Wat vind je van SOL/EUR?" },
+    { role: "assistant", text: "..." },
+    { role: "user", text: "Vergelijk BTC/EUR met BTC/USDT." },
+  ], ["BTC", "SOL"]), ["BTC/EUR", "BTC/USDT"]);
+  assert.deepEqual(explicitQuestionPairs([
+    { role: "user", text: "Wat vind je van BTC/EUR?" },
+    { role: "assistant", text: "..." },
+    { role: "user", text: "En mijn plan?" },
+  ], ["BTC"]), []);
+  assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Wat zegt BTC/PLAN over mijn setup?" }], ["BTC"]), []);
+  assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Mijn plan/EUR budget?" }], ["BTC"]), []);
+  assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Lees https://example.com/BTC/EUR" }], ["BTC"]), []);
+  assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Wat vind je van sol/eur?" }], ["SOL"]), ["SOL/EUR"]);
+  assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Wat vind je van AAPL/USD?" }], ["BTC"]), ["AAPL/USD"]);
+});
 import { runInNewContext } from "node:vm";
 import { readFinnComposerDraft, writeFinnComposerDraft } from "../lib/finnComposerDraft.mjs";
 import {
@@ -19,6 +38,11 @@ const feedSource = await readFile(
 const assistantSource = await readFile(
   new URL("../components/ui/AIAssistant.jsx", import.meta.url), "utf8",
 );
+
+test("CFO shows question and page context as separate labels", () => {
+  assert.match(assistantSource, /questionPairLabel.*contextLabels\.question/s);
+  assert.match(assistantSource, /contextLabels\.page.*compactFinnHeader/);
+});
 const assistantApiSource = await readFile(
   new URL("../lib/api/ai.js", import.meta.url), "utf8",
 );

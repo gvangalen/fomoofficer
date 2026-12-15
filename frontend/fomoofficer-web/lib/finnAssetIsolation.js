@@ -9,6 +9,20 @@ export function feedHeaderInstrument(symbol, quoteCurrency) {
   return /^(EUR|USDT)$/.test(quote) ? `${base}/${quote}` : base;
 }
 
+// Only an explicitly written market pair may be presented as the question's
+// subject. The workspace selector can point at a different bot or page.
+export function explicitQuestionPairs(messages = [], knownSymbols = []) {
+  const latestQuestion = [...messages].reverse().find((message) => message?.role === "user" && message?.text);
+  if (!latestQuestion) return [];
+  const allowedSymbols = new Set(knownSymbols.map(normalizeScopedAssetSymbol).filter(Boolean));
+  if (!allowedSymbols.size) return [];
+  const questionWithoutUrls = String(latestQuestion.text).replace(/https?:\/\/\S+/gi, "");
+  const pairs = questionWithoutUrls.matchAll(/\b([A-Za-z][A-Za-z0-9._:-]{0,19})\s*\/\s*(EUR|USDT|USDC|USD|GBP)\b/gi);
+  return [...new Set([...pairs]
+    .filter((match) => allowedSymbols.has(match[1].toUpperCase()) || match[1] === match[1].toUpperCase())
+    .map((match) => `${match[1].toUpperCase()}/${match[2].toUpperCase()}`))];
+}
+
 export function finnInstrumentOptions(watchlist = [], current = null) {
   const options = [];
   const seen = new Set();
