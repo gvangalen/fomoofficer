@@ -1291,14 +1291,19 @@ class BotRepository:
         result = await self.session.execute(text("""
             SELECT e.id AS execution_id, o.bot_id, o.decision_id,
                    b.name AS bot_name, o.market_id,
-                   o.symbol, tm.quote_currency, o.side, e.filled_qty,
+                   SPLIT_PART(o.symbol, '/', 1) AS symbol,
+                   COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                            CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                 THEN UPPER(tm.quote_currency) END) AS quote_currency,
+                   o.side, e.filled_qty,
                    e.avg_fill_price, fill_ledger.filled_amount_eur,
-                   CASE WHEN UPPER(tm.quote_currency)='EUR'
-                         AND fill_ledger.verified_eur IS TRUE
+                   CASE WHEN COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                                      CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                           THEN UPPER(tm.quote_currency) END)='EUR'
                          AND e.filled_qty > 0 AND e.avg_fill_price > 0
                         THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
-                   COALESCE(fill_ledger.ts, e.created_at) AS executed_at,
+                   e.created_at AS executed_at,
                    CASE WHEN o.decision_id IS NULL THEN 'manual' ELSE 'decision' END AS source
             FROM bot_executions e
             JOIN bot_orders o ON o.id=e.bot_order_id AND o.user_id=e.user_id
@@ -1316,14 +1321,20 @@ class BotRepository:
             WHERE e.user_id=:user_id AND o.execution_environment='paper'
               AND e.status='filled'
               AND (CAST(:asset AS TEXT) IS NULL OR UPPER(SPLIT_PART(o.symbol, '/', 1))=CAST(:asset AS TEXT))
-              AND (CAST(:quote_currency AS TEXT) IS NULL OR UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT))
+              AND (POSITION('/' IN o.symbol)=0 OR tm.id IS NULL
+                   OR (UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                       AND UPPER(tm.quote_currency)=UPPER(SPLIT_PART(o.symbol, '/', 2))))
+              AND (CAST(:quote_currency AS TEXT) IS NULL OR
+                   COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                            CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                 THEN UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT))
               AND (CAST(:bot_id AS BIGINT) IS NULL OR o.bot_id=CAST(:bot_id AS BIGINT))
               AND (CAST(:market_id AS BIGINT) IS NULL OR o.market_id=CAST(:market_id AS BIGINT))
               AND (CAST(:decision_id AS BIGINT) IS NULL OR o.decision_id=CAST(:decision_id AS BIGINT))
               AND (CAST(:executed_from AS TIMESTAMPTZ) IS NULL
-                   OR fill_ledger.ts >= CAST(:executed_from AS TIMESTAMPTZ))
+                   OR e.created_at >= CAST(:executed_from AS TIMESTAMPTZ))
               AND (CAST(:executed_until AS TIMESTAMPTZ) IS NULL
-                   OR fill_ledger.ts < CAST(:executed_until AS TIMESTAMPTZ))
+                   OR e.created_at < CAST(:executed_until AS TIMESTAMPTZ))
             ORDER BY executed_at DESC, e.id DESC
             LIMIT :limit
         """), {"user_id": user_id, "asset": asset.upper() if asset else None,

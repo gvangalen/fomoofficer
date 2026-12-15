@@ -48,9 +48,9 @@ def test_owner_paper_fills_filter_pair_and_fill_before_limit():
             assert "o.execution_environment='paper'" in sql
             assert "o.decision_id" in sql and "e.avg_fill_price" in sql
             assert "e.status='filled'" in sql
-            assert "UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT)" in sql
+            assert "UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT)" in sql
             assert "tm.id=o.market_id" in sql
-            assert "fill_ledger.ts" in sql
+            assert "fill_ledger.filled_amount_eur" in sql
             assert "l.entry_type='execute'" in sql
             assert "l.bot_id=o.bot_id" in sql
             assert "o.market_id=CAST(:market_id AS BIGINT)" in sql
@@ -60,7 +60,7 @@ def test_owner_paper_fills_filter_pair_and_fill_before_limit():
             assert "CAST(:market_id AS BIGINT) IS NULL" in sql
             assert "ORDER BY executed_at DESC" in sql
             assert "o.execution_environment" in sql
-            assert sql.index("UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT)") < sql.index("LIMIT :limit")
+            assert sql.index("UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT)") < sql.index("LIMIT :limit")
             assert params == {"user_id": 7, "asset": "BTC", "quote_currency": "EUR",
                               "bot_id": 9, "market_id": 42, "decision_id": None,
                               "executed_from": None, "executed_until": None,
@@ -115,10 +115,14 @@ def test_historical_same_bot_pair_fill_lookup_filters_before_limit():
         async def execute(self, query, params):
             sql = str(query)
             assert "o.bot_id=CAST(:bot_id AS BIGINT)" in sql
-            assert "UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT)" in sql
-            assert "fill_ledger.ts >= CAST(:executed_from AS TIMESTAMPTZ)" in sql
-            assert "fill_ledger.ts < CAST(:executed_until AS TIMESTAMPTZ)" in sql
-            assert "fill_ledger.verified_eur IS TRUE" in sql
+            assert "UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT)" in sql
+            assert "e.created_at AS executed_at" in sql
+            assert "e.created_at >= CAST(:executed_from AS TIMESTAMPTZ)" in sql
+            assert "e.created_at < CAST(:executed_until AS TIMESTAMPTZ)" in sql
+            assert "fill_ledger.ts >=" not in sql
+            assert "SPLIT_PART(o.symbol, '/', 1) AS symbol" in sql
+            assert "NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), '')" in sql
+            assert "fill_ledger.verified_eur IS TRUE" not in sql
             assert params["user_id"] == 7 and params["bot_id"] == 304
             assert params["asset"] == "BTC" and params["quote_currency"] == "EUR"
             assert params["executed_from"] == instant - timedelta(minutes=10)
