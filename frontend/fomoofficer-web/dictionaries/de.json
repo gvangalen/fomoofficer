@@ -3248,6 +3248,19 @@
       "incompleteDiagnosticsBody": "Dieser Bot hat noch keine vollständige Kette. Verknüpfe zuerst eine Strategie oder aktiviere den Bot wieder, bevor tiefere Diagnostik sinnvoll wird."
     },
     "orderPreview": {
+      "cashContext": {
+        "unavailable": "Der Geldanteil nach dieser Order konnte nicht zuverlässig berechnet werden. Prüfe dein Portfolio vor der Bestätigung.",
+        "warning": "Prüfe deinen Geldbestand",
+        "title": "Auswirkung auf deinen Geldbestand",
+        "projection": "Dein Geldanteil beträgt aktuell {before} und nach dieser Order voraussichtlich {after}.",
+        "noTarget": "Für diesen Vergleich ist kein eindeutiges Geldbestandsziel verfügbar.",
+        "target": "Dein bestätigtes Ziel für den Geldanteil beträgt {target}.",
+        "floor": "Deine Geldmeldung ist auf unter {floor} eingestellt.",
+        "confirmQuestion": "Nach dieser Order liegt dein Geldanteil unter deinem Ziel oder deiner Meldeschwelle. Möchtest du wirklich fortfahren?",
+        "feesIncluded": "Schätzung zur aktuellen Portfoliobewertung einschließlich geschätzter Paper-Ordergebühren. Ausführung und Kurse können abweichen.",
+        "feesExcluded": "Der Geldbestand enthält reservierte EUR. Schätzung zur aktuellen Portfoliobewertung ohne Live-Gebühren und Kursänderungen. Der endgültige Geldanteil kann abweichen.",
+        "asOf": "Portfoliozeitpunkt"
+      },
       "finnLoadError": "CFO konnte diese Preflight-Prüfung gerade nicht laden.",
       "pathLabel": "Pfad",
       "liveManualOrder": "Live-Manuellauftrag",

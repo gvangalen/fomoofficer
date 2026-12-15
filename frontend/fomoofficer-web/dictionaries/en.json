@@ -3230,6 +3230,19 @@
       "incompleteDiagnosticsBody": "This bot does not have a complete chain yet. Link a strategy or resume the bot before deeper diagnostics become useful."
     },
     "orderPreview": {
+      "cashContext": {
+        "unavailable": "The cash share after this order could not be calculated reliably. Review your portfolio before confirming.",
+        "warning": "Check your cash position",
+        "title": "Effect on your cash position",
+        "projection": "Your cash share is currently {before} and is estimated to become {after} after this order.",
+        "noTarget": "No unambiguous cash target is available for this comparison.",
+        "target": "Your confirmed cash target is {target}.",
+        "floor": "Your cash alert is set below {floor}.",
+        "confirmQuestion": "This order would leave your cash share below your cash target or alert threshold. Are you sure you want to proceed?",
+        "feesIncluded": "Estimate at the current portfolio valuation, including estimated Paper order fees. Execution and prices can differ.",
+        "feesExcluded": "Cash includes reserved EUR. Estimate at the current portfolio valuation, excluding Live fees and price changes. Your final cash share can differ.",
+        "asOf": "Portfolio snapshot"
+      },
       "finnLoadError": "CFO could not load this preflight review right now.",
       "pathLabel": "Path",
       "liveManualOrder": "Live manual order",
