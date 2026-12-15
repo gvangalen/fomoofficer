@@ -17091,6 +17091,9 @@ def test_report_date_does_not_trigger_bot_date_clarification():
     "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; wat doe ik "
     "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
     "of kopen? Lees alleen.",
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
 ])
 def test_iso_report_date_and_yearless_bot_clock_keep_separate_sources(monkeypatch, question):
     from datetime import datetime
@@ -17167,6 +17170,9 @@ def test_report_without_date_does_not_borrow_yearless_bot_date():
     report_only_date = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; "
                         "mijn AAPL-botbesluit om 23:45 CET is geblokkeerd.")
     assert FinnResponsesFrontDoor._referenced_bot_check_minute(report_only_date) is None
+    lower_case_next_sentence = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. "
+                                "mijn AAPL-botbesluit om 23:45 CET is geblokkeerd.")
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(lower_case_next_sentence) is None
 
 
 def test_available_dated_report_is_compared_with_same_bot_decision():

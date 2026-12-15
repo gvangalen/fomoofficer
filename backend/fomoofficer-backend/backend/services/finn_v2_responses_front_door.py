@@ -112,6 +112,7 @@ from backend.services.finn_v2_factual_source_answer import (
 )
 
 logger = logging.getLogger(__name__)
+_DATE_CLAUSE_BOUNDARY = r";|\n|[!?]|\.\s+(?=[A-ZÀ-Ö])"
 
 _QUOTE_QUESTION = re.compile(r"\b(?:koers|koersen|prijs|prijzen|quote|price|prices|kurs|kurse)\b", re.IGNORECASE)
 
@@ -2156,9 +2157,10 @@ class FinnResponsesFrontDoor:
 
     @staticmethod
     def _calendar_date_owner(message: str, start: int, end: int) -> str | None:
-        boundary = r";|\n|[!?]|\.\s+(?=[A-ZÀ-Ö])"
-        before = re.split(boundary, message[max(0, start - 90):start])[-1]
-        after = re.split(boundary, message[end:end + 90])[0]
+        before = re.split(_DATE_CLAUSE_BOUNDARY, message[max(0, start - 90):start],
+                          flags=re.I)[-1]
+        after = re.split(_DATE_CLAUSE_BOUNDARY, message[end:end + 90],
+                         flags=re.I)[0]
         cue_pattern = r"\b(?:bot\w*|besluit\w*|beslissing\w*|koopvoorstel\w*|dagrapport|rapport|report)\b"
         cues = [
             (distance, "report" if re.fullmatch(r"(?:dagrapport|rapport|report)", cue.group(), re.I)
@@ -2572,7 +2574,7 @@ class FinnResponsesFrontDoor:
         # to that clause; an undated report must not inherit the quote date.
         report_clause = message[report_mention.end():]
         clause_end = re.search(
-            r";|\n|[!?]|\.\s+[A-ZÀ-Ö]|"
+            _DATE_CLAUSE_BOUNDARY + r"|"
             r"\b(?:bot(?:besluit|beslissing|check)?|weekbot)\b|"
             r"\b(?:met|tegen|versus|en)\s+(?:(?:de|het)\s+)?"
             r"(?:(?:actuele|huidige|nieuwste|laatste)\s+)?"
