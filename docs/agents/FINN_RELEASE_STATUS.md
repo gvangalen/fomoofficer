@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO rapportvergelijking: bronvast vervolg (15 december 2026)
 
-Phase: `LOCAL_CANDIDATE_CI_RUNNING`. Onafhankelijke ingelogde QA op publieke
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Onafhankelijke ingelogde QA op publieke
 SHA `d8d9548d6802cac99181596a2dc4772466e375e2` gaf `NOT_ACCEPTED` voor
 de exacte vraag over het BTC/EUR-dagrapport van 14 december en bot 304 van
 27 november. CFO vond het besluit en de afzonderlijke Paper-koop, maar liet
@@ -17,8 +17,10 @@ algemene BTC/EUR- en BTC/USDT-scores. De natuurlijke bot-304-vraag, bot 300
 en bot 129 slaagden. Geen orders of botwijzigingen; polling/SSE,
 backend-orderstatus en Live-data bleven `UNTESTED`.
 
-De reparatiekandidaat is `123d78f76169194a1697d1c0926eba3faee466f2`
-in PR #1706. Het antwoord noemt BTC/EUR expliciet, vertaalt de opgeslagen
+De reparatiekandidaat `123d78f76169194a1697d1c0926eba3faee466f2`
+is via [PR #1706](https://github.com/gvangalen/fomoofficer/pull/1706)
+als product-SHA `f78b6af3c4e9a7ff8ab5560742bb8b2b584c6046`
+samengevoegd. Het antwoord noemt BTC/EUR expliciet, vertaalt de opgeslagen
 DCA-reden, rondt trade en ledger afzonderlijk op twee decimalen af en
 vergelijkt gelijke bronmomenten op secondeprecisie. Een anaforische
 vervolgvraag leest dezelfde eigenaargebonden bronnen opnieuw. Rapport en
@@ -34,8 +36,14 @@ geïsoleerde prefork worker- en actiecontractmatrix had `all_passed: true`
 `.local-finn-parity-artifacts/cfo-report-source-followup-final-20261215.json`,
 SHA-256 `9027e57c040eec5c3959cf66564a6b33bfb8b564cb43f1215cd9e9f32c70264f`.
 Onafhankelijke read-only QA-, Security- en Architecture-codecontrole vond
-geen resterende concrete blokkade. PR-CI, main-CI, Auto Deploy en live QA
-zijn nog niet afgerond.
+geen resterende concrete blokkade.
+[PR-CI 49462969003](https://github.com/gvangalen/fomoofficer/actions/runs/49462969003)
+en [main-CI 49464087567](https://github.com/gvangalen/fomoofficer/actions/runs/49464087567)
+slaagden. [Auto Deploy 49464925681](https://github.com/gvangalen/fomoofficer/actions/runs/49464925681)
+slaagde. Publieke backend `/api/health` en frontend `/build-info.json`
+gaven HTTP 200 en beide product-SHA `f78b6af3c4e9a7ff8ab5560742bb8b2b584c6046`.
+Deze statuswijziging creëert een nieuwe main-SHA; CI, Auto Deploy en beide
+publieke SHA's moeten daarna opnieuw gelijk worden bevonden voordat QA begint.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test in het
 bestaande ingelogde, alleen-lezen testaccount exact: “Vergelijk het opgeslagen
