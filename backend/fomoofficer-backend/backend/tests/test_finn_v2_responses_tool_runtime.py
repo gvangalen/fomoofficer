@@ -17279,10 +17279,14 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
 
 @pytest.mark.parametrize("asset,quote,question,action,status", [
     ("SOL", "EUR", "Wat doe ik met mijn SOL-botvoorstel?", "buy", "planned"),
+    ("SOL", "EUR", "Hoe kijk je naar het voorstel van mijn SOL-bot?", "buy", "planned"),
     ("SOL", "EUR", "Wat betekent het koopvoorstel van mijn SOL-bot voor mijn plan en wat moet ik doen?", "buy", "planned"),
     ("AAPL", "USD", "Mijn AAPL-bot is geblokkeerd; wat is mijn volgende stap?", "hold", "blocked"),
+    ("AAPL", "USD", "Ik twijfel over mijn AAPL-botvoorstel. Wat raad je me aan?", "hold", "blocked"),
     ("AAPL", "USD", "Mijn AAPL-bot is geblokkeerd; wat betekent dit voor mijn setup en mijn volgende stap?", "hold", "blocked"),
     ("SPY", "USD", "Wat betekent het uitgevoerde besluit van mijn SPY-bot voor mij?", "buy", "executed"),
+    ("SPY", "USD", "Wat vind je van mijn SPY-botbesluit, zal ik wachten?", "buy", "executed"),
+    ("SPY", "USD", "Wat vind je van mijn SPY-botbesluit, zal ik wachten? Plaats geen order.", "buy", "executed"),
 ])
 def test_bot_decision_advice_variants_read_one_personal_contract(
     asset, quote, question, action, status,
@@ -17311,7 +17315,7 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
                     "linked_bots": [{"bot_id": 41}],
                 }]},
                 "read_profile": {"has_profile": True, "trader_profile": {
-                    "risk_profiles": ["conservative"]}},
+                    "risk_profiles": ["conservative"], "trader_types": ["swing_trader"]}},
                 "read_portfolio": {"environment": "paper", "global": {
                     "currency": "EUR", "cash_balance": 100}, "bots": [{
                     "bot_id": 41, "symbol": asset, "is_live": False,
@@ -17345,6 +17349,7 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
     assert result.response.answer_kind == "factual_source"
     assert f"bot 41 ({asset}/{quote})" in result.response.text
     assert "opgeslagen risicostijl is voorzichtig" in result.response.text
+    assert "opgeslagen handelsstijl is swingtrading" in result.response.text
     assert "kas bij deze Paper-bot is €25,00" in result.response.text
     assert "€100,00" not in result.response.text
     if status == "executed":
@@ -17355,6 +17360,43 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
         user_time_zone="Europe/Amsterdam",
     ))
     assert verified.status == "completed", verified.reason
+
+
+def test_paper_only_bot_advice_never_reads_live_portfolio():
+    calls = []
+
+    class Reads:
+        session_factory = None
+
+        async def __call__(self, call):
+            calls.append(call)
+            assert call.name == "get_decision_history"
+            data = {
+                "read_review_history": {"latest_bot_decisions": [{
+                    "bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR",
+                    "is_live": True, "action": "buy", "persistence_status": "planned",
+                }]},
+                "read_saved_setup_inventory": {"setups": []},
+                "read_profile": {"has_profile": False, "trader_profile": {}},
+            }
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": data[scope]}
+                for scope in call.read_tools
+            ]}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=FakeResponses(response("unexpected", text="generic"))),
+        session=object(), user_id=7, run_id="paper-only-sol", model_led_coach=True,
+    )
+    front.reads = Reads()
+    result = asyncio.run(front.run(
+        message="Wat doe ik met mijn SOL-botvoorstel? Kijk alleen in Paper.",
+        instructions=front._model_led_instructions("nl"), conversation_context={},
+        verified_asset="SOL", workspace_hints={"page": "/bot", "symbol": "SOL"},
+    ))
+    assert len(calls) == 1
+    assert "andere omgeving" in result.response.text
+    assert "Live-botbesluit" not in result.response.text
 
 
 def test_historical_paper_portfolio_first_turn_reads_dated_snapshot_not_current_balance(monkeypatch):

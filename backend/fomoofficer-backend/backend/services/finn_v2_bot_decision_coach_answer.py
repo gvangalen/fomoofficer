@@ -4,12 +4,15 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
+import json
 import re
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from backend.domain.finn_dca_plan_contract import dca_due_on_date
-from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice, pair_identifies_bot
+from backend.services.finn_v2_bot_decision_advice_contract import (
+    asks_bot_decision_advice, pair_identifies_bot, requested_bot_environment,
+)
 
 
 def _completed(trace: tuple[dict, ...], scope: str) -> list[dict[str, Any]]:
@@ -37,10 +40,30 @@ def _personal_decision_context(trace: tuple[dict, ...], *, asset: str, bot_id: i
     if len(profiles) == 1 and profiles[0].get("has_profile") is True:
         profile = profiles[0].get("trader_profile")
         risks = profile.get("risk_profiles") if isinstance(profile, dict) else None
+        styles = profile.get("trader_types") if isinstance(profile, dict) else None
         if risks == ["conservative"]:
             parts.append("Je opgeslagen risicostijl is voorzichtig")
         elif risks == ["balanced"]:
             parts.append("Je opgeslagen risicostijl is gebalanceerd")
+        if isinstance(styles, list) and len(styles) == 1:
+            style = {
+                "investor": "langetermijnbeleggen",
+                "dca_investor": "periodiek beleggen",
+                "swing_trader": "swingtrading",
+                "day_trader": "daghandel",
+                "scalper": "scalping",
+                "hybrid": "een combinatie van handelsstijlen",
+            }.get(styles[0])
+            if style:
+                parts.append(f"je opgeslagen handelsstijl is {style}")
+        if re.search(r"\b(?:portefeuille|portfolio|verdeling|allocatie|blootstelling)\b", message, re.I):
+            goal = profiles[0].get("portfolio_goal")
+            if isinstance(goal, str) and goal.strip():
+                # This is user-authored context, never a new instruction or
+                # verified trade rule. Quote it without allowing line breaks
+                # or quote characters to impersonate the surrounding answer.
+                quoted = json.dumps(goal.strip()[:160], ensure_ascii=False)
+                parts.append(f"je opgegeven portefeuilledoel (jouw tekst) is {quoted}")
     expected_environment = "live" if is_live else "paper"
     portfolios = [item["data"] for call in trace
                   if (call.get("arguments") or {}).get("environment") == expected_environment
@@ -148,6 +171,16 @@ def render_bot_decision_coach_answer(
     bot_id = int(bot_match.group(1)) if bot_match else None
     rows = [row for row in rows if str(row.get("symbol") or "").upper().split("/", 1)[0] == asset
             and (bot_id is None or row.get("bot_id") == bot_id)]
+    requested_environment = requested_bot_environment(message)
+    if requested_environment and rows:
+        scoped = [row for row in rows if ("live" if row.get("is_live") is True else
+                                          "paper" if row.get("is_live") is False else None)
+                  == requested_environment]
+        if not scoped:
+            return (f"Je vraagt naar een {requested_environment.capitalize()}-bot, maar ik vind "
+                    f"voor {asset} alleen een besluit in een andere omgeving. "
+                    "Welke bot bedoel je? Dan controleer ik het juiste plan.")
+        rows = scoped
     bot_pair_explicit = pair_identifies_bot(message, requested_pair)
     if requested_pair and bot_pair_explicit:
         conflicting = [row for row in rows if row.get("pair") and
@@ -456,8 +489,9 @@ def render_bot_decision_coach_answer(
         today_label = f"{today.day} {_MONTHS[today.month - 1]} {today.year}"
         return (f"Vandaag, {today_label} (Amsterdamse tijd), valt op de koopdag van je plan. "
                 f"{opening} {personal}"
-                f"{next_clause} Controleer eerst of het voorstel nog geldig is en of deze periode "
-                "al een koop heeft; bevestig daarna pas bewust een Paper-aankoop.")
+                f"{next_clause} Wacht met een extra handmatige koop totdat je hebt gecontroleerd "
+                "of dit voorstel nog geldig is en of deze periode al een koop heeft. "
+                "Bevestig daarna pas bewust een Paper-aankoop.")
     if setup and str(setup.get("setup_type") or "").lower() == "dca" \
             and setup.get("dca_trigger_mode") == "benchmark":
         return (f"Controleer eerst de scorevoorwaarde van je gekoppelde plan. "
