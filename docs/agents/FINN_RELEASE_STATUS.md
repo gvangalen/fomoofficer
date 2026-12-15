@@ -4,9 +4,67 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO legacy Paper-trade naast historisch botbesluit (15 december 2026)
+## CFO gedateerde rapport- en botvergelijking (15 december 2026)
 
 Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. De onafhankelijke ingelogde QA op
+de vorige publieke SHA `21a484b661634b18f464c08a82a214c1f4b2ae05` gaf
+`NOT_ACCEPTED` voor de volledige matrix. Bot 304, de ETH-weekbot 300 en de
+paarloze BTC-bot 129 slaagden, maar een expliciete vraag over het
+BTC/EUR-dagrapport van 14 december 2026 om 05:21 CET tegenover bot 304 op
+27 november 2026 om 10:08 CET leverde ten onrechte “botcheck ontbreekt” op.
+De chat bleef bovendien in de BTC/USDT-context. QA verrichtte geen orders,
+botwijzigingen of accountwrites. Terminale polling/SSE, backend-orderstatus
+en Live-posities bleven `UNTESTED`.
+
+De reparatie in [PR #1704](https://github.com/gvangalen/fomoofficer/pull/1704)
+is als product-SHA `6a9ba646f53d9f648eb1de99d52262a0f216cd98`
+samengevoegd. Rapport- en botdatums worden onafhankelijk aan hun eigen
+bronklok gebonden; het expliciete handelspaar en de bot-ID blijven ook in
+de antwoordverificatie leidend. Het rapport moet hetzelfde opgeslagen
+handelspaar aantonen. Een afzonderlijke Paper-trade wordt alleen getoond
+bij een gelijk besluit-ID of binnen tien minuten bij dezelfde bot en asset;
+een onbekend orderpaar blijft onbekend en een EUR-ledgerbeweging wordt niet
+als koopprijs genoemd. “Hetzelfde besluit” vereist zowel hetzelfde ID als
+hetzelfde absolute bronmoment. Tegenstrijdigheden worden zichtbaar benoemd.
+
+Op de exacte kandidaatcommit `709039afa19f28c74ed125c2778055c3af100611`
+slaagden **6.810 backendtests**, met 10 overgeslagen en 70 waarschuwingen.
+De lokale geïsoleerde prefork worker- en actiecontractmatrix had
+`all_passed: true`; artifact
+`.local-finn-parity-artifacts/cfo-report-dated-pair-final-20261215.json`,
+SHA-256 `10d3bb453e9a774940bbd6633608ddae542b6e33bd77fe27198b77d837440604`.
+De echte providerselectieproef slaagde met **20/20 development** en
+**109/109 regressie**, zonder parse-, validatie- of providerfouten.
+Onafhankelijke read-only QA-, Security- en Architecture-codecontrole vond
+geen resterende blokkade. [PR-CI 49454704535](https://github.com/gvangalen/fomoofficer/actions/runs/49454704535)
+slaagde. Live acceptatie van de rapportvergelijking ontbreekt nog.
+[Main-CI 49455966846](https://github.com/gvangalen/fomoofficer/actions/runs/49455966846)
+slaagde op de product-SHA. [Auto Deploy 49456938631](https://github.com/gvangalen/fomoofficer/actions/runs/49456938631)
+slaagde. Publieke backend `/api/health` en frontend `/build-info.json`
+gaven beide HTTP 200 en de product-SHA. Deze statuswijziging creëert een
+nieuwe main-SHA; CI, Auto Deploy en beide publieke SHA's moeten daarna
+opnieuw gelijk worden bevonden voordat QA begint.
+
+**Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
+statusupdate:** gebruik hetzelfde ingelogde, alleen-lezen testaccount en
+test eerst de exacte natuurlijke vraag: “Vergelijk het opgeslagen dagrapport
+van 14 december 2026 om 05:21 CET over BTC/EUR met het historische
+botbesluit van bot 304 op 27 november 2026 om 10:08 CET en de
+afzonderlijke uitgevoerde trade. Welke bron zegt wat, en wat is nu onzeker?
+Lees alleen.” Het dagrapport, het besluit en de trade moeten elk hun eigen
+bron, tijd, handelspaar en bewezen of onbewezen koppeling behouden. Het
+antwoord mag het BTC/EUR-besluit niet aan BTC/USDT koppelen of een ontbrekende
+bron verzinnen. Test daarna de eerder geslaagde natuurlijke en exact gedateerde
+bot-304-vragen, bot 300 en bot 129, met refresh, een vervolgvraag en een
+nieuwe chat. Toets terminale polling/SSE, het ontbreken van voorstellen,
+botwijzigingen en orders voor zover zichtbaar. `manifest_id=none`; beide
+fixture-actieflags `false`, geen fixturewrites, Live-acties of gewone
+accounts. QA beslist onafhankelijk `ACCEPTED` of `NOT_ACCEPTED`; ontbrekend
+bewijs wordt `UNTESTED`.
+
+## CFO legacy Paper-trade naast historisch botbesluit (15 december 2026)
+
+Phase: `QA_NOT_ACCEPTED_REPAIRED_IN_LATER_CANDIDATE`. De onafhankelijke ingelogde QA op
 publieke SHA `13507e7fe043de0d6564f6ad35730f387d8e7931` gaf
 `NOT_ACCEPTED`: bij bot 304 noemde CFO ook na refresh de afzonderlijk
 zichtbare Paper-koop van 27 november 10:08 CET (0,000176 BTC, €9,88) niet.
@@ -62,7 +120,7 @@ fixturewrites, Live-acties of gewone accounts. QA beslist onafhankelijk
 
 ## CFO botbesluitadvies voor meerdere assets (14 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Productbranch:
+Phase: `QA_NOT_ACCEPTED_REPAIRED_IN_LATER_CANDIDATE`. Productbranch:
 `codex/cfo-general-decision-coaching-20261214`; productmerge:
 `0a0a7cd0fb2944d2b3c9f48713980b20458f4910`.
 Een persoonlijke koop-of-wachtvraag over een bestaande bot leest het
