@@ -115,6 +115,12 @@ def test_paper_only_bot_question_does_not_read_or_answer_from_live_bot():
     assert requested_bot_environment("Kijk alleen in Paper en alleen in Live") == "ambiguous"
     assert not asks_for_live_account_read("Wat doe ik met mijn Live-botvoorstel?")
     assert not asks_for_live_account_read("Geen Paper; wat doe ik met mijn Live-botvoorstel?")
+    assert not asks_for_live_account_read(
+        "Wat doe ik met mijn Live-botvoorstel? Betrek mijn positie in Paper."
+    )
+    assert not asks_for_live_account_read(
+        "Wat doe ik met mijn Live-botvoorstel? Betrek mijn Paper-positie."
+    )
     assert asks_for_live_account_read(
         "Wat doe ik met mijn Live-botvoorstel? Betrek mijn Live-brokerpositie en kas."
     )

@@ -17410,6 +17410,7 @@ def test_paper_only_bot_advice_never_reads_live_portfolio(question):
 @pytest.mark.parametrize("question", [
     "Wat vind je van mijn SPY-botbesluit, zal ik wachten? Plaats geen Live-order.",
     "Wat vind je van het besluit van mijn Live-bot voor SPY, zal ik wachten?",
+    "Wat vind je van het besluit van mijn Live-bot voor SPY? Betrek mijn Paper-positie.",
 ])
 def test_live_bot_advice_without_account_read_choice_stays_on_decision(question):
     calls = []

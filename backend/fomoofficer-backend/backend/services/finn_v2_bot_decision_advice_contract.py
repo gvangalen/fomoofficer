@@ -57,7 +57,7 @@ _LIVE_SCOPE_NEGATED = re.compile(
 )
 _LIVE_ACCOUNT_READ = re.compile(
     r"\b(?:lees|gebruik|controleer|betrek|haal|bekijk|toon|read|use|check|show)\w*\b"
-    r"[^.!?;]{0,80}\b(?:mijn|my)?\s*(?:live[-\s]?)?"
+    r"[^.!?;]{0,80}\b(?:mijn|my)?\s*live[-\s]?"
     r"(?:broker\w*|portefeuille|portfolio|positie|position|kas|cash|saldo|balance)\b",
     re.I,
 )
@@ -129,8 +129,7 @@ def requested_bot_environment(message: str) -> str | None:
 def asks_for_live_account_read(message: str) -> bool:
     """A Live-bot mention alone never authorizes a Live account lookup."""
     text = str(message or "")
-    return bool(re.search(r"\blive\b", text, re.I)
-                and _LIVE_ACCOUNT_READ.search(text)
+    return bool(_LIVE_ACCOUNT_READ.search(text)
                 and not _LIVE_SCOPE_NEGATED.search(text))
 
 
