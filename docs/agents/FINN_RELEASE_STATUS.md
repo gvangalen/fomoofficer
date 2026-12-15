@@ -6,8 +6,8 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `AAPL_HISTORY_REPAIR_BUILD_VALIDATED_PENDING_CI`. Branch:
-`codex/cfo-aapl-history-repair-20261215`.
+Phase: `AAPL_HISTORY_REPAIR_DEPLOYED_PENDING_FINAL_SHA_AND_QA`. Product PR:
+[#1720](https://github.com/gvangalen/fomoofficer/pull/1720).
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
 rapportkaartflow. Terminale polling/SSE-pariteit en de afzonderlijke
@@ -74,8 +74,18 @@ afgeschermd QA-materiaal. Matrixartifact:
 `.local-finn-parity-artifacts/cfo-aapl-repair-20261215.json`, SHA-256
 `0c2206e166f2ecfd0956a1699bb7c428de8b5892580576f05280a9b29a314455`.
 Onafhankelijke read-only Security-review vond geen releaseblokkade op
-`aa4fcaea489ea8d9aaca243b6c7913a7544b26dc`. CI, deployment en
-herhaalde onafhankelijke live QA staan nog open.
+`aa4fcaea489ea8d9aaca243b6c7913a7544b26dc`. [PR-CI
+49647881462](https://github.com/gvangalen/fomoofficer/actions/runs/49647881462)
+en [main-CI
+49649171186](https://github.com/gvangalen/fomoofficer/actions/runs/49649171186)
+slaagden met vijf groene jobs. De productwijziging is samengevoegd als
+`67dfbb369665e0dbfe073dfe22502000d80b49e2`. [Auto Deploy
+49650458777](https://github.com/gvangalen/fomoofficer/actions/runs/49650458777)
+slaagde; GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` gaven HTTP 200 en dezelfde product-SHA. Deze
+statuswijziging maakt een nieuwe `main`-SHA. De laatste main-CI,
+Auto Deploy en beide publieke SHA's worden opnieuw gecontroleerd voordat
+de onafhankelijke live QA begint.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
 bestaande eigenaargebonden testaccount in de browser uitsluitend
