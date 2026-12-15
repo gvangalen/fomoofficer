@@ -19,6 +19,7 @@ test("CFO distinguishes explicitly named question pairs from page context", () =
   assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Lees https://example.com/BTC/EUR" }], ["BTC"]), []);
   assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Wat vind je van sol/eur?" }], ["SOL"]), ["SOL/EUR"]);
   assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Wat vind je van AAPL/USD?" }], ["BTC"]), ["AAPL/USD"]);
+  assert.deepEqual(explicitQuestionPairs([{ role: "user", text: "Wat vind je van AAPL/USD?" }], []), ["AAPL/USD"]);
 });
 import { runInNewContext } from "node:vm";
 import { readFinnComposerDraft, writeFinnComposerDraft } from "../lib/finnComposerDraft.mjs";

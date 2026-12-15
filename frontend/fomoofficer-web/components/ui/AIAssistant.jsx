@@ -2875,10 +2875,10 @@ function AIAssistantContent({
   const questionPairs = explicitQuestionPairs(messages, contextInstrumentOptions.map((item) => item.symbol));
   const questionPairLabel = questionPairs.length ? questionPairs.join(" · ") : "";
   const contextLabels = {
-    nl: { question: "Vraag", page: "Pagina" },
-    en: { question: "Question", page: "Page" },
-    de: { question: "Frage", page: "Seite" },
-  }[locale] || { question: "Vraag", page: "Pagina" };
+    nl: { question: "In vraag", page: "Pagina" },
+    en: { question: "In question", page: "Page" },
+    de: { question: "In Frage", page: "Seite" },
+  }[locale] || { question: "In vraag", page: "Pagina" };
   const finnContextLabel = [
     questionPairLabel ? `${contextLabels.question}: ${questionPairLabel}` : null,
     `${contextLabels.page}: ${[workspaceContextLabel, displayedContextInstrument].filter(Boolean).join(" · ")}`,

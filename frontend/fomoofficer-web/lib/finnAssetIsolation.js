@@ -15,7 +15,6 @@ export function explicitQuestionPairs(messages = [], knownSymbols = []) {
   const latestQuestion = [...messages].reverse().find((message) => message?.role === "user" && message?.text);
   if (!latestQuestion) return [];
   const allowedSymbols = new Set(knownSymbols.map(normalizeScopedAssetSymbol).filter(Boolean));
-  if (!allowedSymbols.size) return [];
   const questionWithoutUrls = String(latestQuestion.text).replace(/https?:\/\/\S+/gi, "");
   const pairs = questionWithoutUrls.matchAll(/\b([A-Za-z][A-Za-z0-9._:-]{0,19})\s*\/\s*(EUR|USDT|USDC|USD|GBP)\b/gi);
   return [...new Set([...pairs]
