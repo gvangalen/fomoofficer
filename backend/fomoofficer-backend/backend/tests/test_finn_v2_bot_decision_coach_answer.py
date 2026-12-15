@@ -685,7 +685,8 @@ def test_nearby_manual_fill_is_reported_without_claiming_proposal_link():
         "paper_fills": [{
             "decision_id": None, "execution_id": 902, "bot_id": 304,
             "symbol": "BTC", "pair": "BTC/EUR", "side": "buy", "source": "manual",
-            "filled_qty": 0.000176, "filled_amount_eur": 9.88,
+            "filled_qty": 0.000176, "filled_amount_eur": 9.90,
+            "displayed_trade_amount_eur": 9.88,
             "executed_at": "2026-11-27T09:08:20+00:00",
         }],
     }))
@@ -695,4 +696,6 @@ def test_nearby_manual_fill_is_reported_without_claiming_proposal_link():
     )
     assert "aparte Paper-koop van 0,000176 BTC voor €9,88" in answer
     assert "niet bewijzen dat die order bij dit voorstel hoort" in answer
+    assert "Paper-ledger €9,90 kasafschrijving" in answer
+    assert "verschil kan ik hier niet onderbouwen" in answer
     assert "voerde een Paper-koop uit" not in answer

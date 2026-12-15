@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (14 december 2026)
 
-Phase: `DEPLOYED_PENDING_INDEPENDENT_QA`. Productbranch:
+Phase: `NOT_ACCEPTED_LIVE_QA_REPAIR_IN_PROGRESS`. Productbranch:
 `codex/cfo-general-decision-coaching-20261214`; productmerge:
 `0a0a7cd0fb2944d2b3c9f48713980b20458f4910`.
 Een persoonlijke koop-of-wachtvraag over een bestaande bot leest het
@@ -67,6 +67,24 @@ uitspraak op die laatste SHA. De actieve QA-matrix hieronder omvat de drie
 concrete eerdere fouten: bot 304 met voorstel, reden, uitgevoerde order en
 gescheiden kas; bot 129 zonder vast handelspaar; bot 300 met opgeslagen
 DCA-reden. QA vergelijkt deze in een nieuw én hervat gesprek met de botpagina.
+
+De onafhankelijke zichtbare QA op de latere status-SHA
+`2745d220675bf43ec07a5dadf95ca86b42f65be3` gaf opnieuw
+`NOT_ACCEPTED` voor de volledige matrix. Bot 300 gaf de opgeslagen reden,
+bot 129 bleef paarloos en de Paper-kassen van bot 304 (€0,10) en totaal
+(€9.995,61) klopten. Maar de eerste uitvoeringsvraag over bot 304 noemde
+de handmatige BTC/EUR-Paper-trade van 27 november 10:08 CET nog niet.
+Na expliciete aanwijzing noemde CFO die trade los van het voorstel, maar
+gebruikte €9,90 uit de Paper-ledger terwijl de botpagina voor 0,000176 BTC
+€9,88 toont. Terminale polling/SSE-pariteit en backend-orderstatus bleven
+`UNTESTED`. Er waren geen botwijzigingen of orders.
+De tweede reparatiekandidaat `codex/cfo-historical-paper-fill-repair-20261215`
+zoekt een oudere afzonderlijke trade in een eigenaar-, bot-, exact-paar- en
+beslismomentgebonden venster, zonder die aan de voorstel-ID te koppelen.
+Bij geverifieerde EUR-waardering gebruikt CFO het tradebedrag van de
+botgeschiedenis en noemt hij een afwijkende Paper-kasafschrijving apart.
+Deze kandidaat wacht nog op volledige validatie, deployment en nieuwe
+onafhankelijke live QA; het `NOT_ACCEPTED`-oordeel blijft gelden.
 
 **Actief onafhankelijk QA-doel voor de laatste publieke SHA na deze
 statusupdate:** gebruik het ingelogde beschermde testaccount en bestaande

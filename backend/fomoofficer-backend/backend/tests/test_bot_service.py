@@ -63,6 +63,7 @@ def test_owner_paper_fills_filter_pair_and_fill_before_limit():
             assert sql.index("UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT)") < sql.index("LIMIT :limit")
             assert params == {"user_id": 7, "asset": "BTC", "quote_currency": "EUR",
                               "bot_id": 9, "market_id": 42, "decision_id": None,
+                              "executed_from": None, "executed_until": None,
                               "limit": 30}
             class Result:
                 def mappings(self):
@@ -103,6 +104,41 @@ def test_historical_paper_fill_lookup_filters_owner_and_exact_decision():
         7, 701, asset="BTC",
     ))
     assert rows[0]["filled_amount_eur"] == 9.88
+
+
+def test_historical_same_bot_pair_fill_lookup_filters_before_limit():
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+
+    instant = datetime(2026, 11, 27, 9, 8, tzinfo=timezone.utc)
+
+    class Session:
+        async def execute(self, query, params):
+            sql = str(query)
+            assert "o.bot_id=CAST(:bot_id AS BIGINT)" in sql
+            assert "UPPER(tm.quote_currency)=CAST(:quote_currency AS TEXT)" in sql
+            assert "fill_ledger.ts >= CAST(:executed_from AS TIMESTAMPTZ)" in sql
+            assert "fill_ledger.ts < CAST(:executed_until AS TIMESTAMPTZ)" in sql
+            assert "fill_ledger.verified_eur IS TRUE" in sql
+            assert params["user_id"] == 7 and params["bot_id"] == 304
+            assert params["asset"] == "BTC" and params["quote_currency"] == "EUR"
+            assert params["executed_from"] == instant - timedelta(minutes=10)
+            assert params["executed_until"] == instant + timedelta(minutes=10)
+
+            class Result:
+                def mappings(self):
+                    return self
+
+                def all(self):
+                    return [{"execution_id": 902, "decision_id": None,
+                             "displayed_trade_amount_eur": 9.88,
+                             "filled_amount_eur": 9.90}]
+
+            return Result()
+
+    rows = asyncio.run(BotRepository(Session()).get_owner_paper_fills_near_decision(
+        7, bot_id=304, asset="BTC", quote_currency="EUR", decision_at=instant,
+    ))
+    assert rows[0]["displayed_trade_amount_eur"] == 9.88
 
 
 def test_paper_price_reads_saved_exact_market_only():

@@ -616,6 +616,24 @@ class ReviewToolAdapter:
                     )
                     known = {item.get("execution_id") for item in recent}
                     recent.extend(item for item in exact if item.get("execution_id") not in known)
+                    # A proposal and a manual trade can coexist at the same
+                    # time. Search the historical window by owner, bot and
+                    # exact pair; never turn a nearby trade into a linked fill.
+                    if not exact and hasattr(self.repository, "get_owner_paper_fills_near_decision"):
+                        pair = str(decision.get("pair") or "").upper().partition("/")
+                        at = decision.get("decision_at")
+                        try:
+                            decision_at = datetime.fromisoformat(str(at).replace("Z", "+00:00"))
+                        except (TypeError, ValueError):
+                            decision_at = None
+                        if (pair[0] == requested_asset and pair[1] == "/" and pair[2]
+                                and decision_at is not None and decision_at.tzinfo is not None):
+                            nearby = await self.repository.get_owner_paper_fills_near_decision(
+                                user_id, bot_id=decision["bot_id"], asset=pair[0],
+                                quote_currency=pair[2], decision_at=decision_at,
+                            )
+                            known = {item.get("execution_id") for item in recent}
+                            recent.extend(item for item in nearby if item.get("execution_id") not in known)
             for fill in recent:
                 if (str(fill.get("execution_environment") or "").lower() != "paper"
                         or str(fill.get("status") or "").lower() != "filled"
@@ -639,6 +657,7 @@ class ReviewToolAdapter:
                     "side": fill.get("side"),
                     "filled_qty": fill.get("filled_qty"),
                     "filled_amount_eur": fill.get("filled_amount_eur"),
+                    "displayed_trade_amount_eur": fill.get("displayed_trade_amount_eur"),
                     "order_quote_amount_eur": fill.get("quote_amount_eur"),
                     "executed_at": self._utc_instant(at).isoformat() if at else None,
                     "source": fill.get("source"),
