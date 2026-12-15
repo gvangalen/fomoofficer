@@ -399,11 +399,17 @@ def render_bot_decision_coach_answer(
         # execution questions on their own order history and never infer a
         # missing purchase from this decision read.
         detail = f" Opgeslagen reden: {reason.rstrip('.')}." if reason else ""
+        account_note = (
+            " Je actuele Live-kas en brokerpositie zijn hier niet opgehaald. "
+            "Vraag apart naar je Live-portefeuille om die gegevens te controleren."
+            if re.search(r"\blive[-\s]?(?:kas|cash|saldo|positie|portefeuille|portfolio|broker\w*)\b",
+                         message, re.I) else ""
+        )
         if state in {"blocked", "error"} or data_gap:
             return (f"Wacht met bijkopen via deze Live-bot tot de blokkade is opgehelderd. "
-                    f"{opening}{detail} {personal}Controleer de Live-ordergeschiedenis, "
+                    f"{opening}{detail}{account_note} {personal}Controleer de Live-ordergeschiedenis, "
                     "brokerpositie en de ontbrekende gegevens in de botdetails voordat je opnieuw koopt.")
-        return (f"{opening}{detail} {personal}Dit is een Live-botbesluit. Controleer eerst de "
+        return (f"{opening}{detail}{account_note} {personal}Dit is een Live-botbesluit. Controleer eerst de "
                 "Live-ordergeschiedenis en de huidige brokerpositie voordat je opnieuw koopt.")
     if requested_pair and pair and pair != requested_pair.upper():
         opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "

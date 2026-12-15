@@ -17449,6 +17449,11 @@ def test_live_bot_advice_without_account_read_choice_stays_on_decision(question)
     assert len(calls) == 1
     assert "bot 41" in result.response.text
     assert "Live-botbesluit" in result.response.text
+    if "Live-kas" in question or "Live-brokerpositie" in question:
+        assert "niet opgehaald" in result.response.text
+        assert "Live-portefeuille" in result.response.text
+    else:
+        assert "niet opgehaald" not in result.response.text
 
 
 def test_historical_paper_portfolio_first_turn_reads_dated_snapshot_not_current_balance(monkeypatch):
