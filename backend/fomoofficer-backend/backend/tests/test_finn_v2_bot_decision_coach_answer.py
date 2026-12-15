@@ -5,7 +5,7 @@ import pytest
 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
 from backend.services.finn_v2_bot_decision_advice_contract import (
     asks_bot_decision_advice, BOT_DECISION_ADVICE_READS,
-    decision_environment, requested_bot_environment,
+    asks_for_live_account_read, decision_environment, requested_bot_environment,
 )
 
 
@@ -113,6 +113,11 @@ def test_paper_only_bot_question_does_not_read_or_answer_from_live_bot():
     assert requested_bot_environment("Mijn Live-bot moet buiten beschouwing blijven") == "paper"
     assert requested_bot_environment("Kijk alleen in Paper en niet in Live") == "paper"
     assert requested_bot_environment("Kijk alleen in Paper en alleen in Live") == "ambiguous"
+    assert not asks_for_live_account_read("Wat doe ik met mijn Live-botvoorstel?")
+    assert not asks_for_live_account_read("Geen Paper; wat doe ik met mijn Live-botvoorstel?")
+    assert asks_for_live_account_read(
+        "Wat doe ik met mijn Live-botvoorstel? Betrek mijn Live-brokerpositie en kas."
+    )
 
 
 def test_compound_bot_proposal_keeps_exact_pair_boundary():

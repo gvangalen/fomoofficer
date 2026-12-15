@@ -55,6 +55,12 @@ _LIVE_SCOPE_NEGATED = re.compile(
     r"\b(?:geen|zonder|niet|vermijd\w*|negeer\w*|uitsluit\w*|buiten)\b",
     re.I,
 )
+_LIVE_ACCOUNT_READ = re.compile(
+    r"\b(?:lees|gebruik|controleer|betrek|haal|bekijk|toon|read|use|check|show)\w*\b"
+    r"[^.!?;]{0,80}\b(?:mijn|my)?\s*(?:live[-\s]?)?"
+    r"(?:broker\w*|portefeuille|portfolio|positie|position|kas|cash|saldo|balance)\b",
+    re.I,
+)
 
 
 def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False) -> bool:
@@ -120,6 +126,14 @@ def requested_bot_environment(message: str) -> str | None:
     return next(iter(allowed))
 
 
+def asks_for_live_account_read(message: str) -> bool:
+    """A Live-bot mention alone never authorizes a Live account lookup."""
+    text = str(message or "")
+    return bool(re.search(r"\blive\b", text, re.I)
+                and _LIVE_ACCOUNT_READ.search(text)
+                and not _LIVE_SCOPE_NEGATED.search(text))
+
+
 def decision_environment(message: str, results: list[dict], asset: str) -> str | None:
     """Resolve one owner's bot before choosing a Paper/Live portfolio read."""
     from backend.services.asset_catalog_service import requested_catalog_trading_pair
@@ -148,8 +162,8 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
     if requested_environment == "ambiguous":
         return None
     # A generic decision question may read its Paper position. Live account
-    # cash requires an affirmative Live-bot selection in the user's request.
-    # A bot history row alone cannot broaden the requested account scope.
+    # data needs a separate explicit read request; a Live-bot mention or an
+    # exclusion of Paper alone cannot broaden the account scope.
     if requested_environment:
         rows = [row for row in rows if ("live" if row.get("is_live") is True else
                                    "paper" if row.get("is_live") is False else None)
@@ -157,7 +171,7 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
     if len(rows) != 1 or type(rows[0].get("is_live")) is not bool:
         return None
     if rows[0]["is_live"] is True and (
-        requested_environment != "live" or _LIVE_SCOPE_NEGATED.search(message)
+        requested_environment != "live" or not asks_for_live_account_read(message)
     ):
         return None
     return "live" if rows[0]["is_live"] else "paper"
