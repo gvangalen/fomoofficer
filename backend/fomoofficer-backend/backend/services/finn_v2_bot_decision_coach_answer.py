@@ -238,6 +238,7 @@ def render_bot_decision_coach_answer(
                     and str(fill.get("side") or "").lower() == "buy"]
     linked_fill = linked_fills[0] if len(linked_fills) == 1 else None
     nearby_fills = []
+    pairless_fills = []
     if linked_fill is None and row.get("is_live") is False and row.get("decision_at") and pair:
         try:
             decision_at = datetime.fromisoformat(str(row["decision_at"]).replace("Z", "+00:00"))
@@ -245,15 +246,19 @@ def render_bot_decision_coach_answer(
                 for fill in source.get("paper_fills") or []:
                     if not isinstance(fill, dict) or fill.get("bot_id") != row.get("bot_id"):
                         continue
-                    if (str(fill.get("pair") or "").upper() != pair
+                    fill_pair = str(fill.get("pair") or "").upper()
+                    if (fill_pair not in {"", pair}
+                            or str(fill.get("symbol") or "").upper().split("/", 1)[0] != asset
                             or str(fill.get("side") or "").lower() != "buy"):
                         continue
                     fill_at = datetime.fromisoformat(str(fill.get("executed_at") or "").replace("Z", "+00:00"))
                     if decision_at.tzinfo and fill_at.tzinfo and abs((fill_at - decision_at).total_seconds()) <= 600:
-                        nearby_fills.append(fill)
+                        (nearby_fills if fill_pair == pair else pairless_fills).append(fill)
         except (TypeError, ValueError):
             nearby_fills = []
-    nearby_fill = nearby_fills[0] if len(nearby_fills) == 1 else None
+            pairless_fills = []
+    nearby_fill = (nearby_fills[0] if len(nearby_fills) == 1 else
+                   pairless_fills[0] if not nearby_fills and len(pairless_fills) == 1 else None)
     filled_qty = None
     filled_amount = None
     if linked_fill is not None:
@@ -271,8 +276,15 @@ def render_bot_decision_coach_answer(
             qty = Decimal(str(nearby_fill.get("filled_qty")))
             if qty.is_finite() and qty > 0:
                 nearby_qty = format(qty.normalize(), "f").replace(".", ",")
-                nearby_amount = (_money(nearby_fill.get("displayed_trade_amount_eur"))
-                                 if pair.endswith("/EUR") else None) or _money(nearby_fill.get("filled_amount_eur"))
+                if nearby_fill.get("pair") is None:
+                    # A verified ledger movement is not the price of an order
+                    # whose quote is unknown. Show only a separately verified
+                    # bot-history amount for this legacy row.
+                    nearby_amount = _money(nearby_fill.get("displayed_trade_amount_eur"))
+                else:
+                    nearby_amount = (_money(nearby_fill.get("displayed_trade_amount_eur"))
+                                     if pair.endswith("/EUR") else None) or _money(
+                                         nearby_fill.get("filled_amount_eur"))
         except (InvalidOperation, TypeError, ValueError):
             pass
     if state in {"blocked", "error"}:
@@ -296,10 +308,15 @@ def render_bot_decision_coach_answer(
         opening += (" Het opgeslagen voorstel staat nog op Gepland; de exact gekoppelde "
                     "gevulde Paper-order bewijst wel uitvoering.")
     elif nearby_fill is not None and nearby_qty:
-        opening += (f" Rond hetzelfde beslismoment staat bij deze bot en {pair} een aparte "
+        pair_note = f" en {pair}" if nearby_fill.get("pair") else ""
+        opening += (f" Rond hetzelfde beslismoment staat bij deze bot{pair_note} een aparte "
                     f"Paper-koop van {nearby_qty} {asset}"
-                    + (f" voor {nearby_amount}. " if nearby_amount else
+                    + (f" voor {nearby_amount}. " if nearby_amount and nearby_fill.get("pair") else
+                       f"; de botgeschiedenis toont {nearby_amount} als berekend tradebedrag. "
+                       if nearby_amount else
                        "; het eurobedrag is niet betrouwbaar vast te stellen. ")
+                    + ("Het handelspaar van die order is niet opgeslagen. "
+                       if not nearby_fill.get("pair") else "")
                     + "Ik kan niet bewijzen dat die order bij dit voorstel hoort.")
     shown_fill = linked_fill if linked_fill is not None and filled_qty else nearby_fill
     shown_amount = filled_amount if shown_fill is linked_fill else nearby_amount

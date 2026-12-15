@@ -1290,7 +1290,8 @@ class BotRepository:
                                     bot_id: int | None = None, market_id: int | None = None,
                                     limit: int = 30, decision_id: int | None = None,
                                     executed_from: datetime | None = None,
-                                    executed_until: datetime | None = None) -> List[dict]:
+                                    executed_until: datetime | None = None,
+                                    include_unknown_quote: bool = False) -> List[dict]:
         """Filter owner, market and fill state before limiting coach evidence."""
         result = await self.session.execute(text("""
             SELECT e.id AS execution_id, o.bot_id, o.decision_id,
@@ -1301,11 +1302,18 @@ class BotRepository:
                                  THEN UPPER(tm.quote_currency) END) AS quote_currency,
                    o.side, e.filled_qty,
                    e.avg_fill_price, fill_ledger.filled_amount_eur,
-                   CASE WHEN COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
-                                      CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
-                                           THEN UPPER(tm.quote_currency) END)='EUR'
-                         AND fill_ledger.verified_eur IS TRUE
+                   CASE WHEN fill_ledger.verified_eur IS TRUE
                          AND e.filled_qty > 0 AND e.avg_fill_price > 0
+                         AND (COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                                       CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                            THEN UPPER(tm.quote_currency) END)='EUR'
+                              OR (COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                                           CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                                THEN UPPER(tm.quote_currency) END) IS NULL
+                                  AND o.decision_id IS NULL AND o.quote_amount_eur > 0
+                                  AND fill_ledger.filled_amount_eur IS NOT NULL
+                                  AND ABS(fill_ledger.filled_amount_eur - e.filled_qty * e.avg_fill_price)
+                                      <= GREATEST(0.05, 0.01 * fill_ledger.filled_amount_eur)))
                         THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
                    e.created_at AS executed_at,
@@ -1326,13 +1334,17 @@ class BotRepository:
             WHERE e.user_id=:user_id AND o.execution_environment='paper'
               AND e.status='filled'
               AND (CAST(:asset AS TEXT) IS NULL OR UPPER(SPLIT_PART(o.symbol, '/', 1))=CAST(:asset AS TEXT))
-              AND (POSITION('/' IN o.symbol)=0 OR tm.id IS NULL
-                   OR (UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
-                       AND UPPER(tm.quote_currency)=UPPER(SPLIT_PART(o.symbol, '/', 2))))
+              AND (tm.id IS NULL OR (UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                   AND (POSITION('/' IN o.symbol)=0
+                   OR UPPER(tm.quote_currency)=UPPER(SPLIT_PART(o.symbol, '/', 2)))))
               AND (CAST(:quote_currency AS TEXT) IS NULL OR
                    COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
                             CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
-                                 THEN UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT))
+                                 THEN UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT)
+                   OR (CAST(:include_unknown_quote AS BOOLEAN) IS TRUE AND
+                       COALESCE(NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), ''),
+                                CASE WHEN UPPER(tm.asset_symbol)=UPPER(SPLIT_PART(o.symbol, '/', 1))
+                                     THEN UPPER(tm.quote_currency) END) IS NULL))
               AND (CAST(:bot_id AS BIGINT) IS NULL OR o.bot_id=CAST(:bot_id AS BIGINT))
               AND (CAST(:market_id AS BIGINT) IS NULL OR o.market_id=CAST(:market_id AS BIGINT))
               AND (CAST(:decision_id AS BIGINT) IS NULL OR o.decision_id=CAST(:decision_id AS BIGINT))
@@ -1346,6 +1358,7 @@ class BotRepository:
                "quote_currency": quote_currency.upper() if quote_currency else None,
                "bot_id": bot_id, "market_id": market_id, "decision_id": decision_id,
                "executed_from": executed_from, "executed_until": executed_until,
+               "include_unknown_quote": include_unknown_quote,
                "limit": min(max(limit, 1), 30)})
         return [dict(row) for row in result.mappings().all()]
 
@@ -1359,9 +1372,15 @@ class BotRepository:
     async def get_owner_paper_fills_near_decision(self, user_id: int, *, bot_id: int,
                                                   asset: str, quote_currency: str,
                                                   decision_at: datetime) -> List[dict]:
-        """Find same-bot, same-pair fills around a saved decision, including old trades."""
+        """Find same-bot, same-asset fills around a saved decision.
+
+        Legacy Paper orders can store only the base symbol. Preserve their
+        unknown pair so callers can mention a separate trade without assigning
+        it to the decision's market.
+        """
         return await self.get_owner_paper_fills(
             user_id, bot_id=bot_id, asset=asset, quote_currency=quote_currency,
+            include_unknown_quote=True,
             executed_from=decision_at - timedelta(minutes=10),
             executed_until=decision_at + timedelta(minutes=10), limit=30,
         )

@@ -265,7 +265,8 @@ def test_latest_decision_reads_exact_fill_beyond_recent_asset_window():
     assert result["data"].paper_fills[0]["filled_amount_eur"] == 9.88
 
 
-def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
+@pytest.mark.parametrize("fill_quote", ["EUR", None])
+def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time(fill_quote):
     from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
     from backend.services.bot_service import BotService
 
@@ -305,7 +306,7 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
             assert (user_id, bot_id, asset, quote_currency, decision_at) == (
                 42, 304, "BTC", "EUR", instant)
             return [{"execution_id": 902, "decision_id": None, "bot_id": 304,
-                     "symbol": "BTC", "quote_currency": "EUR", "side": "buy",
+                     "symbol": "BTC", "quote_currency": fill_quote, "side": "buy",
                      "filled_qty": 0.000176, "displayed_trade_amount_eur": 9.88,
                      "filled_amount_eur": 9.90, "status": "filled",
                      "execution_environment": "paper", "executed_at": instant,
@@ -324,8 +325,32 @@ def test_historical_manual_fill_is_read_by_owner_bot_pair_and_time():
     assert result["data"].latest_bot_decisions[0]["decision_id"] == 702
     assert result["data"].referenced_bot_decisions[0]["decision_id"] == 701
     assert result["data"].paper_fills[0]["decision_id"] is None
+    assert result["data"].paper_fills[0]["pair"] == ("BTC/EUR" if fill_quote else None)
     assert result["data"].paper_fills[0]["displayed_trade_amount_eur"] == 9.88
     assert result["data"].latest_bot_decisions[0]["pair"] == "BTC/EUR"
+
+
+def test_historical_nearby_fill_keeps_legacy_order_pair_unknown():
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+
+    instant = datetime(2026, 11, 27, 9, 8, tzinfo=timezone.utc)
+    repository = object.__new__(BotRepository)
+    calls = []
+
+    async def get_owner_paper_fills(user_id, **kwargs):
+        calls.append((user_id, kwargs))
+        return [{"execution_id": 902, "symbol": "BTC", "quote_currency": None}]
+
+    repository.get_owner_paper_fills = get_owner_paper_fills
+    rows = asyncio.run(repository.get_owner_paper_fills_near_decision(
+        42, bot_id=304, asset="BTC", quote_currency="EUR", decision_at=instant,
+    ))
+    assert rows[0]["quote_currency"] is None
+    assert calls[0][0] == 42
+    assert calls[0][1]["bot_id"] == 304
+    assert calls[0][1]["asset"] == "BTC"
+    assert calls[0][1]["quote_currency"] == "EUR"
+    assert calls[0][1]["include_unknown_quote"] is True
 
 
 def test_historical_window_filters_asset_before_database_limit():
