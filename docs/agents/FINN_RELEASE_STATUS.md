@@ -4,9 +4,57 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO rapportvergelijking: bronvast vervolg (15 december 2026)
+
+Phase: `LOCAL_CANDIDATE_CI_RUNNING`. Onafhankelijke ingelogde QA op publieke
+SHA `d8d9548d6802cac99181596a2dc4772466e375e2` gaf `NOT_ACCEPTED` voor
+de exacte vraag over het BTC/EUR-dagrapport van 14 december en bot 304 van
+27 november. CFO vond het besluit en de afzonderlijke Paper-koop, maar liet
+een Engelse DCA-reden en een ongerond bedrag zien, meldde ten onrechte een
+tegenstrijdig bronmoment binnen dezelfde seconde, noemde BTC/EUR en de aparte
+€9,90-ledgerafschrijving niet duidelijk en beantwoordde de vervolgvraag met
+algemene BTC/EUR- en BTC/USDT-scores. De natuurlijke bot-304-vraag, bot 300
+en bot 129 slaagden. Geen orders of botwijzigingen; polling/SSE,
+backend-orderstatus en Live-data bleven `UNTESTED`.
+
+De reparatiekandidaat is `123d78f76169194a1697d1c0926eba3faee466f2`
+in PR #1706. Het antwoord noemt BTC/EUR expliciet, vertaalt de opgeslagen
+DCA-reden, rondt trade en ledger afzonderlijk op twee decimalen af en
+vergelijkt gelijke bronmomenten op secondeprecisie. Een anaforische
+vervolgvraag leest dezelfde eigenaargebonden bronnen opnieuw. Rapport en
+botbesluit krijgen elk een bronvingerafdruk; gewijzigde snapshots worden
+gemeld. Nieuwe asset-, paar-, bot-, datum-, tijd- en rapportselectors nemen
+de vorige selectie niet over.
+
+Op de exacte kandidaatcommit slaagden **6.811 backendtests**, 10 overgeslagen
+en 70 waarschuwingen. De echte providerselectieproef had **20/20 development**
+en **109/109 regressie**, zonder parse-, validatie- of providerfouten. De
+geïsoleerde prefork worker- en actiecontractmatrix had `all_passed: true`
+(38/38), artifact
+`.local-finn-parity-artifacts/cfo-report-source-followup-final-20261215.json`,
+SHA-256 `9027e57c040eec5c3959cf66564a6b33bfb8b564cb43f1215cd9e9f32c70264f`.
+Onafhankelijke read-only QA-, Security- en Architecture-codecontrole vond
+geen resterende concrete blokkade. PR-CI, main-CI, Auto Deploy en live QA
+zijn nog niet afgerond.
+
+**Actief onafhankelijk QA-doel na geverifieerde deployment:** test in het
+bestaande ingelogde, alleen-lezen testaccount exact: “Vergelijk het opgeslagen
+dagrapport van 14 december 2026 om 05:21 CET over BTC/EUR met het historische
+botbesluit van bot 304 op 27 november 2026 om 10:08 CET en de
+afzonderlijke uitgevoerde trade. Welke bron zegt wat, en wat is nu onzeker?
+Lees alleen.” Vereis het expliciete BTC/EUR-paar, begrijpelijke Nederlandse
+reden, gescheiden afgeronde trade- en ledgerbedragen, juiste bronmomenten en
+een ongeclaimde koppeling tussen voorstel en losse koop. Vraag vervolgens
+welk paar en welke twee momenten tegenstrijdig waren, ook na refresh en in
+een nieuwe chat. Herhaal de natuurlijke bot-304-vragen, ETH-bot 300 en de
+paarloze BTC-bot 129; toets voor zover zichtbaar geen voorstellen, writes of
+orders en terminale polling/SSE. `manifest_id=none`, beide fixture-actieflags
+`false`, geen fixturewrites of Live-acties. QA beslist onafhankelijk
+`ACCEPTED` of `NOT_ACCEPTED`; ontbrekend bewijs wordt `UNTESTED`.
+
 ## CFO gedateerde rapport- en botvergelijking (15 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. De onafhankelijke ingelogde QA op
+Phase: `QA_NOT_ACCEPTED_REPAIRED_IN_LATER_CANDIDATE`. De onafhankelijke ingelogde QA op
 de vorige publieke SHA `21a484b661634b18f464c08a82a214c1f4b2ae05` gaf
 `NOT_ACCEPTED` voor de volledige matrix. Bot 304, de ETH-weekbot 300 en de
 paarloze BTC-bot 129 slaagden, maar een expliciete vraag over het
