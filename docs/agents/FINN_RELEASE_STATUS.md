@@ -101,7 +101,8 @@ van deze kandidaat zijn nog onbeproefd. Niet gedeployd.
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `BUILD_VALIDATED_AWAITING_CI`. De voorgaande browserproef op live
+Phase: `PRODUCT_DEPLOYED_AWAITING_FINAL_STATUS_SHA_AND_INDEPENDENT_QA`.
+De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
 rapportkaartflow. Terminale polling/SSE-pariteit en de afzonderlijke
 backend-orderkoppeling bleven daarbij `UNTESTED`; de gebruiker heeft besloten
@@ -132,8 +133,16 @@ samengevoegde code.
 Een latere `main`-wijziging aan het handmatige ordervoorbeeld is daarna
 zonder conflict mee gemerged op `8d99424599f4ea0bf0b112ec00f14cade2e88621`.
 De gecombineerde gerichte CFO- en ordertests slaagden **1.273/1.273**;
-de volledige CI op deze laatste combinatie staat nog open.
-Er is voor deze kandidaat nog geen deployment of onafhankelijke live-QA.
+de volledige [PR-CI 49633452779](https://github.com/gvangalen/fomoofficer/actions/runs/49633452779)
+en [main-CI 49634926919](https://github.com/gvangalen/fomoofficer/actions/runs/49634926919)
+slaagden beide met vijf groene jobs. [PR #1715](https://github.com/gvangalen/fomoofficer/pull/1715)
+werd als product-SHA `69a2c89a6852998e0bf8e95a6f2994d52d93d4e2` samengevoegd.
+[Auto Deploy 49636346916](https://github.com/gvangalen/fomoofficer/actions/runs/49636346916)
+slaagde. GitHub `main`, backend `/api/health` en frontend `/build-info.json`
+gaven HTTP 200 en dezelfde product-SHA. Deze statuswijziging maakt een
+nieuwe SHA: de laatste main-CI, Auto Deploy en publieke SHA's moeten daarna
+opnieuw gelijk worden bevonden voordat QA begint.
+Onafhankelijke live-QA staat nog open.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
 bestaande eigenaargebonden testaccount in de browser uitsluitend
