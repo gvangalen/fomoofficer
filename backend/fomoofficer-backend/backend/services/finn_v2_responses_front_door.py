@@ -2413,12 +2413,23 @@ class FinnResponsesFrontDoor:
 
     @staticmethod
     def _report_comparison_anaforic_followup(message: str) -> bool:
-        """Use prior report selectors only when the user names no new subject."""
+        """Recognize a source-moment follow-up, including a two-pair clarification."""
+        pair_options = re.findall(r"\b([A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10})\b", message)
+        pair_choice = (
+            len(pair_options) == 2
+            and len({option.upper() for option in pair_options}) == 2
+            and all(requested_catalog_trading_pair(option) for option in pair_options)
+            and len({option.split("/", 1)[0].upper() for option in pair_options}) == 1
+            and re.search(r"\b(?:of|or)\b", message, re.I)
+            and re.search(r"\b(?:die|deze)\s+rapportvergelijking\b", message, re.I)
+            and mentioned_catalog_symbols(message) == {pair_options[0].split("/", 1)[0].upper()}
+        )
         return bool(
-            re.search(r"\b(?:welk(?:e)?\s+(?:handelspaar|paar)|handelspaar)\b", message, re.I)
-            and re.search(r"\b(?:momenten?|tijd(?:stippen?)?|tegenstrijd\w*)\b", message, re.I)
-            and not mentioned_catalog_symbols(message)
-            and not requested_catalog_trading_pair(message)
+            (re.search(r"\b(?:welk(?:e)?\s+(?:handelspaar|paar)|handelspaar)\b", message, re.I)
+             or (pair_choice and re.search(r"\bbedoel\w*\b", message, re.I)))
+            and re.search(r"\b(?:(?:bron)?momenten?|tijd(?:stippen?)?|tegenstrijd\w*)\b", message, re.I)
+            and (pair_choice or (not mentioned_catalog_symbols(message)
+                                 and not requested_catalog_trading_pair(message)))
             and focused_bot_id(message, None) is None
             and not FinnResponsesFrontDoor._calendar_date_matches(message)
             and not re.search(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\b", message)
@@ -3811,7 +3822,11 @@ class FinnResponsesFrontDoor:
                         and prior_args.get("_decision_window_start_utc")
                         and isinstance(prior_args.get("pair"), str)
                         and type(prior_args.get("bot_id")) is int
-                        and len(prior_reports) == 1 and len(prior_histories) == 1):
+                        and len(prior_reports) == 1 and len(prior_histories) == 1
+                        and (not re.findall(r"\b[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10}\b", message)
+                             or str(prior_args["pair"]).upper() in {
+                                 option.upper() for option in re.findall(
+                                     r"\b[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10}\b", message)})):
                     expected_fingerprint = report_source_fingerprint(prior_reports[0])
                     expected_bot_fingerprint = bot_decision_source_fingerprint(
                         prior_histories[0], symbol=str(prior_args["asset"]),
