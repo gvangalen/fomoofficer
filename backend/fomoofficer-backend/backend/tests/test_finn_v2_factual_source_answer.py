@@ -706,6 +706,120 @@ def test_missing_historical_botcheck_names_the_available_report():
     assert "botcheck is niet gevonden" in later
 
 
+def test_report_and_bot_dates_bind_separately_with_explicit_pair():
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+    question = (
+        "Vergelijk het opgeslagen dagrapport van 14 december 2026 om 05:21 CET over BTC/EUR "
+        "met het historische botbesluit van bot 304 op 27 november 2026 om 10:08 CET "
+        "en de afzonderlijke uitgevoerde trade. Welke bron zegt wat, en wat is nu onzeker? Lees alleen."
+    )
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(question) == "2026-11-27T09:08:00+00:00"
+    response, call = _run(
+        question,
+        [{"scope": "read_review_history", "status": "completed", "data": {
+            "referenced_bot_decisions": [{
+                "bot_id": 304, "decision_id": 44, "symbol": "BTC", "pair": "BTC/EUR",
+                "action": "buy", "decision_at": "2026-11-27T09:08:00+00:00",
+                "safety_reason": "Voorstel van tien euro",
+            }, {
+                "bot_id": 305, "decision_id": 45, "symbol": "BTC", "pair": "BTC/USDT",
+                "action": "hold", "decision_at": "2026-11-27T09:08:20+00:00",
+                "safety_reason": "Ander handelspaar",
+            }],
+            "paper_fills": [{
+                "bot_id": 304, "decision_id": None, "symbol": "BTC", "pair": None,
+                "side": "buy", "filled_qty": "0.00017557",
+                "executed_at": "2026-11-27T09:08:45+00:00",
+                "displayed_trade_amount_eur": "9.88", "filled_amount_eur": "9.90",
+            }],
+        }},
+         {"scope": "read_latest_report", "status": "completed", "data": {
+             "report_date": "2026-12-14", "generated_at": "2026-12-14T04:21:00+00:00",
+             "score_source_snapshot": {"report_v2": {"automation": {"bots": [{
+                 "bot_id": 304, "symbol": "BTC", "trading_pair": "BTC/EUR",
+                 "latest_decision": {"id": 44, "at": "2026-11-27T09:08:00+00:00",
+                                     "reason": "Voorstel van tien euro"},
+             }]}}},
+         }}],
+        verified_asset="BTC", workspace_hints={"page": "/bot", "symbol": "BTC", "trading_pair": "BTC/USDT"},
+    )
+    assert call.inputs["_decision_window_start_utc"] == "2026-11-27T09:08:00+00:00"
+    assert call.inputs["report_date"] == "2026-12-14"
+    assert call.inputs["pair"] == "BTC/EUR"
+    assert "0.00017557 BTC" in response.text
+    assert "los van het voorstel" in response.text
+    assert "berekend tradebedrag" in response.text
+    assert "€9,90" not in response.text
+    assert "niet eenduidig" not in response.text
+    assert "Ander handelspaar" not in response.text
+    assert "hetzelfde eerdere botbesluit" in response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=response, locale="nl",
+    ))
+    assert verified.status == "completed", (verified.reason, verified.rejection_details)
+
+
+def test_report_clock_is_not_used_as_historical_bot_clock_or_date():
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Vergelijk het botbesluit in het dagrapport van 14 december 2026 om 05:21 CET "
+        "met de botcheck van bot 304 op 27 november 2026 om 10:08 CET."
+    ) == "2026-11-27T09:08:00+00:00"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Vergelijk het dagrapport van 14 december 2026 om 05:21 CET "
+        "met bot 304 zijn check om 10:08 CET."
+    ) is None
+
+
+def test_report_comparison_requires_exact_pair_and_nearby_trade():
+    from backend.services.finn_v2_factual_source_answer import render_report_bot_check_comparison
+
+    question = ("Vergelijk het dagrapport van 14 december 2026 om 05:21 CET over BTC/EUR "
+                "met bot 304 op 27 november 2026 om 10:08 CET en de trade.")
+    history = {"referenced_bot_decisions": [{
+        "bot_id": 304, "decision_id": 44, "symbol": "BTC", "pair": "BTC/EUR",
+        "decision_at": "2026-11-27T09:08:00+00:00", "safety_reason": "Voorstel",
+    }], "paper_fills": [{
+        "bot_id": 304, "decision_id": None, "symbol": "BTC", "pair": None,
+        "side": "buy", "filled_qty": "0.99", "executed_at": "2026-12-01T10:00:00+00:00",
+    }]}
+    report = {"generated_at": "2026-12-14T04:21:00+00:00",
+              "score_source_snapshot": {"report_v2": {"automation": {"bots": [{
+                  "bot_id": 304, "symbol": "BTC", "trading_pair": None,
+                  "latest_decision": {"at": "2026-11-27T09:08:00+00:00", "reason": "Voorstel"},
+              }]}}}}
+    result = {"results": [
+        {"scope": "read_review_history", "status": "completed", "data": history},
+        {"scope": "read_latest_report", "status": "completed", "data": report},
+    ]}
+    unknown_pair = render_report_bot_check_comparison(
+        result, symbol="BTC", message=question, pair="BTC/EUR", bot_id=304,
+    )
+    assert "Handelspaar" in unknown_pair or "handelspaar" in unknown_pair
+    assert "0.99" not in unknown_pair
+    report["score_source_snapshot"]["report_v2"]["automation"]["bots"][0]["trading_pair"] = "BTC/EUR"
+    known_pair = render_report_bot_check_comparison(
+        result, symbol="BTC", message=question, pair="BTC/EUR", bot_id=304,
+    )
+    assert "0.99" not in known_pair
+    report_decision = report["score_source_snapshot"]["report_v2"]["automation"]["bots"][0]["latest_decision"]
+    report_decision["id"] = 45
+    different_id = render_report_bot_check_comparison(
+        result, symbol="BTC", message=question, pair="BTC/EUR", bot_id=304,
+    )
+    assert "zonder gelijk besluit-ID" in different_id
+    assert "hetzelfde eerdere botbesluit" not in different_id
+    report_decision["id"] = 44
+    report_decision["at"] = "2026-11-27T09:09:00+00:00"
+    conflicting_time = render_report_bot_check_comparison(
+        result, symbol="BTC", message=question, pair="BTC/EUR", bot_id=304,
+    )
+    assert "bronmomenten spreken elkaar tegen" in conflicting_time
+    assert "hetzelfde eerdere botbesluit" not in conflicting_time
+
+
 def test_report_bot_comparison_keeps_displayed_and_raw_block_reasons_distinct():
     from backend.services.finn_v2_factual_source_answer import render_report_bot_check_comparison
 

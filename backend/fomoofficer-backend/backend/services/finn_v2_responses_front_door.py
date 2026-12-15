@@ -2413,16 +2413,44 @@ class FinnResponsesFrontDoor:
     @staticmethod
     def _referenced_bot_check_minute(message: str) -> str | None:
         """Resolve an explicit local bot-check clock to one owner-read UTC minute."""
-        match = re.search(
+        candidate_matches = list(re.finditer(
             r"\b(?:bot(?:besluit|beslissing|check)?|check|beoordeling)\b[^.!?\n]{0,100}?"
             r"\b([01]?\d|2[0-3]):([0-5]\d)\s*(CET|CEST)\b",
             message, re.I,
-        )
-        if not match:
+        ))
+        if not candidate_matches:
             return None
+        clocks = list(re.finditer(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:CET|CEST)\b", message, re.I))
+        if len(clocks) > 1:
+            report_clock = re.search(
+                r"\b(?:dagrapport|ochtendrapport|rapport|report)\b[^.!?\n]{0,80}?"
+                r"\b(?:[01]?\d|2[0-3]):[0-5]\d\s*(?:CET|CEST)\b",
+                message, re.I,
+            )
+            if report_clock:
+                candidate_matches = [candidate for candidate in candidate_matches
+                                     if candidate.end() != report_clock.end()]
+        if len(candidate_matches) != 1:
+            return None
+        match = candidate_matches[0]
         local_now = datetime.now(ZoneInfo("Europe/Amsterdam"))
         day = local_now.date()
-        dated = re.search(r"\b(20\d{2})-(\d{2})-(\d{2})\b", message)
+        # A report date must never become the bot-check date, even if it is
+        # the only date in the question.
+        clock_clause = match.group(0)
+        all_dates = list(re.finditer(
+            r"\b(?:20\d{2}-\d{2}-\d{2}|[0-3]?\d\s+(?:januari|februari|maart|"
+            r"april|mei|juni|juli|augustus|september|oktober|november|december)\s+20\d{2})\b",
+            message, re.I,
+        ))
+        bot_dates = [item for item in all_dates
+                     if FinnResponsesFrontDoor._calendar_date_owner(
+                         message, item.start(), item.end()) == "bot"]
+        if len(bot_dates) > 1 or (all_dates and not bot_dates):
+            return None
+        if bot_dates:
+            clock_clause = bot_dates[0].group(0) + " " + clock_clause
+        dated = re.search(r"\b(20\d{2})-(\d{2})-(\d{2})\b", clock_clause)
         if dated:
             try:
                 day = date(int(dated.group(1)), int(dated.group(2)), int(dated.group(3)))
@@ -2431,7 +2459,7 @@ class FinnResponsesFrontDoor:
         else:
             dutch_date = re.search(
                 r"\b([0-3]?\d)\s+(januari|februari|maart|april|mei|juni|juli|augustus|"
-                r"september|oktober|november|december)\s+(20\d{2})\b", message, re.I,
+                r"september|oktober|november|december)\s+(20\d{2})\b", clock_clause, re.I,
             )
             if dutch_date:
                 months = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
@@ -3969,7 +3997,9 @@ class FinnResponsesFrontDoor:
                 elif fact_kind == "report_bot_check_comparison":
                     call = replace(catalog.validate("get_decision_history", {"asset": symbol}),
                                    read_tools=("read_review_history", "read_latest_report"),
-                                   inputs={"asset": symbol, "_latest_bot_decisions_only": True})
+                                   inputs={"asset": symbol, "_latest_bot_decisions_only": True,
+                                           **({"pair": f"{pair[0]}/{pair[1]}"}
+                                              if pair and pair[0] == symbol else {})})
                     call = self._bind_bot_decision_evidence(
                         call, message=message, read_only=True,
                         user_time_zone=workspace_hints.get("time_zone"))
@@ -4026,6 +4056,8 @@ class FinnResponsesFrontDoor:
                 elif fact_kind == "report_bot_check_comparison":
                     fact_text = render_report_bot_check_comparison(
                         read_result, symbol=symbol, message=message,
+                        pair=f"{pair[0]}/{pair[1]}" if pair and pair[0] == symbol else None,
+                        bot_id=focused_bot_id(message, previous_response),
                     )
                 elif fact_kind == "bot_decision":
                     mode = False if re.search(r"\bPaper\b", message, re.I) else (

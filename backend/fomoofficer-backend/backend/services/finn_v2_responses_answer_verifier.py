@@ -3818,6 +3818,8 @@ class FinnResponsesAnswerVerifier:
                     and args.get("_decision_window_start_utc"):
                 expected = render_report_bot_check_comparison(
                     read, symbol=symbol, message=message,
+                    pair=str(args.get("pair") or "").upper() or None,
+                    bot_id=args.get("bot_id") if type(args.get("bot_id")) is int else None,
                 )
             elif scopes in ({"read_review_history"}, {"read_review_history", "read_portfolio"}) \
                     and exit_facts is not None:

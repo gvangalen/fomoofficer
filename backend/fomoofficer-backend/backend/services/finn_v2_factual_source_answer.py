@@ -900,6 +900,7 @@ def render_bot_hold_quote_coach(
 
 def render_report_bot_check_comparison(
     result: dict[str, Any], *, symbol: str, message: str = "",
+    pair: str | None = None, bot_id: int | None = None,
 ) -> str:
     """Compare one requested historical check with the saved report, by bot ID."""
     history, history_error = _read(result, "read_review_history")
@@ -932,7 +933,9 @@ def render_report_bot_check_comparison(
                 + (f"Ook de genoemde {symbol}-botcheck is niet gevonden. " if missing_check else "")
                 + "Ik kan de botredenen daarom niet betrouwbaar vergelijken.")
     historical = [row for row in history.get("referenced_bot_decisions") or []
-                  if isinstance(row, dict) and str(row.get("symbol") or "").upper().split("/", 1)[0] == symbol]
+                  if isinstance(row, dict) and str(row.get("symbol") or "").upper().split("/", 1)[0] == symbol
+                  and (bot_id is None or row.get("bot_id") == bot_id)
+                  and (pair is None or str(row.get("pair") or "").upper() == pair.upper())]
     if len(historical) != 1:
         report_status = (f"Ik heb een opgeslagen {symbol}-dagrapport van {report_generated} gelezen. "
                          if report_generated else
@@ -951,10 +954,12 @@ def render_report_bot_check_comparison(
     bots = automation.get("bots") if isinstance(automation, dict) else None
     report_bots = [bot for bot in bots or [] if isinstance(bot, dict)
                    and bot.get("bot_id") == check.get("bot_id")
-                   and str(bot.get("symbol") or "").upper().split("/", 1)[0] == symbol]
+                   and str(bot.get("symbol") or "").upper().split("/", 1)[0] == symbol
+                   and (pair is None or str(bot.get("trading_pair") or "").upper() == pair.upper())]
     if len(report_bots) != 1 or not isinstance(report_bots[0].get("latest_decision"), dict):
         return (f"De check voor {symbol} is gevonden, maar het dagrapport bevat geen eenduidig besluit "
-                "voor dezelfde bot. De verschillende redenen zijn daarom niet verifieerbaar.")
+                f"voor dezelfde bot{f' en {pair}' if pair else ''}. "
+                "Het handelspaar of de reden in de rapportsnapshot is daarom niet verifieerbaar.")
     report_decision = report_bots[0]["latest_decision"]
     report_at = report_decision.get("at_amsterdam") or _moment(report_decision.get("at"))
     check_at = check.get("decision_at_amsterdam") or _moment(check.get("decision_at"))
@@ -973,12 +978,82 @@ def render_report_bot_check_comparison(
         f"{check_reason or 'geen controleerbare reden'}; "
         f"actie {check.get('action') or 'onbekend'}."
     )
-    lines.append(
-        "Dit zijn twee beoordelingen op verschillende momenten. De tweede reden vervangt de "
-        "eerste niet achteraf. Verander de weging of bot niet om alsnog een koopmatch te maken. "
-        "Controleer bij de volgende beursopening de verse koers, de score tegenover je opgeslagen "
-        "band en de nieuwe botbeslissing voordat je iets verandert of handelt."
-    )
+    try:
+        check_instant = datetime.fromisoformat(str(check.get("decision_at") or "").replace("Z", "+00:00"))
+    except ValueError:
+        check_instant = None
+    fills = []
+    for fill in history.get("paper_fills") or []:
+        if (not isinstance(fill, dict) or fill.get("bot_id") != check.get("bot_id")
+                or str(fill.get("symbol") or "").upper().split("/", 1)[0] != symbol
+                or (pair and fill.get("pair") and str(fill.get("pair")).upper() != pair.upper())):
+            continue
+        linked = (type(fill.get("decision_id")) is int
+                  and fill.get("decision_id") == check.get("decision_id"))
+        try:
+            fill_instant = datetime.fromisoformat(str(fill.get("executed_at") or "").replace("Z", "+00:00"))
+            nearby = bool(check_instant and check_instant.tzinfo and fill_instant.tzinfo
+                          and abs((fill_instant - check_instant).total_seconds()) <= 600)
+        except ValueError:
+            nearby = False
+        if linked or nearby:
+            fills.append(fill)
+    if len(fills) == 1:
+        fill = fills[0]
+        quantity = _number(fill.get("filled_qty"))
+        amount = _number(fill.get("displayed_trade_amount_eur"))
+        if fill.get("side") == "buy" and quantity:
+            trade = (f"een gevulde Paper-koop van {quantity} {symbol}"
+                     + (f" voor €{amount.replace('.', ',')}" if amount and fill.get("pair") else ""))
+            linked = (type(fill.get("decision_id")) is int
+                      and fill.get("decision_id") == check.get("decision_id"))
+            lines.append(
+                (f"Bij dit besluit staat {trade}."
+                 + (" Het handelspaar van die order is niet opgeslagen."
+                    if not fill.get("pair") else "")
+                 + (f" De botgeschiedenis toont €{amount.replace('.', ',')} als berekend tradebedrag."
+                    if amount and not fill.get("pair") else "")
+                 if linked else
+                 f"Rond dit beslismoment staat los van het voorstel {trade}. "
+                 + ("Het handelspaar van die order is niet opgeslagen. " if not fill.get("pair") else "")
+                 + (f"De botgeschiedenis toont €{amount.replace('.', ',')} als berekend tradebedrag. "
+                    if amount and not fill.get("pair") else "")
+                 + "Een directe koppeling aan dit voorstel is niet vastgelegd.")
+            )
+    try:
+        report_instant = datetime.fromisoformat(str(report_decision.get("at") or "").replace("Z", "+00:00"))
+        check_instant = datetime.fromisoformat(str(check.get("decision_at") or "").replace("Z", "+00:00"))
+        same_instant = bool(report_instant.tzinfo and check_instant.tzinfo
+                            and report_instant == check_instant)
+    except ValueError:
+        same_instant = False
+    same_id = (type(report_decision.get("id")) is int
+               and report_decision.get("id") == check.get("decision_id"))
+    if same_id and same_instant:
+        lines.append(
+            "Het rapport toont dus een latere momentopname van hetzelfde eerdere botbesluit. "
+            "Een nieuwe beslissing of de oorzaak van een afzonderlijke trade volgt daar niet uit. "
+            "Controleer het huidige plan en de nieuwste botbeslissing voor je volgende stap."
+        )
+    elif same_id:
+        lines.append(
+            "Het besluit-ID komt overeen, maar de opgeslagen bronmomenten spreken elkaar tegen. "
+            "Ik kan de tijdlijn daarom niet betrouwbaar bevestigen. Controleer het oorspronkelijke "
+            "botbesluit en de rapportsnapshot voordat je een conclusie trekt."
+        )
+    elif same_instant:
+        lines.append(
+            "De twee bronnen tonen hetzelfde beslismoment, maar zonder gelijk besluit-ID kan ik niet "
+            "bevestigen dat het precies hetzelfde besluit is. Controleer het huidige plan en de "
+            "nieuwste botbeslissing voor je volgende stap."
+        )
+    else:
+        lines.append(
+            "Dit zijn twee beoordelingen op verschillende momenten. De tweede reden vervangt de "
+            "eerste niet achteraf. Verander de weging of bot niet om alsnog een koopmatch te maken. "
+            "Controleer bij de volgende beursopening de verse koers, de score tegenover je opgeslagen "
+            "band en de nieuwe botbeslissing voordat je iets verandert of handelt."
+        )
     return "\n\n".join(lines)
 
 
