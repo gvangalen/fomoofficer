@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO rapportvervolg met twee handelsparen (15 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Onafhankelijke ingelogde QA op live SHA
+Phase: `INDEPENDENT_LIVE_QA_ACCEPTED`. Onafhankelijke ingelogde QA op live SHA
 `2d84e0ff275e9adcf45e0e19f4a7f06090a7835c` gaf `NOT_ACCEPTED`. De
 eerste rapportvraag was hersteld, ook na refresh en in een nieuwe chat. De
 vervolgvraag “Bedoel je in die rapportvergelijking BTC/EUR of BTC/USDT? En
@@ -45,10 +45,30 @@ en [main-CI 49471031006](https://github.com/gvangalen/fomoofficer/actions/runs/4
 slaagden. [Auto Deploy 49471968651](https://github.com/gvangalen/fomoofficer/actions/runs/49471968651)
 slaagde. Publieke backend `/api/health` en frontend `/build-info.json`
 gaven HTTP 200 en beide product-SHA `8aafce724828fa25ed22bc66d2f4e8530cba2748`.
-Deze statuswijziging creëert een nieuwe main-SHA; CI, Auto Deploy en beide
-publieke SHA's moeten daarna opnieuw gelijk worden bevonden voordat QA begint.
+De statuswijziging in [PR #1709](https://github.com/gvangalen/fomoofficer/pull/1709)
+werd als SHA `712652739afb91c3aff35f5aa25412b8f110108a` samengevoegd.
+[Main-CI 49473335963](https://github.com/gvangalen/fomoofficer/actions/runs/49473335963)
+en [Auto Deploy 49474205294](https://github.com/gvangalen/fomoofficer/actions/runs/49474205294)
+slaagden. GitHub main, publieke backend `/api/health` en frontend
+`/build-info.json` gaven alle deze laatste SHA; de twee endpoints HTTP 200.
 
-**Actief onafhankelijk QA-doel na geverifieerde deployment:** gebruik het
+De onafhankelijke ingelogde QA op die laatste SHA gaf **ACCEPTED** voor de
+gemeten browsermatrix. De exacte rapportvraag met en zonder “Paper” en de
+vervolgvraag hielden BTC/EUR bij rapport en bot 304, ook na refresh en in een
+nieuw gesprek. CFO benoemde de Nederlandse opgeslagen reden, rapportmoment
+14 december 05:21:32 CET en besluitmoment 27 november 10:08:17 CET, hield
+het orderpaar en een oorzakelijke koppeling van de losse Paper-koop onbekend,
+en scheidde €9,88 berekend tradebedrag van €9,90 ledgerafschrijving. De
+bot-304-, ETH/EUR-bot-300- en paarloze BTC-bot-129-regressies slaagden.
+QA bevestigde geen voorstel en voerde geen bot- of orderactie uit.
+De chatkop toont nog BTC/USDT bij een expliciete BTC/EUR-vraag; dat is een
+resterende verwarrende UI-context zonder waargenomen paarverwisseling in
+de antwoorden. Terminale polling/SSE-pariteit, backend-orderstatus en een
+backendbrede afwezigheid van writes bleven `UNTESTED`. Deze QA-uitkomst is
+gebonden aan SHA `712652739afb91c3aff35f5aa25412b8f110108a`; een
+latere documentcommit verandert de geteste productcode niet.
+
+**Afgerond onafhankelijk QA-doel op geteste SHA:** gebruik het
 ingelogde, alleen-lezen testaccount en test eerst exact: “Vergelijk het
 opgeslagen dagrapport van 14 december 2026 om 05:21 CET over BTC/EUR met
 het historische Paper-botbesluit van bot 304 op 27 november 2026 om 10:08
