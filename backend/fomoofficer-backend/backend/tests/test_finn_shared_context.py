@@ -254,7 +254,10 @@ def test_report_context_uses_a_scoped_connection_without_disposing_the_api_pool(
 
     context = asyncio.run(reports._load_context(7))
     assert context["assets"] == []
-    assert context["report_portfolios"]["paper"]["valuation_status"] == "unavailable"
+    assert context["report_environment"] == "live"
+    assert context["report_live_presence_unknown"] is True
+    assert set(context["report_portfolios"]) == {"live"}
+    assert context["report_portfolios"]["live"]["valuation_status"] == "unavailable"
     assert context["report_previous"] == []
     assert disposed == [True]
 
@@ -526,7 +529,8 @@ def test_report_v2_freezes_portfolio_and_prior_pair_score_without_losing_luna_pr
     assert v2["comparison"]["changes"] == [{"asset": "BTC/EUR", "fact": "benchmark_score",
                                             "before": 40, "after": 65}]
     assert v2["portfolio"]["paper"]["global"]["total_equity"] == 300
-    assert v2["portfolio"]["live"]["global"]["total_equity"] is None
+    assert set(v2["portfolio"]) == {"paper"}
+    assert v2["environment"] == "paper" and v2["paper_fallback"] is True
     assert v2["automation"]["bots"][0]["latest_decision"]["at"] == "2026-10-30T08:00:00+00:00"
 
 
@@ -538,7 +542,7 @@ def test_report_v2_rejects_prior_score_absence_and_paused_bot_claims(monkeypatch
     context = {"locale": "nl", "observed_at": "2026-10-31T09:00:00+00:00",
                "report_previous": [prior],
                "report_bot_status": {"bots": [{"symbol": "ETH", "is_active": False,
-                                                 "bot_name": "ETH Paper"}]},
+                                                 "is_live": False, "bot_name": "ETH Paper"}]},
                "assets": [{"symbol": "BTC", "pair": "BTC/EUR", "setups": [],
                            "strategies": [], "bots": [], "benchmark": {"source_status": "missing",
                                "reported_scores": {}, "component_source_status": {}},
@@ -894,7 +898,7 @@ def test_daily_report_lets_luna_repair_wrong_market_direction(monkeypatch):
 
 def test_multi_asset_report_keeps_btc_match_when_aapl_scores_are_missing(monkeypatch):
     context = {"locale": "nl", "assets": [
-        {"symbol": "BTC", "setups": [], "strategies": [], "bots": [],
+        {"symbol": "BTC", "setups": [{"id": 9, "name": "BTC Plan", "account_type": "paper"}], "strategies": [], "bots": [],
          "benchmark": {"source_status": "available", "matches": [
              {"setup_id": 9, "name": "BTC Plan", "symbol": "BTC", "timeframe": "4H",
               "status": "matches", "score": 67, "is_active": True},
@@ -915,7 +919,7 @@ def test_multi_asset_report_keeps_btc_match_when_aapl_scores_are_missing(monkeyp
 
 def test_report_does_not_claim_best_match_when_setup_score_is_unknown(monkeypatch):
     context = {"locale": "nl", "assets": [{
-        "symbol": "AAPL", "setups": [], "strategies": [], "bots": [],
+        "symbol": "AAPL", "setups": [{"id": 13, "name": "Apple Plan", "account_type": "paper"}], "strategies": [], "bots": [],
         "benchmark": {"source_status": "missing_scores", "matches": [{
             "setup_id": 13, "name": "Apple Plan", "symbol": "AAPL", "timeframe": "1D",
             "status": "missing_scores", "score": None, "is_active": False,

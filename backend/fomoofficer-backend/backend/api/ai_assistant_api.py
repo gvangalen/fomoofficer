@@ -684,7 +684,7 @@ allocation_proposal_limiter = SharedRateLimiter(10, 3600, "portfolio-allocation-
 @router.post("/assistant/portfolio-allocation-proposal")
 async def portfolio_allocation_proposal(
     locale: str = "nl",
-    environment: str = "paper",
+    environment: str = "live",
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):

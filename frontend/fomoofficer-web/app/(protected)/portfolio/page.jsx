@@ -34,7 +34,7 @@ function PortfolioPageInner() {
   const { t, locale } = useTranslation();
   const { user } = useAuth();
   const copy = t?.portfolioPage || {};
-  const [environment, setEnvironment] = useState("paper");
+  const [environment, setEnvironment] = useState("live");
   const [loadedOverview, setLoadedOverview] = useState(null);
   const [loadedHistory, setLoadedHistory] = useState(null);
   const requestSequence = useRef(0);
@@ -218,7 +218,7 @@ function PortfolioPageInner() {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-xl border border-slate-200 p-1 dark:border-slate-700" role="group" aria-label={copy.environment}>
-            {(["paper", "live"]).map((item) => (
+            {(["live", "paper"]).map((item) => (
               <button key={item} type="button" onClick={() => selectEnvironment(item)}
                 aria-pressed={environment === item}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold ${environment === item ? "bg-blue-600 text-white" : "text-slate-600 dark:text-slate-300"}`}>

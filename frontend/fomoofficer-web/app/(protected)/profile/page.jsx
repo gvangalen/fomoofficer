@@ -67,7 +67,7 @@ export default function ProfilePage() {
   const [savingTimeZone, setSavingTimeZone] = useState(false);
   const [timeZoneError, setTimeZoneError] = useState(null);
   const [allocationEnvironment, setAllocationEnvironment] = useState(null);
-  useEffect(() => { setAllocationEnvironment(new URLSearchParams(window.location.search).get("portfolio") === "live" ? "live" : "paper"); }, []);
+  useEffect(() => { setAllocationEnvironment(new URLSearchParams(window.location.search).get("portfolio") === "paper" ? "paper" : "live"); }, []);
   const [portfolioGoal, setPortfolioGoal] = useState("");
   const [cashFloorDraft, setCashFloorDraft] = useState({ paper: "", live: "" });
   const [savedPortfolioPreferences, setSavedPortfolioPreferences] = useState(null);

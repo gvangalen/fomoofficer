@@ -373,4 +373,4 @@ export const assistantChatStream = async (
   }
 };
 
-export const fetchAllocationProposal = (locale, environment = "paper") => fetchAuth(`/api/assistant/portfolio-allocation-proposal?locale=${encodeURIComponent(locale)}&environment=${encodeURIComponent(environment)}`, { method: "POST" });
+export const fetchAllocationProposal = (locale, environment = "live") => fetchAuth(`/api/assistant/portfolio-allocation-proposal?locale=${encodeURIComponent(locale)}&environment=${encodeURIComponent(environment)}`, { method: "POST" });

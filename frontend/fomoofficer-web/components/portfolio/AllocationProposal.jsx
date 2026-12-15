@@ -6,8 +6,8 @@ import Link from "next/link";
 import { formatDateTime } from "@/lib/i18n";
 import { PORTFOLIO_TIME_OPTIONS } from "@/lib/portfolioDateTime.mjs";
 
-export default function AllocationProposal({ copy, locale, savedGoal, onSaved, editor = false, environment = "paper" }) {
-  const profileHref = `/profile${environment === "live" ? "?portfolio=live" : ""}#portfolio-preferences`;
+export default function AllocationProposal({ copy, locale, savedGoal, onSaved, editor = false, environment = "live" }) {
+  const profileHref = `/profile?portfolio=${environment}#portfolio-preferences`;
   const request = useRef(null);
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState(() => {

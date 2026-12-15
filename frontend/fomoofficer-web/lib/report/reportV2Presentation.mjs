@@ -90,3 +90,10 @@ export function reportV2AnalysisParagraphs(value, locale = 'nl') {
     return blocks;
   });
 }
+
+
+export function reportV2Environments(v2) {
+  if (["live", "paper"].includes(v2?.environment)) return [v2.environment];
+  // Preserve the supplied scope of historical snapshots, with Live first.
+  return ["live", "paper"].filter((environment) => v2?.portfolio?.[environment]);
+}

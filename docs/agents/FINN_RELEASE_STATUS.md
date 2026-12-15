@@ -4,6 +4,53 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Live als standaard voor portefeuille en rapporten (15 december 2026)
+
+Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Onderdeel van draft PR #1719,
+`codex/compact-portfolio-proposal`. Portfolio opent Live, met Paper als tweede
+optie. De allocatieadviesroute, profielcontext en de Aanpassen-link behouden
+de expliciete omgeving; standaard is ook daar Live.
+
+Nieuwe rapporten krijgen één servergekozen accountomgeving. Een eigenaargebonden
+EXISTS-query leest uitsluitend aanwezigheid van een actieve exchange-koppeling,
+Live-bot, Live-setup of geverifieerde positieve Live-waarderingshistorie uit
+`live_portfolio_value_snapshots` (valuation_version=3). Geen credentials
+worden geselecteerd. Bekende Live-context of een onbetrouwbare aanwezigheidslezing
+kiest Live; ontbrekende bedragen blijven onbekend en worden niet door Paper
+vervangen. Alleen bewezen afwezigheid van Live kiest de gelabelde Paper-simulatie.
+De loader leest daarna uitsluitend de geselecteerde portefeuille en botstatus.
+
+Een deepcopy-projection filtert plannen, strategieën, bots, setupmatches en
+portefeuille vóór de modelaanvraag. Strategie execution_mode fixed/custom is
+geen accountomgeving. Legacy ongetypeerde plannen kunnen alleen met een
+bewezen geselecteerde botkoppeling worden meegenomen. De bewezen scope blijft
+in opgeslagen plannen en report_v2.environment bewaard. Een gesloten periode
+gebruikt de laatste Live-accountbron binnen de periode wanneer Live voorkwam;
+marktbronmomenten blijven afzonderlijk gedateerd. Historische outlooktekst uit
+een andere of onbekende scope wordt niet als Live-vooruitblik gebruikt.
+Neutrale marktmetingen mogen per asset/datum vergelijkbaar blijven.
+Providerproza dat toch Paper in een Live-rapport introduceert valt terug op
+alleen de geselecteerde feiten. Een usernaam Paper kan die guard niet wissen.
+De web-/printweergave toont alleen de opgeslagen geselecteerde scope. Reeds
+opgeslagen rapporten worden niet herschreven of automatisch geregenereerd.
+Er zijn geen handelsacties, auth- of workeractiecontracten gewijzigd.
+
+Gemeten lokaal: rapportregressieset en nieuwe scope-/SQL-tests geslaagd;
+150 frontend commandtests, 61 i18ntests, typecheck, i18n-lint en productiebuild
+geslaagd. Onafhankelijke read-only QA, Security en Architecture vonden na
+reparaties geen resterende blokkade. Echte Responses-provider op een geïsoleerde
+kandidaat met uitsluitend synthetische Live/Paper-testgegevens gaf 3/3 NL/EN/DE
+rapporten, elk zes ruwe Report 2.0-velden, één modelaanvraag per taal en uitsluitend
+Live-output. De Paper-testbedragen/-plannen bereikten de modelcontext niet.
+Geen gewone gebruikersdata of handelsacties gebruikt. De uiteindelijke volledige
+backendset slaagde met 6.912 geslaagd, 10 bestaande skips en 70 waarschuwingen
+(317,04 seconden). De gerichte rapportset had 110 geslaagde tests; de aanvullende
+shared-context-/omgevingsset 61/61. Vijf bestaande rapporttests zijn naar het
+nieuwe contract gemigreerd: enkelvoudige scope en expliciete owner-setup/bot-
+omgeving in fixtures, met behoud van score-, pauze- en matchasserts. Onafhankelijke
+QA bevestigde dat deze controles niet zijn verzwakt. Browser-/livepersistentie
+is nog onbeproefd. Niet gedeployd.
+
 ## Voorkeurgetrouw, compact portefeuillevoorstel (15 december 2026)
 
 Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Draft PR #1719,

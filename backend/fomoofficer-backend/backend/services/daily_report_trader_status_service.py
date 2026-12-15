@@ -1,4 +1,4 @@
-"""Owner-scoped current Paper state shown beside a stored daily report.
+"""Owner-scoped current trading state shown beside a stored daily report.
 
 The report itself remains an immutable morning snapshot. This read never
 generates a report, starts a bot, or interprets a saved level as an exchange
@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import text
 
 from backend.services.bot_service import BotService
+from backend.services.report_environment_service import owner_live_configuration
 
 
 def _json(value: Any, default: Any) -> Any:
@@ -48,10 +49,15 @@ _DECISION_REASON_KEYS = {
 }
 
 
-async def current_daily_trader_status(session, user_id: int) -> dict[str, Any]:
+async def current_daily_trader_status(session, user_id: int, *, environment: str = "auto") -> dict[str, Any]:
+    if environment not in {"auto", "all", "paper", "live"}:
+        raise ValueError("unsupported_report_environment")
+    if environment == "auto":
+        live_presence = await owner_live_configuration(session, user_id)
+        environment = "paper" if live_presence is False else "live"
     portfolios = await BotService(session).get_bot_portfolios(user_id)
     if not portfolios:
-        return {"observed_at": datetime.now(timezone.utc).isoformat(), "bots": []}
+        return {"observed_at": datetime.now(timezone.utc).isoformat(), "environment": environment, "bots": []}
 
     rows = await session.execute(text("""
         SELECT b.id AS bot_id, b.last_run, b.is_active, b.is_live, b.mode,
@@ -77,7 +83,7 @@ async def current_daily_trader_status(session, user_id: int) -> dict[str, Any]:
     bots = []
     for portfolio in portfolios:
         row = by_id.get(int(portfolio["bot_id"]))
-        if row is None:
+        if row is None or environment != "all" and bool(row.get("is_live")) != (environment == "live"):
             continue
         stats = portfolio.get("stats") or {}
         quantity = _number(stats.get("net_qty"))
@@ -142,4 +148,4 @@ async def current_daily_trader_status(session, user_id: int) -> dict[str, Any]:
             } if row.get("decision_id") is not None else None),
         })
     bots.sort(key=lambda bot: (bot["position_qty"] is None or bot["position_qty"] == 0, bot["bot_id"]))
-    return {"observed_at": datetime.now(timezone.utc).isoformat(), "bots": bots}
+    return {"observed_at": datetime.now(timezone.utc).isoformat(), "environment": environment, "bots": bots}

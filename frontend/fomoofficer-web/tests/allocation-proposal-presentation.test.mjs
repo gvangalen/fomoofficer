@@ -37,6 +37,7 @@ test("portfolio shows concrete proposal without inputs and confirmation saves it
   const ui = mount({ savedGoal: "" }); await ui.load();
   assert.deepEqual(ui.nodes("dd").map((n) => n.props.children.join("")), ["15%", "65%", "20%"]);
   assert.equal(ui.nodes("input").length, 0);
+  assert.deepEqual(ui.readArgs[0], ["nl", "live"]);
   await ui.nodes("form")[0].props.onSubmit({ preventDefault() {} });
   assert.equal(ui.writes.length, 1);
   assert.equal(ui.writes[0].portfolio_goal, "Gewenste verdeling: 15% cash, 65% aandelen/ETF’s, 20% crypto.");
@@ -45,7 +46,7 @@ test("portfolio shows concrete proposal without inputs and confirmation saves it
 
 test("adjust links to the profile editor, where an edited proposal can be confirmed", async () => {
   const compact = mount({ savedGoal: "" }); await compact.load();
-  assert.equal(compact.nodes("form")[0].props.children.find((n) => n?.props?.href)?.props.href, "/profile#portfolio-preferences");
+  assert.equal(compact.nodes("form")[0].props.children.find((n) => n?.props?.href)?.props.href, "/profile?portfolio=live#portfolio-preferences");
   const editor = mount({ savedGoal: "", editor: true }); await editor.load();
   const inputs = editor.nodes("input");
   inputs[0].props.onChange({ target: { value: "25" } });
@@ -63,7 +64,7 @@ test("NL, EN and DE confirmed goals reload into editable profile fields without 
     assert.deepEqual(editor.nodes("input").map((n) => n.props.value), [15, 65, 20]);
     assert.equal(editor.reads, 0);
     const compact = mount({ copy, locale: lang, savedGoal }); await compact.load();
-    assert.equal(compact.render().props.href, "/profile#portfolio-preferences");
+    assert.equal(compact.render().props.href, "/profile?portfolio=live#portfolio-preferences");
     assert.equal(compact.reads, 0);
   }
 });
