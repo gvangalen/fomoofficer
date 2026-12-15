@@ -23058,6 +23058,17 @@ def test_asset_wide_paper_hold_keeps_risk_and_safe_step_without_pair_quote():
     assert "Veilige vervolgstap: Controleer de valuta" in text
     assert "BTC/USDT" not in text
 
+    configured = decision["results"][0]["data"]["latest_bot_decisions"][0]
+    configured["bot_pair_configured"] = True
+    configured_text = render_bot_hold_quote_coach(
+        decision, None, symbol="BTC", bot_id=56, user_time_zone="Europe/Amsterdam",
+    )
+    assert "vast handelspaar ingesteld" in configured_text
+    assert "geen controleerbare beslismarkt" in configured_text
+    assert "zonder vast handelspaar" not in configured_text
+    assert "BTC/USDT" not in configured_text
+    configured.pop("bot_pair_configured")
+
     question = ("Waarom heeft mijn bestaande BTC Paper-bot bij de laatste beslissing "
                 "geen order geplaatst? Lees de Hold-reden en nieuwste koersbron en geef "
                 "één veilige vervolgstap passend bij mijn normale risicoprofiel. Lees alleen.")

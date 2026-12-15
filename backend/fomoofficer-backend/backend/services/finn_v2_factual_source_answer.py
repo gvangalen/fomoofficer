@@ -915,11 +915,17 @@ def render_bot_hold_quote_coach(
                 "paar verifiëren. Daarom vergelijk ik geen koersbron en geef ik geen "
                 "blokkadeadvies. Controleer het handelspaar in de botdetails; ik wijzig niets.")
     quote = pair.split("/", 1)[1] if pair else None
+    unbound_pair_text = (
+        f"Voor deze Paper-bot is een vast handelspaar ingesteld, maar het opgeslagen "
+        "besluit heeft geen controleerbare beslismarkt. "
+        if decision.get("bot_pair_configured") is True else
+        f"Deze Paper-bot is voor {symbol} zonder vast handelspaar opgeslagen. "
+    )
     quote_text = (render_latest_quote(
         quote_result or {"results": []}, symbol=symbol, quote_currency=quote,
         user_time_zone=user_time_zone,
-    ) if quote else (f"Deze Paper-bot is voor {symbol} zonder vast handelspaar opgeslagen. "
-                     "Ik kan daarom geen exacte koersbron aan dit botbesluit koppelen. "
+    ) if quote else (unbound_pair_text
+                     + "Ik kan daarom geen exacte koersbron aan dit botbesluit koppelen. "
                      + (" ".join(_asset_wide_quote_context(
                          asset_quote_results.get(unit), symbol=symbol, quote=unit,
                          user_time_zone=user_time_zone,
