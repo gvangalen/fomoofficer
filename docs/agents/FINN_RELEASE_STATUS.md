@@ -4,6 +4,52 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO botbesluitadvies voor meerdere assets (15 december 2026)
+
+Phase: `BUILD_VALIDATED_AWAITING_CI`. De voorgaande browserproef op live
+`eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
+rapportkaartflow. Terminale polling/SSE-pariteit en de afzonderlijke
+backend-orderkoppeling bleven daarbij `UNTESTED`; de gebruiker heeft besloten
+die proef niet verder uit te breiden en het algemene coachantwoord op te
+pakken.
+
+Deze nieuwe kandidaat herkent meer natuurlijke koop-of-wachtvragen voor
+persoonlijke bots, ongeacht het asset. CFO selecteert het eigenaargebonden
+botbesluit en de bijbehorende plan- en profielcontext. Bij een eenduidige
+Paper-bot leest hij ook de Paper-portefeuille. Live-rekeninggegevens blijven
+op het afzonderlijke portefeuillecontract. Een vraag die tegelijk naar de
+actuele Live-kas vraagt, krijgt daarom expliciet te horen dat die kas in dit
+botbesluitantwoord niet is opgehaald. Een Paper/Live-conflict vraagt om
+verduidelijking; een ontkende orderopdracht blijft alleen-lezen.
+
+De volledige lokale backendtest op deze code slaagde: **6.837 geslaagd,
+10 overgeslagen, 70 waarschuwingen**. De echte providerselectieproef slaagde
+met **20/20 development** en **109/109 regressie**, zonder provider-, parse-,
+schema- of validatiefouten. De geïsoleerde prefork worker- en
+actiecontractmatrix had `all_passed: true` (38/38), alle 16 actiecontracten,
+9 herkomstcontroles, HTTP 200 voor elk geval en terminale p95 9,22 s binnen
+budget. Er werd geen afgeschermd QA-materiaal gebruikt. Artifact:
+`.local-finn-parity-artifacts/cfo-decision-final-20261215.json`, SHA-256
+`b481fb7d3b01db3c4ddc065ccd4e3c0b9e9a933228c100380b1e4c0a52819889`.
+Er is voor deze kandidaat nog geen deployment of onafhankelijke live-QA.
+
+**Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
+bestaande eigenaargebonden testaccount in de browser uitsluitend
+alleen-lezen CFO-vragen. Vergelijk een natuurlijke en een expliciete
+koop-of-wachtvraag voor minstens twee beschikbare assets/handelsparen,
+waaronder de ETH/EUR-weekbot en een ander crypto- of aandelenpaar. Controleer
+per antwoord het juiste botbesluit, het gekoppelde actuele plan, opgeslagen
+profielcontext, eventuele Paper-positie/kas, en één begrijpelijke volgende
+controle. Test een geblokkeerd voorstel, een historisch uitgevoerd besluit
+waar data beschikbaar zijn, een ontkende orderopdracht, Paper/Live-conflict
+en een gecombineerde Live-botbesluit/Live-kasvraag. Bij die laatste mag CFO
+geen rekeninggegevens uit het besluit afleiden en moet hij aangeven dat de
+actuele Live-kas apart gecontroleerd moet worden. Herhaal één vraag na
+refresh en in een nieuwe chat. Geen botwijzigingen, voorstelbevestiging,
+orders, fixturewrites of wijzigingen in gewone accounts. QA beoordeelt
+onafhankelijk `ACCEPTED` of `NOT_ACCEPTED` voor deze afgebakende matrix;
+ontbrekende bestaande testdata worden `UNTESTED` gemeld.
+
 ## CFO-chatkop: vraagpaar en paginacontext (15 december 2026)
 
 Phase: `PRODUCT_DEPLOYED_AWAITING_FINAL_STATUS_SHA_AND_INDEPENDENT_QA`.
