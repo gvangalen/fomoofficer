@@ -294,8 +294,8 @@ def test_exact_pair_rsi_upsert_normalizes_trade_time_for_naive_database_row():
     from backend.infrastructure.models import TechnicalDataIndicator
     from datetime import datetime, timedelta, timezone
 
-    old_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=5)
-    trade_at = datetime.now(timezone.utc)
+    trade_at = datetime(2026, 12, 14, 21, 0, tzinfo=timezone.utc)
+    old_at = (trade_at - timedelta(minutes=5)).replace(tzinfo=None)
     existing = SimpleNamespace(value=30.0, score=40, source_observed_at=old_at)
 
     class Result:
