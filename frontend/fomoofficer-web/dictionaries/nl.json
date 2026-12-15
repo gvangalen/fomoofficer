@@ -2340,6 +2340,26 @@
     "footerSafe": "Beveiligd systeem"
   },
   "portfolioPage": {
+    "proposal": {
+      "title": "Voorstel van CFO",
+      "scope": "Voor je beleggingsportefeuille. Je volledige vermogen en bezittingen buiten gekoppelde accounts zijn niet bekend.",
+      "loading": "CFO bekijkt je profiel en setups…",
+      "needsProfile": "Vul eerst je risicoprofiel en beleggingsdoel in, zodat CFO een onderbouwd voorstel kan doen.",
+      "openProfile": "Open profiel",
+      "assumptions": "Aannames en ontbrekende informatie",
+      "sources": "Gebaseerd op je opgeslagen profiel en {count} setups. De uitleg hoort bij het oorspronkelijke voorstel; je kunt de percentages hieronder aanpassen.",
+      "cash": "Cash",
+      "stocks": "Aandelen / ETF’s",
+      "crypto": "Crypto",
+      "total": "Totaal: {total}%. De verdeling moet samen 100% zijn.",
+      "confirmHelp": "Met bevestigen sla je deze percentages op als portefeuilledoel. Je kunt een bestaand doel hiermee vervangen. Er worden geen transacties uitgevoerd.",
+      "confirm": "Verdeling bevestigen",
+      "saving": "Opslaan…",
+      "saved": "Portefeuilledoel opgeslagen.",
+      "error": "Het voorstel kon niet worden geladen of opgeslagen. Probeer opnieuw.",
+      "refresh": "Voorstel bekijken of aanpassen",
+      "confirmedGoal": "Gewenste verdeling: {cash}% cash, {stocks}% aandelen/ETF’s, {crypto}% crypto."
+    },
     "goalTitle": "Jouw portefeuilledoel",
     "allocationTitle": "Huidige verdeling",
     "allocationUnavailable": "De verdeling verschijnt zodra alle posities een gecontroleerde waarde hebben.",

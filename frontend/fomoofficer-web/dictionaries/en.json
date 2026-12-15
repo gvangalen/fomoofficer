@@ -2339,6 +2339,26 @@
     "footerSafe": "Protected system"
   },
   "portfolioPage": {
+    "proposal": {
+      "title": "CFO proposal",
+      "scope": "For your investment portfolio. Your total wealth and assets outside connected accounts are unknown.",
+      "loading": "CFO is reviewing your profile and setups…",
+      "needsProfile": "Complete your risk profile and investment goal so CFO can prepare a supported proposal.",
+      "openProfile": "Open profile",
+      "assumptions": "Assumptions and missing information",
+      "sources": "Based on your saved profile and {count} setups. The explanation describes the original proposal; you can adjust the percentages below.",
+      "cash": "Cash",
+      "stocks": "Stocks / ETFs",
+      "crypto": "Crypto",
+      "total": "Total: {total}%. The allocation must add up to 100%.",
+      "confirmHelp": "Confirm to save these percentages as your portfolio goal, replacing an existing goal if present. No transactions are executed.",
+      "confirm": "Confirm allocation",
+      "saving": "Saving…",
+      "saved": "Portfolio goal saved.",
+      "error": "The proposal could not be loaded or saved. Try again.",
+      "refresh": "View or adjust proposal",
+      "confirmedGoal": "Desired allocation: {cash}% cash, {stocks}% stocks/ETFs, {crypto}% crypto."
+    },
     "goalTitle": "Your portfolio goal",
     "allocationTitle": "Current allocation",
     "allocationUnavailable": "The allocation appears once every position has a verified value.",

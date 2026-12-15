@@ -1,0 +1,69 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { fetchAllocationProposal, updateAssistantPreferences } from "@/lib/api/ai";
+import Link from "next/link";
+
+export default function AllocationProposal({ copy, locale, savedGoal, onSaved }) {
+  const request = useRef(null);
+  const [result, setResult] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [error, setError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (savedGoal && revision === 0) return;
+    let active = true;
+    setError(false);
+    setResult(null);
+    setDraft(null);
+    setSaved(false);
+    request.current ||= fetchAllocationProposal(locale);
+    request.current.then((response) => {
+      if (!active) return;
+      setResult(response);
+      if (response.status === "ready") setDraft(response.proposal);
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [locale, revision]);
+  const total = draft ? ["cash", "stocks", "crypto"].reduce((sum, key) => sum + Number(draft[key]), 0) : 0;
+  const valid = draft && total === 100 && ["cash", "stocks", "crypto"].every((key) => draft[key] !== "" && Number.isInteger(Number(draft[key])) && Number(draft[key]) >= 0 && Number(draft[key]) <= 100);
+  const confirm = async (event) => {
+    event.preventDefault();
+    if (!valid || saving) return;
+    setSaving(true);
+    setError(false);
+    try {
+      const goal = copy.confirmedGoal.replace("{cash}", String(draft.cash)).replace("{stocks}", String(draft.stocks)).replace("{crypto}", String(draft.crypto));
+      await updateAssistantPreferences({ portfolio_goal: goal });
+      setSaved(true);
+      onSaved(goal);
+    } catch { setError(true); }
+    finally { setSaving(false); }
+  };
+  return <section className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4 dark:border-blue-900 dark:bg-blue-950/20">
+    <h3 className="text-sm font-semibold">{copy.title}</h3>
+    <p className="mt-1 text-xs text-slate-500">{copy.scope}</p>
+    {(!savedGoal || revision > 0) && !result && !error && <p role="status" className="mt-3 text-sm">{copy.loading}</p>}
+    {result?.status === "needs_profile" && <p className="mt-3 text-sm">{copy.needsProfile} <Link href="/profile#portfolio-preferences" className="font-semibold text-blue-600">{copy.openProfile}</Link></p>}
+    {draft && <form onSubmit={confirm} className="mt-3 space-y-3">
+      <p className="text-sm text-slate-700 dark:text-slate-300">{result.proposal.explanation}</p>
+      <p className="text-xs text-slate-500">{copy.assumptions}: {result.proposal.assumptions}</p>
+      <p className="text-xs text-slate-500">{copy.sources.replace("{count}", String(result.setup_count))}</p>
+      <fieldset disabled={saving || saved} className="grid grid-cols-3 gap-3">
+        {["cash", "stocks", "crypto"].map((key) => <label key={key} className="text-xs font-medium">{copy[key]} (%)
+          <input type="number" min="0" max="100" step="1" required value={draft[key]}
+            onChange={(event) => setDraft((current) => ({ ...current, [key]: event.target.value }))}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-950" />
+        </label>)}
+      </fieldset>
+      {!valid && <p role="status" className="text-xs text-amber-700">{copy.total.replace("{total}", String(total))}</p>}
+      <p className="text-xs text-slate-500">{copy.confirmHelp}</p>
+      <button disabled={!valid || saving || saved} type="submit" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{saved ? copy.saved : saving ? copy.saving : copy.confirm}</button>
+      {saved && <p role="status" className="text-xs text-emerald-700">{copy.saved}</p>}
+    </form>}
+    {error && <p role="alert" className="mt-3 text-sm text-red-600">{copy.error}</p>}
+    {!saving && (savedGoal || result || error) && <button type="button" className="mt-3 text-xs font-semibold text-blue-600" onClick={() => { request.current = null; setRevision((value) => value + 1); }}>{copy.refresh}</button>}
+  </section>;
+}

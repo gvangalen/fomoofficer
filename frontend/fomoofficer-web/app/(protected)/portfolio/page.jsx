@@ -8,6 +8,8 @@ import { fetchBotTrades, fetchPortfolioSummary, fetchVerifiedPortfolioHistory, t
 import { getAssistantPreferences } from "@/lib/api/ai";
 import { openFinnContext } from "@/lib/finnCommandSearch";
 import Link from "next/link";
+import { useAuth } from "@/components/auth/AuthProvider";
+import AllocationProposal from "@/components/portfolio/AllocationProposal";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/i18n";
 import { PORTFOLIO_TIME_OPTIONS } from "@/lib/portfolioDateTime.mjs";
 import { useTranslation } from "@/app/providers/I18nProvider";
@@ -31,6 +33,7 @@ function portfolioSlices(allocations, copy) {
 
 function PortfolioPageInner() {
   const { t, locale } = useTranslation();
+  const { user } = useAuth();
   const copy = t?.portfolioPage || {};
   const [environment, setEnvironment] = useState("paper");
   const [loadedOverview, setLoadedOverview] = useState(null);
@@ -240,6 +243,8 @@ function PortfolioPageInner() {
           {copy.preferencesLoadError} <button type="button" className="font-semibold text-blue-600 hover:underline"
             onClick={() => setPortfolioPreferencesReload((count) => count + 1)}>{copy.preferencesRetry}</button>
         </div>}
+        {portfolioPreferencesStatus === "ready" && <AllocationProposal key={`${user?.id}:${locale}`} copy={copy.proposal} savedGoal={portfolioPreferences.goal} locale={locale?.split("-")[0] || "nl"}
+          onSaved={(goal) => setPortfolioPreferences((current) => ({ ...current, goal }))} />}
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
           <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
           {portfolioPreferencesStatus === "ready" && <span>{copy.cashAlertStatus}: <strong>{portfolioPreferences[environment] > 0
