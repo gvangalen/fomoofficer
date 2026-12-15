@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `PRODUCT_DEPLOYED_AWAITING_FINAL_STATUS_SHA_AND_INDEPENDENT_QA`.
+Phase: `INDEPENDENT_LIVE_QA_NOT_ACCEPTED_REPAIR_LOCAL`.
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
 rapportkaartflow. Terminale polling/SSE-pariteit en de afzonderlijke
@@ -47,7 +47,19 @@ slaagde. GitHub `main`, backend `/api/health` en frontend `/build-info.json`
 gaven HTTP 200 en dezelfde product-SHA. Deze statuswijziging maakt een
 nieuwe SHA: de laatste main-CI, Auto Deploy en publieke SHA's moeten daarna
 opnieuw gelijk worden bevonden voordat QA begint.
-Onafhankelijke live-QA staat nog open.
+
+Onafhankelijke browser-QA op `1b55ca080c011e5ce93768cc31fa3a57edc86488`
+gaf `NOT_ACCEPTED`: bij “mijn AAPL-botbesluit van 14 december om 23:45 CET”
+zocht CFO ten onrechte op de huidige dag, terwijl bot 130 op 14 december een
+geblokkeerd besluit had. Met expliciet jaartal vond hij het besluit, maar
+noemde een generieke koersbeveiliging als opgeslagen reden in plaats van de
+botgeschiedenisreden over de gesloten beurssessie en ontbrekende actuele
+koers. ETH/EUR, BTC/EUR en Paper/Live-verduidelijking slaagden. Een positieve
+Live-botkasproef bleef `UNTESTED` omdat het testaccount geen Live-bot heeft.
+De lokale reparatie koppelt ook een datum zonder jaartal aan het eerdere
+kalenderjaar indien nodig en geeft de daadwerkelijk opgeslagen besluitreden
+voorrang boven een afgeleide beveiligingszin. Validatie en nieuwe deployment
+staan nog open.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
 bestaande eigenaargebonden testaccount in de browser uitsluitend

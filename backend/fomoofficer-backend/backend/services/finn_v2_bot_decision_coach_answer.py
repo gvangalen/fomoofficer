@@ -471,8 +471,10 @@ def render_bot_decision_coach_answer(
             if data_gap and pair else
             "Controleer de opgeslagen blokkadereden in de botdetails en laat deze bot opnieuw beoordelen."
         )
+        coach_context = " ".join(part.strip() for part in (personal, position_text) if part.strip())
         return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "
-                f"{opening}{personal}{position_text} {pair_score_text} heft {issue} niet op. "
+                f"{opening}{' ' + coach_context if coach_context else ''} "
+                f"{pair_score_text} heft {issue} niet op. "
                 f"{next_check}")
     if decision == "buy" and status in {"executed", "completed"}:
         if row.get("paper_order_filled") is not True:

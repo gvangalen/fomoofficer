@@ -2468,11 +2468,7 @@ class FinnResponsesFrontDoor:
         # A report date must never become the bot-check date, even if it is
         # the only date in the question.
         clock_clause = match.group(0)
-        all_dates = list(re.finditer(
-            r"\b(?:20\d{2}-\d{2}-\d{2}|[0-3]?\d\s+(?:januari|februari|maart|"
-            r"april|mei|juni|juli|augustus|september|oktober|november|december)\s+20\d{2})\b",
-            message, re.I,
-        ))
+        all_dates = FinnResponsesFrontDoor._calendar_date_matches(message)
         bot_dates = [item for item in all_dates
                      if FinnResponsesFrontDoor._calendar_date_owner(
                          message, item.start(), item.end()) == "bot"]
@@ -2489,15 +2485,18 @@ class FinnResponsesFrontDoor:
         else:
             dutch_date = re.search(
                 r"\b([0-3]?\d)\s+(januari|februari|maart|april|mei|juni|juli|augustus|"
-                r"september|oktober|november|december)\s+(20\d{2})\b", clock_clause, re.I,
+                r"september|oktober|november|december)(?:\s+(20\d{2}))?\b", clock_clause, re.I,
             )
             if dutch_date:
                 months = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
                           "augustus", "september", "oktober", "november", "december")
                 try:
-                    day = date(int(dutch_date.group(3)),
+                    year = int(dutch_date.group(3)) if dutch_date.group(3) else local_now.year
+                    day = date(year,
                                months.index(dutch_date.group(2).lower()) + 1,
                                int(dutch_date.group(1)))
+                    if not dutch_date.group(3) and day > local_now.date():
+                        day = date(year - 1, day.month, day.day)
                 except ValueError:
                     return None
             elif re.search(r"\bgisteren\b", message[:match.start()], re.I):

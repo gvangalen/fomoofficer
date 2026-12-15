@@ -18707,6 +18707,27 @@ def test_dutch_dated_botcheck_resolves_local_cet_minute():
     assert minute == "2026-11-19T20:30:00+00:00"
 
 
+def test_yearless_dutch_botcheck_uses_recent_calendar_day(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Ik twijfel over mijn AAPL-botbesluit van 14 december om 23:45 CET. "
+        "Kopen of wachten? Lees alleen."
+    ) == "2026-12-14T22:45:00+00:00"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Mijn AAPL-botbesluit van 20 december om 23:45 CET"
+    ) == "2025-12-20T22:45:00+00:00"
+
+
 @pytest.mark.parametrize("term", [
     "setup", "setupvoorwaarden", "planvoorwaarden", "planregels", "scoreband",
 ])

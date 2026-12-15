@@ -146,8 +146,11 @@ def test_referenced_bot_minute_reads_owner_scoped_historical_reason():
                 "symbol": "AAPL", "is_live": False, "action": "hold", "status": "planned",
                 "decision_kind": "evaluation", "decision_ts": datetime(2026, 11, 19, 9, 0, 18),
                 "created_at": datetime(2026, 11, 19, 9, 0, 18),
-                "scores_json": {},
-                "reason_json": ["Beurs is buiten reguliere handelstijden"],
+                "scores_json": {"guardrails_result": {
+                    "allowed": False, "blocked_by": "market_price_stale",
+                    "reason": "De marktprijs is te oud voor een Paper-order.",
+                }},
+                "reason_json": ["De reguliere AAPL-beurssessie was gesloten en er ontbrak een actuele koers."],
             }, {
                 "decision_id": 102, "bot_id": 131, "bot_name": "BTC Paper",
                 "symbol": "BTC", "is_live": False, "action": "hold", "status": "planned",
@@ -174,7 +177,9 @@ def test_referenced_bot_minute_reads_owner_scoped_historical_reason():
     assert rows[0]["bot_id"] == 130
     assert rows[0]["decision_id"] == 101
     assert rows[0]["decision_at"] == "2026-11-19T09:00:18+00:00"
-    assert "reguliere handelstijden" in rows[0]["safety_reason"]
+    assert rows[0]["safety_reason"] == (
+        "De reguliere AAPL-beurssessie was gesloten en er ontbrak een actuele koers."
+    )
 
 
 def test_referenced_monday_reads_historical_eth_proposal_with_local_date():

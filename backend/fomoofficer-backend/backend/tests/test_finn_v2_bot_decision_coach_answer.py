@@ -453,6 +453,7 @@ def test_blocked_bot_keeps_saved_reason_separate_from_visible_pair_score():
     assert "bot 129 blokkeerde de trade" in answer
     assert "Onvoldoende benchmarkdata" in answer
     assert "Paper-positie" in answer
+    assert "botplan. Je bestaande" in answer
     assert "zichtbaar handelspaar" in answer
 
 
