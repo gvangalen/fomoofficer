@@ -22,15 +22,18 @@ actuele Live-kas vraagt, krijgt daarom expliciet te horen dat die kas in dit
 botbesluitantwoord niet is opgehaald. Een Paper/Live-conflict vraagt om
 verduidelijking; een ontkende orderopdracht blijft alleen-lezen.
 
-De volledige lokale backendtest op deze code slaagde: **6.837 geslaagd,
+Na samenvoeging van `main` op `2e40489332620968e4c7a9d9ec76a17156e4bf18`
+slaagde de volledige lokale backendtest: **6.850 geslaagd,
 10 overgeslagen, 70 waarschuwingen**. De echte providerselectieproef slaagde
 met **20/20 development** en **109/109 regressie**, zonder provider-, parse-,
 schema- of validatiefouten. De geïsoleerde prefork worker- en
 actiecontractmatrix had `all_passed: true` (38/38), alle 16 actiecontracten,
-9 herkomstcontroles, HTTP 200 voor elk geval en terminale p95 9,22 s binnen
+9 herkomstcontroles, HTTP 200 voor elk geval en terminale p95 9,52 s binnen
 budget. Er werd geen afgeschermd QA-materiaal gebruikt. Artifact:
-`.local-finn-parity-artifacts/cfo-decision-final-20261215.json`, SHA-256
-`b481fb7d3b01db3c4ddc065ccd4e3c0b9e9a933228c100380b1e4c0a52819889`.
+`.local-finn-parity-artifacts/cfo-decision-merged-20261215.json`, SHA-256
+`c6951fb0c9c26f0a13adcdeec48c8ab236e3d3db7091bfc666f28a6c6352cac8`.
+Onafhankelijke read-only Security-controle vond geen blokkade op de
+samengevoegde code.
 Er is voor deze kandidaat nog geen deployment of onafhankelijke live-QA.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
