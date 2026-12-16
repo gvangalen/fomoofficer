@@ -20,6 +20,7 @@ from backend.infrastructure.database import ASYNC_DATABASE_URL
 from backend.infrastructure.repositories.asset_catalog_repository import AssetCatalogRepository
 from backend.domain.indicator_display import indicator_display_name
 from backend.services.finn_shared_context_service import FinnSharedContextService
+from backend.services.report_environment_service import owner_live_configuration, report_environment, scope_report_context
 from backend.utils.openai_client import ask_gpt_json
 
 logger = logging.getLogger(__name__)
@@ -258,8 +259,12 @@ async def _load_context(user_id: int, period: str = "daily", *, as_of_date: date
             from backend.services.finn_v2_tool_adapters.portfolio_tool_adapter import PortfolioToolAdapter
             from backend.services.daily_report_trader_status_service import current_daily_trader_status
             adapter = PortfolioToolAdapter(session)
+            live_presence = await owner_live_configuration(session, user_id)
+            context["report_live_configured"] = live_presence is True
+            context["report_live_presence_unknown"] = live_presence is None
+            selected_environment = report_environment(context)
             context["report_portfolios"] = {}
-            for environment in ("paper", "live"):
+            for environment in (selected_environment,):
                 try:
                     result = await adapter.execute(user_id=user_id, environment=environment)
                     context["report_portfolios"][environment] = jsonable_encoder(result["data"])
@@ -267,10 +272,11 @@ async def _load_context(user_id: int, period: str = "daily", *, as_of_date: date
                     logger.warning("Report %s portfolio unavailable for user=%s", environment, user_id, exc_info=True)
                     context["report_portfolios"][environment] = {"valuation_status": "unavailable"}
             try:
-                context["report_bot_status"] = await current_daily_trader_status(session, user_id)
+                context["report_bot_status"] = await current_daily_trader_status(session, user_id, environment=selected_environment)
             except Exception:
                 logger.warning("Report bot status unavailable for user=%s", user_id, exc_info=True)
                 context["report_bot_status"] = {"bots": [], "status": "unavailable"}
+            context = scope_report_context(context)
             try:
                 report_day = as_of_date or date.today()
                 history_start = (report_day - timedelta(days=7) if period == "daily"
@@ -441,6 +447,7 @@ def _report_facts(context: dict[str, Any]) -> dict[str, Any]:
             "configured_indicators": configured,
             "indicator_lookup_status": item.get("indicator_lookup_status"),
             "setups": [{"id": row.get("id"), "name": row.get("name"),
+                        "account_type": row.get("account_type"),
                         "timeframe": row.get("timeframe"), "setup_type": row.get("setup_type"),
                         "dca_frequency": row.get("dca_frequency"),
                         "dca_day": row.get("dca_day") if row.get("dca_frequency") == "weekly" else None,
@@ -449,6 +456,7 @@ def _report_facts(context: dict[str, Any]) -> dict[str, Any]:
                         "max_benchmark_score": row.get("max_benchmark_score")}
                        for row in item.get("setups") or []],
             "strategies": [{"id": row.get("id"), "setup_id": row.get("setup_id"),
+                            "account_type": row.get("account_type"),
                             "name": row.get("name"),
                             "setup_name": (setups_by_id.get(row.get("setup_id")) or {}).get("name")
                                           or row.get("setup_name"),
@@ -701,10 +709,14 @@ def _report_v2_comparison(context: dict[str, Any], facts: dict[str, Any]) -> dic
     changes = changes_since(latest)
     earliest = previous[-1] if len(previous) > 1 else None
     def previous_outlook(report: dict[str, Any] | None) -> str | None:
-        value = (((report or {}).get("snapshot") or {}).get("report_v2") or {}).get("sections") or {}
+        stored = (((report or {}).get("snapshot") or {}).get("report_v2") or {})
+        if context.get("report_environment") and stored.get("environment") != context["report_environment"]:
+            return None  # Cross-scope/legacy prose is not Live trading evidence.
+        value = stored.get("sections") or {}
         outlook = value.get("outlook_v2") if isinstance(value, dict) else None
         return outlook[:1200] if isinstance(outlook, str) else None
     return {"status": "comparable" if changes else "no_comparable_change",
+            "environment": context.get("report_environment"),
             "previous_date": latest.get("report_date"), "changes": changes,
             "previous_observations": observations(latest),
             "previous_outlook": previous_outlook(latest),
@@ -730,7 +742,7 @@ def _report_v2_period_comparison(context: dict[str, Any], facts: dict[str, Any],
     before = [row for row in previous if str(row.get("report_date") or "") < start.isoformat()]
     baseline = within[0] if within else (before[-1] if before else None)
     comparison = _report_v2_comparison(
-        {"report_previous": [baseline] if baseline else []}, facts)
+        {"report_previous": [baseline] if baseline else [], "report_environment": context.get("report_environment")}, facts)
     observations = []
     for report in within:
         for asset in (report.get("snapshot") or {}).get("assets") or []:
@@ -835,14 +847,23 @@ def _report_v2_has_unlabeled_component_triplet(value: str) -> bool:
     return False
 
 
+def _report_portfolio_scope_text(context, locale):
+    environment = context.get("report_environment") or "live"
+    data = (context.get("report_portfolios") or {}).get(environment) or {}
+    available = data.get("valuation_available") is True
+    messages = {
+        "nl": ("Live-portefeuille: waardering beschikbaar." if available else "Live-portefeuille: waardering niet beschikbaar; bedragen zijn onbekend.", "Paper-simulatie: er is nog geen Live-context beschikbaar."),
+        "en": ("Live portfolio: valuation available." if available else "Live portfolio: valuation unavailable; amounts are unknown.", "Paper simulation: no Live context is available yet."),
+        "de": ("Live-Portfolio: Bewertung verfügbar." if available else "Live-Portfolio: Bewertung nicht verfügbar; Beträge sind unbekannt.", "Paper-Simulation: Noch kein Live-Kontext verfügbar."),
+    }
+    return messages.get(locale, messages["en"])[0 if environment == "live" else 1]
+
+
 def _report_v2_factual_fallbacks(context: dict[str, Any], facts: dict[str, Any],
                                   comparison: dict[str, Any], locale: str) -> dict[str, str]:
     """Short factual copy for provider failure, with no inferred trade advice."""
     legacy = _fallback_sections(context)
-    snapshots = context.get("report_portfolios") or {}
     bots = (context.get("report_bot_status") or {}).get("bots") or []
-    paper = snapshots.get("paper") or {}
-    live = snapshots.get("live") or {}
     comparisons = comparison.get("changes") or []
     prior = comparison.get("previous_observations") or []
     period = comparison.get("period", "daily")
@@ -891,7 +912,7 @@ def _report_v2_factual_fallbacks(context: dict[str, Any], facts: dict[str, Any],
         retrospective = (f"Compared with {comparison['previous_date']}: " + "; ".join(
             change_text(row) for row in comparisons)
             if comparisons else f"No comparable change from a saved report in {period_label}.")
-        portfolio = f"Paper valuation: {paper.get('valuation_status', 'unknown')}; Live valuation: {live.get('valuation_status', 'unknown')}."
+        portfolio = _report_portfolio_scope_text(context, "en")
         states = "; ".join(f"{bot.get('trading_pair') or bot.get('symbol') or bot.get('bot_name') or 'Bot'}: "
                            f"{'active' if bot.get('is_active') else 'paused'}" for bot in bots)
         automation = f"{len(bots)} bot(s) read at report time. {states}. A decision in this snapshot is not a new order."
@@ -899,7 +920,7 @@ def _report_v2_factual_fallbacks(context: dict[str, Any], facts: dict[str, Any],
         retrospective = (f"Gegenüber {comparison['previous_date']}: " + "; ".join(
             change_text(row) for row in comparisons)
             if comparisons else f"Kein vergleichbarer Unterschied zu einem gespeicherten Bericht {period_label}.")
-        portfolio = f"Paper-Bewertung: {paper.get('valuation_status', 'unbekannt')}; Live-Bewertung: {live.get('valuation_status', 'unbekannt')}."
+        portfolio = _report_portfolio_scope_text(context, "de")
         states = "; ".join(f"{bot.get('trading_pair') or bot.get('symbol') or bot.get('bot_name') or 'Bot'}: "
                            f"{'aktiv' if bot.get('is_active') else 'pausiert'}" for bot in bots)
         automation = f"{len(bots)} Bot(s) zum Berichtszeitpunkt gelesen. {states}. Eine Entscheidung in dieser Momentaufnahme ist keine neue Order."
@@ -921,7 +942,7 @@ def _report_v2_factual_fallbacks(context: dict[str, Any], facts: dict[str, Any],
                 retrospective = (f"Het opgeslagen rapport van {comparison['previous_date']} bevatte "
                                  + "; ".join(measured) + ". Een vergelijkbare verandering van de "
                                  "volledige benchmark is niet vastgesteld.")
-        portfolio = f"Paperwaardering: {paper.get('valuation_status', 'onbekend')}; Livewaardering: {live.get('valuation_status', 'onbekend')}."
+        portfolio = _report_portfolio_scope_text(context, "nl")
         states = "; ".join(f"{bot.get('trading_pair') or bot.get('symbol') or bot.get('bot_name') or 'Bot'}: "
                            f"{'actief' if bot.get('is_active') else 'gepauzeerd'}"
                            for bot in bots)
@@ -1038,6 +1059,15 @@ def _report_v2_factual_fallbacks(context: dict[str, Any], facts: dict[str, Any],
     }
 
 
+def _report_scope_contradiction(value, facts, context):
+    if context.get("report_environment") != "live":
+        return False
+    # Do not let a user-defined name such as "Paper" erase an account label.
+    # Ambiguous provider prose falls back to selected-scope factual copy,
+    # which still preserves the owner's exact plan names.
+    return bool(re.search(r"\bpaper\b", value, re.I))
+
+
 def _report_v2_contradicts_facts(section: str, value: str, facts: dict[str, Any],
                                context: dict[str, Any], comparison: dict[str, Any]) -> bool:
     """Reject only concrete contradictions with the frozen report facts."""
@@ -1140,6 +1170,7 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
         else _load_context(user_id, period) if as_of_date is None
         else _load_context(user_id, period, as_of_date=as_of_date)
     )
+    context = scope_report_context(context)
     assets = context.get("assets") or []
     facts = _report_facts(context)
     locale = str(context.get("locale") or "nl").lower()
@@ -1148,6 +1179,8 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
                                                      as_of_date=as_of_date,
                                                      closed_period=closed_period))
     report_v2_evidence = {
+        "environment": context.get("report_environment"),
+        "paper_fallback": context.get("report_paper_fallback", False),
         "portfolio": context.get("report_portfolios") or {},
         "automation": _report_automation_evidence(context.get("report_bot_status")),
         "comparison": comparison,
@@ -1165,7 +1198,10 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
     result = ask_gpt_json(
         system_role=(
             f"You are CFO, the user's trading coach. Write a complete, readable {period} report from only the "
-            "provided owner-scoped facts. Missing or stale scores are unknown, never zero. "
+            "provided owner-scoped facts. report_v2_evidence.environment is the report's single account scope. "
+            "Use only that scope for portfolio, plans and automation; never add a Paper comparison to a Live report. "
+            "If paper_fallback is true, explicitly label this a Paper simulation because no Live context exists. "
+            "Unavailable Live values stay unknown, never replace them with Paper values. Missing or stale scores are unknown, never zero. "
             "A setup match is not an entry signal; a bot budget is not cash. "
             "The market_score is one component; benchmark_score is the weighted total. Never call the total a market score. "
             "Do not claim an order or trade occurred unless the supplied facts prove it. "
@@ -1218,7 +1254,7 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
             "comparison.included_dates rather than presenting a completed week or month. "
             "When period_complete is true, the calendar period is closed, but do not claim "
             "measurements after comparison.coverage_through_at or for unobserved days. "
-            "Portfolio distinguishes Paper from Live and unknown balances from zero. "
+            "Portfolio uses only the selected environment and distinguishes unknown balances from zero. "
             "Analysis explains the benchmark for each relevant pair, including absent components. "
             "Plan explains saved cadence, conditions and amount rule. For every saved weekly "
             "DCA plan, name its purchase_weekday explicitly in the requested language; for "
@@ -1538,6 +1574,10 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
     single_market_snapshot = facts["assets"][0]["market_snapshot"] if len(facts["assets"]) == 1 else {}
     if single_market_snapshot.get("source_status") != "fresh":
         single_market_snapshot = {}
+    prose = {key: fallbacks[key] if _report_scope_contradiction(value, facts, context) else value
+             for key, value in prose.items()}
+    report_v2_prose = {key: v2_fallbacks[key] if _report_scope_contradiction(value, facts, context) else value
+                       for key, value in report_v2_prose.items()}
     return {
         **prose,
         "watchlist": [{"symbol": item["symbol"], "pair": item.get("pair"), "benchmark": {
@@ -1589,6 +1629,8 @@ def generate_unified_daily_report_sections(user_id: int, period: str = "daily",
             "content_locale": locale,
             "report_v2": {
                 "version": 2,
+                "environment": context.get("report_environment"),
+                "paper_fallback": context.get("report_paper_fallback", False),
                 "period": period,
                 "period_start": comparison.get("period_start"),
                 "period_end": comparison.get("period_end"),
@@ -1639,7 +1681,15 @@ def _frozen_period_context(daily_snapshots: list[dict[str, Any]]) -> dict[str, A
         raise ValueError("closed_period_daily_evidence_missing")
     latest = daily_snapshots[-1]
     snapshot = latest["snapshot"]
-    report_v2 = snapshot["report_v2"]
+    def saved_environment(row):
+        saved = row["snapshot"]["report_v2"]
+        return report_environment({"report_environment": saved.get("environment"),
+                                   "report_portfolios": saved.get("portfolio") or {},
+                                   "report_bot_status": saved.get("automation") or {}})
+    live_rows = [row for row in daily_snapshots if saved_environment(row) == "live"]
+    account_source = live_rows[-1] if live_rows else latest
+    report_v2 = account_source["snapshot"]["report_v2"]
+    selected_environment = "live" if live_rows else "paper"
     plans = report_v2.get("plans") or []
     saved_bots = (report_v2.get("automation") or {}).get("bots") or []
     symbol_counts = {}
@@ -1674,8 +1724,10 @@ def _frozen_period_context(daily_snapshots: list[dict[str, Any]]) -> dict[str, A
                 category: [{"indicator": name, "enabled": True} for name in names]
                 for category, names in configured.items() if isinstance(names, list)
             } if isinstance(configured, dict) else None,
-            "setups": matching.get("setups") or [],
-            "strategies": matching.get("strategies") or [],
+            "setups": [{**row, **({"account_type": selected_environment} if report_v2.get("environment") == selected_environment else {})}
+                       for row in matching.get("setups") or []],
+            "strategies": [{**row, **({"account_type": selected_environment} if report_v2.get("environment") == selected_environment else {})}
+                           for row in matching.get("strategies") or []],
             "bots": [{"id": bot.get("bot_id"), "name": bot.get("bot_name"),
                       "is_live": bot.get("is_live"), "is_active": bot.get("is_active")}
                      for bot in saved_bots if isinstance(bot, dict)
@@ -1690,6 +1742,7 @@ def _frozen_period_context(daily_snapshots: list[dict[str, Any]]) -> dict[str, A
         "observed_at": snapshot.get("observed_at"),
         "frozen_observed_date": latest["report_date"],
         "assets": assets,
+        "report_environment": selected_environment,
         "report_portfolios": report_v2.get("portfolio") or {},
         "report_bot_status": report_v2.get("automation") or {},
         "report_previous": daily_snapshots[:-1],

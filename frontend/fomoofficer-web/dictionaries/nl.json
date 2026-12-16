@@ -2342,9 +2342,14 @@
   "portfolioPage": {
     "proposal": {
       "title": "Voorstel van CFO",
+      "adjust": "Aanpassen",
+      "summary": "Op basis van je tradingprofiel en opgeslagen setups stelt CFO deze verdeling voor.",
+      "bitcoin": "Bitcoin",
+      "snapshot": "Gebaseerd op de {environment}-portefeuillemomentopname van {time}.",
       "scope": "Voor je beleggingsportefeuille. Je volledige vermogen en bezittingen buiten gekoppelde accounts zijn niet bekend.",
       "loading": "CFO bekijkt je profiel en setups…",
-      "needsProfile": "Vul eerst je risicoprofiel en beleggingsdoel in, zodat CFO een onderbouwd voorstel kan doen.",
+      "needsProfile": "Vul eerst je risicoprofiel, beleggingsdoel en assetvoorkeur in, zodat CFO een passend voorstel kan doen.",
+      "unsupportedFocus": "Voor je gekozen focus kan CFO nog geen passende verdeling in cash, aandelen en crypto maken. Pas je voorkeuren aan of bespreek deze verdeling met CFO.",
       "openProfile": "Open profiel",
       "assumptions": "Aannames en ontbrekende informatie",
       "sources": "Gebaseerd op je opgeslagen profiel en {count} setups. De uitleg hoort bij het oorspronkelijke voorstel; je kunt de percentages hieronder aanpassen.",

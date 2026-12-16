@@ -102,3 +102,12 @@ test('report evidence uses translated indicator names and explicit score changes
     indicatorNames: names, unavailable: 'niet beschikbaar', locale: 'nl',
   }), 'BTC/EUR · Voortschrijdend gemiddelde (200 dagen): 40/100 → 65/100 (79.000 → 81.000 EUR)');
 });
+
+
+test('new reports display only their selected Live or Paper scope', async () => {
+  const { reportV2Environments } = await import('../lib/report/reportV2Presentation.mjs');
+  assert.deepEqual(reportV2Environments({environment: 'live', portfolio: {live: {}, paper: {}}}), ['live']);
+  assert.deepEqual(reportV2Environments({environment: 'paper', paper_fallback: true, portfolio: {live: {}, paper: {}}}), ['paper']);
+  assert.deepEqual(reportV2Environments({environment: 'live'}), ['live']);
+  assert.deepEqual(reportV2Environments({portfolio: {live: {}, paper: {}}}), ['live', 'paper']);
+});

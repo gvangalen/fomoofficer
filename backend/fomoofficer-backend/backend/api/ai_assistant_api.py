@@ -677,25 +677,40 @@ async def assistant_chat_stream(
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
+allocation_context_limiter = SharedRateLimiter(10, 60, "portfolio-allocation-context")
 allocation_proposal_limiter = SharedRateLimiter(10, 3600, "portfolio-allocation-proposal")
 
 
 @router.post("/assistant/portfolio-allocation-proposal")
 async def portfolio_allocation_proposal(
     locale: str = "nl",
+    environment: str = "live",
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     from backend.infrastructure.repositories.setup_repository import SetupRepository
-    from backend.services.portfolio_allocation_proposal_service import suggest_allocation, allocation_cache_key, cached_allocation, cache_allocation
+    from backend.services.portfolio_allocation_proposal_service import suggest_allocation, allocation_cache_key, cached_allocation, cache_allocation, allocation_profile_status
+    if environment not in {"paper", "live"}:
+        raise HTTPException(status_code=422, detail="Unsupported environment")
     if locale not in {"nl", "en", "de"}:
         raise HTTPException(status_code=422, detail="Unsupported locale")
+    allocation_context_limiter.check_rate_limit(str(current_user["id"]))
     user = await UserRepository(db).get_by_id(current_user["id"])
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
-    setups = await SetupRepository(db).get_user_setups(current_user["id"])
     preferences = getattr(user, "ai_preferences", {}) or {}
-    cache_key = allocation_cache_key(current_user["id"], preferences, setups, locale)
+    profile_status = allocation_profile_status(preferences)
+    if profile_status:
+        return {"status": profile_status}
+    setups = await SetupRepository(db).get_user_setups(current_user["id"])
+    from backend.services.finn_v2_tool_adapters.portfolio_tool_adapter import PortfolioToolAdapter
+    try:
+        snapshot = await PortfolioToolAdapter(db).execute(user_id=current_user["id"], environment=environment)
+        data = snapshot["data"]
+        portfolio = data.dict(by_alias=True) if hasattr(data, "dict") else data
+    except Exception:
+        portfolio = {}  # Missing broker data cannot become invented holdings.
+    cache_key = allocation_cache_key(current_user["id"], preferences, setups, locale, environment, portfolio)
     cached = cached_allocation(cache_key)
     if cached is not None:
         return cached
@@ -703,7 +718,7 @@ async def portfolio_allocation_proposal(
     try:
         from backend.services.ai_usage_observability_service import ai_usage_context
         with ai_usage_context(user_id=current_user["id"], entry_point="portfolio_allocation_proposal", feature="portfolio"):
-            result = await suggest_allocation(preferences, setups, locale)
+            result = await suggest_allocation(preferences, setups, locale, portfolio=portfolio, environment=environment)
         cache_allocation(cache_key, result)
         return result
     except (ValueError, TimeoutError):

@@ -48,7 +48,7 @@ def test_current_status_is_owner_scoped_and_does_not_claim_unrecorded_exit_check
     monkeypatch.setattr(trader_status, "BotService", lambda session: SimpleNamespace(
         get_bot_portfolios=AsyncMock(return_value=portfolios),
     ))
-    result = asyncio.run(trader_status.current_daily_trader_status(Session(), 7))
+    result = asyncio.run(trader_status.current_daily_trader_status(Session(), 7, environment="paper"))
     bot = result["bots"][0]
     assert bot["position_qty"] == 2
     assert bot["trading_pair"] == "AAPL/USD"
