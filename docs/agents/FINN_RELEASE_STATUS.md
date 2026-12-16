@@ -45,6 +45,27 @@ alleen lezen waar een passend nieuw rapport bestaat. Het eerder uitdrukkelijk
 toegestane testen van voorkeuren blijft beperkt tot het trader-testaccount,
 na verse baseline en met exact herstel; geen orders, bots, setups of geldacties.
 
+## CFO orderkoppeling in bestaande traderead (16 december 2026)
+
+Phase: `BUILD_VALIDATION`. De eigenaargebonden `GET /bot/trades` en
+`GET /bot/trades/all` geven bij een gevulde of gedeeltelijk gevulde executie
+voortaan ook het order-ID, de huidige orderstatus en het gevalideerd gekoppelde
+besluit-ID terug. Een handmatige order heeft geen besluit-ID. De bestaande
+ownerfilters op executie, order, bot en besluit blijven gelden. Dit is
+alleen-lezen; er wordt geen order of bot gewijzigd en er komt geen nieuwe
+authenticatie- of QA-inspectieroute.
+
+QA-doel na deployment: controleer in het ingelogde testaccount de afzonderlijke
+Paper-bot-304-trade via de bestaande traderead en vergelijk het besluit-ID,
+order-ID en status met de getoonde historische beslissing. Vergelijk voor een
+nieuwe CFO-chatrun de terminale eigenaargebonden polling- en SSE-enveloppen
+zonder een voorstel te bevestigen. Controleer dat een ander account geen
+trade- of rungegevens van deze eigenaar ziet. Een ontbrekende gevulde trade
+is `UNTESTED`, geen positieve orderkoppeling. Er is geen Live-order toegestaan.
+Een nieuw opgeslagen rapport na PR #1719 mag pas als rapportacceptatie gelden;
+de rapportpagina met een ouder rapport bewijst die flow niet.
+
+
 ## CFO: opgeslagen legacy-botbesluit bij expliciete paarvraag (16 december 2026)
 
 Phase: `TARGETED_QA_ACCEPTED`. De onafhankelijke browser-QA van de

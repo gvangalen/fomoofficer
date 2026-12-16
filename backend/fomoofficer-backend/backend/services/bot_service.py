@@ -3580,6 +3580,9 @@ class BotService:
         for r in rows:
             out.append({
                 "id": r["execution_id"],
+                "order_id": r.get("order_id"),
+                "decision_id": r.get("decision_id"),
+                "order_status": r.get("order_status"),
                 "bot_id": bot_id,
                 "symbol": r["symbol"],
                 "side": r["side"],
@@ -3599,7 +3602,9 @@ class BotService:
         offset = max(0, offset)
         rows = await self.repository.get_account_bot_trades(user_id, limit + 1, offset)
         items = [{
-            "id": r["execution_id"], "bot_id": r["bot_id"], "bot_name": r["bot_name"],
+            "id": r["execution_id"], "order_id": r.get("order_id"),
+            "decision_id": r.get("decision_id"), "order_status": r.get("order_status"),
+            "bot_id": r["bot_id"], "bot_name": r["bot_name"],
             "symbol": r["symbol"], "side": r["side"],
             "qty": float(r["filled_qty"] or 0),
             "price": float(r["avg_fill_price"]) if r["avg_fill_price"] is not None else None,
