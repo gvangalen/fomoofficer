@@ -23379,6 +23379,43 @@ def test_first_turn_pairless_bot_score_gap_reads_owner_decision_not_model():
     assert fake.requests == []
 
 
+def test_explicit_legacy_bot_pair_question_keeps_saved_decision_visible():
+    question = "Wat was het laatste besluit van mijn BTC/USDT Paper-bot 129? Lees alleen."
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [
+            {"scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{
+                    "bot_id": 129, "symbol": "BTC", "pair": None,
+                    "bot_pair_bound": False, "bot_pair_configured": False,
+                    "is_live": False, "action": "hold", "persistence_status": "skipped",
+                    "decision_at": "2026-12-15T10:00:00+00:00",
+                    "safety_reason": "Onvoldoende actuele benchmarkgegevens",
+                }],
+            }},
+        ]}
+
+    fake = FakeResponses(response("unexpected", text="Er is geen besluit."))
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="legacy-explicit-pair", model_led_coach=True,
+    )
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls and "read_review_history" in calls[0].read_tools
+    assert "geen opgeslagen besluit" not in result.response.text.lower()
+    assert "bot 129 (BTC/USDT)" not in result.response.text
+    assert "BTC/USDT" in result.response.text
+    assert "Onvoldoende actuele benchmarkgegevens" in result.response.text
+    assert fake.requests == []
+
+
 def test_first_turn_historical_execution_question_reads_exact_linked_fill():
     question = ("Bot 304 had op 27 november 2026 om 10:08 CET een BTC/EUR-koopvoorstel. "
                 "Is daarvan werkelijk iets uitgevoerd? Noem de opgeslagen reden, de "
