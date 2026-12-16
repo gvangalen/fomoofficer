@@ -23078,6 +23078,18 @@ def test_asset_wide_paper_hold_keeps_risk_and_safe_step_without_pair_quote():
     assert "BTC/USDT" not in configured_text
     configured.pop("bot_pair_configured")
 
+    configured["pair"] = "BTC/USDT"
+    configured["bot_pair_configured"] = True
+    known_market_text = render_bot_hold_quote_coach(
+        decision, None, symbol="BTC", bot_id=56, user_time_zone="Europe/Amsterdam",
+    )
+    assert "BTC/USDT als beslismarkt" in known_market_text
+    assert "koppeling met het ingestelde botpaar is niet bewezen" in known_market_text
+    assert "geen controleerbare beslismarkt" not in known_market_text
+    assert "geen exacte koersbron" in known_market_text
+    configured.pop("pair")
+    configured.pop("bot_pair_configured")
+
     question = ("Waarom heeft mijn bestaande BTC Paper-bot bij de laatste beslissing "
                 "geen order geplaatst? Lees de Hold-reden en nieuwste koersbron en geef "
                 "één veilige vervolgstap passend bij mijn normale risicoprofiel. Lees alleen.")
@@ -23380,7 +23392,8 @@ def test_first_turn_pairless_bot_score_gap_reads_owner_decision_not_model():
 
 
 def test_explicit_legacy_bot_pair_question_keeps_saved_decision_visible():
-    question = "Wat was het laatste besluit van mijn BTC/USDT Paper-bot 129? Lees alleen."
+    question = ("Wat betekent het laatste besluit van bot 129 voor BTC/USDT? "
+                "Heeft deze bot een bewezen handelspaar? Lees alleen.")
     calls = []
 
     async def read(call):
