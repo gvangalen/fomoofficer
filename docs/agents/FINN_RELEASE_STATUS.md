@@ -47,7 +47,8 @@ na verse baseline en met exact herstel; geen orders, bots, setups of geldacties.
 
 ## CFO orderkoppeling in bestaande traderead (16 december 2026)
 
-Phase: `BUILD_VALIDATION`. De eigenaargebonden `GET /bot/trades` en
+Phase: `BUILD_VALIDATED_PENDING_CI`. Concept-PR
+[#1732](https://github.com/gvangalen/fomoofficer/pull/1732). De eigenaargebonden `GET /bot/trades` en
 `GET /bot/trades/all` geven bij een gevulde of gedeeltelijk gevulde executie
 voortaan ook het order-ID, de huidige orderstatus en het gevalideerd gekoppelde
 besluit-ID terug. Een handmatige Paper-order heeft geen besluit-ID; de
@@ -55,6 +56,18 @@ bestaande handmatige Live-route kan een gevalideerd besluit vastleggen. De besta
 ownerfilters op executie, order, bot en besluit blijven gelden. Dit is
 alleen-lezen; er wordt geen order of bot gewijzigd en er komt geen nieuwe
 authenticatie- of QA-inspectieroute.
+
+Op productcodecommit `2f9cc924ea27a7aa25ed4cdec30e9061fa35b618`
+slaagde de volledige backendset: **6.931 geslaagd, 10 bestaande skips,
+70 waarschuwingen**. Na de QA-correctie van alleen test- en statustekst op
+`f8ade844b42692f10f22dc7b98942e7869278f2d` slaagden **150/150**
+botservicetests. Onafhankelijke read-only Security- en QA-review vonden geen
+codeblocker; QA wees op de Live-handmatige besluitnuance en ontbrekende
+SQL-contractdekking, die in `f8ade844` zijn verwerkt en opnieuw beoordeeld.
+De nieuwe SQL-test controleert de owner- en botvoorwaarden maar voert geen
+echte database-join uit. Er is geen FINN-modelantwoord of actiecontract
+gewijzigd; provider- en workeractiecontractmatrix zijn voor deze read-only
+projectie niet van toepassing. CI en deployment zijn nog niet voltooid.
 
 QA-doel na deployment: controleer in het ingelogde testaccount de afzonderlijke
 Paper-bot-304-trade via de bestaande traderead en vergelijk het besluit-ID,
