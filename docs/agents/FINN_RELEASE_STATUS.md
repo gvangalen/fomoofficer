@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Publicatie portefeuillevoorstellen en Live-first rapporten (16 december 2026)
 
-Phase: `DEPLOYED_PENDING_INDEPENDENT_UI_QA`. De gebruiker autoriseert publicatie van PR #1719.
+Phase: `DEPLOYED_UI_QA_BLOCKED_HOST_ENVIRONMENT`. De gebruiker autoriseert publicatie van PR #1719.
 De oorspronkelijke feature-SHA `5c014b897a86589b48ebaa1429ee728d7501fb5c`
 had groene PR-CI 49645553358, 6.912 lokale backendtests (10 bestaande skips),
 150 commandtests, 61 i18ntests, typecheck/lint/productiebuild en de hieronder
@@ -40,6 +40,18 @@ profiel. Geen orders, bots, setups of geldacties. Rapporten uitsluitend
 read-only als er bestaand nieuw bewijs beschikbaar is; geen automatisch
 regenereren of herschrijven van gewone rapporten. Ontbrekend bewijs blijft
 UNTESTED. Geen protected/sealed FINN-workflow.
+
+Onafhankelijke live UI-QA op exacte product-SHA
+`5b2432c55c23883028e71bca08b3b33253859693` gaf
+`BLOCKED_HOST_ENVIRONMENT`: de afgesproken ene browserinventarispoging
+liep na 76 seconden in een timeout/kernel reset. Er volgde geen retry.
+Accountidentiteit en baseline konden niet worden bevestigd. Er zijn geen
+voorkeuren, gewone userdata, bots, setups, orders of geldacties gewijzigd en
+geen rapporten geregenereerd. Dit is geen interfaceacceptatie of inhoudelijke
+afwĳzing; de eerder gemeten lokale checks, providerproeven en groene CI staan
+los van deze niet-uitvoerbare UI-nacontrole. Het product is wel aantoonbaar
+succesvol gedeployd met gelijke publieke SHA's. Deze statuswijziging blijft
+in een afzonderlijke docs-draft en wijzigt de geverifieerde runtime-SHA niet.
 
 ## Live als standaard voor portefeuille en rapporten (15 december 2026)
 
