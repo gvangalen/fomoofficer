@@ -419,7 +419,10 @@ def test_factual_bot_read_separates_decision_market_from_legacy_bot_binding():
     assert "bot 129 (BTC/USDT)" not in answer
     explicit = render_bot_decision(result, symbol="BTC", paper=False,
                                    pair="BTC/USDT", bot_id=129)
-    assert "Ik vind geen opgeslagen besluit" in explicit
+    assert "bot 129 (BTC)" in explicit
+    assert "De beslismarkt was BTC/USDT" in explicit
+    assert "geen bewezen vast handelspaar" in explicit
+    assert "bot 129 (BTC/USDT)" not in explicit
     conflict = {**row, "bot_pair_configured": True}
     conflict_result = {"results": [{"scope": "read_review_history",
         "status": "completed", "data": {"latest_bot_decisions": [conflict]}}]}

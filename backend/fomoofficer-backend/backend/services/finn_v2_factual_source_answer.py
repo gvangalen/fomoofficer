@@ -703,9 +703,14 @@ def render_bot_decision(
                  if isinstance(row, dict)
                  and str(row.get("symbol") or "").upper().split("/", 1)[0] == symbol
                  and (bot_id is None or row.get("bot_id") == bot_id)
-                 and (pair is None or (row.get("bot_pair_bound") is True
-                                      and str(row.get("pair") or "").upper() == pair))
                  and (paper is None or bool(row.get("is_live")) is paper)]
+    if pair is not None:
+        exact = [row for row in decisions if row.get("bot_pair_bound") is True
+                 and str(row.get("pair") or "").upper() == pair]
+        if exact:
+            decisions = exact
+        elif bot_id is None or len(decisions) != 1 or decisions[0].get("bot_pair_bound") is True:
+            decisions = []
     if not decisions:
         label = f"bot {bot_id} ({symbol})" if bot_id is not None else f"{symbol}-bot"
         return f"Ik vind geen opgeslagen besluit voor {label} in dit account."
@@ -742,13 +747,17 @@ def render_bot_decision(
     except (TypeError, ValueError):
         historical = True
     kind = "historische opgeslagen beoordeling" if historical else "opgeslagen beoordeling"
-    label = f"bot {bot_id} ({pair or symbol})" if bot_id is not None else pair or symbol
+    bound_pair = str(row.get("pair") or "").upper() if row.get("bot_pair_bound") is True else None
+    label = f"bot {bot_id} ({bound_pair or symbol})" if bot_id is not None else bound_pair or symbol
     decision_pair = str(row.get("pair") or "").upper()
     pair_source = (f" De beslismarkt was {decision_pair}; "
                    + ("dit besluit is niet aan het vaste botpaar gekoppeld."
                       if row.get("bot_pair_configured") is True else
                       "voor deze bot is geen vast handelspaar bewezen.")
                    if decision_pair and row.get("bot_pair_bound") is not True else "")
+    if pair and row.get("bot_pair_bound") is not True:
+        pair_source += (f" Het genoemde {pair} is daardoor geen bewezen vast "
+                        "handelspaar voor deze bot.")
     prefix = "Het opgeslagen besluit" if referenced_minute else "Het laatst opgeslagen besluit"
     order_text = ""
     if referenced_minute and paper is False:
@@ -814,7 +823,8 @@ def latest_paper_hold_decision(
             and (bot_id is None or row.get("bot_id") == bot_id)
             and (requested_pair is None
                  or (row.get("bot_pair_bound") is True
-                     and str(row.get("pair") or "").upper() == requested_pair))]
+                     and str(row.get("pair") or "").upper() == requested_pair)
+                 or (bot_id is not None and row.get("bot_pair_bound") is not True))]
     if len(rows) != 1:
         return None
     if (str(rows[0].get("action") or "").lower() != "hold"
@@ -909,7 +919,9 @@ def render_bot_hold_quote_coach(
                 "Paper-Hold zonder order en met exact handelspaar vaststellen. "
                 "Daarom vergelijk ik geen koersbron en geef ik geen blokkadeadvies. "
                 "Controleer eerst het laatste botbesluit in de botdetails; ik wijzig niets.")
-    if pair is None and (str(decision.get("pair") or "").strip()
+    decision_pair = str(decision.get("pair") or "").upper()
+    if pair is None and ((decision_pair and not re.fullmatch(
+            rf"{re.escape(symbol)}/(?:EUR|USDT)", decision_pair))
                          or str(decision.get("symbol") or "").upper() != symbol):
         return (f"{decision_text} Het opgeslagen handelspaar kan ik niet als ondersteund "
                 "paar verifiëren. Daarom vergelijk ik geen koersbron en geef ik geen "

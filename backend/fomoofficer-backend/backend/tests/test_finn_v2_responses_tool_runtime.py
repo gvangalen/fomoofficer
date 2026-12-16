@@ -23058,6 +23058,15 @@ def test_asset_wide_paper_hold_keeps_risk_and_safe_step_without_pair_quote():
     assert "Veilige vervolgstap: Controleer de valuta" in text
     assert "BTC/USDT" not in text
 
+    explicit_text = render_bot_hold_quote_coach(
+        decision, None, symbol="BTC", bot_id=56, requested_pair="BTC/USDT",
+        user_time_zone="Europe/Amsterdam",
+    )
+    assert "Ik vind geen opgeslagen besluit" not in explicit_text
+    assert "BTC/USDT" in explicit_text
+    assert "geen bewezen vast handelspaar" in explicit_text
+    assert "geen exacte koersbron" in explicit_text
+
     configured = decision["results"][0]["data"]["latest_bot_decisions"][0]
     configured["bot_pair_configured"] = True
     configured_text = render_bot_hold_quote_coach(
