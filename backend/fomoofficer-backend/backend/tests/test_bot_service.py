@@ -907,7 +907,7 @@ def test_account_trades_use_confirmed_fill_value_and_historical_environment():
             assert (user_id, limit, offset) == (7, 3, 0)
             return [{
                 "execution_id": 55, "order_id": 54, "decision_id": None,
-                "order_status": "partially_filled", "bot_id": 9, "bot_name": "BTC Bot",
+                "order_status": "partial", "bot_id": 9, "bot_name": "BTC Bot",
                 "symbol": "BTC", "side": "buy", "filled_qty": 0.0004,
                 "avg_fill_price": 50000, "quote_amount_eur": 50,
                 "status": "partial", "executed_at": datetime.now(timezone.utc),
@@ -923,7 +923,7 @@ def test_account_trades_use_confirmed_fill_value_and_historical_environment():
     assert page["items"][0]["execution_mode"] == "manual"
     assert page["items"][0]["order_id"] == 54
     assert page["items"][0]["decision_id"] is None
-    assert page["items"][0]["order_status"] == "partially_filled"
+    assert page["items"][0]["order_status"] == "partial"
 
 
 def test_bot_trades_expose_owner_checked_order_and_decision_link():
@@ -946,6 +946,42 @@ def test_bot_trades_expose_owner_checked_order_and_decision_link():
     assert (trades[0]["id"], trades[0]["order_id"], trades[0]["decision_id"]) == (55, 54, 12)
     assert trades[0]["order_status"] == "filled"
     assert trades[0]["environment"] == "paper"
+
+
+def test_trade_queries_project_only_owner_and_bot_checked_order_links():
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+
+    class Result:
+        def fetchall(self):
+            return []
+
+    class Session:
+        def __init__(self):
+            self.queries = []
+
+        async def execute(self, query, params):
+            self.queries.append((str(query), params))
+            return Result()
+
+    session = Session()
+    repository = BotRepository(session)
+    repository.check_table_exists = lambda _: asyncio.sleep(0, result=True)
+    assert asyncio.run(repository.get_bot_trades(7, 304, 20)) == []
+    assert asyncio.run(repository.get_account_bot_trades(7, 20, 0)) == []
+    assert len(session.queries) == 2
+    for sql, params in session.queries:
+        compact_sql = "".join(sql.split())
+        assert "o.id AS order_id" in sql
+        assert "d.id AS decision_id" in sql
+        assert "o.status AS order_status" in sql
+        assert "JOINbot_ordersoONo.id" in compact_sql
+        assert "o.user_id=e.user_id" in compact_sql
+        assert "d.id=o.decision_id" in compact_sql
+        assert "d.user_id=e.user_id" in compact_sql
+        assert "d.bot_id=o.bot_id" in compact_sql
+        assert "e.user_id=:user_id" in compact_sql
+        assert params["user_id"] == 7
+    assert session.queries[0][1]["bot_id"] == 304
 
 
 def test_paused_bot_rejects_manual_sell_before_order_creation():
