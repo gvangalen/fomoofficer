@@ -4,6 +4,43 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Publicatie portefeuillevoorstellen en Live-first rapporten (16 december 2026)
+
+Phase: `DEPLOYED_PENDING_INDEPENDENT_UI_QA`. De gebruiker autoriseert publicatie van PR #1719.
+De oorspronkelijke feature-SHA `5c014b897a86589b48ebaa1429ee728d7501fb5c`
+had groene PR-CI 49645553358, 6.912 lokale backendtests (10 bestaande skips),
+150 commandtests, 61 i18ntests, typecheck/lint/productiebuild en de hieronder
+vastgelegde echte-providerproeven en onafhankelijke reviews.
+Nieuwste main `b78e52dfeb50664dbbf4484b7c1a0c34e7db762a` is zonder
+handmatige conflictoplossing geïntegreerd als
+`05d74b7447342185cf3550aa8eabf9584b31d950`. Main wijzigde andere CFO-antwoorden,
+reviewbronselectie en status; de portefeuille-/rapportfeaturebron bleef gelijk.
+CI 49727569935 is volledig geslaagd (5/5 checks). PR #1719 is gemerged als
+`5b2432c55c23883028e71bca08b3b33253859693`. Main-CI 49728614252 en Auto Deploy 49729637534 zijn voltooid met success.
+Backend `/api/health` en frontend `/build-info.json` geven HTTP 200 en dezelfde
+product-SHA `5b2432c55c23883028e71bca08b3b33253859693`, buildtijd
+`2026-12-16T05:51:40Z`. GitHub main is via compare identiek bevonden;
+bij de handoff was er geen nieuwere SHA of lopende deployment.
+
+De lokale herhaalronde op de integratie werd vóór testuitvoer gestopt wegens
+hostoverbelasting (gemeten load circa 463, 91% systeem-CPU en circa 98 MB vrij
+bij 15 GB gebruikt). Typecheck en i18n-lint waren daarbij wel voltooid en groen;
+backend-/frontendtests en build van die herhaalronde worden niet als geslaagd
+geteld. De oorspronkelijke lokale validatie blijft bewijs voor de ongewijzigde
+feature; de volledige nieuwe CI is de verplichte integratiepoort. Alleen de
+eigen herhaalprocessen zijn gestopt, geen gebruikersapps.
+
+Na geslaagde merge/main-CI/Auto Deploy controleert Build uitsluitend publieke
+backend-/frontendbeschikbaarheid en dezelfde finale SHA. De bestaande QA-agent
+krijgt daarna de exacte SHA voor onafhankelijke browser-QA met het eerder
+expliciet toegestane trader-testaccount. Scope: Live standaard/Paper tweede,
+compact voorstel/geen inline instellingen, Aanpassen naar profiel met behoud
+van omgeving, doel bevestigen/herladen/weer exact herstellen en geen feed op
+profiel. Geen orders, bots, setups of geldacties. Rapporten uitsluitend
+read-only als er bestaand nieuw bewijs beschikbaar is; geen automatisch
+regenereren of herschrijven van gewone rapporten. Ontbrekend bewijs blijft
+UNTESTED. Geen protected/sealed FINN-workflow.
+
 ## Live als standaard voor portefeuille en rapporten (15 december 2026)
 
 Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Onderdeel van draft PR #1719,
