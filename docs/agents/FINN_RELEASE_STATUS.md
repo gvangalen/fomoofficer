@@ -85,7 +85,8 @@ maakt opnieuw een status-only SHA; de acceptatie blijft aan de geteste
 
 ## Live als standaard voor portefeuille en rapporten (15 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Onderdeel van draft PR #1719,
+Phase: `PRODUCT_LIVE_BROWSER_QA_PENDING`. Onderdeel van de gemergde
+[PR #1719](https://github.com/gvangalen/fomoofficer/pull/1719),
 `codex/compact-portfolio-proposal`. Portfolio opent Live, met Paper als tweede
 optie. De allocatieadviesroute, profielcontext en de Aanpassen-link behouden
 de expliciete omgeving; standaard is ook daar Live.
@@ -128,11 +129,18 @@ shared-context-/omgevingsset 61/61. Vijf bestaande rapporttests zijn naar het
 nieuwe contract gemigreerd: enkelvoudige scope en expliciete owner-setup/bot-
 omgeving in fixtures, met behoud van score-, pauze- en matchasserts. Onafhankelijke
 QA bevestigde dat deze controles niet zijn verzwakt. Browser-/livepersistentie
-is nog onbeproefd. Niet gedeployd.
+is nog onbeproefd. PR #1719 is gemergd als product-SHA
+`5b2432c55c23883028e71bca08b3b33253859693`. De huidige publieke
+backend en frontend tonen de latere `main`-SHA
+`559ecee36e5dc159d525f8d5142e1066a4077bd2` met HTTP 200; deze
+bevat dezelfde rapportcode. De laatste [main-CI
+49867328029](https://github.com/gvangalen/fomoofficer/actions/runs/49867328029)
+en [Auto Deploy 49868699710](https://github.com/gvangalen/fomoofficer/actions/runs/49868699710)
+slaagden. Onafhankelijke browseracceptatie van deze rapportflow ontbreekt.
 
 ## Voorkeurgetrouw, compact portefeuillevoorstel (15 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Draft PR #1719,
+Phase: `PRODUCT_LIVE_BROWSER_QA_PENDING`. Gemergde PR #1719,
 `codex/compact-portfolio-proposal`. De usercorrectie betreft zowel presentatie
 als inhoud: een uitsluitend BTC-gericht profiel kreeg een algemeen
 gebalanceerde 65%-aandelenmix zonder geverifieerde portefeuillecontext.
@@ -176,7 +184,30 @@ Onafhankelijke QA, Security en Architecture vonden na reparaties geen resterende
 blokkade. De volledige backendset slaagde met 6.892 geslaagd, 10 bestaande
 skips en 70 waarschuwingen (321,72 seconden). De aanvullende gerichte set
 met de extra Live-ownerparameter slaagde met 35/35. Browsernavigatie en live persistentie
-van deze kandidaat zijn nog onbeproefd. Niet gedeployd.
+van deze kandidaat zijn nog onbeproefd. De portefeuillecode zit in de
+publieke `main`-SHA `559ecee36e5dc159d525f8d5142e1066a4077bd2`;
+onafhankelijke browseracceptatie ontbreekt.
+
+**Actief onafhankelijk QA-doel voor deze twee gedeployde flows:** na een
+eigen SHA-preflight op de uiteindelijke publieke statuscommit test QA in het
+ingelogde testaccount alleen-lezen de portefeuille met Live als standaard,
+de afzonderlijke Paper-weergave en terugkeer naar Live. Vergelijk zichtbare
+assets, cash, waarde en bronmoment met de eigenaargebonden bron waar die
+beschikbaar is; ontbrekende bedragen mogen geen verzonnen nul worden.
+Controleer bij een bestaand BTC-gericht profiel het compacte
+portefeuillevoorstel, Bitcoin-specifieke uitleg, de omgevingsvaste
+Aanpassen-link en dat bekijken of annuleren geen profielvoorkeur opslaat.
+Controleer een na deze release gegenereerd dag-, week-, maand- of
+kwartaalrapport op een expliciet Paper/Live-label en gescheiden portefeuille-
+en botcontext; oudere rapporten worden niet opnieuw gegenereerd. Als het
+testaccount geen passend nieuw rapport of Live-bron heeft, noteer dat geval
+`UNTESTED` in plaats van een
+vervangende accountscope te veronderstellen. Geen voorstelbevestiging,
+rapportgeneratie, fixturewrites, botwijzigingen of orders. Geef één
+onafhankelijk `ACCEPTED` of `NOT_ACCEPTED` voor de daadwerkelijk geteste
+read-only matrix en benoem niet-geteste delen afzonderlijk. Deze
+statuswijziging maakt een nieuwe SHA; laatste main-CI, Auto Deploy en
+beide publieke SHA's worden vóór QA opnieuw gecontroleerd.
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
