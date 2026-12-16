@@ -63,7 +63,7 @@ de acceptatie blijft aan de geteste product-SHA gebonden.
 
 ## CFO orderkoppeling in bestaande traderead (16 december 2026)
 
-Phase: `PRODUCT_LIVE_QA_PENDING`. Gemergde PR
+Phase: `TARGETED_QA_ACCEPTED`. Gemergde PR
 [#1732](https://github.com/gvangalen/fomoofficer/pull/1732). De eigenaargebonden `GET /bot/trades` en
 `GET /bot/trades/all` geven bij een gevulde of gedeeltelijk gevulde executie
 voortaan ook het order-ID, de huidige orderstatus en het gevalideerd gekoppelde
@@ -106,6 +106,25 @@ ontbrekende gevulde trade is eveneens `UNTESTED`, geen positieve orderkoppeling.
 Er is geen Live-order toegestaan.
 Een nieuw opgeslagen rapport na PR #1719 mag pas als rapportacceptatie gelden;
 de rapportpagina met een ouder rapport bewijst die flow niet.
+
+De laatste [main-CI 49920193751](https://github.com/gvangalen/fomoofficer/actions/runs/49920193751)
+en [Auto Deploy 49921459774](https://github.com/gvangalen/fomoofficer/actions/runs/49921459774)
+slaagden na de status-PR. GitHub `main`, backend en frontend toonden daarop
+dezelfde publieke QA-SHA `c8485d4525964fa1142be0ab89d68f46eaa15509`
+met HTTP 200. Onafhankelijke read-only QA gaf `ACCEPTED` voor de gemeten
+scope: beide tradereads toonden bot 304 als gevulde handmatige Paper-trade
+van 0,00017557 BTC / €9,88 met orderstatus `filled`, maar zonder gekoppeld
+besluit-ID. Het historische besluit blijft daarom een afzonderlijk feit.
+Een automatische AAPL Paper-trade toonde in beide endpoints een gevulde
+order met een besluit-ID dat exact overeenkwam met de opgeslagen beslissing.
+Een nieuwe CFO-run eindigde via eigenaargebonden polling als `completed`,
+`READ`, verifier passed, zonder voorstel of bevestiging. Er zijn geen orders,
+bots of fixtures gewijzigd. SSE-pariteit bleef `UNTESTED` omdat Chrome de
+stream-URL blokkeerde vóór een envelop zichtbaar werd; cross-owner toegang
+bleef `UNTESTED` zonder geautoriseerde tweede identiteit; een nieuw rapport
+van ná de release was nog niet beschikbaar en bleef `UNTESTED`. Deze
+resultaatregistratie maakt opnieuw een status-only SHA; de acceptatie blijft
+aan de geteste `c8485d4525964fa1142be0ab89d68f46eaa15509` gebonden.
 
 
 ## CFO: opgeslagen legacy-botbesluit bij expliciete paarvraag (16 december 2026)
