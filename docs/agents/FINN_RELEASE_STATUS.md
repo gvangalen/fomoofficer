@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Portefeuillevoorstel: omgeving en stabiel concept (16 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch
+Phase: `TARGETED_QA_ACCEPTED`. Branch
 `codex/allocation-scope-and-stability`, gebaseerd op `1cdcfea86bba0f8134a4e5a20b81af79cbe41325`.
 Onafhankelijke browser-QA op `559ecee36e5dc159d525f8d5142e1066a4077bd2`
 gaf `NOT_ACCEPTED`: Live nam fictieve Paper-profielbedragen over en het
@@ -44,6 +44,22 @@ falende gevallen plus compacte presentatie en profielnavigatie; rapporten
 alleen lezen waar een passend nieuw rapport bestaat. Het eerder uitdrukkelijk
 toegestane testen van voorkeuren blijft beperkt tot het trader-testaccount,
 na verse baseline en met exact herstel; geen orders, bots, setups of geldacties.
+
+De laatste [main-CI 49912809019](https://github.com/gvangalen/fomoofficer/actions/runs/49912809019)
+en [Auto Deploy 49914130368](https://github.com/gvangalen/fomoofficer/actions/runs/49914130368)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` toonden SHA `6a27d1c52d5ad11cb12a5d2c00228eea6963bafd`
+met HTTP 200. Onafhankelijke browser-QA gaf `ACCEPTED` voor de geteste
+portefeuillefix op die SHA: Live gebruikte geen Paper-profielbedrag, hield
+bezit en cash onbekend en het onbevestigde 20/40/40 Live-concept bleef gelijk
+na Live/Paper/Live en refresh. Beide omgevingen behielden hun eigen label,
+momentopname en Aanpassen-link. Na herhaalde navigatie herstelde een tijdelijke
+minuutlimietfout vanzelf na het limietvenster. QA bevestigde of wijzigde geen
+voorkeur. De Paper-uitleg "0 setups" naast 16 zichtbare plannen is
+niet-blokkerende tekstschuld; de strikte omgevingsfilter kan plannen
+uitsluiten. Een exclusief Bitcoin-profiel en een nieuw rapport van ná de
+release bleven `UNTESTED`. Deze statusregistratie maakt een nieuwe SHA;
+de acceptatie blijft aan de geteste product-SHA gebonden.
 
 ## CFO orderkoppeling in bestaande traderead (16 december 2026)
 
