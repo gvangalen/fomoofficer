@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Portefeuillevoorstel: omgeving en stabiel concept (16 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch
+Phase: `INDEPENDENT_BROWSER_QA_ACCEPTED_ALLOCATION`. Branch
 `codex/allocation-scope-and-stability`, gebaseerd op `1cdcfea86bba0f8134a4e5a20b81af79cbe41325`.
 Onafhankelijke browser-QA op `559ecee36e5dc159d525f8d5142e1066a4077bd2`
 gaf `NOT_ACCEPTED`: Live nam fictieve Paper-profielbedragen over en het
@@ -38,12 +38,43 @@ skips, 70 waarschuwingen**, 308,39 seconden. Reparatie-PR: [#1731](https://githu
 Er wijzigen geen worker- of
 orderactiecontracten; een nieuwe actiecontractmatrix is niet van toepassing.
 
-Onafhankelijke browser-QA wordt pas hervat op de uiteindelijke gedeployde SHA,
-na laatste main-CI, Auto Deploy en gelijke publieke SHA's. Scope: de twee
-falende gevallen plus compacte presentatie en profielnavigatie; rapporten
-alleen lezen waar een passend nieuw rapport bestaat. Het eerder uitdrukkelijk
-toegestane testen van voorkeuren blijft beperkt tot het trader-testaccount,
-na verse baseline en met exact herstel; geen orders, bots, setups of geldacties.
+PR #1731 is samengevoegd als `6a27d1c52d5ad11cb12a5d2c00228eea6963bafd`.
+[PR-CI 49911251441](https://github.com/gvangalen/fomoofficer/actions/runs/49911251441)
+en de laatste [main-CI 49912809019](https://github.com/gvangalen/fomoofficer/actions/runs/49912809019)
+slagen met vijf groene jobs. [Auto Deploy 49914130368](https://github.com/gvangalen/fomoofficer/actions/runs/49914130368)
+slaagt. GitHub main, publieke `/api/health` en `/build-info.json` tonen dezelfde
+SHA, beide HTTP 200, buildtijd `2026-12-16T21:53:17Z`. Er staat geen nieuwere
+deployment voor deze SHA open. Voor deployment was de bestaande server-Redis
+geconfigureerd en PING succesvol; geen userdata gelezen. Dit document wordt
+lokaal met gemeten deploymentbewijs bijgewerkt vóór de QA-handoff; een latere
+statuscommit verandert de geteste product-SHA niet achteraf.
+
+Onafhankelijke browser-QA geeft **ACCEPTED** voor de portfolio-allocatieflow
+op exact `6a27d1c52d5ad11cb12a5d2c00228eea6963bafd`. QA las zelf beide
+publieke SHA-surfaces en bevestigde buildtijd `2026-12-16T21:53:17Z`.
+Na een verouderde tabbinding/uitgelogde tab werkte een nieuwe aparte Chrome-tab
+met de juiste normale trader-testaccount. Identiteit en actuele baseline
+zijn opnieuw geverifieerd voordat voorkeurswrites plaatsvonden.
+
+Gemeten in de browser: Live standaard, Paper tweede optie; compacte kaart met
+drie read-only percentages **20/40/40**, Bevestigen/Aanpassen, geen uitgebreide
+uitleg of inline cashformulier. Paper toont eigen label, cash/positie en
+profielcontext. Live → Paper → Live houdt **20/40/40** exact vast. Het
+Live-voorstel bevat geen fictieve Paper-€10k; de oude Paper-testcontext blijft
+terecht als oorspronkelijke profielinhoud zichtbaar, niet als Live-bezit.
+Aanpassen opent `/profile?portfolio=live#portfolio-preferences` met hetzelfde
+voorstel. Tijdelijk bevestigd **25/35/40** wordt als canoniek doel opgeslagen
+en blijft na reload gelijk. Daarna doel leeg opgeslagen en herladen: doel,
+Paper-cashdrempel en Live-cashdrempel zijn weer exact leeg, gelijk aan de
+vooraf gemeten baseline. Profiel bevat cashcontrols en geen CFO-feed;
+Portfolio bevat geen inline cashinstellingen. Er zijn geen orders, bots,
+setups, geldacties, rapportgeneratie of andere accountwrites uitgevoerd.
+
+Nieuw gegenereerde rapportweergave op deze release blijft **UNTESTED**: het
+beschikbare dagrapport dateerde van vóór deployment en is niet opnieuw
+gegenereerd. De acceptatie geldt uitsluitend voor de gemeten allocatieflow,
+niet voor onbeproefde rapporten of financiële geschiktheid. Deze bewijsupdate
+blijft in een afzonderlijke status-PR; zij vervangt de geteste product-SHA niet.
 
 ## CFO: opgeslagen legacy-botbesluit bij expliciete paarvraag (16 december 2026)
 
