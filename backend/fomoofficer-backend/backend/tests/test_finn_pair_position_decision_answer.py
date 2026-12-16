@@ -84,6 +84,15 @@ def test_linked_bot_is_selected_without_borrowing_another_btc_bots_decision():
     assert "bot 304" not in answer
 
 
+def test_blocked_assessment_is_not_described_as_a_buy_proposal():
+    trace = _trace()
+    decision = trace[0]["result"]["results"][3]["data"]["latest_bot_decisions"][0]
+    decision["safety_state"] = "blocked"
+    answer = render_pair_position_decision(QUESTION, trace)
+    assert "deed geen koopvoorstel omdat de beoordeling geblokkeerd was" in answer
+    assert "blokkeerde een voorstel" not in answer
+
+
 def test_unlinked_plan_does_not_guess_between_two_btc_bots():
     trace = _trace()
     rows = trace[0]["result"]["results"]

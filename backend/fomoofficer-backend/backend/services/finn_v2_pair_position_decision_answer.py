@@ -167,7 +167,7 @@ def render_pair_position_decision(message: str, trace: tuple[dict, ...]) -> str 
         state = str(decision.get("safety_state") or "").lower()
         status = str(decision.get("persistence_status") or "").lower()
         if state in {"blocked", "error"}:
-            outcome = "blokkeerde een voorstel"
+            outcome = "deed geen koopvoorstel omdat de beoordeling geblokkeerd was"
         elif action == "hold":
             outcome = "deed geen koopvoorstel"
         elif action == "buy" and status in {"planned", "pending"}:

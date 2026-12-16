@@ -26,7 +26,7 @@ eenduidige plankoppeling vraagt CFO welke bot bedoeld is. Een gemengde
 actieopdracht blijft buiten de leesroute. De code gebruikt geen vaste
 assetnaam en maakt geen order of botwijziging.
 
-Gemeten: 12 gerichte nieuwe regressies en 262 gerichte coachregressies
+Gemeten: 13 gerichte nieuwe regressies en 262 gerichte coachregressies
 geslaagd. De volledige backendset vanaf de repositoryroot slaagde met
 **6.966 geslaagd, 10 bestaande skips, 70 waarschuwingen**. De eerste run
 vanuit de backendsubmap gaf uitsluitend twee tests met relatieve rootpaden
