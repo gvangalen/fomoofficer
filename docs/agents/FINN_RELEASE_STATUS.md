@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `LEGACY_BOT_PAIR_BUILD_VALIDATED_PENDING_CI`. Voorgaande product PR:
+Phase: `LEGACY_BOT_PAIR_PRODUCT_LIVE_STATUS_PENDING`. Voorgaande product PR:
 [#1722](https://github.com/gvangalen/fomoofficer/pull/1722).
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
@@ -119,8 +119,20 @@ SHA-256 `de828551b2242ea03bba7129a02d62f5bc4a85826acb3697af967bb7c78dbc9c`.
 De echte providerselectie slaagde **20/20 development** en **109/109
 regressie**, met operation accuracy 1,0 en zonder provider-, parse-, schema-,
 timeout- of validatiefouten. De onafhankelijke read-only Security-review vond
-geen releaseblokkade op deze commit. CI, deployment en live QA zijn nog niet
-afgerond.
+geen releaseblokkade op deze commit. De [PR-CI
+49675563912](https://github.com/gvangalen/fomoofficer/actions/runs/49675563912)
+en [main-CI
+49676807145](https://github.com/gvangalen/fomoofficer/actions/runs/49676807145)
+slaagden elk met vijf groene jobs. [PR
+#1724](https://github.com/gvangalen/fomoofficer/pull/1724) werd samengevoegd als
+product-SHA `073c48142408c14958fbf41907b2e87ce74844f5`.
+[Auto Deploy
+49677903292](https://github.com/gvangalen/fomoofficer/actions/runs/49677903292)
+slaagde; GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` gaven HTTP 200 en dezelfde product-SHA. Deze
+statuswijziging maakt een nieuwe `main`-SHA. De laatste main-CI,
+Auto Deploy en beide publieke SHA's worden opnieuw gecontroleerd voordat
+de onafhankelijke live QA begint. Live QA is nog niet uitgevoerd.
 
 De onafhankelijke live browserproef op de uiteindelijke SHA
 `5a4d68ea721adf8de2f279980215a236bd4167f3` gaf `NOT_ACCEPTED`.
