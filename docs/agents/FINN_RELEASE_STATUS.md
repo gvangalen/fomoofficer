@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Portefeuillevoorstel: omgeving en stabiel concept (16 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_FULL_SUITE_AND_CI`. Branch
+Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch
 `codex/allocation-scope-and-stability`, gebaseerd op `1cdcfea86bba0f8134a4e5a20b81af79cbe41325`.
 Onafhankelijke browser-QA op `559ecee36e5dc159d525f8d5142e1066a4077bd2`
 gaf `NOT_ACCEPTED`: Live nam fictieve Paper-profielbedragen over en het
@@ -33,7 +33,9 @@ factoryaanroep per sleutel. De echte Responses-provider slaagt 6/6 voor
 Live/Paper × NL/EN/DE met synthetische gegevens, correcte omgeving en zonder
 fictief Paper-bedrag in Live. Geen gewone gebruikersdata of handelsacties.
 QA, Security en Architecture vinden na de gerichte reparaties geen resterende
-codeblocker. De volledige backendset loopt nog. Er wijzigen geen worker- of
+codeblocker. De volledige backendset slaagt: **6.952 geslaagd, 10 bestaande
+skips, 70 waarschuwingen**, 308,39 seconden. Reparatie-PR: [#1731](https://github.com/gvangalen/fomoofficer/pull/1731).
+Er wijzigen geen worker- of
 orderactiecontracten; een nieuwe actiecontractmatrix is niet van toepassing.
 
 Onafhankelijke browser-QA wordt pas hervat op de uiteindelijke gedeployde SHA,
