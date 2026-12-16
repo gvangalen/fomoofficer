@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: opgeslagen legacy-botbesluit bij expliciete paarvraag (16 december 2026)
 
-Phase: `PRODUCT_LIVE_STATUS_PENDING`. De onafhankelijke browser-QA van de
+Phase: `TARGETED_QA_ACCEPTED`. De onafhankelijke browser-QA van de
 voorgaande live CFO-versie `b78e52dfeb50664dbbf4484b7c1a0c34e7db762a`
 gaf `NOT_ACCEPTED`. Op “Wat betekent het laatste besluit van bot 129 voor
 BTC/USDT? Heeft deze bot een bewezen handelspaar? Lees alleen.” zei CFO ten
@@ -63,6 +63,25 @@ nieuwe SHA: de laatste main-CI, Auto Deploy en publieke SHA's worden
 opnieuw gecontroleerd voordat onafhankelijke live QA begint. De
 portfolio-/rapportwijzigingen uit PR #1719 zitten in deze product-SHA, maar
 hebben hiermee nog geen onafhankelijke browseracceptatie gekregen.
+
+De laatste [main-CI 49863150272](https://github.com/gvangalen/fomoofficer/actions/runs/49863150272)
+en [Auto Deploy 49864517126](https://github.com/gvangalen/fomoofficer/actions/runs/49864517126)
+slaagden na de status-PR. GitHub `main`, backend en frontend toonden daarop
+dezelfde publieke QA-SHA `d1c36a275164a8ee3c6b40df4049ec46f4fdcfa5`
+met HTTP 200. Onafhankelijke read-only browser-QA gaf `ACCEPTED` voor de
+afgesproken CFO-matrix op die SHA. De exacte BTC/USDT-vraag vond het opgeslagen
+bot-129-besluit (geen order wegens onvoldoende actuele benchmarkgegevens)
+zonder BTC/USDT als vast botpaar te claimen. De BTC/EUR-tegenvraag hield de
+paren gescheiden. Het antwoord bleef na refresh in een nieuw gesprek gelijk.
+AAPL bot 130 behield de historische blokkade en rapportdatum als apart
+bronmoment; ETH/EUR bot 300 scheidde het voorstel van een onbewezen vulling.
+Een ongespecificeerde BTC-botvraag vroeg om de bedoelde bot zonder Live-kas
+te verzinnen. QA bevestigde geen voorstel en wijzigde geen bot, order of
+accountinstelling. Positieve Live-bot/kasdata en afzonderlijke backend-
+orderstatus bleven `UNTESTED`. Een dubbele afsluitende punt in één bot-129-reden
+(`trade..`) is niet-blokkerende tekstschuld. Deze resultaatregistratie
+maakt opnieuw een status-only SHA; de acceptatie blijft aan de geteste
+`d1c36a275164a8ee3c6b40df4049ec46f4fdcfa5` gebonden.
 
 ## Live als standaard voor portefeuille en rapporten (15 december 2026)
 
