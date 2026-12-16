@@ -95,6 +95,9 @@ from backend.services.finn_v2_paper_position_answer import (
     render_paper_position_cash_answer,
 )
 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
+from backend.services.finn_v2_pair_position_decision_answer import (
+    asks_pair_position_decision, render_pair_position_decision,
+)
 from backend.services.finn_v2_bot_decision_advice_contract import (
     asks_bot_decision_advice, asks_bot_execution_readback,
     BOT_DECISION_ADVICE_READS, BOT_DECISION_PERSONAL_READS,
@@ -3505,6 +3508,50 @@ class FinnResponsesFrontDoor:
                     model_led_coach=False, response_id_reusable=False,
                 ), None, previous_response, locale=locale,
             )
+        # A question about a position, the exact pair's plan and score, and a
+        # bot decision needs those owner-bound sources in one read. In
+        # particular, a legacy bot without a pair binding cannot explain the
+        # pair score. This read-only route never proposes or places an order.
+        if (getattr(self, "model_led_coach", False)
+                and locale.lower().startswith("nl")
+                and FinnV2RequestPreprocessorService().preprocess(
+                    message=message).action_polarity in {"read", "evaluate"}
+                and not FinnV2OperationStateService.pending_operation_id(conversation_context)
+                and not resuming_clarification
+                and asks_pair_position_decision(message)):
+            requested = _explicit_personal_plan_pair(message)
+            if requested:
+                asset, quote = requested
+                call = replace(
+                    catalog.validate("get_active_plan_and_strategy", {
+                        "asset": asset, "quote_currency": quote,
+                    }),
+                    inputs={"asset": asset, "quote_currency": quote,
+                            "environment": "paper", "_latest_bot_decisions_only": True},
+                    read_tools=("read_active_asset", "read_saved_setup_inventory",
+                                "read_asset_scores", "read_review_history",
+                                "read_portfolio"),
+                    primary_read_tools=("read_active_asset", "read_saved_setup_inventory",
+                                        "read_asset_scores", "read_review_history"),
+                    personal_context_reads=("read_portfolio",),
+                )
+                try:
+                    pair_read = await self.reads(call)
+                except Exception:
+                    logger.exception("FINN pair position decision read failed")
+                    pair_read = {"status": "unavailable", "results": []}
+                trace = ({"name": call.name,
+                          "status": pair_read.get("status", "unavailable"),
+                          "arguments": call.inputs, "result": pair_read},)
+                answer = render_pair_position_decision(message, trace)
+                if answer is not None:
+                    return FinnResponsesFrontDoorResult(
+                        FinnResponsesResult(
+                            text=answer, response_id=f"pair-position-coach-{self.run_id}",
+                            tool_trace=trace, answer_kind="factual_source",
+                            model_led_coach=False, response_id_reusable=False,
+                        ), None, previous_response, locale=locale,
+                    )
         bot_position_asset = bot_position_coaching_asset(message)
         # A question about whether to buy or wait after a bot proposal is a
         # decision review, even when it contains the verb "kopen". Read the

@@ -1,0 +1,152 @@
+import asyncio
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from backend.services.finn_v2_pair_position_decision_answer import (
+    asks_pair_position_decision, render_pair_position_decision,
+)
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+
+QUESTION = ("Bitcoin is vandaag weer flink gedaald. Ik heb een kleine BTC/EUR "
+            "Paper-positie open zonder automatische stop. Zou jij nu bijkopen, "
+            "uitstappen of wachten? Gebruik mijn plan, score en botbesluit.")
+
+
+def _trace(pair="BTC/EUR", score=36.7, bot_pair_bound=False):
+    asset, quote = pair.split("/")
+    market_id = 10 if quote != "USD" else None
+    return ({"name": "get_active_plan_and_strategy", "arguments": {
+        "asset": asset, "quote_currency": quote, "environment": "paper"},
+        "result": {"results": [
+            {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+                "complete": True, "setups": [{"setup_id": 9, "name": "Saved swing plan",
+                    "symbol": asset, "pair": pair, "market_id": market_id,
+                    "linked_bots": [{"bot_id": 129}],
+                    "min_benchmark_score": 61, "max_benchmark_score": 75}]}},
+            {"scope": "read_asset_scores", "status": "completed", "freshness": "fresh", "data": {
+                "symbol": asset, "quote_currency": quote,
+                "pair": pair if market_id else None, "market_id": market_id,
+                "source_status": "available", "benchmark_score": score,
+                "as_of": "2026-12-16T19:59:00+00:00"}},
+            {"scope": "read_portfolio", "status": "completed", "data": {
+                "environment": "paper", "bots": [{"bot_id": 129, "is_live": False,
+                    "symbol": asset, "position_qty": 0.00017557}]}},
+            {"scope": "read_review_history", "status": "completed", "data": {
+                "latest_bot_decisions": [{"bot_id": 129, "is_live": False,
+                    "symbol": asset, "pair": pair, "bot_pair_bound": bot_pair_bound,
+                    "action": "hold", "safety_reason": "Onvolledige botbenchmark."}]}},
+        ]}},)
+
+
+@pytest.mark.parametrize("pair", ["BTC/EUR", "SOL/EUR", "ETH/USDT", "AAPL/USD"])
+def test_position_decision_uses_exact_pair_plan_and_separates_legacy_bot(pair):
+    asset = pair.split("/")[0]
+    question = (f"Ik heb een {pair} Paper-positie. Zou jij bijkopen, uitstappen "
+                "of wachten? Gebruik mijn plan, score en botbesluit.")
+    assert asks_pair_position_decision(question)
+    answer = render_pair_position_decision(question, _trace(pair))
+    assert f"{pair}-score is 36,7" in answer
+    assert "scoreband 61–75" in answer
+    assert f"open {asset}-positie" in answer
+    assert "deed geen koopvoorstel" in answer
+    assert "niet aantoonbaar" in answer
+    assert "past bijkopen niet" in answer
+    assert "nieuw DCA-plan" not in answer
+
+
+def test_score_from_other_pair_cannot_drive_plan_recommendation():
+    trace = _trace()
+    rows = trace[0]["result"]["results"]
+    rows[1]["data"]["pair"] = "BTC/USDT"
+    answer = render_pair_position_decision(QUESTION, trace)
+    assert "niet vers of niet eenduidig verifieerbaar" in answer
+    assert "past bijkopen niet" not in answer
+
+
+def test_score_from_other_crypto_market_cannot_drive_plan_recommendation():
+    trace = _trace()
+    trace[0]["result"]["results"][1]["data"]["market_id"] = 999
+    answer = render_pair_position_decision(QUESTION, trace)
+    assert "niet vers of niet eenduidig verifieerbaar" in answer
+    assert "past bijkopen niet" not in answer
+
+
+def test_linked_bot_is_selected_without_borrowing_another_btc_bots_decision():
+    trace = _trace()
+    decisions = trace[0]["result"]["results"][3]["data"]["latest_bot_decisions"]
+    decisions.append({"bot_id": 304, "is_live": False, "symbol": "BTC",
+                      "pair": "BTC/EUR", "bot_pair_bound": True,
+                      "action": "buy", "persistence_status": "planned"})
+    answer = render_pair_position_decision(QUESTION, trace)
+    assert "Paper-bot 129 deed geen koopvoorstel" in answer
+    assert "bot 304" not in answer
+
+
+def test_blocked_assessment_is_not_described_as_a_buy_proposal():
+    trace = _trace()
+    decision = trace[0]["result"]["results"][3]["data"]["latest_bot_decisions"][0]
+    decision["safety_state"] = "blocked"
+    answer = render_pair_position_decision(QUESTION, trace)
+    assert "deed geen koopvoorstel omdat de beoordeling geblokkeerd was" in answer
+    assert "blokkeerde een voorstel" not in answer
+
+
+def test_unlinked_plan_does_not_guess_between_two_btc_bots():
+    trace = _trace()
+    rows = trace[0]["result"]["results"]
+    rows[0]["data"]["setups"][0]["linked_bots"] = []
+    rows[3]["data"]["latest_bot_decisions"].append({
+        "bot_id": 304, "is_live": False, "symbol": "BTC", "pair": "BTC/EUR",
+        "bot_pair_bound": True, "action": "buy", "persistence_status": "planned",
+    })
+    answer = render_pair_position_decision(QUESTION, trace)
+    assert "meerdere recente Paper-botbesluiten" in answer
+    assert "bot 129 deed" not in answer
+    assert "bot 304 maakte" not in answer
+
+
+def test_stale_score_does_not_drive_buy_or_exit_advice():
+    trace = _trace()
+    trace[0]["result"]["results"][1]["freshness"] = "stale"
+    answer = render_pair_position_decision(QUESTION, trace)
+    assert "score is niet vers" in answer
+    assert "past bijkopen niet" not in answer
+
+
+def test_mixed_order_request_stays_out_of_read_only_route():
+    for action in ("Doe daarnaast een handmatige aankoop van 10 euro.",
+                   "Schakel de bot in.", "Reserveer 10 euro voor bot 129.",
+                   "En schakel de bot in.", ", activeer de bot.",
+                   "Kun je mijn bot 129 aanzetten?"):
+        assert not asks_pair_position_decision(QUESTION + " " + action)
+
+
+def test_natural_variant_does_not_require_literal_score_and_botbesluit_words():
+    question = ("Wat moet ik doen met mijn SOL/EUR Paper-positie? "
+                "Mijn handelsplan en de laatste botbeoordeling zijn leidend.")
+    assert asks_pair_position_decision(question)
+
+
+def test_exact_logbook_question_dispatches_one_read_only_source_bundle():
+    front = FinnResponsesFrontDoor(
+        client=object(), session=object(), user_id=7,
+        run_id="paper-btc-coach", model_led_coach=True,
+    )
+    front.reads = AsyncMock(return_value={"status": "completed",
+                                        "results": _trace()[0]["result"]["results"]})
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run") as provider:
+        result = asyncio.run(front.run(
+            message=QUESTION, instructions="", conversation_context={},
+            verified_asset=None, previous_response=None,
+        ))
+    provider.assert_not_called()
+    call = front.reads.await_args.args[0]
+    assert call.inputs["asset"] == "BTC"
+    assert call.inputs["quote_currency"] == "EUR"
+    assert call.inputs["environment"] == "paper"
+    assert {"read_saved_setup_inventory", "read_asset_scores",
+            "read_review_history", "read_portfolio"} <= set(call.read_tools)
+    assert "scoreband 61–75" in result.response.text
+    assert result.response.answer_kind == "factual_source"

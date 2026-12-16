@@ -4,6 +4,48 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO-analyse: plan, score, positie en botbesluit (17 december 2026)
+
+Phase: `BUILD_CANDIDATE_VALIDATED`. Branch
+`codex/cfo-btc-coach-source-repair-20261217`, gebaseerd op
+`acc82916c1d6d7a542696bfbc73c7d16dafab43a`. Het traderlogboek van
+16 december 20:04–20:07 CET meldt een score van 2/12 voor de exacte vraag
+over een kleine BTC/EUR Paper-positie, bijkopen/uitstappen/wachten, het plan,
+de score en het botbesluit. CFO zei ten onrechte dat de bronnen ontbraken en
+week uit naar een nieuw DCA-plan. De vraag passeerde de bestaande botadvies-
+en persoonlijke-planherkenning: `Zou jij` werd niet als advies herkend en
+de expliciete score sloot de smallere botadviesroute uit.
+
+De kandidaat leest voor deze vraagklasse het eigenaargebonden exacte plan,
+de pairscore, de Paper-portefeuille en de recent opgeslagen botbesluiten
+samen. De dagscore beïnvloedt de volgende controle alleen bij een verse,
+marktgebonden bron. Het portefeuillebezit is assetbreed en wordt niet als
+bewezen BTC/EUR-positie voorgesteld. Een botbesluit zonder vaste pairbinding
+wordt niet met de BTC/EUR-score vereenzelvigd. Bij meerdere bots zonder
+eenduidige plankoppeling vraagt CFO welke bot bedoeld is. Een gemengde
+actieopdracht blijft buiten de leesroute. De code gebruikt geen vaste
+assetnaam en maakt geen order of botwijziging.
+
+Gemeten: 13 gerichte nieuwe regressies en 262 gerichte coachregressies
+geslaagd. De volledige backendset vanaf de repositoryroot slaagde met
+**6.967 geslaagd, 10 bestaande skips, 70 waarschuwingen** op de definitieve
+productcodecommit. De eerste run
+vanuit de backendsubmap gaf uitsluitend twee tests met relatieve rootpaden
+`FileNotFound`; de herhaling vanaf de canonieke root slaagde. Onafhankelijke
+read-only QA-, Security- en Architectuurreviews vonden na reparatie geen
+codeblocker. [PR #1736](https://github.com/gvangalen/fomoofficer/pull/1736)
+en de [CI op productcodecommit 249278c7](https://github.com/gvangalen/fomoofficer/actions/runs/49931556497)
+zijn geslaagd. De [echte providerproef op dezelfde productcode](https://github.com/gvangalen/fomoofficer/actions/runs/49931565872)
+slaagde: 20/20 ontwikkeloperaties met 15 geverifieerde providerantwoorden
+en 109/109 regressieoperaties met 75 geverifieerde providerantwoorden;
+parsing en validatie waren schoon. Deploymentidentiteit en geauthenticeerde
+live QA zijn nog niet gemeten. Er is geen bestaand
+actiecontract gewijzigd; de volledige worker-actiecontractmatrix is daarom
+niet van toepassing. De beoogde live QA herhaalt de exacte logboekvraag,
+controleert de werkelijke koppeling van de BTC/EUR-setup met bot 129,
+scheidt bot 304 en BTC/USDT, en test een tweede asset plus een gemengde
+actieopdracht zonder order of botwijziging.
+
 ## Portefeuillevoorstel: omgeving en stabiel concept (16 december 2026)
 
 Phase: `TARGETED_QA_ACCEPTED`. Branch
