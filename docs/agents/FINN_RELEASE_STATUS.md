@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-analyse: plan, score, positie en botbesluit (17 december 2026)
 
-Phase: `BUILD_LOCAL_VALIDATED`. Branch
+Phase: `BUILD_CANDIDATE_VALIDATED`. Branch
 `codex/cfo-btc-coach-source-repair-20261217`, gebaseerd op
 `acc82916c1d6d7a542696bfbc73c7d16dafab43a`. Het traderlogboek van
 16 december 20:04–20:07 CET meldt een score van 2/12 voor de exacte vraag
@@ -28,12 +28,18 @@ assetnaam en maakt geen order of botwijziging.
 
 Gemeten: 13 gerichte nieuwe regressies en 262 gerichte coachregressies
 geslaagd. De volledige backendset vanaf de repositoryroot slaagde met
-**6.966 geslaagd, 10 bestaande skips, 70 waarschuwingen**. De eerste run
+**6.967 geslaagd, 10 bestaande skips, 70 waarschuwingen** op de definitieve
+productcodecommit. De eerste run
 vanuit de backendsubmap gaf uitsluitend twee tests met relatieve rootpaden
 `FileNotFound`; de herhaling vanaf de canonieke root slaagde. Onafhankelijke
 read-only QA-, Security- en Architectuurreviews vonden na reparatie geen
-codeblocker. De echte providerselectie in CI, deploymentidentiteit en
-geauthenticeerde live QA zijn nog niet gemeten. Er is geen bestaand
+codeblocker. [PR #1736](https://github.com/gvangalen/fomoofficer/pull/1736)
+en de [CI op productcodecommit 249278c7](https://github.com/gvangalen/fomoofficer/actions/runs/49931556497)
+zijn geslaagd. De [echte providerproef op dezelfde productcode](https://github.com/gvangalen/fomoofficer/actions/runs/49931565872)
+slaagde: 20/20 ontwikkeloperaties met 15 geverifieerde providerantwoorden
+en 109/109 regressieoperaties met 75 geverifieerde providerantwoorden;
+parsing en validatie waren schoon. Deploymentidentiteit en geauthenticeerde
+live QA zijn nog niet gemeten. Er is geen bestaand
 actiecontract gewijzigd; de volledige worker-actiecontractmatrix is daarom
 niet van toepassing. De beoogde live QA herhaalt de exacte logboekvraag,
 controleert de werkelijke koppeling van de BTC/EUR-setup met bot 129,
