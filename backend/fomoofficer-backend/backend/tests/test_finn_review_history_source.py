@@ -421,7 +421,8 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
     from backend.services.finn_v2_factual_source_answer import render_bot_decision
 
     class Repository:
-        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None):
+        async def get_bot_decisions_in_window(self, user_id, start_utc, end_utc, *, asset=None,
+                                              bot_id=None):
             assert user_id == 42
             assert asset == "BTC"
             assert start_utc.isoformat() == "2026-11-27T09:08:00+00:00"
@@ -432,7 +433,7 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
                       "decision_ts": datetime(2026, 11, 27, 9, 8, 12),
                       "created_at": datetime(2026, 11, 27, 9, 8, 12),
                       "scores_json": {}, "market_asset_symbol": "BTC"}
-            return [
+            rows = [
                 {**common, "decision_id": 1, "bot_id": 304, "bot_name": "EUR bot",
                  "decision_market_id": 2, "quote_currency": "EUR",
                  "bot_market_id": 2, "strategy_market_id": 2, "setup_market_id": 2,
@@ -443,7 +444,12 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
                  "bot_market_id": 3, "strategy_market_id": 3, "setup_market_id": 3,
                  "paper_order_filled": True,
                  "reason_json": ["Een afzonderlijk USDT-besluit."]},
+                {**common, "decision_id": 3, "bot_id": 129, "bot_name": "Legacy BTC bot",
+                 "decision_market_id": None, "quote_currency": None,
+                 "bot_market_id": None, "strategy_market_id": None, "setup_market_id": None,
+                 "reason_json": ["Geen actuele benchmarkgegevens."]},
             ]
+            return [row for row in rows if bot_id is None or row["bot_id"] == bot_id]
 
         async def get_latest_bot_decisions_for_owner(self, _user_id):
             return []
@@ -476,6 +482,13 @@ def test_historical_minute_keeps_exact_paper_pairs_and_order_evidence_separate()
         "pair": "BTC/USDT",
     }))
     assert [row["pair"] for row in usdt["data"].referenced_bot_decisions] == ["BTC/USDT"]
+
+    legacy = asyncio.run(adapter.execute(user_id=42, asset="BTC", selector={
+        "_latest_bot_decisions_only": True, "_decision_window_start_utc": minute,
+        "pair": "BTC/USDT", "bot_id": 129,
+    }))
+    assert [row["bot_id"] for row in legacy["data"].referenced_bot_decisions] == [129]
+    assert legacy["data"].referenced_bot_decisions[0]["bot_pair_bound"] is False
 
 
 def test_latest_hold_uses_saved_decision_reason_before_generic_no_proposal_guardrail():
@@ -1248,6 +1261,13 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
     assert result["data"].latest_bot_decisions[1]["is_live"] is True
     assert result["data"].latest_bot_decisions[2]["bot_pair_configured"] is True
     assert result["data"].latest_bot_decisions[2]["bot_pair_bound"] is False
+
+    explicit = asyncio.run(adapter.execute(
+        user_id=42, asset="BTC/EUR",
+        selector={"bot_id": 129, "_latest_bot_decisions_only": True},
+    ))
+    assert [row["bot_id"] for row in explicit["data"].latest_bot_decisions] == [129]
+    assert explicit["data"].latest_bot_decisions[0]["bot_pair_bound"] is False
 
 
 def test_bot_decision_only_read_survives_unavailable_trade_review_and_legacy_history():

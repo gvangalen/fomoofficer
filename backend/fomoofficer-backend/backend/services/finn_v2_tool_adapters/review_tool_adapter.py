@@ -488,8 +488,19 @@ class ReviewToolAdapter:
                     decision_pair = (decision_symbol if "/" in decision_symbol
                                      and (market_pair is None or decision_symbol == market_pair) else
                                      market_pair if market_asset == decision_symbol else None)
+                    pair_bound = bool(
+                        row.get("decision_market_id") is not None
+                        and row.get("bot_market_id") == row.get("decision_market_id")
+                        and row.get("strategy_market_id") == row.get("decision_market_id")
+                        and row.get("setup_market_id") == row.get("decision_market_id")
+                        and decision_pair
+                    )
                     requested_pair = str((selector or {}).get("pair") or "").upper()
-                    if requested_pair and decision_pair != requested_pair:
+                    requested_bot_id = (selector or {}).get("bot_id")
+                    if (requested_pair and decision_pair != requested_pair
+                            and not (type(requested_bot_id) is int
+                                     and row.get("bot_id") == requested_bot_id
+                                     and not pair_bound)):
                         continue
                     scores = self.bot_service._safe_json(row.get("scores_json"), {})
                     reasons = self.bot_service._display_reasons(
@@ -516,13 +527,7 @@ class ReviewToolAdapter:
                         "symbol": row.get("symbol"), "is_live": bool(row.get("is_live")),
                         "pair": decision_pair,
                         "bot_pair_configured": row.get("bot_market_id") is not None,
-                        "bot_pair_bound": bool(
-                            row.get("decision_market_id") is not None
-                            and row.get("bot_market_id") == row.get("decision_market_id")
-                            and row.get("strategy_market_id") == row.get("decision_market_id")
-                            and row.get("setup_market_id") == row.get("decision_market_id")
-                            and decision_pair
-                        ),
+                        "bot_pair_bound": pair_bound,
                         "action": row.get("action"), "decision_kind": row.get("decision_kind"),
                         "persistence_status": row.get("status"),
                         "amount_eur": row.get("amount_eur"),
@@ -541,12 +546,22 @@ class ReviewToolAdapter:
         decision_asset = str((selector or {}).get("_latest_bot_decisions_asset") or asset or "").upper()
         if decision_asset:
             requested = decision_asset
-            latest_rows = [row for row in latest_rows if (
-                str(row.get("symbol") or "").upper() == requested
-                or ("/" not in requested and str(row.get("symbol") or "").upper().split("/", 1)[0] == requested)
-                or (row.get("symbol") and row.get("quote_currency") and
-                    f'{row["symbol"]}/{row["quote_currency"]}'.upper() == requested)
-            )]
+            requested_bot_id = (selector or {}).get("bot_id")
+            if type(requested_bot_id) is int and requested_bot_id > 0:
+                # The explicit bot ID is owner-scoped by the repository. A
+                # legacy asset-wide decision may have no provable pair even
+                # when the question names one; keep it for a qualified answer.
+                latest_rows = [row for row in latest_rows
+                               if row.get("bot_id") == requested_bot_id
+                               and str(row.get("symbol") or "").upper().split("/", 1)[0]
+                               == requested.split("/", 1)[0]]
+            else:
+                latest_rows = [row for row in latest_rows if (
+                    str(row.get("symbol") or "").upper() == requested
+                    or ("/" not in requested and str(row.get("symbol") or "").upper().split("/", 1)[0] == requested)
+                    or (row.get("symbol") and row.get("quote_currency") and
+                        f'{row["symbol"]}/{row["quote_currency"]}'.upper() == requested)
+                )]
         latest_decisions = []
         for row in latest_rows:
             if row.get("decision_ts") is None:
