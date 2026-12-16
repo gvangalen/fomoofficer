@@ -1219,7 +1219,8 @@ class BotRepository:
             return []
         query = text("""
             SELECT
-              e.id AS execution_id, o.id AS order_id, o.symbol, o.side,
+              e.id AS execution_id, o.id AS order_id, d.id AS decision_id,
+              o.status AS order_status, o.symbol, o.side,
               e.filled_qty, e.avg_fill_price, o.quote_amount_eur, e.status, e.created_at,
               o.execution_environment,
               CASE WHEN o.decision_id IS NULL THEN 'manual' ELSE 'decision' END AS source,
@@ -1236,7 +1237,9 @@ class BotRepository:
 
     async def get_account_bot_trades(self, user_id: int, limit: int, offset: int) -> List[dict]:
         query = text("""
-            SELECT e.id AS execution_id, o.bot_id, b.name AS bot_name,
+            SELECT e.id AS execution_id, o.id AS order_id,
+                   d.id AS decision_id, o.status AS order_status,
+                   o.bot_id, b.name AS bot_name,
                    o.symbol, o.side, e.filled_qty, e.avg_fill_price,
                    o.quote_amount_eur, e.status, e.updated_at AS executed_at,
                    o.execution_environment,
