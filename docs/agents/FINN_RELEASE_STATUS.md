@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: opgeslagen legacy-botbesluit bij expliciete paarvraag (16 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_DEPLOYMENT`. De onafhankelijke browser-QA van de
+Phase: `PRODUCT_LIVE_STATUS_PENDING`. De onafhankelijke browser-QA van de
 voorgaande live CFO-versie `b78e52dfeb50664dbbf4484b7c1a0c34e7db762a`
 gaf `NOT_ACCEPTED`. Op “Wat betekent het laatste besluit van bot 129 voor
 BTC/USDT? Heeft deze bot een bewezen handelspaar? Lees alleen.” zei CFO ten
@@ -26,8 +26,7 @@ QA-vraag, de bronprojectie en de eerder tegenstrijdige Paper-Hold-tekst.
 Deze kandidaat is op de nieuwere `main`-SHA
 `5b2432c55c23883028e71bca08b3b33253859693` gebaseerd, waarin ook
 de inmiddels samengevoegde portefeuille-/rapportwijziging uit PR #1719 zit.
-De laatste publieke backend en frontend toonden die SHA met HTTP 200;
-de CFO-reparatie staat nog niet live.
+Vóór deze release toonden de publieke backend en frontend die SHA met HTTP 200.
 
 Op commit `39ebe99012400da801eba68e4d4874b6bb853c79` slaagden de volledige
 backendset (**6.930 geslaagd, 10 bestaande skips, 70 waarschuwingen**),
@@ -52,6 +51,18 @@ Regressie-artifact:
 SHA-256 `e5df2495a60eb1dbca85a30c1d7e7c873a327d05c63e58c67c42812a99d2fd20`.
 Er is geen afgeschermd QA-materiaal gebruikt. De geïsoleerde Docker-fixture is
 opgeruimd.
+
+[PR #1726](https://github.com/gvangalen/fomoofficer/pull/1726) is na vijf
+groene PR-CI-jobs samengevoegd als product-SHA
+`e6e1ab53966ed77507949ce11633755028e1fd2a`. De [laatste main-CI
+49859735487](https://github.com/gvangalen/fomoofficer/actions/runs/49859735487)
+en [Auto Deploy 49861199668](https://github.com/gvangalen/fomoofficer/actions/runs/49861199668)
+slaagden. GitHub `main`, backend `/api/health` en frontend `/build-info.json`
+gaven HTTP 200 en dezelfde product-SHA. Deze statuswijziging maakt een
+nieuwe SHA: de laatste main-CI, Auto Deploy en publieke SHA's worden
+opnieuw gecontroleerd voordat onafhankelijke live QA begint. De
+portfolio-/rapportwijzigingen uit PR #1719 zitten in deze product-SHA, maar
+hebben hiermee nog geen onafhankelijke browseracceptatie gekregen.
 
 ## Live als standaard voor portefeuille en rapporten (15 december 2026)
 
