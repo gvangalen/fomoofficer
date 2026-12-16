@@ -12,7 +12,7 @@ const compiled = ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit
 const formatExports = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL("../lib/i18n.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: formatExports, Intl, Date });
 const dictionary = (lang) => JSON.parse(readFileSync(new URL(`../dictionaries/${lang}.json`, import.meta.url))).portfolioPage.proposal;
-const proposal = { cash: 15, stocks: 65, crypto: 20, explanation: "Profile rationale", assumptions: "Known scope" };
+const proposal = { environment: "live", cash: 15, stocks: 65, crypto: 20, explanation: "Profile rationale", assumptions: "Known scope" };
 function mount(props) {
   const state = [], effects = [], writes = [], saved = [];
   let cursor = 0, tree, reads = 0, effectDeps;
@@ -25,7 +25,7 @@ function mount(props) {
   };
   const exports = {};
   vm.runInNewContext(compiled, { exports, React, require: (id) => id === "react" ? hooks : id === "@/lib/i18n" ? formatExports : id === "@/lib/portfolioDateTime.mjs" ? { PORTFOLIO_TIME_OPTIONS } : id === "next/link" ? (() => null) : {
-    fetchAllocationProposal: async (...args) => { reads++; readArgs.push(args); return props.response || { status: "ready", proposal, setup_count: 5 }; },
+    fetchAllocationProposal: async (...args) => { reads++; readArgs.push(args); return props.response || { status: "ready", proposal: { ...proposal, environment: args[1] }, setup_count: 5 }; },
     updateAssistantPreferences: async (payload) => { writes.push(payload); },
   } });
   const render = () => { cursor = 0; tree = exports.default({ copy: dictionary("nl"), locale: "nl", onSaved: (goal) => saved.push(goal), ...props }); return tree; };
@@ -97,4 +97,13 @@ test("profile labels the original Live snapshot in Amsterdam time and calls Bitc
   assert.match(text, /2026/);
   assert.match(text, /21:00/);
   assert.equal(React.Children.toArray(ui.nodes("label")[2].props.children)[0], "Bitcoin");
+});
+
+
+test("a proposal returned for Paper cannot populate a Live card", async () => {
+  const ui = mount({ savedGoal: "", environment: "live", response: { status: "ready", proposal: { ...proposal, environment: "paper" } } });
+  await ui.load();
+  assert.equal(ui.nodes("dd").length, 0);
+  assert.equal(ui.nodes("form").length, 0);
+  assert.equal(ui.nodes("p").some((node) => node.props.role === "alert"), true);
 });

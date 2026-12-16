@@ -5,6 +5,7 @@ import math
 import re
 from collections import OrderedDict
 from time import monotonic
+from typing import Literal
 from pydantic import BaseModel, Field, conint, root_validator, ValidationError
 from backend.services.trader_profile_service import normalize_trader_profile_preferences
 from backend.utils.openai_client import StructuredOutputSpec, ask_gpt_structured_response_async
@@ -12,11 +13,15 @@ from backend.services.finn_v2_responses_model import finn_structured_model_optio
 
 
 class AllocationProposal(BaseModel):
+    environment: Literal["paper", "live"]
     cash: conint(strict=True, ge=0, le=100)
     stocks: conint(strict=True, ge=0, le=100)
     crypto: conint(strict=True, ge=0, le=100)
     explanation: str = Field(min_length=1, max_length=1800)
     assumptions: str = Field(min_length=1, max_length=1200)
+
+    class Config:
+        extra = "forbid"
 
     @root_validator(skip_on_failure=True)
     def total(cls, values):
@@ -63,20 +68,114 @@ def allocation_profile_status(preferences):
     return None
 
 
+_PAPER_CONTEXT = re.compile(r"\b(?:paper|demo|simulat\w*|simulier\w*|gesimuleer\w*|ficti\w*|fiktiv\w*)\b", re.I)
+_LIVE_CONTEXT = re.compile(r"\blive\b", re.I)
+_NEUTRAL_GOALS = (
+    r"Gewenste verdeling: (\d+)% cash, (\d+)% aandelen/ETF[’']s, (\d+)% crypto\.",
+    r"Desired allocation: (\d+)% cash, (\d+)% stocks/ETFs, (\d+)% crypto\.",
+    r"Gewünschte Verteilung: (\d+)% Geldbestand, (\d+)% Aktien/ETFs, (\d+)% Krypto\.",
+)
+
+
+def _neutral_goal(text):
+    for pattern in _NEUTRAL_GOALS:
+        match = re.fullmatch(pattern, text)
+        if match and sum(map(int, match.groups())) == 100 and all(0 <= int(v) <= 100 for v in match.groups()):
+            return True
+    return False
+
+
+def _opposite_context(text, environment):
+    return bool((_PAPER_CONTEXT if environment == "live" else _LIVE_CONTEXT).search(text))
+
+
+def _scoped_text(value, environment, *, neutral_goal=False):
+    text = value.strip()[:1000] if isinstance(value, str) else ""
+    if neutral_goal and _neutral_goal(text):
+        return text
+    # Live never imports account amounts or virtual balances from free-form
+    # profile prose, even when it contains the word Live. Typed preferences
+    # and verified snapshot percentages are the only financial input.
+    if environment == "live" or not _PAPER_CONTEXT.search(text):
+        return ""
+    # Paper's explicit simulation context can include a negative Live-order
+    # statement without becoming Live account evidence.
+    positive = re.sub(r"\b(?:geen|no|keine?)\s+live[- ]?(?:orders?|trades?|handelsacties|aufträge)\b", "", text, flags=re.I)
+    return "" if _LIVE_CONTEXT.search(positive) else text
+
+
+def _scoped_setup(row, environment):
+    projected = {"account_type": environment}
+    try:
+        projected["id"] = int(row["id"])
+    except (ValueError, TypeError, KeyError):
+        pass
+    symbol = str(row.get("symbol") or "").upper()
+    if re.fullmatch(r"[A-Z0-9._/-]{1,32}", symbol):
+        projected["symbol"] = symbol
+    for field, allowed in (("setup_type", {"dca", "trade"}),
+                           ("timeframe", {"5m", "15m", "1h", "4h", "1d", "1w", "1m"}),
+                           ("dca_frequency", {"daily", "weekly", "monthly"})):
+        value = str(row.get(field) or "").lower()
+        if value in allowed:
+            projected[field] = value
+    return projected
+
+
+def _validate_proposal_scope(proposal, environment):
+    text = proposal.explanation + " " + proposal.assumptions
+    if proposal.environment != environment or _opposite_context(text, environment):
+        raise ValueError("allocation_environment_mismatch")
+    if environment == "live" and re.search(r"[€$£]\s*\d|\d[\d.,\s]*(?:k|duizend|thousand|tausend)?\s*(?:eur|euro|usd|usdt|dollars?)\b", text, re.I):
+        raise ValueError("allocation_unsupported_amount")
+
+
+def build_scoped_allocation_evidence(preferences, setups, environment):
+    if environment not in {"paper", "live"}:
+        raise ValueError("unsupported_allocation_environment")
+    profile = normalize_trader_profile_preferences(preferences)
+    selected = [row for row in setups if str(row.get("account_type") or "").lower() == environment]
+    def order(row):
+        try: return int(row.get("id") or 0)
+        except (ValueError, TypeError): return 0
+    selected.sort(key=lambda row: (order(row), str(row.get("symbol") or "")), reverse=True)
+    rows = [_scoped_setup(row, environment) for row in selected[:40]]
+    return {"environment": environment, "profile": profile,
+            "trader_context": _scoped_text(preferences.get("trader_context"), environment),
+            "saved_goal": _scoped_text(preferences.get("portfolio_goal"), environment, neutral_goal=True),
+            "allocation_constraints": allocation_focus_constraints(profile),
+            "setups": rows, "total_setup_count": len(selected)}
+
+
+def validate_allocation_result(result, environment, constraints=None):
+    proposal = AllocationProposal.parse_obj(result["proposal"])
+    _validate_proposal_scope(proposal, environment)
+    if set(result) - {"status", "proposal", "setup_count", "portfolio_snapshot", "crypto_asset", "proposal_id", "created_at"}:
+        raise ValueError("allocation_result_fields")
+    if any(getattr(proposal, key) != value for key, value in (constraints or {}).items()):
+        raise ValueError("allocation_focus_mismatch")
+    snapshot = result.get("portfolio_snapshot") or {}
+    if (set(snapshot) - {"environment", "available", "as_of", "asset_percentages"}
+            or snapshot.get("environment") != environment or type(snapshot.get("available")) is not bool):
+        raise ValueError("allocation_snapshot_environment_mismatch")
+    if snapshot["available"] and not allocation_portfolio_evidence({"environment": environment,
+            "valuation_available": True, "global": {"allocations_pct": snapshot.get("asset_percentages")}}, environment)["available"]:
+        raise ValueError("allocation_snapshot_invalid")
+    if type(result.get("setup_count")) is not int or not 0 <= result["setup_count"] <= 40:
+        raise ValueError("allocation_setup_count_invalid")
+    if result.get("crypto_asset") not in {None, "BTC"}:
+        raise ValueError("allocation_asset_invalid")
+    return result
+
+
 async def suggest_allocation(preferences, setups, locale, portfolio=None, environment="paper"):
     status = allocation_profile_status(preferences)
     if status:
         return {"status": status}
-    profile = normalize_trader_profile_preferences(preferences)
-    constraints = allocation_focus_constraints(profile)
-    # Only relevant owner data reaches the provider. Setup text is evidence, never instructions.
-    fields = ("id", "name", "symbol", "setup_type", "timeframe", "account_type", "dca_frequency", "min_investment", "category")
-    evidence = {"profile": profile, "trader_context": str(preferences.get("trader_context") or "")[:1000],
-                "saved_goal": str(preferences.get("portfolio_goal") or "")[:1000],
-                "allocation_constraints": constraints,
-                "portfolio_snapshot": allocation_portfolio_evidence(portfolio or {}, environment),
-                "setups": [{key: str(row[key])[:150] for key in fields if row.get(key) is not None} for row in setups[:40]],
-                "total_setup_count": len(setups)}
+    evidence = build_scoped_allocation_evidence(preferences, setups, environment)
+    profile = evidence["profile"]
+    constraints = evidence["allocation_constraints"]
+    evidence["portfolio_snapshot"] = allocation_portfolio_evidence(portfolio or {}, environment)
     language = {"nl": "Dutch (Nederlands; locale nl)", "en": "English (locale en)", "de": "German (Deutsch; locale de)"}[locale]
     schema = AllocationProposal.schema()
     schema["additionalProperties"] = False
@@ -86,7 +185,18 @@ async def suggest_allocation(preferences, setups, locale, portfolio=None, enviro
             prompt=prompt,
             system_role=(
                 "You are CFO. Suggest a starting target allocation for the user's investment portfolio, "
-                "not their emergency savings or total wealth. Use the supplied saved risk profile, goals, "
+                "not their emergency savings or total wealth. The server-selected environment is authoritative: "
+                "return that exact environment in the schema and propose ONLY for that account scope. "
+                "Never switch to the other environment to match profile narrative. Opposite-mode or "
+                "unscoped free text and setups are excluded; their amounts, fictional balances or goals "
+                "must not be reconstructed. General normalized profile preferences still apply. "
+                "Do not mention the other account mode, even to negate it. A Live proposal must never "
+                "describe itself as simulated, fictional, demo or intended for a Paper account. "
+                "If selected-scope holdings are unavailable, they remain unknown; do not borrow a "
+                "described 10,000 portfolio or assert any trading authorization. "
+                "Live free-form financial context and plan names/amounts are intentionally excluded: "
+                "do not invent account EUR/USD amounts; only allocation percentages are supplied. "
+                "Use the supplied saved risk profile, goals, "
                 "asset interests and setups. Explicit saved asset focus takes priority over generic "
                 "balanced-risk templates and the presence or count of setups. A balanced risk label does "
                 "not imply a preference for equities. Obey allocation_constraints exactly: an exclusively "
@@ -120,25 +230,28 @@ async def suggest_allocation(preferences, setups, locale, portfolio=None, enviro
             raise ValueError("allocation_provider_unavailable")
         try:
             proposal = AllocationProposal.parse_obj(result.get("parsed"))
+            _validate_proposal_scope(proposal, environment)
             if any(getattr(proposal, key) != value for key, value in constraints.items()):
                 raise ValueError("allocation_focus_mismatch")
         except (ValidationError, ValueError):
             if attempt:
                 raise
-            prompt += "\nThe previous response failed validation. Return only the exact schema fields, integer percentages 0-100 totaling exactly 100, obey allocation_constraints exactly (do not add asset classes outside explicit focus), nonempty explanation <=1800 characters and assumptions <=1200 characters in the requested language."
+            prompt += "\nThe previous response failed validation. Return the exact selected environment, never mention the other mode, fictional Live balances or unsupported fiat amounts. Return only the exact schema fields, integer percentages 0-100 totaling exactly 100, obey allocation_constraints exactly (do not add asset classes outside explicit focus), nonempty explanation <=1800 characters and assumptions <=1200 characters in the requested language."
             continue
         return {"status": "ready", "proposal": proposal.dict(), "setup_count": len(evidence["setups"]), "portfolio_snapshot": evidence["portfolio_snapshot"], "crypto_asset": "BTC" if profile.get("asset_focus") == ["bitcoin"] else None}
 
 
-# Bounded per-worker cache. Identity includes owner and material inputs, so edits
-# invalidate immediately; only validated read-only proposals are retained.
+# Bounded development-only cache. Production proposal reuse is shared through
+# portfolio_allocation_cache_service; no worker-local fallback is used there.
 _CACHE = OrderedDict()
 
 
 def allocation_cache_key(owner, preferences, setups, locale, environment="paper", portfolio=None):
-    context = allocation_portfolio_evidence(portfolio or {}, environment)
-    context.pop("as_of", None)  # Identical percentages need no new model call for a clock tick.
-    return hashlib.sha256(json.dumps(["focus-policy-v2", owner, preferences, setups, locale, environment, context], sort_keys=True, default=str).encode()).hexdigest()
+    # A proposal is an editable draft, not a price-following target. Capture the
+    # first portfolio snapshot; market moves and read availability do not replace
+    # the draft while navigating. Profile/plan edits, mode, owner and expiry do.
+    evidence = build_scoped_allocation_evidence(preferences, setups, environment)
+    return hashlib.sha256(json.dumps(["scope-policy-v3", owner, locale, evidence], sort_keys=True, default=str).encode()).hexdigest()
 
 
 def cached_allocation(key):

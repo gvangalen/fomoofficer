@@ -2342,6 +2342,7 @@
   "portfolioPage": {
     "proposal": {
       "title": "Voorstel van CFO",
+      "forEnvironment": "Voor je {environment}-portefeuille",
       "adjust": "Aanpassen",
       "summary": "Op basis van je tradingprofiel en opgeslagen setups stelt CFO deze verdeling voor.",
       "bitcoin": "Bitcoin",
@@ -2362,7 +2363,7 @@
       "saving": "Opslaan…",
       "saved": "Portefeuilledoel opgeslagen.",
       "error": "Het voorstel kon niet worden geladen of opgeslagen. Probeer opnieuw.",
-      "refresh": "Voorstel bekijken of aanpassen",
+      "refresh": "Voorstel opnieuw laden",
       "confirmedGoal": "Gewenste verdeling: {cash}% cash, {stocks}% aandelen/ETF’s, {crypto}% crypto."
     },
     "goalTitle": "Jouw portefeuilledoel",

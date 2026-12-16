@@ -2359,6 +2359,7 @@
   "portfolioPage": {
     "proposal": {
       "title": "Vorschlag von CFO",
+      "forEnvironment": "Für dein {environment}-Portfolio",
       "adjust": "Anpassen",
       "summary": "Auf Basis deines Tradingprofils und deiner gespeicherten Setups schlägt CFO diese Verteilung vor.",
       "bitcoin": "Bitcoin",
@@ -2379,7 +2380,7 @@
       "saving": "Wird gespeichert…",
       "saved": "Portfolioziel gespeichert.",
       "error": "Der Vorschlag konnte nicht geladen oder gespeichert werden. Versuche es erneut.",
-      "refresh": "Vorschlag ansehen oder anpassen",
+      "refresh": "Vorschlag neu laden",
       "confirmedGoal": "Gewünschte Verteilung: {cash}% Geldbestand, {stocks}% Aktien/ETFs, {crypto}% Krypto."
     },
     "goalTitle": "Dein Portfolioziel",

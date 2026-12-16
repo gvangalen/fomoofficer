@@ -29,6 +29,10 @@ export default function AllocationProposal({ copy, locale, savedGoal, onSaved, e
     request.current ||= fetchAllocationProposal(locale, environment);
     request.current.then((response) => {
       if (!active) return;
+      if (response.status === "ready" && response.proposal?.environment !== environment) {
+        setError(true);
+        return;
+      }
       setResult(response);
       if (response.status === "ready") setDraft(response.proposal);
     }).catch(() => { if (active) setError(true); });
@@ -56,6 +60,7 @@ export default function AllocationProposal({ copy, locale, savedGoal, onSaved, e
   if (!editor && savedGoal) return <Link href={profileHref} className="mt-3 inline-block text-sm font-semibold text-blue-600 hover:underline">{copy.adjust}</Link>;
   return <section className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4 dark:border-blue-900 dark:bg-blue-950/20">
     <h3 className="text-sm font-semibold">{copy.title}</h3>
+    <p className="mt-1 text-xs text-slate-500">{copy.forEnvironment.replace("{environment}", environment === "live" ? "Live" : "Paper")}</p>
     {editor && <p className="mt-1 text-xs text-slate-500">{copy.scope}</p>}
     {(!savedGoal || revision > 0) && !result && !error && <p role="status" className="mt-3 text-sm">{copy.loading}</p>}
     {result?.status === "needs_profile" && <p className="mt-3 text-sm">{copy.needsProfile} <Link href={profileHref} className="font-semibold text-blue-600">{copy.openProfile}</Link></p>}
