@@ -4,6 +4,48 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Hervatte portefeuille-browser-QA (16 december 2026)
+
+Phase: `INDEPENDENT_UI_QA_NOT_ACCEPTED_SCOPE_AND_STABILITY`. De gebruiker vraagt
+om de eerder door hostbelasting geblokkeerde browsercontrole opnieuw te doen.
+Actief doel: gerichte UI-acceptatie op de huidige publieke SHA
+`559ecee36e5dc159d525f8d5142e1066a4077bd2`, build
+`2026-12-16T18:12:15Z`. Backend health en frontend build-info geven HTTP 200
+met diezelfde SHA; GitHub main is identiek. Main-CI 49867328029 en Auto Deploy
+49868699710 zijn voltooid met success, zonder nieuwere main-SHA of lopende
+release bij handoff. De 11 commits sinds de oorspronkelijke featurepublicatie
+wijzigen de betrokken portfolio-/profielcomponenten, allocatieservice,
+rapportomgevingsselectie en ReportV2Layout niet.
+
+De bestaande onafhankelijke QA-agent test met het expliciet toegestane
+trader-testaccount. Identiteit en actuele baseline eerst bevestigen; daarna
+Live als standaard/Paper tweede, compact voorstel zonder inline instellingen,
+Aanpassen naar profiel met omgevingsbehoud, doel bevestigen/herladen en exacte
+baseline herstellen; profiel zonder CFO-feed. Cashinstellingen alleen op
+profiel, herstel iedere tijdelijke voorkeur exact. Geen orders, bots, setups
+of geldacties en geen regeneratie van gewone rapporten. Rapporten uitsluitend
+read-only als er bestaand nieuw bewijs beschikbaar is; ontbrekend bewijs
+blijft UNTESTED. Geen protected/sealed FINN-workflow. De browser-QA en het
+verdict behoren onafhankelijk aan QA; Build heeft alleen identiteit gecheckt.
+
+Onafhankelijke browser-QA op 559ecee… bevestigde het testaccount en een leeg
+doel/leeg Paper- en Live-cashpercentage. Live-default/Paper tweede, compacte
+kaart, omgevingsvaste profielhandoff, profiel zonder feed en opslaan/herladen
+slaagden. Het tijdelijke doel 25/35/40 is na herladen teruggezet naar de exacte
+lege baseline; beide cashdrempels zijn opnieuw leeg bevestigd. Geen orders,
+bots, setups, geld- of rapportacties.
+
+Verdict: `NOT_ACCEPTED` voor Live-voorstelinhoud en stabiliteit. De Live-uitleg
+noemde expliciet het fictieve Paper-portfolio van €10.000 en verklaarde het
+voorstel bedoeld voor de beschreven Paper-scope, ondanks Live/snapshot unknown.
+De percentages veranderden bij Live → Paper → Live van 20/40/40 naar 25/35/40
+vóór enige wijziging/opslag; de Live-profieleditor toonde daarna weer 20/40/40.
+De Paper-tekst kwam uit het bestaande trader-contextveld van de testfixture.
+Een bestaand dagrapport was van vóór de featurepublicatie; nieuwe ReportV2
+Live-runtime blijft UNTESTED. QA stopt verdere live acties. Build repareert
+scope-afbakening en voorstelhergebruik als één samenhangende batch; daarna
+volgt een nieuwe expliciete SHA-handoff aan dezelfde onafhankelijke QA-agent.
+
 ## Publicatie portefeuillevoorstellen en Live-first rapporten (16 december 2026)
 
 Phase: `DEPLOYED_UI_QA_BLOCKED_HOST_ENVIRONMENT`. De gebruiker autoriseert publicatie van PR #1719.
