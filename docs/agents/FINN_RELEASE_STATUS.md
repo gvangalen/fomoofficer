@@ -63,7 +63,7 @@ de acceptatie blijft aan de geteste product-SHA gebonden.
 
 ## CFO orderkoppeling in bestaande traderead (16 december 2026)
 
-Phase: `BUILD_VALIDATED_PENDING_CI`. Concept-PR
+Phase: `PRODUCT_LIVE_QA_PENDING`. Gemergde PR
 [#1732](https://github.com/gvangalen/fomoofficer/pull/1732). De eigenaargebonden `GET /bot/trades` en
 `GET /bot/trades/all` geven bij een gevulde of gedeeltelijk gevulde executie
 voortaan ook het order-ID, de huidige orderstatus en het gevalideerd gekoppelde
@@ -83,7 +83,16 @@ SQL-contractdekking, die in `f8ade844` zijn verwerkt en opnieuw beoordeeld.
 De nieuwe SQL-test controleert de owner- en botvoorwaarden maar voert geen
 echte database-join uit. Er is geen FINN-modelantwoord of actiecontract
 gewijzigd; provider- en workeractiecontractmatrix zijn voor deze read-only
-projectie niet van toepassing. CI en deployment zijn nog niet voltooid.
+projectie niet van toepassing. De laatste
+[PR-CI 49915312241](https://github.com/gvangalen/fomoofficer/actions/runs/49915312241)
+slaagde met vijf groene jobs. PR #1732 is gemergd als product-SHA
+`2c84f0bf90ad9efe2e9a87ea19755ef741c4f044`. De laatste
+[main-CI 49916859565](https://github.com/gvangalen/fomoofficer/actions/runs/49916859565)
+en [Auto Deploy 49918213737](https://github.com/gvangalen/fomoofficer/actions/runs/49918213737)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` gaven HTTP 200 en dezelfde product-SHA. Deze
+status-only commit maakt opnieuw een SHA; controleer de laatste main-CI,
+Auto Deploy en publieke SHA's voordat onafhankelijke QA begint.
 
 QA-doel na deployment: controleer in het ingelogde testaccount de afzonderlijke
 Paper-bot-304-trade via de bestaande traderead en vergelijk het besluit-ID,
