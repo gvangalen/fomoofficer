@@ -17084,6 +17084,97 @@ def test_report_date_does_not_trigger_bot_date_clarification():
     assert "niet betrouwbaar vergelijken" in result.response.text
 
 
+@pytest.mark.parametrize("question", [
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+    "Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. wat doe ik "
+    "met mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten "
+    "of kopen? Lees alleen.",
+])
+def test_iso_report_date_and_yearless_bot_clock_keep_separate_sources(monkeypatch, question):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="report-and-bot-date", model_led_coach=True)
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        facts = {
+            "read_review_history": {"referenced_bot_decisions": [{
+                "bot_id": 130, "symbol": "AAPL", "pair": "AAPL/USD",
+                "is_live": False, "action": "hold", "safety_state": "blocked",
+                "persistence_status": "skipped",
+                "decision_at": "2026-12-14T22:45:00+00:00",
+                "decision_reason": "De marktprijs is te oud voor een Paper-order.",
+                "safety_reason_code": "market_price_stale",
+                "paper_order_filled": False,
+            }]},
+            "read_latest_report": {"report_date": "2026-12-15",
+                "generated_at": "2026-12-15T04:21:00+00:00",
+                "score_source_snapshot": {"report_v2": {"automation": {"bots": []}}}},
+        }
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": facts[scope]}
+            for scope in call.read_tools if scope in facts
+        ]}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="AAPL",
+        workspace_hints={"page": "/bot", "symbol": "AAPL", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert calls and calls[0].inputs.get("report_date") == "2026-12-15"
+    assert calls[0].inputs.get("_decision_window_start_utc") == "2026-12-14T22:45:00+00:00"
+    assert "bot 130" in result.response.text, [(call.inputs, call.read_tools) for call in calls]
+    assert "14 december" in result.response.text
+
+
+def test_report_without_date_does_not_borrow_yearless_bot_date():
+    question = ("Het dagrapport noemt AAPL en mijn AAPL-botbesluit van "
+                "14 december om 23:45 CET is geblokkeerd. Wat doe ik?")
+    call = replace(
+        FinnResponsesToolCatalog().validate("get_decision_history", {"asset": "AAPL"}),
+        read_tools=("read_review_history",),
+    )
+    bound = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call, message=question, read_only=True,
+    )
+    assert "report_date" not in bound.inputs
+    assert "read_latest_report" in bound.read_tools
+    separated = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; mijn "
+                 "AAPL-botbesluit van 14 december om 23:45 CET is geblokkeerd.")
+    with_explicit_report_date = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call,
+        message=separated,
+        read_only=True,
+    )
+    assert with_explicit_report_date.inputs["report_date"] == "2026-12-15"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(separated) == (
+        "2026-12-14T22:45:00+00:00"
+    )
+    report_only_date = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL; "
+                        "mijn AAPL-botbesluit om 23:45 CET is geblokkeerd.")
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(report_only_date) is None
+    lower_case_next_sentence = ("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. "
+                                "mijn AAPL-botbesluit om 23:45 CET is geblokkeerd.")
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(lower_case_next_sentence) is None
+
+
 def test_available_dated_report_is_compared_with_same_bot_decision():
     question = ("Mijn BTC-bot 304 was door onvoldoende benchmarkdata geblokkeerd; "
                 "vergelijk met 27 november dagrapport, moet ik bijkopen?")
@@ -17215,7 +17306,8 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
             return {"status": "completed", "results": [
                 {"scope": scope, "status": "completed", "data": (
                     {"referenced_bot_decisions": [{
-                        "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+                        "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR",
+                        "bot_pair_bound": True, "is_live": False,
                         "action": "buy", "persistence_status": "planned", "amount_eur": 10,
                         "decision_at": at, "paper_order_filled": False,
                     }]} if scope == "read_review_history" else
@@ -17302,6 +17394,7 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
             calls.append(call)
             decision = {
                 "bot_id": 41, "symbol": asset, "pair": f"{asset}/{quote}",
+                "bot_pair_bound": True,
                 "is_live": False, "action": action,
                 "persistence_status": status, "paper_order_filled": status == "executed",
                 "safety_state": "blocked" if status == "blocked" else "allowed",
@@ -17582,6 +17675,55 @@ def test_natural_btc_pair_score_bot_block_and_position_first_turn(with_bot_numbe
     assert tampered.status == "unavailable"
 
 
+def test_score_gap_with_benchmarkgegevens_reads_legacy_bot_without_borrowing_decision_pair():
+    selected_calls = []
+
+    class FakeRead:
+        session_factory = None
+
+        async def __call__(self, call):
+            selected_calls.append(call)
+            data = {
+                "read_review_history": {"latest_bot_decisions": [{
+                    "bot_id": 129, "symbol": "BTC", "pair": "BTC/USDT",
+                    "bot_pair_bound": False, "is_live": False,
+                    "action": "hold", "safety_state": "blocked",
+                    "safety_reason": "Onvoldoende benchmarkgegevens voor dit botplan",
+                }]},
+                "read_saved_setup_inventory": {"setups": []},
+                "read_portfolio": {"environment": "paper", "bots": []},
+            }
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": data.get(scope, {})}
+                for scope in call.read_tools
+            ]}
+
+    fake = FakeResponses(response("unexpected", text="De opgeslagen BTC-bot gebruikt BTC/USDT."))
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="legacy-btc-bot-pair", model_led_coach=True,
+    )
+    front.reads = FakeRead()
+    question = ("Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat "
+                "benchmarkgegevens onvoldoende zijn. Kopen of wachten? Lees alleen.")
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
+    ))
+    assert fake.requests == []
+    assert any("read_review_history" in call.read_tools for call in selected_calls)
+    assert "geen handelspaar vastgelegd" in result.response.text
+    assert "BTC/EUR" in result.response.text
+    assert "bot 129 (BTC/USDT)" not in result.response.text
+    assert "Wacht met bijkopen" in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+        user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", verified.reason
+
+
 def test_sunday_eth_weekbot_question_requires_owner_read_before_answer(monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -17603,7 +17745,8 @@ def test_sunday_eth_weekbot_question_requires_owner_read_before_answer(monkeypat
             selected_calls.append(call)
             data = {
                 "read_review_history": {"latest_bot_decisions": [{
-                    "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR", "is_live": False,
+                    "bot_id": 21, "symbol": "ETH", "pair": "ETH/EUR",
+                    "bot_pair_bound": True, "is_live": False,
                     "action": "buy", "persistence_status": "planned", "amount_eur": 10,
                     "decision_at": "2026-12-06T23:00:33+00:00",
                 }]},
@@ -18705,6 +18848,31 @@ def test_dutch_dated_botcheck_resolves_local_cet_minute():
         "Waarom had mijn AAPL-botcheck op 19 november 2026 om 21:30 CET geen order?"
     )
     assert minute == "2026-11-19T20:30:00+00:00"
+
+
+def test_yearless_dutch_botcheck_uses_recent_calendar_day(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 15, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Ik twijfel over mijn AAPL-botbesluit van 14 december om 23:45 CET. "
+        "Kopen of wachten? Lees alleen."
+    ) == "2026-12-14T22:45:00+00:00"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Mijn AAPL-botbesluit van 20 december om 23:45 CET"
+    ) == "2025-12-20T22:45:00+00:00"
+    assert FinnResponsesFrontDoor._referenced_bot_check_minute(
+        "Vergelijk het rapport van 2026-12-10 met mijn AAPL-botbesluit "
+        "van 14 december om 23:45 CET."
+    ) == "2026-12-14T22:45:00+00:00"
 
 
 @pytest.mark.parametrize("term", [
@@ -22775,7 +22943,8 @@ def test_latest_paper_hold_coach_reads_exact_pair_quote_and_saved_risk():
             return {"status": "completed", "results": [
                 {"scope": "read_review_history", "status": "completed", "data": {
                     "latest_bot_decisions": [{
-                        "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+                        "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT",
+                        "bot_pair_bound": True, "is_live": False,
                         "action": "hold", "persistence_status": "skipped",
                         "decision_at": "2026-11-26T18:33:29+00:00",
                         "safety_state": "blocked",
@@ -22842,7 +23011,8 @@ def test_paper_hold_coach_without_quote_does_not_imply_a_quote_moment():
     decision = {"status": "completed", "results": [
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [{
-                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT",
+                "bot_pair_bound": True, "is_live": False,
                 "action": "hold", "persistence_status": "skipped",
                 "decision_at": "2026-11-26T18:33:29+00:00",
             }],
@@ -22887,6 +23057,17 @@ def test_asset_wide_paper_hold_keeps_risk_and_safe_step_without_pair_quote():
     assert "risicoprofiel is normaal" in text
     assert "Veilige vervolgstap: Controleer de valuta" in text
     assert "BTC/USDT" not in text
+
+    configured = decision["results"][0]["data"]["latest_bot_decisions"][0]
+    configured["bot_pair_configured"] = True
+    configured_text = render_bot_hold_quote_coach(
+        decision, None, symbol="BTC", bot_id=56, user_time_zone="Europe/Amsterdam",
+    )
+    assert "vast handelspaar ingesteld" in configured_text
+    assert "geen controleerbare beslismarkt" in configured_text
+    assert "zonder vast handelspaar" not in configured_text
+    assert "BTC/USDT" not in configured_text
+    configured.pop("bot_pair_configured")
 
     question = ("Waarom heeft mijn bestaande BTC Paper-bot bij de laatste beslissing "
                 "geen order geplaatst? Lees de Hold-reden en nieuwste koersbron en geef "
@@ -23073,7 +23254,8 @@ def test_paper_hold_coach_does_not_call_conflicting_saved_risks_normal():
     decision = {"status": "completed", "results": [
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [{
-                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+                "bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT",
+                "bot_pair_bound": True, "is_live": False,
                 "action": "hold", "persistence_status": "planned",
                 "decision_at": "2026-11-26T18:33:29+00:00",
                 "safety_state": "blocked", "safety_reason": "Valuta niet bevestigd",
@@ -23107,6 +23289,7 @@ def test_bot_decision_advice_survives_optional_portfolio_read_failure():
         return {"status": "completed", "results": [
             {"scope": "read_review_history", "status": "completed", "data": {
                 "latest_bot_decisions": [{"bot_id": 41, "symbol": "SOL", "pair": "SOL/EUR",
+                                          "bot_pair_bound": True,
                                           "is_live": False, "action": "buy",
                                           "persistence_status": "planned",
                                           "paper_order_filled": False}]}},
@@ -23138,8 +23321,10 @@ def test_bot_decision_environment_uses_explicit_pair_before_portfolio_read():
     results = [
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [
-                {"bot_id": 1, "symbol": "BTC", "pair": "BTC/EUR", "is_live": False},
-                {"bot_id": 2, "symbol": "BTC", "pair": "BTC/USDT", "is_live": True},
+                {"bot_id": 1, "symbol": "BTC", "pair": "BTC/EUR",
+                 "bot_pair_bound": True, "is_live": False},
+                {"bot_id": 2, "symbol": "BTC", "pair": "BTC/USDT",
+                 "bot_pair_bound": True, "is_live": True},
             ]}},
     ]
     assert decision_environment("Wat doe ik met mijn BTC/EUR-botvoorstel?", results, "BTC") == "paper"

@@ -424,6 +424,9 @@ class BotRepository:
                    d.action, d.status, d.amount_eur, d.decision_ts,
                    d.decision_kind, d.created_at, d.scores_json, d.reason_json,
                    d.market_id AS decision_market_id,
+                   b.market_id AS bot_market_id,
+                   s.market_id AS strategy_market_id,
+                   st.market_id AS setup_market_id,
                    tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
                    EXISTS (
                        SELECT 1 FROM bot_orders o
@@ -462,6 +465,9 @@ class BotRepository:
             SELECT b.name AS bot_name, b.is_live, b.id AS bot_id,
                    COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol) AS symbol,
                    d.market_id AS decision_market_id,
+                   b.market_id AS bot_market_id,
+                   s.market_id AS strategy_market_id,
+                   st.market_id AS setup_market_id,
                    tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
                    d.action, d.status, d.decision_ts,
                    d.decision_kind, d.id AS decision_id, d.created_at,

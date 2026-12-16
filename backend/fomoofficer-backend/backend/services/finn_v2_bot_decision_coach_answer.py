@@ -10,6 +10,7 @@ from typing import Any, Mapping
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from backend.domain.finn_dca_plan_contract import dca_due_on_date
+from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
 from backend.services.finn_v2_bot_decision_advice_contract import (
     asks_bot_decision_advice, pair_identifies_bot, requested_bot_environment,
 )
@@ -129,6 +130,32 @@ _MONTHS = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
            "augustus", "september", "oktober", "november", "december")
 
 
+def _historical_stale_price_context(row: Mapping[str, Any], asset: str) -> str:
+    """Explain a stale Paper quote using catalog market hours, not the ticker."""
+    if (row.get("is_live") is not False
+            or row.get("safety_reason_code") != "market_price_stale"):
+        return ""
+    meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    order_text = (" Er is geen gevulde Paper-order bij dit besluit vastgelegd."
+                  if row.get("paper_order_filled") is False else "")
+    if (meta.get("asset_class") != "stock"
+            or meta.get("market_region") != "us"
+            or meta.get("timezone") != "America/New_York"):
+        return "Bij die beoordeling ontbrak een actuele koers." + order_text
+    try:
+        instant = datetime.fromisoformat(str(row.get("decision_at") or "").replace("Z", "+00:00"))
+        if instant.tzinfo is None:
+            raise ValueError("missing timezone")
+        local = instant.astimezone(ZoneInfo("America/New_York"))
+        minutes = local.hour * 60 + local.minute
+        if local.weekday() >= 5 or minutes < 570 or minutes >= 960:
+            return (f"Op dat beslismoment was de reguliere {asset}-beurssessie gesloten "
+                    "en ontbrak een actuele koers." + order_text)
+    except (TypeError, ValueError):
+        pass
+    return "Bij die beoordeling ontbrak een actuele koers." + order_text
+
+
 def render_bot_decision_coach_answer(
     message: str, trace: tuple[dict, ...], *, asset: str,
     user_time_zone: str | None = None, requested_pair: str | None = None,
@@ -186,6 +213,12 @@ def render_bot_decision_coach_answer(
         rows = scoped
     bot_pair_explicit = pair_identifies_bot(message, requested_pair)
     if requested_pair and bot_pair_explicit:
+        if any(row.get("bot_pair_bound") is not True for row in rows):
+            source_issue = ("bij minstens één bot is de beslismarkt niet aan het vaste botpaar gekoppeld"
+                            if any(row.get("bot_pair_configured") is True for row in rows) else
+                            "bij minstens één opgeslagen bot ontbreekt een vast handelspaar")
+            return (f"Ik kan de genoemde bot niet eenduidig als {requested_pair}-bot bevestigen: "
+                    f"{source_issue}. Controleer de botdetails voordat je de score aan dat besluit koppelt.")
         conflicting = [row for row in rows if row.get("pair") and
                        str(row["pair"]).upper() != requested_pair.upper()]
         if conflicting and not any(not row.get("pair") or str(row["pair"]).upper() == requested_pair.upper()
@@ -223,7 +256,10 @@ def render_bot_decision_coach_answer(
         return (f"Ik kan het besluit niet eenduidig aan één {asset}-bot koppelen. "
                 "Welke bot bedoel je? Dan controleer ik zijn plan en laatste beslissing.")
     row = rows[0]
-    if re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I):
+    if (re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I)
+            and (re.search(r"\b(?:vergelijk\w*|verschil\w*|tegenover|versus)\b", message, re.I)
+                 or re.search(r"\bwat\s+(?:zegt|betekent)\b[^.!?\n]{0,80}"
+                              r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I))):
         reports = _completed(trace, "read_latest_report")
         if not reports:
             return (f"Ik heb het opgeslagen besluit van je {asset}-bot gelezen, maar het gevraagde "
@@ -248,18 +284,38 @@ def render_bot_decision_coach_answer(
     )
     pair = str(row.get("pair") or "").upper()
     setup_pair = str((setup or {}).get("pair") or "").upper()
-    if setup and (not pair or not setup_pair or pair != setup_pair):
+    pair_is_bot_bound = row.get("bot_pair_bound") is True
+    pair_is_configured = row.get("bot_pair_configured") is True
+    if setup and (not pair_is_bot_bound or not pair or not setup_pair or pair != setup_pair):
         setup = None
-    if pair.startswith(f"{asset}/"):
+    if pair_is_bot_bound and pair.startswith(f"{asset}/"):
         name += f" ({pair})"
     at = _local_day(row.get("decision_at"), user_time_zone)
     decision = str(row.get("action") or "").lower()
     state = str(row.get("safety_state") or "").lower()
-    reason = str(row.get("safety_reason") or "").strip()
+    saved_reason = str(row.get("decision_reason") or "").strip()
+    guardrail_reason = str(row.get("guardrail_reason") or "").strip()
+    reason = saved_reason or str(row.get("safety_reason") or "").strip()
+    same_block_reason = bool(
+        state in {"blocked", "error"} and saved_reason and guardrail_reason
+        and guardrail_reason == saved_reason
+    )
+    reason_detail = " ".join(
+        part for part in (
+            f"Opgeslagen bot- en veiligheidsreden: {saved_reason.rstrip('.')}." if same_block_reason else
+            f"Opgeslagen beslisreden: {saved_reason.rstrip('.')}." if saved_reason else
+            f"Reden: {reason.rstrip('.')}." if reason else "",
+            f"Veiligheidsblokkade: {guardrail_reason.rstrip('.')}."
+            if guardrail_reason and guardrail_reason != reason else "",
+            "Veiligheidsstatus: verouderde marktprijs."
+            if not guardrail_reason and row.get("safety_reason_code") == "market_price_stale" else "",
+            _historical_stale_price_context(row, asset),
+        ) if part
+    )
     data_gap = bool(re.search(
         r"(?:onvoldoende|ontbrekend\w*|geen)\s+(?:actuele\s+)?(?:benchmark)?(?:gegevens|data|score\w*)"
         r"|benchmark\w*\s+(?:zijn\s+)?onvoldoende",
-        reason, re.I,
+        f"{reason} {guardrail_reason}", re.I,
     ))
     status = str(row.get("persistence_status") or "").lower()
     amount = _money(row.get("amount_eur"))
@@ -340,6 +396,9 @@ def render_bot_decision_coach_answer(
     else:
         decision_text = f"{name} heeft een opgeslagen beslissing"
     opening = f"{decision_text}{f' op {at}' if at else ''}."
+    if re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I):
+        opening += (" Het genoemde rapport is een aparte momentopname; "
+                    "voor deze koop-of-wachtvraag gebruik ik het opgeslagen botbesluit en plan.")
     if linked_fill is not None and filled_qty and status in {"planned", "pending"}:
         opening += (" Het opgeslagen voorstel staat nog op Gepland; de exact gekoppelde "
                     "gevulde Paper-order bewijst wel uitvoering.")
@@ -398,7 +457,7 @@ def render_bot_decision_coach_answer(
         # A Paper fill flag is not evidence about a broker order. Keep Live
         # execution questions on their own order history and never infer a
         # missing purchase from this decision read.
-        detail = f" Opgeslagen reden: {reason.rstrip('.')}." if reason else ""
+        detail = f" {reason_detail}" if reason_detail else ""
         account_note = (
             " Je actuele Live-kas en brokerpositie zijn hier niet opgehaald. "
             "Vraag apart naar je Live-portefeuille om die gegevens te controleren."
@@ -411,15 +470,21 @@ def render_bot_decision_coach_answer(
                     "brokerpositie en de ontbrekende gegevens in de botdetails voordat je opnieuw koopt.")
         return (f"{opening}{detail}{account_note} {personal}Dit is een Live-botbesluit. Controleer eerst de "
                 "Live-ordergeschiedenis en de huidige brokerpositie voordat je opnieuw koopt.")
-    if requested_pair and pair and pair != requested_pair.upper():
+    if requested_pair and pair_is_bot_bound and pair and pair != requested_pair.upper():
         opening += (f" De genoemde score voor {requested_pair.upper()} hoort bij een ander "
                     f"handelspaar dan deze bot ({pair}).")
-    elif requested_pair and not pair:
-        opening += (f" Bij dit opgeslagen botbesluit is geen handelspaar vastgelegd. "
-                    f"De score voor {requested_pair.upper()} is daardoor niet aan deze bot gekoppeld.")
-    elif score_gap_question and not pair:
-        opening += (" Bij deze oudere bot is geen exact handelspaar vastgelegd. "
-                    "Scores voor afzonderlijke handelsparen zijn daardoor niet aan dit botbesluit gekoppeld.")
+    elif requested_pair and not pair_is_bot_bound:
+        source_issue = ("Het beslispaar is niet aan het vaste botpaar gekoppeld."
+                        if pair_is_configured else
+                        "Bij deze bot is geen handelspaar vastgelegd als vaste binding.")
+        target = "dit botbesluit" if pair_is_configured else "deze bot"
+        opening += (f" {source_issue} De score voor {requested_pair.upper()} "
+                    f"is daardoor niet aan {target} gekoppeld.")
+    elif score_gap_question and not pair_is_bot_bound:
+        opening += ((" Het beslispaar is niet aan het vaste botpaar gekoppeld. "
+                     if pair_is_configured else
+                     " Bij deze oudere bot is geen exact handelspaar vastgelegd. ")
+                    + "Scores voor afzonderlijke handelsparen zijn daardoor niet aan dit botbesluit gekoppeld.")
     if decision == "buy" and status in {"planned", "pending"}:
         filled = row.get("paper_order_filled")
         if linked_fill is not None and filled_qty:
@@ -445,8 +510,8 @@ def render_bot_decision_coach_answer(
         opening += (" Voor dit besluit is geen gevulde Paper-order vastgelegd."
                     if filled is False else
                     " De status Gepland bewijst op zichzelf niet of er een aankoop is uitgevoerd.")
-    if (state in {"blocked", "error"} or data_gap) and reason:
-        opening += f" Reden: {reason.rstrip('.')}."
+    if (state in {"blocked", "error"} or data_gap) and reason_detail:
+        opening += f" {reason_detail}"
     if state in {"blocked", "error"} or data_gap:
         portfolios = _completed(trace, "read_portfolio")
         has_position = any(
@@ -468,11 +533,13 @@ def render_bot_decision_coach_answer(
         issue = "deze botblokkade" if state in {"blocked", "error"} else "de ontbrekende gegevens bij deze bot"
         next_check = (
             f"Ververs in de botdetails de benchmarkgegevens voor {pair} en laat deze bot opnieuw beoordelen."
-            if data_gap and pair else
+            if data_gap and pair_is_bot_bound and pair else
             "Controleer de opgeslagen blokkadereden in de botdetails en laat deze bot opnieuw beoordelen."
         )
+        coach_context = " ".join(part.strip() for part in (personal, position_text) if part.strip())
         return (f"Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. "
-                f"{opening}{personal}{position_text} {pair_score_text} heft {issue} niet op. "
+                f"{opening}{' ' + coach_context if coach_context else ''} "
+                f"{pair_score_text} heft {issue} niet op. "
                 f"{next_check}")
     if decision == "buy" and status in {"executed", "completed"}:
         if row.get("paper_order_filled") is not True:

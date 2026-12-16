@@ -101,7 +101,8 @@ van deze kandidaat zijn nog onbeproefd. Niet gedeployd.
 
 ## CFO botbesluitadvies voor meerdere assets (15 december 2026)
 
-Phase: `PRODUCT_DEPLOYED_AWAITING_FINAL_STATUS_SHA_AND_INDEPENDENT_QA`.
+Phase: `LEGACY_BOT_PAIR_PRODUCT_LIVE_STATUS_PENDING`. Voorgaande product PR:
+[#1722](https://github.com/gvangalen/fomoofficer/pull/1722).
 De voorgaande browserproef op live
 `eebc9fbb3828965e1f7721e915da2cdb5991b3b5` accepteerde de afgebakende
 rapportkaartflow. Terminale polling/SSE-pariteit en de afzonderlijke
@@ -142,7 +143,128 @@ slaagde. GitHub `main`, backend `/api/health` en frontend `/build-info.json`
 gaven HTTP 200 en dezelfde product-SHA. Deze statuswijziging maakt een
 nieuwe SHA: de laatste main-CI, Auto Deploy en publieke SHA's moeten daarna
 opnieuw gelijk worden bevonden voordat QA begint.
-Onafhankelijke live-QA staat nog open.
+
+Onafhankelijke browser-QA op `1b55ca080c011e5ce93768cc31fa3a57edc86488`
+gaf `NOT_ACCEPTED`: bij “mijn AAPL-botbesluit van 14 december om 23:45 CET”
+zocht CFO ten onrechte op de huidige dag, terwijl bot 130 op 14 december een
+geblokkeerd besluit had. Met expliciet jaartal vond hij het besluit, maar
+noemde een generieke koersbeveiliging als opgeslagen reden in plaats van de
+botgeschiedenisreden over de gesloten beurssessie en ontbrekende actuele
+koers. ETH/EUR, BTC/EUR en Paper/Live-verduidelijking slaagden. Een positieve
+Live-botkasproef bleef `UNTESTED` omdat het testaccount geen Live-bot heeft.
+De reparatie koppelt ook een datum zonder jaartal aan het eerdere kalenderjaar
+indien nodig. Een rapportdatum in dezelfde vraag kan de geselecteerde
+botdatum niet overschrijven. Beslisreden en beveiligingsreden blijven als
+afzonderlijke bronnen zichtbaar, ook in de feitelijke botgeschiedenis en
+rapportvergelijking; het wachtadvies blijft van de blokkadestatus afhangen.
+De ruimte tussen zinnen in het blokkeerantwoord is hersteld. Op de
+productcode van `aa4fcaea489ea8d9aaca243b6c7913a7544b26dc` slaagden
+de volledige backendset (**6.874 geslaagd, 10 overgeslagen, 70
+waarschuwingen**), echte providerselectie (**20/20 development, 109/109
+regressie; geen provider-, parse-, schema- of validatiefouten**) en de
+geïsoleerde prefork worker- en actiecontractmatrix (`all_passed: true`,
+38/38 gevallen, 16/16 actiecontracten, 9/9 herkomstcontroles, alle HTTP
+200, terminale p95 7,14 s binnen budget). Geen Live-acties en geen
+afgeschermd QA-materiaal. Matrixartifact:
+`.local-finn-parity-artifacts/cfo-aapl-repair-20261215.json`, SHA-256
+`0c2206e166f2ecfd0956a1699bb7c428de8b5892580576f05280a9b29a314455`.
+Onafhankelijke read-only Security-review vond geen releaseblokkade op
+`aa4fcaea489ea8d9aaca243b6c7913a7544b26dc`. [PR-CI
+49647881462](https://github.com/gvangalen/fomoofficer/actions/runs/49647881462)
+en [main-CI
+49649171186](https://github.com/gvangalen/fomoofficer/actions/runs/49649171186)
+slaagden met vijf groene jobs. De productwijziging is samengevoegd als
+`67dfbb369665e0dbfe073dfe22502000d80b49e2`. [Auto Deploy
+49650458777](https://github.com/gvangalen/fomoofficer/actions/runs/49650458777)
+slaagde; GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` gaven HTTP 200 en dezelfde product-SHA. Deze
+statuswijziging maakt een nieuwe `main`-SHA. De laatste main-CI,
+Auto Deploy en beide publieke SHA's worden opnieuw gecontroleerd voordat
+de onafhankelijke live QA begint.
+
+De onafhankelijke browser-QA op de uiteindelijke SHA
+`40c6f44db485b62b67da2b613ed52f53579f7b3e` gaf `NOT_ACCEPTED`
+voor de volledige matrix. De twee AAPL-vragen, waaronder de gemengde
+rapportdatum, slaagden. Ook ETH/EUR, Paper/Live en refresh bleven goed.
+Bij “Mijn BTC/EUR-score is 33 maar mijn BTC-bot zegt dat benchmarkgegevens
+onvoldoende zijn. Kopen of wachten? Lees alleen.” schreef CFO bot 129
+ten onrechte BTC/USDT als vast handelspaar toe. De botpagina meldt juist
+dat deze oudere bot geen vast paar heeft. Er was geen order of botwijziging.
+Een positieve Live-bot/kasproef bleef `UNTESTED` omdat er geen Live-bot is.
+De lokale vervolgkandidaat `codex/cfo-legacy-bot-pair-source-20261215`
+houdt een handelspaar in een opgeslagen besluit apart van de vaste
+paarbinding van bot, strategie en setup. De natuurlijke vraag met
+“benchmarkgegevens onvoldoende” gaat naar de eigenaargebonden
+alleen-lezen besluitroute. Nieuwe regressies toetsen de bronbinding en
+de exacte vraag. Bij een Paper-Hold met wel een ingesteld botpaar maar zonder
+controleerbare beslismarkt zegt CFO nu dat de koppeling ontbreekt, zonder een
+koers aan het besluit toe te schrijven.
+
+Op commit `70e38638eb54080b443d47dd6b17ad4477ff9c52` slaagden de volledige
+backendset (**6.888 geslaagd, 10 overgeslagen, 70 waarschuwingen**), frontend
+typecheck, **144 commandtests** en de productiebuild. De eerste geïsoleerde
+worker- en actiecontractmatrix was niet groen: 37/38 gevallen, omdat de echte
+provider bij één Engelstalige vervolgzin over een SOL-setup een leesantwoord
+koos in plaats van een updatevoorstel. De ongewijzigde kandidaat slaagde bij
+de volledige herhaling: `all_passed: true`, **38/38 gevallen, 16/16
+actiecontracten, 9/9 herkomstcontroles**, alle HTTP 200, terminale p95
+6,84 s binnen budget, geen Live-acties of afgeschermd QA-materiaal. Artifact:
+`.local-finn-parity-artifacts/cfo-legacy-pair-final-rerun-20261216.json`,
+SHA-256 `de828551b2242ea03bba7129a02d62f5bc4a85826acb3697af967bb7c78dbc9c`.
+De echte providerselectie slaagde **20/20 development** en **109/109
+regressie**, met operation accuracy 1,0 en zonder provider-, parse-, schema-,
+timeout- of validatiefouten. De onafhankelijke read-only Security-review vond
+geen releaseblokkade op deze commit. De [PR-CI
+49675563912](https://github.com/gvangalen/fomoofficer/actions/runs/49675563912)
+en [main-CI
+49676807145](https://github.com/gvangalen/fomoofficer/actions/runs/49676807145)
+slaagden elk met vijf groene jobs. [PR
+#1724](https://github.com/gvangalen/fomoofficer/pull/1724) werd samengevoegd als
+product-SHA `073c48142408c14958fbf41907b2e87ce74844f5`.
+[Auto Deploy
+49677903292](https://github.com/gvangalen/fomoofficer/actions/runs/49677903292)
+slaagde; GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` gaven HTTP 200 en dezelfde product-SHA. Deze
+statuswijziging maakt een nieuwe `main`-SHA. De laatste main-CI,
+Auto Deploy en beide publieke SHA's worden opnieuw gecontroleerd voordat
+de onafhankelijke live QA begint. Live QA is nog niet uitgevoerd.
+
+De onafhankelijke live browserproef op de uiteindelijke SHA
+`5a4d68ea721adf8de2f279980215a236bd4167f3` gaf `NOT_ACCEPTED`.
+De natuurlijke jaarloze AAPL-vraag vond bot 130 nu op 14 december 2026
+23:45 CET, ook na refresh. CFO noemde echter de ruwe tekst
+“marktprijs te oud” ten onrechte een afzonderlijke opgeslagen beslisreden,
+terwijl de botpagina de beveiligingscode en het beslismoment vertaalt naar
+een gesloten beurssessie en ontbrekende actuele koers. Een vraag die een
+ISO-rapportdatum en jaarloze botdatum combineerde, kreeg geen bruikbaar
+coachantwoord. ETH/EUR, BTC/EUR en Paper/Live-verduidelijking bleven goed.
+Er waren geen orders of botwijzigingen. De lokale vervolgkandidaat
+`codex/cfo-aapl-reason-source-repair-20261215` scheidt de gezamenlijke
+ruwe bot-/veiligheidsreden van de afgeleide marktuitleg en laat een rapport
+als context de algemene koop-of-wachtroute niet overnemen. De gerichte
+tests slaagden: **1.348 geslaagd**. Op productcode
+`68755f58f577c6cfb41807c94db1e9eae85834e2` slaagde de volledige
+backendset (**6.882 geslaagd, 10 overgeslagen, 70 waarschuwingen**).
+De echte providerselectie slaagde met **20/20 development** en
+**109/109 regressie**, operation accuracy 1,0 en zonder provider- of
+schemafout. De geïsoleerde prefork worker- en actiecontractmatrix had
+`all_passed: true`: **38/38 gevallen, 16/16 actiecontracten, 9/9
+herkomstcontroles**, alle HTTP 200 en terminale p95 6,63 s binnen budget.
+Er waren geen Live-acties of afgeschermde QA-gegevens. Matrixartifact:
+`.local-finn-parity-artifacts/cfo-reason-repair-20261215.json`, SHA-256
+`612a0b7d5bc4212fdee4c289e0a8822b7c2db9f9ce1f035ed6be3ce654d26ed2`.
+Onafhankelijke read-only Security-review vond op deze code geen resterende
+releaseblokkade. [PR-CI 49661516520](https://github.com/gvangalen/fomoofficer/actions/runs/49661516520)
+en [main-CI 49662827042](https://github.com/gvangalen/fomoofficer/actions/runs/49662827042)
+slaagden elk met vijf groene jobs. [PR #1722](https://github.com/gvangalen/fomoofficer/pull/1722)
+werd samengevoegd als product-SHA
+`6685792e5301423862a9620558bf797d60ca74b8`.
+[Auto Deploy 49664089704](https://github.com/gvangalen/fomoofficer/actions/runs/49664089704)
+slaagde; GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` gaven HTTP 200 en dezelfde product-SHA. Deze
+statuswijziging maakt een nieuwe `main`-SHA. De laatste main-CI,
+Auto Deploy en beide publieke SHA's worden opnieuw gecontroleerd voordat
+de onafhankelijke live QA begint.
 
 **Actief onafhankelijk QA-doel na geverifieerde deployment:** test met het
 bestaande eigenaargebonden testaccount in de browser uitsluitend

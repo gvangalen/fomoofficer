@@ -47,7 +47,18 @@ _NEGATED_ACTION = re.compile(
     re.I,
 )
 _OTHER_SOURCE_DOMAINS = re.compile(
-    r"\b(?:benchmark\w*|score\w*|koers\w*|\w*rapport\w*)\b", re.I,
+    r"\b(?:benchmark\w*|score\w*|koers\w*)\b", re.I,
+)
+_SAVED_BOT_DATA_GAP = re.compile(
+    r"\b(?:benchmark\w*|gegevens|data)\s+(?:zijn\s+)?(?:onvoldoende|ontbrekend\w*|ontbreken)\b"
+    r"|\b(?:onvoldoende|ontbrekend\w*|geen)\s+(?:actuele\s+)?"
+    r"(?:benchmark\w*|gegevens|data)\b", re.I,
+)
+_REPORT_COMPARISON = re.compile(r"\b(?:vergelijk\w*|verschil\w*|tegenover|versus)\b", re.I)
+_REPORT = re.compile(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", re.I)
+_REPORT_PRIMARY = re.compile(
+    r"\bwat\s+betekent\b[^.!?\n]{0,100}\b(?:voor|in)\s+(?:mijn|het|de)\s+"
+    r"(?:dagrapport|ochtendrapport|rapport|report)\b", re.I,
 )
 
 
@@ -63,7 +74,12 @@ def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False)
     return bool(_PERSONAL.search(text) and _BOT.search(text)
                 and _DECISION.search(text) and _ADVICE.search(text)
                 and not _CAPABILITY.search(_NEGATED_ACTION.sub("", text))
-                and (allow_other_domains or not _OTHER_SOURCE_DOMAINS.search(text)))
+                and (allow_other_domains or (
+                    (not _OTHER_SOURCE_DOMAINS.search(text)
+                     or _SAVED_BOT_DATA_GAP.search(text))
+                    and not (_REPORT.search(text)
+                             and (_REPORT_COMPARISON.search(text)
+                                  or _REPORT_PRIMARY.search(text))))))
 
 
 def asks_bot_execution_readback(message: str) -> bool:
@@ -129,7 +145,8 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
     requested = requested_catalog_trading_pair(message)
     pair = f"{requested[0]}/{requested[1]}" if requested and requested[0] == asset else None
     if pair and pair_identifies_bot(message, pair):
-        rows = [row for row in rows if str(row.get("pair") or "").upper() == pair]
+        rows = [row for row in rows if row.get("bot_pair_bound") is True
+                and str(row.get("pair") or "").upper() == pair]
     if re.search(r"\bweekbot\b", message, re.I) and not match:
         weekly_ids = {bot.get("bot_id") for item in results
                       if item.get("scope") == "read_saved_setup_inventory" and item.get("status") == "completed"

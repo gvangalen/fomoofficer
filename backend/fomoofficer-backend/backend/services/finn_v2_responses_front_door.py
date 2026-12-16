@@ -112,6 +112,7 @@ from backend.services.finn_v2_factual_source_answer import (
 )
 
 logger = logging.getLogger(__name__)
+_DATE_CLAUSE_BOUNDARY = r";|\n|[!?]|\.\s+(?=[A-ZÀ-Ö])"
 
 _QUOTE_QUESTION = re.compile(r"\b(?:koers|koersen|prijs|prijzen|quote|price|prices|kurs|kurse)\b", re.IGNORECASE)
 
@@ -2156,8 +2157,10 @@ class FinnResponsesFrontDoor:
 
     @staticmethod
     def _calendar_date_owner(message: str, start: int, end: int) -> str | None:
-        before = message[max(0, start - 90):start]
-        after = message[end:end + 90]
+        before = re.split(_DATE_CLAUSE_BOUNDARY, message[max(0, start - 90):start],
+                          flags=re.I)[-1]
+        after = re.split(_DATE_CLAUSE_BOUNDARY, message[end:end + 90],
+                         flags=re.I)[0]
         cue_pattern = r"\b(?:bot\w*|besluit\w*|beslissing\w*|koopvoorstel\w*|dagrapport|rapport|report)\b"
         cues = [
             (distance, "report" if re.fullmatch(r"(?:dagrapport|rapport|report)", cue.group(), re.I)
@@ -2467,20 +2470,23 @@ class FinnResponsesFrontDoor:
         day = local_now.date()
         # A report date must never become the bot-check date, even if it is
         # the only date in the question.
-        clock_clause = match.group(0)
-        all_dates = list(re.finditer(
-            r"\b(?:20\d{2}-\d{2}-\d{2}|[0-3]?\d\s+(?:januari|februari|maart|"
-            r"april|mei|juni|juli|augustus|september|oktober|november|december)\s+20\d{2})\b",
-            message, re.I,
-        ))
+        all_dates = FinnResponsesFrontDoor._calendar_date_matches(message)
         bot_dates = [item for item in all_dates
                      if FinnResponsesFrontDoor._calendar_date_owner(
                          message, item.start(), item.end()) == "bot"]
+        if (not bot_dates and len(all_dates) == 1
+                and FinnResponsesFrontDoor._calendar_date_owner(
+                    message, all_dates[0].start(), all_dates[0].end()) is None
+                and re.fullmatch(r"\s*(?:op|on)\s+", message[:all_dates[0].start()], re.I)):
+            # An opening "Op 19 november" dates the whole question. It is
+            # different from a date explicitly owned by a report clause.
+            bot_dates = all_dates
         if len(bot_dates) > 1 or (all_dates and not bot_dates):
             return None
-        if bot_dates:
-            clock_clause = bot_dates[0].group(0) + " " + clock_clause
-        dated = re.search(r"\b(20\d{2})-(\d{2})-(\d{2})\b", clock_clause)
+        # Parse only the date classified as belonging to this bot check.
+        # The clock's surrounding clause may also contain an ISO report date.
+        date_text = bot_dates[0].group(0) if bot_dates else ""
+        dated = re.search(r"\b(20\d{2})-(\d{2})-(\d{2})\b", date_text)
         if dated:
             try:
                 day = date(int(dated.group(1)), int(dated.group(2)), int(dated.group(3)))
@@ -2489,15 +2495,18 @@ class FinnResponsesFrontDoor:
         else:
             dutch_date = re.search(
                 r"\b([0-3]?\d)\s+(januari|februari|maart|april|mei|juni|juli|augustus|"
-                r"september|oktober|november|december)\s+(20\d{2})\b", clock_clause, re.I,
+                r"september|oktober|november|december)(?:\s+(20\d{2}))?\b", date_text, re.I,
             )
             if dutch_date:
                 months = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
                           "augustus", "september", "oktober", "november", "december")
                 try:
-                    day = date(int(dutch_date.group(3)),
+                    year = int(dutch_date.group(3)) if dutch_date.group(3) else local_now.year
+                    day = date(year,
                                months.index(dutch_date.group(2).lower()) + 1,
                                int(dutch_date.group(1)))
+                    if not dutch_date.group(3) and day > local_now.date():
+                        day = date(year - 1, day.month, day.day)
                 except ValueError:
                     return None
             elif re.search(r"\bgisteren\b", message[:match.start()], re.I):
@@ -2565,7 +2574,8 @@ class FinnResponsesFrontDoor:
         # to that clause; an undated report must not inherit the quote date.
         report_clause = message[report_mention.end():]
         clause_end = re.search(
-            r";|\n|[!?]|\.\s+[A-ZÀ-Ö]|"
+            _DATE_CLAUSE_BOUNDARY + r"|"
+            r"\b(?:bot(?:besluit|beslissing|check)?|weekbot)\b|"
             r"\b(?:met|tegen|versus|en)\s+(?:(?:de|het)\s+)?"
             r"(?:(?:actuele|huidige|nieuwste|laatste)\s+)?"
             r"(?:[A-Z]{2,6}[-\s]+)?(?:koers|prijs)\b",
@@ -2576,11 +2586,20 @@ class FinnResponsesFrontDoor:
         today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
         requested_date: date | None = None
         prior_report_type: str | None = None
+        # The clause ends before a later bot reference. A date inside this
+        # bounded report clause belongs to the report even if the next clause
+        # has a nearer bot cue.
+        iso_report_date = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", report_clause)
+        if iso_report_date:
+            try:
+                requested_date = date.fromisoformat(iso_report_date.group(1))
+            except ValueError:
+                return call
         date_pattern = (
             r"\b(\d{1,2})\s+(januari|februari|maart|april|mei|juni|juli|augustus|"
             r"september|oktober|november|december)\s*(20\d{2})?\b"
         )
-        explicit = re.search(date_pattern, report_clause, re.I)
+        explicit = None if requested_date else re.search(date_pattern, report_clause, re.I)
         if not explicit:
             # "het 9 november dagrapport" names the report before the noun.
             # Do not borrow a quote date separated by "met mijn" or similar.
