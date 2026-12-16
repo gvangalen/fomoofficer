@@ -4,6 +4,55 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO: opgeslagen legacy-botbesluit bij expliciete paarvraag (16 december 2026)
+
+Phase: `BUILD_VALIDATED_PENDING_DEPLOYMENT`. De onafhankelijke browser-QA van de
+voorgaande live CFO-versie `b78e52dfeb50664dbbf4484b7c1a0c34e7db762a`
+gaf `NOT_ACCEPTED`. Op “Wat betekent het laatste besluit van bot 129 voor
+BTC/USDT? Heeft deze bot een bewezen handelspaar? Lees alleen.” zei CFO ten
+onrechte dat er geen opgeslagen besluit is. De botpagina toont wel een
+besluit; het is alleen niet bewijsbaar aan BTC/USDT als vast botpaar gekoppeld.
+AAPL, ETH/EUR, Paper/Live en de BTC-vraag na refresh slaagden. Een positieve
+Live-bot/kasproef en de afzonderlijke BTC/EUR-tegenvraag bleven `UNTESTED`.
+Er waren geen orders of botwijzigingen.
+
+Draft [PR #1726](https://github.com/gvangalen/fomoofficer/pull/1726)
+behoudt het eigenaargebonden besluit wanneer een expliciet bot-ID wordt
+gevraagd en het genoemde paar niet als vast botpaar is bewezen. De feitelijke
+antwoordroute scheidt een opgeslagen beslismarkt van de vaste botpaarbinding.
+De Paper-Hold-uitleg maakt datzelfde onderscheid, ook als het beslispaar wel
+bekend is maar de binding ontbreekt. Regressies dekken de exacte falende
+QA-vraag, de bronprojectie en de eerder tegenstrijdige Paper-Hold-tekst.
+Deze kandidaat is op de nieuwere `main`-SHA
+`5b2432c55c23883028e71bca08b3b33253859693` gebaseerd, waarin ook
+de inmiddels samengevoegde portefeuille-/rapportwijziging uit PR #1719 zit.
+De laatste publieke backend en frontend toonden die SHA met HTTP 200;
+de CFO-reparatie staat nog niet live.
+
+Op commit `39ebe99012400da801eba68e4d4874b6bb853c79` slaagden de volledige
+backendset (**6.930 geslaagd, 10 bestaande skips, 70 waarschuwingen**),
+frontend typecheck, **150 commandtests** en de productiebuild. Onafhankelijke
+read-only Security-review vond na reparatie van een tegenstrijdige uitleg
+geen blocker. [PR-CI 49853281952](https://github.com/gvangalen/fomoofficer/actions/runs/49853281952)
+slaagde. De eerste geïsoleerde worker- en actiecontractmatrix was niet groen:
+**37/38**, doordat de echte provider bij één bestaand setup-updategeval een
+leesantwoord zonder updatevoorstel koos. Op ongewijzigde code slaagde de
+volledige herhaling: `all_passed: true`, **38/38 gevallen, 16/16
+actiecontracten, 9/9 herkomstcontroles**, alle HTTP 200, zonder Live-bots
+of niet-toegestane executies. Artifact:
+`.local-finn-parity-artifacts/cfo-explicit-pair-reboot-rerun-20261216.json`,
+SHA-256 `790d067e969b1cd3d1e3f52e0624e789a7570dae9155d5f20a2a3263e4bce937`.
+De echte providerselectie slaagde **20/20 development** en **109/109
+regressie**, operation accuracy 1,0 en zonder provider-, parse-, schema-,
+timeout- of validatiefouten. Development-artifact:
+`.local-finn-parity-artifacts/cfo-explicit-pair-selector-development-20261216.json`,
+SHA-256 `632d5790bfad591d6bb7d3599610ae71c8899ca30f2e35c367b2cc7ea2621db2`.
+Regressie-artifact:
+`.local-finn-parity-artifacts/cfo-explicit-pair-selector-regression-20261216.json`,
+SHA-256 `e5df2495a60eb1dbca85a30c1d7e7c873a327d05c63e58c67c42812a99d2fd20`.
+Er is geen afgeschermd QA-materiaal gebruikt. De geïsoleerde Docker-fixture is
+opgeruimd.
+
 ## Live als standaard voor portefeuille en rapporten (15 december 2026)
 
 Phase: `BUILD_VALIDATED_PENDING_REVIEW`. Onderdeel van draft PR #1719,
