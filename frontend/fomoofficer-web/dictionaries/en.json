@@ -2341,6 +2341,7 @@
   "portfolioPage": {
     "proposal": {
       "title": "CFO proposal",
+      "forEnvironment": "For your {environment} portfolio",
       "adjust": "Adjust",
       "summary": "Based on your trading profile and saved setups, CFO proposes this allocation.",
       "bitcoin": "Bitcoin",
@@ -2361,7 +2362,7 @@
       "saving": "Saving…",
       "saved": "Portfolio goal saved.",
       "error": "The proposal could not be loaded or saved. Try again.",
-      "refresh": "View or adjust proposal",
+      "refresh": "Reload proposal",
       "confirmedGoal": "Desired allocation: {cash}% cash, {stocks}% stocks/ETFs, {crypto}% crypto."
     },
     "goalTitle": "Your portfolio goal",

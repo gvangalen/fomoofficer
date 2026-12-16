@@ -4,6 +4,47 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Portefeuillevoorstel: omgeving en stabiel concept (16 december 2026)
+
+Phase: `BUILD_VALIDATED_PENDING_CI_AND_DEPLOY`. Branch
+`codex/allocation-scope-and-stability`, gebaseerd op `1cdcfea86bba0f8134a4e5a20b81af79cbe41325`.
+Onafhankelijke browser-QA op `559ecee36e5dc159d525f8d5142e1066a4077bd2`
+gaf `NOT_ACCEPTED`: Live nam fictieve Paper-profielbedragen over en het
+onbevestigde voorstel wijzigde na Live/Paper/Live-navigatie. Compacte kaart,
+Live-default, profielnavigatie en ontbreken van feed/instellingen op de
+verkeerde pagina slaagden. Tijdelijke testvoorkeuren zijn exact hersteld;
+er waren geen orders, bot- of setupwijzigingen. Een passend nieuw rapport
+was niet beschikbaar en bleef `UNTESTED`.
+
+De reparatie projecteert uitsluitend omgevingsvaste profiel-/setupgegevens.
+Live ontvangt geen vrije fictieve profielbedragen. Model- en cacheantwoorden
+vereisen de juiste omgeving; de kaart weigert een antwoord voor de andere
+omgeving en benoemt Live/Paper expliciet. Het concept blijft een uur stabiel
+bij koerswijzigingen en tabnavigatie. Een gedeelde Redis-cache met eigenaar-,
+omgeving- en versievalidatie, één generator en tokengecontroleerde publicatie
+vervangt productiegeheugen per worker. Redisuitval wordt een fout, geen
+wisselend lokaal voorstel. Profiel-/setupwijzigingen veranderen de sleutel.
+
+Gemeten: 57 gerichte backendtests, 151 frontend commandtests, 61 i18ntests,
+typecheck, i18n-lint en productiebuild geslaagd. Audit-high slaagt met twee
+bestaande moderate meldingen. Een geïsoleerde echte Redis-proef met afzonderlijke
+processen slaagt sequentieel en gelijktijdig: hetzelfde voorstel-ID en één
+factoryaanroep per sleutel. De echte Responses-provider slaagt 6/6 voor
+Live/Paper × NL/EN/DE met synthetische gegevens, correcte omgeving en zonder
+fictief Paper-bedrag in Live. Geen gewone gebruikersdata of handelsacties.
+QA, Security en Architecture vinden na de gerichte reparaties geen resterende
+codeblocker. De volledige backendset slaagt: **6.952 geslaagd, 10 bestaande
+skips, 70 waarschuwingen**, 308,39 seconden. Reparatie-PR: [#1731](https://github.com/gvangalen/fomoofficer/pull/1731).
+Er wijzigen geen worker- of
+orderactiecontracten; een nieuwe actiecontractmatrix is niet van toepassing.
+
+Onafhankelijke browser-QA wordt pas hervat op de uiteindelijke gedeployde SHA,
+na laatste main-CI, Auto Deploy en gelijke publieke SHA's. Scope: de twee
+falende gevallen plus compacte presentatie en profielnavigatie; rapporten
+alleen lezen waar een passend nieuw rapport bestaat. Het eerder uitdrukkelijk
+toegestane testen van voorkeuren blijft beperkt tot het trader-testaccount,
+na verse baseline en met exact herstel; geen orders, bots, setups of geldacties.
+
 ## CFO: opgeslagen legacy-botbesluit bij expliciete paarvraag (16 december 2026)
 
 Phase: `TARGETED_QA_ACCEPTED`. De onafhankelijke browser-QA van de
