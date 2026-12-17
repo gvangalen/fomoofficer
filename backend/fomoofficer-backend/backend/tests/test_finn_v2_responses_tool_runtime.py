@@ -18824,6 +18824,55 @@ def test_personal_decision_variant_runs_shared_coach_source_route(question, asse
     assert checked.status == "unavailable"
 
 
+def test_personal_position_plan_runtime_completes_verified_next_check():
+    question = "Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan? Lees alleen."
+
+    class FakeRead:
+        async def __call__(self, call):
+            rows = []
+            for scope in call.read_tools:
+                data = (
+                    {"symbol": "SPY", "asset_class": "etf", "quote_currency": "USD"}
+                    if scope == "read_active_asset" else
+                    {"complete": True, "asset_filter": "SPY", "timeframe_filter": None,
+                     "setups": [{"setup_id": 17, "name": "Rustig SPY Plan", "symbol": "SPY",
+                                 "quote_currency": "USD", "pair": "SPY/USD", "market_id": None}]}
+                    if scope == "read_saved_setup_inventory" else
+                    {"setup_id": 17, "name": "Rustig SPY Plan", "symbol": "SPY",
+                     "quote_currency": "USD", "pair": "SPY/USD", "market_id": None,
+                     "min_benchmark_score": 60}
+                    if scope == "read_active_setup" else
+                    {"symbol": "SPY", "quote_currency": "USD", "market_id": None,
+                     "benchmark_score": 55, "source_status": "available", "as_of": "2026-12-04"}
+                    if scope == "read_asset_scores" else
+                    {"positions": [], "global": {"cash_balance": 1000}}
+                    if scope == "read_portfolio" else {}
+                )
+                rows.append({"scope": scope, "status": "completed", "data": data})
+            return {"status": "completed", "results": rows}
+
+    fake = FakeResponses(
+        response("position-read", calls=[tool_call(
+            "call-position", "get_active_plan_and_strategy", {"asset": "SPY", "quote_currency": "USD"},
+        )]),
+        response("position-answer", text=(
+            "Je Rustig SPY Plan en portefeuille zijn gelezen; de score is 99."
+        )),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="position-plan-check", model_led_coach=True,
+    )
+    front.reads = FakeRead()
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="SPY",
+        workspace_hints={"page": "/asset", "symbol": "SPY"},
+    ))
+    assert "Controleer bij de volgende scoremeting" in result.response.text
+    assert "score is 99" not in result.response.text
+
+
 def test_bot_report_comparison_does_not_infer_missing_historical_check():
     from backend.services.finn_v2_factual_source_answer import render_report_bot_check_comparison
 

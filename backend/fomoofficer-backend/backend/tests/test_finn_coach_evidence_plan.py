@@ -1,5 +1,6 @@
 from backend.services.finn_v2_coach_evidence_plan import (
-    coach_answer_gap, coach_evidence_plan, complete_verified_plan_check,
+    coach_answer_gap, coach_evidence_plan, complete_personal_plan_next_check,
+    complete_verified_plan_check,
     personal_coach_decision_request, personal_plan_advice_request,
     verified_ambiguous_plan_answer,
     verified_missing_plan_answer,
@@ -1062,6 +1063,57 @@ def test_personal_decision_variants_share_plan_coach_contract(question, topics):
     assert {"read_active_setup", "read_saved_setup_inventory", "read_asset_scores",
             "read_market_snapshot", "read_bot_status"} <= set(plan.read_tools)
     assert not personal_coach_decision_request(question, read_only=False)
+
+
+def test_personal_portfolio_plan_answer_gets_one_grounded_next_check():
+    question = "Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan?"
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan is not None and plan.personal_plan_advice
+    trace = ({"name": "get_active_plan_and_strategy", "result": {"results": [
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": 17, "name": "Rustig SPY Plan", "symbol": "SPY", "quote_currency": "USD",
+            "pair": "SPY/USD", "market_id": None, "min_benchmark_score": 60,
+        }},
+        {"scope": "read_active_asset", "status": "completed", "data": {
+            "symbol": "SPY", "asset_class": "etf", "quote_currency": "USD"}},
+        {"scope": "read_asset_scores", "status": "completed", "as_of": "2026-12-04", "data": {
+            "symbol": "SPY", "quote_currency": "USD", "market_id": None,
+            "benchmark_score": 65, "source_status": "available"}},
+        {"scope": "read_portfolio", "status": "completed", "data": {"positions": []}},
+    ]}},)
+    contract = {"question": question, "targets": [{"setup_id": 17, "name": "Rustig SPY Plan"}]}
+    text = "Je Rustig SPY Plan en portefeuille zijn gelezen; de score is 99."
+    completed = complete_personal_plan_next_check(
+        plan, text, contract=contract, tool_trace=trace, locale="nl",
+    )
+    assert "Controleer bij de volgende scoremeting" in completed
+    assert "bronmoment 2026-12-04" in completed
+    assert "op of boven je opgeslagen ondergrens van 60" in completed
+    assert "scoreband" not in completed
+    assert "score is 99" not in completed
+    assert "positie niet vastgesteld" in completed
+    assert coach_answer_gap(plan, completed) is None
+    assert complete_personal_plan_next_check(
+        plan, completed, contract=contract, tool_trace=trace, locale="nl",
+    ) == completed
+    assert complete_personal_plan_next_check(
+        plan, text, contract={"targets": [{"setup_id": 18, "name": "Ander"}]},
+        tool_trace=trace, locale="nl",
+    ) == text
+    assert complete_personal_plan_next_check(
+        plan, text, contract=contract, tool_trace=({"result": {"results": trace[0]["result"]["results"][:1]}},),
+        locale="nl",
+    ) == text
+    assert complete_personal_plan_next_check(
+        plan, text, contract={**contract, "question": question.replace("SPY/USD", "SPY/EUR")},
+        tool_trace=trace, locale="nl",
+    ) == text
+    from copy import deepcopy
+    invalid = deepcopy(trace)
+    invalid[0]["result"]["results"][2]["data"]["benchmark_score"] = 101
+    assert complete_personal_plan_next_check(
+        plan, text, contract=contract, tool_trace=invalid, locale="nl",
+    ) == text
 
 
 def test_coach_source_recovery_separates_quote_bot_report_and_missing_score():

@@ -23,11 +23,18 @@ runtimegevallen. De nieuwe runtimeproeven lezen voor SOL, AAPL en BTC de
 vereiste bronnen en laten een algemeen antwoord door de verifier afwijzen.
 Een gemengde koopopdracht met “lees alleen” blijft een verduidelijking zonder
 lees- of orderactie. De volledige backendset op de bijgewerkte code slaagde
-met **7.020 tests, 10 bestaande skips en 70 waarschuwingen**. Onafhankelijke
-read-only QA-, Security- en Architectuurreviews vonden na correcties geen
-codeblokkade. Een nuttig afgerond antwoord op de nieuwe formuleringen is
-hiermee nog niet bewezen; daarvoor volgt de echte providerproef en daarna
-onafhankelijke live QA. CI, deployment en live acceptatie zijn nog open.
+met **7.020 tests, 10 bestaande skips en 70 waarschuwingen** op de eerste
+commit. De eerste [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50125355295)
+las het juiste persoonlijke plan en de score, maar faalde op een ontbrekende
+concrete volgende controle. De kandidaat bleef daarom offline. Een lokale
+reparatie bouwt het hele antwoord opnieuw op uit gecontroleerde plan-,
+score- en profielbronnen; zij plakt geen controle achter onbewezen modeltekst
+en beweert geen positie uit een lege portefeuilleleesactie. Twee gerichte
+regressies slagen; de volledige testset en een nieuwe providerproef volgen.
+Onafhankelijke QA-, Security- en Architectuurreviews van de eerste commit
+vonden geen codeblokkade; hun follow-up op de oorspronkelijke
+append-reparatie vond wel bron- en bindingproblemen, die nu opnieuw worden
+beoordeeld. CI, deployment en live acceptatie zijn nog open.
 
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 

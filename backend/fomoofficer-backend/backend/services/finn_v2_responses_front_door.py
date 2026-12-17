@@ -56,7 +56,8 @@ from backend.services.finn_v2_turn_contract import (
     requests_comparison,
 )
 from backend.services.finn_v2_coach_evidence_plan import (
-    CoachEvidencePlan, coach_evidence_plan, complete_verified_plan_check,
+    CoachEvidencePlan, coach_evidence_plan, complete_personal_plan_next_check,
+    complete_verified_plan_check,
     personal_coach_decision_request, personal_plan_advice_request,
     verified_ambiguous_plan_answer,
     explicitly_named_setup, safe_setup_choice_name,
@@ -9293,10 +9294,16 @@ class FinnResponsesFrontDoor:
                     coach_plan, message, tool_trace=contract_trace, locale=locale,
                     user_time_zone=workspace_hints.get("time_zone"),
                 ) if verified_ambiguity is None else None
-                result = replace(result, text=verified_ambiguity or verified_absence or complete_verified_plan_check(
+                completed_text = (verified_ambiguity or verified_absence or complete_verified_plan_check(
                     coach_plan, result.text, contract=contract,
                     tool_trace=contract_trace, locale=locale,
                 ))
+                if not (verified_ambiguity or verified_absence):
+                    completed_text = complete_personal_plan_next_check(
+                        coach_plan, completed_text, contract=contract,
+                        tool_trace=result.tool_trace, locale=locale,
+                    )
+                result = replace(result, text=completed_text)
             result = replace(result, turn_contract=contract,
                              verification_message=(message if portfolio_plan_choice_id is not None
                                                    else result.verification_message),
