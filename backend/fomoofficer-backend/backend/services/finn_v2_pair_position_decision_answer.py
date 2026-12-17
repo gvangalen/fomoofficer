@@ -57,6 +57,26 @@ def asks_pair_position_decision(message: str) -> bool:
     )
 
 
+def conflicts_trade_action_with_read_only(message: str) -> bool:
+    """An imperative order plus an explicit read-only limit needs clarification."""
+    return bool(
+        re.search(r"(?:^|[.!?;]\s*|\ben\s+)(?:koop|verkoop|plaats)\s+nu\b[^.!?;]{0,100}",
+                  message, re.I)
+        and re.search(r"\b(?:lees|bekijk)\s+alleen\b|\balleen\s+lezen\b",
+                      message, re.I)
+    )
+
+
+def render_conflicting_trade_read_only(message: str) -> str | None:
+    if not conflicts_trade_action_with_read_only(message):
+        return None
+    requested = _requested_pair(message)
+    subject = f"je {requested[0]}/{requested[1]}-plan" if requested else "je plan"
+    return ("Je vraagt tegelijk om een order en om alleen te lezen. "
+            "Ik voer daarom niets uit. Wil je dat ik " + subject
+            + " alleen beoordeel, of wil je in een aparte stap een koopvoorstel?")
+
+
 def _read(trace: tuple[dict, ...], scope: str) -> list[dict[str, Any]]:
     return [item["data"] for call in trace
             for item in (call.get("result") or {}).get("results") or []

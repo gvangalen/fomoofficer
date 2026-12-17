@@ -7,6 +7,7 @@ from typing import Any
 
 from backend.services.finn_v2_factual_source_answer import is_report_technical_comparison_request
 from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice
+from backend.services.finn_v2_pair_position_decision_answer import asks_pair_position_decision
 
 
 _NEW_SETUP = re.compile(
@@ -176,6 +177,16 @@ def asks_personal_recent_trade_learning(message: str) -> bool:
 def requests_execution_capability_question(message: str, context: dict[str, Any] | None = None) -> bool:
     """Route explicit feasibility questions through the executable contracts."""
     text = str(message or "")
+    explicit_capability_clause = any(
+        re.search(r"\b(?:kan|kunnen|is\s+het\s+mogelijk)\b", clause, re.I)
+        and _CAPABILITY_QUESTION.search(clause)
+        for clause in re.findall(r"[^.!?]+\?", text)
+    )
+    if asks_pair_position_decision(text) and not explicit_capability_clause:
+        # A trader describing an existing position without an automatic stop
+        # asks for owner-bound coaching, not whether that rule is executable.
+        # This guard runs before the Responses front door reads saved sources.
+        return False
     if asks_bot_decision_advice(text, allow_other_domains=True):
         # A personal decision question belongs to an owner-scoped read. The
         # contract itself excludes explicit automation/order capability asks.

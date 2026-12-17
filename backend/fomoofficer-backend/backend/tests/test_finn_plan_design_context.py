@@ -202,6 +202,33 @@ def test_five_zone_contract_rejects_incomplete_unsafe_or_nonmonotonic_amounts(zo
         })
 
 
+def test_existing_pair_position_coaching_bypasses_capability_explainer():
+    question = (
+        "Bitcoin is vandaag weer flink gedaald. Ik heb een kleine BTC/EUR "
+        "Paper-positie open zonder automatische stop. Zou jij nu bijkopen, "
+        "uitstappen of wachten? Gebruik mijn plan, score en botbesluit."
+    )
+    assert not requests_execution_capability_question(question)
+    assert not requests_execution_capability_question(
+        question, {"plan_design_focus": {"kind": "unsaved_capability_design"}},
+    )
+    assert not requests_execution_capability_question(
+        question.replace("BTC/EUR", "SOL/EUR"),
+    )
+    assert requests_execution_capability_question(
+        "Kan ik voor mijn BTC/EUR-plan automatisch een stop uitvoeren?",
+    )
+    assert requests_execution_capability_question(
+        "Ik heb een BTC/EUR Paper-positie. Mijn plan, score en botbesluit: "
+        "zou jij bijkopen of wachten? Kan mijn plan automatisch een stop uitvoeren?",
+    )
+    assert requests_execution_capability_question(
+        "Ik heb een BTC/EUR Paper-positie. Mijn plan, score en botbesluit: "
+        "zou jij bijkopen of wachten? Kan mijn plan zonder automatische stop "
+        "automatisch bijkopen?",
+    )
+
+
 def test_generic_capability_questions_include_ma_and_trendline_designs():
     assert not requests_execution_capability_question(
         "Wat kan ik uit mijn laatste Paper-trade leren?",
