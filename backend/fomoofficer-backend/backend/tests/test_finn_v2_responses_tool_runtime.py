@@ -13520,6 +13520,27 @@ def test_read_executor_uses_server_owner_and_does_not_invent_as_of():
     assert all(kwargs["user_id"] == 44 and kwargs["run_id"] == "run-1" for kwargs in executor.reads.calls)
 
 
+@pytest.mark.parametrize("verified_pair", [None, "BTC/EUR"])
+def test_read_executor_marks_only_user_verified_instrument_scope(verified_pair):
+    calls = []
+    class Reads:
+        async def execute_tool(self, **kwargs):
+            calls.append(kwargs)
+            return SimpleNamespace(success=True, availability="available", freshness_status="unknown",
+                                   source="internal", asset="BTC", result={}, error_codes=[])
+    executor = FinnResponsesReadExecutor(session=object(), user_id=44, run_id="pair-binding")
+    executor.reads = Reads()
+    executor.named_personal_pair = verified_pair
+    call = FinnResponsesToolCatalog().validate(
+        "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "EUR"},
+    )
+    call = replace(call, inputs={**call.inputs, "_verified_coach_read_pair": "BTC/USDT"})
+    asyncio.run(executor(call))
+    setup_call = next(c for c in calls if c["tool_name"] == "read_active_setup")
+    assert "_verified_coach_read_pair" not in setup_call["selector"]
+    assert setup_call.get("verified_coach_read_pair") == verified_pair
+
+
 def test_plan_without_linked_bot_keeps_plan_and_market_readable():
     class Reads:
         async def execute_tool(self, **kwargs):

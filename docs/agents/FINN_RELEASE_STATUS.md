@@ -94,7 +94,57 @@ access the QA manifest or protected fixture.
 
 ## CFO: gedeelde adviesintentie en bronpad (17 december 2026)
 
-Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch `codex/cfo-coach-cycle-trace-20261217`.
+Phase: `NOT_ACCEPTED_GUIDED_SETUP_PAIR`. Live SHA
+`2ff4324f645f07a565c103ce84913f27a6ecdedf`.
+Laatste [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50141546405)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50143099835)
+slaagden. GitHub main, backend en frontend meldden dezelfde SHA met HTTP 200.
+Onafhankelijke browser-QA gaf `NOT_ACCEPTED`: na de vraag
+“Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het
+botbesluit; lees alleen.”, refresh en keuze “je opgeslagen setup” presenteerde
+CFO een BTC/USDT-plan terwijl de planpagina twee BTC/EUR-plannen toont.
+Vervolgrun `finn-v2-run-772008fcea1942c2b3408f5431405c28` was completed,
+READ en verifier passed. De exacte toolargumenten waren niet toegankelijk;
+de productieoorzaak is daarom nog niet via tooltrace bewezen. AAPL/USD,
+expliciet BTC/USDT op een AAPL-pagina, ETH/EUR en de tegenstrijdige
+koop/leesvraag slaagden in de gemeten browsergevallen. ETF-data,
+polling/SSE-pariteit en backend-orderstatus bleven `UNTESTED`.
+
+Lokale reparatie op `codex/cfo-guided-setup-pair-repair`: uitsluitend een
+door de server aan de vraag/vervolgkeuze gebonden asset/quote-lezing erft
+geen workspace-bot of -setup die de paarfilter kan overslaan. Modelselectors
+zonder deze binding behouden de bestaande paginacontext. Een opgelost plan
+van een afwijkend paar wordt vóór gebruik als bewijs afgewezen. De
+relationele cache wordt ook bij gewijzigde quote/markt gewist. De
+geverifieerde pair gaat als apart serverargument de toolservice in; een
+gelijknamige sleutel uit model- of toolplaninputs wordt verwijderd.
+De 51 gerichte tool-executiontests slagen, inclusief echte resolverselectie
+uit twee EUR-plannen tegenover een USDT-pagina (geldige selectie of
+ambiguïteit), de gekoppelde lezingen en vervalste input. De volledige
+backendset slaagde met **7.045 tests, 10 bestaande skips en 70
+waarschuwingen**; de later toegevoegde vervalsingsregressie slaagt apart.
+Onafhankelijke QA-, Security- en Architectuurherreviews vonden na
+correcties geen blocker. [PR #1767](https://github.com/gvangalen/fomoofficer/pull/1767)
+is de reparatiekandidaat. PR-CI en echte provider-/selectorvalidatie lopen;
+deployment en onafhankelijke live herhaling zijn nog open.
+
+De [providerproef op 05f75e30](https://github.com/gvangalen/fomoofficer/actions/runs/50162018983)
+las de juiste bundel, setup, paar en score maar faalde op een onvoldoende
+concrete plancontrole. De beperkte brongebonden antwoordopbouw verwerkt nu
+ook een positiecontrole of algemene scorecontrole die geen bruikbare
+plancontrole oplevert. Zij vervangt dan de volledige modeltekst uitsluitend
+bij de bestaande eenduidige bronvoorwaarden. De 60 gerichte coachtests
+slagen; nieuwe volledige backend- en providerproeven volgen.
+
+Finale kandidaat `c0d364803`: volledige lokale backend **7.048 passed,
+10 bestaande skips, 70 waarschuwingen**. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50164254762)
+en [echte provider- en selectorworkflow](https://github.com/gvangalen/fomoofficer/actions/runs/50164242431)
+zijn geslaagd. De persoonlijke providerproef bevestigde de concrete
+plancontrole. Goede brongebonden antwoorden blijven behouden; de gerichte
+tests dekken ook boven/onder-relatie en Nederlandse decimalen. De laatste
+onafhankelijke codereview heeft geen blocker voor deze beperkte reparatie.
+
+Eerdere releasebranch: `codex/cfo-coach-cycle-trace-20261217`.
 De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
 regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen
 persoonlijke-planroute voor natuurlijke beslisvragen zoals “Wat zou jij doen

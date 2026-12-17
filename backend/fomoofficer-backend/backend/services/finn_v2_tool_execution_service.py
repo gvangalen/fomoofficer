@@ -176,6 +176,7 @@ class FinnV2ToolExecutionService:
         timeout_seconds: float = 2.0,
         operation_id: Optional[str] = None,
         operation_contract_version: Optional[str] = None,
+        verified_coach_read_pair: Optional[str] = None,
     ) -> ToolExecutionResult:
         if not self.flags.is_tool_registry_enabled():
             return ToolExecutionResult(tool_name=tool_name, status="failed", success=False, error_codes=["tool_feature_disabled"])
@@ -211,7 +212,10 @@ class FinnV2ToolExecutionService:
             client_context_json=dict(getattr(run, "client_context_json", {}) or {}),
         )
 
-        selector = self.redaction.redact_selector(selector or {})
+        selector = {k: v for k, v in (selector or {}).items() if k != "_verified_coach_read_pair"}
+        if verified_coach_read_pair:
+            selector["_verified_coach_read_pair"] = verified_coach_read_pair
+        selector = self.redaction.redact_selector(selector)
         if tool_name in {"read_active_setup", "read_linked_strategies", "read_linked_strategy", "read_linked_bot", "read_bot_status"}:
             selector = await self.resolver.enrich_tool_selector_from_message(
                 user_id=user_id,
@@ -671,6 +675,7 @@ class FinnV2ToolExecutionService:
             # explicitly selected asset remains a resolver filter.
             explicit_asset = str(selector.get("asset") or "").strip().upper() or None
             resolved = await self.resolver.resolve_setup(user_id=user_id, selector=selector, asset=explicit_asset)
+            self._verify_setup_pair(resolved.get("setup") or {}, selector)
             shared_state.update(resolved)
             if explicit_asset:
                 shared_state["asset"] = explicit_asset
@@ -907,6 +912,14 @@ class FinnV2ToolExecutionService:
             # A stale workspace setup must never outrank that relation.
             return selector
 
+        if (selector.get("asset") and selector.get("quote_currency")
+                and selector.get("_verified_coach_read_pair") ==
+                f"{selector['asset']}/{selector['quote_currency']}".upper()):
+            # An exact instrument read must resolve plans within that market.
+            # Injecting the page's bot/setup identity would bypass the pair
+            # filter through resolve_setup's explicit-identity branch.
+            return selector
+
         # The bot selected in Automation is the most specific page context.
         # Its stored links identify both strategy and setup without guessing
         # among other plans for the same asset.
@@ -942,7 +955,7 @@ class FinnV2ToolExecutionService:
     def _reset_relation_cache_for_selector(selector: Dict[str, Any], shared_state: Dict[str, Any]) -> None:
         """Never reuse an earlier plan graph for a different owner-scoped selector."""
         identity = tuple(str(selector.get(key) or "").strip().casefold() for key in (
-            "asset", "setup_id", "setup_name", "strategy_id", "strategy_name", "bot_id", "bot_name",
+            "asset", "quote_currency", "market_id", "setup_id", "setup_name", "strategy_id", "strategy_name", "bot_id", "bot_name",
         ))
         if not any(identity) and "_relation_selector_identity" not in shared_state:
             return
@@ -1058,15 +1071,30 @@ class FinnV2ToolExecutionService:
             raise LookupError("market_pair_not_supported")
         return {"market_id": int(market_id), "quote_currency": str(market.quote_currency).upper()}
 
+    @staticmethod
+    def _verify_setup_pair(setup: Dict[str, Any], selector: Dict[str, Any]) -> None:
+        requested = selector.get("_verified_coach_read_pair")
+        if not requested:
+            return
+        saved = str(setup.get("trading_pair") or setup.get("pair") or "").upper()
+        if not saved and setup.get("symbol") and setup.get("quote_currency"):
+            saved = f"{setup['symbol']}/{setup['quote_currency']}".upper()
+        if saved != requested:
+            raise LookupError("setup_pair_conflict")
+
     async def _ensure_setup(self, *, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
         if "setup" in shared_state:
+            self._verify_setup_pair(shared_state["setup"], selector)
             return {"setup": shared_state["setup"], "resolution_source": shared_state.get("resolution_source")}
         asset_state = await self._ensure_asset(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
         resolved = await self.resolver.resolve_setup(user_id=user_id, selector=selector, asset=asset_state["asset"])
+        self._verify_setup_pair(resolved.get("setup") or {}, selector)
         shared_state.update(resolved)
         return resolved
 
     async def _ensure_strategy(self, *, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
+        if selector.get("_verified_coach_read_pair"):
+            await self._ensure_setup(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
         if "strategy" in shared_state:
             return {"strategy": shared_state["strategy"], "resolution_source": shared_state.get("resolution_source")}
         setup_state = await self._ensure_setup(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
@@ -1075,6 +1103,8 @@ class FinnV2ToolExecutionService:
         return resolved
 
     async def _ensure_bot(self, *, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
+        if selector.get("_verified_coach_read_pair"):
+            await self._ensure_strategy(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
         if "bot" in shared_state:
             return {"bot": shared_state["bot"], "resolution_source": shared_state.get("resolution_source")}
         strategy_state = await self._ensure_strategy(user_id=user_id, selector=selector, run=run, shared_state=shared_state)

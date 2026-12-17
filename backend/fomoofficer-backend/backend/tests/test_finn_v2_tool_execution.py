@@ -39,6 +39,108 @@ def test_selected_bot_context_outranks_a_stale_workspace_setup():
     assert explicit == {"setup_name": "Another saved plan"}
 
 
+@pytest.mark.parametrize("symbol,quote", [("BTC", "EUR"), ("SOL", "USDT"), ("AAPL", "USD")])
+@pytest.mark.parametrize("tool", ["read_active_setup", "read_linked_strategy", "read_linked_bot", "read_bot_status"])
+def test_exact_instrument_read_does_not_inherit_workspace_plan(symbol, quote, tool):
+    selector = {"asset": symbol, "quote_currency": quote,
+                "_verified_coach_read_pair": f"{symbol}/{quote}"}
+    run = SimpleNamespace(workspace_hints_json={"setup_id": 11, "bot_id": 171},
+                          client_context_json={"setup_id": 999})
+    assert FinnV2ToolExecutionService._with_workspace_setup_reference(
+        selector=selector, tool_name=tool, run=run,
+    ) == selector
+
+
+def test_model_pair_alone_does_not_discard_selected_workspace_bot():
+    run = SimpleNamespace(workspace_hints_json={"bot_id": 171}, client_context_json={})
+    assert FinnV2ToolExecutionService._with_workspace_setup_reference(
+        selector={"asset": "BTC", "quote_currency": "EUR"},
+        tool_name="read_active_setup", run=run,
+    )["bot_id"] == 171
+
+
+@pytest.mark.parametrize("saved_quote", ["EUR", "USDT"])
+def test_verified_pair_checks_resolved_setup_even_with_inferred_identity(saved_quote):
+    service = FinnV2ToolExecutionService(session=object())
+    service.resolver.resolve_setup = AsyncMock(return_value={
+        "setup": {"id": 11, "symbol": "BTC", "quote_currency": saved_quote},
+        "resolution_source": "explicit_setup_id",
+    })
+    service.setup_adapter.execute = AsyncMock(return_value={"data": {"ok": True}})
+    args = dict(tool_name="read_active_setup", user_id=7,
+                selector={"asset": "BTC", "quote_currency": "EUR", "setup_id": 11,
+                          "_verified_coach_read_pair": "BTC/EUR"},
+                run=SimpleNamespace(workspace_hints_json={}, client_context_json={}), shared_state={})
+    if saved_quote == "USDT":
+        with pytest.raises(LookupError, match="setup_pair_conflict"):
+            asyncio.run(service._dispatch_tool(**args))
+        service.setup_adapter.execute.assert_not_called()
+        assert args["shared_state"] == {}
+    else:
+        asyncio.run(service._dispatch_tool(**args))
+        assert args["shared_state"]["setup"]["quote_currency"] == "EUR"
+
+
+@pytest.mark.parametrize("tool", ["read_linked_strategy", "read_linked_bot", "read_bot_status"])
+def test_verified_pair_blocks_wrong_setup_in_dependent_reads(tool):
+    service = FinnV2ToolExecutionService(session=object())
+    service.resolver.resolve_asset = AsyncMock(return_value={"asset": "BTC"})
+    service.resolver.resolve_setup = AsyncMock(return_value={
+        "setup": {"id": 11, "symbol": "BTC", "quote_currency": "USDT"}})
+    service.resolver.resolve_strategy = AsyncMock()
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        asyncio.run(service._dispatch_tool(
+            tool_name=tool, user_id=7,
+            selector={"asset": "BTC", "quote_currency": "EUR", "setup_id": 11,
+                      "_verified_coach_read_pair": "BTC/EUR"},
+            run=SimpleNamespace(workspace_hints_json={}, client_context_json={}), shared_state={}))
+    service.resolver.resolve_strategy.assert_not_called()
+
+
+def test_relation_cache_is_reset_when_only_the_requested_quote_changes():
+    state = {}
+    service = FinnV2ToolExecutionService
+    service._reset_relation_cache_for_selector({"asset": "BTC", "quote_currency": "USDT"}, state)
+    state.update({"setup": {"id": 11}, "strategy": {"id": 301}, "bot": {"id": 170}})
+    service._reset_relation_cache_for_selector({"asset": "BTC", "quote_currency": "EUR"}, state)
+    assert not any(key in state for key in ("setup", "strategy", "bot"))
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_resumed_setup_read_resolves_only_eur_plans_despite_usdt_page(monkeypatch, active):
+    from backend.services.finn_v2_guided_read_scope import selected_read_scope
+    original = "Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen."
+    scope, narrowed = selected_read_scope(original, "je opgeslagen setup", ["je opgeslagen setup"], "nl")
+    assert scope == "read_active_setup" and "BTC/EUR" in narrowed
+    rows = [
+        {"id": 11, "symbol": "BTC", "quote_currency": "USDT", "market_id": 2},
+        {"id": 12, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1},
+        {"id": 13, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1},
+    ]
+    class Matches:
+        def __init__(self, _session): pass
+        async def for_all_assets(self, user_id, *, setups):
+            assert {r["id"] for r in setups} == {12, 13}
+            return {"matches": [{"setup_id": 12, "symbol": "BTC", "market_id": 1, "is_active": active}]}
+    monkeypatch.setattr("backend.services.finn_v2_entity_resolution_service.SetupMarketMatchService", Matches)
+    service = FinnV2ToolExecutionService(session=_FakeSession())
+    service.runs = SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=SimpleNamespace(
+        id="run-pair", status="planned", user_id=7, trace_id="trace-pair", message="je opgeslagen setup",
+        workspace_hints_json={"setup_id": 11, "bot_id": 171}, client_context_json={})))
+    service.resolver.setups.get_user_setups = AsyncMock(return_value=rows)
+    service.resolver.enrich_tool_selector_from_message = AsyncMock(side_effect=lambda **kw: kw["selector"])
+    service.setup_adapter.execute = AsyncMock(side_effect=lambda **kw: {"data": kw["setup"]})
+    monkeypatch.setattr(service.flags, "is_tool_registry_enabled", lambda: True)
+    monkeypatch.setattr(service.flags, "is_tool_call_logging_enabled", lambda: False)
+    result = asyncio.run(service.execute_tool(run_id="run-pair", user_id=7, tool_name=scope,
+        selector={"asset": "BTC", "quote_currency": "EUR"}, verified_coach_read_pair="BTC/EUR"))
+    if active:
+        assert result.success and result.result["id"] == 12
+    else:
+        assert not result.success and "setup_ambiguous" in result.error_codes
+        service.setup_adapter.execute.assert_not_called()
+
+
 class _FakeRunRepo:
     async def get_by_id_for_user(self, *, run_id, user_id):
         return SimpleNamespace(
@@ -171,6 +273,18 @@ def test_tool_execution_preserves_source_as_of_for_responses_projection(monkeypa
     assert result.success is True
     assert result.as_of == captured
     assert result.freshness_status == "fresh"
+
+
+def test_tool_selector_cannot_forge_verified_instrument_scope(monkeypatch):
+    service = FinnV2ToolExecutionService(session=_FakeSession())
+    service.runs = _FakeRunRepo()
+    monkeypatch.setattr(service.flags, "is_tool_registry_enabled", lambda: True)
+    monkeypatch.setattr(service.flags, "is_tool_registry_readonly", lambda: True)
+    monkeypatch.setattr(service.flags, "is_tool_call_logging_enabled", lambda: False)
+    service._dispatch_tool = AsyncMock(return_value={"data": {}})
+    asyncio.run(service.execute_tool(run_id="run-1", user_id=7, tool_name="read_profile",
+        selector={"_verified_coach_read_pair": "BTC/USDT"}))
+    assert "_verified_coach_read_pair" not in service._dispatch_tool.call_args.kwargs["selector"]
 
 
 def test_confirmed_lessons_disabled_is_unavailable_not_empty_success(monkeypatch):
