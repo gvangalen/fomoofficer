@@ -6,7 +6,7 @@ from backend.services.finn_v2_guided_read_scope import (
 )
 from backend.services.finn_v2_run_service import (
     _guided_read_recovery, _responses_clarification_original_message,
-    _responses_verification_message,
+    _responses_verification_message, _exact_guided_read_choice,
 )
 
 
@@ -133,6 +133,21 @@ def test_scope_choice_keeps_original_request_and_only_safe_identifiers_on_resume
         "Except BTC/EUR, what was the latest bot decision?",
     ):
         assert narrowed_read_question(rejected_pair, "read_review_history", "nl") is None
+
+
+def test_exact_score_choice_bypasses_model_relevance_but_new_request_does_not():
+    pending = {
+        "reason": "coach_read_scope_choice",
+        "original_message": "Wat zegt mijn BTC/USDT-plan en actuele score? Lees alleen.",
+        "choices": ["de score", "je opgeslagen setup"],
+    }
+    assert _exact_guided_read_choice(pending, "de score", "nl")
+    assert not _exact_guided_read_choice(
+        pending, "Wat is de BTC/EUR-score?", "nl",
+    )
+    assert not _exact_guided_read_choice(
+        {**pending, "choices": ["je opgeslagen setup"]}, "de score", "nl",
+    )
 
 
 def test_second_turn_verification_uses_narrow_read_or_new_question_only():
@@ -271,6 +286,20 @@ def test_full_portfolio_read_without_open_bot_filter_keeps_other_paper_btc():
     facts = known_read_facts(question, (portfolio,), "nl")
     assert any("Paper-positie van bot 129: 0 BTC" in fact for fact in facts)
     assert any("Alle Paper-bots samen" in fact and "€7,37" in fact for fact in facts)
+
+
+def test_paper_asset_value_is_displayed_as_euros_not_raw_float():
+    question = "Wat is mijn BTC/USDT Paper-positie?"
+    portfolio = {"scope": "read_portfolio", "status": "completed",
+                 "data": {"environment": "paper", "bots": [
+                     {"bot_id": 304, "is_live": False, "symbol": "BTC",
+                      "position_qty": 0.00017557,
+                      "position_value_eur": 7.462736283200001,
+                      "valuation_status": "available"},
+                 ]}}
+    facts = known_read_facts(question, (portfolio,), "nl")
+    assert any("€7,46" in fact for fact in facts)
+    assert all("7,462736283200001" not in fact for fact in facts)
 
 
 def test_current_score_question_prioritizes_score_reread_even_if_old_score_exists():

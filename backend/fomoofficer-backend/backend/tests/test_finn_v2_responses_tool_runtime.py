@@ -11081,6 +11081,57 @@ def test_new_question_supersedes_coach_scope_choice_without_old_pair():
     assert all(call.inputs.get("asset") != "BTC" for call in front.reads.calls)
 
 
+def test_score_choice_keeps_original_pair_when_open_page_has_another_pair():
+    original = ("Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, "
+                "Paper-positie en laatste besluit van bot 129? Lees alleen.")
+    fake = FakeResponses(
+        response("score-read", calls=(tool_call("score-call", "get_current_asset_scores", {
+            "asset": "BTC", "quote_currency": "EUR",
+        }),)),
+        response("score-answer", text="De laatst beschikbare BTC/USDT-score is 36,7."),
+    )
+    front = object.__new__(FinnResponsesFrontDoor)
+    front.client = SimpleNamespace(responses=fake)
+    front.user_id = 21
+    front.run_id = "run-score-pair-choice"
+    front.model_led_coach = True
+    front.proposals = FinnResponsesProposalSelection()
+    front.relevance_guard = None
+
+    class Reads:
+        session_factory = None
+        named_personal_asset = None
+        named_personal_pair = None
+
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": [{
+                "scope": "read_asset_scores", "status": "completed",
+                "data": {"pair": "BTC/USDT", "symbol": "BTC", "source_status": "available",
+                         "benchmark_score": 36.7},
+            }]}
+
+    front.reads = Reads()
+    result = asyncio.run(front.run(
+        message="de score", instructions="Use verified reads.",
+        workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "EUR"},
+        conversation_context={"responses_clarification": {
+            "original_message": original, "reason": "coach_read_scope_choice",
+            "question": "Wil je eerst de score of je opgeslagen setup bespreken?",
+            "choices": ["de score", "je opgeslagen setup"],
+        }},
+        verified_asset="BTC", resuming_clarification=True,
+    ))
+    assert front.reads.named_personal_pair == "BTC/USDT"
+    assert front.reads.calls
+    assert front.reads.calls[0].name == "get_current_asset_scores"
+    assert front.reads.calls[0].inputs == {"asset": "BTC", "quote_currency": "USDT"}
+    assert "BTC/EUR" not in result.response.text
+
+
 def test_live_portfolio_scope_choice_does_not_read_paper_portfolio():
     front = object.__new__(FinnResponsesFrontDoor)
     fake = FakeResponses(
