@@ -11081,14 +11081,28 @@ def test_new_question_supersedes_coach_scope_choice_without_old_pair():
     assert all(call.inputs.get("asset") != "BTC" for call in front.reads.calls)
 
 
-def test_score_choice_keeps_original_pair_when_open_page_has_another_pair():
+@pytest.mark.parametrize("score_rows, expected", [
+    ([{"scope": "read_asset_scores", "status": "completed",
+       "data": {"pair": "BTC/USDT", "symbol": "BTC", "source_status": "available",
+                "benchmark_score": 36.7,
+                "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"}}],
+     "laatst beschikbare benchmarkscore 36,7/100"),
+    ([{"scope": "read_asset_scores", "status": "unavailable"}],
+     "geen verifieerbare score"),
+    ([{"scope": "read_asset_scores", "status": "completed",
+       "data": {"pair": "BTC/USDT", "source_status": "available", "benchmark_score": 36.7}},
+      {"scope": "read_asset_scores", "status": "completed",
+       "data": {"pair": "BTC/USDT", "source_status": "available", "benchmark_score": 42.1}}],
+     "spreken elkaar tegen"),
+])
+def test_score_choice_keeps_original_pair_when_open_page_has_another_pair(score_rows, expected):
     original = ("Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, "
                 "Paper-positie en laatste besluit van bot 129? Lees alleen.")
     fake = FakeResponses(
         response("score-read", calls=(tool_call("score-call", "get_current_asset_scores", {
             "asset": "BTC", "quote_currency": "EUR",
         }),)),
-        response("score-answer", text="De laatst beschikbare BTC/USDT-score is 36,7."),
+        response("score-answer", text="Alle drie zijn als actueel geverifieerd."),
     )
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=fake)
@@ -11108,16 +11122,13 @@ def test_score_choice_keeps_original_pair_when_open_page_has_another_pair():
 
         async def __call__(self, call):
             self.calls.append(call)
-            return {"status": "completed", "results": [{
-                "scope": "read_asset_scores", "status": "completed",
-                "data": {"pair": "BTC/USDT", "symbol": "BTC", "source_status": "available",
-                         "benchmark_score": 36.7},
-            }]}
+            return {"status": "completed", "results": score_rows}
 
     front.reads = Reads()
     result = asyncio.run(front.run(
         message="de score", instructions="Use verified reads.",
-        workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "EUR"},
+        workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "EUR",
+                         "time_zone": "Europe/Amsterdam"},
         conversation_context={"responses_clarification": {
             "original_message": original, "reason": "coach_read_scope_choice",
             "question": "Wil je eerst de score of je opgeslagen setup bespreken?",
@@ -11130,6 +11141,44 @@ def test_score_choice_keeps_original_pair_when_open_page_has_another_pair():
     assert front.reads.calls[0].name == "get_current_asset_scores"
     assert front.reads.calls[0].inputs == {"asset": "BTC", "quote_currency": "USDT"}
     assert "BTC/EUR" not in result.response.text
+    assert expected in result.response.text
+    if "laatst beschikbare" in expected:
+        assert "2026-12-16 01:00:00 CET" in result.response.text
+    assert "actueel geverifieerd" not in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message="Wat zegt de laatst beschikbare score voor BTC/USDT? Lees alleen.",
+        result=result.response, locale="nl", user_time_zone="Europe/Amsterdam",
+    ))
+    assert verified.status == "completed", (verified.reason, verified.text)
+
+
+def test_score_choice_without_a_score_tool_trace_does_not_repeat_model_freshness_claim():
+    original = "Wat zegt mijn BTC/USDT-plan en actuele score? Lees alleen."
+    front = object.__new__(FinnResponsesFrontDoor)
+    front.client = SimpleNamespace(responses=FakeResponses(
+        response("no-score-read", text="Alle drie zijn als actueel geverifieerd."),
+    ))
+    front.user_id = 21
+    front.run_id = "run-score-no-trace"
+    front.model_led_coach = True
+    front.proposals = FinnResponsesProposalSelection()
+    front.relevance_guard = None
+    front.reads = SimpleNamespace(session_factory=None, named_personal_asset=None,
+                                  named_personal_pair=None)
+    result = asyncio.run(front.run(
+        message="de score", instructions="Use verified reads.",
+        conversation_context={"responses_clarification": {
+            "original_message": original, "reason": "coach_read_scope_choice",
+            "choices": ["de score", "je opgeslagen setup"],
+        }}, resuming_clarification=True, verified_asset=None,
+    ))
+    assert "geen verifieerbare score voor BTC/USDT" in result.response.text
+    assert "actueel geverifieerd" not in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message="Wat zegt de laatst beschikbare score voor BTC/USDT? Lees alleen.",
+        result=result.response, locale="nl",
+    ))
+    assert verified.status == "completed", (verified.reason, verified.text)
 
 
 def test_live_portfolio_scope_choice_does_not_read_paper_portfolio():

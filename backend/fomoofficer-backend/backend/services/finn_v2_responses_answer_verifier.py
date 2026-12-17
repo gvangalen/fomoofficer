@@ -3468,6 +3468,20 @@ class FinnResponsesAnswerVerifier:
                     "smart_dca_recent_source_mismatch", evidence,
                 )
             return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
+        if result.answer_kind == "guided_score_read":
+            from backend.services.finn_v2_guided_read_scope import render_guided_score_read
+            expected = render_guided_score_read(
+                message, result.tool_trace, locale or "nl", user_time_zone,
+            )
+            if expected is None or expected != result.text:
+                return FinnResponsesVerifiedAnswer(
+                    "unavailable", self._fallback_copy(
+                        "responses_evidence_not_verified", message=message, locale=locale),
+                    "guided_score_source_mismatch", evidence,
+                )
+            return FinnResponsesVerifiedAnswer(
+                "completed", expected, "guided_score_source_verified", evidence,
+            )
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
             if result.response_id.startswith("pair-position-coach-"):

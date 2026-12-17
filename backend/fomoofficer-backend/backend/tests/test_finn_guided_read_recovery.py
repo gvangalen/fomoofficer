@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
 from backend.services.finn_v2_guided_read_scope import (
     known_read_facts, narrowed_read_question, qualify_current_score_wording,
+    render_guided_score_read,
 )
 from backend.services.finn_v2_run_service import (
     _guided_read_recovery, _responses_clarification_original_message,
@@ -385,3 +386,47 @@ def test_current_score_wording_is_qualified_by_oldest_indicator_source():
         "BTC/USDT is 40/100 en BTC/EUR heeft de actuele geverifieerde benchmarkscore 36,7/100.",
         evidence, "Europe/Amsterdam",
     ).endswith("36,7/100.")
+
+
+def test_selected_score_read_uses_verified_pair_and_oldest_source_moment():
+    trace = ({"result": {"results": [{
+        "scope": "read_asset_scores", "status": "completed",
+        "data": {"pair": "BTC/USDT", "source_status": "available",
+                 "benchmark_score": 36.7,
+                 "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"},
+    }]}},)
+    answer = render_guided_score_read(
+        "Wat zegt de laatst beschikbare score voor BTC/USDT? Lees alleen.",
+        trace, "nl", "Europe/Amsterdam",
+    )
+    assert answer == ("Voor BTC/USDT is de laatst beschikbare benchmarkscore 36,7/100. "
+                      "De oudste indicatorbron voor die score is van 2026-12-16 01:00:00 CET.")
+    assert "geen verifieerbare score voor BTC/EUR" in render_guided_score_read(
+        "Wat zegt de score voor BTC/EUR?", trace, "nl", "Europe/Amsterdam",
+    )
+    assert render_guided_score_read(
+        "Vergelijk BTC/EUR met BTC/USDT", trace, "nl", "Europe/Amsterdam",
+    ) is None
+    conflicting = (trace[0], {"result": {"results": [{
+        "scope": "read_asset_scores", "status": "completed",
+        "data": {"pair": "BTC/USDT", "source_status": "available",
+                 "benchmark_score": 42.1,
+                 "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"},
+    }]}})
+    assert "spreken elkaar tegen" in render_guided_score_read(
+        "Wat zegt de score voor BTC/USDT?", conflicting, "nl", "Europe/Amsterdam",
+    )
+    assert "geen verifieerbare score" in render_guided_score_read(
+        "Wat zegt de score voor BTC/USDT?", (), "nl", "Europe/Amsterdam",
+    )
+    calculated_only = ({"result": {"results": [{
+        "scope": "read_asset_scores", "status": "completed",
+        "as_of": "2026-12-17T10:00:00+00:00",
+        "data": {"pair": "BTC/USDT", "source_status": "available",
+                 "benchmark_score": 36.7},
+    }]}},)
+    answer_without_indicator_time = render_guided_score_read(
+        "Wat zegt de score voor BTC/USDT?", calculated_only, "nl", "Europe/Amsterdam",
+    )
+    assert "bronmoment van de indicatoren is niet bekend" in answer_without_indicator_time
+    assert "2026-12-17" not in answer_without_indicator_time

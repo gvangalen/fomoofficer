@@ -219,6 +219,62 @@ def qualify_current_score_wording(
     return revised
 
 
+def render_guided_score_read(
+    message: str, tool_trace: tuple[dict[str, Any], ...], locale: str,
+    user_time_zone: str | None = None,
+) -> str | None:
+    """Answer an exact selected score read from its verified source moment."""
+    pairs = {pair.upper() for pair in re.findall(
+        r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
+    )}
+    if len(pairs) != 1:
+        return None
+    pair = next(iter(pairs))
+    score_rows = [item for call in tool_trace
+                  for item in (call.get("result") or {}).get("results") or []
+                  if isinstance(item, Mapping)
+                  and item.get("scope") == "read_asset_scores"
+                  and item.get("status") == "completed"
+                  and isinstance(item.get("data"), Mapping)
+                  and item["data"].get("source_status") == "available"
+                  and str(item["data"].get("pair") or "").upper() == pair]
+    values = {(
+        float(item["data"]["benchmark_score"]),
+        str(item["data"].get("oldest_indicator_source_observed_at") or ""),
+    ) for item in score_rows
+        if type(item["data"].get("benchmark_score")) in {int, float}
+        and math.isfinite(item["data"]["benchmark_score"])
+        and 0 <= item["data"]["benchmark_score"] <= 100}
+    language = str(locale or "nl").split("-", 1)[0].lower()
+    if language not in SCOPE_LABELS:
+        return None
+    if len(values) != 1:
+        if language == "nl":
+            return (f"De scorelezingen voor {pair} spreken elkaar tegen. Wil je dat ik in plaats daarvan je plan controleer?"
+                    if values else f"Ik heb nu geen verifieerbare score voor {pair}. Wil je dat ik in plaats daarvan je plan controleer?")
+        if language == "de":
+            return (f"Die gelesenen Scores für {pair} widersprechen sich. Soll ich stattdessen deinen Plan prüfen?"
+                    if values else f"Für {pair} liegt gerade kein verifizierbarer Score vor. Soll ich stattdessen deinen Plan prüfen?")
+        return (f"The score reads for {pair} conflict. Would you like me to check your plan instead?"
+                if values else f"I do not have a verifiable score for {pair} right now. Would you like me to check your plan instead?")
+    score, raw_moment = next(iter(values))
+    score_text = f"{score:g}"
+    if language in {"nl", "de"}:
+        score_text = score_text.replace(".", ",")
+    moment = _source_moment(raw_moment, user_time_zone)
+    if language == "nl":
+        return (f"Voor {pair} is de laatst beschikbare benchmarkscore {score_text}/100. "
+                + (f"De oudste indicatorbron voor die score is van {moment}." if moment
+                   else "Het bronmoment van de indicatoren is niet bekend."))
+    if language == "de":
+        return (f"Für {pair} beträgt der zuletzt verfügbare Benchmark-Score {score_text}/100. "
+                + (f"Die älteste Indikatorquelle für diesen Score stammt vom {moment}." if moment
+                   else "Der Zeitpunkt der Indikatorquellen ist nicht bekannt."))
+    return (f"The latest available benchmark score for {pair} is {score_text}/100. "
+            + (f"Its oldest indicator source is from {moment}." if moment
+               else "The indicator source time is unknown."))
+
+
 def selected_read_scope(
     original: str, reply: str, choices: list[str], locale: str,
 ) -> tuple[str, str] | None:
