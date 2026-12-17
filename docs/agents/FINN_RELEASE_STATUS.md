@@ -4,9 +4,43 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO-analyse: vergelijking van meerdere botparen (17 december 2026)
+## CFO-analyse: eerste-beurt-vergelijking van twee bots (17 december 2026)
 
 Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Branch
+`codex/cfo-multibot-first-turn-20261217`, kandidaat
+`ce6569db1b3548ce9d478edd98c4459ba92aba0e`.
+Onafhankelijke live QA op `46eef5c7` gaf `NOT_ACCEPTED`: de BTC/EUR-
+positievraag las plan, score, positie en botbesluit, en de onjuiste claim
+over verschillende botparen was verdwenen. De exacte vergelijking van bot
+129 en 304 gaf in een nieuw gesprek echter een overbodige vraag naar het
+handelspaar; na refresh antwoordde CFO wel correct. De mislukte run was
+`completed/READ`, verifier `passed`, zonder foutcode. SSE werd in de
+QA-browser geblokkeerd; afzonderlijke orderstatus bleef ongetest.
+
+De herstelroute vereist nu ook zonder voornaamwoord een eigenaargebonden
+besluitread voor twee genoemde bots op hetzelfde asset. Een modelgekozen
+bot-ID of handelspaar mag die read niet tot één bot vernauwen. Als een
+modelantwoord wordt afgekeurd, noemt de brongebonden terugval ieder
+gelezen besluit apart en houdt onbewezen paarbinding, Paper/Live en
+historische besluitmomenten gescheiden. Er is geen actiecontract of orderpad
+gewijzigd. De gerichte suite slaagde met **1.248 tests**; de volledige
+lokale backendset met **6.983 geslaagd, 10 bestaande skips en 70
+waarschuwingen**. Onafhankelijke read-only QA- en Securitycodereviews
+vonden geen resterende blokkade. [PR #1744](https://github.com/gvangalen/fomoofficer/pull/1744),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49967912624)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/49967929349)
+slaagden op de kandidaat. Merge-SHA
+`d959bbce322ec58a33373dc34c4883f40ec30b91`;
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49969948649)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/49971000198)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
+controle van hun definitieve publieke SHA volgt onafhankelijke live QA.
+
+## CFO-analyse: vergelijking van meerdere botparen (17 december 2026)
+
+Phase: `SUPERSEDED_BY_QA_REPAIR`. Branch
 `codex/cfo-unbound-bot-pair-summary-20261217`, gebaseerd op
 `d1855e61028baf712837e2ae056a53c999092161`. Onafhankelijke live QA
 op die vorige SHA gaf `NOT_ACCEPTED`: de exacte BTC/EUR-coachvraag was
