@@ -2748,6 +2748,38 @@ class FinnResponsesFrontDoor:
                 projected.append(item)
                 continue
             focused = []
+            # Keep a compact account-wide Paper asset view before narrowing
+            # bots[] to the open bot. A zero position in that bot does not
+            # imply that the owner holds no position in other Paper bots.
+            paper_assets = {}
+            incomplete_assets = set()
+            seen_asset_bots = set()
+            for row in bots:
+                if not isinstance(row, dict) or row.get("is_live") is not False:
+                    continue
+                symbol = str(row.get("symbol") or "").upper().split("/", 1)[0]
+                if not re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
+                    continue
+                asset_bot = (symbol, row.get("bot_id"))
+                qty, value = row.get("position_qty"), row.get("position_value_eur")
+                if (row.get("valuation_status") == "unfunded"
+                        and qty in (None, 0, 0.0) and value in (None, 0, 0.0)):
+                    continue
+                if (asset_bot in seen_asset_bots or row.get("valuation_status") != "available"
+                        or not isinstance(qty, (int, float)) or isinstance(qty, bool)
+                        or not isinstance(value, (int, float)) or isinstance(value, bool)
+                        or not math.isfinite(qty) or not math.isfinite(value)
+                        or qty < 0 or value < 0):
+                    incomplete_assets.add(symbol)
+                    continue
+                seen_asset_bots.add(asset_bot)
+                aggregate = paper_assets.setdefault(symbol, {"asset": symbol,
+                    "position_qty": 0.0, "position_value_eur": 0.0, "bot_count": 0})
+                aggregate["position_qty"] += qty
+                aggregate["position_value_eur"] += value
+                aggregate["bot_count"] += 1
+            paper_asset_positions = [value for symbol, value in sorted(paper_assets.items())
+                                     if symbol not in incomplete_assets]
             for row in bots:
                 if (bot_id is None or not isinstance(row, dict)
                         or str(row.get("bot_id")) != str(bot_id)):
@@ -2774,6 +2806,7 @@ class FinnResponsesFrontDoor:
                 "global_summary_scope": (
                     "selected_asset_bots" if item.get("asset") else "all_bots"
                 ),
+                "paper_asset_positions": paper_asset_positions,
             }})
         return {
             **read_result,

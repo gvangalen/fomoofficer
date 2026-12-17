@@ -182,7 +182,89 @@ def test_partial_read_names_verified_pair_score_and_unbound_bot_without_buy_clai
     other_pair = ({"scope": "read_review_history", "status": "completed",
                    "data": {"latest_bot_decisions": [{"bot_id": 129, "pair": "BTC/EUR",
                        "bot_pair_bound": True, "is_live": False, "action": "hold"}]}},)
-    assert "voor BTC/EUR" in known_read_facts(question, other_pair, "nl")[0]
+    assert any("voor BTC/EUR" in fact for fact in known_read_facts(question, other_pair, "nl"))
+
+
+def test_missing_score_is_named_and_other_paper_bots_are_not_hidden_by_bot_zero():
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+    question = ("Wat weet je uit mijn BTC/USDT-plan, score, Paper-positie "
+                "en laatste besluit van bot 129? Als gegevens ontbreken, lees alleen.")
+    original = {"results": [{"scope": "read_portfolio", "status": "completed",
+                "data": {"environment": "paper", "bots": [
+                    {"bot_id": 129, "is_live": False, "symbol": "BTC",
+                     "position_qty": 0, "position_value_eur": 0,
+                     "valuation_status": "available"},
+                    {"bot_id": 304, "is_live": False, "symbol": "BTC",
+                     "position_qty": 0.0001, "position_value_eur": 7.41,
+                     "valuation_status": "available"},
+                    {"bot_id": 77, "is_live": True, "symbol": "BTC",
+                     "position_qty": 2, "position_value_eur": 100000,
+                     "valuation_status": "available"},
+                ]}}]}
+    focused = FinnResponsesFrontDoor._focus_portfolio_on_open_bot(original, 129)
+    data = focused["results"][0]["data"]
+    assert [row["bot_id"] for row in data["bots"]] == [129]
+    assert data["paper_asset_positions"] == [{"asset": "BTC", "position_qty": 0.0001,
+                                              "position_value_eur": 7.41, "bot_count": 2}]
+    evidence = ({"scope": "read_active_setup", "status": "completed",
+                 "data": {"pair": "BTC/USDT", "name": "Rustige BTC-opbouw"}},
+                {"scope": "read_asset_scores", "status": "completed",
+                 "data": {"pair": "BTC/USDT", "source_status": "missing_indicator"}},
+                focused["results"][0])
+    facts = known_read_facts(question, evidence, "nl")
+    assert any("geverifieerde score" in fact and "ontbreekt" in fact for fact in facts)
+    assert any("bot 129: 0 BTC" in fact for fact in facts)
+    assert any("Alle Paper-bots samen" in fact and "€7,41" in fact for fact in facts)
+
+
+def test_incomplete_paper_asset_valuation_is_not_summed_as_complete():
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+    original = {"results": [{"scope": "read_portfolio", "status": "completed",
+                "data": {"bots": [
+                    {"bot_id": 1, "is_live": False, "symbol": "BTC",
+                     "position_qty": 0, "position_value_eur": 0,
+                     "valuation_status": "available"},
+                    {"bot_id": 2, "is_live": False, "symbol": "BTC",
+                     "position_qty": 0.2, "position_value_eur": None,
+                     "valuation_status": "missing_price"},
+                ]}}]}
+    data = FinnResponsesFrontDoor._focus_portfolio_on_open_bot(original, 1)["results"][0]["data"]
+    assert data["paper_asset_positions"] == []
+
+
+def test_missing_score_choice_checks_score_instead_of_repeating_known_strategy():
+    question = ("Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, "
+                "Paper-positie en laatste besluit van bot 129? "
+                "Als gegevens ontbreken, noem wat je wel weet en vraag gericht. Lees alleen.")
+    recovered = _guided_read_recovery(
+        message=question,
+        prepared=_prepared(reads=[
+            {"scope": "read_active_setup", "status": "completed",
+             "data": {"pair": "BTC/USDT", "name": "Rustige BTC-opbouw"}},
+            {"scope": "read_linked_strategy", "status": "completed",
+             "data": {"pair": "BTC/USDT", "strategy_id": 2}},
+            {"scope": "read_asset_scores", "status": "unavailable"},
+        ], tools=("read_active_setup", "read_linked_strategy", "read_asset_scores")),
+        answer=_rejected(),
+    )
+    assert recovered.status == "clarification_required"
+    assert "geverifieerde score" in recovered.text
+    assert "ontbreekt" in recovered.text
+    assert recovered.clarification["choices"] == ["de score", "je opgeslagen setup"]
+    assert "de score opnieuw controleer" in recovered.text
+
+
+def test_conflicting_verified_score_reads_are_not_called_missing():
+    question = "Wat is mijn BTC/USDT-score en plan? Lees alleen."
+    evidence = tuple({"scope": "read_asset_scores", "status": "completed",
+                      "data": {"pair": "BTC/USDT", "source_status": "available",
+                               "benchmark_score": score}}
+                     for score in (36.7, 42.1))
+    facts = known_read_facts(question, evidence, "nl")
+    assert facts == ["De gelezen scores voor BTC/USDT spreken elkaar tegen; "
+                     "ik kies geen score zonder nieuwe controle."]
 
 
 def test_current_score_wording_is_qualified_by_oldest_indicator_source():

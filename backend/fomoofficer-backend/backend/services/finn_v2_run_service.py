@@ -2628,6 +2628,31 @@ def _guided_read_recovery(
         and item.get("status") == "completed" and isinstance(item.get("data"), dict)
     )
     known = known_read_facts(message, completed, language, user_time_zone)
+    score_missing = (
+        language == "nl"
+        and "read_asset_scores" in allowed
+        and re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I)
+        and any(fact.startswith(("Een geverifieerde score", "De gelezen scores"))
+                for fact in known)
+        and narrowed_read_question(message, "read_asset_scores", language) is not None
+    )
+    if score_missing:
+        second_scope = next((scope for scope in readable
+                             if scope != "read_asset_scores"), None)
+        offered = ["read_asset_scores"] + ([second_scope] if second_scope else [])
+        if second_scope:
+            text = (f"Wil je dat ik eerst {labels['read_asset_scores']} opnieuw controleer "
+                    f"of {labels[second_scope]} bespreek?")
+        else:
+            text = f"Wil je dat ik {labels['read_asset_scores']} opnieuw controleer?"
+        if known:
+            text = " ".join(known) + " " + text
+        return FinnResponsesVerifiedAnswer(
+            "clarification_required", text, "coach_read_scope_choice", answer.evidence,
+            clarification={"question": text, "reason": "coach_read_scope_choice",
+                           "original_message": message,
+                           "choices": [labels[scope] for scope in offered]},
+        )
     # A single verified scope is still useful if another requested source is
     # absent. With multiple scopes, let the user pick which to inspect first.
     if len(readable) == 1:

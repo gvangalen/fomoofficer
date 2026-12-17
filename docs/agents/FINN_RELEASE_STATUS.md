@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
 
-Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
+Phase: `NOT_ACCEPTED_REPAIR_IN_PROGRESS`. Onafhankelijke live QA op
 `3178beb8c0239715f5c59cfc3d74f711c4196d79` gaf `NOT_ACCEPTED`:
 de eerste verduidelijking noemde geen concreet gelezen plan-, score-, positie-
 of botfeit. Een vervolg noemde een oudere indicatorbron niet bij een als
@@ -32,6 +32,31 @@ slaagden. GitHub `main`, backend `/api/health` en frontend
 documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
 controle van hun definitieve publieke SHA volgt onafhankelijke live QA
 van de exacte afgewezen vraag, bronkeuze en herstel na refresh.
+
+Onafhankelijke live QA op definitieve SHA
+`53496597623114244fb9d269f19c17b94568dfca` gaf `NOT_ACCEPTED` voor
+de volledige scope. De exacte nieuwe-chatvraag noemde nu de opgeslagen
+BTC/USDT-setup, laatst gelezen score met oudste indicatorbron en het
+ongebonden besluit van bot 129. Keuzes bleven na refresh bestaan en
+de vervolglezing slaagde. Paar- en actiegrenzen bleven veilig. Twee
+inhoudelijke fouten restten: de botgebonden nulpositie maskeerde een
+BTC-positie van €7,41 in de totale Paper-botportefeuille, en een
+tekstvariant benoemde de niet geverifieerde scorestatus niet. De
+beschermde één-compleet/één-afwezig-fixture en terminale polling/SSE-
+pariteit bleven ongetest omdat het actieve QA-doel daarvoor geen
+uitvoerbaar beschermd fixtureprofiel bevat.
+
+De nieuwe lokale reparatie op branch
+`codex/cfo-guided-read-paper-score-repair-20261217` behoudt een
+gecontroleerde Paper-assetsamenvatting vóór het vernauwen naar de open
+bot, toont die naast de botpositie, benoemt ontbrekende of tegenstrijdige
+scorelezingen afzonderlijk en biedt een gerichte nieuwe scorelezing aan.
+De gerichte backendset slaagde met **1.215 tests**; de volledige
+backendset op de eindcode met **7.001 tests, 10 bestaande skips en
+70 waarschuwingen**. Onafhankelijke read-only QA-, Security- en
+Architectuurcodereviews vonden één scoreconflictrandgeval; dat is lokaal
+gecorrigeerd en gericht getest. Providerproef, CI, uitrol en live
+hertest volgen nog voor deze kandidaat.
 
 Eerdere branch
 `codex/cfo-guided-read-recovery-20261217`, kandidaat
