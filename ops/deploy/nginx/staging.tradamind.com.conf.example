@@ -6,6 +6,7 @@ server {
 
 server {
     listen 443 ssl http2;
+    include /etc/nginx/snippets/fomo-security-headers.conf;
     server_name staging.tradamind.com;
 
     ssl_certificate /etc/letsencrypt/live/staging.tradamind.com/fullchain.pem;
@@ -27,6 +28,7 @@ server {
 
 server {
     listen 443 ssl http2;
+    include /etc/nginx/snippets/fomo-security-headers.conf;
     server_name api-staging.tradamind.com;
 
     ssl_certificate /etc/letsencrypt/live/api-staging.tradamind.com/fullchain.pem;

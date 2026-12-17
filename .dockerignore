@@ -1,0 +1,17 @@
+.git
+**/.git
+**/.env*
+**/.venv
+**/.venvs
+.venvs
+**/venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+**/.next
+**/out
+**/dist
+**/dist-ios
+**/dist-android
+.local-finn-parity-artifacts
+ops/local-finn/finn-local.env

@@ -49,9 +49,9 @@ class UserOut(BaseModel):
     role: str
     is_active: bool
     deletion_requested_at: Optional[str] = None
-    first_name: Optional[str]
-    last_name: Optional[str]
-    ai_plan: Optional[str]
-    ai_requests_limit_day: Optional[int]
-    ai_requests_used_day: Optional[int]
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    ai_plan: Optional[str] = None
+    ai_requests_limit_day: Optional[int] = None
+    ai_requests_used_day: Optional[int] = None
     ai_preferences: Optional[Dict[str, Any]] = None

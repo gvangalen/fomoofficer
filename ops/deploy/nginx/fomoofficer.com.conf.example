@@ -17,6 +17,7 @@ server {
 
 server {
     listen 443 ssl http2;
+    include /etc/nginx/snippets/fomo-security-headers.conf;
     server_name www.fomoofficer.com;
     ssl_certificate /etc/letsencrypt/live/fomoofficer.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/fomoofficer.com/privkey.pem;
@@ -25,6 +26,7 @@ server {
 
 server {
     listen 443 ssl http2;
+    include /etc/nginx/snippets/fomo-security-headers.conf;
     server_name fomoofficer.com;
     ssl_certificate /etc/letsencrypt/live/fomoofficer.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/fomoofficer.com/privkey.pem;

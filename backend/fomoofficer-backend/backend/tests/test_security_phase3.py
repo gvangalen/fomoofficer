@@ -70,7 +70,7 @@ def test_api_responses_are_marked_no_store():
     source = _read(BACKEND_ROOT / "main.py")
 
     assert "async def api_no_store_middleware" in source
-    assert 'if request.url.path.startswith("/api/")' in source
+    assert 'if request.scope.get("path", "").startswith("/api/")' in source
     assert 'response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"' in source
     assert 'response.headers["Pragma"] = "no-cache"' in source
     assert 'response.headers["Expires"] = "0"' in source

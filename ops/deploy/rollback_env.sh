@@ -57,6 +57,34 @@ export REMOTE_DIR="$RELEASE_REMOTE_DIR"
 export BACKEND_PORT
 export FRONTEND_PORT
 
+# Keep the pre-cutover global runtime intact for legacy rollback targets.
+LEGACY_CELERY_BIN="${CELERY_BIN:-}"
+LEGACY_BACKEND_PYTHON_BIN="${BACKEND_PYTHON_BIN:-}"
+LEGACY_BACKEND_VENV_DIR="${BACKEND_VENV_DIR:-}"
+LEGACY_RUNTIME_PATH=""
+IFS=: read -r -a runtime_path_parts <<< "$PATH"
+for runtime_path_part in "${runtime_path_parts[@]}"; do
+  case "$runtime_path_part" in "$REMOTE_DIR"/.venvs/*) continue;; esac
+  LEGACY_RUNTIME_PATH="${LEGACY_RUNTIME_PATH:+$LEGACY_RUNTIME_PATH:}$runtime_path_part"
+done
+restore_legacy_runtime_environment() {
+  export PATH="$LEGACY_RUNTIME_PATH"
+  unset BACKEND_PYTHON_BIN BACKEND_VENV_DIR CELERY_BIN PYTHONNOUSERSITE VIRTUAL_ENV PYTHONHOME PYTHONPATH
+  if [ -n "$LEGACY_CELERY_BIN" ] && [[ "$LEGACY_CELERY_BIN" != "$REMOTE_DIR"/.venvs/* ]]; then export CELERY_BIN="$LEGACY_CELERY_BIN"; fi
+  if [ -n "$LEGACY_BACKEND_PYTHON_BIN" ] && [[ "$LEGACY_BACKEND_PYTHON_BIN" != "$REMOTE_DIR"/.venvs/* ]]; then export BACKEND_PYTHON_BIN="$LEGACY_BACKEND_PYTHON_BIN"; fi
+  if [ -n "$LEGACY_BACKEND_VENV_DIR" ] && [[ "$LEGACY_BACKEND_VENV_DIR" != "$REMOTE_DIR"/.venvs/* ]]; then export BACKEND_VENV_DIR="$LEGACY_BACKEND_VENV_DIR"; fi
+}
+# Prefer the current complete isolated runtime for read-only schema guards.
+# If dependency installation failed before its completion marker, these two
+# DB-only probes use the preserved pre-cutover runtime; no API/worker starts here.
+if [ -f ops/deploy/prepare_backend_runtime.sh ]; then
+  current_lock_hash="$(sha256sum backend/fomoofficer-backend/backend/requirements.txt | awk '{print $1}')"
+  current_runtime="$REMOTE_DIR/.venvs/backend-$ENVIRONMENT-${current_lock_hash:0:16}"
+  if [ -f "$current_runtime/.requirements.sha256" ]; then
+    source ./ops/deploy/prepare_backend_runtime.sh "$REMOTE_DIR" "$ENVIRONMENT"
+  fi
+fi
+
 if [ -z "$ROLLBACK_COMMIT" ]; then
   if [ -f "${CANONICAL_DEPLOY_STATE_DIR}/LAST_GOOD_COMMIT" ]; then
     ROLLBACK_COMMIT="$(cat "${CANONICAL_DEPLOY_STATE_DIR}/LAST_GOOD_COMMIT")"
@@ -124,6 +152,16 @@ for attempt in $(seq 1 5); do
   sleep 2
 done
 git reset --hard "$ROLLBACK_COMMIT"
+restore_legacy_runtime_environment
+if [ -f ops/deploy/prepare_backend_runtime.sh ]; then
+  # Recompute the target's lock identity; never reuse the failed release's PATH.
+  unset BACKEND_PYTHON_BIN BACKEND_VENV_DIR CELERY_BIN
+  BACKEND_RUNTIME_REQUIRE_EXISTING=1 source ./ops/deploy/prepare_backend_runtime.sh "$REMOTE_DIR" "$ENVIRONMENT"
+  test "$(cat "$BACKEND_VENV_DIR/.requirements.sha256")" = "$(sha256sum backend/fomoofficer-backend/backend/requirements.txt | awk '{print $1}')" || {
+    echo 'Rollback dependency revision was never completely installed.' >&2; exit 1
+  }
+fi
+
 mkdir -p "$TARGET_FRONTEND_DIR/out/_next/static"
 cp -Rn "$PRE_ROLLBACK_FRONTEND_STATIC/." "$TARGET_FRONTEND_DIR/out/_next/static/"
 write_release_metadata() {

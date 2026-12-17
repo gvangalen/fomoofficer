@@ -11,7 +11,7 @@ class TechnicalDataResponse(BaseModel):
     timestamp: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class TechnicalIndicatorConfig(BaseModel):
     name: str
@@ -20,15 +20,15 @@ class TechnicalIndicatorConfig(BaseModel):
 class TechnicalIndicatorRuleResponse(BaseModel):
     id: int
     indicator: str
-    range_min: Optional[float]
-    range_max: Optional[float]
-    score: Optional[float]
-    trend: Optional[str]
-    interpretation: Optional[str]
-    action: Optional[str]
+    range_min: Optional[float] = None
+    range_max: Optional[float] = None
+    score: Optional[float] = None
+    trend: Optional[str] = None
+    interpretation: Optional[str] = None
+    action: Optional[str] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class TechnicalIndicatorHistoryResponse(BaseModel):
     value: float
@@ -36,7 +36,7 @@ class TechnicalIndicatorHistoryResponse(BaseModel):
     reference_price: Optional[float] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class TechnicalIndicatorPreferenceItem(BaseModel):

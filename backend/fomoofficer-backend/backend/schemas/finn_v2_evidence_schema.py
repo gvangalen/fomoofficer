@@ -133,7 +133,7 @@ class MarketSnapshotData(BaseModel):
 
 class ForwardReturnYearData(BaseModel):
     year: int
-    values: List[Optional[float]]
+    values: List[Optional[float]] = None
 
 
 class ForwardReturnPartialData(BaseModel):
@@ -401,7 +401,7 @@ class PortfolioData(BaseModel):
     excluded_scopes: List[str] = Field(default_factory=list)
 
     class Config:
-        allow_population_by_field_name = True
+        populate_by_name = True
 
 
 class LatestReportData(BaseModel):

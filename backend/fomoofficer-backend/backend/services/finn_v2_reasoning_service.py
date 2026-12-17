@@ -1779,7 +1779,8 @@ class FinnV2ReasoningService:
         return [
             {
                 "path": ".".join(str(item) for item in error.get("loc", ())),
-                "code": str(error.get("type") or "validation_error"),
+                "code": ("value_error.missing" if error.get("type") == "missing"
+                         else str(error.get("type") or "validation_error")),
             }
             for error in exc.errors()
         ]

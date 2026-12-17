@@ -196,8 +196,8 @@ class AuthService:
             raise ValueError("Onjuiste inloggegevens")
 
         payload = {"sub": str(user.id), "role": user.role}
-        access_token = create_access_token(payload)
-        refresh_token, _ = await self._issue_refresh_session(user)
+        refresh_token, session_id = await self._issue_refresh_session(user)
+        access_token = create_access_token({**payload, "sid": session_id})
 
         await self.repository.update_last_login(user.id, self._db_utc_now())
         requested_locale = resolve_supported_locale(getattr(data, "locale", None))
@@ -359,7 +359,7 @@ class AuthService:
         )
 
         return {
-            "access_token": create_access_token({"sub": str(user.id), "role": user.role}),
+            "access_token": create_access_token({"sub": str(user.id), "role": user.role, "sid": new_refresh_jti}),
             "refresh_token": new_refresh_token,
         }
 
@@ -391,4 +391,21 @@ class AuthService:
             reason=reason,
             revoked_at=self._db_utc_now(),
         )
+        return True
+
+    async def revoke_access_token(self, access_token: str) -> bool:
+        """Logout also revokes a session when only its access credential remains."""
+        try:
+            payload = decode_token(access_token, verify_exp=False)
+        except ValueError:
+            return False
+        if payload.get("type") != "access" or not payload.get("sid"):
+            return False
+        session = await self.repository.get_refresh_session(payload["sid"])
+        if not session or str(session.user_id) != str(payload.get("sub")):
+            return False
+        if session.revoked_at is None:
+            await self.repository.revoke_refresh_session(
+                session, reason="logout", revoked_at=self._db_utc_now(),
+            )
         return True
