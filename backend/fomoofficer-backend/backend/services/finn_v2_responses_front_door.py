@@ -9402,6 +9402,17 @@ class FinnResponsesFrontDoor:
                     response_id_reusable=False,
                 )
         result = _complete_report_current_score_answer(result, feed_evidence, locale)
+        if (coach_scope_required_tool == "get_current_asset_scores"
+                and result.answer_kind == "free_text"):
+            from backend.services.finn_v2_guided_read_scope import render_guided_score_read
+            score_answer = render_guided_score_read(
+                message, result.tool_trace, locale, workspace_hints.get("time_zone"),
+            )
+            if score_answer is not None:
+                result = replace(
+                    result, text=score_answer, answer_kind="guided_score_read",
+                    model_owned_repair=False, response_id_reusable=False,
+                )
         if is_read_only_turn and workspace_hints.get("feed_draft_edited") is not True:
             result = _complete_selected_strategy_advice(result, feed_evidence, locale)
             result = _complete_selected_plan_status(result, feed_evidence, locale)
