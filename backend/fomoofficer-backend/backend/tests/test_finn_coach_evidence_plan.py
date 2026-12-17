@@ -1098,6 +1098,12 @@ def test_personal_portfolio_plan_answer_gets_one_grounded_next_check(text):
     assert "score is 99" not in completed
     assert "positie niet vastgesteld" in completed
     assert coach_answer_gap(plan, completed) is None
+    concrete = ("Je Rustig SPY Plan heeft een laatst beschikbare score van 65. "
+                "Je portefeuillelezing bevestigt geen positie. "
+                "Controleer bij de volgende meting of de score boven je ondergrens van 60 blijft.")
+    assert complete_personal_plan_next_check(
+        plan, concrete, contract=contract, tool_trace=trace, locale="nl",
+    ) == concrete
     assert complete_personal_plan_next_check(
         plan, completed, contract=contract, tool_trace=trace, locale="nl",
     ) == completed

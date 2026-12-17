@@ -376,6 +376,18 @@ def complete_personal_plan_next_check(
     else:
         risk_text = ""
     score = Decimal(str(score_value))
+    # Keep useful model coaching when its check is tied to this verified
+    # plan and its numeric boundary. Bare 'check the score/position' cannot
+    # satisfy that condition. The normal verifier still checks other claims.
+    if gap is None and name.casefold() in answer.casefold() and re.search(
+        rf"(?<![\d.]){re.escape(format(score.normalize(), 'f'))}(?!\d|[.,]\d)", answer,
+    ) and any(
+        re.search(r"\b(?:controleer|bekijk|vergelijk|toets|herbeoordeel)\b", sentence, re.I)
+        and re.search(r"\b(?:score|grens|band|voorwaard)\w*\b", sentence, re.I)
+        and re.search(rf"(?<![\d.]){re.escape(format(lower.normalize(), 'f'))}(?!\d|[.,]\d)", sentence)
+        for sentence in re.split(r"[.!?\n]", answer)
+    ):
+        return answer
     relation = (f"onder je opgeslagen ondergrens van {lower:g}" if score < lower else
                 f"boven je opgeslagen bovengrens van {upper:g}" if upper is not None and score > upper else
                 "binnen je opgeslagen scoreband" if upper is not None else
