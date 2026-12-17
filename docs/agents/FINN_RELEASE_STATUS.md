@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
 
-Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
+Phase: `NOT_ACCEPTED_REPAIR_IN_PROGRESS`. Onafhankelijke live QA op
 `3178beb8c0239715f5c59cfc3d74f711c4196d79` gaf `NOT_ACCEPTED`:
 de eerste verduidelijking noemde geen concreet gelezen plan-, score-, positie-
 of botfeit. Een vervolg noemde een oudere indicatorbron niet bij een als
@@ -68,6 +68,25 @@ slaagden. GitHub `main`, backend `/api/health` en frontend
 documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
 controle van hun definitieve publieke SHA volgt onafhankelijke live
 hertest van de twee afgewezen inhoudelijke gevallen.
+
+Onafhankelijke live QA op definitieve SHA
+`20d51f67ecd9295321c436b73b872f7ec00a228e` gaf opnieuw
+`NOT_ACCEPTED`: bij twee eerste-beurtvragen noemde CFO alleen de
+nulpositie van bot 129, terwijl de Paper-portefeuille €7,37 aan
+BTC-posities toonde. De scorevariant noemde nu wel 36,7 met het oudste
+indicatorbronmoment, maar bood alleen setup of strategie als volgende
+keuze aan. Refresh, BTC/EUR-isolatie en actiegrens slaagden zichtbaar.
+De beschermde bronfixture, polling/SSE en backend-orderstatus bleven
+ongetest. De nieuwe lokale reparatie op branch
+`codex/cfo-guided-read-portfolio-scope-repair-20261217` berekent de
+Paper-assetsamenvatting ook wanneer een expliciete portefeuillevraag
+de open-botfilter overslaat, en biedt bij een vraag naar de actuele
+score de scorebron als eerste gerichte controle aan. De gerichte
+backendset slaagde met **1.218 tests**; de volledige backendset op de
+eindcode met **7.004 tests, 10 bestaande skips en 70 waarschuwingen**.
+Onafhankelijke read-only QA-, Security- en Architectuurcodereviews
+vonden geen blokkade. Providerproef, CI, uitrol en live hertest volgen
+nog voor deze kandidaat.
 
 Eerdere branch
 `codex/cfo-guided-read-recovery-20261217`, kandidaat

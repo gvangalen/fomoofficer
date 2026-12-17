@@ -2628,15 +2628,17 @@ def _guided_read_recovery(
         and item.get("status") == "completed" and isinstance(item.get("data"), dict)
     )
     known = known_read_facts(message, completed, language, user_time_zone)
-    score_missing = (
+    score_followup_needed = (
         language == "nl"
         and "read_asset_scores" in allowed
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I)
-        and any(fact.startswith(("Een geverifieerde score", "De gelezen scores"))
-                for fact in known)
+        and (any(fact.startswith(("Een geverifieerde score", "De gelezen scores"))
+                 for fact in known)
+             or (re.search(r"\b(?:actuele|huidige)\s+(?:benchmark)?score\b", message, re.I)
+                 and any(fact.startswith("Laatst gelezen score") for fact in known)))
         and narrowed_read_question(message, "read_asset_scores", language) is not None
     )
-    if score_missing:
+    if score_followup_needed:
         second_scope = next((scope for scope in readable
                              if scope != "read_asset_scores"), None)
         offered = ["read_asset_scores"] + ([second_scope] if second_scope else [])
