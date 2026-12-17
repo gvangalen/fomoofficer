@@ -18019,6 +18019,53 @@ def test_named_bot_score_gap_reads_saved_decision_before_coaching():
     assert verified.status == "completed", verified.reason
 
 
+@pytest.mark.parametrize("missing_phrase", ["Als een bron ontbreekt", "Als gegevens ontbreken"])
+def test_missing_source_instruction_does_not_hijack_plan_score_portfolio_question(
+    monkeypatch, missing_phrase,
+):
+    question = (
+        "Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, Paper-positie "
+        f"en laatste besluit van bot 129? {missing_phrase}, noem wat je wel weet "
+        "en vraag gericht wat je daarna moet controleren. Lees alleen."
+    )
+    from backend.services.finn_v2_bot_decision_advice_contract import asks_explicit_bot_score_gap
+
+    assert not asks_explicit_bot_score_gap(question)
+    assert asks_explicit_bot_score_gap(
+        "Waarom meldt bot 129 dat benchmarkgegevens onvoldoende zijn terwijl ik een BTC/USDT-score zie?"
+    )
+    assert asks_explicit_bot_score_gap("Waarom meldt bot 129 dat de score ontbreekt?")
+    assert not asks_explicit_bot_score_gap(
+        "Wat weet je van mijn BTC/USDT-plan, score, positie en bot 129 als gegevens ontbreken?"
+    )
+    assert not asks_explicit_bot_score_gap(
+        "Wat weet je van mijn BTC/USDT-plan, score, positie en bot 129 als de score ontbreekt?"
+    )
+    assert not asks_explicit_bot_score_gap(
+        "Waarom heeft bot 129 een onvoldoende score voor BTC/USDT? Plaats een Paper-order."
+    )
+    captured = {}
+
+    async def capture_loop(_self, **kwargs):
+        captured.update(kwargs)
+        return FinnResponsesResult("Ik controleer je plan, score, positie en botbesluit.", "answer", ())
+
+    monkeypatch.setattr(
+        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
+    )
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="qa-missing-source-phrase", model_led_coach=True)
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC", locale="nl",
+        workspace_hints={"page": "/analysis", "symbol": "BTC"},
+    ))
+    assert captured, result.response.response_id
+    assert result.response.response_id == "answer"
+    assert captured["read_only_turn"] is True
+    assert captured["required_read_tool_name"] == "evaluate_plan"
+
+
 def test_explicit_bot_status_and_decision_require_separate_owner_reads():
     question = (
         "Beoordeel het laatste Paper-Holdbesluit van mijn bestaande Strategie long term dca btc Bot voor BTC. "

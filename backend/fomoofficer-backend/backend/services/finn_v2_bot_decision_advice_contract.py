@@ -50,9 +50,13 @@ _OTHER_SOURCE_DOMAINS = re.compile(
     r"\b(?:benchmark\w*|score\w*|koers\w*)\b", re.I,
 )
 _SAVED_BOT_DATA_GAP = re.compile(
-    r"\b(?:benchmark\w*|gegevens|data)\s+(?:zijn\s+)?(?:onvoldoende|ontbrekend\w*|ontbreken)\b"
+    r"\b(?:benchmark\w*|gegevens|data)\s+(?:zijn\s+)?(?:onvoldoende|ontbrekend\w*|ontbreken|ontbreekt)\b"
     r"|\b(?:onvoldoende|ontbrekend\w*|geen)\s+(?:actuele\s+)?"
     r"(?:benchmark\w*|gegevens|data)\b", re.I,
+)
+_SCORE_MISSING = re.compile(
+    r"\bscore\w*\s+(?:zijn\s+)?(?:ontbreekt|ontbreken|ontbrekend\w*)\b"
+    r"|\b(?:geen|ontbrekende\w*)\s+(?:actuele\s+)?score\w*\b", re.I,
 )
 _REPORT_COMPARISON = re.compile(r"\b(?:vergelijk\w*|verschil\w*|tegenover|versus)\b", re.I)
 _REPORT = re.compile(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", re.I)
@@ -60,6 +64,18 @@ _REPORT_PRIMARY = re.compile(
     r"\bwat\s+betekent\b[^.!?\n]{0,100}\b(?:voor|in)\s+(?:mijn|het|de)\s+"
     r"(?:dagrapport|ochtendrapport|rapport|report)\b", re.I,
 )
+
+
+def _bot_score_gap_clause(text: str) -> bool:
+    """The missing score must concern the bot in the same user sentence."""
+    return any(
+        _BOT.search(clause) and re.search(r"\b(?:\w*score\w*|benchmark\w*)\b", clause, re.I)
+        and (_SAVED_BOT_DATA_GAP.search(clause)
+             or _SCORE_MISSING.search(clause)
+             or re.search(r"\b(?:blokkade\w*|geblokkeerd)\b", clause, re.I))
+        for sentence in re.split(r"[.!?;\n]+", text)
+        if (clause := re.split(r"\b(?:als|if|wenn)\b", sentence, maxsplit=1, flags=re.I)[0])
+    )
 
 
 def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False) -> bool:
@@ -76,10 +92,17 @@ def asks_bot_decision_advice(message: str, *, allow_other_domains: bool = False)
                 and not _CAPABILITY.search(_NEGATED_ACTION.sub("", text))
                 and (allow_other_domains or (
                     (not _OTHER_SOURCE_DOMAINS.search(text)
-                     or _SAVED_BOT_DATA_GAP.search(text))
+                     or _bot_score_gap_clause(text))
                     and not (_REPORT.search(text)
                              and (_REPORT_COMPARISON.search(text)
                                   or _REPORT_PRIMARY.search(text))))))
+
+
+def asks_explicit_bot_score_gap(message: str) -> bool:
+    """Keep a general missing-source instruction out of the bot-score route."""
+    text = str(message or "")
+    return bool(re.search(r"\bbot\s*#?\s*\d+\b", text, re.I)
+                and _bot_score_gap_clause(text))
 
 
 def asks_bot_execution_readback(message: str) -> bool:

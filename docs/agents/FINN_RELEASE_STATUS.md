@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
 
-Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch
+Phase: `NOT_ACCEPTED_REPAIR_IN_PROGRESS`. Branch
 `codex/cfo-guided-read-recovery-20261217`, kandidaat
 `cddb637c7461408a3c9b7eb2ce2810c91c326822`. Bij een
 onvolledige, alleen-lezen coachbron bewaart CFO de geslaagde bronlezingen
@@ -33,6 +33,22 @@ slaagden. GitHub `main`, backend `/api/health` en frontend
 documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
 controle van hun definitieve publieke SHA volgt onafhankelijke live QA
 van de gerichte verduidelijkingsflow.
+
+Onafhankelijke live QA op definitieve SHA
+`ae4ed71dc2af8a793ebf37ecb372a841e92254d1` gaf `NOT_ACCEPTED`:
+de specifieke tweekeuzeverduidelijking trad in het ingelogde account
+niet op. Een brede eerste vraag naar BTC/USDT-plan, score,
+Paper-positie en bot 129 werd door de voorwaarde “Als een bron
+ontbreekt” ten onrechte als een smalle bot-scoregatvraag behandeld.
+CFO noemde bot en positie, maar geen expliciete planstatus of
+scorewaarde met bronversheid. Paar-, datum-, assetwissel-, refresh- en
+actiegrenzen slaagden zichtbaar. Polling/SSE en de feitelijke
+tweekeuze-vervolgflow bleven ongetest. De reparatie richt de
+scoregat-herkenning op een werkelijk gemeld botdatagat in dezelfde
+vraagzin, houdt brede plan-, score- en positievraag op de algemene
+leesroute en weigert actievragen in de smalle route. Onafhankelijke
+code- en Securityherbeoordeling vond geen blocker; live hertest volgt
+na CI en deployment van de reparatiekandidaat.
 
 ## CFO-analyse: broncontrole voor twee botbesluiten (17 december 2026)
 
