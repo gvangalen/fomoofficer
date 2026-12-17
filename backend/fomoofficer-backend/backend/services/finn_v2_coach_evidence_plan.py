@@ -58,6 +58,7 @@ _ANSWER_CUES = {
 
 _PERSONAL_PLAN_ADVICE = re.compile(
     r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
+    r"wat\s+betekent|wat\s+doe\s+ik|zou\s+jij|"
     r"wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
     r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+voor|"
     r"hoe\s+(?:kan|zou)\s+ik|hoe\s+kijk\s+je|"
@@ -66,6 +67,19 @@ _PERSONAL_PLAN_ADVICE = re.compile(
     r"what\s+should\s+i|what\s+do\s+you\s+think|"
     r"was\s+h[aä]ltst\s+du|recommend\w*|improv\w*)\b", re.I,
 )
+
+
+def personal_coach_decision_request(message: str, *, read_only: bool) -> bool:
+    """One shared intent signal for an owner-specific coaching decision.
+
+    This does not select an asset or authorize an action. Source selection and
+    execution policy remain separate.
+    """
+    return bool(
+        read_only
+        and re.search(r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I)
+        and _PERSONAL_PLAN_ADVICE.search(message)
+    )
 
 _NARROW_PLAN_CHECK_QUESTION = re.compile(
     r"wat kan ik (?:nu )?(?:concreet )?(?:"
@@ -151,7 +165,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
     """One read-only personal plan route, independent of the asset class."""
     return bool(
         read_only and named_asset_count == 1
-        and re.search(r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I)
+        and personal_coach_decision_request(message, read_only=read_only)
         and re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy)\b", message, re.I)
         and _PERSONAL_PLAN_ADVICE.search(message)
         and len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", message, re.I))) <= 1
@@ -224,7 +238,7 @@ def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool
             r"\b(?:besliss\w*|beoordel\w*|check\w*|blokkeer\w*|(?:bot)?reden\w*|waarom)\b",
             message, re.I,
         )),
-        next_step_required=personal_plan_advice or bool(re.search(
+        next_step_required=personal_coach_decision_request(message, read_only=read_only) or bool(re.search(
             r"\b(?:wat\s+(?:doe|moet|kan)\s+ik|vervolgstap|bij\s+(?:de\s+)?beursopening|"
             r"wat\s+nu|should\s+i\s+do|next\s+step)\b", message, re.I,
         )),
@@ -261,6 +275,128 @@ def coach_answer_gap(plan: CoachEvidencePlan, answer: str) -> str | None:
     ) is None:
         return "coach_plan_check_missing"
     return None
+
+
+def complete_personal_plan_next_check(
+    plan: CoachEvidencePlan, answer: str, *, contract: Mapping[str, Any],
+    tool_trace: tuple[dict[str, Any], ...], locale: str,
+) -> str:
+    """Replace an incomplete answer with a bounded, source-derived coach check.
+
+    Never append to unverified model prose: it may contain a false score,
+    position or order claim. Ambiguous source binding leaves the verifier in
+    charge of rejecting the answer.
+    """
+    if (coach_answer_gap(plan, answer) != "coach_plan_check_missing"
+            or not plan.personal_plan_advice
+            or set(plan.topics) - {"setup", "score", "portfolio"}):
+        return answer
+    targets = contract.get("targets") or ()
+    if len(targets) != 1 or not isinstance(targets[0], dict):
+        return answer
+    setup_id = targets[0].get("setup_id")
+    name = targets[0].get("name")
+    if (type(setup_id) is not int or not isinstance(name, str)
+            or not name.strip() or len(name) > 100
+            or re.search(r"[\x00-\x1f\x7f]", name)):
+        return answer
+    rows = [item for call in tool_trace
+            for item in (call.get("result") or {}).get("results") or []
+            if isinstance(item, dict)]
+    setups = [item["data"] for item in rows
+              if item.get("scope") == "read_active_setup"
+              and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    if (len(setups) != 1 or setups[0].get("setup_id") != setup_id
+            or setups[0].get("name") != name):
+        return answer
+    setup = setups[0]
+    symbol = str(setup.get("symbol") or "").upper()
+    quote = str(setup.get("quote_currency") or "").upper()
+    pair = str(setup.get("trading_pair") or setup.get("pair") or "").upper()
+    question = str(contract.get("question") or "")
+    requested_pairs = {p.upper() for p in re.findall(
+        r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", question, re.I,
+    )}
+    if (not symbol or not quote or pair != f"{symbol}/{quote}"
+            or len(requested_pairs) != 1 or pair not in requested_pairs):
+        return answer
+    # A portfolio read is required, but an empty or aggregate response cannot
+    # establish a position. State that limit rather than inventing exposure.
+    portfolios = [item["data"] for item in rows if item.get("scope") == "read_portfolio"
+                  and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    if "portfolio" in plan.topics and len(portfolios) != 1:
+        return answer
+    scores = [item for item in rows if item.get("scope") == "read_asset_scores"
+              and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    if len(scores) != 1:
+        return answer
+    score_row = scores[0]["data"]
+    score_pair = str(score_row.get("pair") or score_row.get("trading_pair") or "").upper()
+    score_value = score_row.get("benchmark_score")
+    lower = _saved_score_bound(setup.get("min_benchmark_score"))
+    upper = _saved_score_bound(setup.get("max_benchmark_score")) if setup.get("max_benchmark_score") is not None else None
+    if (str(score_row.get("symbol") or "").upper() != symbol
+            or str(score_row.get("quote_currency") or "").upper() != quote
+            or score_pair and score_pair != pair
+            or score_row.get("market_id") != setup.get("market_id")
+            or score_row.get("source_status") != "available"
+            or not (scores[0].get("as_of") or score_row.get("as_of"))
+            or not isinstance(score_value, (int, float)) or isinstance(score_value, bool)
+            or not math.isfinite(score_value) or not 0 <= score_value <= 100 or lower is None
+            or (setup.get("max_benchmark_score") is not None and upper is None)):
+        return answer
+    assets = [item["data"] for item in rows if item.get("scope") == "read_active_asset"
+              and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    if len(assets) != 1 or str(assets[0].get("symbol") or "").upper() != symbol:
+        return answer
+    if str(assets[0].get("asset_class") or "").lower() == "crypto":
+        if (type(setup.get("market_id")) is not int or setup["market_id"] <= 0
+                or score_pair != pair or assets[0].get("market_id") != setup["market_id"]
+                or str(assets[0].get("pair") or "").upper() != pair):
+            return answer
+    elif (str(assets[0].get("asset_class") or "").lower() not in {"etf", "stock"}
+          or setup.get("market_id") is not None
+          or str(assets[0].get("quote_currency") or "").upper() != quote):
+        return answer
+    language = str(locale or "nl").split("-", 1)[0].lower()
+    if language != "nl":
+        return answer
+    if re.search(r"\b(?:risicostijl|risicoprofiel)\b", question, re.I):
+        profile_rows = [item["data"] for item in rows if item.get("scope") == "read_profile"
+                        and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+        if len(profile_rows) != 1 or profile_rows[0].get("has_profile") is not True:
+            return answer
+        risks = (profile_rows[0].get("trader_profile") or {}).get("risk_profiles") or []
+        risk_labels = {"conservative": "voorzichtig", "balanced": "gebalanceerd",
+                       "aggressive": "offensief"}
+        if not isinstance(risks, list) or not risks or any(r not in risk_labels for r in risks):
+            return answer
+        risk_text = f" Je opgeslagen risicoprofiel is {', '.join(risk_labels[r] for r in risks)}."
+    else:
+        risk_text = ""
+    score = Decimal(str(score_value))
+    relation = (f"onder je opgeslagen ondergrens van {lower:g}" if score < lower else
+                f"boven je opgeslagen bovengrens van {upper:g}" if upper is not None and score > upper else
+                "binnen je opgeslagen scoreband" if upper is not None else
+                f"op of boven je opgeslagen ondergrens van {lower:g}")
+    source_moment = str(scores[0].get("as_of") or score_row.get("as_of"))
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?", source_moment):
+        return answer
+    indicator_moment = score_row.get("oldest_indicator_source_observed_at")
+    if indicator_moment is not None and not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?",
+        str(indicator_moment),
+    ):
+        return answer
+    moment_text = (f"scoremoment {source_moment}; oudste indicatorbron {indicator_moment}"
+                   if indicator_moment else f"scoremoment {source_moment}")
+    portfolio_text = (" Je portefeuille is gelezen, maar daarmee is de door jou genoemde "
+                      f"{pair}-positie niet vastgesteld." if "portfolio" in plan.topics else "")
+    return (f"Voor je opgeslagen plan ‘{name}’ ({pair}) is de laatst beschikbare "
+            f"benchmarkscore {score:g} ({moment_text}); die ligt {relation}."
+            f"{risk_text}{portfolio_text} "
+            "Controleer bij de volgende scoremeting of de score aan je opgeslagen grens voldoet "
+            "en controleer de positie in je portefeuille voordat je iets wijzigt.")
 
 
 def verified_ambiguous_plan_answer(

@@ -4,6 +4,49 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO: gedeelde adviesintentie en bronpad (17 december 2026)
+
+Phase: `CI_AND_PROVIDER_GREEN_PENDING_MERGE`. Branch `codex/cfo-coach-cycle-trace-20261217`.
+De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
+regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen
+persoonlijke-planroute voor natuurlijke beslisvragen zoals “Wat zou jij doen
+met mijn SOL/EUR-plan en botvoorstel?” en “Wat betekent mijn AAPL/USD-positie
+voor mijn plan?”. Het bestaande coachcontract vereist dan ook een concrete
+volgende controle. Het legt per huidige antwoordbeurt de servergekozen
+verplichte leestool en de status van vereiste bronlezingen vast, zonder
+gebruikersgegevens of toolargumenten in de diagnosetrace. Een afgeronde
+bronlezing bewijst op zichzelf geen toereikende feiten voor advies. Bestaande
+actiecontracten en eigenaargrenzen zijn niet gewijzigd.
+
+Gemeten: 72 gerichte coach- en positiegevallen slaagden, evenals 1.207
+runtimegevallen. De nieuwe runtimeproeven lezen voor SOL, AAPL en BTC de
+vereiste bronnen en laten een algemeen antwoord door de verifier afwijzen.
+Een gemengde koopopdracht met “lees alleen” blijft een verduidelijking zonder
+lees- of orderactie. De volledige backendset op de bijgewerkte code slaagde
+met **7.020 tests, 10 bestaande skips en 70 waarschuwingen** op de eerste
+commit. De eerste [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50125355295)
+las het juiste persoonlijke plan en de score, maar faalde op een ontbrekende
+concrete volgende controle. De kandidaat bleef daarom offline. Een lokale
+reparatie bouwt het hele antwoord opnieuw op uit gecontroleerde plan-,
+score- en profielbronnen; zij plakt geen controle achter onbewezen modeltekst
+en beweert geen positie uit een lege portefeuilleleesactie. Zij onderscheidt
+het scoremoment van de oudste indicatorbron. De volledige backendset op deze
+revisie slaagde met **7.022 tests, 10 bestaande skips en 70 waarschuwingen**.
+Een volgende [providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50129305381)
+toonde een andere structurele fout: het model koos EUR bij de expliciet
+gevraagde SPY/USD-lezing. De gedeelde read-grens bindt nu ook een expliciet
+genoemd aandelen- of ETF-paar aan de juiste catalogusvaluta. Een gerichte
+runtimeproef met een opzettelijk verkeerde modelkeuze slaagt. De volledige
+backendset op kandidaat `a82a3a2d` slaagde met **7.022 tests, 10 bestaande
+skips en 70 waarschuwingen**. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50131143966)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50131149029)
+slaagden op die SHA. De providerproef bevestigde de exacte planbundel,
+SPY/USD-paarbinding, scoregrens en concrete controle; ook de
+FINN-selectorproef slaagde. Onafhankelijke QA-, Security- en
+Architectuurreviews vonden na correcties geen codeblokkade. Deze
+documentatiecommit vereist nog finale CI op zijn eigen SHA. Deployment en
+onafhankelijke live acceptatie zijn nog open.
+
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 
 Phase: `NOT_ACCEPTED_SOURCE_VARIANT_UNTESTED`. Onafhankelijke live QA op
