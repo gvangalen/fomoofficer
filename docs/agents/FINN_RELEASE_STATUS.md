@@ -6,6 +6,38 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Security hardening (17 december 2026)
 
+Recovery gate: `BLOCKED_BROKER_COMPATIBILITY_AND_CONCURRENT_DEPLOYMENT`.
+The original [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50165008841)
+failed because the actual Ubuntu broker was Redis 6.0.16, while the locked
+Celery 5.7/Kombu 5.7 requires Redis >=6.2. The prior local broker was newer;
+its green matrix did not establish production-version compatibility. The
+rollback also exposed PM2 retaining a Python executable while applying the
+legacy Celery `-A` arguments. The legacy FINN worker was recovered by explicit
+process recreation. Failed evidence is retained; no readiness gate is weakened.
+
+The recovery branch `codex/security-runtime-recovery-20261217` adds scoped
+PM2 executable/interpreter/cwd reconciliation in deploy and rollback (including
+legacy checkouts), a real server-version gate before deployment continuation,
+and pins local parity to Redis **7.2.17**. Independent QA, Security and
+Architecture found no blocker in that code; focused recovery tests pass.
+Old and new Kombu/redis-py combinations both pass unacked-message recovery,
+stream-admission Lua and cleanup on isolated Redis 7.2.17. On that exact broker,
+all **38/38** real worker/provider cases and **18/18** action contracts pass
+on the pre-parallel-merge source. The later CFO commits through `4ca608c3`
+are preserved; the combined final suite and current worker/provider rerun
+are recorded on the recovery PR when complete.
+
+Production broker upgrade is **not complete**. Initial guarded attempts
+restored the old package/data before writers resumed: an inspection import,
+the preserved daemonizing config versus the new notify unit, and a missing
+optional dependency in the maintenance probe were repaired. Full isolated
+root-owned protocol preflight now passes before pausing any producer. Cold
+snapshots and old/new packages remain host-private. A concurrent CFO deployment
+interrupted the next attempt before package mutation. Further broker work
+requires exclusive deployment coordination and a complete healthy legacy runtime.
+Do not start official QA or another deployment until that gate is resolved.
+
+
 Gecombineerde CFO-reparatie: [PR #1767](https://github.com/gvangalen/fomoofficer/pull/1767)
 behoudt security-PR #1766 en is gemerged als
 `5006f126c1048e3c9cdfda6bcffd06f49d2bcd0c`. De volledige lokale backendset

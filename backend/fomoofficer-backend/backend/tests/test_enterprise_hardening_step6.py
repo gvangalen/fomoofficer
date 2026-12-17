@@ -39,7 +39,13 @@ def test_deploy_script_gates_pm2_processes_and_has_fallback_rebuild():
     assert "raw.splitlines()" in source
     assert "jlist JSON payload not found" in source
     assert "PM2 gate failed" in source
-    assert 'pm2 startOrReload $PM2_CONFIG --update-env && check_pm2_apps_online' in source
+    reload_command = 'pm2 startOrReload $PM2_CONFIG \\"\\${PM2_RELOAD_ONLY[@]}\\" --update-env && check_pm2_apps_online'
+    reconcile_command = 'node ops/deploy/reconcile_pm2_runtime.js $PM2_CONFIG \\"\\$PM2_RECONCILE_SCOPE\\"'
+    assert 'PM2_RELOAD_ONLY=(--only \\"$BACKEND_APP\\")' in source
+    assert reload_command in source
+    assert source.index(reconcile_command) < source.index(reload_command)
+    reload_branch = source[source.index("if " + reload_command):]
+    assert "else\n      rebuild_pm2_processes\n    fi" in reload_branch
     assert 'for_each_pm2_app \\"$CORE_PM2_APPS\\" pm2_delete_app' in source
     assert 'pm2_start_app()' in source
     assert 'pm2 start $PM2_CONFIG --only \\"\\$app\\" --update-env' in source

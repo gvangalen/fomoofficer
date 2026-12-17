@@ -726,6 +726,7 @@ PY
 
   pm2_start_app() {
     local app=\"\$1\"
+    node ops/deploy/reconcile_pm2_runtime.js $PM2_CONFIG \"\$app\"
     pm2 start $PM2_CONFIG --only \"\$app\" --update-env
   }
 
@@ -835,7 +836,14 @@ PY
     rebuild_pm2_processes
   else
     for_each_pm2_app \"$RETIRED_PM2_APPS\" pm2_delete_app
-    if pm2 startOrReload $PM2_CONFIG --update-env && check_pm2_apps_online; then
+    PM2_RELOAD_ONLY=()
+    PM2_RECONCILE_SCOPE=''
+    if [ \"$DEPLOY_COMPONENT_SET\" = \"backend_only\" ]; then
+      PM2_RELOAD_ONLY=(--only \"$BACKEND_APP\")
+      PM2_RECONCILE_SCOPE=\"$BACKEND_APP\"
+    fi
+    node ops/deploy/reconcile_pm2_runtime.js $PM2_CONFIG \"\$PM2_RECONCILE_SCOPE\"
+    if pm2 startOrReload $PM2_CONFIG \"\${PM2_RELOAD_ONLY[@]}\" --update-env && check_pm2_apps_online; then
       echo \"✅ PM2 reload completed with all expected apps online.\"
     else
       rebuild_pm2_processes

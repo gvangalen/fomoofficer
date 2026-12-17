@@ -139,7 +139,11 @@ fi
 
 echo "↩️ Rolling ${ENVIRONMENT} back to ${ROLLBACK_COMMIT}..."
 PRE_ROLLBACK_FRONTEND_STATIC="$(mktemp -d /tmp/tradamind-rollback-static.XXXXXX)"
-trap 'rm -rf "$PRE_ROLLBACK_FRONTEND_STATIC"' EXIT
+# Preserve the reconciler across checkout of a legacy target that lacks it.
+PRE_ROLLBACK_PM2_RECONCILER="$(mktemp /tmp/fomo-rollback-pm2.XXXXXX.js)"
+cp ops/deploy/reconcile_pm2_runtime.js "$PRE_ROLLBACK_PM2_RECONCILER"
+
+trap 'rm -rf "$PRE_ROLLBACK_FRONTEND_STATIC"; rm -f "$PRE_ROLLBACK_PM2_RECONCILER"' EXIT
 if [ -d frontend/fomoofficer-web/out/_next/static ]; then
   cp -R frontend/fomoofficer-web/out/_next/static/. "$PRE_ROLLBACK_FRONTEND_STATIC/"
 fi
@@ -304,6 +308,7 @@ stabilize_backend_app() {
   wait_for_backend_health 120
 }
 
+node "$PRE_ROLLBACK_PM2_RECONCILER" "$PM2_CONFIG"
 pm2 startOrReload "$PM2_CONFIG" --update-env
 check_pm2_apps_online
 stabilize_backend_app
