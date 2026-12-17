@@ -2253,6 +2253,40 @@ def _minimal_read_answer(
     selected_setup_id = coach_plan.get("selected_setup_id")
     if type(selected_setup_id) is not int or selected_setup_id <= 0:
         selected_setup_id = None
+    # The generic coach coverage check resolves one bound bot. A read-only
+    # comparison names two bots, so run its own source-bound recovery before
+    # that single-bot check can reject a valid owner history as ambiguous.
+    if (set(coach_plan.get("topics") or ()) == {"bot"}
+            and tuple(coach_plan.get("read_tools") or ()) == ("read_review_history",)
+            and len(set(re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I))) > 1
+            and len(set(re.findall(
+                r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
+            ))) > 1):
+        from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        recovered = render_source_moment_partial(
+            question=message, evidence=current_evidence,
+            locale=getattr(prepared, "locale", "nl"), require_facts=True,
+        )
+        contract = getattr(prepared.response, "turn_contract", None)
+        if (recovered
+                and current_source_moments_supported(
+                    recovered, current_evidence, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone,
+                )
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                    recovered, evidence, user_message=message,
+                )
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(
+                    recovered, evidence,
+                )
+                and (not contract or turn_contract_gap(
+                    {key: value for key, value in contract.items()
+                     if key != "coach_evidence_plan"},
+                    recovered, typed_recovery=True,
+                ) is None)):
+            return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
     def source_bound_coach_recovery() -> FinnResponsesVerifiedAnswer | None:
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
