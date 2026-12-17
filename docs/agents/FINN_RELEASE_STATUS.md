@@ -136,6 +136,14 @@ plancontrole oplevert. Zij vervangt dan de volledige modeltekst uitsluitend
 bij de bestaande eenduidige bronvoorwaarden. De 60 gerichte coachtests
 slagen; nieuwe volledige backend- en providerproeven volgen.
 
+Finale kandidaat `c0d364803`: volledige lokale backend **7.048 passed,
+10 bestaande skips, 70 waarschuwingen**. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50164254762)
+en [echte provider- en selectorworkflow](https://github.com/gvangalen/fomoofficer/actions/runs/50164242431)
+zijn geslaagd. De persoonlijke providerproef bevestigde de concrete
+plancontrole. Goede brongebonden antwoorden blijven behouden; de gerichte
+tests dekken ook boven/onder-relatie en Nederlandse decimalen. De laatste
+onafhankelijke codereview heeft geen blocker voor deze beperkte reparatie.
+
 Eerdere releasebranch: `codex/cfo-coach-cycle-trace-20261217`.
 De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
 regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen
