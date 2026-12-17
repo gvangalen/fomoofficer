@@ -6,12 +6,12 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
 
-Phase: `NOT_ACCEPTED_REPAIR_IN_PROGRESS`. Onafhankelijke live QA op
+Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
 `3178beb8c0239715f5c59cfc3d74f711c4196d79` gaf `NOT_ACCEPTED`:
 de eerste verduidelijking noemde geen concreet gelezen plan-, score-, positie-
 of botfeit. Een vervolg noemde een oudere indicatorbron niet bij een als
 actueel omschreven score, en na refresh verdwenen de klikbare leeskeuzes.
-De nieuwe lokale reparatie op branch
+De reparatie op branch
 `codex/cfo-guided-read-known-facts-fix-20261217` toont uitsluitend
 eenduidige, zojuist gelezen feiten met expliciete paarbinding en bronmoment,
 herstelt de actieve keuze uit de nieuwste gespreksbeurten en kwalificeert
@@ -19,8 +19,19 @@ een scoreclaim met zijn oudste indicatorbron wanneer paar en waarde kloppen.
 De volledige lokale backendset slaagde met **6.997 tests, 10 bestaande skips**;
 frontendbuild, typecheck en de relevante frontendtests slaagden.
 Onafhankelijke read-only QA-, Security- en Architectuurcodereviews vonden
-na correcties geen blokkade. Providerproef, CI, uitrol en live hertest zijn
-nog niet uitgevoerd voor deze kandidaat.
+na correcties geen blokkade. [PR #1752](https://github.com/gvangalen/fomoofficer/pull/1752),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50005478713)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50005488874)
+slaagden op kandidaat `b4e22ed2da4e7c023c93e617dbcb3a5006deeeac`;
+de providervalidatiestap werd uitgevoerd en slaagde. Merge-SHA
+`dacfd55df5e10de6469b3b90f70c058ddd8bd972`;
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50007973336)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50009151181)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
+controle van hun definitieve publieke SHA volgt onafhankelijke live QA
+van de exacte afgewezen vraag, bronkeuze en herstel na refresh.
 
 Eerdere branch
 `codex/cfo-guided-read-recovery-20261217`, kandidaat
