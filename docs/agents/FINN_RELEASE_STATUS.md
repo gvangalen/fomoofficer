@@ -4,7 +4,39 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
+## CFO: paarbinding na gerichte scorekeuze (17 december 2026)
+
+Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
+`50fc8c468d9525ad006e3a7172e3a7a2363732d9` gaf `NOT_ACCEPTED`.
+De eerste beurt onderscheidde bot 129 met 0 BTC van alle Paper-bots
+samen met 0,00017557 BTC. De laatst gelezen BTC/USDT-score van 36,7
+had een bronmoment en de keuze `de score` bleef na refresh bestaan.
+Maar die vervolgkeuze antwoordde voor BTC/EUR, het paar van de open
+pagina, in plaats van voor de oorspronkelijke BTC/USDT-vraag. De
+Paper-waarde werd bovendien met ruwe decimalen getoond.
+
+[PR #1758](https://github.com/gvangalen/fomoofficer/pull/1758) bindt
+een exacte, door CFO aangeboden leeskeuze zonder extra modelbesluit
+aan de oorspronkelijke vraag. Een nieuwe zelfstandige vraag blijft
+onder de gewone relevantie- en actiecontroles vallen. De geverifieerde
+Paper-eurowaarde wordt met twee decimalen getoond. De lokale backendset
+slaagde met **7.007 tests, 10 bestaande skips en 70 waarschuwingen**;
+gerichte paar- en bedragregressies slaagden. Onafhankelijke read-only
+QA- en Security-codereviews vonden geen blokkade. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50034833770)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50034844853)
+slaagden op kandidaat `15b25d33b2ba3a907a7bc0fdf5d9bccd3fd2b992`;
+de FINN-selectorproviderstap werd uitgevoerd en slaagde. Merge-SHA
+`9f9293457e513afe9645a1a1ccc8a69c1d0ad5be`.
+[Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50037912141)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50039136285)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
+controle van hun definitieve publieke SHA volgt onafhankelijke live QA
+van de exacte scorekeuze op een pagina met een ander handelspaar en de
+Paper-eurowaarde.
+
+## Eerdere CFO-reparaties: gerichte bronvraag bij onvolledig antwoord
 
 Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
 `3178beb8c0239715f5c59cfc3d74f711c4196d79` gaf `NOT_ACCEPTED`:
