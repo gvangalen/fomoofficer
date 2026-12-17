@@ -13529,9 +13529,11 @@ def test_read_executor_marks_only_user_verified_instrument_scope(verified_pair):
     call = FinnResponsesToolCatalog().validate(
         "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "EUR"},
     )
+    call = replace(call, inputs={**call.inputs, "_verified_coach_read_pair": "BTC/USDT"})
     asyncio.run(executor(call))
     setup_call = next(c for c in calls if c["tool_name"] == "read_active_setup")
-    assert setup_call["selector"].get("_verified_coach_read_pair") == verified_pair
+    assert "_verified_coach_read_pair" not in setup_call["selector"]
+    assert setup_call.get("verified_coach_read_pair") == verified_pair
 
 
 def test_plan_without_linked_bot_keeps_plan_and_market_readable():

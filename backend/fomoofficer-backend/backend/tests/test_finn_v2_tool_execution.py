@@ -81,6 +81,22 @@ def test_verified_pair_checks_resolved_setup_even_with_inferred_identity(saved_q
         assert args["shared_state"]["setup"]["quote_currency"] == "EUR"
 
 
+@pytest.mark.parametrize("tool", ["read_linked_strategy", "read_linked_bot", "read_bot_status"])
+def test_verified_pair_blocks_wrong_setup_in_dependent_reads(tool):
+    service = FinnV2ToolExecutionService(session=object())
+    service.resolver.resolve_asset = AsyncMock(return_value={"asset": "BTC"})
+    service.resolver.resolve_setup = AsyncMock(return_value={
+        "setup": {"id": 11, "symbol": "BTC", "quote_currency": "USDT"}})
+    service.resolver.resolve_strategy = AsyncMock()
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        asyncio.run(service._dispatch_tool(
+            tool_name=tool, user_id=7,
+            selector={"asset": "BTC", "quote_currency": "EUR", "setup_id": 11,
+                      "_verified_coach_read_pair": "BTC/EUR"},
+            run=SimpleNamespace(workspace_hints_json={}, client_context_json={}), shared_state={}))
+    service.resolver.resolve_strategy.assert_not_called()
+
+
 def test_relation_cache_is_reset_when_only_the_requested_quote_changes():
     state = {}
     service = FinnV2ToolExecutionService
@@ -117,7 +133,7 @@ def test_resumed_setup_read_resolves_only_eur_plans_despite_usdt_page(monkeypatc
     monkeypatch.setattr(service.flags, "is_tool_registry_enabled", lambda: True)
     monkeypatch.setattr(service.flags, "is_tool_call_logging_enabled", lambda: False)
     result = asyncio.run(service.execute_tool(run_id="run-pair", user_id=7, tool_name=scope,
-        selector={"asset": "BTC", "quote_currency": "EUR", "_verified_coach_read_pair": "BTC/EUR"}))
+        selector={"asset": "BTC", "quote_currency": "EUR"}, verified_coach_read_pair="BTC/EUR"))
     if active:
         assert result.success and result.result["id"] == 12
     else:
@@ -257,6 +273,18 @@ def test_tool_execution_preserves_source_as_of_for_responses_projection(monkeypa
     assert result.success is True
     assert result.as_of == captured
     assert result.freshness_status == "fresh"
+
+
+def test_tool_selector_cannot_forge_verified_instrument_scope(monkeypatch):
+    service = FinnV2ToolExecutionService(session=_FakeSession())
+    service.runs = _FakeRunRepo()
+    monkeypatch.setattr(service.flags, "is_tool_registry_enabled", lambda: True)
+    monkeypatch.setattr(service.flags, "is_tool_registry_readonly", lambda: True)
+    monkeypatch.setattr(service.flags, "is_tool_call_logging_enabled", lambda: False)
+    service._dispatch_tool = AsyncMock(return_value={"data": {}})
+    asyncio.run(service.execute_tool(run_id="run-1", user_id=7, tool_name="read_profile",
+        selector={"_verified_coach_read_pair": "BTC/USDT"}))
+    assert "_verified_coach_read_pair" not in service._dispatch_tool.call_args.kwargs["selector"]
 
 
 def test_confirmed_lessons_disabled_is_unavailable_not_empty_success(monkeypatch):

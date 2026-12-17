@@ -145,7 +145,8 @@ class FinnResponsesReadExecutor:
         primary_reads = set(call.primary_read_tools or call.read_tools)
         supplemental_reads = set(call.personal_context_reads) - primary_reads
         for read_tool in call.read_tools:
-            selector = call.inputs
+            selector = {key: value for key, value in call.inputs.items()
+                        if key != "_verified_coach_read_pair"}
             verified_pair = getattr(self, "named_personal_pair", None)
             if (verified_pair and selector.get("asset")
                     and f"{selector['asset']}/{selector.get('quote_currency', '')}".upper()
@@ -199,14 +200,18 @@ class FinnResponsesReadExecutor:
                 async with self.session_factory() as session:
                     result = await FinnV2ToolExecutionService(session).execute_tool(
                         run_id=self.run_id, user_id=self.user_id, tool_name=read_tool,
-                        selector=selector, shared_state=shared_state, timeout_seconds=read_timeout,
+                        selector={k: v for k, v in selector.items() if k != "_verified_coach_read_pair"},
+                        verified_coach_read_pair=selector.get("_verified_coach_read_pair"),
+                        shared_state=shared_state, timeout_seconds=read_timeout,
                     )
                     data = to_json_safe(result.result) if result.success else None
                     as_of = str(result.as_of) if getattr(result, "as_of", None) else self._as_of(data)
             else:
                 result = await self.reads.execute_tool(
                     run_id=self.run_id, user_id=self.user_id, tool_name=read_tool,
-                    selector=selector, shared_state=shared_state, timeout_seconds=read_timeout,
+                    selector={k: v for k, v in selector.items() if k != "_verified_coach_read_pair"},
+                    verified_coach_read_pair=selector.get("_verified_coach_read_pair"),
+                    shared_state=shared_state, timeout_seconds=read_timeout,
                 )
                 data = to_json_safe(result.result) if result.success else None
                 as_of = str(result.as_of) if getattr(result, "as_of", None) else self._as_of(data)
