@@ -112,14 +112,15 @@ Private local JSON evidence lives in the ignored `.local-finn-parity-artifacts/`
 directory; canonical status records digests. Raw scan reports and environment
 values are not committed. CI results must be attached to the candidate PR.
 
-## Production prerequisites still open
+## Initial production prerequisites
 
 Read-only inventory found Python 3.10, no Python 3.11/3.12 executable, application
 UID 1001, missing public web headers and a legacy broad CORS regex override.
 The code deliberately ignores that override in production/staging; explicitly
 configured HTTPS origins remain operator-trusted and must be reviewed. VAPID
 keys are not configured, so actual push delivery is a separate configuration
-check. No production configuration was changed by this security batch.
+check. No production configuration had changed at that initial review; the later
+authorized preparation is recorded below.
 
 Provision trusted Python >=3.11 with venv support before deployment and set
 `BACKEND_BASE_PYTHON_BIN` when it is not named `python3.11`. Remove conflicting
@@ -131,3 +132,38 @@ running environment with global pip upgrades.
 Header installation, UID egress guard, actual OpenAI project controls, physical
 native testing and independent authenticated exact-SHA live QA remain explicit
 release boundaries. This batch is not approval to expand Live trading.
+
+## Authorized production preparation (17 December 2026)
+
+The user explicitly authorized Python provisioning, the remaining operational
+security controls and deployment. The existing OS Python 3.10 and legacy
+application runtime are retained for rollback. Python **3.11.18** was built from
+[the official security release](https://www.python.org/downloads/release/python-31118/)
+under `/opt/fomo-python/3.11.18`; source SHA-256:
+`9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290`.
+The root-owned `/usr/local/bin/python3.11` launcher executes that absolute
+interpreter. A simple symlink caused Ubuntu's venv lookup to select system
+`lib-dynload`; the absolute launcher avoids that mismatch. Isolated venv,
+SSL, subprocess, sqlite, compression and ctypes imports pass. The candidate
+hash-specific production venv is preinstalled with `--require-hashes` and
+`pip check` reports no conflicts; the running legacy environment is unchanged.
+
+Reviewed edge helpers and the shared snippet are installed root-owned under
+`/usr/local/lib/fomo-security`. Explicit TLS sites `fomoofficer` and `tradamind`
+were backed up under `/var/backups/fomo-security-20261217`, previewed, tested
+with `nginx -t` and reloaded. Public `/`, `/login`, `/register` and a genuine
+404 on **both** domains return all six headers. The IPv4/IPv6 UID-1001 guard is
+active and is persisted by root-owned `fomo-webpush-egress.service`, after UFW
+and before PM2. From UID 1001, localhost/private HTTPS is refused while TCP
+5432, 6379, 8000 connect and public HTTPS health returns 200. No global firewall
+chains were replaced. Roll back this guard with `systemctl disable --now
+fomo-webpush-egress.service`; restore the backed-up Nginx sites and validate
+before reload if needed.
+
+The user confirmed **standard OpenAI policy** should apply because enhanced
+project controls are unknown. This is a policy choice, not verification of
+ZDR/MAM or deletion of historical stored responses. `store=False` and the
+minimized projections are the application controls. No ZDR claim is made.
+Actual push delivery remains unavailable with unconfigured VAPID keys; this
+release does not silently enroll browsers or send test notifications. Native
+bundle exports do not constitute a physical-device test or a store release.

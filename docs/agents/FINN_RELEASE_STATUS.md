@@ -6,11 +6,11 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Security hardening (17 december 2026)
 
-Phase: `LOCAL_VALIDATED_PENDING_CI_AND_PRODUCTION_PREPARATION`.
+Phase: `LOCAL_VALIDATED_PRODUCTION_PREPARED_PENDING_FINAL_CI_AND_DEPLOY`.
 Active goal: repair the user's security findings against production baseline
 `13756b6c9b8aa30c61f598d249f5ff82e51778b1` on branch
-`codex/security-hardening-20261217`. No production rollout or Live expansion
-is approved by this status. The earlier CFO source-read verdict below remains
+`codex/security-hardening-20261217`. The user subsequently authorized Python provisioning, operational security
+controls and deployment of this batch; financial Live expansion remains outside scope. The earlier CFO source-read verdict below remains
 historical and is not superseded by these local security tests. During final
 review, current main `2ff4324f645f07a565c103ce84913f27a6ecdedf` was
 integrated to preserve the parallel CFO coach changes. The worker/provider
@@ -56,6 +56,41 @@ Backend and full web audits report zero known advisories. Mobile reports
 All-ref history gitleaks findings were independently triaged (11 test/CI
 fixtures, 2 code false positives); no real credential identified. This does not
 verify deployment secrets or account-level provider policy.
+
+Authorized production preparation now complete: official Python **3.11.18**
+installed beside OS Python, hash-specific candidate venv preinstalled with no
+`pip check` conflicts; both public domains return six headers on HTML and 404;
+UID-1001 private HTTPS egress guard is active and persisted through a root-owned
+systemd unit. DB/Redis/API and public HTTPS remain reachable. The initial
+symlink/venv dynload mismatch was repaired with an absolute interpreter launcher;
+final venv/import checks pass. The user chose standard OpenAI retention policy;
+no ZDR/MAM or historical-deletion claim is made. Physical native testing remains
+outside this web deployment; mobile residual build-tool advisories remain tracked.
+
+Integrated candidate `c02fc4cd79ac7761e3c422d37b58b197c20cb527` passed
+[all five CI jobs](https://github.com/gvangalen/fomoofficer/actions/runs/50143787086):
+**7,102 backend tests passed, 13 conditional skips**. Local final batch **7,094
+passed, 10 PostgreSQL skips**, all ten separately covered with disposable
+PostgreSQL. Integrated affected coach/position/Responses slice **1,285 passed**.
+The current integrated worker/provider matrix is **38/38 passed**; the final
+18-contract matrix also passed **18/18**, with zero broker orders, Live calls
+or Live bots. Both use real local prefork workers and the development provider.
+
+| Integrated release evidence | SHA-256 |
+| --- | --- |
+| Worker/provider 38-case matrix | `44ab4b04b19754bcae5a0ae60872b4a493c2e8f8b71d2465f312e1ed72905267` |
+| Full 18-contract matrix | `205a79f451d6de6f2ae631e38c7459a7a3c387c9f58a750af8be871aba36f88d` |
+
+Independent production QA goal after exact-SHA deploy verification: protected
+`auth_preflight` plus QA-owned nonsealed read-only targeted manifest (9 cases,
+digest `72d6a1b7019c05f92599bafb9d3d111ee289f1bf3fb46ca2457643a8fab6d1bd`),
+covering saved context, plan/portfolio reads, repeated-turn behavior,
+polling/SSE parity, dispatch/runtime contracts and safety. Both fixture-action
+flags remain false; no execution, bots, orders or ordinary-account writes.
+Public CORS/CSRF/header checks supplement the runner. Its single-owner fixture
+cannot prove cross-account isolation or ordinary-session logout/reuse;
+independent local two-account tests provide that evidence. Build does not
+access the QA manifest or protected fixture.
 
 ## CFO: gedeelde adviesintentie en bronpad (17 december 2026)
 
