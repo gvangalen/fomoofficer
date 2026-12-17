@@ -3470,6 +3470,36 @@ class FinnResponsesAnswerVerifier:
             return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
+            if result.response_id.startswith("pair-position-coach-"):
+                from backend.services.finn_v2_pair_position_decision_answer import (
+                    _requested_pair, render_pair_position_decision,
+                )
+
+                pair = _requested_pair(message)
+                call = calls[0] if len(calls) == 1 else None
+                args = (call.get("arguments") or {}) if isinstance(call, dict) else {}
+                read = call.get("result") if isinstance(call, dict) else None
+                scopes = {item.get("scope") for item in (read or {}).get("results") or []
+                          if isinstance(item, dict)} if isinstance(read, dict) else set()
+                valid = (
+                    pair is not None and isinstance(call, dict)
+                    and call.get("name") == "get_active_plan_and_strategy"
+                    and args == {"asset": pair[0], "quote_currency": pair[1],
+                                 "environment": "paper", "_latest_bot_decisions_only": True}
+                    and isinstance(read, dict)
+                    and {"read_saved_setup_inventory", "read_asset_scores",
+                         "read_review_history", "read_portfolio"} <= scopes
+                )
+                expected = render_pair_position_decision(message, calls) if valid else None
+                if expected is None or expected != result.text:
+                    return FinnResponsesVerifiedAnswer(
+                        "unavailable", self._fallback_copy(
+                            "responses_evidence_not_verified", message=message, locale=locale),
+                        "pair_position_source_mismatch", evidence,
+                    )
+                return FinnResponsesVerifiedAnswer(
+                    "completed", expected, "factual_source_verified", evidence,
+                )
             if result.response_id.startswith("historical-paper-portfolio-"):
                 from backend.services.finn_v2_historical_paper_portfolio import (
                     requested_historical_paper_day, render_historical_paper_portfolio,
