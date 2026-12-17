@@ -4,7 +4,43 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO: paarbinding na gerichte scorekeuze (17 december 2026)
+## CFO: bronmoment in gerichte scorelezing (17 december 2026)
+
+Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
+`68812515aebf1b6cf1c46222c1f63970a5d07439` gaf `NOT_ACCEPTED`.
+De eerder falende BTC/USDT-paarbinding bleef na refresh correct op een
+BTC/EUR-pagina, en de Paper-eurowaarde werd met twee decimalen getoond.
+De scorevervolgbeurt zei echter dat alle drie deelscores `actueel
+geverifieerd` waren, terwijl de oudste indicatorbron van de gelezen
+score op 16 december 2026, 01:00 CET stond. De READ-run was voltooid
+en de verifier had deze formulering ten onrechte geaccepteerd. Er
+vonden geen bot-, order- of Live-acties plaats. De ontbrekende-bronfixture,
+polling/SSE-pariteit en backend-orderstatus bleven ongetest.
+
+[PR #1760](https://github.com/gvangalen/fomoofficer/pull/1760) maakt
+de gekozen scorelezing een afzonderlijk, door de verifier opnieuw
+berekend antwoord. Het noemt het exacte handelspaar, de laatst
+beschikbare score en uitsluitend het geverifieerde oudste
+indicatorbronmoment. Bij ontbrekende of tegenstrijdige bronlezingen,
+ook zonder tooltrace, volgt een gerichte vraag zonder scoreclaim.
+De lokale backendset slaagde met **7.011 tests, 10 bestaande skips en
+70 waarschuwingen**; gerichte tests voor geldige, ontbrekende,
+tegenstrijdige en afwezige scorelezingen slaagden inclusief verifier.
+Onafhankelijke read-only QA- en Security-codereviews vonden na
+correcties geen blokkade. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50044260576)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50044274239)
+slaagden op kandidaat `6bb5600f4818f6a64072d88e49e5a490dadb47f5`;
+de FINN-selectorproviderstap werd uitgevoerd en slaagde. Merge-SHA
+`f4bfaa42ac99eae7b96fe6650ff037300e430a40`.
+[Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50046732262)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50047959190)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
+controle van hun definitieve publieke SHA volgt onafhankelijke live QA
+van de exacte scorevervolgbeurt en het oudste indicatorbronmoment.
+
+## Eerdere CFO-reparatie: paarbinding na gerichte scorekeuze
 
 Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
 `50fc8c468d9525ad006e3a7172e3a7a2363732d9` gaf `NOT_ACCEPTED`.
