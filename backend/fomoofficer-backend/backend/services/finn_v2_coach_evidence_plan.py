@@ -376,16 +376,22 @@ def complete_personal_plan_next_check(
     else:
         risk_text = ""
     score = Decimal(str(score_value))
+    normalized_answer = re.sub(r"(?<=\d),(?=\d)", ".", answer)
+    relation_check = (r"\bonder\b.*\b(?:ondergrens|grens)\b" if score < lower else
+                      r"\bboven\b.*\b(?:bovengrens|grens)\b" if upper is not None and score > upper else
+                      r"\b(?:boven|bereikt|voldoet)\b.*\b(?:ondergrens|grens)\b")
+    boundary = upper if upper is not None and score > upper else lower
     # Keep useful model coaching when its check is tied to this verified
     # plan and its numeric boundary. Bare 'check the score/position' cannot
     # satisfy that condition. The normal verifier still checks other claims.
     if gap is None and name.casefold() in answer.casefold() and re.search(
-        rf"(?<![\d.]){re.escape(format(score.normalize(), 'f'))}(?!\d|[.,]\d)", answer,
+        rf"(?<![\d.]){re.escape(format(score.normalize(), 'f'))}(?!\d|[.,]\d)", normalized_answer,
     ) and any(
         re.search(r"\b(?:controleer|bekijk|vergelijk|toets|herbeoordeel)\b", sentence, re.I)
         and re.search(r"\b(?:score|grens|band|voorwaard)\w*\b", sentence, re.I)
-        and re.search(rf"(?<![\d.]){re.escape(format(lower.normalize(), 'f'))}(?!\d|[.,]\d)", sentence)
-        for sentence in re.split(r"[.!?\n]", answer)
+        and re.search(relation_check, sentence, re.I)
+        and re.search(rf"(?<![\d.]){re.escape(format(boundary.normalize(), 'f'))}(?!\d|[.,]\d)", sentence)
+        for sentence in re.split(r"(?<!\d)[.!?\n]|[.!?\n](?!\d)", normalized_answer)
     ):
         return answer
     relation = (f"onder je opgeslagen ondergrens van {lower:g}" if score < lower else

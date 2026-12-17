@@ -1104,6 +1104,10 @@ def test_personal_portfolio_plan_answer_gets_one_grounded_next_check(text):
     assert complete_personal_plan_next_check(
         plan, concrete, contract=contract, tool_trace=trace, locale="nl",
     ) == concrete
+    wrong_relation = concrete.replace("boven je ondergrens", "onder je ondergrens")
+    assert complete_personal_plan_next_check(
+        plan, wrong_relation, contract=contract, tool_trace=trace, locale="nl",
+    ) != wrong_relation
     assert complete_personal_plan_next_check(
         plan, completed, contract=contract, tool_trace=trace, locale="nl",
     ) == completed
@@ -1120,6 +1124,12 @@ def test_personal_portfolio_plan_answer_gets_one_grounded_next_check(text):
         tool_trace=trace, locale="nl",
     ) == text
     from copy import deepcopy
+    decimal_trace = deepcopy(trace)
+    decimal_trace[0]["result"]["results"][2]["data"]["benchmark_score"] = 65.7
+    decimal_answer = concrete.replace("van 65.", "van 65,7.")
+    assert complete_personal_plan_next_check(
+        plan, decimal_answer, contract=contract, tool_trace=decimal_trace, locale="nl",
+    ) == decimal_answer
     invalid = deepcopy(trace)
     invalid[0]["result"]["results"][2]["data"]["benchmark_score"] = 101
     assert complete_personal_plan_next_check(
