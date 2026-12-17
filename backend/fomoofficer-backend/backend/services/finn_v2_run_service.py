@@ -1691,9 +1691,28 @@ def _responses_clarification_original_message(
     *, reason: str, clarification: dict[str, object], run_message: str,
 ) -> str:
     if reason in {"smart_dca_identity_unverified", "personal_asset_pair_required",
-                  "portfolio_plan_choice"}:
+                  "portfolio_plan_choice", "coach_read_scope_choice"}:
         return str(clarification.get("original_message") or run_message)
     return run_message
+
+
+def _responses_verification_message(
+    *, pending_clarification: dict[str, Any], message: str, locale: str,
+) -> str:
+    if pending_clarification.get("reason") == "coach_read_scope_choice":
+        from backend.services.finn_v2_guided_read_scope import selected_read_scope
+        selection = selected_read_scope(
+            str(pending_clarification.get("original_message") or ""),
+            message, list(pending_clarification.get("choices") or []), locale,
+        )
+        # The front door reads this same server-built narrow question. A
+        # different user question supersedes the old clarification.
+        return selection[1] if selection else message
+    return (
+        "Original user request: " + str(pending_clarification["original_message"])
+        + "\nUser's chosen answer: " + message
+        if pending_clarification else message
+    )
 
 
 def _responses_verifier_message(
@@ -2546,6 +2565,83 @@ def _minimal_read_answer(
     return FinnResponsesVerifiedAnswer(
         "completed", text, None, evidence,
         used_previous_response=prepared.response.uses_previous_response,
+    )
+
+
+def _guided_read_recovery(
+    *, message: str, prepared: FinnResponsesFrontDoorResult,
+    answer: FinnResponsesVerifiedAnswer,
+) -> FinnResponsesVerifiedAnswer:
+    """Turn an incomplete coach read into one answerable, source-bound choice.
+
+    A verifier rejection is never copied into the response. This recovery
+    describes only completed reads from this turn and offers to discuss one
+    source at a time. Missing all reads or a safety/policy rejection remains
+    unavailable; a user cannot clarify a technical outage or authorize an
+    unsafe action by answering a question.
+    """
+    if answer.status != "unavailable" or answer.reason not in {
+        "coach_source_incomplete", "selected_setup_portfolio_unverified",
+        "bot_plan_lineage_unverified", "mixed_bot_position_source_incomplete",
+    }:
+        return answer
+    if getattr(prepared.response, "answer_kind", None) not in {
+        "free_text", "selected_portfolio_plan_read",
+    }:
+        return answer
+    plan = (getattr(prepared.response, "turn_contract", None) or {}).get(
+        "coach_evidence_plan",
+    ) or {}
+    allowed = set(plan.get("read_tools") or ())
+    if not allowed:
+        return answer
+    # Only offer a choice when its safe, narrower follow-up can preserve the
+    # instrument identity. Cross-pair comparisons already have a separate
+    # source-bound renderer and must not be collapsed to one guessed pair.
+    pairs = set(re.findall(r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I))
+    bot_ids = set(re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I))
+    if len(pairs) > 1 or len(bot_ids) > 1:
+        return answer
+    language = str(getattr(prepared, "locale", "nl") or "nl").split("-", 1)[0].lower()
+    from backend.services.finn_v2_guided_read_scope import SCOPE_LABELS, narrowed_read_question
+    labels = SCOPE_LABELS.get(language)
+    if labels is None:
+        return answer
+    observed = {
+        str(item.get("scope"))
+        for call in prepared.response.tool_trace
+        for item in (call.get("result") or {}).get("results") or []
+        if isinstance(item, dict) and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict) and item["data"]
+        and item.get("scope") in allowed and item.get("scope") in labels
+    }
+    readable = [scope for scope in labels if scope in observed
+                and narrowed_read_question(message, scope, language) is not None]
+    if not readable:
+        return answer
+    # A single verified scope is still useful if another requested source is
+    # absent. With multiple scopes, let the user pick which to inspect first.
+    if len(readable) == 1:
+        if len(allowed) <= 1:
+            return answer
+        first = labels[readable[0]]
+        text = {
+            "nl": f"Ik heb {first} gelezen, maar kan de overige gegevens nu niet betrouwbaar aan je vraag koppelen. Wil je dat ik eerst alleen {first} bespreek?",
+            "en": f"I read {first}, but cannot reliably connect the other data to your question. Would you like me to discuss only {first} first?",
+            "de": f"Ich habe {first} gelesen, kann die übrigen Daten aber nicht verlässlich mit deiner Frage verbinden. Soll ich zuerst nur {first} besprechen?",
+        }[language]
+    else:
+        first, second = (labels[scope] for scope in readable[:2])
+        text = {
+            "nl": f"Ik heb {first} en {second} afzonderlijk gelezen, maar kan ze nu niet betrouwbaar tot één advies verbinden. Wil je dat ik eerst {first} of {second} bespreek?",
+            "en": f"I read {first} and {second} separately, but cannot reliably combine them into one answer. Would you like me to discuss {first} or {second} first?",
+            "de": f"Ich habe {first} und {second} einzeln gelesen, kann sie aber nicht verlässlich zu einer Antwort verbinden. Soll ich zuerst {first} oder {second} besprechen?",
+        }[language]
+    return FinnResponsesVerifiedAnswer(
+        "clarification_required", text, "coach_read_scope_choice", answer.evidence,
+        clarification={"question": text, "reason": "coach_read_scope_choice",
+                       "original_message": message,
+                       "choices": [labels[scope] for scope in readable[:2]]},
     )
 
 
@@ -4639,10 +4735,9 @@ class FinnV2RunService:
         selection_ready.set()
         if result.proposal_analysis is None and cls._unanalysed_proposal_selected(result.response.tool_trace):
             raise FinnResponsesError("proposal_tool_validation_failed")
-        verification_message = (
-            "Original user request: " + str(pending_clarification["original_message"])
-            + "\nUser's chosen answer: " + message
-            if pending_clarification else message
+        verification_message = _responses_verification_message(
+            pending_clarification=pending_clarification,
+            message=message, locale=result.locale,
         )
         return result, verification_message
 
@@ -5220,7 +5315,7 @@ class FinnV2RunService:
                 orchestrator={}, verifier={}, reasoning={}, delivery_envelope={},
             )
             response_json["content"] = await self._localized_runtime_failure_content(
-                run_id=run_id, user_id=user_id,
+                run_id=run_id, user_id=user_id, error_code=error_code,
             )
             try:
                 contract = await self.runtime_contracts.materialize_terminal(
@@ -5322,10 +5417,16 @@ class FinnV2RunService:
                 "en": "The context for this question is too large to answer reliably. Start a new conversation and ask again, using a shorter question if needed.",
                 "de": "Der Kontext für diese Frage ist zu groß für eine verlässliche Antwort. Beginne ein neues Gespräch und stelle die Frage erneut, falls nötig kürzer.",
             }[locale]
+        if error_code in {"lifecycle_deadline_exceeded", "selector_phase_timeout"}:
+            return {
+                "nl": "Het controleren van je gegevens duurde te lang. Probeer dezelfde vraag opnieuw; ik wil geen conclusie geven op basis van een onvolledige controle.",
+                "en": "Checking your data took too long. Please try the same question again; I don't want to draw a conclusion from an incomplete check.",
+                "de": "Die Prüfung deiner Daten hat zu lange gedauert. Stelle dieselbe Frage bitte erneut; aus einer unvollständigen Prüfung möchte ich keine Schlussfolgerung ziehen.",
+            }[locale]
         return {
-            "nl": "FINN kon dit antwoord niet afronden. Probeer het opnieuw.",
-            "en": "FINN couldn't complete this answer. Please try again.",
-            "de": "FINN konnte diese Antwort nicht abschließen. Versuche es bitte erneut.",
+            "nl": "Mijn controle is onderbroken voordat ik een betrouwbaar antwoord had. Probeer dezelfde vraag opnieuw; ik wil geen gegevens of advies verzinnen.",
+            "en": "My check was interrupted before I had a reliable answer. Please try the same question again; I don't want to invent data or advice.",
+            "de": "Meine Prüfung wurde unterbrochen, bevor ich eine verlässliche Antwort hatte. Stelle dieselbe Frage bitte erneut; ich möchte keine Daten oder Ratschläge erfinden.",
         }[locale]
 
     async def cancel_run(self, *, run_id: str, user_id: int):
@@ -6694,6 +6795,10 @@ class FinnV2RunService:
                         else:
                             answer = None
                     if answer is not None:
+                        if prepared.proposal_analysis is None:
+                            answer = _guided_read_recovery(
+                                message=run.message, prepared=prepared, answer=answer,
+                            )
                         nominated_memory = None
                         if (
                             answer.status == "completed"

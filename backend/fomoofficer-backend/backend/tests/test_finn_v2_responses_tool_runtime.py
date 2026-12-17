@@ -5254,7 +5254,7 @@ def test_terminal_runtime_failure_uses_owner_preference_not_default_dutch():
         return_value=SimpleNamespace(ai_preferences={"locale": "en"}),
     ))
     content = asyncio.run(service._localized_runtime_failure_content(run_id="run-1", user_id=1))
-    assert content == "FINN couldn't complete this answer. Please try again."
+    assert content.startswith("My check was interrupted before I had a reliable answer.")
 
 
 def test_terminal_runtime_failure_follows_current_ui_language_switch():
@@ -5269,7 +5269,23 @@ def test_terminal_runtime_failure_follows_current_ui_language_switch():
         return_value=SimpleNamespace(ai_preferences={"locale": "en"}),
     ))
     content = asyncio.run(service._localized_runtime_failure_content(run_id="run-de", user_id=1))
-    assert content == "FINN konnte diese Antwort nicht abschließen. Versuche es bitte erneut."
+    assert content.startswith("Meine Prüfung wurde unterbrochen")
+
+
+def test_runtime_timeout_explains_incomplete_check_without_suggesting_a_trade():
+    service = object.__new__(FinnV2RunService)
+    service.runs = SimpleNamespace(get_by_id_for_user=AsyncMock(
+        return_value=SimpleNamespace(message="Moet ik nu BTC kopen?"),
+    ))
+    service.session = SimpleNamespace(get=AsyncMock(
+        return_value=SimpleNamespace(ai_preferences={}),
+    ))
+    content = asyncio.run(service._localized_runtime_failure_content(
+        run_id="run-timeout", user_id=1, error_code="lifecycle_deadline_exceeded",
+    ))
+    assert "controle" in content
+    assert "dezelfde vraag opnieuw" in content
+    assert "koop" not in content
 
 
 @pytest.mark.parametrize("locale, expected", [
@@ -10969,6 +10985,143 @@ def test_model_led_clarification_answer_receives_verified_prior_question():
     assert fake.requests[0]["input"][-1]["content"] == "Voor de lange termijn, ongeveer vijf jaar."
     assert "Do not repeat a clarification already answered" in fake.requests[0]["instructions"]
     assert "Is mijn 4H-setup voor opbouw of korte trades?" in fake.requests[0]["instructions"]
+
+
+def test_coach_scope_choice_restarts_a_narrow_owner_read_instead_of_the_broad_question():
+    original = "Wat zeggen mijn BTC/EUR-setup en het laatste besluit van bot #304? Lees alleen."
+    fake = FakeResponses(response("r1", text="Ik lees het besluit van bot #304 opnieuw."))
+    front = object.__new__(FinnResponsesFrontDoor)
+    front.client = SimpleNamespace(responses=fake)
+    front.user_id = 21
+    front.run_id = "run-scope-choice"
+    front.model_led_coach = True
+    front.proposals = FinnResponsesProposalSelection()
+    front.relevance_guard = None
+    class Reads:
+        session_factory = None
+        named_personal_asset = None
+        named_personal_pair = None
+
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": [{
+                "scope": "read_review_history", "status": "completed", "asset": "BTC",
+                "data": {"latest_bot_decisions": [{
+                    "bot_id": 304, "symbol": "BTC", "pair": "BTC/EUR",
+                    "is_live": False, "decision_at": "2026-12-17T19:00:00+00:00",
+                    "action": "hold", "safety_reason": "Wacht op de opgeslagen setupvoorwaarden.",
+                }]},
+            }]}
+
+    front.reads = Reads()
+    result = asyncio.run(front.run(
+        message="het botbesluit", instructions="Use verified reads.",
+        conversation_context={"responses_clarification": {
+            "original_message": original, "reason": "coach_read_scope_choice",
+            "question": "Wil je eerst je opgeslagen setup of het botbesluit bespreken?",
+            "choices": ["je opgeslagen setup", "het botbesluit"],
+        }},
+        verified_asset="BTC", resuming_clarification=True,
+    ))
+    assert front.reads.named_personal_pair == "BTC/EUR"
+    assert len(front.reads.calls) == 1
+    assert front.reads.calls[0].name == "get_decision_history"
+    assert front.reads.calls[0].inputs.get("bot_id") == 304
+    assert front.reads.calls[0].read_tools == ("read_review_history",)
+    assert not fake.requests
+    assert "bot 304" in result.response.text.lower()
+    assert "Wacht op de opgeslagen setupvoorwaarden" in result.response.text
+    from backend.services.finn_v2_run_service import _responses_verification_message
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=_responses_verification_message(
+            pending_clarification={
+                "reason": "coach_read_scope_choice", "original_message": original,
+                "choices": ["je opgeslagen setup", "het botbesluit"],
+            }, message="het botbesluit", locale="nl",
+        ),
+        result=result.response, locale="nl",
+    ))
+    assert verified.status == "completed", (verified.reason, verified.text)
+
+
+def test_new_question_supersedes_coach_scope_choice_without_old_pair():
+    front = object.__new__(FinnResponsesFrontDoor)
+    front.client = SimpleNamespace(responses=FakeResponses(response("r1", text="Geen verse koers.")))
+    front.user_id = 21
+    front.run_id = "run-scope-invalid"
+    front.model_led_coach = True
+    front.proposals = FinnResponsesProposalSelection()
+    class Reads:
+        session_factory = None
+        named_personal_asset = None
+        named_personal_pair = None
+
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "unavailable", "results": []}
+
+    front.reads = Reads()
+    result = asyncio.run(front.run(
+        message="Wat is de actuele SOL/EUR-koers?", instructions="Use verified reads.",
+        conversation_context={"responses_clarification": {
+            "original_message": "Wat zegt mijn BTC/EUR-setup en botbesluit? Lees alleen.",
+            "reason": "coach_read_scope_choice", "choices": ["je opgeslagen setup", "het botbesluit"],
+        }},
+        verified_asset="BTC", resuming_clarification=True,
+    ))
+    assert result.response.answer_kind != "coach_read_scope_choice_retry"
+    assert result.proposal_analysis is None
+    assert front.reads.named_personal_pair == "SOL/EUR"
+    assert all(call.inputs.get("asset") != "BTC" for call in front.reads.calls)
+
+
+def test_live_portfolio_scope_choice_does_not_read_paper_portfolio():
+    front = object.__new__(FinnResponsesFrontDoor)
+    fake = FakeResponses(
+        response("r1", calls=(tool_call("c1", "get_portfolio_and_exposure", {
+            "environment": "paper",
+        }),)),
+        response("r2", text="Ik kan de Live-portefeuille nu niet volledig lezen."),
+    )
+    front.client = SimpleNamespace(responses=fake)
+    front.user_id = 21
+    front.run_id = "run-live-scope"
+    front.model_led_coach = True
+    front.proposals = FinnResponsesProposalSelection()
+    class Reads:
+        session_factory = None
+        named_personal_asset = None
+        named_personal_pair = None
+
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "unavailable", "results": []}
+
+    front.reads = Reads()
+    asyncio.run(front.run(
+        message="je portefeuille", instructions="Use verified reads.",
+        conversation_context={"responses_clarification": {
+            "original_message": "Wat zeggen mijn Live BTC/EUR-portefeuille en botbesluit? Lees alleen.",
+            "reason": "coach_read_scope_choice", "choices": ["je portefeuille", "het botbesluit"],
+        }},
+        verified_asset="BTC", resuming_clarification=True,
+    ))
+    assert front.reads.named_personal_pair == "BTC/EUR"
+    assert front.reads.calls
+    assert any(call.inputs.get("environment") == "live" for call in front.reads.calls)
+    assert all(call.inputs.get("environment") != "paper" for call in front.reads.calls)
+    assert fake.requests[0]["tool_choice"] == {
+        "type": "function", "name": "get_portfolio_and_exposure",
+    }
 
 
 def test_object_choice_clarification_keeps_existing_resolution_route():
