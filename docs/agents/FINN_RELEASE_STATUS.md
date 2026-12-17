@@ -6,6 +6,22 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Security hardening (17 december 2026)
 
+Gecombineerde CFO-reparatie: [PR #1767](https://github.com/gvangalen/fomoofficer/pull/1767)
+behoudt security-PR #1766 en is gemerged als
+`5006f126c1048e3c9cdfda6bcffd06f49d2bcd0c`. De volledige lokale backendset
+in een nieuwe hash-locked venv slaagde met **7.131 passed, 10 skips**;
+`pip check` slaagde. De [gecombineerde PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50167474342)
+en [echte provider-/selectorworkflow](https://github.com/gvangalen/fomoofficer/actions/runs/50167472440)
+slaagden op `9cc90ab46a76c958cb130948446404def55b8cb5`.
+De eerdere lokale collectiefout in de legacy Pydantic-omgeving is hiermee
+als omgevingsfout verklaard; die omgeving wordt niet gebruikt voor de
+gecombineerde release. Deze statuscommit laat nog de finale main-CI en
+Auto Deploy lopen. Build controleert daarna main en beide publieke SHA's.
+Onafhankelijke QA herhaalt vervolgens op die finale SHA de exacte
+BTC/EUR → refresh → “je opgeslagen setup”-flow, de omgekeerde paarvraag,
+een nieuw gesprek, strategie/botcontext en de actiegrens. Het eerdere
+`NOT_ACCEPTED` blijft gelden totdat die proef een nieuw oordeel geeft.
+
 Phase: `LOCAL_VALIDATED_PRODUCTION_PREPARED_PENDING_FINAL_CI_AND_DEPLOY`.
 Active goal: repair the user's security findings against production baseline
 `13756b6c9b8aa30c61f598d249f5ff82e51778b1` on branch
