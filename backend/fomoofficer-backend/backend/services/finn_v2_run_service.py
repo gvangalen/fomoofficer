@@ -2570,7 +2570,7 @@ def _minimal_read_answer(
 
 def _guided_read_recovery(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
-    answer: FinnResponsesVerifiedAnswer,
+    answer: FinnResponsesVerifiedAnswer, user_time_zone: str | None = None,
 ) -> FinnResponsesVerifiedAnswer:
     """Turn an incomplete coach read into one answerable, source-bound choice.
 
@@ -2603,7 +2603,9 @@ def _guided_read_recovery(
     if len(pairs) > 1 or len(bot_ids) > 1:
         return answer
     language = str(getattr(prepared, "locale", "nl") or "nl").split("-", 1)[0].lower()
-    from backend.services.finn_v2_guided_read_scope import SCOPE_LABELS, narrowed_read_question
+    from backend.services.finn_v2_guided_read_scope import (
+        SCOPE_LABELS, known_read_facts, narrowed_read_question,
+    )
     labels = SCOPE_LABELS.get(language)
     if labels is None:
         return answer
@@ -2619,6 +2621,13 @@ def _guided_read_recovery(
                 and narrowed_read_question(message, scope, language) is not None]
     if not readable:
         return answer
+    completed = tuple(
+        item for call in prepared.response.tool_trace
+        for item in (call.get("result") or {}).get("results") or []
+        if isinstance(item, dict) and item.get("scope") in allowed
+        and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+    )
+    known = known_read_facts(message, completed, language, user_time_zone)
     # A single verified scope is still useful if another requested source is
     # absent. With multiple scopes, let the user pick which to inspect first.
     if len(readable) == 1:
@@ -2637,6 +2646,8 @@ def _guided_read_recovery(
             "en": f"I read {first} and {second} separately, but cannot reliably combine them into one answer. Would you like me to discuss {first} or {second} first?",
             "de": f"Ich habe {first} und {second} einzeln gelesen, kann sie aber nicht verlässlich zu einer Antwort verbinden. Soll ich zuerst {first} oder {second} besprechen?",
         }[language]
+    if known:
+        text = " ".join(known) + " " + text
     return FinnResponsesVerifiedAnswer(
         "clarification_required", text, "coach_read_scope_choice", answer.evidence,
         clarification={"question": text, "reason": "coach_read_scope_choice",
@@ -3104,6 +3115,12 @@ class FinnV2RunService:
                 **({"local_model_only_experiment": True} if model_only_experiment else {}),
             },
         }
+        if status == "clarification_required" and answer.reason == "coach_read_scope_choice":
+            choices = list((answer.clarification or {}).get("choices") or [])[:2]
+            response_json["choice_options"] = [
+                {"label": choice, "reply": choice} for choice in choices
+                if isinstance(choice, str) and 0 < len(choice) <= 80
+            ]
         if (status == "completed" and verifier_ran and not model_only_experiment
                 and run.conversation_id):
             from backend.services.finn_advice_learning_service import COACH_REQUEST_RE, FinnAdviceLearningService
@@ -6796,8 +6813,15 @@ class FinnV2RunService:
                             answer = None
                     if answer is not None:
                         if prepared.proposal_analysis is None:
+                            if answer.status == "completed":
+                                from backend.services.finn_v2_guided_read_scope import qualify_current_score_wording
+                                answer = replace(answer, text=qualify_current_score_wording(
+                                    answer.text, answer.evidence,
+                                    (getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
+                                ))
                             answer = _guided_read_recovery(
                                 message=run.message, prepared=prepared, answer=answer,
+                                user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                             )
                         nominated_memory = None
                         if (
