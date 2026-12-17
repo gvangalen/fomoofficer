@@ -945,3 +945,171 @@ def test_single_explicit_pair_cannot_inherit_another_pair_bot_plan():
     assert "laatst gelezen beslissing" not in answer
     assert "gekoppelde plan vereist" not in answer
     assert "koppeling tussen bot en plan" in answer
+
+
+def test_unbound_bot_pair_comparison_repairs_unsupported_plural_claim():
+    question = ("Wat zegt het laatste besluit van bot 129 over BTC/USDT, en wat zegt "
+                "het BTC/EUR-besluit van bot 304? Houd de paren en ontbrekende "
+                "koppelingen gescheiden. Lees alleen.")
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "symbol": "BTC", "bot_pair_bound": False,
+             "pair": None, "action": "hold"},
+            {"bot_id": 304, "symbol": "BTC", "bot_pair_bound": True,
+             "pair": "BTC/EUR", "action": "buy"},
+        ],
+    }},)
+    original = ("Bot 129 is niet aan BTC/USDT gekoppeld. Bot 304 hoort bij BTC/EUR. "
+                "De besluiten betreffen verschillende paren en zijn niet onderling uitwisselbaar.")
+    assert not current_source_moments_supported(original, evidence, question=question)
+    prepared = SimpleNamespace(
+        locale="nl", previous_response=None,
+        response=SimpleNamespace(
+            text=original,
+            tool_trace=({"name": "get_decision_history", "result": {"results": list(evidence)}},),
+            uses_previous_response=False, turn_contract=None,
+        ),
+    )
+    verified = _minimal_read_answer(message=question, prepared=prepared)
+    assert verified.status == "completed", (verified.reason, verified.rejection_details)
+    assert "Bot 129 is niet aan BTC/USDT gekoppeld" in verified.text
+    assert "Bot 304 hoort bij BTC/EUR" in verified.text
+    assert "besluiten betreffen verschillende paren" not in verified.text
+    assert "Voor bot 129 kan ik geen eenduidig handelspaar bevestigen" in verified.text
+    assert current_source_moments_supported(verified.text, evidence, question=question)
+
+
+def test_distinct_bot_pair_summary_is_kept_when_both_pairs_are_bound():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Vergelijk bot 129 met bot 304."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": True, "pair": "BTC/USDT"},
+            {"bot_id": 304, "bot_pair_bound": True, "pair": "BTC/EUR"},
+        ],
+    }},)
+    original = "De besluiten betreffen verschillende paren."
+    assert repair_unbound_bot_pair_summary(original, evidence, question=question) == original
+    assert current_source_moments_supported(original, evidence, question=question)
+
+
+def test_same_bound_pair_rejects_claim_that_bot_pairs_differ():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Vergelijk bot 129 met bot 304."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": True, "pair": "BTC/EUR"},
+            {"bot_id": 304, "bot_pair_bound": True, "pair": "BTC/EUR"},
+        ],
+    }},)
+    original = "De besluiten betreffen verschillende paren."
+    assert not current_source_moments_supported(original, evidence, question=question)
+    repaired = repair_unbound_bot_pair_summary(original, evidence, question=question)
+    assert "horen bij BTC/EUR" in repaired
+    assert current_source_moments_supported(repaired, evidence, question=question)
+
+
+def test_same_pair_repair_does_not_assume_exactly_two_bots():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Vergelijk bot 129, bot 304 en bot 305."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": bot_id, "bot_pair_bound": True, "pair": "BTC/EUR"}
+            for bot_id in (129, 304, 305)
+        ],
+    }},)
+    repaired = repair_unbound_bot_pair_summary(
+        "De besluiten betreffen verschillende paren.", evidence, question=question,
+    )
+    assert "horen bij BTC/EUR" in repaired
+    assert "allebei" not in repaired
+
+
+def test_mixed_latest_and_historical_bot_windows_do_not_infer_distinct_pairs():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Vergelijk het laatste besluit van bot 129 met het vorige van bot 304."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": True, "pair": "BTC/USDT"},
+            {"bot_id": 304, "bot_pair_bound": True, "pair": "BTC/EUR"},
+        ],
+    }},)
+    original = "De besluiten betreffen verschillende paren."
+    assert not current_source_moments_supported(original, evidence, question=question)
+    repaired = repair_unbound_bot_pair_summary(original, evidence, question=question)
+    assert "Ik kan niet bevestigen" in repaired
+
+
+def test_unbound_bot_pair_repair_preserves_paragraph_spacing():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Vergelijk bot 129 met bot 304."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": False},
+            {"bot_id": 304, "bot_pair_bound": True, "pair": "BTC/EUR"},
+        ],
+    }},)
+    original = "Bot 129 heeft geen bewezen paar.\n\nDe besluiten betreffen verschillende paren."
+    repaired = repair_unbound_bot_pair_summary(original, evidence, question=question)
+    assert repaired.startswith("Bot 129 heeft geen bewezen paar.\n\n")
+    assert "Voor bot 129 kan ik geen eenduidig handelspaar bevestigen" in repaired
+
+
+def test_latest_bound_bot_is_not_overridden_by_older_unbound_reference():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Wat zegt het laatste besluit van bot 129 tegenover bot 304?"
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": True, "pair": "BTC/USDT"},
+            {"bot_id": 304, "bot_pair_bound": True, "pair": "BTC/EUR"},
+        ],
+        "referenced_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": False, "pair": None},
+        ],
+    }},)
+    original = "De besluiten betreffen verschillende paren."
+    assert repair_unbound_bot_pair_summary(original, evidence, question=question) == original
+    assert current_source_moments_supported(original, evidence, question=question)
+
+
+def test_historical_comparison_uses_referenced_decision_pair_binding():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Vergelijk bot 129 op 27 november 2026 met bot 304."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": True, "pair": "BTC/USDT"},
+            {"bot_id": 304, "bot_pair_bound": True, "pair": "BTC/EUR"},
+        ],
+        "referenced_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": False, "pair": None},
+        ],
+    }},)
+    original = "De besluiten betreffen verschillende paren."
+    assert not current_source_moments_supported(original, evidence, question=question)
+    repaired = repair_unbound_bot_pair_summary(original, evidence, question=question)
+    assert "Voor bot 129 kan ik geen eenduidig handelspaar bevestigen" in repaired
+
+
+def test_conflicting_latest_bot_bindings_do_not_support_distinct_pairs():
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+
+    question = "Vergelijk bot 129 met bot 304."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "bot_pair_bound": True, "pair": "BTC/USDT"},
+            {"bot_id": 129, "bot_pair_bound": False, "pair": None},
+            {"bot_id": 304, "bot_pair_bound": True, "pair": "BTC/EUR"},
+        ],
+    }},)
+    original = "De besluiten betreffen verschillende paren."
+    assert not current_source_moments_supported(original, evidence, question=question)
+    repaired = repair_unbound_bot_pair_summary(original, evidence, question=question)
+    assert "geen eenduidig handelspaar bevestigen" in repaired
+    assert current_source_moments_supported(repaired, evidence, question=question)

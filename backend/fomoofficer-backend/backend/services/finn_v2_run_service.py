@@ -2064,6 +2064,8 @@ def _minimal_read_answer(
             if isinstance(item, dict)
         )
     text = prepared.response.text.strip()
+    from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
+    text = repair_unbound_bot_pair_summary(text, current_evidence, question=message)
     historical_read = any(
         item.get("scope") == "read_review_history"
         and item.get("status") == "completed"

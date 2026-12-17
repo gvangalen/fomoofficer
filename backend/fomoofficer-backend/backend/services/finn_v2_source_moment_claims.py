@@ -46,6 +46,88 @@ _REPORT_CLOCK = re.compile(
     r"(?:(?:in\s+)?Europe/Amsterdam\s*,?\s*)?(?P<zone>UTC|CET|CEST)\b",
     re.I,
 )
+_DISTINCT_BOT_PAIR_SUMMARY = re.compile(
+    r"\b(?:besluiten|botbesluiten|bots)\b[^.!?\n]{0,100}"
+    r"\b(?:verschillende|andere)\s+(?:handels)?paren\b", re.I,
+)
+
+
+def _compared_bot_pair_issue(
+    evidence: tuple[dict[str, Any], ...], question: str | None,
+) -> tuple[str, tuple[int, ...], str | None] | None:
+    """Check a plural pair claim against the selected owner-read decisions."""
+    requested = {int(value) for value in re.findall(
+        r"\bbot\s*#?\s*(\d+)\b", question or "", re.I,
+    )}
+    if len(requested) < 2:
+        return None
+    asks_historical = bool(re.search(
+        r"\b(?:vorige|afgelopen|historisch\w*|op\s+\d{1,2}\s+\w+\s+20\d{2})\b",
+        question or "", re.I,
+    ))
+    asks_latest = bool(re.search(r"\b(?:laatst\w*|latest|recent\w*)\b",
+                                 question or "", re.I))
+    if asks_historical and asks_latest:
+        return "mixed_window", tuple(sorted(requested)), None
+    by_kind: dict[str, dict[int, list[dict[str, Any]]]] = {
+        "latest_bot_decisions": {}, "referenced_bot_decisions": {},
+    }
+    for item in evidence:
+        if (item.get("scope") != "read_review_history"
+                or item.get("status") != "completed"
+                or not isinstance(item.get("data"), dict)):
+            continue
+        for key in by_kind:
+            for row in item["data"].get(key) or []:
+                if (isinstance(row, dict) and type(row.get("bot_id")) is int
+                        and row["bot_id"] in requested):
+                    by_kind[key].setdefault(row["bot_id"], []).append(row)
+    uncertain: set[int] = set()
+    confirmed_pairs: set[str] = set()
+    for bot_id in requested:
+        preferred = ("referenced_bot_decisions" if asks_historical else "latest_bot_decisions")
+        alternate = ("latest_bot_decisions" if asks_historical else "referenced_bot_decisions")
+        rows = by_kind[preferred].get(bot_id) or by_kind[alternate].get(bot_id)
+        if not rows:
+            return "missing", tuple(sorted(requested)), None
+        bindings = {(row.get("bot_pair_bound") is True,
+                     str(row.get("pair") or "").upper()) for row in rows}
+        if len(bindings) != 1 or not all(bound and pair for bound, pair in bindings):
+            uncertain.add(bot_id)
+        else:
+            confirmed_pairs.add(next(iter(bindings))[1])
+    if uncertain:
+        return "unbound", tuple(sorted(uncertain)), None
+    if len(confirmed_pairs) == 1:
+        return "same_pair", (), next(iter(confirmed_pairs))
+    if len(confirmed_pairs) != len(requested):
+        return "not_all_distinct", (), None
+    return None
+
+
+def repair_unbound_bot_pair_summary(
+    answer: str, evidence: tuple[dict[str, Any], ...], *, question: str | None,
+) -> str:
+    """Replace a broad pair comparison contradicted by its owner-read rows."""
+    issue = _compared_bot_pair_issue(evidence, question)
+    if issue is None or not _DISTINCT_BOT_PAIR_SUMMARY.search(answer):
+        return answer
+    kind, bot_ids, pair = issue
+    if kind == "unbound":
+        correction = ("Voor bot " + ", ".join(str(bot_id) for bot_id in bot_ids)
+                      + " kan ik geen eenduidig handelspaar bevestigen; "
+                      "vergelijk de besluiten daarom per bot.")
+    elif kind == "same_pair":
+        correction = (f"De gelezen botbesluiten horen bij {pair}; "
+                      "vergelijk hun voorwaarden en beslismomenten per bot.")
+    else:
+        correction = ("Ik kan niet bevestigen dat deze besluiten verschillende "
+                      "handelsparen betreffen; vergelijk ze per bot.")
+    parts = re.split(r"(?<=[.!?])(\s+)", answer)
+    for index in range(0, len(parts), 2):
+        if _DISTINCT_BOT_PAIR_SUMMARY.search(parts[index]):
+            parts[index] = correction
+    return "".join(parts)
 
 
 def _utc(value: Any) -> datetime | None:
@@ -668,6 +750,10 @@ def current_source_moments_supported(
         if diagnostics is not None:
             diagnostics.append(rule)
         return False
+
+    if (_compared_bot_pair_issue(evidence, question) is not None
+            and _DISTINCT_BOT_PAIR_SUMMARY.search(answer)):
+        return reject("unbound_bot_pair_comparison")
 
     if not _bot_decision_clocks_supported(
         answer, evidence, question=question, typed_recovery=typed_recovery,
