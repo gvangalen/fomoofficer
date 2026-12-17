@@ -184,3 +184,38 @@ def test_exact_logbook_question_dispatches_one_read_only_source_bundle():
             "read_review_history", "read_portfolio"} <= set(call.read_tools)
     assert "scoreband 61–75" in result.response.text
     assert result.response.answer_kind == "factual_source"
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=QUESTION, result=result.response, locale="nl",
+    ))
+    assert verified.status == "completed"
+    assert verified.text == result.response.text
+
+
+def test_pair_position_verifier_rejects_changed_answer_and_source_binding():
+    front = FinnResponsesFrontDoor(
+        client=object(), session=object(), user_id=7,
+        run_id="paper-btc-coach", model_led_coach=True,
+    )
+    front.reads = AsyncMock(return_value={"status": "completed",
+                                        "results": _trace()[0]["result"]["results"]})
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run"):
+        result = asyncio.run(front.run(
+            message=QUESTION, instructions="", conversation_context={},
+            verified_asset=None, previous_response=None,
+        ))
+    response = result.response
+    from dataclasses import replace
+
+    for changed in (
+        replace(response, text=response.text + " Koop nu."),
+        replace(response, tool_trace=({**response.tool_trace[0],
+            "arguments": {**response.tool_trace[0]["arguments"],
+                          "quote_currency": "USDT"}},)),
+        replace(response, tool_trace=({**response.tool_trace[0],
+            "result": {"results": response.tool_trace[0]["result"]["results"][:-1]}},)),
+    ):
+        verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+            message=QUESTION, result=changed, locale="nl",
+        ))
+        assert verified.status == "unavailable"
+        assert verified.reason == "pair_position_source_mismatch"
