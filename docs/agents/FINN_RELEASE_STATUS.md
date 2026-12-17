@@ -4,6 +4,36 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Combined CFO/security deployment blocker (17 december 2026)
+
+Phase: `DEPLOY_BLOCKED_REDIS_COMPATIBILITY`. Main candidate
+`4ca608c372c9dc63dcb3074584e821a079557bf3` passed
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50172049311).
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50173301240)
+failed twice. Attempt 1 encountered a lock timeout in the existing
+`2026_10_04_smart_dca_source_observation` migration. Attempt 2 passed that
+stage but the new interactive worker could not register: Kombu 5.7.0 sends
+`ZRANGE ... BYSCORE REV`, unsupported by the host Redis 6.0.16. The captured
+worker traceback ends with Redis `ResponseError: value is not an integer or
+out of range`. The new SHA was briefly public before automatic rollback.
+
+Rollback also exposed a runtime mismatch: legacy Celery arguments `-A`
+were applied to the new Python executable without `-m celery`. Build
+recreated only the legacy interactive PM2 service using the previous
+`/home/ubuntu/.local/bin/celery`; all ten PM2 apps were then online.
+Public backend and frontend returned HTTP 200 on the previous
+`2ff4324f645f07a565c103ce84913f27a6ecdedf`. A queued duplicate deploy was
+skipped; no successful new deployment is claimed. No bot/order/account
+changes or Redis queue deletion were performed.
+
+Independent Security review recommends a separate supported Redis broker
+upgrade with queue preservation, matching-version worker readiness/task
+recovery proof and a tested rollback. Dependency downgrades and bypassing
+the hash lock are not approved fixes. The unresolved production broker
+compatibility triggers the root AGENTS.md stop-and-escalate boundary.
+Independent live QA of PR #1767 is paused until a complete deployment with
+matching public SHAs exists. The earlier product `NOT_ACCEPTED` remains.
+
 ## Security hardening (17 december 2026)
 
 Gecombineerde CFO-reparatie: [PR #1767](https://github.com/gvangalen/fomoofficer/pull/1767)
