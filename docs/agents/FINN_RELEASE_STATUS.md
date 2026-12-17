@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
 
-Phase: `NOT_ACCEPTED_REPAIR_IN_PROGRESS`. Branch
+Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Branch
 `codex/cfo-guided-read-recovery-20261217`, kandidaat
 `cddb637c7461408a3c9b7eb2ce2810c91c326822`. Bij een
 onvolledige, alleen-lezen coachbron bewaart CFO de geslaagde bronlezingen
@@ -48,7 +48,29 @@ scoregat-herkenning op een werkelijk gemeld botdatagat in dezelfde
 vraagzin, houdt brede plan-, score- en positievraag op de algemene
 leesroute en weigert actievragen in de smalle route. Onafhankelijke
 code- en Securityherbeoordeling vond geen blocker; live hertest volgt
-na CI en deployment van de reparatiekandidaat.
+na de definitieve statusdeployment.
+
+Reparatiebranch `codex/cfo-guided-read-qa-repair-20261217`, kandidaat
+`07dafa76d6a9ac4eca19e425bac4ea498c403396`. De letterlijke
+afgewezen QA-vraag en de variant “als gegevens ontbreken” blijven in
+de algemene `evaluate_plan`-route. Een echt gemeld botscoregat behoudt
+de smalle, eigenaargebonden botbesluitroute; een lage score telt niet
+als ontbrekende data. De smalle route weigert actiepolariteit en een
+lopende operatie. De gerichte suite slaagde met **1.325 tests**; de
+volledige lokale backendset met **6.995 geslaagd, 10 bestaande skips
+en 70 waarschuwingen**. Onafhankelijke read-only QA- en Securityreviews
+vonden geen codeblokkade. [PR #1750](https://github.com/gvangalen/fomoofficer/pull/1750),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49994895959)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/49994916030)
+slaagden op de kandidaat; de providervalidatiestap werd uitgevoerd en
+slaagde. Merge-SHA `d71ea397ef770be8334938212868139676f83547`;
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49997413378)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/49998464038)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
+controle van hun definitieve publieke SHA volgt onafhankelijke live
+hertest van de exacte afgewezen vraag en de bronkeuze.
 
 ## CFO-analyse: broncontrole voor twee botbesluiten (17 december 2026)
 
