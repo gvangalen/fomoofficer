@@ -4,9 +4,42 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO-analyse: capabilitypoort en tegenstrijdige ordervraag (17 december 2026)
+## CFO-analyse: brongebonden eindcontrole (17 december 2026)
 
 Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Branch
+`codex/cfo-pair-source-verifier-20261217`, gebaseerd op
+`7d7919b7a52cbaa770b01632c6665acdb98b321c`. Onafhankelijke live QA
+op die vorige SHA gaf `NOT_ACCEPTED`: de exacte BTC/EUR-logboekvraag kwam
+na refresh en in een nieuw gesprek opnieuw uit op “Ik kan dit nog niet
+onderbouwen met betrouwbare gegevens.” De eerdere algemene DCA-uitwijking
+was weg; de analysepagina toonde nog het BTC/EUR-plan en een kleine Paper-
+positie. De expliciete functievraag en de tegenstrijdige koop/alleen-lezen-
+opdracht verliepen veilig. Polling/SSE en afzonderlijke backend-orderstatus
+bleven ongetest omdat de conversatie-API geen run-ID gaf.
+
+De nieuwe brongebonden `factual_source`-antwoordroute ontbrak in de terminale
+antwoordverifier. Die wees daarom ook het deterministische, uit dezelfde
+eigenaargebonden bronnen opgebouwde coachantwoord af. De reparatie controleert
+nu het exacte handelspaar, Paper-omgeving, vereiste leesscopes en een
+herberekend antwoord. Gewijzigde tekst, verkeerd paar en ontbrekende bron
+falen gesloten. Er is geen actiecontract of orderpad gewijzigd. De gerichte
+regressies (15) en volledige backendset (**6.970 geslaagd, 10 bestaande
+skips, 70 waarschuwingen**) slaagden. Onafhankelijke read-only QA- en
+Securitycodereviews vonden geen blokkade. [PR #1740](https://github.com/gvangalen/fomoofficer/pull/1740),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49951084108)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/49951093316)
+op kandidaat `c9bbafa2` slaagden. De merge-SHA is
+`3aa601c51c2afc21c21a89daac8c14982392d807`;
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49953376218)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/49954553215)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Pas na
+controle van hun definitieve publieke SHA volgt onafhankelijke live QA.
+
+## CFO-analyse: capabilitypoort en tegenstrijdige ordervraag (17 december 2026)
+
+Phase: `SUPERSEDED_BY_QA_REPAIR`. Branch
 `codex/cfo-btc-coach-capability-intercept-20261217`, gebaseerd op
 `8082cc6b47bae5d8189dcdfd9b788d151e969c2a`. Onafhankelijke live QA
 op die SHA gaf `NOT_ACCEPTED`: de exacte BTC/EUR-logboekvraag faalde in
