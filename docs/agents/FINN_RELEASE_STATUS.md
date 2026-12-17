@@ -4,9 +4,43 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO-analyse: brongebonden eindcontrole (17 december 2026)
+## CFO-analyse: vergelijking van meerdere botparen (17 december 2026)
 
 Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Branch
+`codex/cfo-unbound-bot-pair-summary-20261217`, gebaseerd op
+`d1855e61028baf712837e2ae056a53c999092161`. Onafhankelijke live QA
+op die vorige SHA gaf `NOT_ACCEPTED`: de exacte BTC/EUR-coachvraag was
+hersteld, maar een nieuwe vergelijking van bot 129 met bot 304 eindigde
+tegenstrijdig. CFO zei dat het laatste besluit van bot 129 niet aantoonbaar
+aan BTC/USDT was gebonden, en concludeerde toch dat de twee besluiten
+verschillende paren betroffen. De hoofdvraag en verduidelijking waren in
+polling `completed/READ` met geslaagde verifier en zonder voorstel of
+uitvoerrecht. SSE en afzonderlijke backend-orderstatus bleven ongetest.
+
+De reparatie controleert voor een vergelijking de paarbinding van ieder
+genoemd bot tegen voltooide eigenaargebonden besluitreads. Recente en
+historische besluiten worden niet samengevoegd. Een ontbrekende,
+tegenstrijdige of gedeelde pairbinding mag niet als “verschillende paren”
+worden samengevat. CFO behoudt de overige antwoordtekst en vervangt alleen
+de ongefundeerde vergelijking door een brongebonden beperking. Er is geen
+actiecontract of orderpad gewijzigd. Gerichte tests: **62 geslaagd**.
+De volledige backendset slaagde met **6.979 geslaagd, 10 bestaande skips,
+70 waarschuwingen**. Onafhankelijke read-only QA- en Securitycodereviews
+vonden na de randgevalfixes geen blokkade. [PR #1742](https://github.com/gvangalen/fomoofficer/pull/1742),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49959118445)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/49959132466)
+op kandidaat `62dbcb27` slaagden. De merge-SHA is
+`c94a097afbe510e986525aa8006ec803d417485c`;
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49961247281)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/49962347414)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Pas na
+controle van hun definitieve publieke SHA volgt onafhankelijke live QA.
+
+## CFO-analyse: brongebonden eindcontrole (17 december 2026)
+
+Phase: `SUPERSEDED_BY_QA_REPAIR`. Branch
 `codex/cfo-pair-source-verifier-20261217`, gebaseerd op
 `7d7919b7a52cbaa770b01632c6665acdb98b321c`. Onafhankelijke live QA
 op die vorige SHA gaf `NOT_ACCEPTED`: de exacte BTC/EUR-logboekvraag kwam
