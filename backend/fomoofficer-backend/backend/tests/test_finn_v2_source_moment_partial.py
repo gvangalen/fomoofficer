@@ -1006,6 +1006,20 @@ def test_multi_bot_source_recovery_uses_each_decision_without_inventing_pair():
     assert current_source_moments_supported(
         answer, evidence, question=question, typed_recovery=True,
     )
+    prepared = SimpleNamespace(
+        locale="nl", previous_response=None,
+        response=SimpleNamespace(
+            text="Ik kan de bot- en Paper-bronnen niet eenduidig verifiëren.",
+            tool_trace=({"name": "get_decision_history", "status": "completed",
+                         "result": {"results": list(evidence)}},),
+            uses_previous_response=False,
+            turn_contract={"coach_evidence_plan": {"topics": ("bot",),
+                                                     "read_tools": ("read_review_history",)}},
+        ),
+    )
+    verified = _minimal_read_answer(message=question, prepared=prepared)
+    assert verified.status == "completed", (verified.reason, verified.rejection_details)
+    assert verified.text == answer
 
 
 def test_multi_bot_source_recovery_does_not_infer_conflicting_decision():
