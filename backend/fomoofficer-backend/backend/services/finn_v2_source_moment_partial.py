@@ -73,6 +73,80 @@ def _safe_reason(value: Any) -> str | None:
     }.get(value) if isinstance(value, str) else None
 
 
+def _multi_bot_decision_partial(
+    question: str, completed: list[dict[str, Any]], bot_ids: set[int],
+) -> str | None:
+    """Keep a named multi-bot comparison useful when model prose is rejected."""
+    if len(bot_ids) < 2 or not re.search(
+        r"\b(?:besluit\w*|beslissing\w*|beoordeling\w*|voorstel\w*)\b",
+        question, re.I,
+    ):
+        return None
+    historical = bool(re.search(
+        r"\b(?:vorige|afgelopen|historisch\w*|op\s+\d{1,2}\s+\w+\s+20\d{2})\b",
+        question, re.I,
+    ))
+    if historical and re.search(r"\b(?:laatst\w*|latest|recent\w*)\b", question, re.I):
+        # A mixed latest/historical request needs per-bot time binding.
+        return None
+    rows_by_bot: dict[int, dict[str, list[dict[str, Any]]]] = {
+        bot_id: {"latest_bot_decisions": [], "referenced_bot_decisions": []}
+        for bot_id in bot_ids
+    }
+    for item in completed:
+        if item.get("scope") != "read_review_history":
+            continue
+        for source in ("latest_bot_decisions", "referenced_bot_decisions"):
+            for row in item["data"].get(source) or []:
+                if isinstance(row, dict) and type(row.get("bot_id")) is int \
+                        and row["bot_id"] in bot_ids:
+                    rows_by_bot[row["bot_id"]][source].append(row)
+    if not any(any(group.values()) for group in rows_by_bot.values()):
+        return None
+    lines: list[str] = []
+    paper_only = bool(re.search(r"\bPaper\b", question, re.I)) \
+        and not re.search(r"\bLive\b", question, re.I)
+    live_only = bool(re.search(r"\bLive\b", question, re.I)) \
+        and not re.search(r"\bPaper\b", question, re.I)
+    actions = {
+        "hold": "wachten; dit besluit bewijst geen order",
+        "buy": "kopen als besluit, niet automatisch een gevulde order",
+        "sell": "verkopen als besluit, niet automatisch een gevulde order",
+    }
+    for bot_id in sorted(bot_ids):
+        groups = rows_by_bot[bot_id]
+        source = ("referenced_bot_decisions" if historical else "latest_bot_decisions")
+        if not groups[source] and not historical:
+            source = "referenced_bot_decisions"
+        row = _single(groups[source])
+        if row is None:
+            lines.append(f"Voor bot #{bot_id} kan ik geen eenduidig opgeslagen besluit bevestigen.")
+            continue
+        is_live = row.get("is_live")
+        if (type(is_live) is not bool
+                or (paper_only and is_live is not False)
+                or (live_only and is_live is not True)):
+            requested = (f"{('Paper' if paper_only else 'Live')}-besluit in de gevraagde omgeving"
+                         if paper_only or live_only else "besluit met een bevestigde omgeving")
+            lines.append(f"Voor bot #{bot_id} kan ik geen {requested} bevestigen.")
+            continue
+        action = str(row.get("action") or "").lower()
+        safety_state = str(row.get("safety_state") or "").lower()
+        decision = ("geblokkeerd; een koopvoorstel of order is niet bewezen"
+                    if safety_state in {"blocked", "error"}
+                    else actions.get(action, "niet eenduidig vastgelegd"))
+        moment = "laatste" if source == "latest_bot_decisions" else "gevonden historische"
+        environment = "Live" if is_live else "Paper"
+        line = f"Bot #{bot_id} ({environment}): het {moment} opgeslagen besluit is {decision}."
+        pair = str(row.get("pair") or "").upper()
+        if row.get("bot_pair_bound") is True and _PAIR.fullmatch(pair):
+            line += f" Het vaste botpaar is {pair}."
+        else:
+            line += " Een vast handelspaar voor deze bot is niet bevestigd."
+        lines.append(line)
+    return "\n\n".join(lines)
+
+
 def render_source_moment_partial(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
     require_facts: bool = False,
@@ -95,9 +169,12 @@ def render_source_moment_partial(
             return f"Welk van de genoemde handelsparen hoort bij bot #{next(iter(bot_ids))}?"
         return "Welk asset of welke bron wil je als eerste laten controleren?"
 
+    requested_bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
+    if multi_bot := _multi_bot_decision_partial(question, completed, requested_bot_ids):
+        return multi_bot
+
     lines: list[str] = []
     source_fact_count = 0
-    requested_bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
     named_bot_assets = {match.group(1).upper() for match in re.finditer(
         r"\b([A-Z]{2,10})[-\s]+bot\s*#?\s*\d+\b", question, re.I,
     )}

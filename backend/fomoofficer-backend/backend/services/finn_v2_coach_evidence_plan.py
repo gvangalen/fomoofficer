@@ -160,6 +160,20 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
 
 def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool) -> CoachEvidencePlan | None:
     """Require a source bundle only for one explicitly named personal asset."""
+    named_bots = {int(value) for value in re.findall(
+        r"\bbot\s*#?\s*(\d+)\b", message, re.I,
+    )}
+    named_pairs = {pair.upper() for pair in re.findall(
+        r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
+    )}
+    if (read_only and named_asset_count == 1 and len(named_bots) > 1
+            and len(named_pairs) > 1
+            and len({pair.split("/", 1)[0] for pair in named_pairs}) == 1
+            and asks_about_bot_decision(message)):
+        # Two named bots and two quoted markets are still one owner's
+        # decision-history question. Require the history read even without a
+        # first-person pronoun; never let one selected pair narrow both bots.
+        return CoachEvidencePlan(topics=("bot",), read_tools=("read_review_history",))
     if not read_only or named_asset_count != 1 or not re.search(
         r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I,
     ):

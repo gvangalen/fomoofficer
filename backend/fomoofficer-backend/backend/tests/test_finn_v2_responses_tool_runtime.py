@@ -16950,6 +16950,15 @@ def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool(m
     assert bound_exact.read_tools == ("read_review_history",)
     assert bound_exact.inputs["_latest_bot_decisions_only"] is True
     assert "read_latest_report" not in bound_exact.read_tools
+    compared = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        replace(catalog.validate("get_decision_history", {"asset": "BTC/USDT"}),
+                inputs={"asset": "BTC/USDT", "bot_id": 129, "pair": "BTC/USDT"}),
+        message=("Wat zegt het laatste besluit van bot 129 over BTC/USDT, en "
+                 "wat zegt het BTC/EUR-besluit van bot 304? Lees alleen."),
+        read_only=True,
+    )
+    assert compared.inputs == {"asset": "BTC", "_latest_bot_decisions_only": True}
+    assert "read_review_history" in compared.read_tools
     historical = FinnResponsesFrontDoor._bind_bot_decision_evidence(
         exact,
         message="Waarom blokkeerde mijn BTC-bot om 10:00 CET op 2026-11-19?",
