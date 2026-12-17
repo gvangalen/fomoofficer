@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO-analyse: plan, score, positie en botbesluit (17 december 2026)
 
-Phase: `BUILD_CANDIDATE_VALIDATED`. Branch
+Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch
 `codex/cfo-btc-coach-source-repair-20261217`, gebaseerd op
 `acc82916c1d6d7a542696bfbc73c7d16dafab43a`. Het traderlogboek van
 16 december 20:04–20:07 CET meldt een score van 2/12 voor de exacte vraag
@@ -38,8 +38,19 @@ en de [CI op productcodecommit 249278c7](https://github.com/gvangalen/fomooffice
 zijn geslaagd. De [echte providerproef op dezelfde productcode](https://github.com/gvangalen/fomoofficer/actions/runs/49931565872)
 slaagde: 20/20 ontwikkeloperaties met 15 geverifieerde providerantwoorden
 en 109/109 regressieoperaties met 75 geverifieerde providerantwoorden;
-parsing en validatie waren schoon. Deploymentidentiteit en geauthenticeerde
-live QA zijn nog niet gemeten. Er is geen bestaand
+parsing en validatie waren schoon. Ook de
+[laatste PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49934378371)
+en [laatste echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/49934394236)
+op kandidaat `c93f4845` slaagden. [PR #1736](https://github.com/gvangalen/fomoofficer/pull/1736)
+is samengevoegd als `6d2b89bfc4c3e1efe177ae179e9fce5a0fed2832`.
+[Main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49936789069)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/49938024644)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA; de twee publieke routes
+gaven HTTP 200. Deze statusupdate is documentatie en veroorzaakt opnieuw
+main-CI en Auto Deploy. De definitieve publieke SHA voor onafhankelijke QA
+wordt pas na die laatste runs gecontroleerd. Geauthenticeerde live QA is nog
+niet gemeten. Er is geen bestaand
 actiecontract gewijzigd; de volledige worker-actiecontractmatrix is daarom
 niet van toepassing. De beoogde live QA herhaalt de exacte logboekvraag,
 controleert de werkelijke koppeling van de BTC/EUR-setup met bot 129,
