@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from backend.domain.finn_dca_plan_contract import dca_due_on_date
 from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
 from backend.services.finn_v2_bot_decision_advice_contract import (
-    asks_bot_decision_advice, pair_identifies_bot, requested_bot_environment,
+    asks_bot_decision_advice, asks_explicit_bot_score_gap, pair_identifies_bot,
+    requested_bot_environment,
 )
 
 
@@ -161,11 +162,7 @@ def render_bot_decision_coach_answer(
     user_time_zone: str | None = None, requested_pair: str | None = None,
 ) -> str | None:
     """Handle only buy/wait coaching with a named bot; leave other chat model-led."""
-    score_gap_question = bool(
-        re.search(r"\bbot\s*#?\s*\d+\b", message, re.I)
-        and re.search(r"\b(?:benchmark\w*|score\w*)\b", message, re.I)
-        and re.search(r"\b(?:onvoldoende|ontbreek\w*|blokkade\w*|geblokkeerd)\b", message, re.I)
-    )
+    score_gap_question = asks_explicit_bot_score_gap(message)
     if not score_gap_question and not asks_bot_decision_advice(message) and not re.search(
         r"\b(?:koop\w*|bijkopen|wachten|koopvoorstel)\b", message, re.I,
     ):

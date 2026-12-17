@@ -100,7 +100,7 @@ from backend.services.finn_v2_pair_position_decision_answer import (
     render_conflicting_trade_read_only, render_pair_position_decision,
 )
 from backend.services.finn_v2_bot_decision_advice_contract import (
-    asks_bot_decision_advice, asks_bot_execution_readback,
+    asks_bot_decision_advice, asks_bot_execution_readback, asks_explicit_bot_score_gap,
     BOT_DECISION_ADVICE_READS, BOT_DECISION_PERSONAL_READS,
 )
 from backend.services.finn_v2_factual_source_answer import (
@@ -3640,10 +3640,9 @@ class FinnResponsesFrontDoor:
         # owner's decision before the model can answer from chat text alone.
         # This is read-only; a separate confirmed action handles any order.
         decision_assets = mentioned_catalog_symbols(message)
-        explicit_bot_score_gap = bool(
-            re.search(r"\bbot\s*#?\s*\d+\b", message, re.I)
-            and re.search(r"\b(?:benchmark\w*|score\w*)\b", message, re.I)
-            and re.search(r"\b(?:onvoldoende|ontbreek\w*|blokkade\w*|geblokkeerd)\b", message, re.I)
+        explicit_bot_score_gap = asks_explicit_bot_score_gap(message)
+        decision_coach_plan = coach_evidence_plan(
+            message, named_asset_count=len(decision_assets), read_only=True,
         )
         historical_bot_outcome = bool(
             re.search(r"\b(?:vorige|afgelopen)\s+(?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)\b",
@@ -3655,6 +3654,12 @@ class FinnResponsesFrontDoor:
                 and locale.lower().startswith("nl")
                 and bot_position_asset is None
                 and len(decision_assets) == 1
+                and FinnV2RequestPreprocessorService().preprocess(
+                    message=message,
+                ).action_polarity in {"read", "evaluate"}
+                and not FinnV2OperationStateService.pending_operation_id(conversation_context)
+                and not (decision_coach_plan and {"setup", "score", "portfolio"}
+                         <= set(decision_coach_plan.topics))
                 and (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message)
                      or explicit_bot_score_gap or asks_bot_execution_readback(message))
                 and (asks_bot_decision_advice(message)
