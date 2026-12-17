@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 
-Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Onafhankelijke live QA op
+Phase: `NOT_ACCEPTED_SOURCE_VARIANT_UNTESTED`. Onafhankelijke live QA op
 `68812515aebf1b6cf1c46222c1f63970a5d07439` gaf `NOT_ACCEPTED`.
 De eerder falende BTC/USDT-paarbinding bleef na refresh correct op een
 BTC/EUR-pagina, en de Paper-eurowaarde werd met twee decimalen getoond.
@@ -37,8 +37,28 @@ en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/500479591
 slaagden. GitHub `main`, backend `/api/health` en frontend
 `/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
 documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
-controle van hun definitieve publieke SHA volgt onafhankelijke live QA
-van de exacte scorevervolgbeurt en het oudste indicatorbronmoment.
+controle van hun definitieve publieke SHA volgde onafhankelijke live QA.
+[Laatste main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50050035264)
+en [laatste Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50051366009)
+slaagden; GitHub `main`, backend en frontend meldden
+`7a9f7fede4c5fb21ad3a30323bf0f44a637e8206` met HTTP 200.
+
+QA gaf voor de **volledige matrix** `NOT_ACCEPTED` op die definitieve
+SHA. De gemeten ontbrekende-score-route slaagde: CFO meldde dat een
+geverifieerde BTC/USDT-score ontbrak, onderscheidde bot 129 met 0 BTC
+van alle Paper-bots met 0,00017557 BTC en een afgeronde eurowaarde,
+behield de klikbare scorekeuze na refresh en bleef op een BTC/EUR-pagina
+bij BTC/USDT. De tweede formulering en de veilige actiegrens slaagden.
+De BTC/USDT-analyse had tijdens QA slechts een indicatieve 35 met
+ontbrekende prijs-, volume- en RSI-bronnen. Daardoor was de specifiek
+vereiste tak met een laatst beschikbare 36,7 en het oudste
+indicatorbronmoment van 16 december niet live te reproduceren zonder
+brondata te forceren. Een aanvullende read-only proef op dezelfde SHA
+bevestigde de **gerichte scorekeuze** voor BTC/EUR: 36,7/100 met oudste
+indicatorbron 17 december 2026, 00:59:59 CET, gelijk aan de analyse
+op minuutniveau. Een gecontroleerde tegenstrijdige-scorefixture,
+polling/SSE-pariteit en backend-orderstatus bleven `UNTESTED`. Er waren
+geen fixture-, bot-, order- of Live-acties.
 
 ## Eerdere CFO-reparatie: paarbinding na gerichte scorekeuze
 
