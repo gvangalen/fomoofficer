@@ -3050,7 +3050,62 @@ class FinnResponsesFrontDoor:
         smart_dca_original: str | None = None
         portfolio_plan_choice_name: str | None = None
         portfolio_plan_choice_id: int | None = None
+        coach_scope_required_tool: str | None = None
         prior_clarification = dict(conversation_context.get("responses_clarification") or {})
+        if (resuming_clarification
+                and prior_clarification.get("reason") == "coach_read_scope_choice"):
+            from backend.services.finn_v2_guided_read_scope import selected_read_scope
+            original = str(prior_clarification.get("original_message") or "").strip()
+            selection = selected_read_scope(
+                original, message, list(prior_clarification.get("choices") or []), locale,
+            )
+            if selection is None:
+                # Any other message is a new request. Let the ordinary
+                # read/action classifier and confirmation gates handle it;
+                # never trap the user in a stale choice or mix its evidence.
+                resuming_clarification = False
+                previous_response = None
+                previous_response_id = None
+                model_message = message
+                verified_asset = None
+                conversation_context = dict(conversation_context)
+                conversation_context.pop("responses_clarification", None)
+            else:
+                selected_scope, narrowed = selection
+                # The reply selects only a server-generated read scope.
+                # Replace the broad question with a narrow read request built
+                # from safe pair/bot tokens; the rejected prose never enters
+                # the model as a new instruction.
+                message = narrowed
+                model_message = narrowed
+                coach_scope_required_tool = {
+                    "read_profile": "get_my_profile_and_risk_style",
+                    "read_active_setup": "get_active_plan_and_strategy",
+                    "read_linked_strategy": "get_active_plan_and_strategy",
+                    "read_linked_bot": "get_active_plan_and_strategy",
+                    "read_review_history": "get_decision_history",
+                    "read_bot_status": "get_active_plan_and_strategy",
+                    "read_portfolio": "get_portfolio_and_exposure",
+                    "read_asset_scores": "get_current_asset_scores",
+                    "read_market_snapshot": "get_market_snapshot",
+                    "read_latest_report": "get_decision_history",
+                }[selected_scope]
+                resuming_clarification = False
+                previous_response = None
+                previous_response_id = None
+                narrowed_assets = mentioned_catalog_symbols(narrowed)
+                self.reads.named_personal_asset = (
+                    next(iter(narrowed_assets)) if len(narrowed_assets) == 1 else None
+                )
+                narrowed_pairs = set(re.findall(
+                    r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", narrowed, re.I,
+                ))
+                self.reads.named_personal_pair = (
+                    next(iter(narrowed_pairs)).upper() if len(narrowed_pairs) == 1 else None
+                )
+                verified_asset = self.reads.named_personal_asset
+                conversation_context = dict(conversation_context)
+                conversation_context.pop("responses_clarification", None)
         if (resuming_clarification
                 and prior_clarification.get("reason") == "portfolio_plan_choice"):
             original = str(prior_clarification.get("original_message") or "").strip()
@@ -8975,7 +9030,9 @@ class FinnResponsesFrontDoor:
             force_read_repair=force_read_repair,
             personal_context_reads=personal_context_reads,
             required_read_tool_name=(
-                "get_active_plan_and_strategy"
+                coach_scope_required_tool
+                if coach_scope_required_tool
+                else "get_active_plan_and_strategy"
                 if (selected_plan_review and is_read_only_turn and not pending_operation
                     and not resuming_clarification)
                 else "get_personal_coaching_context"
