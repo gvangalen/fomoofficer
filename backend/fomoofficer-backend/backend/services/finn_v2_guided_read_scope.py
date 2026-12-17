@@ -78,6 +78,10 @@ def known_read_facts(
             moment = _source_moment(raw_moment, user_time_zone)
             facts.append(f"Laatst gelezen score voor {pair}: {score:g}/100"
                          + (f"; oudste indicatorbron {moment}." if moment else "; bronmoment onbekend."))
+        elif len(scores) > 1:
+            facts.append(f"De gelezen scores voor {pair} spreken elkaar tegen; ik kies geen score zonder nieuwe controle.")
+        elif re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I):
+            facts.append(f"Een geverifieerde score voor {pair} ontbreekt in deze lezing.")
     if bot_id is not None:
         decisions = {(
             str(decision.get("action") or "").lower(),
@@ -109,7 +113,19 @@ def known_read_facts(
             if quantity is not None and re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
                 facts.append(f"Paper-positie van bot {bot_id}: {quantity} {symbol}; "
                              "deze positielezing bewijst geen handelspaar voor het botbesluit.")
-    return facts[:4]
+    if pair and re.search(r"\b(?:positie\w*|portefeuille|portfolio)\b", message, re.I):
+        asset = pair.split("/", 1)[0]
+        asset_positions = [position for item in rows if item.get("scope") == "read_portfolio"
+                           for position in item["data"].get("paper_asset_positions") or []
+                           if isinstance(position, Mapping)
+                           and position.get("asset") == asset]
+        if len(asset_positions) == 1:
+            quantity = _number(asset_positions[0].get("position_qty"))
+            value = _number(asset_positions[0].get("position_value_eur"))
+            if quantity is not None and value is not None:
+                facts.append(f"Alle Paper-bots samen hebben {quantity} {asset} "
+                             f"in positie, met een gelezen waarde van €{value}.")
+    return facts[:6]
 
 
 def qualify_current_score_wording(
