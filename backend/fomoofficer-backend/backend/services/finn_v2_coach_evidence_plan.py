@@ -58,6 +58,7 @@ _ANSWER_CUES = {
 
 _PERSONAL_PLAN_ADVICE = re.compile(
     r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
+    r"wat\s+betekent|wat\s+doe\s+ik|zou\s+jij|"
     r"wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
     r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+voor|"
     r"hoe\s+(?:kan|zou)\s+ik|hoe\s+kijk\s+je|"
@@ -66,6 +67,19 @@ _PERSONAL_PLAN_ADVICE = re.compile(
     r"what\s+should\s+i|what\s+do\s+you\s+think|"
     r"was\s+h[aä]ltst\s+du|recommend\w*|improv\w*)\b", re.I,
 )
+
+
+def personal_coach_decision_request(message: str, *, read_only: bool) -> bool:
+    """One shared intent signal for an owner-specific coaching decision.
+
+    This does not select an asset or authorize an action. Source selection and
+    execution policy remain separate.
+    """
+    return bool(
+        read_only
+        and re.search(r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I)
+        and _PERSONAL_PLAN_ADVICE.search(message)
+    )
 
 _NARROW_PLAN_CHECK_QUESTION = re.compile(
     r"wat kan ik (?:nu )?(?:concreet )?(?:"
@@ -151,7 +165,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
     """One read-only personal plan route, independent of the asset class."""
     return bool(
         read_only and named_asset_count == 1
-        and re.search(r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I)
+        and personal_coach_decision_request(message, read_only=read_only)
         and re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy)\b", message, re.I)
         and _PERSONAL_PLAN_ADVICE.search(message)
         and len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", message, re.I))) <= 1
@@ -224,7 +238,7 @@ def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool
             r"\b(?:besliss\w*|beoordel\w*|check\w*|blokkeer\w*|(?:bot)?reden\w*|waarom)\b",
             message, re.I,
         )),
-        next_step_required=personal_plan_advice or bool(re.search(
+        next_step_required=personal_coach_decision_request(message, read_only=read_only) or bool(re.search(
             r"\b(?:wat\s+(?:doe|moet|kan)\s+ik|vervolgstap|bij\s+(?:de\s+)?beursopening|"
             r"wat\s+nu|should\s+i\s+do|next\s+step)\b", message, re.I,
         )),

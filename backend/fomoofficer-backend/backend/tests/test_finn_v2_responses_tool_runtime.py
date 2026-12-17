@@ -18757,6 +18757,10 @@ def test_multi_part_coach_question_binds_all_named_asset_sources(selected_tool):
     assert result.response.turn_contract["coach_evidence_plan"]["topics"] == (
         "setup", "score", "bot", "quote",
     )
+    source_path = result.response.turn_contract["coach_evidence_plan"]["source_path"]
+    assert selected_tool in source_path["selected_tools"]
+    assert source_path["not_read"] == []
+    assert source_path["source_states"]["read_asset_scores"] == "completed"
     incomplete = replace(result.response, text="De AAPL-score is laag. Wacht rustig af.")
     checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
         message=question, result=incomplete, locale="nl",
@@ -18764,6 +18768,60 @@ def test_multi_part_coach_question_binds_all_named_asset_sources(selected_tool):
     assert checked.status == "unavailable"
     assert checked.reason == "turn_contract_mismatch"
     assert checked.rejection_details["gap"] == "coach_topic_missing:setup"
+
+
+@pytest.mark.parametrize("question,asset,quote", [
+    ("Wat zou jij doen met mijn SOL/EUR-plan en botvoorstel?", "SOL", "EUR"),
+    ("Wat betekent mijn AAPL/USD-positie voor mijn plan?", "AAPL", "USD"),
+    ("Zou jij mijn BTC/EUR-plan volgen gezien mijn positie en botbesluit?", "BTC", "EUR"),
+])
+def test_personal_decision_variant_runs_shared_coach_source_route(question, asset, quote):
+    selected_calls = []
+
+    class FakeRead:
+        async def __call__(self, call):
+            selected_calls.append(call)
+            return {"status": "completed", "results": [
+                {"scope": scope, "status": "completed", "data": {}}
+                for scope in call.read_tools
+            ]}
+
+    fake = FakeResponses(
+        response("coach-read", calls=[tool_call(
+            "call-coach", "get_active_plan_and_strategy",
+            {"asset": asset, "quote_currency": quote},
+        )]),
+        response("coach-answer", text=(
+            f"Je {asset}-plan en botstatus zijn gelezen. Controleer de score en je "
+            "positie voordat je iets wijzigt."
+        )),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id=f"decision-{asset}", model_led_coach=True,
+    )
+    front.reads = FakeRead()
+    result = asyncio.run(front.run(
+        message=question, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset=asset,
+        workspace_hints={"page": "/asset", "symbol": asset},
+    ))
+    assert selected_calls
+    assert {"read_active_setup", "read_asset_scores", "read_market_snapshot"} <= set(
+        selected_calls[0].read_tools
+    )
+    path = result.response.turn_contract["coach_evidence_plan"]["source_path"]
+    assert path["required_tool"] == (
+        "get_decision_history" if "botbesluit" in question
+        else "get_active_plan_and_strategy"
+    )
+    assert path["source_states"]["read_asset_scores"] == "completed"
+    assert path["not_read"] == []
+    generic = replace(result.response, text="Cryptomarkten bewegen snel; overweeg een DCA-plan.")
+    checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=generic, locale="nl",
+    ))
+    assert checked.status == "unavailable"
 
 
 def test_bot_report_comparison_does_not_infer_missing_historical_check():

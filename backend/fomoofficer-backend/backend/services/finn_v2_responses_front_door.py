@@ -52,12 +52,13 @@ from backend.services.finn_v2_verified_setup_reference import (
     verified_selected_setup_asset,
 )
 from backend.services.finn_v2_turn_contract import (
-    build_turn_contract, can_compose_after_first_read, referenced_setup_rows,
+    build_turn_contract, can_compose_after_first_read, coach_source_path, referenced_setup_rows,
     requests_comparison,
 )
 from backend.services.finn_v2_coach_evidence_plan import (
     CoachEvidencePlan, coach_evidence_plan, complete_verified_plan_check,
-    personal_plan_advice_request, verified_ambiguous_plan_answer,
+    personal_coach_decision_request, personal_plan_advice_request,
+    verified_ambiguous_plan_answer,
     explicitly_named_setup, safe_setup_choice_name,
     verified_missing_plan_answer,
 )
@@ -510,7 +511,10 @@ def _personal_context_preflight_request(
     account_subject = bool(set(explicit_entities) & {
         "portfolio", "plan", "setup", "strategy", "bot", "scores", "watchlist",
     }) or bool(mentioned_catalog_symbols(message))
-    return personal_language and (coaching_question or account_subject)
+    return personal_language and (
+        coaching_question or account_subject
+        or personal_coach_decision_request(message, read_only=read_only)
+    )
 
 
 def _personal_context_supplemental_reads(
@@ -9040,7 +9044,7 @@ class FinnResponsesFrontDoor:
             locale=locale,
             force_read_repair=force_read_repair,
             personal_context_reads=personal_context_reads,
-            required_read_tool_name=(
+            required_read_tool_name=(selected_read_tool := (
                 coach_scope_required_tool
                 if coach_scope_required_tool
                 else "get_active_plan_and_strategy"
@@ -9146,7 +9150,7 @@ class FinnResponsesFrontDoor:
                         pending_operation=pending_operation,
                     ))
                 else None
-            ),
+            )),
             rejection_feedback=rejection_feedback,
             model_led_coach=getattr(self, "model_led_coach", False),
             read_only_turn=is_read_only_turn or bool(unsupported_pair),
@@ -9271,6 +9275,10 @@ class FinnResponsesFrontDoor:
                     "next_step_required": coach_plan.next_step_required,
                     "personal_plan_advice": coach_plan.personal_plan_advice,
                     "read_tools": coach_plan.read_tools,
+                    "source_path": coach_source_path(
+                        coach_plan.read_tools, result.tool_trace,
+                        required_tool=selected_read_tool,
+                    ),
                     **({"selected_setup_id": portfolio_plan_choice_id}
                        if portfolio_plan_choice_id is not None else {}),
                     **({"benchmark_score": next(iter(source_scores))} if len(source_scores) == 1 else {}),

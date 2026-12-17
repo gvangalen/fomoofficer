@@ -107,7 +107,7 @@ def _bundle_failure_categories(selected_calls, trace) -> dict[str, bool]:
     }
 
 
-async def run() -> dict[str, bool]:
+async def run(message: str | None = None) -> dict[str, bool]:
     if not os.getenv("OPENAI_API_KEY"):
         raise RuntimeError("provider_secret_missing")
     # A real ETF does not produce a new exchange quote on weekends. This
@@ -187,7 +187,7 @@ async def run() -> dict[str, bool]:
         front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
         with patch.object(FinnResponsesReadExecutor, "__call__", execute):
             outcome = await front.run(
-                message=("Wat kan ik nu concreet controleren in mijn opgeslagen SPY-plan? "
+                message=(message or "Wat kan ik nu concreet controleren in mijn opgeslagen SPY-plan? "
                          "Houd rekening met mijn risicostijl. Lees alleen."),
                 instructions=FinnResponsesFrontDoor._model_led_instructions("nl"),
                 conversation_context={}, verified_asset=None,
@@ -234,9 +234,20 @@ async def run() -> dict[str, bool]:
 
 
 def main() -> None:
-    checks = asyncio.run(run())
-    print(" ".join(f"{key}={'PASS' if value else 'FAIL'}" for key, value in checks.items()))
-    if not all(checks.values()):
+    questions = (
+        ("baseline", None),
+        ("personal_position_decision",
+         "Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan? "
+         "Houd rekening met mijn risicostijl. Lees alleen."),
+    )
+    failed = False
+    for label, message in questions:
+        checks = asyncio.run(run(message))
+        print(label + " " + " ".join(
+            f"{key}={'PASS' if value else 'FAIL'}" for key, value in checks.items()
+        ))
+        failed |= not all(checks.values())
+    if failed:
         raise SystemExit(1)
 
 
