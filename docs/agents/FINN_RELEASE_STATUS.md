@@ -4,9 +4,39 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
+
+Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch
+`codex/cfo-guided-read-recovery-20261217`, kandidaat
+`cddb637c7461408a3c9b7eb2ce2810c91c326822`. Bij een
+onvolledige, alleen-lezen coachbron bewaart CFO de geslaagde bronlezingen
+en vraagt hij welk van maximaal twee onderdelen hij gericht moet
+nakijken. Het antwoord op die vraag start een door de server begrensde
+nieuwe leesvraag; een nieuwe zelfstandige gebruikersvraag vervangt de
+openstaande verduidelijking. Een technisch falen, bronconflict of
+actie-/veiligheidsafwijzing wordt niet omgezet in verzonnen advies.
+Uitgesloten handelsparen en historische vragen worden niet vernauwd tot
+een actueel ander besluit. Er is geen order- of actiecontract aangepast.
+
+De gerichte backendset slaagde met **1.207 tests**. De volledige lokale
+backendset op de kandidaat slaagde met **6.993 geslaagd, 10 bestaande
+skips en 70 waarschuwingen**. Onafhankelijke read-only QA- en
+Securitycodereviews vonden geen blokkade. [PR #1748](https://github.com/gvangalen/fomoofficer/pull/1748),
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49986721983)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/49986962534)
+slaagden op de kandidaat; de providervalidatiestap werd uitgevoerd en
+slaagde. Merge-SHA `3409c3d11ed331735a35ec1247816b6b36c6bfca`;
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/49989029269)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/49990187482)
+slaagden. GitHub `main`, backend `/api/health` en frontend
+`/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
+documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
+controle van hun definitieve publieke SHA volgt onafhankelijke live QA
+van de gerichte verduidelijkingsflow.
+
 ## CFO-analyse: broncontrole voor twee botbesluiten (17 december 2026)
 
-Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Branch
+Phase: `ACCEPTED_BROWSER_MATRIX`. Branch
 `codex/cfo-multibot-coverage-repair-20261217`, kandidaat
 `fec5e5b6f91390a81bb4ea8a82738643e9bc1b89`. Onafhankelijke live QA
 op `32f55555` gaf `NOT_ACCEPTED`: de BTC/EUR-positievraag werkte, maar
@@ -33,7 +63,12 @@ en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/499781825
 slaagden. GitHub `main`, backend `/api/health` en frontend
 `/build-info.json` rapporteerden diezelfde SHA met HTTP 200. Deze
 documentatiecommit start nog een laatste main-CI en Auto Deploy. Na
-controle van hun definitieve publieke SHA volgt onafhankelijke live QA.
+controle van hun definitieve publieke SHA volgde onafhankelijke live QA.
+Die accepteerde de ingelogde browsermatrix op `3889f0267ea7e854d03149ea140e32d0b2bc0770`:
+de tweebotvraag bleef stabiel in twee nieuwe chats en na refresh, de
+BTC/EUR-positievraag bleef bronvoorzichtig en de veiligheidsvragen
+gaven geen voorstel of uitvoering. Terminale polling/SSE-pariteit en
+afzonderlijke opgeslagen backend-orderstatus bleven ongetest.
 
 ## CFO-analyse: eerste-beurt-vergelijking van twee bots (17 december 2026)
 
