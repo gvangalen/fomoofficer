@@ -40,6 +40,14 @@ correcties geen blocker. [PR #1767](https://github.com/gvangalen/fomoofficer/pul
 is de reparatiekandidaat. PR-CI en echte provider-/selectorvalidatie lopen;
 deployment en onafhankelijke live herhaling zijn nog open.
 
+De [providerproef op 05f75e30](https://github.com/gvangalen/fomoofficer/actions/runs/50162018983)
+las de juiste bundel, setup, paar en score maar faalde op een onvoldoende
+concrete plancontrole. De beperkte brongebonden antwoordopbouw verwerkt nu
+ook een positiecontrole of algemene scorecontrole die geen bruikbare
+plancontrole oplevert. Zij vervangt dan de volledige modeltekst uitsluitend
+bij de bestaande eenduidige bronvoorwaarden. De 60 gerichte coachtests
+slagen; nieuwe volledige backend- en providerproeven volgen.
+
 Eerdere releasebranch: `codex/cfo-coach-cycle-trace-20261217`.
 De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
 regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen

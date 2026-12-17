@@ -287,7 +287,8 @@ def complete_personal_plan_next_check(
     position or order claim. Ambiguous source binding leaves the verifier in
     charge of rejecting the answer.
     """
-    if (coach_answer_gap(plan, answer) != "coach_plan_check_missing"
+    gap = coach_answer_gap(plan, answer)
+    if (gap not in {None, "coach_plan_check_missing"}
             or not plan.personal_plan_advice
             or set(plan.topics) - {"setup", "score", "portfolio"}):
         return answer

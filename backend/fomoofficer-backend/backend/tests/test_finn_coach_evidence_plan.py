@@ -1065,7 +1065,12 @@ def test_personal_decision_variants_share_plan_coach_contract(question, topics):
     assert not personal_coach_decision_request(question, read_only=False)
 
 
-def test_personal_portfolio_plan_answer_gets_one_grounded_next_check():
+@pytest.mark.parametrize("text", [
+    "Je Rustig SPY Plan en portefeuille zijn gelezen; de score is 99.",
+    "Je Rustig SPY Plan en portefeuille zijn gelezen. Controleer je positie.",
+    "Je plan en portefeuille zijn gelezen. Controleer de score.",
+])
+def test_personal_portfolio_plan_answer_gets_one_grounded_next_check(text):
     question = "Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan?"
     plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
     assert plan is not None and plan.personal_plan_advice
@@ -1083,7 +1088,6 @@ def test_personal_portfolio_plan_answer_gets_one_grounded_next_check():
         {"scope": "read_portfolio", "status": "completed", "data": {"positions": []}},
     ]}},)
     contract = {"question": question, "targets": [{"setup_id": 17, "name": "Rustig SPY Plan"}]}
-    text = "Je Rustig SPY Plan en portefeuille zijn gelezen; de score is 99."
     completed = complete_personal_plan_next_check(
         plan, text, contract=contract, tool_trace=trace, locale="nl",
     )
