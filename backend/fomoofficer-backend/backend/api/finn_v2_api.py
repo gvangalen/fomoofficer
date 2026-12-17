@@ -270,9 +270,9 @@ async def get_finn_v2_conversation(
             FinnV2Run.conversation_id == conversation_id,
             FinnV2Run.visibility == "visible",
         )
-        .order_by(FinnV2Run.created_at.asc())
+        .order_by(FinnV2Run.created_at.desc(), FinnV2Run.id.desc())
         .limit(100)
-    )).scalars().all()
+    )).scalars().all()[::-1]
     offered = (await db.execute(text("""
         SELECT source_run_id,id,candidate_text,version
         FROM finn_memory_candidates
@@ -364,6 +364,14 @@ async def get_finn_v2_conversation(
                 if guided_draft.get("requested_slot") and guided_draft.get("missing_inputs") and choices:
                     message["guided_draft"] = guided_draft
                     message["choice_options"] = choices
+                elif run is runs[-1] and choices and response.get("uncertainty") == ["coach_read_scope_choice"]:
+                    # The latest open read choice remains actionable after a
+                    # refresh. Earlier choices are history, not active prompts.
+                    message["clarification"] = {
+                        "reason": "coach_read_scope_choice",
+                        "choices": [choice["reply"] for choice in choices
+                                    if isinstance(choice, dict) and isinstance(choice.get("reply"), str)],
+                    }
             pending = pending_by_run.get(getattr(run, "id", None))
             if pending is not None:
                 message["pending_proposal"] = pending

@@ -57,6 +57,12 @@ def test_v2_history_is_owner_scoped_and_restores_only_visible_text(monkeypatch):
                 "missing_inputs": ["timeframe"], "draft_status": "collecting",
             }},
         }),
+        SimpleNamespace(message="Wat weet je van mijn BTC/EUR-plan?", status="clarification_required", response_json={
+            "content": "Ik heb de setup gelezen. Welke bron eerst?",
+            "uncertainty": ["coach_read_scope_choice"],
+            "choice_options": [{"label": "je opgeslagen setup", "reply": "je opgeslagen setup"},
+                               {"label": "je portefeuille", "reply": "je portefeuille"}],
+        }),
     ]
 
     class _Db:
@@ -80,7 +86,8 @@ def test_v2_history_is_owner_scoped_and_restores_only_visible_text(monkeypatch):
             assert "visibility = 'visible'" in sql
             if "finn_v2_runs.message" in sql and "finn_v2_runs.id" not in sql:
                 return _Rows([runs[0].message])
-            return _Rows(runs)
+            assert "created_at DESC" in sql and "id DESC" in sql
+            return _Rows(runs[::-1])
 
     async def _current_user(request: Request):
         assert request.headers["authorization"] == "Bearer history-test"
@@ -123,6 +130,10 @@ def test_v2_history_is_owner_scoped_and_restores_only_visible_text(monkeypatch):
          "guided_draft": {"operation_id": "create_setup", "requested_slot": "timeframe",
                           "missing_inputs": ["timeframe"], "draft_status": "collecting"},
          "choice_options": [{"label": "1D", "reply": "1D"}, {"label": "4H", "reply": "4H"}]},
+        {"role": "user", "content": "Wat weet je van mijn BTC/EUR-plan?"},
+        {"role": "assistant", "content": "Ik heb de setup gelezen. Welke bron eerst?",
+         "clarification": {"reason": "coach_read_scope_choice",
+                           "choices": ["je opgeslagen setup", "je portefeuille"]}},
     ]
     assert foreign.status_code == 404
 
@@ -157,12 +168,13 @@ def test_v2_history_restores_only_latest_owner_scoped_pending_proposal(monkeypat
             assert "user_id = 351" in sql
             if "FROM finn_v2_conversations" in sql:
                 return _Rows([SimpleNamespace(id="finn-v2-conv-owned")])
+            assert "created_at DESC" in sql and "id DESC" in sql
             return _Rows([
-                SimpleNamespace(id="run-old", message="Oud voorstel", response_json={
-                    "content": "Oude kaart", "proposal_id": "old-proposal",
-                }),
                 SimpleNamespace(id="run-open", message="Nieuw voorstel", response_json={
                     "content": "Dit is je ETH-concept.", "proposal_id": proposal.id,
+                }),
+                SimpleNamespace(id="run-old", message="Oud voorstel", response_json={
+                    "content": "Oude kaart", "proposal_id": "old-proposal",
                 }),
             ])
 

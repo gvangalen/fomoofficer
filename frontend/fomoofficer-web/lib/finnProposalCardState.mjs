@@ -135,6 +135,13 @@ export function mapBackendSessionMessages(messages = []) {
           ? { state: { run_id: message.run_id, run_status: "completed" } } : {}),
       };
       const guided = message.role === "assistant" ? message.guided_draft : null;
+      if (message.role === "assistant" && message.clarification?.reason === "coach_read_scope_choice"
+          && Array.isArray(message.clarification.choices)) {
+        return {
+          ...base,
+          state: { run_status: "clarification_required", clarification: message.clarification },
+        };
+      }
       if (guided?.requested_slot && Array.isArray(guided.missing_inputs)
           && guided.missing_inputs.length && Array.isArray(message.choice_options)
           && message.choice_options.length) {

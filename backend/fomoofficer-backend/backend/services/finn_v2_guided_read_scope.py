@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
+from typing import Any
+
+from backend.services.finn_v2_coach_source_fallback import _number, _source_moment
 
 
 SCOPE_LABELS = {
@@ -28,6 +32,126 @@ SCOPE_LABELS = {
         "read_market_snapshot": "der Kurs", "read_latest_report": "der Bericht",
     },
 }
+
+
+def known_read_facts(
+    message: str, evidence: tuple[dict[str, Any], ...], locale: str,
+    user_time_zone: str | None = None,
+) -> list[str]:
+    """State only small, unambiguous facts from this turn's completed owner reads."""
+    language = str(locale or "nl").split("-", 1)[0].lower()
+    if language != "nl":
+        return []
+    pairs = {pair.upper() for pair in re.findall(
+        r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
+    )}
+    if len(pairs) > 1:
+        return []
+    pair = next(iter(pairs)) if pairs else None
+    bots = set(re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I))
+    bot_id = int(next(iter(bots))) if len(bots) == 1 else None
+    rows = [item for item in evidence if item.get("status") == "completed"
+            and isinstance(item.get("data"), Mapping)]
+    facts: list[str] = []
+    if pair:
+        setups = {str(data.get("name") or "").strip() for item in rows
+                  if item.get("scope") == "read_active_setup"
+                  for data in [item["data"]]
+                  if str(data.get("pair") or "").upper() == pair
+                  and isinstance(data.get("name"), str)
+                  and 0 < len(data["name"].strip()) <= 100
+                  and not re.search(r"[\x00-\x1f\x7f]", data["name"])}
+        if len(setups) == 1:
+            facts.append(f"Opgeslagen {pair}-setup: ‘{next(iter(setups))}’.")
+        elif len(setups) > 1:
+            facts.append(f"Voor {pair} zijn {len(setups)} verschillende opgeslagen setups gelezen; ik kies er niet één zonder koppeling.")
+        scores = {(float(data["benchmark_score"]), str(
+            data.get("oldest_indicator_source_observed_at") or item.get("as_of") or data.get("as_of") or ""
+        )) for item in rows if item.get("scope") == "read_asset_scores"
+                  for data in [item["data"]]
+                  if str(data.get("pair") or "").upper() == pair
+                  and data.get("source_status") == "available"
+                  and type(data.get("benchmark_score")) in {int, float}
+                  and 0 <= data["benchmark_score"] <= 100}
+        if len(scores) == 1:
+            score, raw_moment = next(iter(scores))
+            moment = _source_moment(raw_moment, user_time_zone)
+            facts.append(f"Laatst gelezen score voor {pair}: {score:g}/100"
+                         + (f"; oudste indicatorbron {moment}." if moment else "; bronmoment onbekend."))
+    if bot_id is not None:
+        decisions = {(
+            str(decision.get("action") or "").lower(),
+            str(decision.get("decision_at") or ""),
+            str(decision.get("pair") or "").upper() if decision.get("bot_pair_bound") is True else "",
+            decision.get("is_live"),
+        ) for item in rows if item.get("scope") == "read_review_history"
+             for decision in item["data"].get("latest_bot_decisions") or []
+             if isinstance(decision, Mapping) and decision.get("bot_id") == bot_id
+             and isinstance(decision.get("action"), str)}
+        if len(decisions) == 1:
+            action, raw_moment, decision_pair, is_live = next(iter(decisions))
+            moment = _source_moment(raw_moment, user_time_zone)
+            environment = "Live" if is_live is True else "Paper" if is_live is False else ""
+            relation = (f"voor {decision_pair}" if decision_pair
+                        else "zonder bevestigd handelspaar")
+            facts.append(f"{environment + ' ' if environment else ''}bot {bot_id}: "
+                         f"laatste opgeslagen besluit ‘{action}’ {relation}"
+                         + (f" van {moment}." if moment else "; beslismoment onbekend."))
+        asset = pair.split("/", 1)[0] if pair else None
+        positions = [bot for item in rows if item.get("scope") == "read_portfolio"
+                     for bot in item["data"].get("bots") or []
+                     if isinstance(bot, Mapping) and bot.get("bot_id") == bot_id
+                     and bot.get("is_live") is False
+                     and (asset is None or str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset)]
+        if len(positions) == 1:
+            quantity = _number(positions[0].get("position_qty"))
+            symbol = str(positions[0].get("symbol") or "").upper().split("/", 1)[0]
+            if quantity is not None and re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
+                facts.append(f"Paper-positie van bot {bot_id}: {quantity} {symbol}; "
+                             "deze positielezing bewijst geen handelspaar voor het botbesluit.")
+    return facts[:4]
+
+
+def qualify_current_score_wording(
+    text: str, evidence: tuple[dict[str, Any], ...],
+    user_time_zone: str | None = None,
+) -> str:
+    """Keep a verified score from sounding newer than its oldest input."""
+    current = re.search(
+        r"\b(?:actuele|huidige)\s+(?:geverifieerde\s+)?benchmarkscore\b",
+        text, re.I,
+    )
+    if not current:
+        return text
+    score_rows = [item for item in evidence
+                  if item.get("scope") == "read_asset_scores"
+                  and item.get("status") == "completed"
+                  and isinstance(item.get("data"), Mapping)
+                  and item["data"].get("source_status") == "available"]
+    if len(score_rows) != 1:
+        return text
+    score_data = score_rows[0]["data"]
+    pair = str(score_data.get("pair") or "").upper()
+    mentioned_pairs = {value.upper() for value in re.findall(
+        r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", text, re.I,
+    )}
+    if not pair or mentioned_pairs != {pair}:
+        return text
+    score = score_data.get("benchmark_score")
+    if type(score) not in {int, float} or not 0 <= score <= 100:
+        return text
+    score_repr = f"{score:g}"
+    nearby = text[current.end():current.end() + 100]
+    if not any(re.search(rf"(?<!\d){re.escape(value)}(?!\d)", nearby)
+               for value in {score_repr, score_repr.replace(".", ",")}):
+        return text
+    source = (score_rows[0]["data"].get("oldest_indicator_source_observed_at")
+              or score_rows[0].get("as_of") or score_rows[0]["data"].get("as_of"))
+    moment = _source_moment(source, user_time_zone)
+    revised = text[:current.start()] + "laatst beschikbare benchmarkscore" + text[current.end():]
+    if moment and moment not in revised:
+        revised += f" De oudste indicatorbron voor die score is van {moment}."
+    return revised
 
 
 def selected_read_scope(

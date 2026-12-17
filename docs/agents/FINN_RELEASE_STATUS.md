@@ -6,7 +6,23 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gerichte bronvraag bij onvolledig antwoord (17 december 2026)
 
-Phase: `LIVE_REPAIR_PENDING_INDEPENDENT_QA`. Branch
+Phase: `NOT_ACCEPTED_REPAIR_IN_PROGRESS`. Onafhankelijke live QA op
+`3178beb8c0239715f5c59cfc3d74f711c4196d79` gaf `NOT_ACCEPTED`:
+de eerste verduidelijking noemde geen concreet gelezen plan-, score-, positie-
+of botfeit. Een vervolg noemde een oudere indicatorbron niet bij een als
+actueel omschreven score, en na refresh verdwenen de klikbare leeskeuzes.
+De nieuwe lokale reparatie op branch
+`codex/cfo-guided-read-known-facts-fix-20261217` toont uitsluitend
+eenduidige, zojuist gelezen feiten met expliciete paarbinding en bronmoment,
+herstelt de actieve keuze uit de nieuwste gespreksbeurten en kwalificeert
+een scoreclaim met zijn oudste indicatorbron wanneer paar en waarde kloppen.
+De volledige lokale backendset slaagde met **6.997 tests, 10 bestaande skips**;
+frontendbuild, typecheck en de relevante frontendtests slaagden.
+Onafhankelijke read-only QA-, Security- en Architectuurcodereviews vonden
+na correcties geen blokkade. Providerproef, CI, uitrol en live hertest zijn
+nog niet uitgevoerd voor deze kandidaat.
+
+Eerdere branch
 `codex/cfo-guided-read-recovery-20261217`, kandidaat
 `cddb637c7461408a3c9b7eb2ce2810c91c326822`. Bij een
 onvolledige, alleen-lezen coachbron bewaart CFO de geslaagde bronlezingen

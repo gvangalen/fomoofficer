@@ -39,6 +39,18 @@ test("a restored guided question keeps its server-approved reply choices", () =>
   ]);
 });
 
+test("a restored open read clarification keeps its two choices", () => {
+  const [message] = mapBackendSessionMessages([{ role: "assistant",
+    content: "Ik heb de setup gelezen. Welke bron eerst?",
+    clarification: { reason: "coach_read_scope_choice",
+      choices: ["je opgeslagen setup", "je portefeuille"] },
+  }]);
+  assert.deepEqual(conversationQuestionChoices(message), [
+    { label: "je opgeslagen setup", reply: "je opgeslagen setup" },
+    { label: "je portefeuille", reply: "je portefeuille" },
+  ]);
+});
+
 test("only an active server proposal restores its confirmable draft card", () => {
   const messages = mapBackendSessionMessages([
     { role: "assistant", content: "Oude kaart", proposal_id: "old" },

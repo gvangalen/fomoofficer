@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
-from backend.services.finn_v2_guided_read_scope import narrowed_read_question
+from backend.services.finn_v2_guided_read_scope import (
+    known_read_facts, narrowed_read_question, qualify_current_score_wording,
+)
 from backend.services.finn_v2_run_service import (
     _guided_read_recovery, _responses_clarification_original_message,
     _responses_verification_message,
@@ -148,3 +150,56 @@ def test_second_turn_verification_uses_narrow_read_or_new_question_only():
         pending_clarification=pending, message="Wat is de actuele SOL/EUR-koers?", locale="nl",
     )
     assert new_question == "Wat is de actuele SOL/EUR-koers?"
+
+
+def test_partial_read_names_verified_pair_score_and_unbound_bot_without_buy_claim():
+    question = ("Wat weet je van mijn BTC/USDT-plan, score en het laatste "
+                "besluit van bot 129? Lees alleen.")
+    evidence = (
+        {"scope": "read_active_setup", "status": "completed",
+         "data": {"pair": "BTC/USDT", "name": "Rustige BTC-opbouw"}},
+        {"scope": "read_asset_scores", "status": "completed",
+         "data": {"pair": "BTC/USDT", "source_status": "available", "benchmark_score": 36.7,
+                  "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"}},
+        {"scope": "read_review_history", "status": "completed",
+         "data": {"latest_bot_decisions": [
+             {"bot_id": 129, "pair": None, "action": "hold",
+              "decision_at": "2026-12-17T19:00:00+00:00"},
+         ]}},
+        {"scope": "read_portfolio", "status": "completed",
+         "data": {"bots": [{"bot_id": 129, "is_live": False,
+                            "symbol": "BTC", "position_qty": 0.125}]}},
+    )
+    facts = known_read_facts(question, evidence, "nl", "Europe/Amsterdam")
+    assert "Rustige BTC-opbouw" in facts[0]
+    assert "36.7/100" in facts[1]
+    assert "2026-12-16 01:00:00 CET" in facts[1]
+    assert "bot 129" in facts[2].lower()
+    assert "BTC/USDT" not in facts[2]
+    assert "zonder bevestigd handelspaar" in facts[2]
+    assert "Paper-positie van bot 129: 0,125 BTC" in facts[3]
+    assert "koop" not in " ".join(facts).lower()
+    other_pair = ({"scope": "read_review_history", "status": "completed",
+                   "data": {"latest_bot_decisions": [{"bot_id": 129, "pair": "BTC/EUR",
+                       "bot_pair_bound": True, "is_live": False, "action": "hold"}]}},)
+    assert "voor BTC/EUR" in known_read_facts(question, other_pair, "nl")[0]
+
+
+def test_current_score_wording_is_qualified_by_oldest_indicator_source():
+    answer = "Voor BTC/USDT is de actuele geverifieerde benchmarkscore 36,7/100."
+    evidence = ({"scope": "read_asset_scores", "status": "completed",
+                 "data": {"source_status": "available", "pair": "BTC/USDT",
+                          "benchmark_score": 36.7,
+                          "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"}},)
+    revised = qualify_current_score_wording(answer, evidence, "Europe/Amsterdam")
+    assert "laatst beschikbare benchmarkscore" in revised
+    assert "2026-12-16 01:00:00 CET" in revised
+    assert qualify_current_score_wording(answer, (), "Europe/Amsterdam") == answer
+    assert qualify_current_score_wording(
+        "Voor AAPL/USD is de actuele geverifieerde benchmarkscore 36,7/100.",
+        evidence, "Europe/Amsterdam",
+    ).endswith("36,7/100.")
+    assert qualify_current_score_wording(
+        "BTC/USDT is 40/100 en BTC/EUR heeft de actuele geverifieerde benchmarkscore 36,7/100.",
+        evidence, "Europe/Amsterdam",
+    ).endswith("36,7/100.")
