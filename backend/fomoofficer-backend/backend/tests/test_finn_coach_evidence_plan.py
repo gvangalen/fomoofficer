@@ -1078,7 +1078,8 @@ def test_personal_portfolio_plan_answer_gets_one_grounded_next_check():
             "symbol": "SPY", "asset_class": "etf", "quote_currency": "USD"}},
         {"scope": "read_asset_scores", "status": "completed", "as_of": "2026-12-04", "data": {
             "symbol": "SPY", "quote_currency": "USD", "market_id": None,
-            "benchmark_score": 65, "source_status": "available"}},
+            "benchmark_score": 65, "source_status": "available",
+            "oldest_indicator_source_observed_at": "2026-12-03T20:00:00Z"}},
         {"scope": "read_portfolio", "status": "completed", "data": {"positions": []}},
     ]}},)
     contract = {"question": question, "targets": [{"setup_id": 17, "name": "Rustig SPY Plan"}]}
@@ -1087,7 +1088,7 @@ def test_personal_portfolio_plan_answer_gets_one_grounded_next_check():
         plan, text, contract=contract, tool_trace=trace, locale="nl",
     )
     assert "Controleer bij de volgende scoremeting" in completed
-    assert "bronmoment 2026-12-04" in completed
+    assert "scoremoment 2026-12-04; oudste indicatorbron 2026-12-03T20:00:00Z" in completed
     assert "op of boven je opgeslagen ondergrens van 60" in completed
     assert "scoreband" not in completed
     assert "score is 99" not in completed

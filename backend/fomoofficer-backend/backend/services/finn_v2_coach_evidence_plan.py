@@ -382,10 +382,18 @@ def complete_personal_plan_next_check(
     source_moment = str(scores[0].get("as_of") or score_row.get("as_of"))
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?", source_moment):
         return answer
+    indicator_moment = score_row.get("oldest_indicator_source_observed_at")
+    if indicator_moment is not None and not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?",
+        str(indicator_moment),
+    ):
+        return answer
+    moment_text = (f"scoremoment {source_moment}; oudste indicatorbron {indicator_moment}"
+                   if indicator_moment else f"scoremoment {source_moment}")
     portfolio_text = (" Je portefeuille is gelezen, maar daarmee is de door jou genoemde "
                       f"{pair}-positie niet vastgesteld." if "portfolio" in plan.topics else "")
     return (f"Voor je opgeslagen plan ‘{name}’ ({pair}) is de laatst beschikbare "
-            f"benchmarkscore {score:g} (bronmoment {source_moment}); die ligt {relation}."
+            f"benchmarkscore {score:g} ({moment_text}); die ligt {relation}."
             f"{risk_text}{portfolio_text} "
             "Controleer bij de volgende scoremeting of de score aan je opgeslagen grens voldoet "
             "en controleer de positie in je portefeuille voordat je iets wijzigt.")
