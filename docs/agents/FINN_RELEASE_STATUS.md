@@ -11,7 +11,11 @@ Active goal: repair the user's security findings against production baseline
 `13756b6c9b8aa30c61f598d249f5ff82e51778b1` on branch
 `codex/security-hardening-20261217`. No production rollout or Live expansion
 is approved by this status. The earlier CFO source-read verdict below remains
-historical and is not superseded by these local security tests.
+historical and is not superseded by these local security tests. During final
+review, current main `2ff4324f645f07a565c103ce84913f27a6ecdedf` was
+integrated to preserve the parallel CFO coach changes. The worker/provider
+matrices and image proof below were measured before that integration; combined
+regression/CI evidence is tracked on [PR #1766](https://github.com/gvangalen/fomoofficer/pull/1766).
 
 Controls include pinned/validated push transport, session-bound JWT revocation,
 Redis SSE admission/deadlines, cookie CSRF and production CORS hardening,
@@ -52,6 +56,58 @@ Backend and full web audits report zero known advisories. Mobile reports
 All-ref history gitleaks findings were independently triaged (11 test/CI
 fixtures, 2 code false positives); no real credential identified. This does not
 verify deployment secrets or account-level provider policy.
+
+## CFO: gedeelde adviesintentie en bronpad (17 december 2026)
+
+Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch `codex/cfo-coach-cycle-trace-20261217`.
+De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
+regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen
+persoonlijke-planroute voor natuurlijke beslisvragen zoals “Wat zou jij doen
+met mijn SOL/EUR-plan en botvoorstel?” en “Wat betekent mijn AAPL/USD-positie
+voor mijn plan?”. Het bestaande coachcontract vereist dan ook een concrete
+volgende controle. Het legt per huidige antwoordbeurt de servergekozen
+verplichte leestool en de status van vereiste bronlezingen vast, zonder
+gebruikersgegevens of toolargumenten in de diagnosetrace. Een afgeronde
+bronlezing bewijst op zichzelf geen toereikende feiten voor advies. Bestaande
+actiecontracten en eigenaargrenzen zijn niet gewijzigd.
+
+Gemeten: 72 gerichte coach- en positiegevallen slaagden, evenals 1.207
+runtimegevallen. De nieuwe runtimeproeven lezen voor SOL, AAPL en BTC de
+vereiste bronnen en laten een algemeen antwoord door de verifier afwijzen.
+Een gemengde koopopdracht met “lees alleen” blijft een verduidelijking zonder
+lees- of orderactie. De volledige backendset op de bijgewerkte code slaagde
+met **7.020 tests, 10 bestaande skips en 70 waarschuwingen** op de eerste
+commit. De eerste [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50125355295)
+las het juiste persoonlijke plan en de score, maar faalde op een ontbrekende
+concrete volgende controle. De kandidaat bleef daarom offline. Een lokale
+reparatie bouwt het hele antwoord opnieuw op uit gecontroleerde plan-,
+score- en profielbronnen; zij plakt geen controle achter onbewezen modeltekst
+en beweert geen positie uit een lege portefeuilleleesactie. Zij onderscheidt
+het scoremoment van de oudste indicatorbron. De volledige backendset op deze
+revisie slaagde met **7.022 tests, 10 bestaande skips en 70 waarschuwingen**.
+Een volgende [providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50129305381)
+toonde een andere structurele fout: het model koos EUR bij de expliciet
+gevraagde SPY/USD-lezing. De gedeelde read-grens bindt nu ook een expliciet
+genoemd aandelen- of ETF-paar aan de juiste catalogusvaluta. Een gerichte
+runtimeproef met een opzettelijk verkeerde modelkeuze slaagt. De volledige
+backendset op kandidaat `a82a3a2d` slaagde met **7.022 tests, 10 bestaande
+skips en 70 waarschuwingen**. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50131143966)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50131149029)
+slaagden op die SHA. De providerproef bevestigde de exacte planbundel,
+SPY/USD-paarbinding, scoregrens en concrete controle; ook de
+FINN-selectorproef slaagde. Onafhankelijke QA-, Security- en
+Architectuurreviews vonden na correcties geen codeblokkade. De finale
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50134440097)
+en [provider- en selectorworkflow](https://github.com/gvangalen/fomoofficer/actions/runs/50134438549)
+slaagden op documentatie-SHA `b94189d2243bf422e1f68a2f2d851b353745bbcc`.
+[PR #1764](https://github.com/gvangalen/fomoofficer/pull/1764) is samengevoegd
+als `f49781951dedab6ea8fdbbfedcde95a4698fe203`. De
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50137948719)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50139240367)
+slaagden; GitHub main, backend `/api/health` en frontend `/build-info.json`
+meldden deze SHA met HTTP 200. Deze statusupdate veroorzaakt een laatste
+main-CI en Auto Deploy. Onafhankelijke live QA start pas nadat de definitieve
+publieke SHA opnieuw gelijk is aan main; het productverdict is nog open.
 
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 

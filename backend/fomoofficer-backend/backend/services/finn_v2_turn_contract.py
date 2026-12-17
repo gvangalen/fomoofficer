@@ -420,6 +420,56 @@ def turn_contract_gap(
     return None
 
 
+def coach_source_path(
+    read_tools: tuple[str, ...], tool_trace: tuple[dict[str, Any], ...],
+    *, required_tool: str | None = None,
+) -> dict[str, Any]:
+    """Record the bounded source path for one read-only coach turn.
+
+    This is diagnostic metadata, not evidence that a fact is true. In
+    particular, an attempted read and a completed read are different states.
+    Raw owner data and tool arguments are deliberately omitted.
+    """
+    required = tuple(dict.fromkeys(read_tools))
+    outcomes: dict[str, set[str]] = {scope: set() for scope in required}
+    selected_tools: list[str] = []
+    for call in tool_trace:
+        if not isinstance(call, dict):
+            continue
+        name = call.get("name")
+        if (isinstance(name, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", name)
+                and name not in selected_tools):
+            selected_tools.append(name)
+        result = call.get("result")
+        if not isinstance(result, dict):
+            continue
+        for item in result.get("results") or ():
+            if not isinstance(item, dict):
+                continue
+            scope = item.get("scope")
+            status = item.get("status")
+            if isinstance(scope, str) and scope in outcomes and isinstance(status, str) and status:
+                outcomes[scope].add(status)
+    states = {
+        scope: ("mixed" if "completed" in statuses and "unavailable" in statuses else
+                "completed" if "completed" in statuses else
+                "unavailable" if "unavailable" in statuses else
+                "attempted" if statuses else "not_read")
+        for scope, statuses in outcomes.items()
+    }
+    return {
+        "selected_tools": selected_tools[:8],
+        "required_tool": (required_tool if isinstance(required_tool, str)
+                          and re.fullmatch(r"[a-z][a-z0-9_]{0,63}", required_tool)
+                          else None),
+        "required_sources": list(required),
+        "source_states": states,
+        "source_statuses": {scope: sorted(statuses) for scope, statuses in outcomes.items()},
+        "not_read": [scope for scope, state in states.items() if state == "not_read"],
+        "unavailable": [scope for scope, state in states.items() if state == "unavailable"],
+    }
+
+
 def can_compose_after_first_read(contract: Mapping[str, Any]) -> bool:
     """A general tradeoff needs a bounded explanation, not repeated account reads."""
     requested_facts = set(contract.get("requested_fields") or ())

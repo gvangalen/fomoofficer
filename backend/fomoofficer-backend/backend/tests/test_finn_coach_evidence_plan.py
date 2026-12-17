@@ -1,10 +1,12 @@
 from backend.services.finn_v2_coach_evidence_plan import (
-    coach_answer_gap, coach_evidence_plan, complete_verified_plan_check,
-    personal_plan_advice_request, verified_ambiguous_plan_answer,
+    coach_answer_gap, coach_evidence_plan, complete_personal_plan_next_check,
+    complete_verified_plan_check,
+    personal_coach_decision_request, personal_plan_advice_request,
+    verified_ambiguous_plan_answer,
     verified_missing_plan_answer,
 )
 import pytest
-from backend.services.finn_v2_turn_contract import turn_contract_gap
+from backend.services.finn_v2_turn_contract import coach_source_path, turn_contract_gap
 from backend.services.finn_v2_coach_source_fallback import (
     coach_source_coverage_gap, render_coach_source_fallback,
 )
@@ -1004,6 +1006,115 @@ def test_coach_coverage_rejects_omitted_sources_and_answer_parts():
     assert turn_contract_gap(contract, "De setupscore is 52,7. De botbeslissing heeft "
                              "als reden een gesloten beurs. Het rapport is ouder. "
                              "Wacht tot de opening en controleer opnieuw.") is None
+
+
+def test_coach_source_path_separates_completed_unavailable_and_not_read():
+    trace = (
+        {"name": "get_active_plan_and_strategy", "result": {"results": [
+            {"scope": "read_active_setup", "status": "completed", "data": {"name": "private"}},
+            {"scope": "read_asset_scores", "status": "unavailable"},
+        ]}},
+        {"name": "answer_directly", "result": {"results": [
+            {"scope": "read_asset_scores", "status": "completed", "data": {"benchmark_score": 42}},
+        ]}},
+    )
+    path = coach_source_path(
+        ("read_active_setup", "read_asset_scores", "read_portfolio"), trace,
+    )
+    assert path["selected_tools"] == ["get_active_plan_and_strategy", "answer_directly"]
+    assert path["source_states"] == {
+        "read_active_setup": "completed", "read_asset_scores": "mixed",
+        "read_portfolio": "not_read",
+    }
+    assert path["not_read"] == ["read_portfolio"]
+    assert path["unavailable"] == []
+    assert path["source_statuses"]["read_asset_scores"] == ["completed", "unavailable"]
+    assert "private" not in str(path)
+
+
+def test_coach_source_path_preserves_unavailable_without_claiming_completion():
+    path = coach_source_path(("read_profile",), ({
+        "name": "get_personal_coaching_context", "result": {"results": [
+            {"scope": "read_profile", "status": "unavailable"},
+        ]},
+    },))
+    assert path["source_states"]["read_profile"] == "unavailable"
+    malformed = coach_source_path(("read_profile",), ({
+        "name": "x" * 1000, "result": {"results": [
+            {"scope": ["read_profile"], "status": "completed"},
+        ]},
+    },), required_tool="get_personal_coaching_context")
+    assert malformed["selected_tools"] == []
+    assert malformed["required_tool"] == "get_personal_coaching_context"
+    assert malformed["source_states"]["read_profile"] == "not_read"
+
+
+@pytest.mark.parametrize("question,topics", [
+    ("Wat zou jij doen met mijn SOL/EUR-plan en botvoorstel?", {"setup", "bot"}),
+    ("Wat betekent mijn AAPL/USD-positie voor mijn plan?", {"setup", "portfolio"}),
+    ("Zou jij mijn BTC/EUR-plan volgen gezien mijn positie en botbesluit?",
+     {"setup", "portfolio", "bot"}),
+])
+def test_personal_decision_variants_share_plan_coach_contract(question, topics):
+    assert personal_coach_decision_request(question, read_only=True)
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan is not None and plan.personal_plan_advice and plan.next_step_required
+    assert set(plan.topics) == topics
+    assert {"read_active_setup", "read_saved_setup_inventory", "read_asset_scores",
+            "read_market_snapshot", "read_bot_status"} <= set(plan.read_tools)
+    assert not personal_coach_decision_request(question, read_only=False)
+
+
+def test_personal_portfolio_plan_answer_gets_one_grounded_next_check():
+    question = "Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan?"
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan is not None and plan.personal_plan_advice
+    trace = ({"name": "get_active_plan_and_strategy", "result": {"results": [
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": 17, "name": "Rustig SPY Plan", "symbol": "SPY", "quote_currency": "USD",
+            "pair": "SPY/USD", "market_id": None, "min_benchmark_score": 60,
+        }},
+        {"scope": "read_active_asset", "status": "completed", "data": {
+            "symbol": "SPY", "asset_class": "etf", "quote_currency": "USD"}},
+        {"scope": "read_asset_scores", "status": "completed", "as_of": "2026-12-04", "data": {
+            "symbol": "SPY", "quote_currency": "USD", "market_id": None,
+            "benchmark_score": 65, "source_status": "available",
+            "oldest_indicator_source_observed_at": "2026-12-03T20:00:00Z"}},
+        {"scope": "read_portfolio", "status": "completed", "data": {"positions": []}},
+    ]}},)
+    contract = {"question": question, "targets": [{"setup_id": 17, "name": "Rustig SPY Plan"}]}
+    text = "Je Rustig SPY Plan en portefeuille zijn gelezen; de score is 99."
+    completed = complete_personal_plan_next_check(
+        plan, text, contract=contract, tool_trace=trace, locale="nl",
+    )
+    assert "Controleer bij de volgende scoremeting" in completed
+    assert "scoremoment 2026-12-04; oudste indicatorbron 2026-12-03T20:00:00Z" in completed
+    assert "op of boven je opgeslagen ondergrens van 60" in completed
+    assert "scoreband" not in completed
+    assert "score is 99" not in completed
+    assert "positie niet vastgesteld" in completed
+    assert coach_answer_gap(plan, completed) is None
+    assert complete_personal_plan_next_check(
+        plan, completed, contract=contract, tool_trace=trace, locale="nl",
+    ) == completed
+    assert complete_personal_plan_next_check(
+        plan, text, contract={"targets": [{"setup_id": 18, "name": "Ander"}]},
+        tool_trace=trace, locale="nl",
+    ) == text
+    assert complete_personal_plan_next_check(
+        plan, text, contract=contract, tool_trace=({"result": {"results": trace[0]["result"]["results"][:1]}},),
+        locale="nl",
+    ) == text
+    assert complete_personal_plan_next_check(
+        plan, text, contract={**contract, "question": question.replace("SPY/USD", "SPY/EUR")},
+        tool_trace=trace, locale="nl",
+    ) == text
+    from copy import deepcopy
+    invalid = deepcopy(trace)
+    invalid[0]["result"]["results"][2]["data"]["benchmark_score"] = 101
+    assert complete_personal_plan_next_check(
+        plan, text, contract=contract, tool_trace=invalid, locale="nl",
+    ) == text
 
 
 def test_coach_source_recovery_separates_quote_bot_report_and_missing_score():
