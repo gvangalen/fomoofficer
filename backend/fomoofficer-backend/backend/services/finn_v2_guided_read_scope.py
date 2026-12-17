@@ -165,7 +165,9 @@ def known_read_facts(
                               for position in asset_positions}
         if len(distinct_positions) == 1:
             quantity = _number(asset_positions[0].get("position_qty"))
-            value = _number(asset_positions[0].get("position_value_eur"))
+            raw_value = asset_positions[0].get("position_value_eur")
+            value = (f"{raw_value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                     if type(raw_value) in {int, float} and math.isfinite(raw_value) else None)
             if quantity is not None and value is not None:
                 facts.append(f"Alle Paper-bots samen hebben {quantity} {asset} "
                              f"in positie, met een gelezen waarde van €{value}.")

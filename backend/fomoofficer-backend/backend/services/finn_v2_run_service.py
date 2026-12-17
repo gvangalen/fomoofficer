@@ -1715,6 +1715,18 @@ def _responses_verification_message(
     )
 
 
+def _exact_guided_read_choice(
+    pending_clarification: dict[str, Any], message: str, locale: str,
+) -> bool:
+    if pending_clarification.get("reason") != "coach_read_scope_choice":
+        return False
+    from backend.services.finn_v2_guided_read_scope import selected_read_scope
+    return selected_read_scope(
+        str(pending_clarification.get("original_message") or ""),
+        message, list(pending_clarification.get("choices") or []), locale,
+    ) is not None
+
+
 def _responses_verifier_message(
     *, run_message: str, prepared_message: str, answer_kind: str,
 ) -> str:
@@ -4139,8 +4151,14 @@ class FinnV2RunService:
         )
         if (pending_clarification and not complete_named_guided_strategy
                 and smart_dca_clarification_name is None):
+            # A server-offered, exact read choice already proves which pending
+            # question this reply answers. A model relevance judgment can
+            # otherwise discard it and let the open page's pair take over.
+            exact_read_choice = _exact_guided_read_choice(
+                pending_clarification, message, locale,
+            )
             relevance = FinnResponsesToolRelevanceGuard(client)
-            if not await relevance.continues_clarification(
+            if not exact_read_choice and not await relevance.continues_clarification(
                 message=message,
                 original_request=str(pending_clarification.get("original_message") or ""),
                 question=str(pending_clarification.get("question") or ""),
