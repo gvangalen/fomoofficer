@@ -89,12 +89,12 @@ async def request_trace_id_middleware(request, call_next):
     elapsed_ms = (perf_counter() - started) * 1000
     response.headers["X-Trace-Id"] = trace_id
     response.headers["Server-Timing"] = f"app;dur={elapsed_ms:.2f}"
-    if elapsed_ms >= 500 and request.url.path in {
+    if elapsed_ms >= 500 and request.scope.get("path", "") in {
         "/api/workspace/asset", "/api/assistant/v2/conversations", "/api/bot/trade-reviews",
     }:
         logger.info(
             "Slow API read path=%s pid=%s trace_id=%s status=%s app_ms=%.2f",
-            request.url.path, os.getpid(), trace_id[:80], response.status_code, elapsed_ms,
+            request.scope.get("path", ""), os.getpid(), trace_id[:80], response.status_code, elapsed_ms,
         )
     return response
 
@@ -102,15 +102,17 @@ async def request_trace_id_middleware(request, call_next):
 @app.middleware("http")
 async def csrf_protect_cookie_auth_middleware(request, call_next):
     if (
-        request.url.path.startswith("/api/")
+        request.scope.get("path", "").startswith("/api/")
         and request.method.upper() in UNSAFE_HTTP_METHODS
-        and request.url.path not in CSRF_EXEMPT_PATHS
+        and request.scope.get("path", "") not in CSRF_EXEMPT_PATHS
     ):
         authorization = request.headers.get("authorization", "")
         using_bearer_auth = authorization.lower().startswith("bearer ")
         session_cookie = request.cookies.get("access_token") or request.cookies.get("refresh_token")
 
-        if session_cookie and not using_bearer_auth:
+        # get_current_user gives cookies precedence. A dummy Bearer header
+        # must never bypass the CSRF guard for that selected cookie session.
+        if session_cookie:
             csrf_cookie = request.cookies.get(CSRF_COOKIE_NAME)
             csrf_header = request.headers.get(CSRF_HEADER_NAME)
             trusted_same_origin = _is_trusted_same_origin_request(request)
@@ -130,7 +132,7 @@ async def csrf_protect_cookie_auth_middleware(request, call_next):
 @app.middleware("http")
 async def api_no_store_middleware(request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/"):
+    if request.scope.get("path", "").startswith("/api/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
@@ -197,11 +199,33 @@ default_allow_origin_regex = (
     r"^https?://143\.47\.186\.148(:\d+)?$|"
     r"^(capacitor|ionic)://localhost$"
 )
-allow_origin_regex = os.getenv("CORS_ALLOW_ORIGIN_REGEX", default_allow_origin_regex)
+if os.getenv("APP_ENV", "development").lower() in {"production", "staging"}:
+    # Native WebView origins are exact; development ports and arbitrary loopback
+    # origins are never a credentialed production trust boundary.
+    native_origins = {"https://localhost", "capacitor://localhost", "ionic://localhost"}
+    public_origins = {
+        "https://tradamind.com", "https://www.tradamind.com",
+        "https://fomoofficer.com", "https://www.fomoofficer.com",
+    }
+    configured_https = {origin for origin in frontend_urls + extra_cors_origins
+                        if origin.startswith("https://")}
+    allow_origins = sorted(native_origins | public_origins | configured_https)
+    default_allow_origin_regex = (
+        r"^https://(www\.)?(tradamind|fomoofficer)\.com$|"
+        r"^(capacitor|ionic)://localhost$"
+    )
+# Legacy production config contains a permissive development regex. Do not
+# allow that override to widen the production trust boundary; additional
+# production HTTPS frontends must be explicit CORS_ORIGINS entries instead.
+allow_origin_regex = (
+    default_allow_origin_regex
+    if os.getenv("APP_ENV", "development").lower() in {"production", "staging"}
+    else os.getenv("CORS_ALLOW_ORIGIN_REGEX", default_allow_origin_regex)
+)
 
 # Ensure both www and non-www versions are allowed for production
 for frontend_url in frontend_urls:
-    if "://" in frontend_url:
+    if frontend_url in allow_origins and "://" in frontend_url:
         proto, domain = frontend_url.split("://", 1)
         if domain.startswith("www."):
             allow_origins.append(f"{proto}://{domain[4:]}")

@@ -2767,6 +2767,7 @@ async def _explain_execution_capability(
     options = {"reasoning": {"effort": "none"}} if model == "gpt-6-luna" else {}
     response = await asyncio.wait_for(
         client.responses.create(
+            store=False,
             model=model,
             instructions=(
                 f"You are CFO. Answer in {response_language_name(locale)} ({locale}). "
@@ -2907,6 +2908,7 @@ async def _simple_coach_experiment_answer(
         try:
             revised = await asyncio.wait_for(
                 openai_client.async_client.responses.create(
+                    store=False,
                     model=repair_model,
                     instructions=(
                         FinnResponsesFrontDoor._model_led_instructions(prepared.locale)

@@ -13167,8 +13167,9 @@ def test_responses_loop_handles_multiple_calls_then_answer():
     ))
     assert result.response_id == "r2"
     assert len(outputs) == 2
-    assert [item["call_id"] for item in fake.requests[1]["input"]] == ["c1", "c2"]
-    assert fake.requests[1]["previous_response_id"] == "r1"
+    assert [item["call_id"] for item in fake.requests[1]["input"] if item.get("type") == "function_call_output"] == ["c1", "c2"]
+    assert "previous_response_id" not in fake.requests[1]
+    assert fake.requests[1]["store"] is False
     assert all(request.get("parallel_tool_calls", False) is False for request in fake.requests)
     assert all(tool["name"] not in {"confirm_proposal", "execute_confirmed_proposal"} for tool in fake.requests[0]["tools"])
 
@@ -13344,8 +13345,10 @@ def test_valid_proposal_call_is_followed_only_by_a_final_answer():
     assert fake.requests[0]["model"] == "gpt-6-luna"
     assert fake.requests[1]["model"] == "gpt-6-luna"
     assert fake.requests[1]["reasoning"] == {"effort": "none"}
-    assert fake.requests[1]["previous_response_id"] == "r1"
-    assert len(fake.requests[1]["input"]) == 1
+    assert "previous_response_id" not in fake.requests[1]
+    assert fake.requests[1]["store"] is False
+    assert len([item for item in fake.requests[1]["input"] if item.get("type") == "function_call_output"]) == 1
+    assert any(item.get("type") == "function_call" for item in fake.requests[1]["input"])
     assert fake.requests[1]["input"][-1]["call_id"] == "c1"
     assert not result.response_id_reusable
     assert fake.requests[0]["tool_choice"] == "auto"
@@ -13370,8 +13373,10 @@ def test_complete_proposal_uses_bounded_final_model_with_call_id_replay():
     assert fake.requests[1]["model"] == "gpt-6-luna"
     assert fake.requests[1]["reasoning"] == {"effort": "none"}
     assert fake.requests[1]["tool_choice"] == "none"
-    assert fake.requests[1]["previous_response_id"] == "r1"
-    assert len(fake.requests[1]["input"]) == 1
+    assert "previous_response_id" not in fake.requests[1]
+    assert fake.requests[1]["store"] is False
+    assert len([item for item in fake.requests[1]["input"] if item.get("type") == "function_call_output"]) == 1
+    assert any(item.get("type") == "function_call" for item in fake.requests[1]["input"])
     assert fake.requests[1]["input"][-1]["call_id"] == "c1"
     assert not result.response_id_reusable
 
@@ -15377,7 +15382,8 @@ def test_rejected_claim_feedback_returns_to_model_without_action_tools():
         previous_response_id="rejected-response", rejection_feedback=feedback,
     ))
     request = fake.requests[0]
-    assert request["previous_response_id"] == "rejected-response"
+    assert "previous_response_id" not in request
+    assert request["store"] is False
     assert request["tool_choice"] == "auto"
     assert all(
         tool["name"].startswith(("get_", "evaluate_"))
@@ -15413,7 +15419,8 @@ def test_hard_boundary_feedback_requires_honest_answer_without_more_tools(reason
             "repair_mode": "explain_limit",
         },
     ))
-    assert fake.requests[0]["previous_response_id"] == "rejected-assessment"
+    assert "previous_response_id" not in fake.requests[0]
+    assert fake.requests[0]["store"] is False
     assert fake.requests[0]["tool_choice"] == "none"
     assert fake.requests[0]["tools"] == []
     assert result.text.startswith("Of €100")
@@ -15795,7 +15802,7 @@ def test_model_led_completed_active_setup_is_not_treated_as_ambiguous():
           model_led_coach=True))
     assert result.text.startswith("Je actieve setup is Atlas")
     assert "A completed read establishes only the fields it returned" in fake.requests[1]["instructions"]
-    assert '"name": "Atlas"' in fake.requests[1]["input"][0]["output"]
+    assert '"name": "Atlas"' in next(item["output"] for item in fake.requests[1]["input"] if item.get("type") == "function_call_output")
 
 
 def test_model_led_verifier_receives_registry_and_typed_unavailability():
@@ -15897,7 +15904,7 @@ def test_model_led_report_absence_is_distinct_from_provider_failure():
           model_led_coach=True))
     assert result.text == "Ik vind geen opgeslagen rapport of reviews."
     assert "never invent a cause or a match" in fake.requests[1]["instructions"]
-    assert '"reason": "report_not_found"' in fake.requests[1]["input"][0]["output"]
+    assert '"reason": "report_not_found"' in next(item["output"] for item in fake.requests[1]["input"] if item.get("type") == "function_call_output")
 
 
 def test_direct_answer_is_an_explicit_model_choice_with_no_finn_reads():
@@ -19954,7 +19961,8 @@ def test_previous_setup_read_reference_is_owner_scoped_and_server_resolved(monke
     ))
     assert observed.response.uses_previous_response is True
     assert received == [{"setup_id": 326}]
-    assert fake.requests[0]["previous_response_id"] == "resp-previous"
+    assert "previous_response_id" not in fake.requests[0]
+    assert fake.requests[0]["store"] is False
     assert fake.requests[0]["input"][0]["role"] == "assistant"
     assert fake.requests[0]["input"][0]["content"].startswith("Je gekozen setup gebruikt 4H.")
     assert '"scope": "read_active_setup"' in fake.requests[0]["input"][0]["content"]
@@ -21897,7 +21905,8 @@ def test_standalone_coach_questions_do_not_inherit_unrelated_setup_read(question
         verified_turn_context={"answer": "BTC 4H-setup", "evidence": [{"scope": "read_active_setup"}]},
         model_led_coach=True, locale="nl",
     ))
-    assert fake.requests[0]["previous_response_id"] == "previous-setup-response"
+    assert "previous_response_id" not in fake.requests[0]
+    assert fake.requests[0]["store"] is False
     assert fake.requests[0]["input"][-1]["role"] == "user"
     assert result.tool_trace == ()
 
@@ -21964,19 +21973,19 @@ def test_model_led_context_overflow_restarts_without_stored_conversation_cursor(
         model_led_coach=True, read_only_turn=True,
     ))
     assert result.text.startswith("De score ligt buiten")
-    assert fake.requests[0]["previous_response_id"] == "long-conversation-cursor"
+    assert "previous_response_id" not in fake.requests[0]
+    assert fake.requests[0]["store"] is False
     assert "previous_response_id" not in fake.requests[1]
     assert "Eerdere AAPL-uitleg" in fake.requests[1]["input"][0]["content"]
     assert fake.requests[1]["input"][-1]["content"] == question
 
 
-def test_model_led_context_overflow_compacts_prior_evidence_after_fresh_retry():
+def test_model_led_context_overflow_compacts_local_prior_evidence():
     class ContextOverflow(Exception):
         status_code = 400
         code = "context_length_exceeded"
 
     fake = FakeResponses(
-        ContextOverflow("stored chain too long"),
         ContextOverflow("preceding evidence too long"),
         response("bounded-chain", text="Ik lees de actuele plan- en botgegevens opnieuw."),
     )
@@ -21993,20 +22002,20 @@ def test_model_led_context_overflow_compacts_prior_evidence_after_fresh_retry():
         model_led_coach=True, read_only_turn=True,
     ))
     assert result.response_id == "bounded-chain"
-    assert "previous_response_id" not in fake.requests[2]
-    compact = json.loads(fake.requests[2]["input"][0]["content"])
+    assert "previous_response_id" not in fake.requests[1]
+    compact = json.loads(fake.requests[1]["input"][0]["content"])
     assert compact["answer"] == "Vorige conclusie"
     assert compact["evidence"] == [{"scope": "read_asset_scores", "status": "completed"}]
     assert "data" not in compact["evidence"][0]
-    assert len(fake.requests[2]["input"][0]["content"]) < 3000
+    assert len(fake.requests[1]["input"][0]["content"]) < 3000
 
 
-def test_model_led_context_overflow_stops_after_two_safe_retries():
+def test_model_led_context_overflow_stops_after_one_compaction_retry():
     class ContextOverflow(Exception):
         status_code = 400
         code = "context_length_exceeded"
 
-    fake = FakeResponses(*(ContextOverflow("context too long") for _ in range(3)))
+    fake = FakeResponses(*(ContextOverflow("context too long") for _ in range(2)))
     with pytest.raises(FinnResponsesError, match="responses_context_length_exceeded"):
         asyncio.run(FinnResponsesLoop(
             client=SimpleNamespace(responses=fake), executor=AsyncMock(),
@@ -22018,7 +22027,7 @@ def test_model_led_context_overflow_stops_after_two_safe_retries():
             }]},
             model_led_coach=True, read_only_turn=True,
         ))
-    assert len(fake.requests) == 3
+    assert len(fake.requests) == 2
 
 
 def test_context_overflow_does_not_retry_an_action_proposal():
@@ -22112,7 +22121,8 @@ def test_read_only_answer_retries_one_transient_failure_after_evidence_read():
     assert result.text.startswith("Je opgeslagen profiel")
     assert executions == ["get_my_profile_and_risk_style"]
     assert len(fake.requests) == 3
-    assert fake.requests[1]["previous_response_id"] == fake.requests[2]["previous_response_id"]
+    assert all("previous_response_id" not in request and request["store"] is False for request in fake.requests)
+    assert fake.requests[1]["input"] == fake.requests[2]["input"]
     assert result.tool_trace[0]["status"] == "completed"
 
 

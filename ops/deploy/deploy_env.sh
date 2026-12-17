@@ -350,6 +350,8 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   if [ -z "\${TWELVE_DATA_API_KEY:-}" ]; then
     echo \"ℹ️ TWELVE_DATA_API_KEY is not configured; provider fallback remains active.\"
   fi
+  # Fail before checking out Python-3.11-only code over a running legacy host.
+  \"\${BACKEND_BASE_PYTHON_BIN:-python3.11}\" -c 'import sys; assert sys.version_info >= (3, 11), \"Provision backend Python >=3.11 before deployment\"'
   advance_deploy_step 'git_sync'
   mkdir -p $DEPLOY_STATE_DIR
   printf '%s\n' '$ROLLBACK_COMMIT' > ${DEPLOY_STATE_DIR}/PREVIOUS_GOOD_COMMIT
@@ -381,6 +383,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
     echo \"✅ Previous static chunks retained for browsers opened before this deploy.\"
   fi
   advance_deploy_step 'runtime_dependencies'
+  source ./ops/deploy/prepare_backend_runtime.sh \"\$PWD\" '$ENVIRONMENT'
   bash ./ops/deploy/bootstrap_runtime_dependencies.sh
 
   cd backend/fomoofficer-backend

@@ -24,12 +24,11 @@ from sqlalchemy import text
 from redis import Redis
 
 from backend.scripts.run_finn_v2_full_action_matrix import (
-    _create_local_user, _insert_bot, _insert_setup, _insert_strategy,
+    _local_access_token, _create_local_user, _insert_bot, _insert_setup, _insert_strategy,
     _runtime_record,
 )
 from backend.scripts.run_finn_v2_persisted_runtime_gate import run_gate
 from backend.infrastructure.database import sync_engine
-from backend.utils.auth_utils import create_access_token
 
 
 PUBLIC_PROBES = (
@@ -278,7 +277,7 @@ def main() -> None:
         setup_id = _insert_setup(connection, user["id"], "Matrix Probe BTC Setup")
         strategy_id = _insert_strategy(connection, user["id"], setup_id, "Matrix Probe BTC Strategie")
         _insert_bot(connection, user["id"], strategy_id, "Matrix Probe BTC Paper Bot")
-    token = create_access_token({"sub": str(user["id"]), "role": str(user["role"])})
+    token = _local_access_token(user)
     probes = []
     for item in PUBLIC_PROBES:
         probes.append(_run_probe(base_url=base_url, token=token, item=item))

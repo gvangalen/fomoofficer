@@ -1,4 +1,5 @@
 from __future__ import annotations
+from decimal import Decimal
 
 from datetime import date, datetime, timedelta, timezone
 import json
@@ -970,7 +971,9 @@ class ReviewToolAdapter:
                     "bot_name": review.get("bot_name"),
                     "entry_at": review["entry_at"],
                     "exit_at": review["exit_at"],
-                    "pnl_eur": review.get("pnl_eur_before_fees"),
+                    "pnl_eur": (str(review["pnl_eur_before_fees"])
+                                if isinstance(review.get("pnl_eur_before_fees"), (int, float, Decimal))
+                                else review.get("pnl_eur_before_fees")),
                     "pnl_basis": review["pnl_status"],
                     "has_original_plan": review["has_plan"],
                     "plan_source_evidence": review.get("plan_source_evidence"),

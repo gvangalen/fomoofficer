@@ -4,6 +4,55 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Security hardening (17 december 2026)
+
+Phase: `LOCAL_VALIDATED_PENDING_CI_AND_PRODUCTION_PREPARATION`.
+Active goal: repair the user's security findings against production baseline
+`13756b6c9b8aa30c61f598d249f5ff82e51778b1` on branch
+`codex/security-hardening-20261217`. No production rollout or Live expansion
+is approved by this status. The earlier CFO source-read verdict below remains
+historical and is not superseded by these local security tests.
+
+Controls include pinned/validated push transport, session-bound JWT revocation,
+Redis SSE admission/deadlines, cookie CSRF and production CORS hardening,
+stateless provider continuation with minimized tool projections, patched
+hash-locked dependencies, isolated backend runtimes with rollback, and reviewed
+edge header/egress installation tools. See
+[operational evidence and outstanding prerequisites](../operations/security-hardening-2026-12-17.md).
+
+Measured core backend rerun: **7,080 passed, 13 skipped**; all 13 conditional
+cases also passed in separate Chromium/PostgreSQL runs. Additional final
+runtime/edge/CORS tests pass; the final combined run and CI results belong to
+the candidate PR evidence. QA's isolated two-account matrix and adjacent cases: **236 passed**.
+Independent Security/Architecture review found no remaining code blocker in
+reviewed scope. Production Python >=3.11 is absent, so deploy precheck blocks
+before checkout. Headers/egress are tested locally and not applied to production.
+Actual OpenAI project MAM/ZDR and physical native-device behavior remain open.
+
+Genuine local nonsealed worker/provider matrix: **38/38**, **16/16** action
+contracts and **9/9** lineage checks. Full action matrix **18/18**. No Live bots
+or unauthorized executions. Initial parity failure was repaired and retained as
+red evidence. Synthetic stateless response retrieval returned **404**. The clean
+final Linux Python 3.11 image matches all **52** changed backend source/lock files
+and passes actual production CORS preflights despite a broad legacy override.
+Image: `sha256:26f46776f96537a7f75e27761c84df977221dd5429db93bcae72f0e7a79f00d8`.
+
+Local evidence SHA-256 (ignored private JSON files):
+
+| Evidence | Digest |
+| --- | --- |
+| Initial nonsealed failure | `c3cd5e447de7c561b7b4adf009af1b295b9c4b9ec21876e45f73a4de89e6924a` |
+| Repaired nonsealed matrix | `4b4ad33b22d5cde5462e53b1bb36e0f459a15d32040a233d51a908d6c438e7be` |
+| Full action matrix | `f2f0b23616819be856cc2e54fba8cd0c50df5f616d12aed693d06096a62d8c84` |
+| Provider nonstorage | `43f80ab6cfccada04fd5b24f1a341a7e6d1caab52a23483828c7f918903bb4c0` |
+| Final image/source/CORS | `c5e2a379990f420dba8ddb529a819984b642b3484063fe6c4ce5f28e4376960e` |
+
+Backend and full web audits report zero known advisories. Mobile reports
+19 moderate, zero high/critical; remaining build-tool paths are documented.
+All-ref history gitleaks findings were independently triaged (11 test/CI
+fixtures, 2 code false positives); no real credential identified. This does not
+verify deployment secrets or account-level provider policy.
+
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 
 Phase: `NOT_ACCEPTED_SOURCE_VARIANT_UNTESTED`. Onafhankelijke live QA op

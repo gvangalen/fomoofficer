@@ -7,49 +7,49 @@ class MacroDataResponse(BaseModel):
     id: Optional[int] = None
     name: str
     value: float
-    score: Optional[float]
-    trend: Optional[str]
-    interpretation: Optional[str]
-    action: Optional[str]
+    score: Optional[float] = None
+    trend: Optional[str] = None
+    interpretation: Optional[str] = None
+    action: Optional[str] = None
     timestamp: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 # Aggregatie model voor de week/maand/kwartaal weergaves (de oude frontend verwacht specifieke fields)
 class MacroAggregateResponse(BaseModel):
     indicator: str
     waarde: float
-    trend: Optional[str]
-    interpretation: Optional[str]
-    action: Optional[str]
-    score: Optional[float]
+    trend: Optional[str] = None
+    interpretation: Optional[str] = None
+    action: Optional[str] = None
+    score: Optional[float] = None
     timestamp: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 # Voor het toevoegen reponse
 class MacroAddResponse(BaseModel):
     message: str
     value: float
-    score: Optional[float]
-    trend: Optional[str]
-    interpretation: Optional[str]
-    action: Optional[str]
+    score: Optional[float] = None
+    trend: Optional[str] = None
+    interpretation: Optional[str] = None
+    action: Optional[str] = None
 
 class MacroIndicatorRuleResponse(BaseModel):
     id: int
     indicator: str
-    range_min: Optional[float]
-    range_max: Optional[float]
-    score: Optional[float]
-    trend: Optional[str]
-    interpretation: Optional[str]
-    action: Optional[str]
+    range_min: Optional[float] = None
+    range_max: Optional[float] = None
+    score: Optional[float] = None
+    trend: Optional[str] = None
+    interpretation: Optional[str] = None
+    action: Optional[str] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class MacroIndicatorNamesResponse(BaseModel):
     name: str

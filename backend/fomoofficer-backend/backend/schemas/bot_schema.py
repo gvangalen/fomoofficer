@@ -69,7 +69,7 @@ class BotManualOrderSchema(BaseModel):
     paper_preview_token: Optional[str] = None
     value_eur: Optional[float] = None
     idempotency_key: Optional[str] = None
-    advice_decision_id: Optional[constr(min_length=8, max_length=128, regex=r"^finn-advice-[a-f0-9]{32}$")] = None
+    advice_decision_id: Optional[constr(min_length=8, max_length=128, pattern=r"^finn-advice-[a-f0-9]{32}$")] = None
     risk_acknowledged: bool = False
     live_preflight_token: Optional[str] = None
     live_preflight_action_id: Optional[str] = None

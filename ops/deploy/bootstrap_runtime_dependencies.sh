@@ -7,9 +7,11 @@ BACKEND_REQUIREMENTS="${REPO_ROOT}/backend/fomoofficer-backend/backend/requireme
 FRONTEND_DIR="${REPO_ROOT}/frontend/fomoofficer-web"
 FRONTEND_LOCKFILE="${FRONTEND_DIR}/package-lock.json"
 
+source "${REPO_ROOT}/ops/deploy/prepare_backend_runtime.sh" "${REPO_ROOT}" "${APP_ENV:-production}"
+
 mkdir -p "${STATE_DIR}"
 
-backend_hash_file="${STATE_DIR}/backend-requirements.sha256"
+backend_hash_file="${BACKEND_VENV_DIR}/.requirements.sha256"
 frontend_hash_file="${STATE_DIR}/frontend-package-lock.sha256"
 playwright_hash_file="${STATE_DIR}/playwright-chromium.sha256"
 
@@ -18,11 +20,12 @@ file_hash() {
 }
 
 python_modules_ok() {
-  python3 - <<'PY'
+  "${BACKEND_PYTHON_BIN}" - <<'PY'
 import importlib.util
 import sys
 
 required = ("email_validator", "playwright", "faiss")
+required += ("celery", "fastapi", "starlette", "pydantic", "asyncpg", "psycopg2")
 missing = [name for name in required if importlib.util.find_spec(name) is None]
 sys.exit(1 if missing else 0)
 PY
@@ -40,7 +43,8 @@ fi
 
 if [ "${backend_needs_install}" = "true" ]; then
   echo "📦 Installing backend Python dependencies..."
-  python3 -m pip install -r "${BACKEND_REQUIREMENTS}"
+  "${BACKEND_PYTHON_BIN}" -m pip install --require-hashes -r "${BACKEND_REQUIREMENTS}"
+  "${BACKEND_PYTHON_BIN}" -m pip check
   printf '%s\n' "${backend_hash}" > "${backend_hash_file}"
 fi
 
@@ -66,7 +70,7 @@ if [ ! -f "${playwright_hash_file}" ] || [ "$(cat "${playwright_hash_file}")" !=
 fi
 
 playwright_runtime_ok() {
-  python3 - <<'PY'
+  "${BACKEND_PYTHON_BIN}" - <<'PY'
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as playwright:
@@ -86,8 +90,8 @@ fi
 
 if [ "${playwright_needs_install}" = "true" ]; then
   echo "🎭 Ensuring Playwright Chromium runtime is installed..."
-  python3 -m playwright install chromium
-  python3 -m playwright install-deps chromium
+  "${BACKEND_PYTHON_BIN}" -m playwright install chromium
+  "${BACKEND_PYTHON_BIN}" -m playwright install-deps chromium
   playwright_runtime_ok
   printf '%s\n' "${backend_hash}" > "${playwright_hash_file}"
 fi

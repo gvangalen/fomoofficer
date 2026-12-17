@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from typing import AsyncGenerator
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -24,6 +25,7 @@ from backend.schemas.finn_v2_schema import (
 from backend.services.finn_v2_gateway_service import FinnV2GatewayService
 from backend.services.finn_v2_run_service import FinnV2RunService
 from backend.schemas.finn_v2_proposal_review import requested_state_for_review
+from backend.services import finn_stream_admission_service as stream_admission
 from backend.utils.auth_utils import get_current_user
 
 
@@ -111,14 +113,14 @@ async def dismiss_memory_candidate(candidate_id: str,
 class AdviceDecisionRequest(BaseModel):
     source_run_id: constr(min_length=8, max_length=128)
     market_id: int
-    choice: constr(regex="^(consider|skip|depart)$")
+    choice: constr(pattern="^(consider|skip|depart)$")
     idempotency_key: constr(min_length=8, max_length=128)
 
 
 class AnswerFeedbackRequest(BaseModel):
     source_run_id: constr(min_length=8, max_length=128)
-    rating: constr(regex="^(up|down)$")
-    reason: constr(regex="^(wrong_facts|too_generic|unclear|not_relevant)$") | None = None
+    rating: constr(pattern="^(up|down)$")
+    reason: constr(pattern="^(wrong_facts|too_generic|unclear|not_relevant)$") | None = None
 
 
 @router.put("/assistant/v2/answer-feedback")
@@ -489,19 +491,51 @@ async def stream_finn_v2_run(
     raw_request: Request,
     current_user: dict = Depends(get_current_user),
 ):
+    if await asyncio.wait_for(raw_request.is_disconnected(), timeout=1):
+        async def empty_stream():
+            if False:
+                yield ""
+        return StreamingResponse(empty_stream(), media_type="text/event-stream", headers=_SSE_HEADERS)
+    owner = int(current_user["id"])
+    # Resolve ownership before sending HTTP 200 or occupying a stream slot.
+    initial = await asyncio.wait_for(_load_run_envelope(run_id=run_id, user_id=owner), timeout=10)
+    lease = await stream_admission.acquire_stream(owner)
+    deadline = time.monotonic() + stream_admission.MAX_SECONDS
+
     async def event_generator() -> AsyncGenerator[str, None]:
         last_status = None
-        while True:
-            if await raw_request.is_disconnected():
-                return
-
-            envelope = await _load_run_envelope(run_id=run_id, user_id=int(current_user["id"]))
-            if envelope.status != last_status:
-                yield _sse(f"run.{envelope.status}", envelope.dict())
-                last_status = envelope.status
-            if is_terminal_status(envelope.status):
-                return
-            await asyncio.sleep(0.1)
+        envelope = initial
+        try:
+            while time.monotonic() < deadline:
+                remaining = deadline - time.monotonic()
+                if await asyncio.wait_for(raw_request.is_disconnected(), timeout=remaining):
+                    return
+                if envelope.status != last_status:
+                    yield _sse(f"run.{envelope.status}", envelope.model_dump(mode="json"))
+                    last_status = envelope.status
+                if is_terminal_status(envelope.status):
+                    return
+                await asyncio.sleep(min(stream_admission.POLL_SECONDS, max(0, deadline - time.monotonic())))
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                # Long-lived connections must observe logout and access expiry.
+                await asyncio.wait_for(get_current_user(
+                    raw_request,
+                    access_token=getattr(raw_request, "cookies", {}).get("access_token"),
+                    authorization=getattr(raw_request, "headers", {}).get("authorization"),
+                ), timeout=min(10, remaining))
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                envelope = await asyncio.wait_for(
+                    _load_run_envelope(run_id=run_id, user_id=owner), timeout=min(10, remaining),
+                )
+            yield _sse("stream.timeout", {"run_id": run_id, "retry_after": 1})
+        except asyncio.TimeoutError:
+            yield _sse("stream.timeout", {"run_id": run_id, "retry_after": 1})
+        finally:
+            await asyncio.shield(stream_admission.release_stream(lease))
 
     return StreamingResponse(
         event_generator(), media_type="text/event-stream", headers=_SSE_HEADERS,

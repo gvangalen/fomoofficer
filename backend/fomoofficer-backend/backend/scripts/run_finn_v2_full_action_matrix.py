@@ -106,19 +106,51 @@ PRODUCTION_QA_REGRESSIONS = {
 }
 
 
+def _assert_local_fixture_database() -> None:
+    import os
+    if (os.getenv("APP_ENV") != "local_finn"
+            or os.getenv("DB_NAME") not in {"finn_local", "finn_parity"}
+            or os.getenv("DB_HOST", "127.0.0.1") not in {"postgres", "localhost", "127.0.0.1"}):
+        raise RuntimeError("local_matrix_requires_isolated_fixture_database")
+
+
 def _create_local_user() -> dict[str, Any]:
     """Create a non-login synthetic user without consuming HTTP auth limits."""
+    _assert_local_fixture_database()
     with sync_engine.begin() as connection:
         user_id = connection.execute(text("""
-            INSERT INTO users (email, password_hash, role, is_active, first_name, last_name,
+            INSERT INTO users (email, password_hash, role, is_active, email_verified_at, first_name, last_name,
                                subscription_status, created_at, ai_plan, ai_requests_limit_day,
                                ai_requests_used_day, ai_preferences)
-            VALUES (:email, 'local-fixture-not-for-login', 'user', TRUE, 'FINN', 'Matrix',
+            VALUES (:email, 'local-fixture-not-for-login', 'user', TRUE, NOW(), 'FINN', 'Matrix',
                     'active', NOW(), 'basis', 500, 0, CAST(:preferences AS jsonb))
             RETURNING id
         """), {"email": f"finn.local.matrix.{uuid.uuid4().hex[:16]}@example.com",
                 "preferences": json.dumps({"selected_asset": "BTC", "locale": "nl"})}).scalar_one()
     return {"id": int(user_id), "role": "user"}
+
+
+def _local_access_token(user: dict[str, Any]) -> str:
+    """Issue a real persisted session for a disposable local fixture owner."""
+    import asyncio
+    _assert_local_fixture_database()
+    from backend.infrastructure.database import async_session_factory, engine
+    from backend.infrastructure.repositories.user_repository import UserRepository
+    from backend.services.auth_service import AuthService
+
+    async def issue():
+        try:
+            async with async_session_factory() as db:
+                repo = UserRepository(db)
+                persisted = await repo.get_by_id(int(user["id"]))
+                if (not persisted or not persisted.is_active or not persisted.email_verified_at
+                        or not persisted.email.startswith("finn.local.")):
+                    raise RuntimeError("local_matrix_session_requires_active_fixture_owner")
+                _, sid = await AuthService(repo)._issue_refresh_session(persisted)
+                return create_access_token({"sub": str(persisted.id), "role": persisted.role, "sid": sid})
+        finally:
+            await engine.dispose()
+    return asyncio.run(issue())
 
 
 def _wait_for_runtime(base_url: str, *, timeout_seconds: float = 30.0) -> None:
@@ -464,15 +496,13 @@ def _run_contract(
             fields["older_strategy_named_setup"] = _insert_setup(
                 connection, user_id, "BTC Strategy",
             )
-    token = create_access_token({"sub": str(user_id), "role": str(primary.get("role") or "user")})
-    other_token = create_access_token({"sub": str(other["id"]), "role": str(other.get("role") or "user")})
+    token = _local_access_token(primary)
+    other_token = _local_access_token(other)
     # The primary path deliberately executes once. The incomplete-flow path
     # must prove slot continuation, not attempt the same mutation after that
     # execution, so it receives a separate synthetic user and fresh objects.
     follow_up_fields = _seed_fixtures(int(follow_up_user["id"]))
-    follow_up_token = create_access_token(
-        {"sub": str(follow_up_user["id"]), "role": str(follow_up_user.get("role") or "user")}
-    )
+    follow_up_token = _local_access_token(follow_up_user)
     contract = FinnV2OperationRegistry().require_supported(operation_id)
     message = complete.format(**fields)
     result: dict[str, Any] = {
@@ -620,10 +650,7 @@ def _run_contract(
             # synthetic owner. This is a proposal check only: no profile is
             # written until the normal confirmation lifecycle above.
             discovery_user = _create_local_user()
-            discovery_token = create_access_token({
-                "sub": str(discovery_user["id"]),
-                "role": str(discovery_user.get("role") or "user"),
-            })
+            discovery_token = _local_access_token(discovery_user)
             with sync_engine.connect() as connection:
                 profile_before = connection.execute(text(
                     "SELECT ai_preferences FROM users WHERE id=:user_id"

@@ -160,7 +160,7 @@ class ReasoningResult(BaseModel):
     def _normalize_mode(cls, value: str) -> str:
         return normalize_interaction_mode(value)
 
-    @root_validator
+    @root_validator(skip_on_failure=True)
     def _validate_proposal_candidate_mode(cls, values):
         mode = values.get("mode")
         proposal_candidate = values.get("proposal_candidate")

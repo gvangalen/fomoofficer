@@ -420,6 +420,13 @@ async def logout(
     if token:
         await service.revoke_refresh_token(token, reason="logout")
 
+    access = request.cookies.get("access_token")
+    authorization = request.headers.get("authorization", "")
+    if not access and authorization.lower().startswith("bearer "):
+        access = authorization.split(" ", 1)[1].strip()
+    if access:
+        await service.revoke_access_token(access)
+
     resp = JSONResponse({"success": True})
     
     # We proberen de cookies op meerdere manieren te wissen om 'sticky sessions'

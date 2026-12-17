@@ -6,7 +6,7 @@ from pydantic import BaseModel, StrictInt, conlist
 
 
 class ExchangeTradeReviewCreate(BaseModel):
-    fill_ids: conlist(StrictInt, min_items=2, max_items=500)
+    fill_ids: conlist(StrictInt, min_length=2, max_length=500)
     closure_confirmed: bool
     same_account_confirmed: bool = False
     idempotency_key: UUID
