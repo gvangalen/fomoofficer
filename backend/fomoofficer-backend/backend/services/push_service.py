@@ -3,6 +3,7 @@ import os
 import httpx
 from typing import List, Optional
 from pywebpush import webpush, WebPushException
+from backend.utils.webpush_endpoint import validate_push_endpoint, RestrictedPushSession
 from loguru import logger
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +23,7 @@ class PushService:
             return False
 
         try:
+            validate_push_endpoint(subscription.endpoint)
             subscription_info = {
                 "endpoint": subscription.endpoint,
                 "keys": {
@@ -30,21 +32,24 @@ class PushService:
                 }
             }
             
-            webpush(
-                subscription_info=subscription_info,
-                data=json.dumps(data),
-                vapid_private_key=self.private_key,
-                vapid_claims={"sub": self.email}
-            )
+            with RestrictedPushSession() as session:
+                webpush(
+                    subscription_info=subscription_info,
+                    data=json.dumps(data),
+                    vapid_private_key=self.private_key,
+                    vapid_claims={"sub": self.email},
+                    requests_session=session,
+                    timeout=10,
+                )
             return True
         except WebPushException as ex:
-            logger.error(f"Web push notification failed: {ex}")
+            logger.error("Web push notification failed: {}", type(ex).__name__)
             # If the error is 410 (Gone), the subscription is no longer valid
             if ex.response and ex.response.status_code == 410:
-                logger.warning(f"Web subscription expired for endpoint: {subscription.endpoint}")
+                logger.warning("Web subscription expired")
             return False
         except Exception as ex:
-            logger.exception(f"Unexpected error sending web push: {ex}")
+            logger.warning("Web push rejected or failed: {}", type(ex).__name__)
             return False
 
     async def send_expo_notification_async(self, token: str, title: str, body: str, data: Optional[dict] = None, db_session: Optional[AsyncSession] = None) -> bool:

@@ -40,6 +40,7 @@ def test_report_json_uses_luna_responses_without_legacy_sampling(monkeypatch):
 
     assert result == {"executive_summary": "Markets are mixed."}
     assert requests == [{
+        "store": False,
         "model": "gpt-6-luna",
         "input": [
             {"role": "system", "content": "Report writer"},

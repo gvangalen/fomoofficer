@@ -666,7 +666,7 @@ class LiveCashAllocation(BaseModel):
 
 
 class LiveCashAllocationsUpdate(BaseModel):
-    allocations: conlist(LiveCashAllocation, max_items=100)
+    allocations: conlist(LiveCashAllocation, max_length=100)
 
 
 @router.put("/portfolio/live-cash-allocations")

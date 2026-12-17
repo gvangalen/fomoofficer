@@ -1,0 +1,57 @@
+# ✅ Web Framework
+fastapi==0.138.0
+starlette==1.7.0
+uvicorn[standard]
+
+# ✅ Database & ORM
+sqlalchemy>=2.0,<2.1
+psycopg2-binary
+asyncpg>=0.28.0
+pydantic==2.13.4  # schema migration validated by the canonical backend suite
+
+# ✅ Background Tasks
+celery>=5.3
+redis>=4.5
+
+# ✅ Environment & HTTP
+python-dotenv
+httpx>=0.24
+langdetect==1.0.9
+requests
+aiohttp
+
+# ✅ Data & Analysis
+pandas>=2.0
+numexpr>=2.8  # 🔧 fix voor setups_api en report_api
+
+# ✅ File Uploads & Templates
+python-multipart
+jinja2
+email-validator
+dnspython>=2.9.2  # patched DNS parser; backend runtime requires Python >=3.11
+
+# ✅ AI
+openai>=1.0
+faiss-cpu
+
+# ✅ Logging & Utils
+loguru
+PyJWT
+bcrypt
+
+# ✅ Push Notifications
+pywebpush
+cryptography
+
+# ✅ Retry Logic
+tenacity>=8.2
+
+# ✅ Exchange Connectivity
+ccxt>=4.1
+
+# ✅ Report Rendering
+playwright
+
+# Patch the tools seeded by clean Python virtual environments as well.
+pip>=26.3.1
+setuptools>=82.0.0

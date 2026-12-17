@@ -219,6 +219,37 @@ def decode_token(token: str, *, verify_exp: bool = True,
 # 👤 CURRENT USER VIA COOKIE
 # =========================================================
 
+async def _validate_access_session(payload: Dict[str, Any]) -> None:
+    """Ordinary access credentials must refer to an active, owner-bound session.
+
+    No positive cache: logout, password reset and account deactivation take effect
+    on the next authenticated request. Pre-session access tokens must sign in again.
+    """
+    from sqlalchemy import select
+    from backend.infrastructure.database import async_session_factory
+    from backend.infrastructure.models import AuthRefreshSession, User
+
+    session_id = payload.get("sid")
+    if not isinstance(session_id, str) or not session_id or len(session_id) > 128:
+        raise HTTPException(status_code=401, detail="Session no longer active; sign in again")
+    try:
+        user_id = int(payload["sub"])
+    except (ValueError, TypeError, KeyError):
+        raise HTTPException(status_code=401, detail="Invalid session subject")
+    async with async_session_factory() as db:
+        result = await db.execute(
+            select(AuthRefreshSession.jti).join(User, User.id == AuthRefreshSession.user_id)
+            .where(AuthRefreshSession.jti == session_id,
+                   AuthRefreshSession.user_id == user_id,
+                   AuthRefreshSession.revoked_at.is_(None),
+                   AuthRefreshSession.rotated_at.is_(None),
+                   AuthRefreshSession.expires_at > datetime.now(timezone.utc).replace(tzinfo=None),
+                   User.is_active.is_(True), User.email_verified_at.is_not(None))
+        )
+        if result.scalar_one_or_none() is None:
+            raise HTTPException(status_code=401, detail="Session no longer active; sign in again")
+
+
 async def get_current_user(
     request: Request,
     access_token: str = Cookie(default=None),
@@ -271,6 +302,9 @@ async def get_current_user(
     if "finn_temp_qa" in payload:
         await _validate_finn_temp_qa_token(payload, request, bearer_token=bearer_token,
                                            selected_token=token)
+
+    if "capacity_fixture" not in payload and "finn_temp_qa" not in payload:
+        await _validate_access_session(payload)
 
     return {
         "id": int(user_id),

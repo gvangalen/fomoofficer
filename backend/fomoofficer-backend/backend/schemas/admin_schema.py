@@ -17,7 +17,7 @@ class FeatureStat(BaseModel):
     reuse_savings: float = 0.0
 
 class UserUsageStat(BaseModel):
-    user_id: Optional[int]
+    user_id: Optional[int] = None
     email: str
     plan: str
     requests_today: int

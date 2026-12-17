@@ -23,3 +23,6 @@ celerybeat-schedule.*
 
 # Local backend state artifact
 backend/fomoofficer-backend/backend.db
+
+# Versioned isolated backend runtimes (never commit environment contents).
+.venvs/

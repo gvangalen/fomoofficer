@@ -143,10 +143,10 @@ def test_runtime_bootstrap_covers_backend_frontend_and_playwright_dependencies()
     source = (REPO_ROOT / "ops" / "deploy" / "bootstrap_runtime_dependencies.sh").read_text(encoding="utf-8")
     requirements = (BACKEND_ROOT / "requirements.txt").read_text(encoding="utf-8")
 
-    assert 'python3 -m pip install -r "${BACKEND_REQUIREMENTS}"' in source
+    assert '"${BACKEND_PYTHON_BIN}" -m pip install --require-hashes -r "${BACKEND_REQUIREMENTS}"' in source
     assert 'npm ci --no-audit --no-fund' in source
-    assert 'python3 -m playwright install chromium' in source
-    assert 'python3 -m playwright install-deps chromium' in source
+    assert '"${BACKEND_PYTHON_BIN}" -m playwright install chromium' in source
+    assert '"${BACKEND_PYTHON_BIN}" -m playwright install-deps chromium' in source
     assert 'if ! playwright_runtime_ok >/dev/null 2>&1; then' in source
     assert 'required = ("email_validator", "playwright", "faiss")' in source
     assert "email-validator" in requirements

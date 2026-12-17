@@ -11,54 +11,54 @@ class MarketDataIndicatorCreate(MarketDataIndicatorBase):
 
 class MarketDataIndicatorResponse(MarketDataIndicatorBase):
     id: int
-    score: Optional[float]
-    trend: Optional[str]
-    interpretation: Optional[str]
-    action: Optional[str]
+    score: Optional[float] = None
+    trend: Optional[str] = None
+    interpretation: Optional[str] = None
+    action: Optional[str] = None
     timestamp: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class MarketDataResponse(BaseModel):
     id: int
     symbol: str
-    price: Optional[float]
-    open: Optional[float]
-    high: Optional[float]
-    low: Optional[float]
-    change_24h: Optional[float]
-    volume: Optional[float]
+    price: Optional[float] = None
+    open: Optional[float] = None
+    high: Optional[float] = None
+    low: Optional[float] = None
+    change_24h: Optional[float] = None
+    volume: Optional[float] = None
     timestamp: datetime
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class MarketIndicatorRuleResponse(BaseModel):
-    range_min: Optional[float]
-    range_max: Optional[float]
-    score: Optional[float]
-    trend: Optional[str]
-    interpretation: Optional[str]
-    action: Optional[str]
+    range_min: Optional[float] = None
+    range_max: Optional[float] = None
+    score: Optional[float] = None
+    trend: Optional[str] = None
+    interpretation: Optional[str] = None
+    action: Optional[str] = None
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class MarketData7DResponse(BaseModel):
     id: int
     symbol: str
     date: date
-    open: Optional[float]
-    high: Optional[float]
-    low: Optional[float]
-    close: Optional[float]
-    change: Optional[float]
-    volume: Optional[float]
+    open: Optional[float] = None
+    high: Optional[float] = None
+    low: Optional[float] = None
+    close: Optional[float] = None
+    change: Optional[float] = None
+    volume: Optional[float] = None
     created_at: datetime
     
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class MarketForwardReturnResponse(BaseModel):
     id: int
@@ -66,7 +66,7 @@ class MarketForwardReturnResponse(BaseModel):
     period: str
     start: datetime = Field(alias="start_date")
     end: datetime = Field(alias="end_date")
-    change: Optional[float]
+    change: Optional[float] = None
     avgDaily: Optional[float] = Field(alias="avg_daily")
     created_at: datetime
 
@@ -77,9 +77,9 @@ class MarketForwardReturnResponse(BaseModel):
         return value
 
     class Config:
-        orm_mode = True
-        allow_population_by_field_name = True
+        from_attributes = True
+        populate_by_name = True
 
 class ForwardReturnChartResponse(BaseModel):
     year: int
-    values: List[Optional[float]]
+    values: List[Optional[float]] = None

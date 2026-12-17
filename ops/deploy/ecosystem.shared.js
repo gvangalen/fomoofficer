@@ -1,6 +1,7 @@
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const crypto = require("crypto");
 
 function positiveIntEnv(name, fallback) {
   const value = Number(process.env[name] ?? fallback);
@@ -24,7 +25,7 @@ const API_WORKERS = positiveIntEnv("API_WORKERS", SCALED ? 2 : 1);
 const BASE_REMOTE_DIR = process.env.REMOTE_DIR || "/home/ubuntu/fomoofficer";
 const NODE_INTERPRETER =
   process.env.NODE_INTERPRETER || "/home/ubuntu/.nvm/versions/node/v20.19.5/bin/node";
-const CELERY_BIN = process.env.CELERY_BIN || "/home/ubuntu/.local/bin/celery";
+
 
 const ENVIRONMENTS = {
   production: {
@@ -228,6 +229,21 @@ function createEcosystem(environmentName) {
   const projectDir = BASE_REMOTE_DIR;
   const frontendDir = path.join(projectDir, "frontend", "fomoofficer-web");
   const backendDir = path.join(projectDir, "backend", "fomoofficer-backend");
+  const requirementsHash = crypto.createHash("sha256").update(fs.readFileSync(
+    path.join(__dirname, "../../backend/fomoofficer-backend/backend/requirements.txt")
+  )).digest("hex").slice(0, 16);
+  const runtimeDir = path.join(projectDir, ".venvs", `backend-${environmentName}-${requirementsHash}`);
+  const backendPython = path.join(runtimeDir, "bin", "python");
+  if ((process.env.BACKEND_PYTHON_BIN && process.env.BACKEND_PYTHON_BIN !== backendPython)
+      || (process.env.BACKEND_VENV_DIR && process.env.BACKEND_VENV_DIR !== runtimeDir)
+      || (process.env.CELERY_BIN && process.env.CELERY_BIN !== path.join(runtimeDir, "bin", "celery"))) {
+    throw new Error("Backend and Celery must use the same environment-specific locked runtime");
+  }
+  const isolatedPythonEnv = {
+    VIRTUAL_ENV: runtimeDir, PYTHONNOUSERSITE: "1", PYTHONPATH: "", PYTHONHOME: "",
+    PATH: `${path.join(runtimeDir, "bin")}:${process.env.PATH || "/usr/bin:/bin"}`,
+  };
+
   const backendApp = `backend${environment.suffix}`;
   const frontendApp = `frontend${environment.suffix}`;
   const backgroundWorker = `celery-worker-default${environment.suffix}`;
@@ -237,13 +253,14 @@ function createEcosystem(environmentName) {
 
   const workerApp = (name, workerName, queues, pool, concurrency, profile, memoryLimit) => ({
     name,
-    script: CELERY_BIN,
-    args: `-A backend.celery_task.celery_app worker --pool=${pool} --loglevel=info -Ofair --concurrency=${concurrency} -Q ${queues.map((queue) => `${queuePrefix}${queue}`).join(",")} -n ${environmentName}-${workerName}@%h`,
+    script: backendPython,
+    args: `-m celery -A backend.celery_task.celery_app worker --pool=${pool} --loglevel=info -Ofair --concurrency=${concurrency} -Q ${queues.map((queue) => `${queuePrefix}${queue}`).join(",")} -n ${environmentName}-${workerName}@%h`,
     cwd: backendDir,
     interpreter: "none",
     env: {
       ...FINN_RUNTIME_DEFAULT_ENV,
       ...backendRuntimeEnv,
+      ...isolatedPythonEnv,
       ...RELEASE_METADATA_ENV,
       APP_ENV: environment.appEnv,
       TRADAMIND_BUILD_SERVICE: name.replace(environment.suffix, ""),
@@ -272,12 +289,14 @@ function createEcosystem(environmentName) {
       },
       {
         name: backendApp,
-        script: "python3",
+        script: backendPython,
+        interpreter: "none",
         args: `-m uvicorn backend.main:app --host 0.0.0.0 --port ${environment.backendPort} --workers ${API_WORKERS}`,
         cwd: backendDir,
         env: {
           ...FINN_RUNTIME_DEFAULT_ENV,
           ...backendRuntimeEnv,
+          ...isolatedPythonEnv,
           ...RELEASE_METADATA_ENV,
           APP_ENV: environment.appEnv,
           TRADAMIND_BUILD_SERVICE: "backend",
@@ -308,13 +327,14 @@ function createEcosystem(environmentName) {
         "finn", SCALED ? "900M" : "350M"),
       {
         name: beatWorker,
-        script: CELERY_BIN,
-        args: `-A backend.celery_task.celery_app beat --loglevel=info --pidfile=/tmp/tradamind-${environmentName}-celery-beat.pid`,
+        script: backendPython,
+        args: `-m celery -A backend.celery_task.celery_app beat --loglevel=info --pidfile=/tmp/tradamind-${environmentName}-celery-beat.pid`,
         cwd: backendDir,
         interpreter: "none",
         env: {
           ...FINN_RUNTIME_DEFAULT_ENV,
           ...backendRuntimeEnv,
+          ...isolatedPythonEnv,
           ...RELEASE_METADATA_ENV,
           APP_ENV: environment.appEnv,
           TRADAMIND_BUILD_SERVICE: "celery-beat",

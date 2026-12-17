@@ -227,6 +227,7 @@ def build_structured_response_request(
     _validate_structured_output_spec(output_spec)
     request: Dict[str, Any] = {
         "model": model_name,
+        "store": False,
         "input": [{"role": "system", "content": system_role}, {"role": "user", "content": prompt}],
         "text": {"format": {"type": "json_schema", "name": output_spec.name, "schema": output_spec.schema, "strict": output_spec.strict}},
         "max_output_tokens": max_output_tokens,
@@ -746,6 +747,7 @@ def ask_gpt_json(
                 client_options["timeout"] = max(1.0, float(timeout_seconds))
             active_client = client.with_options(**client_options) if client_options else client
             response = active_client.responses.create(
+                           store=False,
                 model=model_override or model,
                 input=_json_prompt_messages(prompt, system_role, image_png),
                 reasoning={"effort": reasoning_effort or "none"},
@@ -1166,6 +1168,7 @@ def ask_gpt_text(
             
             active_client = client.with_options(max_retries=client_max_retries) if client_max_retries is not None else client
             response = active_client.responses.create(
+                           store=False,
                 model=model_override or model,
                 input=messages,
                 reasoning={"effort": reasoning_effort or "none"},

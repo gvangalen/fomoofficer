@@ -64,7 +64,7 @@ class MasterScoreResponse(BaseModel):
     data_warnings: List[str]
     domains: Dict[str, Any]
     summary: str
-    date: Optional[str]
+    date: Optional[str] = None
 
 class IntelligenceWeightsRequest(BaseModel):
     weights: Dict[str, float]

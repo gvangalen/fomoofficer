@@ -22,12 +22,11 @@ from sqlalchemy import text
 
 from backend.infrastructure.database import sync_engine
 from backend.scripts.run_finn_v2_full_action_matrix import (
-    _create_local_user,
+    _local_access_token, _create_local_user,
     _proposal_lifecycle,
     _runtime_record,
 )
 from backend.scripts.run_finn_v2_persisted_runtime_gate import run_gate
-from backend.utils.auth_utils import create_access_token
 
 
 def _write_artifact_atomic(path: Path, artifact: dict[str, Any]) -> None:
@@ -355,8 +354,8 @@ def main() -> None:
                         100, TRUE, CAST(:config AS jsonb), 'local_action_matrix', NOW(), NOW())
             """), {"user_id": user_id, "market_id": market_id,
                     "config": json.dumps({"score_mode": "standard", "weight": 1.0})})
-    token = create_access_token({"sub": str(user_id), "role": "user"})
-    other_token = create_access_token({"sub": str(other["id"]), "role": "user"})
+    token = _local_access_token(primary)
+    other_token = _local_access_token(other)
     # Pronouns such as "that setup" are a conversation continuation, not an
     # invitation to select an arbitrary historical object owned by this user.
     # Resume derives this value from the persisted public run result so no

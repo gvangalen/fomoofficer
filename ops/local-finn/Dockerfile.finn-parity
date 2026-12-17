@@ -10,7 +10,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY backend/fomoofficer-backend/backend/requirements.txt /tmp/requirements.txt
-COPY ops/local-finn/finn-parity-constraints.txt /tmp/constraints.txt
-RUN pip install --no-cache-dir --constraint /tmp/constraints.txt -r /tmp/requirements.txt
+# Use the same hash-locked dependency set as production.
+RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements.txt
 COPY backend/fomoofficer-backend /app
 COPY ops/local-finn/supervisord.finn-parity.conf /etc/supervisor/conf.d/finn-parity.conf

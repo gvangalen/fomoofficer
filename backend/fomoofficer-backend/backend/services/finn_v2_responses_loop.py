@@ -15,6 +15,7 @@ from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolCatalog,
     FinnResponsesToolError,
 )
+from backend.services.provider_data_policy import minimize_provider_tool_payload
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_turn_contract import requests_comparison
 
@@ -481,7 +482,9 @@ class FinnResponsesLoop:
             })
         initial_input = list(current_input)
         tool_exchange: list[dict[str, Any]] = []
-        prior_id = None if previous_answer_only or force_read_repair else previous_response_id
+        # Provider response storage is disabled. Prior turns are reconstructed only
+        # from our bounded, verified local context, never a remote response cursor.
+        prior_id = None
         trace: list[dict[str, Any]] = []
         seen_call_ids: set[str] = set()
         proposal_selected = False
@@ -768,7 +771,8 @@ class FinnResponsesLoop:
                         for item in definitions
                     )
                 ),
-                "store": True,
+                "store": False,
+                "include": ["reasoning.encrypted_content"],
                 "max_output_tokens": output_token_override or (
                     1800 if many_plan_comparison else
                     1000 if model_led_coach and trace else 700 if not trace else 350
@@ -906,8 +910,6 @@ class FinnResponsesLoop:
                         + json.dumps(original_user_request, ensure_ascii=False)
                     )
                 kwargs["instructions"] = turn_instructions
-            if prior_id:
-                kwargs["previous_response_id"] = prior_id
             if kwargs["model"] != self.model:
                 # Response cursors are model-specific in practice. Replay the typed
                 # function-call exchange instead of crossing models with that cursor.
@@ -1214,16 +1216,24 @@ class FinnResponsesLoop:
                         )
                     ),
                     model_led_coach,
-                    response_id_reusable=kwargs["model"] == self.model and not proposal_selected,
+                    response_id_reusable=False,
                 )
             tool_rounds += 1
-            prior_id = response_id
             current_input = []
-            tool_exchange.extend(
-                {"type": "function_call", "call_id": str(item.call_id),
-                 "name": str(item.name), "arguments": str(item.arguments)}
-                for item in calls
-            )
+            # Stateless reasoning/tool rounds need the original encrypted reasoning
+            # items together with their function calls. Keep these in memory for
+            # this bounded turn only; never persist opaque reasoning in our DB.
+            for provider_item in getattr(response, "output", None) or []:
+                item_type = getattr(provider_item, "type", None)
+                if item_type == "reasoning":
+                    dump = getattr(provider_item, "model_dump", None)
+                    if dump:
+                        tool_exchange.append(dump(exclude_none=True))
+                elif item_type == "function_call":
+                    tool_exchange.append({
+                        "type": "function_call", "call_id": str(provider_item.call_id),
+                        "name": str(provider_item.name), "arguments": str(provider_item.arguments),
+                    })
             conflicting_proposals = sum(
                 self.catalog.is_proposal_tool(str(getattr(item, "name", "") or ""))
                 for item in calls
@@ -1367,9 +1377,10 @@ class FinnResponsesLoop:
                 current_input.append({
                     "type": "function_call_output",
                     "call_id": call_id,
-                    "output": json.dumps(model_output if model_output is not None else output, default=str),
+                    "output": json.dumps(minimize_provider_tool_payload(model_output if model_output is not None else output), default=str),
                 })
             tool_exchange.extend(current_input)
+            current_input = initial_input + tool_exchange
             if (
                 response_focus_check is not None
                 and response_focus_check() == "calculation"

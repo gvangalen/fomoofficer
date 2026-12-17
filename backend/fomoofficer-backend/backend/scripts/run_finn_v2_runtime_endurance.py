@@ -11,8 +11,7 @@ from pathlib import Path
 
 from backend.scripts.run_finn_v2_nonsealed_parity_matrix import _resource_snapshot
 from backend.scripts.run_finn_v2_persisted_runtime_gate import run_gate
-from backend.scripts.run_finn_v2_full_action_matrix import _create_local_user
-from backend.utils.auth_utils import create_access_token
+from backend.scripts.run_finn_v2_full_action_matrix import _create_local_user, _local_access_token
 
 
 PROBES = (
@@ -56,7 +55,7 @@ def main() -> None:
     output = Path(args.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     user = _create_local_user()
-    token = create_access_token({"sub": str(user["id"]), "role": str(user["role"])})
+    token = _local_access_token(user)
     snapshots = [{"after_run": 0, **_runtime_resource_snapshot()}]
     cases = []
     for index in range(args.runs):

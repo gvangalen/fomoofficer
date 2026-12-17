@@ -1,4 +1,5 @@
 from __future__ import annotations
+from decimal import Decimal
 
 import json
 from typing import Any
@@ -49,13 +50,13 @@ class StrategyToolAdapter:
             timeframe=strategy.get("timeframe") or raw_data.get("timeframe") or strategy.get("setup_timeframe"),
             execution_mode=strategy.get("execution_mode"),
             risk_profile=strategy.get("risk_profile"),
-            entry=strategy.get("entry"),
+            entry=self._numeric_text(strategy.get("entry")),
             price_currency=str(saved_currency).upper() if confirmed else None,
             price_currency_status="confirmed" if confirmed else "unconfirmed",
             entry_type=self._entry_type(strategy, raw_data),
             entry_signal=entry_signal,
-            stop_loss=strategy.get("stop_loss"),
-            targets=targets,
+            stop_loss=self._numeric_text(strategy.get("stop_loss")),
+            targets=[self._numeric_text(item) for item in targets],
             base_amount=self._coerce_float(strategy.get("base_amount")),
             currency="EUR" if strategy.get("base_amount") is not None else None,
             setup_name=strategy.get("setup_name"),
@@ -73,6 +74,12 @@ class StrategyToolAdapter:
             "entity_id": str(payload.strategy_id),
             "asset": payload.symbol,
         }
+
+    @staticmethod
+    def _numeric_text(value):
+        # Pydantic v1 represented numeric evidence as strings. Convert only
+        # scalar numbers here; structured values still fail schema validation.
+        return str(value) if isinstance(value, (int, float, Decimal)) else value
 
     def _entry_type(self, strategy: dict[str, Any], raw_data: dict[str, Any]) -> str | None:
         explicit = raw_data.get("entry_type")

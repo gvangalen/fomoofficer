@@ -3,10 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, constr, root_validator, validator
+from pydantic import BaseModel, Field, constr, root_validator, validator, model_validator
 
 from backend.schemas.finn_v2_reasoning_schema import (
     ProposalCandidate,
+    ReasoningClaim,
     ReasoningClaimType,
     ReasoningConfidence,
     ReasoningNextStep,
@@ -19,6 +20,13 @@ FINN_V2_VERIFIED_RESPONSE_VERSION = "2026-08-17.block7"
 
 
 class ResponseClaim(BaseModel):
+    @model_validator(mode="before")
+    @classmethod
+    def from_reasoning_claim(cls, value):
+        if isinstance(value, ReasoningClaim):
+            return value.model_dump()
+        return value
+
     claim_id: str
     claim_type: ReasoningClaimType
     text: constr(min_length=1, max_length=600)
@@ -66,7 +74,7 @@ class ResponseDraft(BaseModel):
             raise ValueError("too_many_supporting_points")
         return value
 
-    @root_validator
+    @root_validator(skip_on_failure=True)
     def _validate_mode_contract(cls, values):
         mode = values.get("mode")
         follow_up_question = values.get("follow_up_question")

@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import os
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import httpx
 import pytest
@@ -100,8 +100,19 @@ async def _exercise_owner_isolation():
             transport=httpx.ASGITransport(app=app), base_url="http://testserver",
         ) as client:
             for index, (user_id, _) in enumerate(owners):
+                # Exercise the real session-bound access contract rather than
+                # manufacturing a legacy bearer token without a live session.
+                session_id = str(uuid.uuid4())
+                async with async_session_factory() as auth_session:
+                    await auth_session.execute(text("""
+                        INSERT INTO auth_refresh_sessions (user_id,jti,token_hash,expires_at)
+                        VALUES (:owner,:jti,:token_hash,:expires_at)
+                    """), {"owner": user_id, "jti": session_id,
+                            "token_hash": uuid.uuid4().hex + uuid.uuid4().hex,
+                            "expires_at": datetime.utcnow() + timedelta(minutes=5)})
+                    await auth_session.commit()
                 token = create_token(
-                    {"sub": str(user_id), "role": "user"},
+                    {"sub": str(user_id), "role": "user", "sid": session_id},
                     timedelta(minutes=5), "access",
                 )
                 headers = {"Authorization": f"Bearer {token}"}

@@ -37,7 +37,7 @@ def test_main_enforces_csrf_for_cookie_authenticated_unsafe_api_requests():
     assert "CSRF_EXEMPT_PATHS = {" in source
     assert '"/api/auth/login"' in source
     assert '"/api/auth/register"' in source
-    assert 'request.url.path.startswith("/api/")' in source
+    assert 'request.scope.get("path", "").startswith("/api/")' in source
     assert 'request.cookies.get("access_token") or request.cookies.get("refresh_token")' in source
     assert 'request.headers.get(CSRF_HEADER_NAME)' in source
     assert "trusted_same_origin = _is_trusted_same_origin_request(request)" in source

@@ -6,7 +6,8 @@ from sqlalchemy.exc import ProgrammingError
 from backend.infrastructure.database import get_db
 from backend.infrastructure.models import PushSubscription, MobilePushToken
 from backend.utils.auth_utils import get_current_user
-from pydantic import BaseModel
+from pydantic import BaseModel, validator
+from backend.utils.webpush_endpoint import validate_push_endpoint
 from typing import Optional
 from loguru import logger
 
@@ -20,6 +21,11 @@ def _is_missing_mobile_push_table(exc: Exception) -> bool:
 class SubscriptionInfo(BaseModel):
     endpoint: str
     keys: dict
+
+    @validator("endpoint")
+    def approved_endpoint(cls, value):
+        validate_push_endpoint(value)
+        return value
 
 class SubscribeRequest(BaseModel):
     subscription: SubscriptionInfo

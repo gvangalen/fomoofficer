@@ -84,7 +84,7 @@ def test_capacity_load_routes_exist_and_match_token_scope():
     routes = runpy.run_path(str(fixtures.REPO_ROOT / "ops/load/active_users.py"))["ROUTES"]
 
     configured = {path.split("?", 1)[0] for _, method, path, _ in routes if method == "GET"}
-    available = {route.path for route in app.routes if "GET" in getattr(route, "methods", ())}
+    available = {path for path, operations in app.openapi()["paths"].items() if "get" in operations}
     assert configured | {"/api/auth/me"} == CAPACITY_FIXTURE_ROUTES
     assert configured <= available
 

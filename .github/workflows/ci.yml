@@ -58,7 +58,11 @@ jobs:
       - name: Install backend test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r backend/fomoofficer-backend/backend/requirements.txt pytest
+          # Install test tooling separately: hashed runtime files enable strict
+          # hash mode for every requirement in the same pip invocation.
+          python -m pip install pytest==9.0.3
+          python -m pip install --require-hashes -r backend/fomoofficer-backend/backend/requirements.txt
+          python -m pip check
 
       - name: Run backend canonical test suite with one controlled retry
         id: backend_test_suite
@@ -285,7 +289,11 @@ jobs:
       - name: Install backend security test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r backend/fomoofficer-backend/backend/requirements.txt pytest
+          # Install test tooling separately: hashed runtime files enable strict
+          # hash mode for every requirement in the same pip invocation.
+          python -m pip install pytest==9.0.3
+          python -m pip install --require-hashes -r backend/fomoofficer-backend/backend/requirements.txt
+          python -m pip check
 
       - name: Run backend security regression slice
         env:

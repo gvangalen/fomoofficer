@@ -247,7 +247,7 @@ class ManualOrderChange(BaseModel):
             raise ValueError("asset_required")
         return normalized
 
-    @root_validator
+    @root_validator(skip_on_failure=True)
     def _validate_order_shape(cls, values):
         quantity = values.get("quantity")
         notional = values.get("notional")
@@ -299,7 +299,7 @@ class ValidatedProposalInput(BaseModel):
     idempotency_key: constr(min_length=16, max_length=128)
     expires_at: datetime
 
-    @root_validator
+    @root_validator(skip_on_failure=True)
     def _validate_change_matches_operation(cls, values):
         operation = values.get("operation_type")
         change = values.get("change")
