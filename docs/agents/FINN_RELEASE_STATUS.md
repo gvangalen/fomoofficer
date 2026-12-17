@@ -27,10 +27,18 @@ door de server aan de vraag/vervolgkeuze gebonden asset/quote-lezing erft
 geen workspace-bot of -setup die de paarfilter kan overslaan. Modelselectors
 zonder deze binding behouden de bestaande paginacontext. Een opgelost plan
 van een afwijkend paar wordt vóór gebruik als bewijs afgewezen. De
-relationele cache wordt ook bij gewijzigde quote/markt gewist. De 45
-gerichte tool-executiontests slagen. De volledige resolver-/vervolgketen,
-onafhankelijke herreview en volledige validatie zijn nog open; deze
-reparatie staat nog niet live.
+relationele cache wordt ook bij gewijzigde quote/markt gewist. De
+geverifieerde pair gaat als apart serverargument de toolservice in; een
+gelijknamige sleutel uit model- of toolplaninputs wordt verwijderd.
+De 51 gerichte tool-executiontests slagen, inclusief echte resolverselectie
+uit twee EUR-plannen tegenover een USDT-pagina (geldige selectie of
+ambiguïteit), de gekoppelde lezingen en vervalste input. De volledige
+backendset slaagde met **7.045 tests, 10 bestaande skips en 70
+waarschuwingen**; de later toegevoegde vervalsingsregressie slaagt apart.
+Onafhankelijke QA-, Security- en Architectuurherreviews vonden na
+correcties geen blocker. [PR #1767](https://github.com/gvangalen/fomoofficer/pull/1767)
+is de reparatiekandidaat. PR-CI en echte provider-/selectorvalidatie lopen;
+deployment en onafhankelijke live herhaling zijn nog open.
 
 Eerdere releasebranch: `codex/cfo-coach-cycle-trace-20261217`.
 De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
