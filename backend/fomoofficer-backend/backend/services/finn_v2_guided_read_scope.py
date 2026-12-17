@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -32,6 +33,39 @@ SCOPE_LABELS = {
         "read_market_snapshot": "der Kurs", "read_latest_report": "der Bericht",
     },
 }
+
+
+def verified_paper_asset_positions(bots: list[Any]) -> list[dict[str, Any]]:
+    """Aggregate only complete, owner-read Paper bot valuations by base asset."""
+    assets: dict[str, dict[str, Any]] = {}
+    incomplete: set[str] = set()
+    seen: set[tuple[str, int]] = set()
+    for row in bots:
+        if not isinstance(row, Mapping) or row.get("is_live") is not False:
+            continue
+        symbol = str(row.get("symbol") or "").upper().split("/", 1)[0]
+        if not re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
+            continue
+        qty, value = row.get("position_qty"), row.get("position_value_eur")
+        if (row.get("valuation_status") == "unfunded"
+                and qty in (None, 0, 0.0) and value in (None, 0, 0.0)):
+            continue
+        bot_id = row.get("bot_id")
+        key = (symbol, bot_id)
+        if (type(bot_id) is not int or bot_id <= 0 or key in seen
+                or row.get("valuation_status") != "available"
+                or type(qty) not in {int, float} or type(value) not in {int, float}
+                or not math.isfinite(qty) or not math.isfinite(value)
+                or qty < 0 or value < 0):
+            incomplete.add(symbol)
+            continue
+        seen.add(key)
+        asset = assets.setdefault(symbol, {"asset": symbol, "position_qty": 0.0,
+                                           "position_value_eur": 0.0, "bot_count": 0})
+        asset["position_qty"] += qty
+        asset["position_value_eur"] += value
+        asset["bot_count"] += 1
+    return [value for symbol, value in sorted(assets.items()) if symbol not in incomplete]
 
 
 def known_read_facts(
@@ -115,16 +149,29 @@ def known_read_facts(
                              "deze positielezing bewijst geen handelspaar voor het botbesluit.")
     if pair and re.search(r"\b(?:positie\w*|portefeuille|portfolio)\b", message, re.I):
         asset = pair.split("/", 1)[0]
-        asset_positions = [position for item in rows if item.get("scope") == "read_portfolio"
-                           for position in item["data"].get("paper_asset_positions") or []
-                           if isinstance(position, Mapping)
-                           and position.get("asset") == asset]
-        if len(asset_positions) == 1:
+        asset_positions = []
+        for item in rows:
+            if item.get("scope") != "read_portfolio":
+                continue
+            data = item["data"]
+            summaries = data.get("paper_asset_positions")
+            if not isinstance(summaries, list):
+                summaries = verified_paper_asset_positions(data.get("bots") or [])
+            asset_positions.extend(position for position in summaries
+                                   if isinstance(position, Mapping)
+                                   and position.get("asset") == asset)
+        distinct_positions = {(position.get("position_qty"),
+                               position.get("position_value_eur"), position.get("bot_count"))
+                              for position in asset_positions}
+        if len(distinct_positions) == 1:
             quantity = _number(asset_positions[0].get("position_qty"))
             value = _number(asset_positions[0].get("position_value_eur"))
             if quantity is not None and value is not None:
                 facts.append(f"Alle Paper-bots samen hebben {quantity} {asset} "
                              f"in positie, met een gelezen waarde van €{value}.")
+        elif bot_id is not None and re.search(r"\bPaper\b", message, re.I):
+            facts.append(f"De positie van bot {bot_id} zegt niet hoeveel {asset} "
+                         "je in je totale Paper-botportefeuille hebt; die moet ik apart controleren.")
     return facts[:6]
 
 

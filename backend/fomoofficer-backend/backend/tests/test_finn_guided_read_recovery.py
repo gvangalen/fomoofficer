@@ -256,6 +256,77 @@ def test_missing_score_choice_checks_score_instead_of_repeating_known_strategy()
     assert "de score opnieuw controleer" in recovered.text
 
 
+def test_full_portfolio_read_without_open_bot_filter_keeps_other_paper_btc():
+    question = ("Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, "
+                "Paper-positie en laatste besluit van bot 129? Lees alleen.")
+    portfolio = {"scope": "read_portfolio", "status": "completed",
+                 "data": {"environment": "paper", "bots": [
+                     {"bot_id": 129, "is_live": False, "symbol": "BTC",
+                      "position_qty": 0, "position_value_eur": 0,
+                      "valuation_status": "available"},
+                     {"bot_id": 304, "is_live": False, "symbol": "BTC",
+                      "position_qty": 0.0001, "position_value_eur": 7.37,
+                      "valuation_status": "available"},
+                 ]}}
+    facts = known_read_facts(question, (portfolio,), "nl")
+    assert any("Paper-positie van bot 129: 0 BTC" in fact for fact in facts)
+    assert any("Alle Paper-bots samen" in fact and "€7,37" in fact for fact in facts)
+
+
+def test_current_score_question_prioritizes_score_reread_even_if_old_score_exists():
+    question = ("Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, "
+                "Paper-positie en laatste besluit van bot 129? Als gegevens ontbreken, "
+                "noem wat je wel weet en vraag gericht. Lees alleen.")
+    recovered = _guided_read_recovery(
+        message=question,
+        prepared=_prepared(reads=[
+            {"scope": "read_active_setup", "status": "completed",
+             "data": {"pair": "BTC/USDT", "name": "Rustige BTC-opbouw"}},
+            {"scope": "read_linked_strategy", "status": "completed",
+             "data": {"pair": "BTC/USDT", "strategy_id": 2}},
+            {"scope": "read_asset_scores", "status": "completed",
+             "data": {"pair": "BTC/USDT", "source_status": "available",
+                      "benchmark_score": 36.7,
+                      "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"}},
+        ], tools=("read_active_setup", "read_linked_strategy", "read_asset_scores")),
+        answer=_rejected(),
+    )
+    assert recovered.clarification["choices"] == ["de score", "je opgeslagen setup"]
+    assert "laatst gelezen score" in recovered.text.lower()
+
+
+def test_full_read_recovery_answers_account_position_and_refreshes_score_choice():
+    question = ("Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, "
+                "Paper-positie en laatste besluit van bot 129? Als een bron ontbreekt, "
+                "noem wat je wel weet en vraag gericht wat je daarna moet controleren. Lees alleen.")
+    reads = [
+        {"scope": "read_active_setup", "status": "completed",
+         "data": {"pair": "BTC/USDT", "name": "Rustige BTC-opbouw"}},
+        {"scope": "read_linked_strategy", "status": "completed",
+         "data": {"pair": "BTC/USDT", "strategy_id": 2}},
+        {"scope": "read_asset_scores", "status": "completed",
+         "data": {"pair": "BTC/USDT", "source_status": "available", "benchmark_score": 36.7,
+                  "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"}},
+        {"scope": "read_review_history", "status": "completed",
+         "data": {"latest_bot_decisions": [{"bot_id": 129, "action": "hold"}]}},
+        {"scope": "read_portfolio", "status": "completed",
+         "data": {"environment": "paper", "bots": [
+             {"bot_id": 129, "is_live": False, "symbol": "BTC",
+              "position_qty": 0, "position_value_eur": 0, "valuation_status": "available"},
+             {"bot_id": 304, "is_live": False, "symbol": "BTC",
+              "position_qty": 0.0001, "position_value_eur": 7.37,
+              "valuation_status": "available"},
+         ]}},
+    ]
+    prepared = _prepared(reads=reads, tools=tuple(item["scope"] for item in reads))
+    recovered = _guided_read_recovery(message=question, prepared=prepared,
+                                      answer=_rejected())
+    assert recovered.status == "clarification_required"
+    assert "Paper-positie van bot 129: 0 BTC" in recovered.text
+    assert "Alle Paper-bots samen" in recovered.text and "€7,37" in recovered.text
+    assert recovered.clarification["choices"][0] == "de score"
+
+
 def test_conflicting_verified_score_reads_are_not_called_missing():
     question = "Wat is mijn BTC/USDT-score en plan? Lees alleen."
     evidence = tuple({"scope": "read_asset_scores", "status": "completed",
