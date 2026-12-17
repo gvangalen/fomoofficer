@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gedeelde adviesintentie en bronpad (17 december 2026)
 
-Phase: `CI_AND_PROVIDER_GREEN_PENDING_MERGE`. Branch `codex/cfo-coach-cycle-trace-20261217`.
+Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch `codex/cfo-coach-cycle-trace-20261217`.
 De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
 regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen
 persoonlijke-planroute voor natuurlijke beslisvragen zoals “Wat zou jij doen
@@ -43,9 +43,18 @@ en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/5
 slaagden op die SHA. De providerproef bevestigde de exacte planbundel,
 SPY/USD-paarbinding, scoregrens en concrete controle; ook de
 FINN-selectorproef slaagde. Onafhankelijke QA-, Security- en
-Architectuurreviews vonden na correcties geen codeblokkade. Deze
-documentatiecommit vereist nog finale CI op zijn eigen SHA. Deployment en
-onafhankelijke live acceptatie zijn nog open.
+Architectuurreviews vonden na correcties geen codeblokkade. De finale
+[PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50134440097)
+en [provider- en selectorworkflow](https://github.com/gvangalen/fomoofficer/actions/runs/50134438549)
+slaagden op documentatie-SHA `b94189d2243bf422e1f68a2f2d851b353745bbcc`.
+[PR #1764](https://github.com/gvangalen/fomoofficer/pull/1764) is samengevoegd
+als `f49781951dedab6ea8fdbbfedcde95a4698fe203`. De
+[main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50137948719)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50139240367)
+slaagden; GitHub main, backend `/api/health` en frontend `/build-info.json`
+meldden deze SHA met HTTP 200. Deze statusupdate veroorzaakt een laatste
+main-CI en Auto Deploy. Onafhankelijke live QA start pas nadat de definitieve
+publieke SHA opnieuw gelijk is aan main; het productverdict is nog open.
 
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 
