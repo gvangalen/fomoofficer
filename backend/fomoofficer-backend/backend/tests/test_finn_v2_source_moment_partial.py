@@ -979,6 +979,89 @@ def test_unbound_bot_pair_comparison_repairs_unsupported_plural_claim():
     assert current_source_moments_supported(verified.text, evidence, question=question)
 
 
+def test_multi_bot_source_recovery_uses_each_decision_without_inventing_pair():
+    from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
+
+    question = ("Wat zegt het laatste besluit van bot 129 over BTC/USDT, en wat zegt "
+                "het BTC/EUR-besluit van bot 304? Houd de paren en ontbrekende "
+                "koppelingen gescheiden. Lees alleen.")
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan is not None and plan.read_tools == ("read_review_history",)
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 129, "symbol": "BTC", "bot_pair_bound": False,
+             "pair": None, "action": "hold", "is_live": False},
+            {"bot_id": 304, "symbol": "BTC", "bot_pair_bound": True,
+             "pair": "BTC/EUR", "action": "buy", "is_live": False},
+        ],
+    }},)
+
+    answer = render_source_moment_partial(question=question, evidence=evidence)
+
+    assert "Bot #129" in answer and "wachten" in answer
+    assert "vast handelspaar voor deze bot is niet bevestigd" in answer
+    assert "Bot #304" in answer and "vaste botpaar is BTC/EUR" in answer
+    assert "Welk handelspaar" not in answer
+    assert "verschillende paren" not in answer
+    assert current_source_moments_supported(
+        answer, evidence, question=question, typed_recovery=True,
+    )
+
+
+def test_multi_bot_source_recovery_does_not_infer_conflicting_decision():
+    question = "Vergelijk het besluit van bot 11 over SOL/EUR met bot 22 over ADA/EUR."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 11, "bot_pair_bound": True, "pair": "SOL/EUR", "action": "hold", "is_live": False},
+            {"bot_id": 11, "bot_pair_bound": True, "pair": "SOL/EUR", "action": "buy", "is_live": False},
+            {"bot_id": 22, "bot_pair_bound": True, "pair": "ADA/EUR", "action": "sell", "is_live": False},
+        ],
+    }},)
+
+    answer = render_source_moment_partial(question=question, evidence=evidence)
+
+    assert "bot #11 kan ik geen eenduidig opgeslagen besluit bevestigen" in answer
+    assert "Bot #22" in answer and "ADA/EUR" in answer
+    assert "Bot #11: het" not in answer
+
+
+def test_multi_bot_source_recovery_never_borrows_live_decision_for_paper():
+    question = "Vergelijk het Paper-besluit van bot 11 over SOL/EUR met bot 22 over ADA/EUR."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 11, "bot_pair_bound": True, "pair": "SOL/EUR", "action": "buy", "is_live": True},
+            {"bot_id": 22, "bot_pair_bound": True, "pair": "ADA/EUR", "action": "hold", "is_live": False},
+        ],
+    }},)
+
+    answer = render_source_moment_partial(question=question, evidence=evidence)
+
+    assert "Voor bot #11 kan ik geen Paper-besluit" in answer
+    assert "Bot #11 (Live)" not in answer
+    assert "Bot #22 (Paper)" in answer
+    assert "bewijst geen order" in answer
+
+
+def test_multi_bot_historical_recovery_never_uses_latest_decisions():
+    question = "Vergelijk de vorige besluiten van bot 11 over SOL/EUR en bot 22 over ADA/EUR."
+    evidence = ({"scope": "read_review_history", "status": "completed", "data": {
+        "latest_bot_decisions": [
+            {"bot_id": 11, "bot_pair_bound": True, "pair": "SOL/EUR", "action": "buy", "is_live": False},
+            {"bot_id": 22, "bot_pair_bound": True, "pair": "ADA/EUR", "action": "buy", "is_live": False},
+        ],
+        "referenced_bot_decisions": [
+            {"bot_id": 11, "bot_pair_bound": True, "pair": "SOL/EUR", "action": "hold", "is_live": False},
+            {"bot_id": 22, "bot_pair_bound": True, "pair": "ADA/EUR", "action": "sell", "is_live": False},
+        ],
+    }},)
+
+    answer = render_source_moment_partial(question=question, evidence=evidence)
+
+    assert "Bot #11 (Paper): het gevonden historische opgeslagen besluit is wachten" in answer
+    assert "Bot #22 (Paper): het gevonden historische opgeslagen besluit is verkopen" in answer
+    assert "besluit is kopen" not in answer
+
+
 def test_distinct_bot_pair_summary_is_kept_when_both_pairs_are_bound():
     from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
 

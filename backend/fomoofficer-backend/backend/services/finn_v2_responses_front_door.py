@@ -2391,7 +2391,21 @@ class FinnResponsesFrontDoor:
                           if not referenced_minute else None)
         named_assets = mentioned_catalog_symbols(message) if referenced_day else set()
         named_bot_id = focused_bot_id(message, None)
-        return replace(call, inputs={**call.inputs,
+        explicit_bot_ids = {int(value) for value in re.findall(
+            r"\bbot\s*#?\s*(\d+)\b", message, re.I,
+        )}
+        compared_pairs = {pair.upper() for pair in re.findall(
+            r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
+        )}
+        multi_bot_asset = next(iter({pair.split("/", 1)[0] for pair in compared_pairs})) \
+            if len(explicit_bot_ids) > 1 and len(compared_pairs) > 1 \
+            and len({pair.split("/", 1)[0] for pair in compared_pairs}) == 1 else None
+        # A model-selected pair or one bot ID must not narrow a comparison
+        # that explicitly asks for two owner bots on the same asset.
+        inputs = ({key: value for key, value in call.inputs.items()
+                   if key not in {"bot_id", "pair", "quote_currency", "market_id", "asset"}}
+                  | {"asset": multi_bot_asset}) if multi_bot_asset else call.inputs
+        return replace(call, inputs={**inputs,
                                      **({"bot_id": named_bot_id} if named_bot_id is not None else {}),
                                      **({"environment": "paper"}
                                         if needs_portfolio and re.search(r"\bPaper\b", message, re.I)
