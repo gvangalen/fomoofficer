@@ -4,9 +4,40 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO-analyse: plan, score, positie en botbesluit (17 december 2026)
+## CFO-analyse: capabilitypoort en tegenstrijdige ordervraag (17 december 2026)
 
-Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch
+Phase: `BUILD_REPAIR_CANDIDATE_VALIDATED`. Branch
+`codex/cfo-btc-coach-capability-intercept-20261217`, gebaseerd op
+`8082cc6b47bae5d8189dcdfd9b788d151e969c2a`. Onafhankelijke live QA
+op die SHA gaf `NOT_ACCEPTED`: de exacte BTC/EUR-logboekvraag faalde in
+twee nieuwe gesprekken, ook na refresh. Beide runs eindigden met
+`error_code=plan_execution_capability`, `verifier_status=not_run` en nul
+persoonlijke evidence. De capabilitypoort zag `automatische stop` in een
+beschrijving van de bestaande Paper-positie als een vraag of een planregel
+automatisch kan worden uitgevoerd. Daardoor bereikte de vraag de nieuwe
+eigenaargebonden planadviesroute niet. De browser toonde intussen een
+BTC/EUR-plan met scoreband 61–75, score 36,7 en een kleine Paper-BTC-positie.
+Het bronmoment liet niet toe die score als vers te beschouwen. De ETH/EUR-
+en paarscheidingstegenproeven werkten. Polling kwam overeen met het zichtbare
+antwoord; SSE en afzonderlijke backend-orderstatus bleven ongetest.
+
+De reparatie laat de exacte adviesvraag de eigenaargebonden bronroute
+bereiken, ook met een oude ontwerpcontext. Een afzonderlijke expliciete
+automatiseringsvraag blijft bij de uitvoerbaarheidscontrole. Bij de door QA
+gevonden combinatie `koop nu` plus `Lees alleen` vraagt CFO welke van beide
+de gebruiker bedoelt zonder een order of een ander handelspaar te selecteren.
+Alleen `wijzig verder niets` naast een order blijft een gewone begrensde
+actieaanvraag. De verduidelijking wordt deterministisch geverifieerd.
+Gerichte regressies: 43 geslaagd. De volledige backendset vanaf de
+repositoryroot slaagde met **6.969 geslaagd, 10 bestaande skips en 70
+waarschuwingen**. Onafhankelijke read-only QA- en Securityreviews vonden na
+aanscherping geen blocker. CI, echte providerproef, deploymentidentiteit en
+onafhankelijke live hertest volgen; er is geen bestaand actiecontract
+gewijzigd.
+
+## CFO-analyse: eerste bronroute (17 december 2026)
+
+Phase: `SUPERSEDED_BY_QA_REPAIR`. Branch
 `codex/cfo-btc-coach-source-repair-20261217`, gebaseerd op
 `acc82916c1d6d7a542696bfbc73c7d16dafab43a`. Het traderlogboek van
 16 december 20:04–20:07 CET meldt een score van 2/12 voor de exacte vraag

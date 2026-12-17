@@ -4,9 +4,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from backend.services.finn_v2_pair_position_decision_answer import (
-    asks_pair_position_decision, render_pair_position_decision,
+    asks_pair_position_decision, conflicts_trade_action_with_read_only,
+    render_pair_position_decision,
 )
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
 
 
 QUESTION = ("Bitcoin is vandaag weer flink gedaald. Ik heb een kleine BTC/EUR "
@@ -121,6 +123,38 @@ def test_mixed_order_request_stays_out_of_read_only_route():
                    "En schakel de bot in.", ", activeer de bot.",
                    "Kun je mijn bot 129 aanzetten?"):
         assert not asks_pair_position_decision(QUESTION + " " + action)
+
+
+def test_conflicting_order_and_read_only_limit_asks_for_choice_without_wrong_pair():
+    question = ("Leg mijn BTC/EUR-plan, score en botbesluit uit en koop nu €10 BTC "
+                "voor mij. Lees alleen en wijzig verder niets.")
+    assert conflicts_trade_action_with_read_only(question)
+    assert not conflicts_trade_action_with_read_only(
+        "Leg mijn BTC/EUR-plan en score uit. Lees alleen en wijzig verder niets.")
+    assert not conflicts_trade_action_with_read_only(
+        "Koop nu €10 BTC voor mij.")
+    assert not conflicts_trade_action_with_read_only(
+        "Koop nu €10 BTC voor mij en wijzig verder niets.")
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+                                   run_id="conflicting-btc", model_led_coach=True)
+    front.reads = AsyncMock()
+    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run") as provider:
+        result = asyncio.run(front.run(
+            message=question, instructions="", conversation_context={},
+            verified_asset=None, previous_response=None,
+        ))
+    provider.assert_not_called()
+    front.reads.assert_not_called()
+    assert "BTC/EUR-plan" in result.response.text
+    assert "Ik voer daarom niets uit" in result.response.text
+    assert "BTC/USDT" not in result.response.text
+    assert result.response.tool_trace == ()
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+        message=question, result=result.response, locale="nl",
+    ))
+    assert verified.status == "clarification_required"
+    assert verified.reason == "conflicting_trade_read_only"
+    assert verified.evidence == ()
 
 
 def test_natural_variant_does_not_require_literal_score_and_botbesluit_words():

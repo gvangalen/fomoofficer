@@ -53,6 +53,7 @@ from backend.services.finn_v2_paper_position_answer import (
     render_paper_position_cash_answer,
 )
 from backend.services.finn_v2_profile_paper_fit_answer import render_profile_paper_fit_answer
+from backend.services.finn_v2_pair_position_decision_answer import render_conflicting_trade_read_only
 from backend.services.finn_v2_analysis_setup_coaching import (
     matching_analysis_setups, render_analysis_setup_coaching,
 )
@@ -3138,6 +3139,18 @@ class FinnResponsesAnswerVerifier:
             for item in (payload.get("results") or [])
             if isinstance(item, dict)
         )
+        if result.answer_kind == "conflicting_trade_read_only":
+            expected = render_conflicting_trade_read_only(message)
+            if expected and result.text == expected and not result.tool_trace:
+                return FinnResponsesVerifiedAnswer(
+                    "clarification_required", expected, "conflicting_trade_read_only", (),
+                    clarification={"question": expected, "reason": "conflicting_trade_read_only",
+                                   "choices": []},
+                )
+            return FinnResponsesVerifiedAnswer(
+                "unavailable", "Ik kan deze tegenstrijdige opdracht niet veilig verwerken.",
+                "conflicting_trade_read_only_unverified", evidence,
+            )
         if result.answer_kind == "portfolio_plan_choice":
             plan = coach_evidence_plan(
                 message, named_asset_count=len(mentioned_catalog_symbols(message)),

@@ -96,7 +96,8 @@ from backend.services.finn_v2_paper_position_answer import (
 )
 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
 from backend.services.finn_v2_pair_position_decision_answer import (
-    asks_pair_position_decision, render_pair_position_decision,
+    asks_pair_position_decision, conflicts_trade_action_with_read_only,
+    render_conflicting_trade_read_only, render_pair_position_decision,
 )
 from backend.services.finn_v2_bot_decision_advice_contract import (
     asks_bot_decision_advice, asks_bot_execution_readback,
@@ -3016,6 +3017,18 @@ class FinnResponsesFrontDoor:
                 pair_mentions = tuple(pair for pair in pair_mentions if pair not in excluded_pairs)
             self.reads.named_personal_pair = (
                 pair_mentions[0] if len(pair_mentions) == 1 else None
+            )
+        if (getattr(self, "model_led_coach", False)
+                and locale.lower().startswith("nl")
+                and not FinnV2OperationStateService.pending_operation_id(conversation_context)
+                and conflicts_trade_action_with_read_only(message)):
+            return FinnResponsesFrontDoorResult(
+                FinnResponsesResult(
+                    text=render_conflicting_trade_read_only(message) or "",
+                    response_id=f"conflicting-trade-read-{self.run_id}",
+                    tool_trace=(), answer_kind="conflicting_trade_read_only",
+                    model_led_coach=False, response_id_reusable=False,
+                ), None, previous_response, locale=locale,
             )
         workspace_hints = dict(workspace_hints or {})
         smart_dca_resumed = False
