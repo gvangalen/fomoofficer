@@ -29,12 +29,17 @@ las het juiste persoonlijke plan en de score, maar faalde op een ontbrekende
 concrete volgende controle. De kandidaat bleef daarom offline. Een lokale
 reparatie bouwt het hele antwoord opnieuw op uit gecontroleerde plan-,
 score- en profielbronnen; zij plakt geen controle achter onbewezen modeltekst
-en beweert geen positie uit een lege portefeuilleleesactie. Twee gerichte
-regressies slagen; de volledige testset en een nieuwe providerproef volgen.
-Onafhankelijke QA-, Security- en Architectuurreviews van de eerste commit
-vonden geen codeblokkade; hun follow-up op de oorspronkelijke
-append-reparatie vond wel bron- en bindingproblemen, die nu opnieuw worden
-beoordeeld. CI, deployment en live acceptatie zijn nog open.
+en beweert geen positie uit een lege portefeuilleleesactie. Zij onderscheidt
+het scoremoment van de oudste indicatorbron. De volledige backendset op deze
+revisie slaagde met **7.022 tests, 10 bestaande skips en 70 waarschuwingen**.
+Een volgende [providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50129305381)
+toonde een andere structurele fout: het model koos EUR bij de expliciet
+gevraagde SPY/USD-lezing. De gedeelde read-grens bindt nu ook een expliciet
+genoemd aandelen- of ETF-paar aan de juiste catalogusvaluta. Een gerichte
+runtimeproef met een opzettelijk verkeerde modelkeuze slaagt. De volledige
+set op deze nieuwe commit volgt. Onafhankelijke QA-, Security- en
+Architectuurreviews vonden na correcties geen codeblokkade. CI, deployment
+en live acceptatie zijn nog open.
 
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 

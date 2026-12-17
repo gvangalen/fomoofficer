@@ -7119,9 +7119,13 @@ class FinnResponsesFrontDoor:
                     named_asset = next(iter(mentioned_assets))
                     catalog_asset = DEFAULT_ASSET_CATALOG.get(named_asset) or {}
                     catalog_quote = str(catalog_asset.get("quote_currency") or "").upper()
+                    stated_instruments = _positive_instrument_pair_mentions(
+                        message, asset=named_asset,
+                    )
                     if (catalog_asset.get("asset_class") in {"stock", "etf"}
                             and catalog_quote
-                            and not _positive_instrument_pair_mentions(message, asset=named_asset)):
+                            and (not stated_instruments or stated_instruments == (
+                                f"{named_asset}/{catalog_quote}",))):
                         if _excluded_instrument_pair_mentions(message, asset=named_asset):
                             # The user rejected the catalog market. A model
                             # may not substitute another unmentioned quote.

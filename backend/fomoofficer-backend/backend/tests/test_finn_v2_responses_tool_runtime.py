@@ -18828,7 +18828,10 @@ def test_personal_position_plan_runtime_completes_verified_next_check():
     question = "Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan? Lees alleen."
 
     class FakeRead:
+        calls = []
+
         async def __call__(self, call):
+            self.calls.append(call)
             rows = []
             for scope in call.read_tools:
                 data = (
@@ -18853,7 +18856,7 @@ def test_personal_position_plan_runtime_completes_verified_next_check():
 
     fake = FakeResponses(
         response("position-read", calls=[tool_call(
-            "call-position", "get_active_plan_and_strategy", {"asset": "SPY", "quote_currency": "USD"},
+            "call-position", "get_active_plan_and_strategy", {"asset": "SPY", "quote_currency": "EUR"},
         )]),
         response("position-answer", text=(
             "Je Rustig SPY Plan en portefeuille zijn gelezen; de score is 99."
@@ -18871,6 +18874,7 @@ def test_personal_position_plan_runtime_completes_verified_next_check():
     ))
     assert "Controleer bij de volgende scoremeting" in result.response.text
     assert "score is 99" not in result.response.text
+    assert front.reads.calls[0].inputs["quote_currency"] == "USD"
 
 
 def test_bot_report_comparison_does_not_infer_missing_historical_check():
