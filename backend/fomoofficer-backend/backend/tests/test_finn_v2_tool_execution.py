@@ -90,6 +90,41 @@ def test_relation_cache_is_reset_when_only_the_requested_quote_changes():
     assert not any(key in state for key in ("setup", "strategy", "bot"))
 
 
+@pytest.mark.parametrize("active", [True, False])
+def test_resumed_setup_read_resolves_only_eur_plans_despite_usdt_page(monkeypatch, active):
+    from backend.services.finn_v2_guided_read_scope import selected_read_scope
+    original = "Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen."
+    scope, narrowed = selected_read_scope(original, "je opgeslagen setup", ["je opgeslagen setup"], "nl")
+    assert scope == "read_active_setup" and "BTC/EUR" in narrowed
+    rows = [
+        {"id": 11, "symbol": "BTC", "quote_currency": "USDT", "market_id": 2},
+        {"id": 12, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1},
+        {"id": 13, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1},
+    ]
+    class Matches:
+        def __init__(self, _session): pass
+        async def for_all_assets(self, user_id, *, setups):
+            assert {r["id"] for r in setups} == {12, 13}
+            return {"matches": [{"setup_id": 12, "symbol": "BTC", "market_id": 1, "is_active": active}]}
+    monkeypatch.setattr("backend.services.finn_v2_entity_resolution_service.SetupMarketMatchService", Matches)
+    service = FinnV2ToolExecutionService(session=_FakeSession())
+    service.runs = SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=SimpleNamespace(
+        id="run-pair", status="planned", user_id=7, trace_id="trace-pair", message="je opgeslagen setup",
+        workspace_hints_json={"setup_id": 11, "bot_id": 171}, client_context_json={})))
+    service.resolver.setups.get_user_setups = AsyncMock(return_value=rows)
+    service.resolver.enrich_tool_selector_from_message = AsyncMock(side_effect=lambda **kw: kw["selector"])
+    service.setup_adapter.execute = AsyncMock(side_effect=lambda **kw: {"data": kw["setup"]})
+    monkeypatch.setattr(service.flags, "is_tool_registry_enabled", lambda: True)
+    monkeypatch.setattr(service.flags, "is_tool_call_logging_enabled", lambda: False)
+    result = asyncio.run(service.execute_tool(run_id="run-pair", user_id=7, tool_name=scope,
+        selector={"asset": "BTC", "quote_currency": "EUR", "_verified_coach_read_pair": "BTC/EUR"}))
+    if active:
+        assert result.success and result.result["id"] == 12
+    else:
+        assert not result.success and "setup_ambiguous" in result.error_codes
+        service.setup_adapter.execute.assert_not_called()
+
+
 class _FakeRunRepo:
     async def get_by_id_for_user(self, *, run_id, user_id):
         return SimpleNamespace(

@@ -146,12 +146,13 @@ class FinnResponsesReadExecutor:
         supplemental_reads = set(call.personal_context_reads) - primary_reads
         for read_tool in call.read_tools:
             selector = call.inputs
-            if (self.named_personal_pair and selector.get("asset")
+            verified_pair = getattr(self, "named_personal_pair", None)
+            if (verified_pair and selector.get("asset")
                     and f"{selector['asset']}/{selector.get('quote_currency', '')}".upper()
-                    == self.named_personal_pair.upper()):
+                    == verified_pair.upper()):
                 # This pair came from the user's message or a server-owned
                 # follow-up choice, not from model arguments or page defaults.
-                selector = {**selector, "_verified_coach_read_pair": self.named_personal_pair.upper()}
+                selector = {**selector, "_verified_coach_read_pair": verified_pair.upper()}
             supplemental = read_tool in supplemental_reads
             read_timeout = (1.5 if supplemental else 3.0
                             if call.name == "get_personal_coaching_context" else 6.0)
