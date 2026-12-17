@@ -145,7 +145,12 @@ export default function RegisterPage() {
         {submitted ? (
           <div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-5 text-sm text-blue-900">
             <p>{t?.auth?.registerSuccess}</p>
-            <p className="mt-3">{t?.auth?.registrationCheckSpam}</p>
+            <p className="mt-4">{t?.auth?.registrationExistingAccountHelp}</p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-bold text-blue-700 underline">
+              <Link href="/login">{t?.auth?.signIn}</Link>
+              <Link href="/forgot-password">{t?.auth?.forgotPassword}</Link>
+            </div>
+            <p className="mt-5">{t?.auth?.registrationCheckSpam}</p>
             <Link href="/verify-email" className="mt-4 inline-block font-bold text-blue-700 underline">
               {t?.auth?.resendVerificationLink}
             </Link>
