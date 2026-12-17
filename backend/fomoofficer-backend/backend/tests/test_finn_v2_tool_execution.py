@@ -39,6 +39,57 @@ def test_selected_bot_context_outranks_a_stale_workspace_setup():
     assert explicit == {"setup_name": "Another saved plan"}
 
 
+@pytest.mark.parametrize("symbol,quote", [("BTC", "EUR"), ("SOL", "USDT"), ("AAPL", "USD")])
+@pytest.mark.parametrize("tool", ["read_active_setup", "read_linked_strategy", "read_linked_bot", "read_bot_status"])
+def test_exact_instrument_read_does_not_inherit_workspace_plan(symbol, quote, tool):
+    selector = {"asset": symbol, "quote_currency": quote,
+                "_verified_coach_read_pair": f"{symbol}/{quote}"}
+    run = SimpleNamespace(workspace_hints_json={"setup_id": 11, "bot_id": 171},
+                          client_context_json={"setup_id": 999})
+    assert FinnV2ToolExecutionService._with_workspace_setup_reference(
+        selector=selector, tool_name=tool, run=run,
+    ) == selector
+
+
+def test_model_pair_alone_does_not_discard_selected_workspace_bot():
+    run = SimpleNamespace(workspace_hints_json={"bot_id": 171}, client_context_json={})
+    assert FinnV2ToolExecutionService._with_workspace_setup_reference(
+        selector={"asset": "BTC", "quote_currency": "EUR"},
+        tool_name="read_active_setup", run=run,
+    )["bot_id"] == 171
+
+
+@pytest.mark.parametrize("saved_quote", ["EUR", "USDT"])
+def test_verified_pair_checks_resolved_setup_even_with_inferred_identity(saved_quote):
+    service = FinnV2ToolExecutionService(session=object())
+    service.resolver.resolve_setup = AsyncMock(return_value={
+        "setup": {"id": 11, "symbol": "BTC", "quote_currency": saved_quote},
+        "resolution_source": "explicit_setup_id",
+    })
+    service.setup_adapter.execute = AsyncMock(return_value={"data": {"ok": True}})
+    args = dict(tool_name="read_active_setup", user_id=7,
+                selector={"asset": "BTC", "quote_currency": "EUR", "setup_id": 11,
+                          "_verified_coach_read_pair": "BTC/EUR"},
+                run=SimpleNamespace(workspace_hints_json={}, client_context_json={}), shared_state={})
+    if saved_quote == "USDT":
+        with pytest.raises(LookupError, match="setup_pair_conflict"):
+            asyncio.run(service._dispatch_tool(**args))
+        service.setup_adapter.execute.assert_not_called()
+        assert args["shared_state"] == {}
+    else:
+        asyncio.run(service._dispatch_tool(**args))
+        assert args["shared_state"]["setup"]["quote_currency"] == "EUR"
+
+
+def test_relation_cache_is_reset_when_only_the_requested_quote_changes():
+    state = {}
+    service = FinnV2ToolExecutionService
+    service._reset_relation_cache_for_selector({"asset": "BTC", "quote_currency": "USDT"}, state)
+    state.update({"setup": {"id": 11}, "strategy": {"id": 301}, "bot": {"id": 170}})
+    service._reset_relation_cache_for_selector({"asset": "BTC", "quote_currency": "EUR"}, state)
+    assert not any(key in state for key in ("setup", "strategy", "bot"))
+
+
 class _FakeRunRepo:
     async def get_by_id_for_user(self, *, run_id, user_id):
         return SimpleNamespace(

@@ -6,7 +6,33 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gedeelde adviesintentie en bronpad (17 december 2026)
 
-Phase: `LIVE_PENDING_INDEPENDENT_QA`. Branch `codex/cfo-coach-cycle-trace-20261217`.
+Phase: `NOT_ACCEPTED_GUIDED_SETUP_PAIR`. Live SHA
+`2ff4324f645f07a565c103ce84913f27a6ecdedf`.
+Laatste [main-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50141546405)
+en [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50143099835)
+slaagden. GitHub main, backend en frontend meldden dezelfde SHA met HTTP 200.
+Onafhankelijke browser-QA gaf `NOT_ACCEPTED`: na de vraag
+“Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het
+botbesluit; lees alleen.”, refresh en keuze “je opgeslagen setup” presenteerde
+CFO een BTC/USDT-plan terwijl de planpagina twee BTC/EUR-plannen toont.
+Vervolgrun `finn-v2-run-772008fcea1942c2b3408f5431405c28` was completed,
+READ en verifier passed. De exacte toolargumenten waren niet toegankelijk;
+de productieoorzaak is daarom nog niet via tooltrace bewezen. AAPL/USD,
+expliciet BTC/USDT op een AAPL-pagina, ETH/EUR en de tegenstrijdige
+koop/leesvraag slaagden in de gemeten browsergevallen. ETF-data,
+polling/SSE-pariteit en backend-orderstatus bleven `UNTESTED`.
+
+Lokale reparatie op `codex/cfo-guided-setup-pair-repair`: uitsluitend een
+door de server aan de vraag/vervolgkeuze gebonden asset/quote-lezing erft
+geen workspace-bot of -setup die de paarfilter kan overslaan. Modelselectors
+zonder deze binding behouden de bestaande paginacontext. Een opgelost plan
+van een afwijkend paar wordt vóór gebruik als bewijs afgewezen. De
+relationele cache wordt ook bij gewijzigde quote/markt gewist. De 45
+gerichte tool-executiontests slagen. De volledige resolver-/vervolgketen,
+onafhankelijke herreview en volledige validatie zijn nog open; deze
+reparatie staat nog niet live.
+
+Eerdere releasebranch: `codex/cfo-coach-cycle-trace-20261217`.
 De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
 regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen
 persoonlijke-planroute voor natuurlijke beslisvragen zoals “Wat zou jij doen

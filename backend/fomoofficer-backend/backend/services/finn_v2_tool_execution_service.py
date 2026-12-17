@@ -671,6 +671,14 @@ class FinnV2ToolExecutionService:
             # explicitly selected asset remains a resolver filter.
             explicit_asset = str(selector.get("asset") or "").strip().upper() or None
             resolved = await self.resolver.resolve_setup(user_id=user_id, selector=selector, asset=explicit_asset)
+            verified_pair = selector.get("_verified_coach_read_pair")
+            if verified_pair:
+                setup = resolved.get("setup") or {}
+                saved_pair = str(setup.get("trading_pair") or setup.get("pair") or "").upper()
+                if not saved_pair and setup.get("symbol") and setup.get("quote_currency"):
+                    saved_pair = f"{setup['symbol']}/{setup['quote_currency']}".upper()
+                if saved_pair != verified_pair:
+                    raise LookupError("setup_pair_conflict")
             shared_state.update(resolved)
             if explicit_asset:
                 shared_state["asset"] = explicit_asset
@@ -907,6 +915,14 @@ class FinnV2ToolExecutionService:
             # A stale workspace setup must never outrank that relation.
             return selector
 
+        if (selector.get("asset") and selector.get("quote_currency")
+                and selector.get("_verified_coach_read_pair") ==
+                f"{selector['asset']}/{selector['quote_currency']}".upper()):
+            # An exact instrument read must resolve plans within that market.
+            # Injecting the page's bot/setup identity would bypass the pair
+            # filter through resolve_setup's explicit-identity branch.
+            return selector
+
         # The bot selected in Automation is the most specific page context.
         # Its stored links identify both strategy and setup without guessing
         # among other plans for the same asset.
@@ -942,7 +958,7 @@ class FinnV2ToolExecutionService:
     def _reset_relation_cache_for_selector(selector: Dict[str, Any], shared_state: Dict[str, Any]) -> None:
         """Never reuse an earlier plan graph for a different owner-scoped selector."""
         identity = tuple(str(selector.get(key) or "").strip().casefold() for key in (
-            "asset", "setup_id", "setup_name", "strategy_id", "strategy_name", "bot_id", "bot_name",
+            "asset", "quote_currency", "market_id", "setup_id", "setup_name", "strategy_id", "strategy_name", "bot_id", "bot_name",
         ))
         if not any(identity) and "_relation_selector_identity" not in shared_state:
             return
