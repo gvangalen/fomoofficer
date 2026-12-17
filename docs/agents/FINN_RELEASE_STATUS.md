@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO: gedeelde adviesintentie en bronpad (17 december 2026)
 
-Phase: `LOCAL_CANDIDATE`. Branch `codex/cfo-coach-cycle-trace-20261217`.
+Phase: `CI_AND_PROVIDER_GREEN_PENDING_MERGE`. Branch `codex/cfo-coach-cycle-trace-20261217`.
 De eerdere BTC/EUR-logboekvraag heeft al een afzonderlijke reparatie en
 regressie. Deze kandidaat verbreedt de bestaande, alleen-lezen
 persoonlijke-planroute voor natuurlijke beslisvragen zoals “Wat zou jij doen
@@ -37,9 +37,15 @@ toonde een andere structurele fout: het model koos EUR bij de expliciet
 gevraagde SPY/USD-lezing. De gedeelde read-grens bindt nu ook een expliciet
 genoemd aandelen- of ETF-paar aan de juiste catalogusvaluta. Een gerichte
 runtimeproef met een opzettelijk verkeerde modelkeuze slaagt. De volledige
-set op deze nieuwe commit volgt. Onafhankelijke QA-, Security- en
-Architectuurreviews vonden na correcties geen codeblokkade. CI, deployment
-en live acceptatie zijn nog open.
+backendset op kandidaat `a82a3a2d` slaagde met **7.022 tests, 10 bestaande
+skips en 70 waarschuwingen**. [PR-CI](https://github.com/gvangalen/fomoofficer/actions/runs/50131143966)
+en [echte providerproef](https://github.com/gvangalen/fomoofficer/actions/runs/50131149029)
+slaagden op die SHA. De providerproef bevestigde de exacte planbundel,
+SPY/USD-paarbinding, scoregrens en concrete controle; ook de
+FINN-selectorproef slaagde. Onafhankelijke QA-, Security- en
+Architectuurreviews vonden na correcties geen codeblokkade. Deze
+documentatiecommit vereist nog finale CI op zijn eigen SHA. Deployment en
+onafhankelijke live acceptatie zijn nog open.
 
 ## CFO: bronmoment in gerichte scorelezing (17 december 2026)
 
