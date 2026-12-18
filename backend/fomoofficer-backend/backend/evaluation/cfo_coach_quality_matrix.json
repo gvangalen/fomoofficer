@@ -533,6 +533,70 @@
           "score"
         ]
       ]
+    },
+    {
+      "id": "score_free_setup_selection",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "score_free",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.",
+        "je opgeslagen setup",
+        "{setup_name}"
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "portfolio"
+        ],
+        [
+          "plan"
+        ],
+        [
+          "plan"
+        ]
+      ]
+    },
+    {
+      "id": "stock_saved_reason_followup",
+      "asset": "AAPL",
+      "quote": "USD",
+      "fixture": "no_proposal",
+      "selected_bot_page": true,
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "profile"
+      ],
+      "questions": [
+        "Apple is vandaag goedkoper, maar mijn Paper-bot {bot_id} koopt niet. Zou jij nu handmatig instappen of wachten? En wat moet ik met mijn plan doen? Lees alleen.",
+        "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+        "Waarom gebruikt deze bot juist die scoreband? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "profile"
+        ],
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan"
+        ]
+      ]
     }
   ]
 }

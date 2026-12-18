@@ -157,15 +157,17 @@ def seed(journey):
                 market=c.execute(text("""INSERT INTO trading_markets(asset_symbol,quote_currency,venue,provider,provider_symbol,tradingview_symbol,source_verified_at,is_active)
                     VALUES(:s,:q,'BINANCE','binance',:p,:tv,NOW(),TRUE)
                     ON CONFLICT(asset_symbol,quote_currency,venue) DO UPDATE SET source_verified_at=NOW(),is_active=TRUE RETURNING id"""),dict(s=symbol,q=q,p=symbol+q,tv='BINANCE:'+symbol+q)).scalar_one()
-            name=f'Quality {symbol} {q} '+('Weekopbouw' if kind=='weekly' else 'Rustig plan')
-            setup=_insert_setup(c,owner,name,symbol=symbol,setup_type='dca' if kind=='weekly' else 'trade')
+            name=f'Quality {symbol} {q} '+('Weekopbouw' if kind=='weekly' else 'Dagkoop 27 nov' if kind=='score_free' else 'Rustig plan')
+            setup=_insert_setup(c,owner,name,symbol=symbol,setup_type='dca' if kind in {'weekly','score_free'} else 'trade')
             strategy=_insert_strategy(c,owner,setup,name+' Strategie')
             bot=_insert_bot(c,owner,strategy,name+' Bot')
             bound_market = None if kind == 'legacy' and index == 0 else market
             c.execute(text("""UPDATE setups SET market_id=:m,min_benchmark_score=:lo,max_benchmark_score=100,
                 dca_frequency=:freq,dca_day=:day,dca_trigger_mode=:trigger WHERE id=:i AND user_id=:u"""),
-                dict(m=bound_market,lo=0 if kind=='weekly' else 90,freq='weekly' if kind=='weekly' else None,
+                dict(m=bound_market,lo=None if kind=='score_free' else 0 if kind=='weekly' else 90,freq='daily' if kind=='score_free' else 'weekly' if kind=='weekly' else None,
                      day='monday' if kind=='weekly' else None,trigger='calendar',i=setup,u=owner))
+            if kind=='score_free':
+                c.execute(text('UPDATE setups SET max_benchmark_score=NULL WHERE id=:i AND user_id=:u'),dict(i=setup,u=owner))
             c.execute(text("""UPDATE strategies SET market_id=:m,symbol=:s,setup_type=:typ,
                 base_amount=10,entry=100,stop_loss=70,targets=ARRAY[120]::NUMERIC[],
                 data=CAST(:data AS jsonb) WHERE id=:i AND user_id=:u"""),dict(m=bound_market,s=symbol,
@@ -186,8 +188,8 @@ def seed(journey):
                 decision_date,decision_ts,action,status,amount_eur,reason_json,scores_json)
                 VALUES(:u,:b,:st,:se,:s,:m,:day,:at,:action,:status,:amount,CAST(:reason AS jsonb),CAST(:scores AS jsonb))"""),
                 dict(u=owner,b=bot,st=strategy,se=setup,s=symbol,m=bound_market,
-                    day=when.date(),at=when,action='buy' if kind in {'weekly','unlinked_fill'} else 'hold',status='planned' if kind in {'weekly','unlinked_fill'} else 'skipped',
-                    amount=10 if kind in {'weekly','unlinked_fill'} else 0,reason=json.dumps([reason]),scores=json.dumps({})))
+                    day=when.date(),at=when,action='buy' if kind in {'weekly','unlinked_fill'} else 'hold',status='planned' if kind in {'weekly','unlinked_fill','no_proposal'} else 'skipped',
+                    amount=10 if kind in {'weekly','unlinked_fill'} else 0,reason=json.dumps([reason]),scores=json.dumps({'guardrails_result': {'allowed': False,'original_amount_eur': 0,'adjusted_amount_eur': 0,'reason': 'Er is voor deze beslissing geen koopvoorstel.'}} if kind=='no_proposal' else {})))
             if kind == 'unlinked_fill' and index == 0:
                 # Historical fill exists, but neither temporal proximity nor
                 # the bot's CURRENT market proves its decision/order pair.
@@ -224,9 +226,9 @@ def seed(journey):
                     for days in range(1,5):
                         c.execute(text('INSERT INTO macro_data(user_id,symbol,name,value,timestamp,source_observed_at) VALUES(:u,:s,\'dxy\',:v,:at,:at)'),dict(u=owner,s=symbol,v=102.2-days*.2,at=now-timedelta(days=days,minutes=20)))
             instruments.append(dict(asset=symbol,quote=q,market_id=market,setup_id=setup,strategy_id=strategy,bot_id=bot,setup_name=name,decision_at=when.isoformat(),reason=reason))
-    if kind=='same_pair':
+    if kind in {'same_pair','score_free'}:
         with sync_engine.begin() as c:
-            sibling=_insert_setup(c,owner,'Andere AAPL setup zonder deze bot',symbol=symbol,setup_type='trade')
+            sibling=_insert_setup(c,owner,'Andere AAPL setup zonder deze bot' if kind=='same_pair' else f'Andere {symbol}/{quote} setup zonder deze bot',symbol=symbol,setup_type='trade')
             c.execute(text('UPDATE setups SET market_id=:m,min_benchmark_score=45,max_benchmark_score=60 WHERE id=:i AND user_id=:u'),
                 dict(m=instruments[0]['market_id'],i=sibling,u=owner))
     if journey.get('old_macro_hours'):
@@ -445,7 +447,7 @@ def main():
             outsider,foreign=seed(dict(journey,fixture='trade'));hints['bot_id']=foreign[0]['bot_id']
         foreign_before=snapshot(outsider['id']) if outsider else None
         for index,question in enumerate(journey['questions'],1):
-            question=question.replace('{bot_id}',str(instruments[0]['bot_id']))
+            question=question.replace('{bot_id}',str(instruments[0]['bot_id'])).replace('{setup_name}',instruments[0]['setup_name'])
             if journey.get('mutate_before_turn')==index:
                 with sync_engine.begin() as c:
                     c.execute(text("UPDATE technical_indicators SET value=35,source_observed_at=NOW(),timestamp=NOW() WHERE user_id=:u AND symbol=:s"),dict(u=user['id'],s=journey['asset']))

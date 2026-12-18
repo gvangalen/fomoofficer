@@ -3144,7 +3144,14 @@ class FinnResponsesFrontDoor:
                 )
         pair = continued_setup_pair(message, previous, owner_id=self.user_id)
         offered = (context.get("responses_clarification") or {}).get("choices") or []
-        if pair and message.strip().casefold() not in {str(choice).casefold() for choice in offered}:
+        from backend.services.finn_v2_guided_read_scope import SCOPE_LABELS
+        setup_label = (SCOPE_LABELS.get(str(locale).split("-")[0]) or {}).get("read_active_setup")
+        setup_scope_choice = (
+            (context.get("responses_clarification") or {}).get("reason") == "coach_read_scope_choice"
+            and setup_label and message.strip().casefold() == setup_label.casefold()
+            and any(str(choice).casefold() == setup_label.casefold() for choice in offered)
+        )
+        if pair and (setup_scope_choice or message.strip().casefold() not in {str(choice).casefold() for choice in offered}):
             asset, quote = pair.split("/", 1)
             call = FinnResponsesToolCall(
                 name="get_saved_setup_inventory", operation_id=None,

@@ -4,14 +4,63 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Existing plan source and saved decision reason repair (18 December 2026)
+
+Phase: `LOCAL_VALIDATION`.
+Only active goal: user explicitly requested fixing both live findings from
+score QA830a6914, complete local validation, deployment and independent re-QA.
+Branch `codex/cfo-plan-source-reason-20261218`, base main/live
+`830a69144b37c11412d3bf5371857192a685fa5f`. Previous QA is terminal
+NOT_ACCEPTED for broad scope, with score clocks/bot304/auth/transport passing.
+Implemented as one read-only batch: status query now reads saved reason_json;
+status and history separate saved decision reason from guardrail outcome.
+After a selected-plan source conflict, exact current setup evidence supplies
+known plan facts and a concrete next question instead of an opaque failure.
+Offered setup choices re-read the existing exact-pair owner inventory; guided
+facts preserve verified parent lineage and reject inconsistent inventories,
+asset/pair mismatches and explicitly negated conversational pairs.
+Focused regressions are green; final full backend, provider/worker/action and
+CI validation are pending on the frozen candidate. Earlier dev probes and
+their failures are retained under /tmp/cfo-plan-source-dev*.json; no grader
+threshold or prior journey has been removed. Frontend typecheck,151commands,
+13proposals, build and audit0 passed; frontend application source is unchanged.
+Exact failing conversations are preserved in
+`docs/operations/cfo-score-live-qa-830a6914.md`. New code/release/live verdict
+are not claimed yet. Build will repair both as one batch; no production
+business writes or action changes are authorized by this read-only goal.
+
 ## Score snapshot qualification repair (18 December 2026)
 
-Phase: `LOCAL_RELEASE_VALIDATION_IN_PROGRESS`.
-Only active goal: user explicitly requested fixing stale-score/current claims,
+Phase: `LIVE_SCORE_REPAIR_MEASURED_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
+Historical completed goal: user requested fixing stale-score/current claims,
 full tests, deployment and independent live QA. Branch
 `codex/cfo-score-freshness-20261218`, based on live
 `cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`. Prior QA is terminal:
 targeted bot/auth fixes ACCEPTED, broader coach scope NOT_ACCEPTED.
+Frozen integrated source: `902a31406c14b707f0288ad3cf32c4ac2016e729`,
+including unchanged ops main `f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea`.
+PR #1782 exact-head CI50381508919 passed. Final independent
+Architecture/Security source reports have no scoped blocker, stored under
+`docs/operations/cfo-score-architecture-902a31406.md` and
+`docs/operations/cfo-score-security-902a31406.md`.
+Frontend on this integrated source passed typecheck,151commands,13proposals,
+static build and high audit0; log `/tmp/cfo-score-frontend-902a31406.log`.
+Full integrated backend passed7,458 tests with10 existing skips. Complete
+provider/worker matrix executed38turns: raw automatic36/38 is preserved;
+independent QA accepted38/38 at the unchanged rubric, with two explicitly
+reasoned manual adjudications. Provider artifact SHA-256
+`875c6f062b1c721a20c4a9506c8bb5cd98616f76a1cb5878d9202c5ac2afe8cd`.
+Independent local report SHA-256
+`7018a6667562c8416f668d15c80d88ca3319b1d0a2e259d505b390bf85e48623`.
+Canonical action matrix passed18/18 (artifact SHA-256
+`0bb9d3485860b4ea22b8078489e7429ce51730cf24ee11ad1c2efef06316e3dd`),
+registry28/28, Smart DCA migration and confirmed Smart/calendar DCA passed.
+PR #1782 merged as`830a69144b37c11412d3bf5371857192a685fa5f`.
+MainCI50384096627 and AutoDeploy50385450451 succeeded. At2026-12-18T20:50:43Z Build verified main/backend/frontend exact830a6914, public HTTP200 and backend statusok. Independent live QA completed29 browser turns: score-clock repair passes measured USDT/AAPL/MSFT/EUR followups, bot304 continuation/auth/transport pass. Overall supported scope is NOT_ACCEPTED: score-free existing EUR setup explanation ends unavailable/source_moment_conflicts_with_source, and restored AAPL explanation replaces the saved reason with a no-proposal outcome. Source/root cause of these new findings is not inferred from browser prose. Report `docs/operations/cfo-score-live-qa-830a6914.md`, SHA-256 `df8bbd6a7c3b4b5b0ed3a60abc763f9ce9a863d663638acdfb1e6295ef9b516a`. Auth50386312220 and transport50385823822 passed; an initial auth attempt hit the shared runner lock and is preserved separately. No business fixture writes/orders/confirmations/Live calls occurred. Full controlled production matrix and fresh browser-owner raw transport/order fields remain UNTESTED.
+Build verified the merged application directories have no diff against tested
+source902. Evidence/status
+updates remain separate from application code and will not change the live
+candidate during independent QA.
 Canonical sanitized report is preserved below and in
 `docs/operations/cfo-continuation-live-qa-cf5ba6ae.md`.
 
@@ -20,7 +69,7 @@ the exact misleading USDT freshness wording. Source eligibility already uses
 per-indicator TTLs; those policies remain authoritative. The repair separates
 report date, read/quote time and actual indicator observations, and extends the
 existing shared source-moment verification/recovery boundary across first and
-followup score claims. No new deployment or QA acceptance is claimed yet.
+followup score claims. This development reproduction preceded the measured live verdict above; broader coaching acceptance is not claimed.
 
 Implemented: server-owned last-available snapshot clocks for score and exact
 setup-match reads; no collection inherits another pair's last source row.
@@ -32,7 +81,7 @@ prior claims yield a directed question in minimal recovery. Read tool schemas
 now allow the existing USD stock/ETF quote; server market resolution and all
 action contracts remain unchanged.
 
-Measured development validation:38 new score tests,1,278 focused runtime/fact
+Historical development validation (superseded by the frozen integrated gates above):38 new score tests,1,278 focused runtime/fact
 tests, and89 partial/source tests passed in their reported slices (overlap is
 not a total). Public matrix adds3 old-but-policy-eligible macro journeys with
 choice and explicit score followup,21journeys/38turns total. Initial dev probes
@@ -50,59 +99,21 @@ attested source clocks beside the correct numeric/pair clause, never masks an
 existing wrong clock, and can replace one proven wrongly zoned score-source
 clause only after rejection and mandatory complete revalidation. Historical
 windows, other assets, explicit later pair corrections, bad policy and extra
-unverified clocks are excluded.66 targeted regressions pass. Complete final
-backend/provider/action/CI gates must run on the frozen integrated candidate.
+unverified clocks are excluded.66 targeted regressions pass. The final frozen integrated gates and subsequent live findings are recorded above.
 
-## Coordinated ops dependency — imported PR1769 evidence
+## Coordinated ops dependency — completed
 
-This predeployment record is retained from main `f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea`.
-Its phase at that commit was `READY_FOR_CI_MERGE_DEPLOY`; it does not assert
-the later deployment or terminal QA state. The separate ops task owns the
-slot and records measured progress on `codex/security-runtime-release-status-20261218`.
-This score candidate will not merge/deploy until that task explicitly confirms
-terminal QA. Only the score repair goal above is active in this branch.
-Separate ops goal: finish, test and deploy [PR #1769](https://github.com/gvangalen/fomoofficer/pull/1769)
-on main `cf5ba6ae`. The original security batch is already live; Redis 7.2.17
-and Python 3.11.18 were verified on the host. This candidate adds actual
-Celery broker version preflight, Redis 7.2 parity, scoped PM2 runtime
-reconciliation and a preserved helper for legacy rollback. It retains the
-later queue-preserving Redis recovery tools and all readiness/fallback gates.
-It also removes broker-URL startup logging and captures both PM2 stdout/stderr.
-No financial actions, product data or protected QA profile changes are included.
-
-Measured local validation: full backend suite **7,390 passed, 10 existing
-PostgreSQL-conditional skips**; final targeted ops/runtime/broker/probe suite
-**51 passed**, plus a real synthetic-credential Celery startup check. The
-frontend typecheck, 151 command tests, 13 proposal tests and production build
-passed. Actual isolated Redis 7.2.17 passes the real version gate, Kombu 5.7
-unacked recovery and SSE Lua admission/release with DB15 clean afterwards;
-a real isolated Redis 6.0.16 is rejected. QA, Security and Architecture
-independently reviewed the bounded ops change without a remaining blocker.
-No readiness, assertion, timeout or contract threshold was lowered.
-
-Isolated real worker/provider matrix **38/38**, SHA-256
-`c18c1dda7c6091f73feea6ff5ba502fb0bb04c4f4484ccaaf82db031015d020f`.
-The first complete action matrix was **17/18**, with an SSE EOF in the final
-incomplete-input follow-up of update_strategy; action execution, idempotency,
-owner denial and its first confirmed-strategy follow-up had passed. Retained
-red artifact SHA-256 `605b5f1376555fd23e5f4cc2d8ce0adc0215322a97fdc0f50c99e3292c07329a`.
-The unchanged focused retest passed **1/1**, SHA-256
-`566a015b5a8eae5e7c39a64f49d9408292053f638f23d364215567b261859458`.
-The full unchanged action retry passed **18/18**, SHA-256
-`e265fd4fd3bc98de3fe9cab76947211d51a00ef19d09f2f1e2173b98a60b1c07`.
-QA inspected all three artifacts; the original observation is retained with
-unproven cause, not declared fixed. All matrices used synthetic local owners,
-zero broker orders, zero Live calls and zero Live bots. Separate Compose
-project security1769/API18019 did not share the other Build chat's local stack.
-
-The other Build chat explicitly paused deployments until this release and its
-QA are terminal. After exact-head CI, main CI and Auto Deploy, Build verifies
-only public backend/frontend HTTP200 and matching final SHA. Independent QA
-then owns the existing protected auth_preflight (normal bounded session,
-revoke/reuse401) and read-only public headers/CORS/availability checks on that
-immutable SHA, with both fixture-action flags false. No protected workflow,
-fixture credentials, ordinary-user writes or Live actions belong to Build.
-No deployment or independent live acceptance is claimed for PR #1769 yet.
+Separate ops release PR1769 is live as
+`f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea`; mainCI50379478338 and
+AutoDeploy50380946965 passed. Independent ops QA is terminal ACCEPTED:
+auth_preflight50381634605 authenticated200, revoked normal session/reuse401,
+headers/CORS/CSRF checks passed, zero business/confirmation/execution/Live
+writes. This scoped ops verdict does not accept CFO content or fresh browser
+transport. The operator explicitly released the deployment slot; this frozen
+score candidate already includes the unchanged ops source. Immutable separate
+ops evidence is on commit`dd344e245d53c9bffcdc2c3fcd15a87b0844a85a`
+(branch`codex/security-runtime-release-status-20261218`, draftPR1783).
+No separate evidence-only production deployment is needed.
 
 ## Previous bot continuation and QA authentication repair (18 December 2026)
 

@@ -2570,7 +2570,11 @@ def _minimal_read_answer(
         if recovered := source_bound_coach_recovery():
             return recovered
         from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
-        partial = render_source_moment_partial(
+        from backend.services.finn_v2_guided_read_scope import render_selected_setup_source_recovery
+        partial = render_selected_setup_source_recovery(
+            current_evidence, getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"),
+        ) or render_source_moment_partial(
             question=message, evidence=current_evidence,
             locale=getattr(prepared, "locale", "nl"),
         )
@@ -2770,7 +2774,8 @@ def _guided_read_recovery(
     completed = tuple(
         item for call in prepared.response.tool_trace
         for item in (call.get("result") or {}).get("results") or []
-        if isinstance(item, dict) and item.get("scope") in allowed
+        if isinstance(item, dict) and (item.get("scope") in allowed or
+            item.get("scope") == "read_saved_setup_inventory" and "read_active_setup" in allowed)
         and item.get("status") == "completed" and isinstance(item.get("data"), dict)
     )
     known = known_read_facts(message, completed, language, user_time_zone)
@@ -2819,6 +2824,9 @@ def _guided_read_recovery(
             "en": f"I read {first} and {second} separately, but cannot reliably combine them into one answer. Would you like me to discuss {first} or {second} first?",
             "de": f"Ich habe {first} und {second} einzeln gelesen, kann sie aber nicht verlässlich zu einer Antwort verbinden. Soll ich zuerst {first} oder {second} besprechen?",
         }[language]
+        if language == "nl" and any(fact.startswith("Volgens de opgeslagen koppeling") for fact in known):
+            text = ("Controleer voor een volgende stap de instapregels van deze gekoppelde setup. "
+                    f"Wil je dat ik eerst {first} of {second} bespreek?")
     if known:
         text = " ".join(known) + " " + text
     return FinnResponsesVerifiedAnswer(
