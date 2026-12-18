@@ -423,6 +423,12 @@ class BotRepository:
                    b.is_live, COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol) AS symbol,
                    d.action, d.status, d.amount_eur, d.decision_ts,
                    d.decision_kind, d.created_at, d.scores_json, d.reason_json,
+                   d.strategy_id AS decision_strategy_id, d.setup_id AS decision_setup_id,
+                   b.strategy_id AS bot_strategy_id, s.id AS strategy_id,
+                   s.setup_id AS strategy_setup_id, st.id AS setup_id,
+                   b.symbol AS bot_symbol,
+                   COALESCE(s.symbol, s.data->>'symbol') AS strategy_symbol,
+                   st.symbol AS setup_symbol,
                    d.market_id AS decision_market_id,
                    b.market_id AS bot_market_id,
                    s.market_id AS strategy_market_id,
@@ -464,6 +470,12 @@ class BotRepository:
         result = await self.session.execute(text("""
             SELECT b.name AS bot_name, b.is_live, b.id AS bot_id,
                    COALESCE(d.symbol, s.symbol, s.data->>'symbol', st.symbol) AS symbol,
+                   d.strategy_id AS decision_strategy_id, d.setup_id AS decision_setup_id,
+                   b.strategy_id AS bot_strategy_id, s.id AS strategy_id,
+                   s.setup_id AS strategy_setup_id, st.id AS setup_id,
+                   b.symbol AS bot_symbol,
+                   COALESCE(s.symbol, s.data->>'symbol') AS strategy_symbol,
+                   st.symbol AS setup_symbol,
                    d.market_id AS decision_market_id,
                    b.market_id AS bot_market_id,
                    s.market_id AS strategy_market_id,
@@ -476,7 +488,7 @@ class BotRepository:
             LEFT JOIN strategies s ON s.id = b.strategy_id AND s.user_id = b.user_id
             LEFT JOIN setups st ON st.id = s.setup_id AND st.user_id = b.user_id
             JOIN LATERAL (
-                SELECT id, symbol, market_id, action, status, decision_ts, decision_kind,
+                SELECT id, symbol, market_id, strategy_id, setup_id, action, status, decision_ts, decision_kind,
                        created_at, scores_json, reason_json
                 FROM bot_decisions
                 WHERE user_id = b.user_id AND bot_id = b.id

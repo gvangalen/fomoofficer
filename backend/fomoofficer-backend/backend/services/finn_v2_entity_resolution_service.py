@@ -836,6 +836,37 @@ class FinnV2EntityResolutionService:
         guide evidence hydration without changing the registry-owned schema.
         """
         enriched = dict(selector)
+        explicit_bot_constraint = None
+        explicit_bots = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
+        if (len(explicit_bots) == 1 and "bot" not in skip_entities
+                and not re.search(r"\b(?:niet|behalve|zonder)\s+(?:mijn\s+)?bot\s*#?\s*\d+", message, re.I)):
+            bot_id = next(iter(explicit_bots))
+            bot = await self.bots.get_bot_config(user_id, bot_id)
+            if not bot:
+                raise LookupError("entity_not_found")
+            strategy_id = self._coerce_int(bot.get("strategy_id"))
+            strategy = (await self.strategies.get_raw_strategy_with_setup(strategy_id, user_id)
+                        if strategy_id else None)
+            setup_id = self._coerce_int((strategy or {}).get("setup_id"))
+            if not strategy or not setup_id:
+                raise LookupError("setup_not_resolved")
+            # Current explicit child identity is stronger than an asset's
+            # other setup. A conflicting explicit parent stays unresolved.
+            for entity, parent_id in (("setup", setup_id), ("strategy", strategy_id)):
+                written_ids = {int(value) for value in re.findall(
+                    rf"\b{entity}\s*#?\s*(\d+)\b", message, re.I)}
+                if written_ids and written_ids != {parent_id}:
+                    raise LookupError(f"bot_{entity}_mismatch")
+                selected_name = enriched.get(f"{entity}_name")
+                if selected_name and self._message_mentions_name(message, selected_name):
+                    parent = (strategy if entity == "strategy" else
+                              await self.setups.get_setup_by_id(setup_id, user_id))
+                    if not parent or self._normalized_name(parent.get("name")) != self._normalized_name(selected_name):
+                        raise LookupError(f"bot_{entity}_mismatch")
+                else:
+                    enriched.pop(f"{entity}_name", None)
+            enriched.update(bot_id=bot_id, strategy_id=strategy_id, setup_id=setup_id)
+            explicit_bot_constraint = (bot_id, strategy_id, setup_id)
         if prefer_explicit_strategy_parent and "strategy" not in skip_entities:
             # A strategy named in this turn identifies its saved parent setup.
             # A page or previous read can still carry another setup_id for the
@@ -944,6 +975,9 @@ class FinnV2EntityResolutionService:
                     enriched[id_field] = value
             elif len(matches) > 1:
                 raise LookupError(f"{entity}_ambiguous")
+        if explicit_bot_constraint and tuple(self._coerce_int(enriched.get(key))
+                for key in ("bot_id", "strategy_id", "setup_id")) != explicit_bot_constraint:
+            raise LookupError("bot_parent_mismatch")
         return enriched
 
     @staticmethod

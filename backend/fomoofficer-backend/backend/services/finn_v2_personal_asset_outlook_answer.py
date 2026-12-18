@@ -52,7 +52,11 @@ def _row(results: list[dict[str, Any]], scope: str) -> dict[str, Any] | None:
     rows = [item for item in results if isinstance(item, dict)
             and item.get("scope") == scope and item.get("status") == "completed"
             and isinstance(item.get("data"), dict)]
-    return rows[0] if len(rows) == 1 else None
+    unique = []
+    for row in rows:
+        if not any(row["data"] == prior["data"] for prior in unique):
+            unique.append(row)
+    return rows[-1] if len(unique) == 1 else None
 
 
 def _confirmed_asset_lesson(
@@ -172,9 +176,35 @@ def render_personal_asset_outlook_answer(
             other_pairs = ", ".join(sorted({str(item["pair"]) for item in other}))
             parts.append(f"Je hebt wel een {asset}-plan voor {other_pairs}; dat hoort bij een ander handelspaar.")
 
+        from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan, personal_trading_decision_request
+        if personal_trading_decision_request(message or "",named_asset_count=1,read_only=True):
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+            plan = coach_evidence_plan(message or "",named_asset_count=1,read_only=True)
+            if plan and (len(same) == 1 or re.search(r"\bbot\s*#?\s*\d+\b", message or "", re.I)):
+                personal_answer = render_coach_source_fallback(asset=asset,topics=plan.topics,
+                    # Personal coaching uses the whole current owner-bound turn,
+                    # not only the narrower outlook tool's inventory summary.
+                    evidence=tuple(row for source_call in tool_trace
+                                   if isinstance(source_call, dict)
+                                   for row in (source_call.get("result") or {}).get("results") or []
+                                   if isinstance(row, dict)),question=message or "",
+                    user_time_zone=user_time_zone)
+                if personal_answer:
+                    return personal_answer
+            # An open asset summary must not replace a bot/plan decision with
+            # an inventory choice. Preserve the normal verified coach route.
+            return None
         score = (score_row or {}).get("data") or {}
+        def exact_market(row: dict[str, Any]) -> bool:
+            if stock_quote:
+                return bool(assessed_pair == f"{asset}/{stock_quote}"
+                            and row.get("market_id") is None
+                            and row.get("pair") in {None, assessed_pair}
+                            and row.get("quote_currency") == stock_quote)
+            return bool(assessed_pair and row.get("pair") == assessed_pair)
+
         if (isinstance(score, dict) and score.get("source_status") == "available"
-                and score.get("pair") == pair
+                and exact_market(score)
                 and score.get("symbol") == asset
                 and (not stock_quote or score.get("quote_currency") == stock_quote)
                 and _number(score.get("benchmark_score")) is not None
@@ -187,7 +217,7 @@ def render_personal_asset_outlook_answer(
         quote_moment = _moment(
             quote.get("source_observed_at_utc") or quote.get("source_observed_at"), user_time_zone,
         ) if isinstance(quote, dict) else None
-        if (isinstance(quote, dict) and quote.get("pair") == pair
+        if (isinstance(quote, dict) and exact_market(quote)
                 and quote.get("symbol") == asset
                 and quote_moment and _number(quote.get("price"), 2) is not None
                 and quote.get("quote_currency") == (pair.split("/", 1)[1] if pair else stock_quote)):

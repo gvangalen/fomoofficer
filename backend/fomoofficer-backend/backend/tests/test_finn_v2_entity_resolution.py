@@ -1353,3 +1353,43 @@ def test_setup_collection_preserves_every_owner_scoped_asset_match():
         "BTC Full Base", "BTC Breakout Full",
     ]
     assert all(item.owner_id == 388 for item in collection.items)
+
+
+def test_read_enrichment_uses_explicit_owner_bot_parent_before_another_asset_plan():
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    resolver=FinnV2EntityResolutionService(object())
+    resolver.bots=SimpleNamespace(get_bot_config=AsyncMock(return_value={'id':7,'strategy_id':3}),get_bot_configs=AsyncMock(return_value=[]))
+    resolver.strategies=SimpleNamespace(get_raw_strategy_with_setup=AsyncMock(return_value={'id':3,'setup_id':9}),query_strategies=AsyncMock(return_value=[]))
+    result=asyncio.run(resolver.enrich_tool_selector_from_message(user_id=11,
+        selector={'asset':'SOL','setup_id':99,'strategy_id':88},message='Mijn bot 7 kocht niet; wat betekent dat voor mijn plan?'))
+    assert result == {'asset':'SOL','bot_id':7,'strategy_id':3,'setup_id':9}
+    resolver.bots.get_bot_config.assert_awaited_once_with(11,7)
+    resolver.strategies.get_raw_strategy_with_setup.assert_awaited_once_with(3,11)
+    import pytest
+    with pytest.raises(LookupError,match='bot_setup_mismatch'):
+        asyncio.run(resolver.enrich_tool_selector_from_message(user_id=11,selector={},message='Lees bot 7 bij setup 99'))
+    resolver.bots.get_bot_config=AsyncMock(return_value=None)
+    with pytest.raises(LookupError,match='entity_not_found'):
+        asyncio.run(resolver.enrich_tool_selector_from_message(user_id=12,selector={},message='Lees bot 7'))
+
+
+def test_explicit_bot_parent_constraint_survives_named_strategy_and_weekday_branches():
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    import pytest
+    resolver=FinnV2EntityResolutionService(object())
+    resolver.bots=SimpleNamespace(get_bot_config=AsyncMock(return_value={'id':7,'strategy_id':3}),get_bot_configs=AsyncMock(return_value=[]))
+    resolver.strategies=SimpleNamespace(get_raw_strategy_with_setup=AsyncMock(return_value={'id':3,'setup_id':9}),
+        query_strategies=AsyncMock(return_value=[{'id':5,'setup_id':11,'name':'Mijn andere strategie'}]))
+    resolver.setups=SimpleNamespace(get_setup_by_id=AsyncMock(return_value={'id':9,'name':'Maandagplan'}),
+        get_user_setups=AsyncMock(return_value=[{'id':11,'symbol':'SOL','name':'Vrijdagplan','dca_frequency':'weekly','dca_day':5}]))
+    with pytest.raises(LookupError,match='bot_parent_mismatch'):
+        asyncio.run(resolver.enrich_tool_selector_from_message(user_id=11,selector={},
+            message='Lees bot 7 met Mijn andere strategie',prefer_explicit_strategy_parent=True))
+    with pytest.raises(LookupError,match='bot_parent_mismatch'):
+        asyncio.run(resolver.enrich_tool_selector_from_message(user_id=11,selector={},message='Lees bot 7 bij mijn vrijdagplan'))

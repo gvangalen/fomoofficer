@@ -7,6 +7,7 @@ from backend.services.finn_shared_context_service import FinnSharedContextServic
 from backend.services.setup_market_match_service import verified_indicator_evidence
 from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
 from backend.services.market_source_ref import market_source_ref
+from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
 
 
 class ScoreToolAdapter:
@@ -82,8 +83,17 @@ class ScoreToolAdapter:
             for category, indicators in verified.items()
         }
         payload["market_id"] = market_id
+        catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+        stock = market_id is None and catalog.get("asset_class") in {"stock", "etf"}
+        catalog_quote = catalog.get("quote_currency") if stock else None
+        if stock and quote_currency and quote_currency != catalog_quote:
+            payload["source_status"] = "unavailable"
+            payload["benchmark_score"] = None
+            catalog_quote = None
+        quote_currency = quote_currency or catalog_quote
         payload["quote_currency"] = quote_currency
-        payload["pair"] = f"{asset}/{quote_currency}" if market_id is not None else None
+        payload["pair"] = (f"{asset}/{quote_currency}" if quote_currency and (
+            market_id is not None or catalog_quote == quote_currency) else None)
         market_data = getattr(self.context, "market_data", None)
         quote_row = ((await market_data.get_latest_exact_market_snapshot(market_id)
                       if market_id is not None else
@@ -101,7 +111,7 @@ class ScoreToolAdapter:
         )
         return {
             "data": AssetScoresData(**payload),
-            "summary": {"title": "asset_scores", "symbol": asset, "source_status": assessment["source_status"]},
+            "summary": {"title": "asset_scores", "symbol": asset, "source_status": payload["source_status"]},
             "as_of": assessment["as_of"],
             "source": "daily_scores_and_source_indicators",
             "schema_name": "AssetScoresData",

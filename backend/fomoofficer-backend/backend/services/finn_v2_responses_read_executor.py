@@ -615,6 +615,28 @@ class FinnResponsesReadExecutor:
                 "false, do not infer cash or equity from budgets. Translate technical field "
                 "names such as as_of into natural language."
             )
+        if any(item["scope"] == "read_portfolio" and item["status"] == "completed" for item in results):
+            output["evidence_boundary"] = (
+                output.get("evidence_boundary", "") +
+                " A bot portfolio row with valuation_available=true, symbol and price_quote_currency "
+                "identifies its CURRENT valuation pair. State that known valuation pair before "
+                "asking which saved plan should guide a future decision. Do not describe that "
+                "planning choice as missing current position identity. This valuation pair does "
+                "not prove the pair of a historical purchase: only an owner-read filled order "
+                "with its own market binding proves that. Keep cost, current value and fills separate. "
+                "The position bot's setup_id and strategy_id are its EXISTING plan parent links. "
+                "When those links identify one saved plan, assess that current linked plan first "
+                "and give its concrete next check. Several saved plans do not make that current "
+                "parent unknown. A possible future plan switch is a separate choice; do not make "
+                "the user choose a parent again instead of answering about the linked position."
+            ).strip()
+        if any(item["scope"] == "read_asset_scores" and item["status"] == "completed" for item in results):
+            output["evidence_boundary"] = (
+                output.get("evidence_boundary", "") +
+                " When comparing current scores for different saved pairs, name each pair "
+                "and its score date or indicator source time. A score without its own pair "
+                "and time must not be presented as a fresh cross-plan comparison."
+            ).strip()
         if any(item["scope"] == "read_linked_bot" and item["status"] == "completed" for item in results):
             output["evidence_boundary"] = (
                 output.get("evidence_boundary", "") +

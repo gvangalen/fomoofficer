@@ -7,6 +7,7 @@ from typing import Any
 from backend.schemas.finn_v2_evidence_schema import LinkedStrategyData
 from backend.engine.curve_engine import calculate_position_size
 from backend.domain.entry_signal import validate_entry_signal
+from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair, setup_quote_currency
 
 
 class StrategyToolAdapter:
@@ -38,15 +39,17 @@ class StrategyToolAdapter:
         if str(saved_currency or "").upper() not in {"EUR", "USD", "USDT"}:
             confirmed = False
             saved_currency = None
+        instrument = {"symbol": strategy.get("setup_symbol") or strategy.get("symbol") or raw_data.get("symbol"),
+                      "market_id": strategy.get("setup_market_id"),
+                      "quote_currency": strategy.get("market_quote_currency")}
         payload = LinkedStrategyData(
             strategy_id=strategy.get("id"),
             setup_id=strategy.get("setup_id"),
             name=strategy.get("name"),
             symbol=strategy.get("symbol") or raw_data.get("symbol") or strategy.get("setup_symbol"),
             market_id=strategy.get("setup_market_id"),
-            quote_currency=strategy.get("market_quote_currency"),
-            pair=(f'{strategy.get("setup_symbol")}/{strategy.get("market_quote_currency")}'
-                  if strategy.get("setup_symbol") and strategy.get("market_quote_currency") else None),
+            quote_currency=setup_quote_currency(instrument),
+            pair=setup_pair(instrument),
             timeframe=strategy.get("timeframe") or raw_data.get("timeframe") or strategy.get("setup_timeframe"),
             execution_mode=strategy.get("execution_mode"),
             risk_profile=strategy.get("risk_profile"),

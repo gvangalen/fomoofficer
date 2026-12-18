@@ -29,7 +29,7 @@ _PERSONAL = re.compile(r"\b(?:mijn|ik|me|my|mein\w*|ons|onze)\b", re.I)
 _ADVICE = re.compile(
     r"\b(?:wat\s+(?:doe|moet|kan|zou)\s+ik|wat\s+is\s+(?:mijn|de)\s+volgende\s+stap|"
     r"welke\s+(?:volgende\s+)?stap|"
-    r"hoe\s+verder|hoe\s+kijk\s+je|wat\s+(?:vind|denk|raad)\s+je|"
+    r"hoe\s+keur\s+ik|hoe\s+verder|hoe\s+kijk\s+je|wat\s+(?:vind|denk|raad)\s+je|"
     r"wat\s+raad\s+je\s+(?:me|mij)\s+aan|wat\s+betekent|"
     r"(?:zal|zou)\s+ik|ik\s+twijfel|kopen\s+of\s+wachten|"
     r"(?:kan|mag|moet|zou)\s+ik|verstandig|advies|advis\w*|"
@@ -50,7 +50,7 @@ _OTHER_SOURCE_DOMAINS = re.compile(
     r"\b(?:benchmark\w*|score\w*|koers\w*)\b", re.I,
 )
 _SAVED_BOT_DATA_GAP = re.compile(
-    r"\b(?:benchmark\w*|gegevens|data)\s+(?:zijn\s+)?(?:onvoldoende|ontbrekend\w*|ontbreken|ontbreekt)\b"
+    r"\b(?:benchmark\w*|gegevens|data)\s+(?:(?:zijn|is)\s+)?(?:onvoldoende|ontbrekend\w*|ontbreken|ontbreekt|niet\s+compleet)\b"
     r"|\b(?:onvoldoende|ontbrekend\w*|geen)\s+(?:actuele\s+)?"
     r"(?:benchmark\w*|gegevens|data)\b", re.I,
 )
@@ -193,3 +193,8 @@ def decision_environment(message: str, results: list[dict], asset: str) -> str |
     if rows[0]["is_live"] is True:
         return None
     return "paper"
+
+
+def asks_bot_score_gap(message: str) -> bool:
+    """The owner contrasts a bot's missing data with a visible market score."""
+    return _bot_score_gap_clause(str(message or ""))
