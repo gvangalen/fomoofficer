@@ -362,3 +362,10 @@ def test_immediate_bot_plan_lineage_followup_requires_sources_not_trade_advice()
     mixed=_coaching_plan_for_question(question+' Moet ik bijkopen of mijn plan aanpassen?',
         previous,named_asset_count=0,read_only=True)
     assert mixed and mixed.personal_plan_advice and mixed.next_step_required
+
+    for advice_question in (
+        'Waarom gebruikt mijn bot deze setup, en wat is nu de volgende stap voor mijn plan?',
+        'Waarom gebruikt mijn bot deze setup, en is instappen verstandig?',
+    ):
+        mixed=_coaching_plan_for_question(advice_question,previous,named_asset_count=0,read_only=True)
+        assert mixed and mixed.personal_plan_advice and mixed.next_step_required

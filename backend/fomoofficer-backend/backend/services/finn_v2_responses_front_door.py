@@ -336,7 +336,15 @@ def _coaching_plan_for_question(
                 and (personal_coach_decision_request(message, read_only=True)
                      or (len(message) <= 250 and re.match(r"\s*(?:en|dan|daarmee|daarna)\b", message, re.I)
                          and re.search(r"\b(?:score\w*|koopzone|koopgrens|plan|wachten|veranderd)\b", message, re.I)))):
+            # A referential “what does this mean for my plan?” may introduce
+            # a factual why-question. Preserve every additional advice intent
+            # through the shared classifier instead of a separate synonym list.
+            lineage_remainder = re.sub(
+                r"\bwat\s+betekent\s+(?:dit|dat)\s+voor\s+mijn\s+"
+                r"(?:plan|setup|strategie)(?:\s+en\s+(?:mijn\s+)?bot)?\b",
+                "", message, flags=re.I)
             lineage_explanation = (asks_about_bot_plan_lineage(message)
+                and not personal_coach_decision_request("mijn " + lineage_remainder, read_only=True)
                 and not re.search(r"\b(?:(?:moet|kan|zou)\s+ik|zou\s+jij|advies|adviseer\w*|"
                                   r"bijkopen|verkopen|kopen|wachten|aanpassen|wijzigen)\b", message, re.I))
             plan = CoachEvidencePlan(
