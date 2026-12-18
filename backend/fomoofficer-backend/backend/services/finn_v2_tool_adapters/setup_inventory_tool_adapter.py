@@ -8,6 +8,7 @@ from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_q
 
 class SetupInventoryToolAdapter:
     async def execute(self, *, setups: list[dict], asset_filter: str | None = None,
+                      quote_currency_filter: str | None = None,
                       timeframe_filter: str | None = None,
                       strategies: list[dict] | None = None,
                       bots: list[dict] | None = None,
@@ -73,6 +74,7 @@ class SetupInventoryToolAdapter:
         ]
         payload = SavedSetupInventoryData(
             setups=rows, setup_count=len(rows), asset_filter=asset_filter,
+            quote_currency_filter=quote_currency_filter,
             timeframe_filter=timeframe_filter, complete=complete,
         )
         return {

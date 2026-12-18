@@ -9,10 +9,9 @@ from sqlalchemy import text
 
 from backend.infrastructure.database import sync_engine
 from backend.scripts.run_finn_v2_full_action_matrix import (
-    _create_local_user, _proposal_lifecycle, _runtime_record,
+    _create_local_user, _local_access_token, _proposal_lifecycle, _runtime_record,
 )
 from backend.scripts.run_finn_v2_persisted_runtime_gate import run_gate
-from backend.utils.auth_utils import create_access_token
 
 
 def main() -> None:
@@ -22,8 +21,8 @@ def main() -> None:
         raise RuntimeError("calendar_dca_probe_requires_safe_local_fixture")
     owner = _create_local_user()
     other = _create_local_user()
-    token = create_access_token({"sub": str(owner["id"]), "role": "user"})
-    other_token = create_access_token({"sub": str(other["id"]), "role": "user"})
+    token = _local_access_token(owner)
+    other_token = _local_access_token(other)
     name = f"Kalender DCA Local {uuid.uuid4().hex[:8]}"
     base_url = os.getenv("FINN_LOCAL_BASE_URL", "http://127.0.0.1:18000")
     if not base_url.startswith("http://127.0.0.1:"):

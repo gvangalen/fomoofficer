@@ -81,6 +81,24 @@ def test_recovery_never_recasts_safety_or_action_failure_as_clarification():
     ).status == "unavailable"
 
 
+def test_missing_plan_check_gives_verified_partial_and_question_instead_of_dead_end():
+    question = "Wat zou jij doen met mijn BTC/USDT-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen."
+    prepared = _prepared(reads=[
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": 12, "pair": "BTC/USDT", "name": "Rustig USDT-plan"}},
+    ], tools=("read_active_setup", "read_asset_scores", "read_review_history"))
+    rejected = FinnResponsesVerifiedAnswer("unavailable", "Ik heb je vraag nog niet volledig beantwoord.",
+        "turn_contract_mismatch", (), rejection_details={"gap": "coach_plan_check_missing"})
+    recovered = _guided_read_recovery(message=question, prepared=prepared, answer=rejected)
+    assert recovered.status == "clarification_required"
+    assert "Rustig USDT-plan" in recovered.text and "BTC/USDT" in recovered.text
+    assert recovered.text.endswith("?")
+    for gap in ("paper_cash_total_conflict", "bot_subject_conflicts_with_source", "unknown"):
+        unsafe = FinnResponsesVerifiedAnswer("unavailable", "Rejected", "turn_contract_mismatch", (),
+                                            rejection_details={"gap": gap})
+        assert _guided_read_recovery(message=question, prepared=prepared, answer=unsafe).status == "unavailable"
+
+
 def test_source_conflict_stays_rejected_and_english_choice_uses_english():
     reads = [
         {"scope": "read_active_setup", "status": "completed",

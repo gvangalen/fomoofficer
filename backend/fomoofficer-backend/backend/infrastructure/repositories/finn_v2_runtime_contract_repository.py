@@ -4,7 +4,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.domain.finn_v2_runtime_contract import (
@@ -25,7 +25,7 @@ from backend.domain.finn_v2_runtime_contract import (
     record_guided_draft,
     terminal_projection,
 )
-from backend.infrastructure.models import FinnV2RuntimeContract
+from backend.infrastructure.models import FinnV2RuntimeContract, FinnV2Run
 from backend.infrastructure.repositories.finn_v2_repository_transaction_mixin import FinnV2RepositoryTransactionMixin
 
 
@@ -84,6 +84,32 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
             select(FinnV2RuntimeContract)
             .where(*conditions)
             .order_by(desc(FinnV2RuntimeContract.updated_at))
+            .limit(1)
+        )
+        return result.scalars().first()
+
+    async def get_preceding_read_turn(
+        self, *, conversation_id: str, user_id: int,
+        before_created_at: datetime, before_run_id: str,
+    ) -> Optional[FinnV2RuntimeContract]:
+        """The actual preceding turn, independent of later row revisions.
+
+        Older contracts may be updated by confirmations or delayed workers.
+        Neither those revisions nor a future concurrent run define the read
+        subject of this user message. Run ID breaks equal creation timestamps.
+        """
+        result = await self.session.execute(
+            select(FinnV2RuntimeContract)
+            .join(FinnV2Run, FinnV2Run.id == FinnV2RuntimeContract.run_id)
+            .where(
+                FinnV2RuntimeContract.user_id == user_id,
+                FinnV2RuntimeContract.conversation_id == conversation_id,
+                FinnV2Run.user_id == user_id,
+                FinnV2Run.conversation_id == conversation_id,
+                tuple_(FinnV2Run.created_at, FinnV2Run.id)
+                < tuple_(before_created_at, before_run_id),
+            )
+            .order_by(desc(FinnV2Run.created_at), desc(FinnV2Run.id))
             .limit(1)
         )
         return result.scalars().first()

@@ -49,7 +49,7 @@ from backend.services.finn_v2_historical_paper_portfolio import (
 )
 from backend.services.finn_v2_verified_setup_reference import (
     listed_setup_ordinal, references_selected_setup, verified_selected_setup,
-    verified_selected_setup_asset,
+    verified_selected_setup_asset, continued_setup_pair,
 )
 from backend.services.finn_v2_turn_contract import (
     build_turn_contract, can_compose_after_first_read, coach_source_path, referenced_setup_rows,
@@ -2003,6 +2003,9 @@ class FinnResponsesFrontDoor:
         session_factory = getattr(self.reads, "session_factory", None)
         if bot_id <= 0 or session_factory is None:
             return None
+        named_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
+        if named_ids and named_ids != {bot_id}:
+            return None
         async with session_factory() as session:
             resolver = FinnV2EntityResolutionService(session)
             bot = await resolver.bots.get_bot_config(self.user_id, bot_id)
@@ -3004,7 +3007,104 @@ class FinnResponsesFrontDoor:
                 "timeframe": setup.get("timeframe"),
             }
 
-    async def run(
+    def _read_target_question(self, text: str, *, locale: str, previous=None):
+        return FinnResponsesFrontDoorResult(FinnResponsesResult(
+            text=text, response_id=f"read-target-choice-{self.run_id}",
+            tool_trace=({"name": "ask_for_clarification", "status": "needs_input",
+                         "result": {"question": text, "reason": "choice_required"}},),
+            answer_kind="free_text", model_led_coach=False, response_id_reusable=False,
+        ), None, previous, locale=locale)
+
+    async def run(self, **kwargs) -> FinnResponsesFrontDoorResult:
+        """Resolve short read references before model-selected sources.
+
+        These targets authorize no actions. All domain data is read again for
+        this owner; neither prior prose nor a browser hint is domain evidence.
+        """
+        message = kwargs["message"]
+        context = kwargs.get("conversation_context") or {}
+        previous = kwargs.get("previous_response")
+        locale = kwargs.get("locale", "nl")
+        facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+        read_only = (facts.action_polarity in {"read", "evaluate"}
+                     and not conflicts_trade_action_with_read_only(message)
+                     and not FinnV2OperationStateService.pending_operation_id(context))
+        if not read_only:
+            return await self._run(**kwargs)
+        pair = continued_setup_pair(message, previous, owner_id=self.user_id)
+        offered = (context.get("responses_clarification") or {}).get("choices") or []
+        if pair and message.strip().casefold() not in {str(choice).casefold() for choice in offered}:
+            asset, quote = pair.split("/", 1)
+            call = FinnResponsesToolCall(
+                name="get_saved_setup_inventory", operation_id=None,
+                inputs={"asset": asset, "quote_currency": quote},
+                read_tools=("read_saved_setup_inventory",), required_inputs=(), missing_inputs=(),
+            )
+            try:
+                read = await self.reads(call)
+            except Exception:
+                logger.exception("FINN continued pair setup inventory unavailable")
+                read = {"status": "unavailable", "results": []}
+            return FinnResponsesFrontDoorResult(FinnResponsesResult(
+                text="Verified saved setup context.",
+                response_id=f"continued-pair-setups-{self.run_id}",
+                tool_trace=({"name": call.name, "arguments": call.inputs,
+                             "status": read.get("status", "unavailable"), "result": read},),
+                answer_kind="saved_setup_collection", response_id_reusable=False,
+            ), None, previous, locale=locale)
+        hints = dict(kwargs.get("workspace_hints") or {})
+        if (hints.get("page") == "/bot" and self._refers_to_open_bot(message)
+                and focused_bot_id(message, None) is None
+                and self._asks_about_bot_decision(message)
+                and getattr(self.reads, "session_factory", None) is not None):
+            try:
+                raw_id = hints.get("bot_id")
+                bot_id = int(raw_id) if not isinstance(raw_id, bool) else 0
+            except (TypeError, ValueError):
+                bot_id = 0
+            async with self.reads.session_factory() as session:
+                resolver = FinnV2EntityResolutionService(session)
+                bot = await resolver.bots.get_bot_config(self.user_id, bot_id) if bot_id > 0 else None
+                # An explicit saved name overrides the deictic page reference.
+                other_named = any(
+                    int(row.get("bot_id") or row.get("id") or 0) != bot_id
+                    and resolver._message_mentions_name(message, row.get("name"))
+                    for row in await resolver.bots.get_bot_configs(self.user_id)
+                )
+            if other_named:
+                return await self._run(**kwargs)
+            asset = str((bot or {}).get("symbol") or "").upper().split("/", 1)[0]
+            named = mentioned_catalog_symbols(message)
+            stated_pair = requested_catalog_trading_pair(message)
+            saved_pair = str((bot or {}).get("trading_pair") or (bot or {}).get("pair") or "").upper()
+            if (not saved_pair and (bot or {}).get("market_id") is not None
+                    and (bot or {}).get("market_active") is True
+                    and str((bot or {}).get("market_asset_symbol") or "").upper() == asset
+                    and (bot or {}).get("quote_currency")):
+                saved_pair = f"{asset}/{bot['quote_currency']}".upper()
+            conflict = ((named and named != {asset}) or
+                        (stated_pair and (not saved_pair or "/".join(stated_pair) != saved_pair)))
+            if not bot or not asset or conflict:
+                question = {
+                    "en": "Which bot do you mean? Select it again or name the bot so I can check its own decision.",
+                    "de": "Welchen Bot meinst du? Wähle ihn erneut oder nenne seinen Namen, damit ich seine eigene Entscheidung prüfe.",
+                }.get(locale.split("-")[0], "Welke bot bedoel je? Selecteer hem opnieuw of noem de botnaam, dan controleer ik zijn eigen besluit.")
+                return self._read_target_question(question, locale=locale, previous=previous)
+            canonical = re.sub(r"\b(?:deze|dit|this|current|geopende)\s+bot\b",
+                               f"bot #{bot_id}", message, count=1, flags=re.I)
+            if canonical == message:
+                # A non-local reference needs the ordinary resolver; never
+                # append an ID to a sentence that names another subject.
+                return await self._run(**kwargs)
+            if not named:
+                canonical += f" Asset: {asset}."
+            if type(bot.get("is_live")) is bool:
+                canonical += " Omgeving: " + ("Live." if bot["is_live"] else "Paper.")
+            result = await self._run(**{**kwargs, "message": canonical, "model_message": canonical})
+            return replace(result, response=replace(result.response, verification_message=canonical))
+        return await self._run(**kwargs)
+
+    async def _run(
         self,
         *,
         message: str,
@@ -7151,6 +7251,14 @@ class FinnResponsesFrontDoor:
                     call = replace(call, inputs={
                         **call.inputs, "asset": asset, "quote_currency": quote,
                     })
+                inventory_pair = getattr(self.reads, "named_personal_pair", None)
+                if (call.name == "get_saved_setup_inventory" and inventory_pair
+                        and not multiple_targets):
+                    # Inventory's own exact target must not alter broad
+                    # personal-context reads, or revive a negated pair.
+                    asset, quote = inventory_pair.split("/", 1)
+                    call = replace(call, inputs={**call.inputs, "asset": asset,
+                                                 "quote_currency": quote})
                 if (
                     "read_active_setup" in call.read_tools
                     and not FinnV2EntityResolutionService.is_setup_collection_request(message)

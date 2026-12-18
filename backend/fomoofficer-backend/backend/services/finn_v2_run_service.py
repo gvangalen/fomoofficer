@@ -2592,10 +2592,20 @@ def _guided_read_recovery(
     unavailable; a user cannot clarify a technical outage or authorize an
     unsafe action by answering a question.
     """
-    if answer.status != "unavailable" or answer.reason not in {
+    coverage_gap = (answer.rejection_details or {}).get("gap")
+    incomplete_contract = answer.reason == "turn_contract_mismatch" and (
+        coverage_gap in {"coach_plan_check_missing", "coach_next_step_missing",
+                         "coach_bot_decision_missing", "coach_saved_plan_not_identified",
+                         "coach_sources_not_checked", "coach_verified_score_missing"}
+        or isinstance(coverage_gap, str) and coverage_gap.startswith("coach_topic_missing:")
+    )
+    if answer.status != "unavailable" or (not incomplete_contract and answer.reason not in {
         "coach_source_incomplete", "selected_setup_portfolio_unverified",
         "bot_plan_lineage_unverified", "mixed_bot_position_source_incomplete",
-    }:
+    }):
+        return answer
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    if facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent:
         return answer
     if getattr(prepared.response, "answer_kind", None) not in {
         "free_text", "selected_portfolio_plan_read",
@@ -4012,6 +4022,18 @@ class FinnV2RunService:
                 previous_response = _trusted_latest_report_comparison(
                     prior_contract, user_id=user_id, conversation_id=conversation_id,
                 )
+            if previous_response is not None:
+                # The last successful cursor can predate an unrelated failed
+                # turn. It remains useful for explicit references, but cannot
+                # silently donate the instrument of a short setup follow-up.
+                preceding_read = (await orchestrator.runtime_contracts.get_preceding_read_turn(
+                    conversation_id=conversation_id, user_id=user_id,
+                    before_created_at=run.created_at, before_run_id=run_id,
+                ) if conversation_id and isinstance(getattr(run, "created_at", None), datetime) else None)
+                previous_response["read_focus_is_immediate"] = (
+                    preceding_read is not None
+                    and preceding_read.run_id == previous_response.get("run_id")
+                )
             if previous_response and previous_response.get("run_id"):
                 preceding_run = await orchestrator.runs.get_by_id_for_user(
                     run_id=str(previous_response["run_id"]), user_id=user_id,
@@ -4022,7 +4044,7 @@ class FinnV2RunService:
                     # previously read report even when it had no setup subject.
                     # The report itself is still re-read through the owner's
                     # current read contract with its exact asset and date.
-                    if previous_response.get("terminal_status") == "completed":
+                    if previous_response.get("terminal_status") in {"completed", "clarification_required"}:
                         previous_response["owner_user_id"] = user_id
                 preceding_contract = await orchestrator.runtime_contracts.get_for_run(
                     run_id=str(previous_response["run_id"]),
@@ -4159,8 +4181,10 @@ class FinnV2RunService:
             exact_read_choice = _exact_guided_read_choice(
                 pending_clarification, message, locale,
             )
+            from backend.services.finn_v2_verified_setup_reference import continued_setup_pair
+            scoped_setup_followup = continued_setup_pair(message, previous_response, owner_id=user_id)
             relevance = FinnResponsesToolRelevanceGuard(client)
-            if not exact_read_choice and not await relevance.continues_clarification(
+            if not exact_read_choice and not scoped_setup_followup and not await relevance.continues_clarification(
                 message=message,
                 original_request=str(pending_clarification.get("original_message") or ""),
                 question=str(pending_clarification.get("question") or ""),
@@ -4799,7 +4823,7 @@ class FinnV2RunService:
         selection_ready.set()
         if result.proposal_analysis is None and cls._unanalysed_proposal_selected(result.response.tool_trace):
             raise FinnResponsesError("proposal_tool_validation_failed")
-        verification_message = _responses_verification_message(
+        verification_message = result.response.verification_message or _responses_verification_message(
             pending_clarification=pending_clarification,
             message=message, locale=result.locale,
         )

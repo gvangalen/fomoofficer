@@ -4,6 +4,50 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Coherent CFO context repair (18 december 2026)
+
+Phase: `LOCAL_VALIDATION_BEFORE_CANDIDATE`.
+Active user goal: repair all three disclosed failures on live
+`4822911c6550b1540a7c07ad5498a0241926b66a` as one batch, complete local
+validation, deploy and obtain renewed independent QA in the existing task.
+Branch: `codex/cfo-context-repair-20261218`.
+
+The short saved-setup follow-up now reads an exact asset/quote inventory from
+completed instrument evidence in the immediately preceding owner-bound turn.
+It works after a completed or clarification turn and does not inherit from
+another question, action or older successful cursor. A separate read-focus
+query uses run creation order rather than mutable contract update time;
+late completions, foreign owners, other chats and future runs cannot donate
+that focus. Two matching setups are shown as a choice, not auto-selected.
+A deictic open-bot decision question verifies the page bot for the owner before
+binding its ID, asset and environment to the existing decision route. Foreign,
+deleted or conflicting bot hints ask for the target rather than reading another
+bot. Explicit named bots retain precedence. Incomplete read-only coach coverage
+can offer source-bound facts and a narrow follow-up; fact conflicts, policy and
+execution failures remain rejected.
+
+Measured so far: the real local HTTP/Celery/provider baseline reproduced all
+three failures and the equivalent SOL failure. The frozen provider matrix
+passes **10/10**, including persisted resume, exact EUR/USDT choice, selected
+setup continuation, selected/foreign/explicit-other bot and the mixed buy/read
+boundary. Persisted polling/SSE projections match; no proposals were created.
+Provider artifact `/tmp/cfo-context-frozen-provider.json`, SHA-256
+`15f6c71a07bd09958742a46c026d91353a1365cd3adfd5aba2f9308b93794897`.
+The 28 context tests and 1,292 runtime/contract tests pass. Web typecheck,
+build, i18n lint and 225 tests pass; production dependency audit reports zero
+known advisories. Generated web output was restored because web source did not
+change. Independent local QA, Architecture and Security have no remaining
+blocker after the creation-order race repair.
+
+The complete backend suite and 18-contract worker matrix are being rerun on
+the frozen source before publishing the candidate. Earlier green backend runs
+(7,183 and 7,184 tests) predate the final creation-order guard and are not the
+final gate. Local DCA probe authentication was updated to the same persisted
+synthetic-session helper used by the action matrix; product authentication was
+not changed. One parallel local fixture-seeding attempt deadlocked and was
+rerun sequentially; its interrupted/stale artifact is not final gate evidence.
+The earlier live `NOT_ACCEPTED` remains until deployment and independent QA.
+
 ## Independent post-Redis CFO verdict (18 december 2026)
 
 Phase: `NOT_ACCEPTED_CFO_CONTEXT_AFTER_REDIS`.
