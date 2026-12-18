@@ -6,56 +6,67 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
-Phase: `LOCAL_VALIDATION`.
-Only active goal: user explicitly requested fixing both live findings from
-score QA830a6914, complete local validation, deployment and independent re-QA.
-Branch `codex/cfo-plan-source-reason-20261218`, base main/live
-`830a69144b37c11412d3bf5371857192a685fa5f`. Previous QA is terminal
-NOT_ACCEPTED for broad scope, with score clocks/bot304/auth/transport passing.
-Implemented as one read-only batch: status query now reads saved reason_json;
-status and history separate saved decision reason from guardrail outcome.
-After a selected-plan source conflict, exact current setup evidence supplies
-known plan facts and a concrete next question instead of an opaque failure.
-Offered setup choices re-read the existing exact-pair owner inventory; guided
-facts preserve verified parent lineage and reject inconsistent inventories,
-asset/pair mismatches and explicitly negated conversational pairs.
-Focused regressions are green. Full backend onff1911e99 passed7,493/10 existing
-skips. Its development provider run was stopped after16 persisted turns when
-an existing SOL style followup failed the hard unconfirmed-price-currency
-guard. Artifact/log retained; it is not a complete or accepted gate. A small
-source-only style recovery now uses current coherent profile/inventory,
-known enum labels and selected stored plan bounds; no rejected quote or
-price-level claim is reused. All ordinary verification remains in force.
-Backend on28c68676d passed7,505/10 existing skips. That development provider
-run was stopped after30 persisted turns on a generic multiple-Bitcoin-plan
-source-clock dead end. The shared read recovery now handles source/price/quote
-rejections from the server read contract even without a coach classifier;
-rejected model prose is discarded and typed partial facts are rechecked.
-Action/policy/owner denials stay excluded. Base-asset setup choices read the
-existing plural inventory without choosing a quote; unsupported explicit
-quotes cannot use that path. The earlier test requiring an opaque failure
-was intentionally changed to require a safe clarification and discarded bad
-claims, matching the user's requested behavior; no quality threshold changed.
-Frozen application source is now `51d2ec8f1b2f786961fab85397c01375a3805c51`.
-The full 433808a82 provider run completed44 turns: raw38/44; independent LOCAL
-QA accepted42/44 and rejected both pair-choice turns. This failed run/report
-are retained, not used as the final gate. The batch now preserves a uniquely
-proven current Paper position-parent or presents actual owner plan choices;
-a model-resolved ID is not a user choice. Positive EUR/negated USDT selections
-stay distinct. Score-component observation claims cannot borrow another
-component clock, and setup-only numeric-score recovery retains its oldest
-indicator time.198 focused tests pass. The final targeted real-provider
-pair-choice probe passed2/2; full backend/provider44 are now running on51d2.
-Independent final source Architecture and Security reviews found no scoped
-blocker; this is source assessment, not live acceptance.
-Final full backend/provider/action/CI gates remain pending on this batch. Earlier dev probes and
-their failures are retained under /tmp/cfo-plan-source-dev*.json; no grader
-threshold or prior journey has been removed. Frontend typecheck,151commands,
-13proposals, build and audit0 passed; frontend application source is unchanged.
-Exact failing conversations are preserved in
-`docs/operations/cfo-score-live-qa-830a6914.md`. New code/release/live verdict
-are not claimed yet. Build will repair both as one batch; no production
-business writes or action changes are authorized by this read-only goal.
+Phase: `READY_FOR_CI`.
+Only active goal: user requested both live830a findings repaired, complete
+local validation, deployment and independent re-QA. Branch
+`codex/cfo-plan-source-reason-20261218`, base main/live
+`830a69144b37c11412d3bf5371857192a685fa5f`. Previous live QA is terminal
+NOT_ACCEPTED for broad scope; new production acceptance is pending.
+Frozen application source: `51d2ec8f1b2f786961fab85397c01375a3805c51`.
+Subsequent commits contain only status/review evidence; application trees
+remain identical to this source.
+
+Implemented as one read-only batch:
+- Latest bot status reads the saved decision reason and keeps it distinct
+  from no-proposal/execution guardrail outcomes. Historical reviews retain
+  the same distinction.
+- Selected setup recovery uses exact current owner reads instead of an
+  opaque source-clock failure. Score-free plans keep their saved no-filter
+  semantics; a failed clock or unconfirmed price unit is not reused as advice.
+- Asset-only plan questions preserve a proven current Paper position-parent
+  or offer actual complete owner inventory choices. A model target does not
+  choose a user's plan; positive EUR/negated USDT stays distinct.
+- Shared score/Paper source checks bind each clock to the observations that
+  supplied its fact. Setup-only score comparisons retain the actual oldest
+  indicator time. No policy TTL, execution or auth contract was relaxed.
+
+Measured local gates on the frozen application source:
+- Full backend7,543 passed/10 existing skips in349.11s;198 focused regressions.
+- Unchanged frontend: typecheck,151commands,13proposals, build, high audit0.
+- Full provider/worker23journeys44turns: raw42/44 preserved, all terminal,
+  owner, no-proposal, business-state and polling/SSE checks true. Independent
+  QA reviewed all44 actual answers/tool projections and accepted44/44 at the
+  unchanged10/12/nozero/nohardfailure rubric. Two individual11/12 manual
+  adjudications explain narrow decision scope and missing historical IDs in
+  the actual tool projection; raw grades are unchanged.
+- Full canonical worker action matrix18/18, registry28/28, Smart DCA schedule
+  migration, confirmed Smart DCA and confirmed calendar DCA all passed.
+- Independent Security and Architecture source reviews report no scoped
+  blocker. Additional general QA source review is pending; no source or
+  content review substitutes for independent live execution.
+
+Evidence:
+- `/tmp/cfo-plan-source-quality-51d2ec8f1.json`, SHA256
+  `c7c7862f19ce4769b5c78d1a5e80aceb6eb4cc80e18682305b41959698364fbb`.
+- `docs/operations/cfo-plan-source-qa-local-51d2ec8f1.md`, SHA256
+  `c1322f8c51d9d2de05ebfb471ca4f08009c6ecd4b542e2a32025a7732c560993`.
+- `/tmp/cfo-plan-source-action-51d2ec8f1.json`, SHA256
+  `1e7d3d0767e1a3573261d1ca5406bd038cec3587fb81a6ddcbeff7aa5b1cbd2e`.
+- `/tmp/cfo-plan-source-backend-51d2ec8f1.log` and
+  `/tmp/cfo-plan-source-action-51d2ec8f1.log` retain full output.
+- Source reports `docs/operations/cfo-plan-source-security-51d2ec8f1.md` and
+  `docs/operations/cfo-plan-source-architecture-51d2ec8f1.md`.
+- Build process/cwd/appdiff evidence
+  `/tmp/cfo-plan-source-provenance-51d2ec8f1.json`; this is not independent
+  process-code attestation.
+
+Earlier development failures and the433 raw38/44/independent42/44 rejection
+are retained under `/tmp/cfo-plan-source-*`; they are not final gates. No
+prior journey, question, threshold or case was removed. Original live handoff
+is `docs/operations/cfo-score-live-qa-830a6914.md`. CI/deployment/new live QA
+are not yet measured. Build will verify only final public SHA/health after
+Auto Deploy, then hand the agreed authenticated scope to the existing QA
+Agent. No production business writes or Live actions belong to this goal.
 
 ## Score snapshot qualification repair (18 December 2026)
 
