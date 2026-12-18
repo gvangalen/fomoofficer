@@ -35,6 +35,14 @@ SCOPE_LABELS = {
 }
 
 
+def _read_asset_mentions(message: str) -> set[str]:
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols, resolve_catalog_symbol
+    assets = mentioned_catalog_symbols(message)
+    assets |= {symbol for match in re.finditer(r"\b([A-Za-z0-9]+?)(?:positie|position)\b", message, re.I)
+               if (symbol := resolve_catalog_symbol(match[1])) is not None}
+    return set() if re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\b", message, re.I) else assets
+
+
 def render_selected_setup_source_recovery(
     evidence: tuple[dict[str, Any], ...], contract: dict[str, Any] | None,
     *, locale: str = "nl",
@@ -371,8 +379,10 @@ def known_read_facts(
             if quantity is not None and re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
                 facts.append(f"Paper-positie van bot {bot_id}: {quantity} {symbol}; "
                              "deze positielezing bewijst geen handelspaar voor het botbesluit.")
-    if pair and re.search(r"\b(?:positie\w*|portefeuille|portfolio)\b", message, re.I):
-        asset = pair.split("/", 1)[0]
+    named_assets = _read_asset_mentions(message)
+    position_asset = pair.split("/", 1)[0] if pair else next(iter(named_assets)) if len(named_assets) == 1 else None
+    if position_asset and re.search(r"positie|position|portefeuille|portfolio", message, re.I):
+        asset = position_asset
         asset_positions = []
         for item in rows:
             if item.get("scope") != "read_portfolio":
@@ -670,6 +680,15 @@ def narrowed_read_question(original: str, scope: str, locale: str) -> str | None
         return None
     if scope == "read_review_history" and bot is None and pair is None:
         return None
+    if scope == "read_active_setup" and pair is None:
+        if re.search(r"\b[A-Z][A-Z0-9]*/[A-Z][A-Z0-9]*\b", original, re.I):
+            return None
+        assets = _read_asset_mentions(original)
+        if len(assets) == 1:
+            asset = next(iter(assets))
+            return {"nl": f"Welke opgeslagen setups heb ik voor {asset}? Lees alleen.",
+                    "en": f"Which saved setups do I have for {asset}? Read only.",
+                    "de": f"Welche gespeicherten Setups habe ich für {asset}? Nur lesen."}[language]
     if scope in {"read_active_setup", "read_linked_strategy", "read_asset_scores",
                  "read_market_snapshot", "read_latest_report"} and pair is None:
         return None

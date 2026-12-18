@@ -2742,6 +2742,8 @@ def _guided_read_recovery(
     if answer.status != "unavailable" or (not incomplete_contract and answer.reason not in {
         "coach_source_incomplete", "selected_setup_portfolio_unverified",
         "bot_plan_lineage_unverified", "mixed_bot_position_source_incomplete",
+        "source_moment_conflicts_with_source", "price_relation_conflicts_with_source",
+        "latest_quote_conflicts_with_source",
     }):
         return answer
     facts = FinnV2RequestPreprocessorService().preprocess(message=message)
@@ -2755,6 +2757,12 @@ def _guided_read_recovery(
         "coach_evidence_plan",
     ) or {}
     allowed = set(plan.get("read_tools") or ())
+    if not allowed:
+        # A read contract, not one particular coach-question classifier,
+        # determines which completed owner sources can support a partial.
+        allowed = {row.get("scope") for row in
+                   (getattr(prepared.response, "turn_contract", None) or {}).get("evidence_fields") or []
+                   if isinstance(row, dict)}
     if not allowed:
         return answer
     # Only offer a choice when its safe, narrower follow-up can preserve the
@@ -2781,6 +2789,8 @@ def _guided_read_recovery(
     }
     readable = [scope for scope in labels if scope in observed
                 and narrowed_read_question(message, scope, language) is not None]
+    if "read_active_setup" in readable and re.search(r"\b(?:plan\w*|setup\w*)\b", message, re.I):
+        readable = ["read_active_setup", *(scope for scope in readable if scope != "read_active_setup")]
     if not readable:
         return answer
     completed = tuple(
@@ -2791,12 +2801,19 @@ def _guided_read_recovery(
         and item.get("status") == "completed" and isinstance(item.get("data"), dict)
     )
     known = known_read_facts(message, completed, language, user_time_zone)
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    # A rejected score/source clock must not re-enter through its partial
+    # summary. Only independently supported typed facts survive recovery.
+    known = [fact for fact in known if current_source_moments_supported(
+        fact, completed, question=message, typed_recovery=True, user_time_zone=user_time_zone,
+    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(fact, completed)]
     score_followup_needed = (
         language == "nl"
         and "read_asset_scores" in allowed
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I)
         and (any(fact.startswith(("Een geverifieerde score", "De gelezen scores"))
                  for fact in known)
+             or not any(fact.startswith("Laatst gelezen score") for fact in known)
              or (re.search(r"\b(?:actuele|huidige)\s+(?:benchmark)?score\b", message, re.I)
                  and any(fact.startswith("Laatst gelezen score") for fact in known)))
         and narrowed_read_question(message, "read_asset_scores", language) is not None

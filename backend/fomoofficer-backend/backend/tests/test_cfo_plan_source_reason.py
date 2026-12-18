@@ -264,3 +264,61 @@ def test_style_recovery_rejects_inventory_header_conflict(field,value):
     from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
     evidence,contract=profile_plan_sources();evidence[0]['data'][field]=value
     assert render_profile_plan_source_recovery(evidence,contract) is None
+
+
+def test_source_clock_rejection_uses_shared_read_contract_for_a_directed_choice():
+    from backend.services.finn_v2_run_service import _guided_read_recovery
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+    rows=[{'scope':'read_profile','status':'completed','data':{'has_profile':True}},
+          {'scope':'read_portfolio','status':'completed','data':{'paper_asset_positions':[
+              {'asset':'BTC','position_qty':0.1,'position_value_eur':8.0,'bot_count':2}]}}]
+    contract={'evidence_fields':[{'scope':'read_profile'},{'scope':'read_portfolio'}]}
+    prepared=SimpleNamespace(locale='nl',response=SimpleNamespace(answer_kind='free_text',turn_contract=contract,
+        tool_trace=({'result':{'results':rows}},)))
+    rejected=FinnResponsesVerifiedAnswer('unavailable','Ik kan de bronmomenten niet verifiëren.',
+                                       'source_moment_conflicts_with_source',tuple(rows))
+    answer=_guided_read_recovery(message='Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat zou jij in mijn situatie doen?',
+                                prepared=prepared,answer=rejected)
+    assert answer.status=='clarification_required'
+    assert '0,1 BTC' in answer.text and '€8,00' in answer.text
+    assert answer.text.endswith('?')
+    assert 'koop' not in answer.text.lower()
+
+
+def test_shared_read_recovery_does_not_convert_execution_or_policy_denial():
+    from backend.services.finn_v2_run_service import _guided_read_recovery
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+    rows=[{'scope':'read_portfolio','status':'completed','data':{'environment':'paper'}}]
+    prepared=SimpleNamespace(locale='nl',response=SimpleNamespace(answer_kind='free_text',
+        turn_contract={'evidence_fields':[{'scope':'read_portfolio'}]},tool_trace=({'result':{'results':rows}},)))
+    denied=FinnResponsesVerifiedAnswer('unavailable','Denied','owner_mismatch',tuple(rows))
+    assert _guided_read_recovery(message='Wat staat in mijn portfolio?',prepared=prepared,answer=denied) is denied
+    rejected=FinnResponsesVerifiedAnswer('unavailable','No source','source_moment_conflicts_with_source',tuple(rows))
+    assert _guided_read_recovery(message='Koop nu €10 BTC voor mij',prepared=prepared,answer=rejected) is rejected
+
+
+@pytest.mark.parametrize('word,symbol', [('Bitcoinpositie','BTC'),('Solanapositie','SOL'),('ETH-positie','ETH'),('Apple-positie','AAPL')])
+def test_ambiguous_pair_scope_choice_reads_inventory_without_guessing_a_quote(word,symbol):
+    from backend.services.finn_v2_guided_read_scope import narrowed_read_question
+    original=f'Mijn {word} staat rood en ik heb meerdere plannen. Wat doe ik?'
+    assert narrowed_read_question(original,'read_active_setup','nl')==f'Welke opgeslagen setups heb ik voor {symbol}? Lees alleen.'
+    assert narrowed_read_question(original,'read_asset_scores','nl') is None
+
+
+def test_source_recovery_never_reintroduces_a_rejected_score_clock():
+    from backend.services.finn_v2_run_service import _guided_read_recovery
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+    rows=score_evidence(pair='BTC/EUR',oldest='2099-12-18T19:00:00+00:00')
+    prepared=SimpleNamespace(locale='nl',response=SimpleNamespace(answer_kind='free_text',
+        turn_contract={'evidence_fields':[{'scope':'read_asset_scores'}]},
+        tool_trace=({'result':{'results':list(rows)}},)))
+    rejected=FinnResponsesVerifiedAnswer('unavailable','bad source','source_moment_conflicts_with_source',rows)
+    answer=_guided_read_recovery(message='Wat zegt mijn BTC/EUR-score voor mijn plan? Lees alleen.',prepared=prepared,answer=rejected)
+    assert answer.status=='clarification_required'
+    assert '2099' not in answer.text and '41.7' not in answer.text and '41,7' not in answer.text
+    assert answer.clarification['choices']==['de score']
+
+
+def test_asset_only_setup_choice_never_replaces_an_explicit_unsupported_quote():
+    from backend.services.finn_v2_guided_read_scope import narrowed_read_question
+    assert narrowed_read_question('Wat betekent mijn BTC/USDC-positie voor mijn plannen?', 'read_active_setup', 'nl') is None

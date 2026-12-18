@@ -26,7 +26,17 @@ guard. Artifact/log retained; it is not a complete or accepted gate. A small
 source-only style recovery now uses current coherent profile/inventory,
 known enum labels and selected stored plan bounds; no rejected quote or
 price-level claim is reused. All ordinary verification remains in force.
-Final full backend/provider/action/CI gates are pending on this updated batch. Earlier dev probes and
+Backend on28c68676d passed7,505/10 existing skips. That development provider
+run was stopped after30 persisted turns on a generic multiple-Bitcoin-plan
+source-clock dead end. The shared read recovery now handles source/price/quote
+rejections from the server read contract even without a coach classifier;
+rejected model prose is discarded and typed partial facts are rechecked.
+Action/policy/owner denials stay excluded. Base-asset setup choices read the
+existing plural inventory without choosing a quote; unsupported explicit
+quotes cannot use that path. The earlier test requiring an opaque failure
+was intentionally changed to require a safe clarification and discarded bad
+claims, matching the user's requested behavior; no quality threshold changed.
+Final full backend/provider/action/CI gates remain pending on this batch. Earlier dev probes and
 their failures are retained under /tmp/cfo-plan-source-dev*.json; no grader
 threshold or prior journey has been removed. Frontend typecheck,151commands,
 13proposals, build and audit0 passed; frontend application source is unchanged.

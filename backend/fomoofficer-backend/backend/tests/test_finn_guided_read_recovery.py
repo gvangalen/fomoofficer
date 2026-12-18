@@ -99,7 +99,7 @@ def test_missing_plan_check_gives_verified_partial_and_question_instead_of_dead_
         assert _guided_read_recovery(message=question, prepared=prepared, answer=unsafe).status == "unavailable"
 
 
-def test_source_conflict_stays_rejected_and_english_choice_uses_english():
+def test_source_conflict_discards_claim_and_offers_only_verified_english_read_choices():
     reads = [
         {"scope": "read_active_setup", "status": "completed",
          "data": {"pair": "BTC/EUR", "setup_id": 12}},
@@ -111,7 +111,12 @@ def test_source_conflict_stays_rejected_and_english_choice_uses_english():
         message=QUESTION, prepared=prepared,
         answer=_rejected("source_moment_conflicts_with_source"),
     )
-    assert rejected.status == "unavailable"
+    assert rejected.status == "clarification_required"
+    assert rejected.text.startswith("I read")
+    assert prepared.response.text not in rejected.text
+    assert "Koop nu" not in rejected.text
+    assert rejected.clarification["choices"] == ["your saved setup", "the bot decision"]
+    assert rejected.clarification["original_message"] == QUESTION
     recovered = _guided_read_recovery(
         message=QUESTION, prepared=prepared, answer=_rejected(),
     )
