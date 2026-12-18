@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Deployment runtime reconciliation (18 December 2026)
 
-Phase: `DEPLOYED_WAITING_INDEPENDENT_QA`.
+Phase: `LIVE_ACCEPTED_OPS_SCOPE`.
 Active user goal: finish, test and deploy [PR #1769](https://github.com/gvangalen/fomoofficer/pull/1769)
 on main `cf5ba6ae`. The original security batch is already live; Redis 7.2.17
 and Python 3.11.18 were verified on the host. This candidate adds actual
@@ -69,7 +69,23 @@ on HTML/404 and positive/negative CORS checks are in scope. No broader FINN
 content, new-run polling/SSE, sealed matrix or trade execution is authorized
 by this ops-only QA handoff. Build did not run the protected workflow or access
 QA-only credentials, manifests, fixture identities or sealed material.
-Independent live QA remains pending; no verdict is claimed yet.
+Independent QA completed **ACCEPTED for this ops-only scope** on the exact
+live revision, official [auth_preflight run 50381634605](https://github.com/gvangalen/fomoofficer/actions/runs/50381634605).
+The protected report and GitHub checksum sidecar agree on SHA-256
+`0e154de83da314c7f625ce89bccf1ed18460bc463eaf7442aa17c751d7278ee4`.
+QA verified exact checkout/release marker/public identities, auth HTTP200,
+one normal five-minute SID finally revoked and reuse HTTP401, with zero
+business-fixture, confirmation, execution, Live-bot or Live-trading writes.
+Independent public HTML200/API and frontend404 checks passed all six headers;
+trusted-origin preflights were allowed, untrusted/HTTP origins denied, and
+CSRF negative/positive middleware checks behaved as required. No real account
+or financial data was changed. The accepted scope excludes FINN content,
+new-run SSE, broker/worker internals and a real production rollback. The
+initial local SSE EOF remains recorded with unknown cause; this verdict does
+not erase it or supersede the separate historical CFO-content verdict.
+See [independent QA summary](../operations/security-runtime-qa-f60bd044.md).
+The deployment slot may now return to the other Build chat; the evidence
+branch contains documentation only and does not change deployed source.
 
 ## Previous bot continuation and QA authentication repair (18 December 2026)
 
