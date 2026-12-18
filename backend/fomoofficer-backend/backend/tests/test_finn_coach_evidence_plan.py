@@ -1944,3 +1944,18 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
         user_time_zone="Europe/Amsterdam",
     )
     assert filtered_answer is not None and "AAPL alternatief" not in filtered_answer
+
+
+def test_proposal_followup_requires_current_decision_and_portfolio_even_if_narrow_plan_exists():
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    previous=dict(owner_user_id=7,terminal_status='completed',terminal_kind='factual_source',
+        read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen weekplan'))
+    plan=_coaching_plan_for_question('De Trade-knop toont een bedrag. Kan ik die koop vandaag toch bevestigen?',
+        previous,named_asset_count=0,read_only=True)
+    assert plan and plan.personal_plan_advice
+    assert {'read_portfolio','read_review_history'}.issubset(plan.read_tools)
+    other=deepcopy(previous);other['verified_setup_subject']['owner_id']=8
+    wrong=_coaching_plan_for_question('De Trade-knop toont een bedrag. Kan ik die koop vandaag toch bevestigen?',
+        other,named_asset_count=0,read_only=True)
+    assert wrong is None or not wrong.personal_plan_advice

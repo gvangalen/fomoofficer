@@ -319,7 +319,7 @@ def _coaching_plan_for_question(
     plan = coach_evidence_plan(
         message, named_asset_count=named_asset_count, read_only=read_only,
     )
-    if plan is None and read_only and named_asset_count == 0 and previous_response:
+    if read_only and named_asset_count == 0 and previous_response:
         # Only the immediate owner-verified saved subject can carry a short
         # advice follow-up. Neither a page default nor prior free text binds it.
         subject = verified_selected_setup(previous_response)
@@ -330,7 +330,7 @@ def _coaching_plan_for_question(
         if subject and previous_response.get("read_focus_is_immediate") is True and proposal_followup:
             plan = CoachEvidencePlan(topics=("setup", "bot", "portfolio"),
                 read_tools=PERSONAL_DECISION_READS, next_step_required=True, personal_plan_advice=True)
-        elif (subject and previous_response.get("read_focus_is_immediate") is True
+        elif (plan is None and subject and previous_response.get("read_focus_is_immediate") is True
                 and prior.get("personal_plan_advice") is True
                 and (personal_coach_decision_request(message, read_only=True)
                      or (len(message) <= 250 and re.match(r"\s*(?:en|dan|daarmee|daarna)\b", message, re.I)
