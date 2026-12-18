@@ -4,6 +4,31 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO context repair deployed, final status revision before QA (18 december 2026)
+
+Phase: `APPLICATION_DEPLOYED_STATUS_FINALIZATION_THEN_INDEPENDENT_QA`.
+[Repair PR #1774](https://github.com/gvangalen/fomoofficer/pull/1774) merged as
+`b59a5a958e2e15b352e876beeaa262f7cc100b3b`.
+[Branch CI](https://github.com/gvangalen/fomoofficer/actions/runs/50267892112),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50269188266) and
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50270480688)
+completed successfully. Build measured production checkout, canonical release
+marker, public backend health and frontend build-info on exact
+`b59a5a958e2e15b352e876beeaa262f7cc100b3b`. Both public responses were HTTP 200;
+all ten PM2 apps were online. Build did not run authenticated production QA.
+The local source/worker/provider evidence below applies to this repair.
+
+This status update changes documentation only. Before the official QA handoff,
+Build waits for the last main CI and Auto Deploy caused by this update and
+verifies GitHub main, deployment, server release marker and both public SHA
+surfaces agree, with no newer deploy pending. That final public revision is
+QA's identity authority; this document cannot name its own future merge SHA.
+The previous `NOT_ACCEPTED` remains until independent QA repeats all three
+exact disclosed flows, the reverse pair/new and resumed chat checks, ordinary
+bot selection, AAPL/ETH regression and mixed buy/read safety boundary. QA owns
+its authenticated evidence and verdict. Transport/backend observability gaps
+must remain explicit; local polling/SSE proof is not a live acceptance claim.
+
 ## Coherent CFO context repair (18 december 2026)
 
 Phase: `LOCAL_VALIDATED_PENDING_CI_AND_DEPLOY`.
