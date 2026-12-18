@@ -4,6 +4,33 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Redis recovery and combined CFO application deployment (18 december 2026)
+
+Phase: `APPLICATION_DEPLOYED_STATUS_FINALIZATION_THEN_INDEPENDENT_QA`.
+[PR #1771](https://github.com/gvangalen/fomoofficer/pull/1771) merged as
+`a4a52cfd6a7effe8f92f2f5ad31184669203f417`.
+Final local backend validation: **7,156 passed, 10 existing conditional skips**;
+32 focused probe/runtime/fault-injection tests passed. Final branch
+[CI](https://github.com/gvangalen/fomoofficer/actions/runs/50253499770),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50254802313) and
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50255871146)
+all completed successfully. Production checkout and public backend health and
+frontend build-info identified `a4a52cfd6a7effe8f92f2f5ad31184669203f417`;
+both public responses were HTTP 200. All ten PM2 applications were online.
+Redis 7.2.17 reported AOF enabled, last write and rewrite healthy.
+The combined application now includes the CFO pair repair and security hardening
+that the older Redis broker previously prevented from starting.
+
+This documentation update has no runtime changes. Before the QA handoff, Build
+waits for its final main CI and Auto Deploy and verifies GitHub main, deployment,
+server release marker and both public SHA surfaces agree, with no newer deploy
+pending. That final public revision is the QA identity authority; this document
+cannot name its own future merge SHA. The earlier `NOT_ACCEPTED` remains until
+independent QA completes the exact BTC/EUR -> refresh -> saved-setup regression,
+reverse pair/new conversation and adjacent read-only plan/bot/action-boundary
+checks. QA owns authenticated runtime, polling/SSE and security acceptance;
+Build's deployment checks do not replace them. No QA verdict is claimed here.
+
 ## Authorized Redis broker recovery (18 december 2026)
 
 Phase: `REDIS_UPGRADED_ROLLBACK_PROVEN_APPLICATION_DEPLOY_PENDING`.
