@@ -6,9 +6,11 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO coach quality repair batch (18 december 2026)
 
-Phase: `LOCAL_COACH_AND_DCA_ACCEPTED_NOT_DEPLOYED`.
+Phase: `RELEASE_CANDIDATE_AWAITING_CI_MERGE_DEPLOY`.
 Active user goal: read the trader logbook, build a repeatable quality matrix,
 repair the disclosed coaching failures together and have them independently tested.
+The user subsequently explicitly requested merging PR #1779, deployment and
+independent live QA. Only this candidate is active.
 Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
 No candidate from this batch has been deployed or live-accepted.
 
@@ -41,6 +43,36 @@ backend/provider, frontend, mobile, workflow and security gates. The final
 handoff commits change documentation only. Coach source files are unchanged from the
 accepted 55a revision. Independent live QA remains required after any later
 CI/deployment; previous transport acceptance below remains separate.
+
+### Authorized independent live QA goal after deployment
+
+Build waits for successful final main CI and Auto Deploy, then verifies HTTP
+200 and identical main/deploy/backend/frontend revision with no newer deploy
+pending. Build supplies that exact immutable live SHA to the existing QA Agent.
+QA independently checks production checkout/release marker and authenticated
+runtime identity before testing. No active candidate changes during QA.
+
+Scope is the 16-journey / 25-turn public coach matrix and its disclosed
+logbook failures: first/follow-up questions; exact owner/bot/strategy/setup/
+market binding; BTC/EUR versus BTC/USDT; stock/crypto equivalents; current
+position value versus cost; weekly proposal versus fill and next buy day;
+unbound legacy bot; missing score; ambiguous pair; account portfolio; foreign
+owner and conflicting read/action; changed current source; two same-pair plans;
+and historical filled order without proven pair/decision link. Measure
+source/dispatch contracts, terminal GET/SSE equality, persisted conversation,
+source freshness and safety. Apply the fixed six-axis minimum 10/12 per turn,
+no zero, and hard rejection rules. QA uses its own material and reports exact
+executed scope; local acceptance does not stand in for live cases.
+
+Normal accounts are read-only. No Live trading, broker orders or activation.
+Only existing protected-runner operations within its narrow contract may
+create/change isolated Paper fixtures for these tests, with matching flags
+and exact cleanup or quarantine. This does not authorize direct ad hoc writes
+to production or changes to ordinary accounts. QA owns fixture authentication,
+permitted execution, evidence and verdict. Unsupported cases remain explicitly
+UNTESTED and prevent a claim that the full matrix passed. QA completes the
+agreed supported matrix, reports any failure to Build and publishes one scoped
+ACCEPTED/NOT_ACCEPTED verdict with sanitized evidence and checksums.
 
 ## Supplementary CFO runtime checks accepted (18 december 2026)
 
