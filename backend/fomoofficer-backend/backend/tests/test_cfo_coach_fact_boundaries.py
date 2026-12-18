@@ -132,3 +132,33 @@ def test_account_followup_does_not_assert_an_unverified_saved_plan():
     assert answer
     assert 'bestaande plannen' not in answer
     assert 'Welke bot of welk plan wil je verder bekijken?' in answer
+
+
+@pytest.mark.parametrize('asset',['MSFT','SPY'])
+def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
+    from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+    rows=deepcopy(list(evidence()))
+    for row in rows:
+        if row.get('asset')=='SOL':row['asset']=asset
+        data=row['data']
+        if data.get('symbol')=='SOL':data['symbol']=asset
+        if 'pair' in data:data['pair']=f'{asset}/USD'
+        if 'market_id' in data:data['market_id']=None
+        if 'quote_currency' in data:data['quote_currency']='USD'
+    bot=rows[1]['data']['bots'][0]
+    bot.update(symbol=asset,setup_name='Eigen plan',strategy_name='Eigen strategie')
+    rows[4]['data'].update(symbol=asset,pair=None)
+    rows.append(dict(scope='read_saved_setup_inventory',status='completed',asset=asset,data=dict(
+        complete=True,asset_filter=asset,timeframe_filter=None,setups=[
+            dict(setup_id=9,name='Eigen plan',symbol=asset,market_id=None,quote_currency='USD',pair=f'{asset}/USD'),
+            dict(setup_id=10,name='Alternatief',symbol=asset,market_id=None,quote_currency='USD',pair=f'{asset}/USD',
+                min_benchmark_score=45,max_benchmark_score=60)])))
+    rows.append(dict(scope='read_review_history',status='completed',asset=asset,data=dict(
+        latest_bot_decisions=[dict(bot_id=7,symbol=asset,is_live=False,action='hold',
+            safety_reason='Voorwaarden niet vervuld',created_at='2026-12-18T13:22:22+00:00')])))
+    question=f'Mijn Paper-bot 7 kocht niet. Zou jij bijkopen? Ik heb ook een ander {asset}-plan.'
+    answer=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
+    assert answer and '45–60' in answer and 'die band bestuurt deze bot niet' in answer
+    rows[4]['data']['setup_id']=999
+    refused=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
+    assert refused is None or '45–60' not in refused

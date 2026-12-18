@@ -580,13 +580,31 @@ def render_coach_source_fallback(
                         active = setups[0] if len(setups) == 1 else {}
                         linked = _rows(evidence, "read_linked_bot", asset)
                         linked_parent = linked[0] if len(linked) == 1 else {}
+                        # A legacy stock/ETF bot has no exchange-market pair on its
+                        # row. Prove its current parent through the existing catalog-
+                        # scoped source contract, never through an historical order.
+                        strategy = strategies[0] if len(strategies) == 1 else {}
+                        catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+                        legacy_instrument_parent = (
+                            catalog.get("asset_class") in {"stock", "etf"}
+                            and linked_parent.get("pair") is None
+                            and linked_parent.get("market_id") is None
+                            and linked_parent.get("symbol") == asset
+                            and strategy.get("strategy_id") == selected_bot.get("strategy_id")
+                            and strategy.get("setup_id") == active.get("setup_id")
+                            and strategy.get("market_id") is None
+                            and strategy.get("pair") == active.get("pair")
+                            and type(active.get("setup_id")) is int
+                            and _selected_setup_sources_match(
+                                evidence, asset, question, ("setup",), active["setup_id"]))
                         parent_verified = (active.get("setup_id") == selected_bot.get("setup_id")
                                            and active.get("setup_id") is not None
                                            and linked_parent.get("bot_id") == selected_bot.get("bot_id")
                                            and linked_parent.get("setup_id") == active.get("setup_id")
                                            and linked_parent.get("strategy_id") == selected_bot.get("strategy_id")
                                            and active.get("market_id") == linked_parent.get("market_id")
-                                           and active.get("pair") == linked_parent.get("pair")
+                                           and (active.get("pair") == linked_parent.get("pair")
+                                                or legacy_instrument_parent)
                                            and bool(active.get("pair")))
                         alternatives = [row for inventory in inventories if parent_verified
                                         and inventory.get("complete") is True
@@ -605,6 +623,8 @@ def render_coach_source_fallback(
                                 lines.append(f"- Het andere opgeslagen plan ‘{alternative.get('name') or 'naam onbekend'}’ "
                                              f"heeft scoreband {lo}–{hi}; die band bestuurt deze bot niet. "
                                              "Beoordeel een planwijziging bewust, los van de huidige koersdaling.")
+                        else:
+                            lines.append("- Je noemt ook een ander plan. Welk opgeslagen plan wil je naast dit botplan vergelijken?")
                     verified = True
                 else:
                     lines.append("- Plan: de koppeling van deze bot met een setup en strategie is niet volledig verifieerbaar.")
