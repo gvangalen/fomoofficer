@@ -685,7 +685,13 @@ class FinnResponsesLoop:
                 for item in (call.get("result") or {}).get("results", [])
             ):
                 turn_instructions += (
-                    "\nFor current score evidence, answer in one brief paragraph without headings "
+                    "\nFor current score evidence, treat the source as a last-available snapshot, not a live measurement. "
+                    "Preserve its oldest indicator source date, clock and zone in this answer "
+                    "whenever citing its numeric score, including followups and account summaries. "
+                    "A recent report/read/price or a policy-valid component does not mean the "
+                    "score was measured now. Do not call score/components current or freshly "
+                    "measured. Use last-available with the source time. "
+                    "Answer in one brief paragraph without headings "
                     "or bullet lists. Include only source-verified scores in reported_scores. "
                     "Null components are unknown, not zero. Name the missing or stale sources "
                     "and do not infer a benchmark or trading signal when the benchmark_score is null."

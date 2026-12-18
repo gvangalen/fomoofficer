@@ -638,8 +638,23 @@ class FinnV2ToolExecutionService:
                 if len(selected_matches) != 1:
                     raise LookupError("setup_not_resolved")
                 assessment = {**assessment, "matches": selected_matches}
+            from backend.services.setup_market_match_service import verified_indicator_evidence
+            from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
+            from backend.services.finn_v2_source_moment_claims import score_temporality
+            verified = verified_indicator_evidence(
+                assessment, getattr(context_service.matches, "last_source_row", None) if exact_target else None)
+            snapshot_sources = {
+                category: {name: {"score": value.get("score"), "source_observed_at":
+                                 display_source_moment(value.get("source_observed_at"))}
+                           for name, value in indicators.items() if isinstance(value, dict)}
+                for category, indicators in verified.items() if isinstance(indicators, dict)
+            }
+            source_projection = {**assessment, "indicator_evidence": snapshot_sources}
+            oldest = score_temporality(source_projection, None)["oldest_indicator_source_observed_at"]
             payload = SetupMarketMatchesData(
-                **{**assessment, "market_id": scope["market_id"]},
+                **{**assessment, "market_id": scope["market_id"],
+                   "oldest_indicator_source_observed_at": oldest,
+                   "indicator_evidence": snapshot_sources},
                 quote_currency=scope["quote_currency"],
                 pair=(f"{assessment['symbol']}/{scope['quote_currency']}"
                       if scope["market_id"] is not None else None))

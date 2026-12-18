@@ -4022,6 +4022,19 @@ class FinnResponsesAnswerVerifier:
                 "bot_status_subject_conflicts_with_source", evidence,
             )
         source_moment_diagnostics: list[str] = []
+        if result.answer_kind == "free_text" and result.uses_previous_response:
+            from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported, score_evidence_for_followup
+            prior_scores = score_evidence_for_followup(evidence, previous_response)
+            if prior_scores and not score_snapshot_claims_supported(
+                result.text, prior_scores, diagnostics=source_moment_diagnostics,
+            ):
+                return FinnResponsesVerifiedAnswer(
+                    "unavailable", self._fallback_copy("responses_evidence_not_verified", message=message, locale=locale),
+                    "source_moment_conflicts_with_source", evidence,
+                    rejection_details={"fact_mismatch": "current_source_moment",
+                                       "source_moment_rule": source_moment_diagnostics[0],
+                                       "source_moment_facts": source_moment_repair_facts(prior_scores)},
+                )
         if result.answer_kind == "free_text" and not current_source_moments_supported(
             result.text, evidence, question=message, diagnostics=source_moment_diagnostics,
             user_time_zone=user_time_zone,

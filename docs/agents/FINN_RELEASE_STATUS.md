@@ -4,10 +4,47 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Bot continuation and QA authentication repair (18 December 2026)
+## Score snapshot qualification repair (18 December 2026)
+
+Phase: `LOCAL_RELEASE_VALIDATION_IN_PROGRESS`.
+Only active goal: user explicitly requested fixing stale-score/current claims,
+full tests, deployment and independent live QA. Branch
+`codex/cfo-score-freshness-20261218`, based on live
+`cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`. Prior QA is terminal:
+targeted bot/auth fixes ACCEPTED, broader coach scope NOT_ACCEPTED.
+Canonical sanitized report is preserved below and in
+`docs/operations/cfo-continuation-live-qa-cf5ba6ae.md`.
+
+Build locally reproduced that the existing central source-moment check accepts
+the exact misleading USDT freshness wording. Source eligibility already uses
+per-indicator TTLs; those policies remain authoritative. The repair separates
+report date, read/quote time and actual indicator observations, and extends the
+existing shared source-moment verification/recovery boundary across first and
+followup score claims. No new deployment or QA acceptance is claimed yet.
+
+Implemented: server-owned last-available snapshot clocks for score and exact
+setup-match reads; no collection inherits another pair's last source row.
+The shared source checker rejects fresh/current promotions and requires the
+actual oldest source for numeric score citations, including alternate decimal
+formats and multiline labels. Prior verified-turn projection retains the same
+attestation until an exact asset/quote/market read replaces it. Unprovable
+prior claims yield a directed question in minimal recovery. Read tool schemas
+now allow the existing USD stock/ETF quote; server market resolution and all
+action contracts remain unchanged.
+
+Measured development validation:38 new score tests,1,278 focused runtime/fact
+tests, and89 partial/source tests passed in their reported slices (overlap is
+not a total). Public matrix adds3 old-but-policy-eligible macro journeys with
+choice and explicit score followup,21journeys/38turns total. Initial dev probes
+found and retained failures; complete exact-source gates are next. Ops PR1769
+has the coordinated deployment slot; this candidate will not merge/deploy or
+start official QA until that release and its QA are terminal. Local stacks
+are independently isolated.
+
+## Previous bot continuation and QA authentication repair (18 December 2026)
 
 Phase: `TARGETED_REPAIRS_LIVE_ACCEPTED_BROADER_SCOPE_NOT_ACCEPTED`.
-Only active goal: the user explicitly requested fixing the bot304 follow-up
+Previous goal: the user explicitly requested fixing the bot304 follow-up
 and QA authentication failures together, full testing, deployment and new
 independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
 on exact live `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`. Previous live QA

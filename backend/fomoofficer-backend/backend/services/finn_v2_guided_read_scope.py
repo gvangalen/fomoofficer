@@ -100,7 +100,7 @@ def known_read_facts(
         elif len(setups) > 1:
             facts.append(f"Voor {pair} zijn {len(setups)} verschillende opgeslagen setups gelezen; ik kies er niet één zonder koppeling.")
         scores = {(float(data["benchmark_score"]), str(
-            data.get("oldest_indicator_source_observed_at") or item.get("as_of") or data.get("as_of") or ""
+            data.get("oldest_indicator_source_observed_at") or ""
         )) for item in rows if item.get("scope") == "read_asset_scores"
                   for data in [item["data"]]
                   if str(data.get("pair") or "").upper() == pair
@@ -210,8 +210,7 @@ def qualify_current_score_wording(
     if not any(re.search(rf"(?<!\d){re.escape(value)}(?!\d)", nearby)
                for value in {score_repr, score_repr.replace(".", ",")}):
         return text
-    source = (score_rows[0]["data"].get("oldest_indicator_source_observed_at")
-              or score_rows[0].get("as_of") or score_rows[0]["data"].get("as_of"))
+    source = score_rows[0]["data"].get("oldest_indicator_source_observed_at")
     moment = _source_moment(source, user_time_zone)
     revised = text[:current.start()] + "laatst beschikbare benchmarkscore" + text[current.end():]
     if moment and moment not in revised:

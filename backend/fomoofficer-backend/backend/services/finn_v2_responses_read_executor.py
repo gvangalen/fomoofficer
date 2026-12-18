@@ -275,10 +275,13 @@ class FinnResponsesReadExecutor:
                 "data": data,
                 "reason": result.error_codes[0] if result.error_codes else None,
             }
-            if read_tool == "read_asset_scores" and result.success:
+            if read_tool in {"read_asset_scores", "read_setup_market_matches"} and result.success:
                 # as_of is the daily score report date; this is the moment its
                 # component-source freshness was checked for this conversation.
-                evidence["checked_at"] = datetime.now(timezone.utc).isoformat()
+                evidence["checked_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+                from backend.services.finn_v2_source_moment_claims import score_temporality
+                evidence["score_temporality"] = score_temporality(data, evidence["checked_at"])
+                evidence["freshness_basis"] = "report_date_only_not_indicator_observation"
             if read_tool == "read_active_asset" and result.success:
                 evidence["resolution_source"] = shared_state.get("resolution_source")
             results.append(evidence)
@@ -663,7 +666,12 @@ class FinnResponsesReadExecutor:
             for item in results
         ):
             score_boundary = (
-                "Scores come from the current, source-verified Score 2.0 assessment. "
+                "Scores are source-verified last-available Score 2.0 snapshots, not live observations. "
+                "When citing a numeric score include its oldest_indicator_source_observed_at "
+                "with full date, clock and zone, even on a followup or account summary. "
+                "Never call a score/current components fresh or current on the basis of "
+                "as_of, checked_at, tool freshness or a newer price. Component fresh means "
+                "eligible under each source-specific age policy, not newly measured today. "
                 "Only reported_scores with a fresh component_source_status are available. "
                 "A null component is unknown, not zero. "
                 "Use one short paragraph without headings or a raw backend inventory. "

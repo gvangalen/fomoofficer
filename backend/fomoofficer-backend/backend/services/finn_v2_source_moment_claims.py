@@ -629,7 +629,12 @@ def source_moment_repair_facts(evidence: tuple[dict[str, Any], ...]) -> list[dic
             continue
         data = item["data"]
         scope = str(item.get("scope") or "")
-        if scope == "read_market_snapshot":
+        if scope in {"read_asset_scores", "read_setup_market_matches"}:
+            label = str(data.get("pair") or data.get("symbol") or "score")
+            context = score_temporality(data, item.get("checked_at"))
+            value = context.get("oldest_indicator_source_observed_at")
+            kind = "oldest_score_indicator_source_not_read_time"
+        elif scope == "read_market_snapshot":
             symbol = str(data.get("symbol") or "").upper()
             quote = str(data.get("quote_currency") or "").upper()
             if not symbol or not quote or data.get("price") is None:
@@ -751,6 +756,188 @@ def complete_requested_bot_status_read_time(
     return f"{answer.rstrip()}\n- Botstatus opnieuw gelezen: {moment}."
 
 
+def _score_instant(value: Any) -> datetime | None:
+    """New snapshot attestations require an explicit zone, unlike old DB clocks."""
+    try:
+        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed.astimezone(timezone.utc) if parsed.tzinfo is not None else None
+
+
+def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
+    """Describe a score snapshot without replacing its source clock with a read.
+
+    Component eligibility is decided by the existing source-specific scorer.
+    An old monthly source can still be eligible; this is not a new age policy.
+    """
+    checked = _score_instant(checked_at)
+    observed = _score_instant(data.get("oldest_indicator_source_observed_at"))
+    if observed is None:
+        # Setup matches carry source moments per component. Never substitute
+        # the report date, quote clock or an unscored indicator observation.
+        values = [values for indicators in (data.get("indicator_evidence") or {}).values()
+                  if isinstance(indicators, dict) for values in indicators.values()
+                  if isinstance(values, dict) and values.get("score") is not None]
+        instants = [_score_instant(values.get("source_observed_at")) for values in values]
+        if values and all(at is not None for at in instants):
+            observed = min(instants)
+    statuses = data.get("component_source_status") or {}
+    complete = all(statuses.get(key) == "fresh" for key in (
+        "market_score", "macro_score", "technical_score"))
+    policy = ("available" if complete and data.get("source_status") == "available"
+              else "unavailable" if data.get("source_status") not in {None, "available"}
+              or any(value != "fresh" for value in statuses.values()) else "unknown")
+    scored_values = [value for indicators in (data.get("indicator_evidence") or {}).values()
+                     if isinstance(indicators, dict) for value in indicators.values()
+                     if isinstance(value, dict) and value.get("score") is not None]
+    scored_clocks = [_score_instant(value.get("source_observed_at")) for value in scored_values]
+    valid_clock = (checked is not None and observed is not None and observed <= checked
+                   and all(at is not None and at <= checked for at in scored_clocks)
+                   and (not scored_clocks or observed == min(scored_clocks)))
+    return {
+        "kind": "last_available_snapshot",
+        "report_date": str(data.get("as_of")) if data.get("as_of") else None,
+        "checked_at": checked.isoformat(timespec="seconds") if checked else None,
+        "oldest_indicator_source_observed_at": observed.isoformat(timespec="seconds") if observed else None,
+        "policy_status": policy,
+        "source_clock_valid": valid_clock,
+        "read_time_is_not_source_time": True,
+    }
+
+
+_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|s)?|Bewertung|Scorekomponenten)"
+_SCORE_CURRENT = re.compile(
+    rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
+    rf"(?:(?:geverifieerde|verified|verified current)\s+)?{_SCORE_NOUN}\b|"
+    rf"\b{_SCORE_NOUN}\b[^.!?\n;]{{0,100}}\b(?:actueel|vers|fresh|current|aktuell|frisch)\b",
+    re.I,
+)
+
+
+def score_evidence_for_followup(current: tuple[dict[str, Any], ...], previous: dict | None) -> tuple[dict[str, Any], ...]:
+    """Retain source clocks for an already owner-bound prior turn, not new facts."""
+    from backend.services.finn_v2_verified_turn_context import project_verified_turn
+    def identity(item):
+        data = item.get("data") or {}
+        return data.get("symbol"), data.get("quote_currency"), data.get("market_id")
+    scores = tuple(item for item in current if item.get("scope") in {
+        "read_asset_scores", "read_setup_market_matches"} and item.get("status") == "completed")
+    refreshed = {identity(item) for item in scores}
+    # Callers receive previous from the owner/conversation-scoped runtime
+    # repository, never a request body or a provider cursor. Do not recover
+    # failed/cancelled turns as prior verified source evidence.
+    prior = (project_verified_turn(previous) if (previous or {}).get("terminal_status")
+             in {"completed", "clarification_required"} else None)
+    return scores + tuple(item for item in (prior or {}).get("evidence", [])
+                          if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
+                          and identity(item) not in refreshed)
+
+
+def score_snapshot_claims_supported(
+    answer: str, evidence: tuple[dict[str, Any], ...], *, diagnostics: list[str] | None = None,
+) -> bool:
+    """A daily eligible snapshot is not a newly observed live score.
+
+    This is a hard provenance check, shared by model answers and typed recovery.
+    It never uses the model's own prose to select another pair's source.
+    """
+    def reject(reason):
+        if diagnostics is not None:
+            diagnostics.append(reason)
+        return False
+
+    rows = [item for item in evidence
+            if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
+            and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    distinct = {}
+    for item in rows:
+        data = item["data"]
+        context = item.get("score_temporality") or {}
+        key = (data.get("symbol"), data.get("quote_currency"), data.get("market_id"),
+               data.get("benchmark_score"), context.get("oldest_indicator_source_observed_at"),
+               context.get("policy_status"), context.get("source_clock_valid"))
+        distinct.setdefault(key, item)
+    rows = list(distinct.values())
+    if not rows:
+        return True
+    plain = answer.replace("*", "").replace("`", "")
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+|;\s*", plain):
+        for claim in _SCORE_CURRENT.finditer(sentence):
+            prefix = sentence[max(0, claim.start()-100):claim.start()]
+            # Preparatory checks, missing-current explanations and hypothetical
+            # questions do not assert that a current observation was read.
+            if re.search(r"\b(?:geen|niet|no|not|keine?|nicht)\b[^.!?;]{0,80}$", prefix, re.I):
+                continue
+            if re.search(r"\b(?:controleer|herbereken|wacht op|check|recalculate|prüfe|berechne)\b[^.!?;]{0,80}$", prefix, re.I):
+                continue
+            suffix = sentence[claim.start():]
+            if re.search(r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"
+                         r"not\s+(?:proven|known|verified|available|current|fresh)|nicht\s+(?:belegt|bekannt|verfügbar))\b", suffix, re.I):
+                continue
+            if (re.match(r"^\s*(?:is|zijn|wat|welke|hoe|voldoet|wil je|kun je|does|would|which|how|ist|sind|wie|welche)\b",
+                         sentence, re.I) and sentence.rstrip().endswith("?")) or re.search(r"\b(?:als|if|wenn)\b", prefix, re.I):
+                continue
+            return reject("score_snapshot_promoted_to_current")
+    from backend.services.asset_catalog_service import positive_trading_pair_mentions
+    named_pairs = positive_trading_pair_mentions(plain)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", plain)
+    sentences = [(sentences[index-1] + " " + sentence)
+                 if index and re.search(rf"\b{_SCORE_NOUN}\b", sentences[index-1], re.I)
+                 and sentences[index-1].rstrip().endswith(":") else sentence
+                 for index, sentence in enumerate(sentences)]
+    for item in rows:
+        data = item["data"]
+        pair = (str(data.get("symbol") or "").upper(), str(data.get("quote_currency") or "").upper())
+        context = item.get("score_temporality")
+        if not isinstance(context, dict):
+            continue  # Older stored evidence has no new source attestation.
+        value = data.get("benchmark_score")
+        if type(value) not in {int, float}:
+            continue
+        claim_contexts = []
+        for index, sentence in enumerate(sentences):
+            if not re.search(rf"\b{_SCORE_NOUN}\b", sentence, re.I):
+                continue
+            for number in re.finditer(r"(?<![\d.,])\d+(?:[.,]\d+)?(?![\d.,])", sentence):
+                try:
+                    if Decimal(number.group(0).replace(",", ".")) != Decimal(str(value)):
+                        continue
+                except InvalidOperation:
+                    continue
+                # Bind to the closest explicit pair before this number, not
+                # another plan mentioned elsewhere in the account answer.
+                preceding = list(re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b",
+                                             sentence[:number.start()], re.I))
+                selected = ((preceding[-1][1].upper(), preceding[-1][2].upper())
+                            if preceding else next(iter(named_pairs)) if len(named_pairs) == 1 else None)
+                if selected is not None and selected != pair:
+                    continue
+                if selected is None and len(rows) > 1:
+                    return reject("score_source_pair_ambiguous")
+                following = sentences[index+1] if index+1 < len(sentences) else ""
+                next_pairs = positive_trading_pair_mentions(following)
+                claim_contexts.append(plain if len(named_pairs) <= 1 else sentence + (
+                    " " + following if not next_pairs or next_pairs == {pair} else ""))
+        if not claim_contexts:
+            continue
+        if context.get("policy_status") != "available":
+            return reject("score_source_policy_unavailable")
+        expected = _utc(context.get("oldest_indicator_source_observed_at"))
+        if context.get("source_clock_valid") is not True or expected is None:
+            return reject("score_source_clock_unknown")
+        for text in claim_contexts:
+            # A local timestamp must denote the actual oldest source instant,
+            # not checked_at or a more recent market price. Date alone is not enough.
+            moments = [_claimed_moment(match.group(0)) for match in _DATED_MOMENT.finditer(text)]
+            moments += [(_utc(match.group(0)), True) for match in re.finditer(
+                r"\b20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})", text)
+                if _utc(match.group(0)) is not None]
+            if not any(moment and _same_moment(moment, expected) for moment in moments):
+                return reject("score_oldest_source_moment_omitted")
+    return True
+
+
 def current_source_moments_supported(
     answer: str, evidence: tuple[dict[str, Any], ...], *, question: str | None = None,
     diagnostics: list[str] | None = None,
@@ -761,6 +948,9 @@ def current_source_moments_supported(
     def reject(rule: str) -> bool:
         if diagnostics is not None:
             diagnostics.append(rule)
+        return False
+
+    if not score_snapshot_claims_supported(answer, evidence, diagnostics=diagnostics):
         return False
 
     if (_compared_bot_pair_issue(evidence, question) is not None

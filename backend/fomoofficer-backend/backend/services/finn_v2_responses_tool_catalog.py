@@ -407,8 +407,8 @@ class FinnResponsesToolCatalog:
                         "get_personal_asset_outlook",
                         "get_indicator_snapshot", "get_current_technical_snapshot"}:
                 properties["quote_currency"] = {
-                    "type": ["string", "null"], "enum": ["EUR", "USDT", None],
-                    "description": "Only the quote currency explicitly chosen by the user; the server resolves the market ID.",
+                    "type": ["string", "null"], "enum": ["EUR", "USD", "USDT", None],
+                    "description": "The quote currency of the user-selected or verified saved plan (including USD stock/ETF quotes); the server resolves and validates the exact market, never infer from the page.",
                 }
             if name in {"get_closed_trade_review", "get_personal_coaching_context"}:
                 # Both reads use owner-scoped records. The review selector is
