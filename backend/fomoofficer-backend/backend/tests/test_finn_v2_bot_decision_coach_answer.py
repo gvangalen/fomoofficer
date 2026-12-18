@@ -972,3 +972,19 @@ def test_available_report_compares_same_bot_snapshot_with_current_decision():
     assert "Koopzone niet bereikt" in answer
     assert "Onvoldoende benchmarkdata" in answer
     assert "twee beoordelingen op verschillende momenten" in answer
+
+
+def test_trade_window_followup_never_substitutes_a_new_decision_for_old_proposal():
+    from backend.services.finn_v2_bot_decision_coach_answer import proposal_confirmation_read_answer
+    previous=dict(owner_user_id=7,read_focus_is_immediate=True,answer='bot 3 maakte een voorstel.',tool_trace=(
+        {'result':{'results':[{'scope':'read_review_history','status':'completed','data':{
+            'latest_bot_decisions':[dict(bot_id=3,decision_id=10,is_live=False)]}}]}},))
+    rows=(dict(scope='read_active_setup',status='completed',data=dict(setup_id=9,name='Eigen plan')),
+          dict(scope='read_portfolio',status='completed',data={'bots':[dict(bot_id=3,setup_id=9,symbol='SOL',position_qty=0,is_live=False)]}),
+          dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[dict(bot_id=3,decision_id=11,is_live=False,persistence_status='planned')]}))
+    answer=proposal_confirmation_read_answer('De Trade-knop toont een bedrag. Kan ik die koop bevestigen?',rows,previous)
+    assert 'nieuwer besluit is een ander voorstel' in answer
+    assert 'Welke voorstel- of beslisdatum' in answer
+    assert 'staat nu als' not in answer
+    previous['answer']='bot 3 en bot 4 maakten voorstellen.'
+    assert proposal_confirmation_read_answer('De Trade-knop toont een bedrag. Kan ik die koop bevestigen?',rows,previous) is None

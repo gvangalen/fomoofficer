@@ -982,3 +982,17 @@ def test_broad_coach_keeps_paper_valuation_clock_separate_from_quote_source():
     assert not current_source_moments_supported(
         answer.replace("22:31:53 CET", "22:31:53 UTC"), evidence, question=question,
     )
+
+
+def test_bot_cash_read_clock_is_not_its_earlier_decision_clock():
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    evidence = (
+        {'scope':'read_review_history','status':'completed','data': {'latest_bot_decisions': [
+            {'bot_id':7,'symbol':'SOL','decision_at':'2026-12-18T11:00:00+00:00'}]}},
+        {'scope':'read_portfolio','status':'completed','data': {'read_at':'2026-12-18T11:30:00+00:00'}},
+    )
+    answer = ('Botbeslissing: hold op 2026-12-18 12:00:00 CET.\n'
+              'SOL botkas (Paper): €20,00, uitgelezen op 2026-12-18 12:30:00 CET.')
+    assert current_source_moments_supported(answer,evidence,user_time_zone='Europe/Amsterdam')
+    assert not current_source_moments_supported(answer.replace('12:30:00','12:31:00'),evidence)
+    assert not current_source_moments_supported(answer.replace('12:00:00','12:01:00'),evidence)

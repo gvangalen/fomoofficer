@@ -2253,8 +2253,26 @@ def _minimal_read_answer(
     # same turn successfully read, and this minimal path skips the semantic
     # answer verifier. Keep the result bound to the current owner's read.
     request_facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    if request_facts.action_polarity in {"read", "evaluate"} and not request_facts.financial_execution_intent:
+        from backend.services.finn_v2_bot_decision_coach_answer import proposal_confirmation_read_answer
+        confirmation_read = proposal_confirmation_read_answer(
+            message, current_evidence, getattr(prepared, "previous_response", None), user_time_zone)
+        if confirmation_read:
+            return FinnResponsesVerifiedAnswer("completed", confirmation_read, None, current_evidence)
     if closed_stock_answer := _closed_stock_buy_answer(
             message, current_evidence, getattr(prepared, "locale", "nl")):
+        coach = (getattr(prepared.response, "turn_contract", None) or {}).get("coach_evidence_plan") or {}
+        if coach.get("personal_plan_advice"):
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+            assets = mentioned_catalog_symbols(message)
+            if len(assets) == 1:
+                personal = render_coach_source_fallback(
+                    asset=next(iter(assets)), topics=tuple(coach.get("topics") or ()),
+                    evidence=current_evidence, question=message, user_time_zone=user_time_zone,
+                )
+                if personal:
+                    closed_stock_answer += "\n\n" + personal
+        # No unverified model advice survives this execution boundary.
         return FinnResponsesVerifiedAnswer(
             "completed", closed_stock_answer, None, current_evidence,
         )
@@ -2281,6 +2299,22 @@ def _minimal_read_answer(
             ), None, current_evidence,
         )
     coach_plan = (getattr(prepared.response, "turn_contract", None) or {}).get("coach_evidence_plan") or {}
+    from backend.services.finn_v2_turn_contract import turn_contract_gap
+    if coach_plan.get("personal_plan_advice"):
+        # Add only typed anchors omitted by otherwise useful model prose.
+        # The complete answer still passes the normal fact/time/contract
+        # verifiers below; this does not accept or append unverified advice.
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        targets = contract.get("targets") or []
+        if len(targets) == 1 and isinstance(targets[0], dict):
+            target = targets[0]
+            setups = [item["data"] for item in current_evidence
+                      if item.get("scope") == "read_active_setup" and item.get("status") == "completed"
+                      and isinstance(item.get("data"), dict) and item["data"].get("setup_id") == target.get("setup_id")]
+            name = str(target.get("name") or "")
+            if setups and name and all(row.get("name") == name for row in setups) and name.casefold() not in text.casefold():
+                from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+                text += f"\n\nDit gaat over je opgeslagen setup ‘{safe_setup_choice_name(name)}’."
     selected_setup_id = coach_plan.get("selected_setup_id")
     if type(selected_setup_id) is not int or selected_setup_id <= 0:
         selected_setup_id = None
@@ -2328,6 +2362,16 @@ def _minimal_read_answer(
         question = (getattr(prepared.response, "verification_message", None) or message
                     if selected_setup_id is not None else message)
         assets = mentioned_catalog_symbols(question)
+        if not assets and coach_plan:
+            targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
+            target_ids = {row.get("setup_id") for row in targets if isinstance(row, dict)}
+            selected = {(row["data"].get("setup_id"), str(row["data"].get("symbol") or "").upper())
+                        for row in current_evidence if row.get("scope") == "read_active_setup"
+                        and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                        and type(row["data"].get("setup_id")) is int
+                        and row["data"]["setup_id"] in target_ids}
+            if len(targets) == 1 and len(target_ids) == 1 and len(selected) == 1:
+                assets = {next(iter(selected))[1]}
         if len(assets) != 1 or not coach_plan:
             return None
         asset = next(iter(assets))
@@ -2559,6 +2603,12 @@ def _minimal_read_answer(
                     turn_contract, text, typed_recovery=typed_source_moment_recovery,
                 )
         if gap:
+            if coach_plan and (recovered := source_bound_coach_recovery()):
+                if (turn_contract_gap(turn_contract, recovered.text, typed_recovery=True) is None
+                        and current_source_moments_supported(
+                            recovered.text, current_evidence, question=message,
+                            typed_recovery=True, user_time_zone=user_time_zone)):
+                    return recovered
             return FinnResponsesVerifiedAnswer(
                 "unavailable", "Ik heb je vraag nog niet volledig beantwoord.",
                 "turn_contract_mismatch", evidence,

@@ -469,3 +469,11 @@ def test_saved_smart_dca_coach_question_reaches_owner_reads_before_capability_co
         "Kan ik de bedragcurve wijzigen?",
         {},
     )
+
+
+def test_threshold_advice_does_not_intercept_mixed_configuration_request():
+    assert not requests_execution_capability_question('Zou jij de koopgrens verlagen zodat ik wel kan instappen?')
+    assert requests_execution_capability_question('Zou jij mijn koopgrens verlagen? Kan ik die grens automatisch instellen?')
+    assert requests_execution_capability_question('Zou jij mijn koopgrens verlagen? Verlaag die grens nu.') is False
+    # An imperative remains classified separately by the action preprocessor;
+    # this helper does not grant authorization or dispatch a change.

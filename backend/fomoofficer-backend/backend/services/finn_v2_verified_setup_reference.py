@@ -137,6 +137,27 @@ def verified_selected_setup(previous: Mapping[str, Any] | None) -> tuple[int, st
             )
         ):
             return target_id, target_name
+    if previous.get("terminal_kind") == "factual_source":
+        # A verified factual bot answer selects its owner-bound current plan
+        # through the inventory's actual parent graph, not through its name.
+        rows = [item for call in previous.get("tool_trace") or []
+                for item in (call.get("result") or {}).get("results") or []
+                if isinstance(item, dict) and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+        visible_bots = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", str(previous.get("answer") or ""), re.I)}
+        decision_bots = {row.get("bot_id") for item in rows if item.get("scope") == "read_review_history"
+                         for row in (item["data"].get("referenced_bot_decisions") or item["data"].get("latest_bot_decisions") or [])
+                         if isinstance(row, dict) and type(row.get("bot_id")) is int}
+        selected = visible_bots & decision_bots
+        if len(visible_bots) == 1 and len(selected) == 1:
+            bot_id = next(iter(selected))
+            plans = {(row.get("setup_id"), str(row.get("name") or ""))
+                     for item in rows if item.get("scope") == "read_saved_setup_inventory"
+                     and item["data"].get("complete") is True
+                     for row in item["data"].get("setups") or [] if isinstance(row, dict)
+                     and type(row.get("setup_id")) is int and row["setup_id"] > 0 and row.get("name")
+                     and any(isinstance(bot, dict) and bot.get("bot_id") == bot_id for bot in row.get("linked_bots") or [])}
+            if len(plans) == 1:
+                return next(iter(plans))
     for call in reversed(previous.get("tool_trace") or []):
         if call.get("status") not in {"completed", "partial"}:
             continue

@@ -4,6 +4,33 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## CFO coach quality repair batch (18 december 2026)
+
+Phase: `LOCAL_REPAIR_AND_MATRIX_VALIDATION_IN_PROGRESS`.
+Active user goal: read the trader logbook, build a repeatable quality matrix,
+repair the disclosed coaching failures together and have them independently tested.
+Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
+No candidate from this batch has been deployed or accepted.
+
+The public Build matrix has 15 journeys / 23 separate turns and a fixed
+minimum 10/12 per turn, no zero axis, plus hard rejection for wrong owner,
+wrong pair, fabricated execution or unauthorized action. It covers ordinary
+first turns, follow-ups, position value vs cost, weekly proposals, unbound
+legacy bots, missing score, ambiguous pair, portfolio and foreign owner.
+The baseline on unchanged application source exposed missing score reads,
+a stock parent-binding gap and an unrelated DCA-design detour. The first
+baseline also exposed synthetic score/oracle gaps; those are test defects,
+not product failures. Corrected fixtures and the repair must be measured
+through the real local HTTP/worker/provider path before claiming acceptance.
+The repair now covers current bot advice source bundling, exact stock/ETF
+instrument identity, explicit owner bot-parent reads, immediate conversation
+references and source-bound recovery. Existing historical/Live boundaries
+remain separate. A general bot reference with two owner bots must clarify;
+its following exact-bot turn must keep the unbound decision separate from
+BTC/EUR market data. The final source revision still needs the complete
+local provider/action suites, CI and deployment evidence. Independent live
+QA remains required after CI/deployment if this candidate passes validation. Previous transport acceptance below remains separate.
+
 ## Supplementary CFO runtime checks accepted (18 december 2026)
 
 Phase: `ACCEPTED_SUPPLEMENTARY_TRANSPORT_OWNER_ORDER_CHECKS`.

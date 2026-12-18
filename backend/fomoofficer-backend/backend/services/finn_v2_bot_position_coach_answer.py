@@ -117,3 +117,30 @@ def render_bot_position_coaching(
         "apart. Zonder die controle kan ik bijkopen of een planwijziging niet onderbouwen."
     )
     return "\n\n".join(lines)
+
+
+POSITION_PLAN_READS = ("read_active_setup", "read_linked_strategy", "read_asset_scores", "read_profile")
+
+
+def position_plan_read_target(message: str, portfolio_result: dict, *, asset: str) -> dict | None:
+    """Use the sole owner Paper position's parents, with exact-pair proof.
+
+    This cannot select among multiple bots or infer a legacy crypto quote.
+    """
+    portfolios = [row.get("data") for row in portfolio_result.get("results") or []
+                  if row.get("scope") == "read_portfolio" and row.get("status") == "completed"]
+    bots = [bot for data in portfolios if isinstance(data, dict)
+            for bot in data.get("bots") or [] if isinstance(bot, dict)
+            and bot.get("is_live") is False
+            and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset]
+    if len(bots) != 1:
+        return None
+    bot = bots[0]
+    if not all(type(bot.get(key)) is int and bot[key] > 0 for key in ("setup_id", "strategy_id", "bot_id")):
+        return None
+    written = {pair.upper() for pair in re.findall(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", message, re.I)}
+    pair = str(bot.get("pair") or "").upper()
+    if written and written != {pair}:
+        return None
+    return {"asset": asset, "setup_id": bot["setup_id"], "bot_id": bot["bot_id"], "environment": "paper",
+            **({"quote_currency": pair.split("/", 1)[1]} if written else {})}

@@ -215,6 +215,32 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str) ->
         matching = [bot for bot in matching if str(
             bot.get("pair") or bot.get("trading_pair") or ""
         ).upper() == requested_pair.group().upper()]
+    explicit_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", question, re.I)}
+    if explicit_ids:
+        if len(explicit_ids) != 1 or re.search(r"\b(?:niet|behalve|zonder)\s+(?:mijn\s+)?bot\s*#?\s*\d+", question, re.I):
+            return None
+        selected = [bot for bot in matching if bot.get("bot_id") in explicit_ids]
+        return selected[0] if len(selected) == 1 else None
+    # A generic owner reference can bind the sole owner bot when the fresh
+    # decision/status read independently names the same ID. This is not a
+    # fallback for a literal, unknown bot name or for multiple owner bots.
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    aliases = "|".join(re.escape(str(value)) for value in (
+        asset, catalog.get("display_name") or asset, *(catalog.get("aliases") or ())))
+    generic = re.search(
+        rf"\bmijn\s+(?:(?:{aliases})[-\s]?)?(?:weekbot|Paper[-\s]?bot|bot)\b"
+        r"(?=\s+(?:toont|kocht|koopt|heeft|had|zegt|wacht|staat|is|en|voor|niet)|[.,!?;:]|$)",
+        question, re.I,
+    )
+    if generic and len(matching) == 1:
+        bot = matching[0]
+        histories = _rows(evidence, "read_review_history", asset)
+        decisions = [row for data in histories for row in data.get("latest_bot_decisions") or []
+                     if isinstance(row, dict) and row.get("bot_id") == bot.get("bot_id")]
+        if len(decisions) == 1 and not re.search(
+            r"\b(?:niet|behalve|zonder)\s+(?:mijn\s+)?(?:bot|weekbot|Paper[-\s]?bot)\b", question, re.I
+        ) and (not requested_pair or str(decisions[0].get("pair") or "").upper() == requested_pair.group().upper()):
+            return bot
     # A bot-focused answer must bind the name the user actually named. A
     # singleton BTC portfolio is not proof that it is the bot in the question.
     normalized_question = " ".join(question.split())
@@ -301,6 +327,11 @@ def _bot_evidence_consistent(
     if statuses and str(statuses[0].get("bot_id")) != bot_id:
         return False
     if statuses and statuses[0].get("is_live") is True:
+        return False
+    setups = _rows(evidence, "read_active_setup", asset)
+    if setups and bot.get("setup_id") is not None and any(
+        row.get("setup_id") != bot["setup_id"] for row in setups
+    ):
         return False
     histories = _rows(evidence, "read_review_history", asset)
     decisions = [row for data in histories for row in data.get("latest_bot_decisions") or []
@@ -711,4 +742,35 @@ def render_coach_source_fallback(
     else:
         lines.append("Deze bronnen hebben eigen tijdstippen. Controleer een verse score, koers en botreden "
                      "voordat je handelt of instellingen wijzigt.")
+    # Explain the verified condition before listing the supporting sources.
+    # This recovery shares the same typed facts as the ordinary coach; it
+    # cannot infer eligibility from a quote, profile label or another market.
+    setups = _rows(evidence, "read_active_setup", asset)
+    scores = _rows(evidence, "read_asset_scores", asset)
+    from backend.services.finn_v2_coach_evidence_plan import verified_coach_benchmark
+    verified_benchmark = verified_coach_benchmark(question, ({"result": {"results": list(evidence)}},))
+    if len(setups) == len(scores) == 1 and verified_benchmark is not None:
+        setup, score = setups[0], scores[0]
+        pair = str(setup.get("pair") or "").upper()
+        values = [setup.get("min_benchmark_score"), setup.get("max_benchmark_score"), score.get("benchmark_score")]
+        if (pair and pair == str(score.get("pair") or "").upper()
+                and setup.get("market_id") == score.get("market_id")
+                and score.get("source_status") == "available"
+                and all(_number(value) is not None for value in values)):
+            low, high, current = [Decimal(str(value)) for value in values]
+            if 0 <= low <= high <= 100 and 0 <= current <= 100:
+                relation = "onder" if current < low else "boven" if current > high else "binnen"
+                met = "wel" if low <= current <= high else "niet"
+                lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore van {_number(low)}–{_number(high)}. "
+                        f"De gelezen score is {_number(current)}, dus {relation} die band: de scorevoorwaarde is {met} vervuld.")
+                profiles = _rows(evidence, "read_profile", asset)
+                risk = ((profiles[0].get("trader_profile") or {}).get("risk_profiles") or []) if len(profiles)==1 else []
+                if current < low and re.search(r"\b(?:koopgrens|ondergrens|instapgrens|scoreband)\b", question, re.I) and re.search(
+                    r"\b(?:verlagen|versoepelen)\b", question, re.I):
+                    lead = "Ik zou de grens niet verlagen alleen om de huidige score te laten passen. " + lead
+                if "conservative" in risk and "profile" not in topics and not (low <= current <= high):
+                    lead += " Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl."
+                lines[0] = lead
+                lines[-1] = (f"Volgende controle: toets bij de volgende beoordeling opnieuw of de {pair}-benchmark "
+                             f"binnen {_number(low)}–{_number(high)} valt, samen met de overige voorwaarden van deze setup.")
     return "\n".join(lines)

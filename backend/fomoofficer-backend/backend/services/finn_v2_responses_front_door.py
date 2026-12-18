@@ -56,9 +56,9 @@ from backend.services.finn_v2_turn_contract import (
     requests_comparison,
 )
 from backend.services.finn_v2_coach_evidence_plan import (
-    CoachEvidencePlan, coach_evidence_plan, complete_personal_plan_next_check,
+    CoachEvidencePlan, PERSONAL_DECISION_READS, coach_evidence_plan, complete_personal_plan_next_check,
     complete_verified_plan_check,
-    personal_coach_decision_request, personal_plan_advice_request,
+    personal_coach_decision_request, personal_plan_advice_request, personal_trading_decision_request, verified_coach_benchmark,
     verified_ambiguous_plan_answer,
     explicitly_named_setup, safe_setup_choice_name,
     verified_missing_plan_answer,
@@ -102,7 +102,7 @@ from backend.services.finn_v2_pair_position_decision_answer import (
     render_conflicting_trade_read_only, render_pair_position_decision,
 )
 from backend.services.finn_v2_bot_decision_advice_contract import (
-    asks_bot_decision_advice, asks_bot_execution_readback, asks_explicit_bot_score_gap,
+    asks_bot_decision_advice, asks_bot_execution_readback, asks_explicit_bot_score_gap, asks_bot_score_gap,
     BOT_DECISION_ADVICE_READS, BOT_DECISION_PERSONAL_READS,
 )
 from backend.services.finn_v2_factual_source_answer import (
@@ -319,6 +319,31 @@ def _coaching_plan_for_question(
     plan = coach_evidence_plan(
         message, named_asset_count=named_asset_count, read_only=read_only,
     )
+    if plan is None and read_only and named_asset_count == 0 and previous_response:
+        # Only the immediate owner-verified saved subject can carry a short
+        # advice follow-up. Neither a page default nor prior free text binds it.
+        subject = verified_selected_setup(previous_response)
+        prior = (previous_response.get("turn_contract") or {}).get("coach_evidence_plan") or {}
+        proposal_followup = bool(previous_response.get("terminal_kind") == "factual_source"
+            and re.search(r"\btrade[-\s]?knop\b", message, re.I)
+            and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", message, re.I))
+        if subject and previous_response.get("read_focus_is_immediate") is True and proposal_followup:
+            plan = CoachEvidencePlan(topics=("setup", "bot", "portfolio"),
+                read_tools=PERSONAL_DECISION_READS, next_step_required=True, personal_plan_advice=True)
+        elif (subject and previous_response.get("read_focus_is_immediate") is True
+                and prior.get("personal_plan_advice") is True
+                and (personal_coach_decision_request(message, read_only=True)
+                     or (len(message) <= 250 and re.match(r"\s*(?:en|dan|daarmee|daarna)\b", message, re.I)
+                         and re.search(r"\b(?:score\w*|koopzone|koopgrens|plan|wachten|veranderd)\b", message, re.I)))):
+            plan = CoachEvidencePlan(
+                topics=tuple(topic for topic in prior.get("topics") or ()
+                             if topic in {"setup", "score"} or re.search({
+                                 "bot": r"\bbot\w*\b", "portfolio": r"\b(?:positie|kas|cash|portefeuille)\b",
+                                 "profile": r"\b(?:profiel|handelsstijl|risico)\b",
+                             }.get(topic, r"(?!)"), message, re.I)),
+                read_tools=tuple(prior.get("read_tools") or ()),
+                next_step_required=True, personal_plan_advice=True,
+            )
     simple_profile_portfolio = (
         _personal_allocation_coaching(message, previous_response)
         or _mixed_profile_portfolio_question(message)
@@ -1657,7 +1682,11 @@ class FinnResponsesFrontDoor:
             "market quote, plus the saved profile, total portfolio and relevant confirmed "
             "lessons. Match the exact trading pair; never transfer plan conditions between "
             "markets with different quote currencies or assume a stock or ETF setup exists "
-            "because the asset is catalogued. "
+            "because the asset is catalogued. A stock/ETF decision with bot_pair_bound=true and an exact "
+            "catalog-denominated pair has a verified instrument even when bot_pair_configured=false "
+            "or market_id=null: those indicate legacy storage, not unknown identity. Never tell the "
+            "owner that such a stock instrument is unbound. The currency of old untyped strategy "
+            "price levels remains a separate question and must not be inferred from that identity. "
             "When one saved setup is verified, name it. Begin with what that saved plan "
             "currently requires. If the setup has a numeric benchmark score band and "
             "the exact market score is available, compare the two numbers explicitly: "
@@ -1672,6 +1701,10 @@ class FinnResponsesFrontDoor:
             "of a named setup condition, score threshold, source or risk limit "
             "or ask one specific missing choice. If a source is absent or dated, explain its "
             "practical effect in plain language without inventing a plan or entry signal. "
+            "When explaining a saved bot decision, quote its saved decision_reason or safety_reason "
+            "briefly and exactly, with its decision time. Distinguish that historical reason "
+            "from its current paused/active status. A known paused status does not explain an "
+            "earlier decision unless the decision itself says so. "
             "Read bot decision history only when the trader asks about a bot decision, "
             "execution or fill; a general plan question does not require that history. "
             "For a request for the next check on a saved setup, answer from the verified "
@@ -3722,11 +3755,11 @@ class FinnResponsesFrontDoor:
                     inputs={"asset": asset, "quote_currency": quote,
                             "environment": "paper", "_latest_bot_decisions_only": True},
                     read_tools=("read_active_asset", "read_saved_setup_inventory",
-                                "read_asset_scores", "read_review_history",
-                                "read_portfolio"),
+                                "read_asset_scores", "read_review_history", "read_linked_strategy",
+                                "read_market_snapshot", "read_portfolio", "read_profile"),
                     primary_read_tools=("read_active_asset", "read_saved_setup_inventory",
-                                        "read_asset_scores", "read_review_history"),
-                    personal_context_reads=("read_portfolio",),
+                                        "read_asset_scores", "read_review_history", "read_linked_strategy", "read_market_snapshot"),
+                    personal_context_reads=("read_portfolio", "read_profile"),
                 )
                 try:
                     pair_read = await self.reads(call)
@@ -3769,8 +3802,8 @@ class FinnResponsesFrontDoor:
                     message=message,
                 ).action_polarity in {"read", "evaluate"}
                 and not FinnV2OperationStateService.pending_operation_id(conversation_context)
-                and not (decision_coach_plan and {"setup", "score", "portfolio"}
-                         <= set(decision_coach_plan.topics))
+                and not personal_trading_decision_request(message, named_asset_count=len(decision_assets), read_only=True)
+                and not (decision_coach_plan and {"setup", "score", "portfolio"} <= set(decision_coach_plan.topics))
                 and (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message)
                      or explicit_bot_score_gap or asks_bot_execution_readback(message))
                 and (asks_bot_decision_advice(message)
@@ -3873,6 +3906,18 @@ class FinnResponsesFrontDoor:
                            "status": previous_read.get("status", "unavailable"),
                            "arguments": previous_call.inputs, "result": previous_read},)
             pair = requested_catalog_trading_pair(message)
+            if asks_bot_score_gap(message) and pair and pair[0] == asset:
+                score_call = replace(
+                    catalog.validate("get_current_asset_scores", {"asset": asset, "quote_currency": pair[1]}),
+                    inputs={"asset": asset, "quote_currency": pair[1]}, read_tools=("read_asset_scores",),
+                )
+                try:
+                    score_read = await self.reads(score_call)
+                except Exception:
+                    logger.exception("FINN separate bot-gap market score read failed")
+                    score_read = {"status": "unavailable", "results": []}
+                trace += ({"name": score_call.name, "arguments": score_call.inputs,
+                           "status": score_read.get("status", "unavailable"), "result": score_read},)
             answer = render_bot_decision_coach_answer(
                 message, trace, asset=asset,
                 user_time_zone=workspace_hints.get("time_zone"),
@@ -3909,10 +3954,37 @@ class FinnResponsesFrontDoor:
                     result = {"status": "unavailable", "results": []}
                 trace.append({"name": call.name, "status": result.get("status", "unavailable"),
                               "arguments": call.inputs, "result": result})
+            answer = render_bot_position_coaching(
+                trace[0]["result"], trace[1]["result"], asset=bot_position_asset)
+            from backend.services.finn_v2_bot_position_coach_answer import position_plan_read_target, POSITION_PLAN_READS
+            parent_target = position_plan_read_target(message, trace[0]["result"], asset=bot_position_asset)
+            if parent_target:
+                # One owner-bound position has a known plan parent. Enrich it
+                # through the shared typed sources; several bots retain the
+                # existing per-bot answer instead of choosing one arbitrarily.
+                parent_call = replace(
+                    catalog.validate("get_active_plan_and_strategy", {"asset": bot_position_asset}),
+                    inputs=parent_target,
+                    read_tools=POSITION_PLAN_READS,
+                )
+                try:
+                    parent_read = await self.reads(parent_call)
+                except Exception:
+                    logger.exception("FINN position plan enrichment failed")
+                    parent_read = {"status": "unavailable", "results": []}
+                trace.append({"name": parent_call.name, "arguments": parent_call.inputs,
+                              "status": parent_read.get("status", "unavailable"), "result": parent_read})
+                from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+                enriched = render_coach_source_fallback(
+                    asset=bot_position_asset, topics=("profile", "setup", "score", "bot", "portfolio"),
+                    evidence=tuple(row for call in trace for row in call["result"].get("results") or []),
+                    question=message, user_time_zone=(workspace_hints or {}).get("time_zone"),
+                )
+                if enriched:
+                    answer = enriched
             return FinnResponsesFrontDoorResult(
                 FinnResponsesResult(
-                    text=render_bot_position_coaching(
-                        trace[0]["result"], trace[1]["result"], asset=bot_position_asset),
+                    text=answer,
                     response_id=f"bot-position-{self.run_id}",
                     tool_trace=tuple(trace), answer_kind="factual_source",
                     model_led_coach=True, response_id_reusable=False,
@@ -5837,6 +5909,7 @@ class FinnResponsesFrontDoor:
         plan_pair = _explicit_personal_plan_pair(message)
         if (is_read_only_turn and not pending_operation and not resuming_clarification
                 and coach_plan and coach_plan.personal_plan_advice
+                and not (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message, allow_other_domains=True))
                 and "portfolio" in coach_plan.topics
                 and (re.search(r"\b(?:trade\s*plan|handels\s*plan)\b", message, re.I)
                      or ("profile" in coach_plan.topics
@@ -6188,7 +6261,8 @@ class FinnResponsesFrontDoor:
             if verified_subject else None
         )
         subject_reference = bool(
-            verified_subject and references_selected_setup(message, subject_asset)
+            verified_subject and (references_selected_setup(message, subject_asset)
+                                 or (coach_plan and coach_plan.personal_plan_advice and not mentioned_assets))
             and (not mentioned_assets or mentioned_assets == {subject_asset})
         )
         unspecified_setup_overview = bool(
@@ -7442,13 +7516,42 @@ class FinnResponsesFrontDoor:
                             "read_linked_strategy",
                         ),
                     )
-                if coach_plan and call.operation_id is None and not pending_operation \
-                        and call.name != "evaluate_plan":
+                if coach_plan and call.operation_id is None and not pending_operation and (
+                    call.name != "evaluate_plan" or personal_trading_decision_request(
+                        message, named_asset_count=len(mentioned_assets), read_only=True)
+                    or (not mentioned_assets and coach_plan.personal_plan_advice)
+                ):
                     # A model-selected narrow read must not drop other source
                     # domains explicitly requested in the same coach question.
-                    call = replace(call, read_tools=tuple(dict.fromkeys(
-                        (*call.read_tools, *coach_plan.read_tools),
-                    )))
+                    from backend.services.finn_v2_bot_decision_advice_contract import requested_bot_environment
+                    explicit_environment = requested_bot_environment(message)
+                    bundled_inputs = dict(call.inputs)
+                    if explicit_environment in {"paper", "live"}:
+                        bundled_inputs["environment"] = explicit_environment
+                    if not mentioned_assets and coach_plan.personal_plan_advice:
+                        prior_subject = verified_selected_setup(previous_response)
+                        prior_asset = (verified_selected_setup_asset(previous_response, prior_subject[0])
+                                       if prior_subject else None)
+                        if prior_subject and prior_asset and (previous_response or {}).get("owner_user_id") == self.user_id:
+                            bundled_inputs = {key: value for key, value in bundled_inputs.items()
+                                              if key not in {"timeframe", "setup_name", "quote_currency", "strategy_id"}}
+                            bundled_inputs.update(setup_id=prior_subject[0], asset=prior_asset)
+                            prior_environments = {row["data"].get("environment")
+                                for prior_call in (previous_response or {}).get("tool_trace") or []
+                                for row in (prior_call.get("result") or {}).get("results") or []
+                                if isinstance(row, dict) and row.get("scope") == "read_portfolio"
+                                and row.get("status") == "completed" and isinstance(row.get("data"), dict)}
+                            if not explicit_environment and len(prior_environments) == 1:
+                                prior_environment = next(iter(prior_environments))
+                                if prior_environment in {"paper", "live"}:
+                                    bundled_inputs["environment"] = prior_environment
+                    bundled_reads = tuple(dict.fromkeys((*call.read_tools, *coach_plan.read_tools)))
+                    personal_reads = {"read_profile", "read_portfolio"} if coach_plan.personal_plan_advice else set()
+                    call = replace(
+                        call, inputs=bundled_inputs, read_tools=bundled_reads,
+                        primary_read_tools=tuple(tool for tool in bundled_reads if tool not in personal_reads),
+                        personal_context_reads=tuple(dict.fromkeys((*call.personal_context_reads, *sorted(personal_reads)))),
+                    )
                 # The collection adapter may clear global filters for a
                 # multi-setup comparison, but a later owner-scoped read of
                 # two named rows is a narrower request than the inventory.
@@ -9370,18 +9473,8 @@ class FinnResponsesFrontDoor:
                 previous_contract=previous_turn_contract,
             )
             if coach_plan:
-                source_scores = {
-                    float(item["data"]["benchmark_score"])
-                    for source_call in contract_trace
-                    for item in (source_call.get("result") or {}).get("results") or []
-                    if isinstance(item, dict) and item.get("scope") == "read_asset_scores"
-                    and item.get("status") == "completed"
-                    and isinstance(item.get("data"), dict)
-                    and str(item["data"].get("symbol") or "").upper() in mentioned_assets
-                    and isinstance(item["data"].get("benchmark_score"), (int, float))
-                    and not isinstance(item["data"]["benchmark_score"], bool)
-                    and math.isfinite(item["data"]["benchmark_score"])
-                }
+                benchmark = verified_coach_benchmark(message, contract_trace)
+                source_scores = {benchmark} if benchmark is not None else set()
                 contract = {**contract, "coach_evidence_plan": {
                     "topics": coach_plan.topics,
                     "decision_required": coach_plan.decision_required,
@@ -9431,6 +9524,13 @@ class FinnResponsesFrontDoor:
         if (is_read_only_turn and str(locale).lower().startswith("nl")
                 and not personal_saved_smart_dca
                 and result.answer_kind == "free_text" and result.tool_trace
+                and not personal_trading_decision_request(message, named_asset_count=len(mentioned_assets), read_only=True)
+                and not (coach_plan and coach_plan.personal_plan_advice and any(
+                    row.get("scope") == "read_asset_scores" and (
+                        row.get("status") != "completed" or not isinstance(row.get("data"), dict)
+                        or row["data"].get("benchmark_score") is None)
+                    for source_call in result.tool_trace for row in (source_call.get("result") or {}).get("results") or []
+                    if isinstance(row, dict)))
                 and len(mentioned_assets) == 1 and self._asks_about_bot_decision(message)):
             decision_answer = render_bot_decision_coach_answer(
                 message, result.tool_trace, asset=next(iter(mentioned_assets)),

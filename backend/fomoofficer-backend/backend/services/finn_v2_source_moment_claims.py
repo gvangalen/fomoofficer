@@ -360,6 +360,18 @@ def _bot_decision_clocks_supported(
         r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)",
         answer, flags=re.I,
     ):
+        if (re.search(r"\b(?:botkas|kas\s+van\s+de\s+bot)\b", clause, re.I)
+                and re.search(r"\b(?:uitgelezen|opgehaald|retrieved)\b", clause, re.I)
+                and not re.search(r"\b(?:besluit\w*|besliss\w*|beoordeling\w*|hold)\b", clause, re.I)):
+            # A bot cash read has a different clock from its earlier decision.
+            # Verify that clock against the portfolio source, not a decision.
+            stated = _claimed_moment(clause)
+            observed = [_utc(item["data"].get("read_at")) for item in evidence
+                        if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+                        and isinstance(item.get("data"), dict)]
+            if stated is None or not any(at is not None and _same_moment(stated, at) for at in observed):
+                return False
+            continue
         subject = marker.search(clause)
         if subject is None:
             continue

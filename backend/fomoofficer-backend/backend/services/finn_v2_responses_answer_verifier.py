@@ -3549,8 +3549,19 @@ class FinnResponsesAnswerVerifier:
                 from backend.services.finn_v2_bot_decision_coach_answer import render_bot_decision_coach_answer
                 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 
+                from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_score_gap
+                score_call = calls[-1] if calls and calls[-1].get("name") == "get_current_asset_scores" else None
+                score_pair = requested_catalog_trading_pair(message)
+                score_result = (score_call or {}).get("result") or {}
+                score_valid = score_call is None or (
+                    asks_bot_score_gap(message) and score_pair is not None
+                    and score_call.get("arguments") == {"asset": score_pair[0], "quote_currency": score_pair[1]}
+                    and isinstance(score_result, dict)
+                    and (all(row.get("scope") == "read_asset_scores" for row in score_result.get("results") or [])
+                         and (bool(score_result.get("results")) or score_result.get("status") == "unavailable")))
+                core_calls = calls[:-1] if score_call else calls
                 assets = mentioned_catalog_symbols(message)
-                call = calls[0] if len(calls) in {1, 2, 3} else None
+                call = core_calls[0] if len(core_calls) in {1, 2, 3} else None
                 args = (call.get("arguments") or {}) if isinstance(call, dict) else {}
                 asset = next(iter(assets)) if len(assets) == 1 else None
                 history_minute = FinnResponsesFrontDoor._referenced_bot_check_minute(message)
@@ -3558,11 +3569,11 @@ class FinnResponsesAnswerVerifier:
                     message, user_time_zone) if not history_minute else None)
                 previous_window = FinnResponsesFrontDoor._ambiguous_previous_bot_weekday_window(
                     message, user_time_zone)
-                portfolio_call = (calls[1] if len(calls) > 1
-                                  and calls[1].get("name") == "get_portfolio_and_exposure"
+                portfolio_call = (core_calls[1] if len(core_calls) > 1
+                                  and core_calls[1].get("name") == "get_portfolio_and_exposure"
                                   else None)
-                previous_call = (calls[-1] if previous_window and len(calls) > 1
-                                 and calls[-1].get("name") == "get_decision_history"
+                previous_call = (core_calls[-1] if previous_window and len(core_calls) > 1
+                                 and core_calls[-1].get("name") == "get_decision_history"
                                  else None)
                 previous_args = ((previous_call.get("arguments") or {})
                                  if isinstance(previous_call, dict) else {})
@@ -3582,9 +3593,9 @@ class FinnResponsesAnswerVerifier:
                              and portfolio_result.get("results") == []))
                 ))
                 valid = (
-                    asset is not None
+                    asset is not None and score_valid
                     and isinstance(call, dict)
-                    and len(calls) == 1 + int(portfolio_call is not None) + int(previous_window is not None)
+                    and len(core_calls) == 1 + int(portfolio_call is not None) + int(previous_window is not None)
                     and portfolio_valid
                     and call.get("name") == "get_decision_history"
                     and isinstance(call.get("result"), dict)
@@ -3628,11 +3639,11 @@ class FinnResponsesAnswerVerifier:
                 )
             if result.response_id.startswith("bot-position-"):
                 from backend.services.finn_v2_bot_position_coach_answer import (
-                    bot_position_coaching_asset, render_bot_position_coaching,
+                    bot_position_coaching_asset, render_bot_position_coaching, position_plan_read_target, POSITION_PLAN_READS,
                 )
                 asset = bot_position_coaching_asset(message)
                 valid_calls = (
-                    len(calls) == 2
+                    len(calls) in {2, 3}
                     and asset is not None
                     and calls[0].get("name") == "get_portfolio_and_exposure"
                     and (calls[0].get("arguments") or {}) == {"environment": "paper"}
@@ -3646,6 +3657,21 @@ class FinnResponsesAnswerVerifier:
                 expected = (render_bot_position_coaching(
                     calls[0]["result"], calls[1]["result"], asset=asset,
                 ) if valid_calls else None)
+                if valid_calls and len(calls) == 3:
+                    target = position_plan_read_target(message, calls[0]["result"], asset=asset)
+                    extra = calls[2]
+                    extra_results = (extra.get("result") or {}).get("results") or []
+                    if (target is not None and extra.get("name") == "get_active_plan_and_strategy"
+                            and extra.get("arguments") == target
+                            and {row.get("scope") for row in extra_results if isinstance(row, dict)} == set(POSITION_PLAN_READS)):
+                        from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+                        expected = render_coach_source_fallback(
+                            asset=asset, topics=("profile", "setup", "score", "bot", "portfolio"),
+                            evidence=tuple(row for call in calls for row in (call.get("result") or {}).get("results") or []),
+                            question=message, user_time_zone=user_time_zone,
+                        ) or expected
+                    else:
+                        expected = None
                 if expected is None or expected != result.text:
                     return FinnResponsesVerifiedAnswer(
                         "unavailable", self._fallback_copy(

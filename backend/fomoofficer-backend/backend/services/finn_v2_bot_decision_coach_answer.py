@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 import json
+import math
 import re
 from typing import Any, Mapping
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -157,7 +158,7 @@ def _historical_stale_price_context(row: Mapping[str, Any], asset: str) -> str:
     return "Bij die beoordeling ontbrak een actuele koers." + order_text
 
 
-def render_bot_decision_coach_answer(
+def _render_bot_decision_coach_answer(
     message: str, trace: tuple[dict, ...], *, asset: str,
     user_time_zone: str | None = None, requested_pair: str | None = None,
 ) -> str | None:
@@ -250,7 +251,19 @@ def render_bot_decision_coach_answer(
         if len(unique) == 1 and len(rows) > 1:
             return (f"Ik vind meerdere besluiten van dezelfde {asset}-bot. "
                     "Welk beslismoment bedoel je? Dan vergelijk ik precies dat besluit met het huidige plan.")
-        return (f"Ik kan het besluit niet eenduidig aan één {asset}-bot koppelen. "
+        choices = []
+        for candidate in rows[:3]:
+            if type(candidate.get("bot_id")) is int:
+                pair = str(candidate.get("pair") or "") if candidate.get("bot_pair_bound") is True else "paar niet bewezen"
+                choices.append(f"bot {candidate['bot_id']} ({pair})")
+        context = f"Ik zie voor {asset} " + " en ".join(dict.fromkeys(choices)) + ". " if choices else ""
+        bands = {(str(setup.get("min_benchmark_score")),str(setup.get("max_benchmark_score")))
+                 for setup in setups if setup.get("min_benchmark_score") is not None and setup.get("max_benchmark_score") is not None}
+        if len(bands)==1:
+            low,high=next(iter(bands))
+            context += f"De gelezen {asset}-plannen hebben een scoreband van {low}–{high}. "
+        return (context + f"Ik kan het besluit niet eenduidig aan één {asset}-bot koppelen. "
+                "Verander je plan niet alleen vanwege een losse paarscore. "
                 "Welke bot bedoel je? Dan controleer ik zijn plan en laatste beslissing.")
     row = rows[0]
     if (re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I)
@@ -577,3 +590,94 @@ def render_bot_decision_coach_answer(
                 "voordat je bijkoopt.")
     return (f"{opening} {personal}Ik kan dit besluit niet aan een eenduidig opgeslagen koopplan koppelen. "
             "Controleer de gekoppelde setup en de huidige botstatus voordat je bijkoopt.")
+
+
+def render_bot_decision_coach_answer(message: str, trace: tuple[dict, ...], *, asset: str,
+                                     user_time_zone: str | None = None,
+                                     requested_pair: str | None = None) -> str | None:
+    answer = _render_bot_decision_coach_answer(message, trace, asset=asset,
+        user_time_zone=user_time_zone, requested_pair=requested_pair)
+    from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_score_gap
+    if answer is None or not asks_bot_score_gap(message) or not requested_pair:
+        return answer
+    scores = _completed(trace, "read_asset_scores")
+    score = scores[-1] if scores else {}
+    value = score.get("benchmark_score")
+    if (str(score.get("pair") or "").upper() != requested_pair.upper()
+            or type(score.get("market_id")) is not int or score["market_id"] <= 0
+            or score.get("source_status") != "available"
+            or not isinstance(value, (int, float)) or isinstance(value, bool) or not 0 <= value <= 100):
+        return answer
+    from backend.services.finn_v2_coach_source_fallback import _source_moment
+    at = _source_moment(score.get("oldest_indicator_source_observed_at"), user_time_zone)
+    answer += (f"\n\nLos daarvan is de gelezen {requested_pair}-benchmark {value:g}/100"
+               + (f", met oudste indicatorbron {at}." if at else "."))
+    rows = [row for data in _completed(trace, "read_review_history")
+            for row in data.get("latest_bot_decisions") or [] if isinstance(row, dict)]
+    if len(rows) == 1 and rows[0].get("bot_pair_bound") is not True:
+        answer += (" Die paarscore bewijst niet welke gegevens deze bot gebruikte: het handelspaar "
+                   "van zijn opgeslagen besluit is niet bevestigd. Laat eerst die koppeling controleren.")
+    return answer
+
+
+def proposal_confirmation_read_answer(message: str, evidence: tuple[dict, ...],
+                                      previous: Mapping[str, Any] | None,
+                                      user_time_zone: str | None = None) -> str | None:
+    """Explain a displayed amount without authorizing an unidentified proposal.
+
+    Previous owner evidence identifies the discussed decision. Fresh evidence
+    is compared by decision ID; a newer decision is never substituted for it.
+    The Trade window itself must still identify the proposal before approval.
+    """
+    if not (previous and previous.get("read_focus_is_immediate") is True
+            and type(previous.get("owner_user_id")) is int
+            and re.search(r"\btrade[-\s]?knop\b", message, re.I)
+            and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", message, re.I)):
+        return None
+    old = [row for data in _completed(tuple(previous.get("tool_trace") or []), "read_review_history")
+           for row in (data.get("referenced_bot_decisions") or data.get("latest_bot_decisions") or [])
+           if isinstance(row, dict) and type(row.get("decision_id")) is int
+           and row.get("is_live") is False]
+    visible = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", str(previous.get("answer") or ""), re.I)}
+    old = [row for row in old if row.get("bot_id") in visible]
+    unique = {(row["decision_id"],row.get("bot_id")) for row in old}
+    if len(visible) != 1 or len(unique) != 1:
+        return None
+    decision_id,bot_id = next(iter(unique))
+    trace = ({"result":{"results":list(evidence)}},)
+    portfolios = _completed(trace,"read_portfolio")
+    bots = [bot for data in portfolios for bot in data.get("bots") or []
+            if isinstance(bot,dict) and bot.get("bot_id")==bot_id and bot.get("is_live") is False]
+    setups = _completed(trace,"read_active_setup")
+    if len(bots)!=1 or len(setups)!=1 or setups[0].get("setup_id") != bots[0].get("setup_id"):
+        return None
+    current = [row for data in _completed(trace,"read_review_history")
+               for row in (data.get("referenced_bot_decisions") or data.get("latest_bot_decisions") or [])
+               if isinstance(row,dict) and row.get("bot_id")==bot_id and row.get("is_live") is False]
+    matched = [row for row in current if row.get("decision_id")==decision_id]
+    setup = setups[0]
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+    name = safe_setup_choice_name(str(setup.get("name") or ""))
+    lines = ["Bevestig niet op basis van alleen het bedrag op de Trade-knop: dat bewijst niet welk voorstel je bevestigt."]
+    if matched:
+        status = str(matched[0].get("persistence_status") or "onbekend")
+        status = {"planned":"gepland","skipped":"overgeslagen","executed":"uitgevoerd"}.get(status,status)
+        lines.append(f"Het besproken Paper-besluit van bot {bot_id} staat nu als ‘{status}’ opgeslagen; de besluitstatus alleen bewijst geen gevulde order.")
+    else:
+        lines.append(f"De nieuwste lezing van bot {bot_id} bevestigt het eerder besproken voorstel niet; een nieuwer besluit is een ander voorstel.")
+    fills = [row for data in _completed(trace,"read_review_history") for row in data.get("paper_fills") or []
+             if isinstance(row,dict) and row.get("bot_id")==bot_id and row.get("decision_id")==decision_id
+             and type(row.get("execution_id")) is int]
+    if fills:
+        lines.append("Voor het besproken besluit is al een gevulde Paper-order vastgelegd; bevestig die aankoop niet nogmaals.")
+    if name:
+        lines.append(f"Je huidige opgeslagen plan is ‘{name}’.")
+    if setup.get("setup_type")=="dca" and setup.get("dca_trigger_mode")=="calendar":
+        today=datetime.now(ZoneInfo("Europe/Amsterdam")).date()
+        if not dca_due_on_date(setup,today):
+            lines.append("Volgens de opgeslagen kalenderregel is vandaag geen koopdag.")
+    quantity = bots[0].get("position_qty")
+    if isinstance(quantity,(int,float)) and not isinstance(quantity,bool) and math.isfinite(quantity) and quantity>=0:
+        lines.append(f"Je huidige Paper-positie bij deze bot is {quantity:g} {bots[0].get('symbol') or ''}.")
+    lines.append("Welke voorstel- of beslisdatum staat in het Trade-venster? Controleer die vóór een nieuwe bevestiging, zodat je het oude voorstel niet met een nieuwe koop verwart.")
+    return " ".join(lines)
