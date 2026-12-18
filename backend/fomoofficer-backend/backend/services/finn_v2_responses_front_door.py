@@ -3109,6 +3109,39 @@ class FinnResponsesFrontDoor:
                      and not FinnV2OperationStateService.pending_operation_id(context))
         if not read_only:
             return await self._run(**kwargs)
+        from backend.services.finn_v2_bot_read_continuity import (
+            continued_bot_subject, continuation_history_inputs, render_bot_read_continuation,
+        )
+        bot_subject = continued_bot_subject(message, previous, owner_id=self.user_id)
+        if bot_subject and locale.lower().startswith("nl") and getattr(self, "model_led_coach", False):
+            catalog = FinnResponsesToolCatalog()
+            history_call = replace(
+                catalog.validate("get_decision_history", {"asset": bot_subject["asset"]}),
+                inputs=continuation_history_inputs(bot_subject), read_tools=("read_review_history",),
+                primary_read_tools=("read_review_history",), personal_context_reads=(),
+            )
+            portfolio_call = replace(
+                catalog.validate("get_portfolio_and_exposure", {"environment": "paper"}),
+                inputs={"environment": "paper"}, read_tools=("read_portfolio",),
+                primary_read_tools=("read_portfolio",), personal_context_reads=(),
+            )
+            trace = []
+            for call in (history_call, portfolio_call):
+                try:
+                    read = await self.reads(call)
+                except Exception:
+                    logger.exception("FINN continued bot factual read failed")
+                    read = {"status": "unavailable", "results": []}
+                trace.append({"name": call.name, "arguments": call.inputs,
+                              "status": read.get("status", "unavailable"), "result": read})
+            answer = render_bot_read_continuation(message, tuple(trace), subject=bot_subject,
+                user_time_zone=(kwargs.get("workspace_hints") or {}).get("time_zone"))
+            if answer is not None:
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(text=answer, response_id=f"bot-read-continuation-{self.run_id}",
+                        tool_trace=tuple(trace), answer_kind="factual_source", model_led_coach=False,
+                        response_id_reusable=False), None, previous, locale=locale,
+                )
         pair = continued_setup_pair(message, previous, owner_id=self.user_id)
         offered = (context.get("responses_clarification") or {}).get("choices") or []
         if pair and message.strip().casefold() not in {str(choice).casefold() for choice in offered}:

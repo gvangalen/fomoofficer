@@ -369,3 +369,28 @@ def test_immediate_bot_plan_lineage_followup_requires_sources_not_trade_advice()
     ):
         mixed=_coaching_plan_for_question(advice_question,previous,named_asset_count=0,read_only=True)
         assert mixed and mixed.personal_plan_advice and mixed.next_step_required
+
+
+def test_requested_current_value_and_cost_cannot_be_omitted_from_cash_answer():
+    from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap
+    rows=deepcopy(evidence()); rows[1]['data']['bots'][0]['valuation_available']=True
+    question='Wat zijn mijn SOL-positiewaarde en kostprijs?'
+    answer='Positie: 0,1 SOL. Botkas: €240,00.'
+    def gap(text):
+        return coach_source_coverage_gap(asset='SOL',topics=('portfolio',),evidence=rows,
+                                         answer=text,question=question)
+    assert gap(answer)=='paper_bot_position_value_eur_missing'
+    answer+=' Positiewaarde: €8,00.'
+    assert gap(answer)=='paper_bot_invested_eur_missing'
+    assert gap(answer+' Kostprijs: €10,00.') is None
+
+
+def test_unknown_current_valuation_is_explicit_not_a_zero_or_omission():
+    from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap
+    rows=deepcopy(evidence()); rows[1]['data']['bots'][0]['valuation_available']=False
+    question='Wat is mijn SOL-positiewaarde?'
+    answer='Positie: 0,1 SOL. Botkas: €240,00. Positiewaarde: €0,00.'
+    assert coach_source_coverage_gap(asset='SOL',topics=('portfolio',),evidence=rows,
+        answer=answer,question=question)=='paper_bot_position_value_eur_unavailable_unspecified'
+    assert coach_source_coverage_gap(asset='SOL',topics=('portfolio',),evidence=rows,
+        answer='Positie: 0,1 SOL. Botkas: €240,00. Positiewaarde niet beschikbaar.',question=question) is None

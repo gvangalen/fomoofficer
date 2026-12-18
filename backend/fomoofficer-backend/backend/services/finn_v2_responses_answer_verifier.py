@@ -3507,6 +3507,19 @@ class FinnResponsesAnswerVerifier:
             )
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
+            if result.response_id.startswith("bot-read-continuation-"):
+                from backend.services.finn_v2_bot_read_continuity import (
+                    continued_bot_subject, render_bot_read_continuation,
+                )
+                subject = continued_bot_subject(message, previous_response,
+                    owner_id=(previous_response or {}).get("owner_user_id"))
+                expected = (render_bot_read_continuation(message, calls, subject=subject,
+                    user_time_zone=user_time_zone) if subject else None)
+                if expected is None or expected != result.text or result.response_id_reusable:
+                    return FinnResponsesVerifiedAnswer("unavailable",
+                        self._fallback_copy("responses_evidence_not_verified", message=message, locale=locale),
+                        "factual_source_mismatch", evidence)
+                return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
             if result.response_id.startswith("verified-plan-comparison-"):
                 from backend.services.finn_v2_coach_source_fallback import render_verified_bot_plan_comparison
                 plan = (result.turn_contract or {}).get("coach_evidence_plan") or {}
