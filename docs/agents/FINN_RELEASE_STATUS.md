@@ -36,6 +36,18 @@ existing plural inventory without choosing a quote; unsupported explicit
 quotes cannot use that path. The earlier test requiring an opaque failure
 was intentionally changed to require a safe clarification and discarded bad
 claims, matching the user's requested behavior; no quality threshold changed.
+Frozen application source is now `51d2ec8f1b2f786961fab85397c01375a3805c51`.
+The full 433808a82 provider run completed44 turns: raw38/44; independent LOCAL
+QA accepted42/44 and rejected both pair-choice turns. This failed run/report
+are retained, not used as the final gate. The batch now preserves a uniquely
+proven current Paper position-parent or presents actual owner plan choices;
+a model-resolved ID is not a user choice. Positive EUR/negated USDT selections
+stay distinct. Score-component observation claims cannot borrow another
+component clock, and setup-only numeric-score recovery retains its oldest
+indicator time.198 focused tests pass. The final targeted real-provider
+pair-choice probe passed2/2; full backend/provider44 are now running on51d2.
+Independent final source Architecture and Security reviews found no scoped
+blocker; this is source assessment, not live acceptance.
 Final full backend/provider/action/CI gates remain pending on this batch. Earlier dev probes and
 their failures are retained under /tmp/cfo-plan-source-dev*.json; no grader
 threshold or prior journey has been removed. Frontend typecheck,151commands,
