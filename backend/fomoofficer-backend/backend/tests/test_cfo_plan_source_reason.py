@@ -322,3 +322,26 @@ def test_source_recovery_never_reintroduces_a_rejected_score_clock():
 def test_asset_only_setup_choice_never_replaces_an_explicit_unsupported_quote():
     from backend.services.finn_v2_guided_read_scope import narrowed_read_question
     assert narrowed_read_question('Wat betekent mijn BTC/USDC-positie voor mijn plannen?', 'read_active_setup', 'nl') is None
+
+
+def test_offered_asset_only_setup_choice_dispatches_plural_owner_inventory():
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    calls=[]
+    async def reads(call):
+        calls.append(call)
+        return {'status':'completed','results':[{'scope':'read_saved_setup_inventory','status':'completed','data':{
+            'asset_filter':'BTC','quote_currency_filter':None,'complete':True,'setups':[
+                {'setup_id':77,'name':'EUR plan','symbol':'BTC','quote_currency':'EUR','pair':'BTC/EUR'},
+                {'setup_id':78,'name':'USDT plan','symbol':'BTC','quote_currency':'USDT','pair':'BTC/USDT'}]}}]}
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='asset-inventory',model_led_coach=True)
+    front.reads=reads
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',locale='nl',
+        conversation_context={'responses_clarification':{'reason':'coach_read_scope_choice',
+            'choices':['je opgeslagen setup','je portefeuille'],
+            'original_message':'Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat doe ik?'}}))
+    assert result.response.answer_kind=='saved_setup_collection'
+    assert len(calls)==1 and calls[0].name=='get_saved_setup_inventory'
+    assert calls[0].inputs=={'asset':'BTC'}
+    assert calls[0].read_tools==('read_saved_setup_inventory',)
+    rows=result.response.tool_trace[0]['result']['results'][0]['data']['setups']
+    assert {row['pair'] for row in rows}=={'BTC/EUR','BTC/USDT'}

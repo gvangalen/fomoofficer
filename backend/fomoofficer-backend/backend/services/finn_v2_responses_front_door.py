@@ -3151,11 +3151,20 @@ class FinnResponsesFrontDoor:
             and setup_label and message.strip().casefold() == setup_label.casefold()
             and any(str(choice).casefold() == setup_label.casefold() for choice in offered)
         )
-        if pair and (setup_scope_choice or message.strip().casefold() not in {str(choice).casefold() for choice in offered}):
-            asset, quote = pair.split("/", 1)
+        inventory_asset = None
+        if setup_scope_choice:
+            from backend.services.finn_v2_guided_read_scope import selected_read_scope
+            original = str((context.get("responses_clarification") or {}).get("original_message") or "")
+            selected = selected_read_scope(original, message, list(offered), locale)
+            if selected and selected[0] == "read_active_setup" and not re.search(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", selected[1], re.I):
+                assets = mentioned_catalog_symbols(selected[1])
+                if len(assets) == 1:
+                    inventory_asset = next(iter(assets))
+        if inventory_asset or pair and (setup_scope_choice or message.strip().casefold() not in {str(choice).casefold() for choice in offered}):
+            asset, quote = pair.split("/", 1) if pair else (inventory_asset, None)
             call = FinnResponsesToolCall(
                 name="get_saved_setup_inventory", operation_id=None,
-                inputs={"asset": asset, "quote_currency": quote},
+                inputs={"asset": asset, **({"quote_currency": quote} if quote else {})},
                 read_tools=("read_saved_setup_inventory",), required_inputs=(), missing_inputs=(),
             )
             try:
@@ -3329,6 +3338,8 @@ class FinnResponsesFrontDoor:
                 narrowed_pairs = set(re.findall(
                     r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", narrowed, re.I,
                 ))
+                if selected_scope == "read_active_setup" and not narrowed_pairs:
+                    coach_scope_required_tool = "get_saved_setup_inventory"
                 self.reads.named_personal_pair = (
                     next(iter(narrowed_pairs)).upper() if len(narrowed_pairs) == 1 else None
                 )
