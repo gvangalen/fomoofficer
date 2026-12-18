@@ -602,3 +602,10 @@ def test_confirmation_question_does_not_hide_unpunctuated_second_command():
                      'Can I confirm this delete my saved setup?',
                      'Mag ik bot 77 activeren om dit te bevestigen?'):
         assert service.preprocess(message=question).action_polarity!='read',question
+
+
+def test_confirmation_question_does_not_absorb_while_you_mutation_requests():
+    service=FinnV2RequestPreprocessorService()
+    for question in ('Can I confirm this while you activate bot 77 now?',
+                     'Can I confirm this while you delete my saved setup?'):
+        assert service.preprocess(message=question).action_polarity!='read',question
