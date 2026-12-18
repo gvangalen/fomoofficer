@@ -159,6 +159,16 @@ def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
     question=f'Mijn Paper-bot 7 kocht niet. Zou jij bijkopen? Ik heb ook een ander {asset}-plan.'
     answer=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
     assert answer and '45–60' in answer and 'die band bestuurt deze bot niet' in answer
+    mismatched=deepcopy(rows)
+    mismatched[3]['data']['symbol']='BTC'
+    wrong_symbol=render_coach_source_fallback(asset=asset,topics=('setup','bot'),
+        evidence=tuple(mismatched),question=question)
+    assert wrong_symbol is None or '45–60' not in wrong_symbol
+    mismatched=deepcopy(rows)
+    mismatched[3]['data']['quote_currency']='EUR'
+    wrong_quote=render_coach_source_fallback(asset=asset,topics=('setup','bot'),
+        evidence=tuple(mismatched),question=question)
+    assert wrong_quote is None or '45–60' not in wrong_quote
     rows[4]['data']['setup_id']=999
     refused=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
     assert refused is None or '45–60' not in refused

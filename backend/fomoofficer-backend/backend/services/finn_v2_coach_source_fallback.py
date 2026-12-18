@@ -590,6 +590,10 @@ def render_coach_source_fallback(
                             and linked_parent.get("pair") is None
                             and linked_parent.get("market_id") is None
                             and linked_parent.get("symbol") == asset
+                            and strategy.get("symbol") == asset
+                            and active.get("symbol") == asset
+                            and strategy.get("quote_currency") == active.get("quote_currency")
+                            and active.get("quote_currency") == catalog.get("quote_currency")
                             and strategy.get("strategy_id") == selected_bot.get("strategy_id")
                             and strategy.get("setup_id") == active.get("setup_id")
                             and strategy.get("market_id") is None
