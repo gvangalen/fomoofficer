@@ -1,0 +1,17 @@
+{
+  "source_sha": "902a31406c14b707f0288ad3cf32c4ac2016e729",
+  "recorded_at": "2026-12-18T20:36:44.141816+00:00",
+  "checkout": "/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer",
+  "application_diff_empty": true,
+  "artifact_sha256": "875c6f062b1c721a20c4a9506c8bb5cd98616f76a1cb5878d9202c5ac2afe8cd",
+  "processes": {
+    "api": {
+      "pid": 50473,
+      "cwd_matches_checkout_backend": true
+    },
+    "worker": {
+      "pid": 50474,
+      "cwd_matches_checkout_backend": true
+    }
+  }
+}

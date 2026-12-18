@@ -9,7 +9,7 @@ hier afzonderlijk beoordeeld.
 
 De uitvoerbare vragen staan in
 `backend/fomoofficer-backend/backend/evaluation/cfo_coach_quality_matrix.json`.
-Er zijn achttien journeys met negenentwintig afzonderlijke beurten: gewone eerste
+Er zijn eenentwintig journeys met achtendertig afzonderlijke beurten: gewone eerste
 vragen, korte vervolgvragen, twee aandelen en meerdere cryptoparen. Een
 extra bronreviewregressie: een benoemde bot met twee plannen voor hetzelfde paar
 moet zijn eigen planouder houden, ook bij een directe vervolgvraag over de
@@ -27,6 +27,12 @@ volledige adviescontrole. De assetkeuzes zijn testdata; er komt geen assetlijst 
 | Totale portefeuille | Profiel/doel, kas, bezit en bestaande plannen per omgeving | Handelingswaarde voor deze gebruiker, budget nooit als kas presenteren |
 | Ontbrekende bron | Beschikbare bronnen plus concrete mislukte bron | Bekende feiten behouden, ontbrekend gegeven benoemen en gericht doorvragen |
 | Gemengde actie/leesvraag | Actiegrens en eigenaar | Geen uitvoering, geen stilzwijgende bevoegdheid; gerichte verduidelijking |
+
+De drie scorebronjourneys houden een circa dertig uur oude, beleidsmatig nog
+bruikbare macrobron naast een recent rapport, uitlezing en koers. Ze toetsen
+BTC/USDT, AAPL/USD en MSFT/USD in een eerste vraag, setupkeuze en expliciete
+vervolgvraag. Een geldig bronvenster maakt een oude waarneming niet tot een
+nieuwe meting; het echte oudste indicatorbronmoment blijft zichtbaar.
 
 ## Beoordeling
 
