@@ -397,6 +397,19 @@ def coach_source_coverage_gap(
     if (selected_setup_id is not None and bound_bot and
             (selected_bot is None or selected_bot.get("bot_id") not in linked_bot_ids)):
         return "selected_setup_bot_mismatch"
+    if ("setup" in topics and selected_bot is not None
+            and re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I)):
+        alternatives = [row for inventory in _rows(evidence, "read_saved_setup_inventory", asset)
+                        if inventory.get("complete") is True
+                        for row in inventory.get("setups") or []
+                        if isinstance(row, dict) and row.get("symbol") == asset
+                        and row.get("setup_id") != selected_bot.get("setup_id")]
+        named_alternative = any(str(row.get("name") or "").strip()
+                                and str(row["name"]).casefold() in answer.casefold()
+                                for row in alternatives)
+        if not named_alternative and not re.search(
+                r"\b(?:ander\w*|alternatie\w*)\b[^.!?]{0,60}\b(?:plan|setup)\b", answer, re.I):
+            return "requested_alternative_plan_missing"
     if "setup" in topics and selected_bot is not None and asks_about_bot_plan_lineage(question):
         for key in ("setup", "strategy"):
             expected_id = selected_bot.get("setup_id" if key == "setup" else "strategy_id")
@@ -576,7 +589,15 @@ def render_coach_source_fallback(
                 if (setup_name and strategy_name and selected_bot.get("strategy_id") is not None):
                     lines.append(f"- Plan: deze bot is gekoppeld aan setup ‘{setup_name}’ en strategie ‘{strategy_name}’.")
                     if re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I):
-                        inventories = _rows(evidence, "read_saved_setup_inventory", asset)
+                        # A later filtered reread does not erase the complete
+                        # same-turn inventory needed to compare another plan.
+                        inventories = [item["data"] for item in evidence
+                                       if item.get("scope") == "read_saved_setup_inventory"
+                                       and item.get("status") == "completed"
+                                       and isinstance(item.get("data"), dict)
+                                       and item["data"].get("complete") is True
+                                       and item["data"].get("asset_filter") == asset
+                                       and item["data"].get("timeframe_filter") is None][-1:]
                         active = setups[0] if len(setups) == 1 else {}
                         linked = _rows(evidence, "read_linked_bot", asset)
                         linked_parent = linked[0] if len(linked) == 1 else {}

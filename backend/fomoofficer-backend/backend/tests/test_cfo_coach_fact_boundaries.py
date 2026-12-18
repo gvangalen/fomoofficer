@@ -156,9 +156,16 @@ def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
     rows.append(dict(scope='read_review_history',status='completed',asset=asset,data=dict(
         latest_bot_decisions=[dict(bot_id=7,symbol=asset,is_live=False,action='hold',
             safety_reason='Voorwaarden niet vervuld',created_at='2026-12-18T13:22:22+00:00')])))
+    filtered=deepcopy(rows[-2]);filtered['data']['timeframe_filter']='4H'
+    rows.append(filtered)
     question=f'Mijn Paper-bot 7 kocht niet. Zou jij bijkopen? Ik heb ook een ander {asset}-plan.'
     answer=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
     assert answer and '45–60' in answer and 'die band bestuurt deze bot niet' in answer
+    from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap
+    assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
+        answer='Je botplan vereist 90–100. Wacht.',question=question)=='requested_alternative_plan_missing'
+    assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
+        answer=answer,question=question) is None
     mismatched=deepcopy(rows)
     mismatched[3]['data']['symbol']='BTC'
     wrong_symbol=render_coach_source_fallback(asset=asset,topics=('setup','bot'),
