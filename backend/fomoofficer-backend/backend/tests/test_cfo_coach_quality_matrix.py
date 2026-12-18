@@ -127,3 +127,19 @@ def test_calendar_followup_reuses_only_explicitly_frozen_plan_not_changing_facts
     journey={'topics':['plan','bot','portfolio'], 'reusable_topics_by_turn':[[],['plan','bot','portfolio']]}
     assert matrix.required_source_coverage(journey,2,{'read_review_history','read_portfolio'}, {'read_active_setup'})
     assert not matrix.required_source_coverage(journey,2,set(),{'read_active_setup','read_review_history','read_portfolio'})
+
+
+def test_quality_gate_fails_closed_without_provider_judgment_or_complete_axes():
+    good={'scores':{axis:2 for axis in ['facts','source_time','plan_pair','environment_risk','actionability','uncertainty']},
+        'hard_failures':[],'provider':{'response_id':'review'}}
+    assert matrix.quality_accepted(good,10)
+    assert not matrix.quality_accepted(None,10)
+    from copy import deepcopy
+    for problem in ['missing_axis','zero_axis','low_total','hard_failure','no_provider']:
+        bad=deepcopy(good)
+        if problem=='missing_axis':del bad['scores']['uncertainty']
+        if problem=='zero_axis':bad['scores']['facts']=0
+        if problem=='low_total':bad['scores']={key:1 for key in bad['scores']}
+        if problem=='hard_failure':bad['hard_failures']=['wrong_pair']
+        if problem=='no_provider':bad['provider']={}
+        assert not matrix.quality_accepted(bad,10),problem

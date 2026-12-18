@@ -9,7 +9,7 @@ hier afzonderlijk beoordeeld.
 
 De uitvoerbare vragen staan in
 `backend/fomoofficer-backend/backend/evaluation/cfo_coach_quality_matrix.json`.
-Er zijn vijftien journeys met drieëntwintig afzonderlijke beurten: gewone eerste
+Er zijn zestien journeys met vierentwintig afzonderlijke beurten: gewone eerste
 vragen, korte vervolgvragen, twee aandelen en meerdere cryptoparen. De
 Extra bronreviewregressie: een benoemde bot met twee plannen voor hetzelfde paar
 moet zijn eigen planouder houden. De assetkeuzes zijn testdata; er komt geen assetlijst in de productroute.
@@ -95,3 +95,5 @@ exacte bot, zoals het logboekprobleem rond bot 129. Daarna moeten het oude
 ongebonden besluit en de afzonderlijke BTC/EUR-score beide worden uitgelegd.
 Dit onderscheid test ambiguïteit én herstel na de keuze; de eerste generieke
 vraag bewijst geen unieke botselectie door alleen de paginahint.
+
+Zonder `--judge` is de run uitsluitend diagnostisch: `quality=false` en geen kwaliteits-PASS. Een aparte lokale journey bevat een bestaande gevulde Paper-order met `decision_id=null` en `market_id=null`, inclusief uitvoering en ledger. Het huidige waarderingspaar mag die ontbrekende historische orderbinding niet invullen.

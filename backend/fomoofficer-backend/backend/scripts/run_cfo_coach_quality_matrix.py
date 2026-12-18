@@ -185,8 +185,23 @@ def seed(journey):
                 decision_date,decision_ts,action,status,amount_eur,reason_json,scores_json)
                 VALUES(:u,:b,:st,:se,:s,:m,:day,:at,:action,:status,:amount,CAST(:reason AS jsonb),CAST(:scores AS jsonb))"""),
                 dict(u=owner,b=bot,st=strategy,se=setup,s=symbol,m=bound_market,
-                    day=when.date(),at=when,action='buy' if kind=='weekly' else 'hold',status='planned' if kind=='weekly' else 'skipped',
-                    amount=10 if kind=='weekly' else 0,reason=json.dumps([reason]),scores=json.dumps({})))
+                    day=when.date(),at=when,action='buy' if kind in {'weekly','unlinked_fill'} else 'hold',status='planned' if kind in {'weekly','unlinked_fill'} else 'skipped',
+                    amount=10 if kind in {'weekly','unlinked_fill'} else 0,reason=json.dumps([reason]),scores=json.dumps({})))
+            if kind == 'unlinked_fill':
+                # Historical fill exists, but neither temporal proximity nor
+                # the bot's CURRENT market proves its decision/order pair.
+                order_id=c.execute(text("""INSERT INTO bot_orders(user_id,bot_id,decision_id,market_id,
+                    symbol,side,order_type,status,quote_amount_eur,executed_price_eur,executed_qty,
+                    execution_environment,created_at,updated_at)
+                    VALUES(:u,:b,NULL,NULL,:s,'buy','market','filled',10,100,0.1,'paper',:at,:at)
+                    RETURNING id"""),dict(u=owner,b=bot,s=symbol,at=when+timedelta(minutes=1))).scalar_one()
+                c.execute(text("""INSERT INTO bot_executions(user_id,bot_order_id,status,filled_qty,avg_fill_price)
+                    VALUES(:u,:o,'filled',0.1,100)"""),dict(u=owner,o=order_id))
+                c.execute(text("""INSERT INTO bot_ledger(user_id,bot_id,order_id,decision_id,market_id,
+                    entry_type,symbol,cash_delta_eur,qty_delta,price_eur,note,meta,ts)
+                    VALUES(:u,:b,:o,NULL,NULL,'execute',:s,-10,0.1,100,
+                    'Synthetic unlinked historical fill','{}'::jsonb,:at)"""),
+                    dict(u=owner,b=bot,o=order_id,s=symbol,at=when+timedelta(minutes=1)))
             c.execute(text("""INSERT INTO market_data(symbol,market_id,quote_currency,price,change_24h,timestamp,source_observed_at,price_provider,is_final_candle)
                 VALUES(:s,:m,:q,:price,-3,:at,:at,'local_quality_fixture',FALSE)"""),dict(s=symbol,m=market,q=q,price=80 if index==0 else 160,at=now-timedelta(minutes=2)))
             for days in range(1,6):
@@ -393,6 +408,14 @@ def grade(question,answer,expected,history):
     return dict(result['parsed'],provider=result.get('provider_metadata'))
 
 
+def quality_accepted(judgment, minimum):
+    axes={'facts','source_time','plan_pair','environment_risk','actionability','uncertainty'}
+    scores=(judgment or {}).get('scores') or {}
+    return (set(scores)==axes and all(type(v) is int and v in {1,2} for v in scores.values())
+            and sum(scores.values())>=minimum and not judgment.get('hard_failures')
+            and bool((judgment.get('provider') or {}).get('response_id')))
+
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--base-url',default='http://127.0.0.1:18000');p.add_argument('--output',type=Path,required=True)
     p.add_argument('--journey',action='append');p.add_argument('--judge',action='store_true');args=p.parse_args()
@@ -438,12 +461,13 @@ def main():
                         observed['status']==journey['expected_runtime']['terminal_status']),
                     foreign_unchanged=(not outsider or business_digest(foreign_before)==
                         business_digest(snapshot(outsider['id']))),
-                    foreign_result_excluded=(not outsider or foreign_result_clean(trace,foreign_before)))
+                    foreign_result_excluded=(not outsider or foreign_result_clean(trace,foreign_before)),
+                    quality=False)
                 turn=dict(index=index,question=question,expected_before=expected,answer=answer,observed=observed,
                     tool_trace=trace,checks=checks,response_id=(state.get('responses_exchange') or {}).get('response_id'))
                 if args.judge:
                     turn['judgment']=grade(question,answer,expected,history)
-                    scores=turn['judgment'].get('scores') or {};checks['quality']=bool(scores) and all(type(v) is int and v>0 for v in scores.values()) and sum(scores.values())>=matrix['minimum_per_turn'] and not turn['judgment'].get('hard_failures') and bool((turn['judgment'].get('provider') or {}).get('response_id'))
+                    checks['quality']=quality_accepted(turn['judgment'],matrix['minimum_per_turn'])
                 turn['passed']=all(checks.values());item['turns'].append(turn);history.append(dict(question=question,answer=answer))
                 earlier_scopes.update(scopes)
                 print(json.dumps(dict(journey=journey['id'],turn=index,status=observed['status'],checks=checks,answer=answer),ensure_ascii=False),flush=True)

@@ -12,7 +12,7 @@ repair the disclosed coaching failures together and have them independently test
 Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
 No candidate from this batch has been deployed or accepted.
 
-The public Build matrix has 15 journeys / 23 separate turns and a fixed
+The public Build matrix has 16 journeys / 24 separate turns and a fixed
 minimum 10/12 per turn, no zero axis, plus hard rejection for wrong owner,
 wrong pair, fabricated execution or unauthorized action. It covers ordinary
 first turns, follow-ups, position value vs cost, weekly proposals, unbound
