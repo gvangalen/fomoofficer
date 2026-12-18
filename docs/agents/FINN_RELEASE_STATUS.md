@@ -6,12 +6,12 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Bot continuation and QA authentication repair (18 December 2026)
 
-Phase: `LOCAL_GATES_ACCEPTED_AWAITING_FINAL_CI`.
+Phase: `LIVE_READY_FOR_INDEPENDENT_QA`.
 Only active goal: the user explicitly requested fixing the bot304 follow-up
 and QA authentication failures together, full testing, deployment and new
 independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
 on exact live `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`. Previous live QA
-is terminal NOT_ACCEPTED; no official QA is running for this new candidate.
+is terminal NOT_ACCEPTED; this repaired candidate is now assigned to the existing independent QA Agent.
 
 The repair retains one immediately previous completed owner/conversation-bound
 Paper bot decision from verified history evidence. It re-reads that exact
@@ -52,8 +52,15 @@ Smart DCA probe returned a safe clarification after a provider coverage timeout;
 the unchanged full probe then passed. Both logs are retained, no assertions
 were weakened. Security report and all local evidence are recorded in
 `docs/operations/cfo-continuation-validation-ff81ef05a.md`. Application CI
-50360688823 passed; final documentation-head CI must pass before merge.
-No new deployment has been performed for PR #1781.
+50360688823 and final PR-head CI50363427382 passed. PR #1781 merged
+as `cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`; application directories
+match the locally validated source exactly. Main CI50365194879 and Auto Deploy50366575270 succeeded. At
+2026-12-18T19:02:31.105105+00:00, Build verified main, successful deploy,
+backend health HTTP200/status ok and frontend build-info HTTP200 all identify
+`cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`. No newer main deployment
+was pending. Build evidence: `/tmp/cfo-cont-release-cf5ba6ae.json`.
+Independent live QA is now assigned; no live acceptance is yet claimed. This status is maintained on a separate evidence branch so it
+does not change the production candidate during independent QA.
 
 After a verified deployment, the existing independent QA Agent retests the
 exact prior two-turn bot304 reproduction, its refresh/restoration, the prior
