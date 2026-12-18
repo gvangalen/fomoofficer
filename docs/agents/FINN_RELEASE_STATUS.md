@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
-Phase: `LIVE_READY_FOR_INDEPENDENT_QA`.
+Phase: `INDEPENDENT_LIVE_QA_RUNNING`.
 Only active goal: user requested both live830a findings repaired, complete
 local validation, deployment and independent re-QA. Branch
 `codex/cfo-plan-source-reason-20261218`, base main/live
@@ -73,7 +73,8 @@ At2026-12-18T23:03:36Z Build measured main/backend/frontend exact
 statusok; backend/frontend buildtime2026-12-18T23:01:19Z. Public proof:
 `docs/operations/cfo-plan-source-deploy-proof-8c432937b.json`, SHA256
 `035994dc6bb8f6b36c486305c76daa65c5f5b3720b16498a13f468727021d31c`. Build performs no authenticated production runtime tests.
-Independent live QA is now ready for explicit handoff using
+The explicit handoff was delivered to the existing QA Agent and its task is
+active on this immutable SHA. Goal:
 `docs/operations/cfo-plan-source-live-qa-goal.md`; no live acceptance claimed.
 The immutable goal includes both exact failed flows with refresh/restore,
 prior supported regression scope, owner/pair/source boundaries, and existing
