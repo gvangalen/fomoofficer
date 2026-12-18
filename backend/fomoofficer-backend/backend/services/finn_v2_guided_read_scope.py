@@ -177,11 +177,97 @@ def known_read_facts(
     return facts[:6]
 
 
+def complete_score_source_moments(
+    text: str, evidence: tuple[dict[str, Any], ...], user_time_zone: str | None = None,
+    *, question: str | None = None,
+) -> str:
+    """Complete only source provenance already attested by this owner's read.
+
+    This cannot turn an unavailable score into a current observation. The
+    ordinary fact/claim verifier still checks the resulting answer and advice.
+    """
+    from backend.services.finn_v2_source_moment_claims import score_claim_contexts, score_positive_pair_mentions
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols
+    positive_trading_pair_mentions = score_positive_pair_mentions
+    if not re.search(r"\b(?:benchmark(?:score)?|score(?:meting|componenten|s)?)\b", text, re.I):
+        return text
+    # Never append a second clock to wash an existing (possibly wrong) claim.
+    if re.search(r"\b(?:oudste\s+indicatorbron|oldest\s+(?:indicator\s+)?source)\b", text, re.I):
+        return text
+    from backend.services.finn_v2_source_moment_claims import _DATED_MOMENT
+    for marker in re.finditer(r"\bbronmetingen\b", text, re.I):
+        clause = re.split(r"(?<=[.!?])\s+|\n+|;", text[marker.start():], maxsplit=1)[0][:200]
+        if _DATED_MOMENT.search(clause):
+            return text
+    requested_assets = mentioned_catalog_symbols(question or "")
+    requested_pairs = positive_trading_pair_mentions(question or "")
+    rows = {}
+    for item in evidence:
+        data = item.get("data") or {}
+        context = item.get("score_temporality") or {}
+        if (item.get("scope") not in {"read_asset_scores", "read_setup_market_matches"}
+                or item.get("status") != "completed" or not isinstance(data, dict)
+                or context.get("source_clock_valid") is not True
+                or context.get("policy_status") != "available"):
+            continue
+        value = data.get("benchmark_score")
+        if type(value) not in {int, float} or not math.isfinite(value):
+            continue
+        pair = str(data.get("pair") or "").upper()
+        identity = tuple(pair.split("/"))
+        if requested_assets and str(data.get("symbol") or "").upper() not in requested_assets:
+            continue
+        if requested_pairs and identity not in requested_pairs:
+            continue
+        if not re.fullmatch(r"[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)", pair):
+            continue
+        if not score_claim_contexts(text, value, tuple(pair.split("/")),
+                                    ambiguous=len(positive_trading_pair_mentions(text)) > 1):
+            continue
+        rows.setdefault((pair, data.get("market_id")), []).append(item)
+    # Map the parser's plain-text spans back to the original Markdown so a
+    # source clock stays beside its own score clause, not another pair later.
+    plain = text.replace("*", "").replace("`", "")
+    offsets = [index for index, char in enumerate(text) if char not in "*`"]
+    replacements = {}
+    for (pair, _market), candidates in rows.items():
+        sources = {(row["data"].get("benchmark_score"), row["score_temporality"].get(
+            "oldest_indicator_source_observed_at")) for row in candidates}
+        if len(sources) != 1:
+            continue
+        value, raw = next(iter(sources))
+        moment = _source_moment(raw, user_time_zone)
+        if not moment:
+            continue
+        contexts = score_claim_contexts(text, value, tuple(pair.split("/")),
+                                        ambiguous=len(positive_trading_pair_mentions(text)) > 1)
+        for context in contexts or []:
+            start = plain.find(context)
+            if start < 0 or not context:
+                continue
+            first, last = offsets[start], offsets[start + len(context)-1] + 1
+            original = text[first:last]
+            replacement, notes = replacements.get((first, last), (original, []))
+            if len(positive_trading_pair_mentions(context)) <= 1:
+                replacement = re.sub(r"\b(?:actuele|huidige|verse?)\s+((?:geverifieerde\s+)?"
+                                     r"(?:benchmarkscore|scoremeting|scorecomponenten|score))\b",
+                                     r"laatst beschikbare \1", replacement, flags=re.I)
+            note = f" De oudste indicatorbron voor de laatst beschikbare {pair}-score is van {moment}."
+            if moment not in context and note not in notes:
+                notes.append(note)
+            replacements[(first, last)] = replacement, notes
+    revised = text
+    for (first, last), (replacement, notes) in sorted(replacements.items(), reverse=True):
+        revised = revised[:first] + replacement + "".join(notes) + revised[last:]
+    return revised
+
+
 def qualify_current_score_wording(
     text: str, evidence: tuple[dict[str, Any], ...],
     user_time_zone: str | None = None,
 ) -> str:
     """Keep a verified score from sounding newer than its oldest input."""
+    text = complete_score_source_moments(text, evidence, user_time_zone)
     current = re.search(
         r"\b(?:actuele|huidige)\s+(?:geverifieerde\s+)?benchmarkscore\b",
         text, re.I,

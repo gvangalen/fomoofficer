@@ -41,6 +41,18 @@ has the coordinated deployment slot; this candidate will not merge/deploy or
 start official QA until that release and its QA are terminal. Local stacks
 are independently isolated.
 
+Development follow-up: full backend on066b7bae1 passed7,413/10 existing skips;
+frontend typecheck151commands/13proposals/build/audit0 passed on unchanged
+frontend source. Public38-turn provider run onf496cac81 completed33automatic
+passes; exact known-source UX failures and two narrow first-turn grading
+rejections were retained, not relabelled green. The batch now completes
+attested source clocks beside the correct numeric/pair clause, never masks an
+existing wrong clock, and can replace one proven wrongly zoned score-source
+clause only after rejection and mandatory complete revalidation. Historical
+windows, other assets, explicit later pair corrections, bad policy and extra
+unverified clocks are excluded.66 targeted regressions pass. Complete final
+backend/provider/action/CI gates must run on the frozen integrated candidate.
+
 ## Previous bot continuation and QA authentication repair (18 December 2026)
 
 Phase: `TARGETED_REPAIRS_LIVE_ACCEPTED_BROADER_SCOPE_NOT_ACCEPTED`.

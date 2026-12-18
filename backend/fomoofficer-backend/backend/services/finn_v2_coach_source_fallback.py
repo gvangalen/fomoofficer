@@ -744,8 +744,7 @@ def render_coach_source_fallback(
             scores = _rows(evidence, "read_asset_scores", asset)
             score = _number(scores[0].get("benchmark_score")) if len(scores) == 1 else None
             if score:
-                source = (scores[0].get("oldest_indicator_source_observed_at") or
-                          scores[0].get("as_of"))
+                source = scores[0].get("oldest_indicator_source_observed_at")
                 at = _source_moment(source, user_time_zone)
                 lines.append(f"- Benchmarkscore: {score} volgens de gelezen scorebron"
                              + (f"; oudste indicatorbron {at}." if at else "; bronmoment onbekend."))
