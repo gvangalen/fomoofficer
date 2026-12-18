@@ -2,6 +2,8 @@ import json
 from pathlib import Path
 import subprocess
 
+import pytest
+
 ROOT=Path(__file__).resolve().parents[4]
 
 
@@ -59,13 +61,15 @@ def test_rollback_preserves_helper_before_checkout_and_reconciles_before_reload(
     assert 'node ops/deploy/reconcile_pm2_runtime.js $PM2_CONFIG' in deploy
 
 
-def test_failed_pm2_snapshot_is_fail_closed_and_redacted(tmp_path):
+@pytest.mark.parametrize("exit_code", [0, 19])
+def test_failed_pm2_snapshot_is_fail_closed_and_redacted(tmp_path, exit_code):
     import os
     config=tmp_path/'config.js';config.write_text('module.exports={apps:[{name:"worker",script:"/new/python",interpreter:"none",cwd:"/srv/app"}]}')
-    pm2=tmp_path/'pm2';pm2.write_text('#!/bin/sh\nprintf "not-json-secret-credential"\n');pm2.chmod(0o700)
+    pm2=tmp_path/'pm2';pm2.write_text('#!/bin/sh\nprintf "not-json-secret-credential"\nprintf "private-snapshot-stderr" >&2\nexit '+str(exit_code)+'\n');pm2.chmod(0o700)
     result=subprocess.run(['node','ops/deploy/reconcile_pm2_runtime.js',str(config)],cwd=ROOT,env={**os.environ,'PATH':str(tmp_path)+':'+os.environ['PATH']},text=True,capture_output=True)
     assert result.returncode!=0
     assert 'not-json-secret-credential' not in result.stdout+result.stderr
+    assert 'private-snapshot-stderr' not in result.stdout+result.stderr
     assert 'refusing to reload' in result.stderr
 
 

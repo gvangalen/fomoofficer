@@ -44,7 +44,7 @@ if (require.main === module) {
   try {
   const config = require(path.resolve(process.argv[2]));
   const only = (process.argv[3] || '').split(',').filter(Boolean);
-  const running = JSON.parse(cp.execFileSync('pm2', ['jlist'], {encoding: 'utf8'}));
+  const running = JSON.parse(cp.execFileSync('pm2', ['jlist'], {encoding: 'utf8', stdio: 'pipe'}));
   for (const name of planRecreations(config.apps, running, only)) {
     console.log(`Recreating PM2 app ${name}: executable/interpreter/cwd changed`);
     cp.execFileSync('pm2', ['delete', name], {stdio: 'pipe'});
