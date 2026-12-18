@@ -435,6 +435,9 @@ class FinnResponsesToolCatalog:
                 })
             if name == "get_saved_setup_inventory":
                 properties.update({
+                    "quote_currency": {"type": ["string", "null"],
+                                       "enum": ["EUR", "USD", "USDT", None],
+                                       "description": "Exact quote of the requested market, or null for an asset-wide inventory."},
                     "answer_mode": {"type": ["string", "null"],
                                     "enum": ["list", "compare", "explain", None]},
                     "setup_names": {"type": ["array", "null"],
@@ -718,7 +721,7 @@ class FinnResponsesToolCatalog:
             if name == "get_active_plan_and_strategy":
                 allowed.add("strategy_name")
             if name == "get_saved_setup_inventory":
-                allowed.update({"answer_mode", "setup_names", "strategy_name"})
+                allowed.update({"answer_mode", "setup_names", "strategy_name", "quote_currency"})
             if set(arguments).difference(allowed):
                 raise FinnResponsesToolError("read_arguments_invalid")
             raw_names = arguments.get("setup_names")

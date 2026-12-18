@@ -4337,6 +4337,16 @@ class FinnResponsesAnswerVerifier:
                 and isinstance(item.get("data"), dict)
                 and isinstance(item["data"].get("setups"), list)
             ), None)
+            if setup_read is None and result.response_id.startswith("continued-pair-setups-"):
+                args = (result.tool_trace[0].get("arguments") or {}) if result.tool_trace else {}
+                pair = f"{args.get('asset')}/{args.get('quote_currency')}"
+                return FinnResponsesVerifiedAnswer(
+                    "unavailable", {
+                        "en": f"I cannot retrieve your saved setups for {pair} right now. Please try this question again.",
+                        "de": f"Ich kann deine gespeicherten Setups für {pair} gerade nicht abrufen. Bitte versuche die Frage erneut.",
+                    }.get(locale.split("-")[0], f"Ik kan de opgeslagen setups voor {pair} nu niet ophalen. Probeer deze vraag opnieuw."),
+                    "owner_setup_inventory_unavailable", evidence,
+                )
             if setup_read is not None:
                 rows = [
                     row for row in setup_read["data"]["setups"]
@@ -4363,6 +4373,25 @@ class FinnResponsesAnswerVerifier:
                         "en": f"I can see {len(rows)} saved setups: {labels}.",
                         "de": f"Ich sehe {len(rows)} gespeicherte Setups: {labels}.",
                     }[language]
+                    quote_filter = setup_read["data"].get("quote_currency_filter")
+                    asset_filter = setup_read["data"].get("asset_filter")
+                    if quote_filter and asset_filter:
+                        from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+                        pair = f"{asset_filter}/{quote_filter}"
+                        if any(setup_pair(row) != pair for row in rows):
+                            return FinnResponsesVerifiedAnswer(
+                                "unavailable", self._fallback_copy("source_unavailable", message=message, locale=locale),
+                                "setup_pair_conflict", evidence,
+                            )
+                        answer = {
+                            "nl": f"Voor {pair} heb je {len(rows)} opgeslagen setups: {labels}.",
+                            "en": f"For {pair} you have {len(rows)} saved setups: {labels}.",
+                            "de": f"Für {pair} hast du {len(rows)} gespeicherte Setups: {labels}.",
+                        }[language]
+                        if len(rows) > 1:
+                            answer += {"nl": " Welke setup wil je bespreken?",
+                                       "en": " Which setup would you like to discuss?",
+                                       "de": " Welches Setup möchtest du besprechen?"}[language]
                     return FinnResponsesVerifiedAnswer(
                         "completed", answer, "saved_setup_collection", evidence,
                     )
