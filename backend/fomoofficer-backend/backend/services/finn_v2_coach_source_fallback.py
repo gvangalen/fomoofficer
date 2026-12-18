@@ -14,7 +14,7 @@ import re
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_trading_pair_mentions
 from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_profile_readback import _NL_VALUES
@@ -104,6 +104,15 @@ def _rows(evidence: tuple[dict[str, Any], ...], scope: str, asset: str) -> list[
     return rows[-1:]
 
 
+def _requested_pair_scope(question: str, asset: str) -> tuple[str | None, bool]:
+    pairs = {f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(question)
+             if base == asset and quote in {"EUR", "USD", "USDT"}}
+    raw_pair = bool(re.search(rf"\b{re.escape(asset)}/(?:EUR|USDT|USD)\b", question, re.I))
+    if len(pairs) > 1 or raw_pair and not pairs:
+        return None, False
+    return next(iter(pairs), None), True
+
+
 def _selected_setup_sources_match(
     evidence: tuple[dict[str, Any], ...], asset: str, question: str,
     topics: tuple[str, ...], selected_setup_id: int,
@@ -114,8 +123,10 @@ def _selected_setup_sources_match(
               and item.get("status") == "completed"]
     if not setups or any(not isinstance(row, dict) for row in setups):
         return False
-    requested_pair = re.search(rf"\b{re.escape(asset)}/(?:EUR|USDT|USD)\b", question, re.I)
-    pair = requested_pair.group().upper() if requested_pair else str(setups[0].get("pair") or "").upper()
+    requested_pair, valid_scope = _requested_pair_scope(question, asset)
+    if not valid_scope:
+        return False
+    pair = requested_pair or str(setups[0].get("pair") or "").upper()
     market_id = setups[0].get("market_id")
     name = setups[0].get("name")
     catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
@@ -208,13 +219,15 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str) ->
     matching = [bot for bot in bots if isinstance(bot, dict) and bot.get("is_live") is False
                 and (not active_requested or bot.get("is_active") is True)
                 and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset]
-    requested_pair = re.search(rf"\b{re.escape(asset)}/(?:EUR|USDT|USD)\b", question, re.I)
+    requested_pair, valid_scope = _requested_pair_scope(question, asset)
+    if not valid_scope:
+        return None
     if requested_pair and asks_about_bot_plan_lineage(question) and not asks_about_bot_decision(question):
         # The compact portfolio projection currently carries only the base
         # symbol. Never infer an exact trading pair from BTC alone.
         matching = [bot for bot in matching if str(
             bot.get("pair") or bot.get("trading_pair") or ""
-        ).upper() == requested_pair.group().upper()]
+        ).upper() == requested_pair]
     explicit_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", question, re.I)}
     if explicit_ids:
         if len(explicit_ids) != 1 or re.search(r"\b(?:niet|behalve|zonder)\s+(?:mijn\s+)?bot\s*#?\s*\d+", question, re.I):
@@ -239,7 +252,7 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str) ->
                      if isinstance(row, dict) and row.get("bot_id") == bot.get("bot_id")]
         if len(decisions) == 1 and not re.search(
             r"\b(?:niet|behalve|zonder)\s+(?:mijn\s+)?(?:bot|weekbot|Paper[-\s]?bot)\b", question, re.I
-        ) and (not requested_pair or str(decisions[0].get("pair") or "").upper() == requested_pair.group().upper()):
+        ) and (not requested_pair or str(decisions[0].get("pair") or "").upper() == requested_pair):
             return bot
     # A bot-focused answer must bind the name the user actually named. A
     # singleton BTC portfolio is not proof that it is the bot in the question.
@@ -342,9 +355,11 @@ def _bot_evidence_consistent(
         return False
     if len(decisions) > 1 or any(row.get("is_live") is True for row in decisions):
         return False
-    pair = re.search(rf"\b{re.escape(asset)}/(EUR|USDT|USD)\b", question, re.I)
+    pair, valid_scope = _requested_pair_scope(question, asset)
+    if not valid_scope:
+        return False
     if pair and (len(decisions) != 1 or
-                 str(decisions[0].get("pair") or "").upper() != pair.group().upper()):
+                 str(decisions[0].get("pair") or "").upper() != pair):
         return False
     return True
 

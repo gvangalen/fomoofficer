@@ -12,7 +12,7 @@ from decimal import Decimal, InvalidOperation
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from backend.services.asset_catalog_service import mentioned_catalog_symbols, requested_catalog_trading_pair
+from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
 from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage, asks_about_bot_status
@@ -206,8 +206,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
              or personal_trading_decision_request(message, named_asset_count=named_asset_count, read_only=read_only))
         and (_PERSONAL_PLAN_ADVICE.search(message)
              or asks_bot_decision_advice(message, allow_other_domains=True))
-        and (len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USD|USDT)\b", message, re.I))) <= 1
-             or requested_catalog_trading_pair(message) is not None)
+        and len(positive_trading_pair_mentions(message)) <= 1
     )
 
 
@@ -231,8 +230,7 @@ def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool
         r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I,
     ):
         return None
-    if (len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USD|USDT)\b", message, re.I))) > 1
-            and requested_catalog_trading_pair(message) is None):
+    if len(positive_trading_pair_mentions(message)) > 1:
         return None
     chosen = [(name, tools) for name, pattern, tools in _TOPICS
               if re.search(pattern, message, re.I)]
@@ -1036,10 +1034,9 @@ def verified_coach_benchmark(message: str, tool_trace: tuple[dict[str, Any], ...
             return None
     else:
         return None
-    written = {value.upper() for value in re.findall(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", message, re.I)}
-    requested_pair = requested_catalog_trading_pair(message)
-    if (not pair.startswith(symbol + "/") or (written and written != {pair}
-            and (requested_pair is None or "/".join(requested_pair) != pair))):
+    written = {"/".join(value) for value in positive_trading_pair_mentions(message)}
+    raw_written = bool(re.search(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", message, re.I))
+    if not pair.startswith(symbol + "/") or (raw_written and written != {pair}):
         return None
     scores = set()
     for row in rows:

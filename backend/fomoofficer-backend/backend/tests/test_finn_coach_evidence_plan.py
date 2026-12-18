@@ -2008,3 +2008,16 @@ def test_first_control_accepts_positive_pair_without_reintroducing_explicitly_ex
     from backend.services.finn_v2_responses_front_door import _mixed_paper_position_valuation
     assert not _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover mijn Live-portefeuille/kostprijs?')
     assert _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover de kostprijs? Plaats geen Live-order.')
+
+
+def test_recovery_pair_scope_uses_positive_instrument_even_when_exclusion_comes_first():
+    from backend.services.finn_v2_coach_source_fallback import _requested_pair_scope, _bot_row, _bot_evidence_consistent
+    for asset,good,bad in [('BTC','BTC/EUR','BTC/USDT'),('MSFT','MSFT/USD','MSFT/EUR')]:
+        question=f'Niet {bad}; mijn bot 77 voor {good} kocht niet. Wat is het botbesluit?'
+        assert _requested_pair_scope(question,asset)==(good,True)
+        rows=(dict(scope='read_portfolio',status='completed',data={'bots':[dict(bot_id=77,symbol=asset,is_live=False)]}),
+            dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[dict(bot_id=77,symbol=asset,is_live=False,pair=good)]}))
+        assert _bot_row(question,rows,asset)['bot_id']==77
+        assert _bot_evidence_consistent(question,rows,asset)
+        assert _requested_pair_scope(f'{good} en {bad}',asset)==(None,False)
+        assert _requested_pair_scope(f'Niet {bad}',asset)==(None,False)

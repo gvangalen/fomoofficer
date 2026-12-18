@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from backend.services.asset_catalog_service import (
     DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, requested_catalog_trading_pair,
-    resolve_catalog_symbol,
+    resolve_catalog_symbol, positive_trading_pair_mentions,
     unsupported_catalog_pair_mention,
 )
 from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import FinnV2RuntimeContractRepository
@@ -588,16 +588,8 @@ def _positive_crypto_pair_mentions(message: str, *, asset: str) -> tuple[str, ..
 
 
 def _positive_instrument_pair_mentions(message: str, *, asset: str) -> tuple[str, ...]:
-    positive = re.sub(
-        r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s+"
-        r"[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10}",
-        " ", message, flags=re.I,
-    )
     return tuple(sorted({
-        f"{base.upper()}/{quote.upper()}" for base, quote in re.findall(
-            r"(?<![A-Za-z0-9])([A-Za-z0-9]{2,10})/([A-Za-z0-9]{2,10})(?![A-Za-z0-9])",
-            positive, flags=re.I,
-        ) if base.upper() == asset
+        f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(message) if base == asset
     }))
 
 
