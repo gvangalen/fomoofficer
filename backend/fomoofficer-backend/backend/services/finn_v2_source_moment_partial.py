@@ -336,7 +336,16 @@ def render_source_moment_partial(
     for pair, values in (sorted(pair_score_rows.items()) if asks_report or asks_scores else ()):
         if len(values) == 1 and None not in values:
             _, score = next(iter(values))
-            lines.append(f"De gelezen paaranalyse voor {pair} heeft benchmarkscore {score}/100.")
+            source_rows = [item["data"] for item in completed
+                           if item.get("scope") == "read_asset_scores"
+                           and str(item["data"].get("pair") or "").upper() == pair]
+            moments = {str(row.get("oldest_indicator_source_observed_at") or "") for row in source_rows}
+            from backend.services.finn_v2_coach_source_fallback import _source_moment
+            moment = (_source_moment(next(iter(moments)), "Europe/Amsterdam")
+                      if len(moments) == 1 and next(iter(moments)) else None)
+            boundary = f"oudste indicatorbron {moment}" if moment else "oudste indicatorbron onbekend; dit bewijst geen actuele meting"
+            lines.append(f"De gelezen paaranalyse voor {pair} heeft benchmarkscore {score}/100; "
+                         f"laatst beschikbare momentopname, {boundary}.")
             source_fact_count += 1
     if verified_bot_plan or unbound_parent_plan:
         low = _score(setup.get("min_benchmark_score"))

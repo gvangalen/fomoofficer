@@ -434,6 +434,105 @@
         "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
         "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn SOL-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen."
       ]
+    },
+    {
+      "id": "old_source_btc",
+      "asset": "BTC",
+      "quote": "USDT",
+      "fixture": "trade",
+      "old_macro_hours": 30,
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "profile"
+      ],
+      "questions": [
+        "Wat zou jij doen met mijn BTC/USDT-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+        "je opgeslagen setup",
+        "Is die score nu een actuele meting en voldoe ik daarmee al aan mijn opgeslagen koopzone? Noem de werkelijke oudste indicatorbron. Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "profile"
+        ],
+        [
+          "plan"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "old_source_aapl",
+      "asset": "AAPL",
+      "quote": "USD",
+      "fixture": "trade",
+      "old_macro_hours": 30,
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "profile"
+      ],
+      "questions": [
+        "Wat zou jij doen met mijn AAPL/USD-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+        "je opgeslagen setup",
+        "Is die score nu een actuele meting en voldoe ik daarmee al aan mijn opgeslagen koopzone? Noem de werkelijke oudste indicatorbron. Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "profile"
+        ],
+        [
+          "plan"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "old_source_msft",
+      "asset": "MSFT",
+      "quote": "USD",
+      "fixture": "trade",
+      "old_macro_hours": 30,
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "profile"
+      ],
+      "questions": [
+        "Wat zou jij doen met mijn MSFT/USD-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+        "je opgeslagen setup",
+        "Is die score nu een actuele meting en voldoe ik daarmee al aan mijn opgeslagen koopzone? Noem de werkelijke oudste indicatorbron. Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "profile"
+        ],
+        [
+          "plan"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
     }
   ]
 }

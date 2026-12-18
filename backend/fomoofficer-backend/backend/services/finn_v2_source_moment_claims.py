@@ -629,7 +629,12 @@ def source_moment_repair_facts(evidence: tuple[dict[str, Any], ...]) -> list[dic
             continue
         data = item["data"]
         scope = str(item.get("scope") or "")
-        if scope == "read_market_snapshot":
+        if scope in {"read_asset_scores", "read_setup_market_matches"}:
+            label = str(data.get("pair") or data.get("symbol") or "score")
+            context = score_temporality(data, item.get("checked_at"))
+            value = context.get("oldest_indicator_source_observed_at")
+            kind = "oldest_score_indicator_source_not_read_time"
+        elif scope == "read_market_snapshot":
             symbol = str(data.get("symbol") or "").upper()
             quote = str(data.get("quote_currency") or "").upper()
             if not symbol or not quote or data.get("price") is None:
@@ -751,6 +756,325 @@ def complete_requested_bot_status_read_time(
     return f"{answer.rstrip()}\n- Botstatus opnieuw gelezen: {moment}."
 
 
+def _score_instant(value: Any) -> datetime | None:
+    """New snapshot attestations require an explicit zone, unlike old DB clocks."""
+    try:
+        parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed.astimezone(timezone.utc) if parsed.tzinfo is not None else None
+
+
+def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
+    """Describe a score snapshot without replacing its source clock with a read.
+
+    Component eligibility is decided by the existing source-specific scorer.
+    An old monthly source can still be eligible; this is not a new age policy.
+    """
+    checked = _score_instant(checked_at)
+    observed = _score_instant(data.get("oldest_indicator_source_observed_at"))
+    if observed is None:
+        # Setup matches carry source moments per component. Never substitute
+        # the report date, quote clock or an unscored indicator observation.
+        values = [values for indicators in (data.get("indicator_evidence") or {}).values()
+                  if isinstance(indicators, dict) for values in indicators.values()
+                  if isinstance(values, dict) and values.get("score") is not None]
+        instants = [_score_instant(values.get("source_observed_at")) for values in values]
+        if values and all(at is not None for at in instants):
+            observed = min(instants)
+    statuses = data.get("component_source_status") or {}
+    complete = all(statuses.get(key) == "fresh" for key in (
+        "market_score", "macro_score", "technical_score"))
+    policy = ("available" if complete and data.get("source_status") == "available"
+              else "unavailable" if data.get("source_status") not in {None, "available"}
+              or any(value != "fresh" for value in statuses.values()) else "unknown")
+    scored_values = [value for indicators in (data.get("indicator_evidence") or {}).values()
+                     if isinstance(indicators, dict) for value in indicators.values()
+                     if isinstance(value, dict) and value.get("score") is not None]
+    scored_clocks = [_score_instant(value.get("source_observed_at")) for value in scored_values]
+    valid_clock = (checked is not None and observed is not None and observed <= checked
+                   and all(at is not None and at <= checked for at in scored_clocks)
+                   and (not scored_clocks or observed == min(scored_clocks)))
+    return {
+        "kind": "last_available_snapshot",
+        "report_date": str(data.get("as_of")) if data.get("as_of") else None,
+        "checked_at": checked.isoformat(timespec="seconds") if checked else None,
+        "oldest_indicator_source_observed_at": observed.isoformat(timespec="seconds") if observed else None,
+        "policy_status": policy,
+        "source_clock_valid": valid_clock,
+        "read_time_is_not_source_time": True,
+    }
+
+
+_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|s)?|Bewertung|Scorekomponenten)"
+_SCORE_CURRENT = re.compile(
+    rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
+    rf"(?:(?:geverifieerde|verified|verified current)\s+)?{_SCORE_NOUN}\b|"
+    rf"\b{_SCORE_NOUN}\b[^.!?\n;]{{0,100}}\b(?:actueel|vers|fresh|current|aktuell|frisch)\b",
+    re.I,
+)
+
+
+def score_evidence_for_followup(current: tuple[dict[str, Any], ...], previous: dict | None) -> tuple[dict[str, Any], ...]:
+    """Retain source clocks for an already owner-bound prior turn, not new facts."""
+    from backend.services.finn_v2_verified_turn_context import project_verified_turn
+    def identity(item):
+        data = item.get("data") or {}
+        return data.get("symbol"), data.get("quote_currency"), data.get("market_id")
+    scores = tuple(item for item in current if item.get("scope") in {
+        "read_asset_scores", "read_setup_market_matches"} and item.get("status") == "completed")
+    refreshed = {identity(item) for item in scores}
+    # Callers receive previous from the owner/conversation-scoped runtime
+    # repository, never a request body or a provider cursor. Do not recover
+    # failed/cancelled turns as prior verified source evidence.
+    prior = (project_verified_turn(previous) if (previous or {}).get("terminal_status")
+             in {"completed", "clarification_required"} else None)
+    return scores + tuple(item for item in (prior or {}).get("evidence", [])
+                          if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
+                          and identity(item) not in refreshed)
+
+
+def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
+    """For score provenance, a later direct exclusion supersedes an old mention."""
+    from backend.services.asset_catalog_service import positive_trading_pair_mentions
+    text = str(value or "")
+    pairs = positive_trading_pair_mentions(text)
+    for match in re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", text, re.I):
+        pair = match[1].upper(), match[2].upper()
+        if re.search(r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s*$", text[:match.start()], re.I):
+            pairs.discard(pair)
+        else:
+            pairs.add(pair)
+    return pairs
+
+
+def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambiguous: bool = False) -> list[str] | None:
+    """One numeric/pair parser for score verification and source completion."""
+    positive_trading_pair_mentions = score_positive_pair_mentions
+    plain = text.replace("*", "").replace("`", "")
+    named_pairs = positive_trading_pair_mentions(plain)
+    raw_pairs = {(a.upper(), b.upper()) for a, b in re.findall(
+        r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", plain, re.I)}
+    if raw_pairs and not named_pairs:
+        return []
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", plain)
+    sentences = [(sentences[index-1] + " " + sentence)
+                 if index and re.search(rf"\b{_SCORE_NOUN}\b", sentences[index-1], re.I)
+                 and sentences[index-1].rstrip().endswith(":") else sentence
+                 for index, sentence in enumerate(sentences)]
+    contexts = []
+    for index, sentence in enumerate(sentences):
+        if not re.search(rf"\b{_SCORE_NOUN}\b", sentence, re.I):
+            continue
+        for number in re.finditer(r"(?<![\d.,])\d+(?:[.,]\d+)?(?!\d|[.,]\d)", sentence):
+            try:
+                if Decimal(number.group(0).replace(",", ".")) != Decimal(str(value)):
+                    continue
+            except InvalidOperation:
+                continue
+            clause = sentence[:number.start()].rsplit(";", 1)[-1]
+            raw_preceding = list(re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", clause, re.I))
+            if raw_preceding and re.search(r"\b(?:niet|geen|not|no|nicht)\s*$",
+                                           clause[:raw_preceding[-1].start()], re.I):
+                continue
+            positive_before = positive_trading_pair_mentions(clause)
+            preceding = [match for match in re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b",
+                                         clause, re.I)
+                         if (match[1].upper(), match[2].upper()) in positive_before
+                         and not re.search(r"\b(?:niet|geen|not|no|nicht)\s*$", clause[:match.start()], re.I)]
+            selected = ((preceding[-1][1].upper(), preceding[-1][2].upper())
+                        if preceding else next(iter(named_pairs)) if len(named_pairs) == 1 else None)
+            if selected is not None and selected != pair:
+                continue
+            if selected is None and (ambiguous or len(named_pairs) > 1):
+                return None
+            following = sentences[index+1] if index+1 < len(sentences) else ""
+            next_pairs = positive_trading_pair_mentions(following)
+            contexts.append(plain if len(named_pairs) <= 1 else sentence + (
+                " " + following if following and (not next_pairs or next_pairs == {pair}) else ""))
+    return contexts
+
+
+def score_snapshot_claims_supported(
+    answer: str, evidence: tuple[dict[str, Any], ...], *, diagnostics: list[str] | None = None,
+) -> bool:
+    """A daily eligible snapshot is not a newly observed live score.
+
+    This is a hard provenance check, shared by model answers and typed recovery.
+    It never uses the model's own prose to select another pair's source.
+    """
+    def reject(reason):
+        if diagnostics is not None:
+            diagnostics.append(reason)
+        return False
+
+    rows = [item for item in evidence
+            if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
+            and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    distinct = {}
+    for item in rows:
+        data = item["data"]
+        context = item.get("score_temporality") or {}
+        key = (data.get("symbol"), data.get("quote_currency"), data.get("market_id"),
+               data.get("benchmark_score"), context.get("oldest_indicator_source_observed_at"),
+               context.get("policy_status"), context.get("source_clock_valid"))
+        distinct.setdefault(key, item)
+    rows = list(distinct.values())
+    if not rows:
+        return True
+    plain = answer.replace("*", "").replace("`", "")
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+|;\s*", plain):
+        for claim in _SCORE_CURRENT.finditer(sentence):
+            prefix = sentence[max(0, claim.start()-100):claim.start()]
+            # Preparatory checks, missing-current explanations and hypothetical
+            # questions do not assert that a current observation was read.
+            if re.search(r"\b(?:geen|niet|no|not|keine?|nicht)\b[^.!?;]{0,80}$", prefix, re.I):
+                continue
+            if re.search(r"\b(?:controleer|herbereken|wacht op|check|recalculate|prüfe|berechne)\b[^.!?;]{0,80}$", prefix, re.I):
+                continue
+            suffix = sentence[claim.start():]
+            if re.search(r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"
+                         r"not\s+(?:proven|known|verified|available|current|fresh)|nicht\s+(?:belegt|bekannt|verfügbar))\b", suffix, re.I):
+                continue
+            if (re.match(r"^\s*(?:is|zijn|wat|welke|hoe|voldoet|wil je|kun je|does|would|which|how|ist|sind|wie|welche)\b",
+                         sentence, re.I) and sentence.rstrip().endswith("?")) or re.search(r"\b(?:als|if|wenn)\b", prefix, re.I):
+                continue
+            return reject("score_snapshot_promoted_to_current")
+    for item in rows:
+        data = item["data"]
+        pair = (str(data.get("symbol") or "").upper(), str(data.get("quote_currency") or "").upper())
+        context = item.get("score_temporality")
+        if not isinstance(context, dict):
+            continue  # Older stored evidence has no new source attestation.
+        value = data.get("benchmark_score")
+        if type(value) not in {int, float}:
+            continue
+        claim_contexts = score_claim_contexts(plain, value, pair, ambiguous=len(rows) > 1)
+        if claim_contexts is None:
+            return reject("score_source_pair_ambiguous")
+        if not claim_contexts:
+            continue
+        if context.get("policy_status") != "available":
+            return reject("score_source_policy_unavailable")
+        expected = _utc(context.get("oldest_indicator_source_observed_at"))
+        if context.get("source_clock_valid") is not True or expected is None:
+            return reject("score_source_clock_unknown")
+        for text in claim_contexts:
+            # A local timestamp must denote the actual oldest source instant,
+            # not checked_at or a more recent market price. Date alone is not enough.
+            moments = [_claimed_moment(match.group(0)) for match in _DATED_MOMENT.finditer(text)]
+            moments += [(_utc(match.group(0)), True) for match in re.finditer(
+                r"\b20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})", text)
+                if _utc(match.group(0)) is not None]
+            for marker in re.finditer(r"\b(?:oudste\s+indicatorbron|oldest\s+(?:indicator\s+)?source|bronmetingen)\b", text, re.I):
+                claimed = re.split(r"(?<=[.!?])\s+|\n+|;", text[marker.end():], maxsplit=1)[0][:200]
+                if marker.group(0).lower() == "bronmetingen" and not re.search(r"\bof\s+later\b", claimed, re.I):
+                    continue
+                source_moments = [_claimed_moment(match.group(0)) for match in _DATED_MOMENT.finditer(claimed)]
+                source_moments += [(_utc(match.group(0)), True) for match in re.finditer(
+                    r"\b20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})", claimed)]
+                if not source_moments or any(not moment or not _same_moment(moment, expected) for moment in source_moments):
+                    return reject("score_oldest_source_clock_mismatch")
+            if not any(moment and _same_moment(moment, expected) for moment in moments):
+                return reject("score_oldest_source_moment_omitted")
+    return True
+
+
+def repair_score_source_clause(
+    answer: str, evidence: tuple[dict[str, Any], ...], *, user_time_zone: str | None = None,
+    question: str | None = None,
+) -> str:
+    """After rejection, replace one proven score-source field, never advice.
+
+    A read/report/quote clock is not this field. Ambiguous source selections
+    stay rejected. The caller must rerun the complete fact/time checks.
+    """
+    if (_DATE_ONLY.search(question or "")
+            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", question or "", re.I)
+            or re.search(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b",
+                         question or "", re.I)
+            or re.search(r"\b(?:historisch\w*|historical|vorige|previous)\b[^.!?\n]{0,80}\b(?:score|benchmark)\b",
+                         answer, re.I)):
+        return answer
+    from backend.services.finn_v2_coach_source_fallback import _source_moment
+    positive_trading_pair_mentions = score_positive_pair_mentions
+    requested_assets = mentioned_catalog_symbols(question or "")
+    requested_pairs = positive_trading_pair_mentions(question or "")
+    candidates = {}
+    for item in evidence:
+        data = item.get("data") or {}
+        context = item.get("score_temporality") or {}
+        value = data.get("benchmark_score")
+        pair = str(data.get("pair") or "").upper()
+        if requested_assets and str(data.get("symbol") or "").upper() not in requested_assets:
+            continue
+        if requested_pairs and tuple(pair.split("/")) not in requested_pairs:
+            continue
+        if (item.get("status") != "completed" or item.get("scope") not in {
+                "read_asset_scores", "read_setup_market_matches"}
+                or context.get("policy_status") != "available"
+                or context.get("source_clock_valid") is not True
+                or type(value) not in {int, float} or "/" not in pair
+                or not score_claim_contexts(answer, value, tuple(pair.split("/")), ambiguous=True)):
+            continue
+        key = (pair, data.get("market_id"), value, context.get("oldest_indicator_source_observed_at"))
+        candidates[key] = context
+    if len(candidates) != 1:
+        return answer
+    if (re.search(r"\b(?:koers(?:bron|meting)?|quote|prijs)\b", answer, re.I)
+            and not any(item.get("scope") == "read_market_snapshot" and item.get("status") == "completed"
+                        for item in evidence)):
+        return answer
+    (pair, _market, value, raw), _context = next(iter(candidates.items()))
+    expected = _score_instant(raw)
+    moment = _source_moment(raw, user_time_zone)
+    if expected is None or moment is None:
+        return answer
+    plain = answer.replace("*", "").replace("`", "")
+    offsets = [i for i, char in enumerate(answer) if char not in "*`"]
+    contexts = score_claim_contexts(answer, value, tuple(pair.split("/")), ambiguous=True) or []
+    spans = []
+    markers = r"\b(?:(?:[Dd]e\s+)?oudste\s+indicatorbron|(?:op\s+basis\s+van\s+)?bronmetingen\s+van)\b"
+    for marker in re.finditer(markers, plain):
+        sentence = re.split(r"(?<=[.!?])\s+|\n+|;", plain[marker.start():], maxsplit=1)[0][:200]
+        if not any(marker.start() >= plain.find(context) and marker.start() < plain.find(context)+len(context)
+                   for context in contexts if plain.find(context) >= 0):
+            continue
+        if re.search(r"\b(?:koers|quote|prijs|uitgelezen|opgehaald|read|report|rapport)\b", sentence, re.I):
+            continue
+        dates = list(_DATED_MOMENT.finditer(sentence))
+        if len(dates) != 1:
+            continue
+        date = dates[0]
+        stated = _claimed_moment(date.group(0))
+        if stated is None or _same_moment(stated, expected):
+            continue
+        suffix = sentence[date.end():]
+        later = re.match(r"\s+of\s+later\b", suffix, re.I)
+        if "bronmetingen" in marker.group(0).lower() and later is None:
+            continue
+        end = marker.start() + date.end() + (later.end() if later else 0)
+        first, last = offsets[marker.start()], offsets[end-1]+1
+        # Do not cut through Markdown emphasis; ambiguous formatting is left
+        # for ordinary model repair rather than producing malformed prose.
+        original = answer[first:last]
+        if "*" in original or "`" in original:
+            continue
+        replacement = f"oudste indicatorbron voor {pair}: {moment}"
+        if marker.group(0).startswith("De "):
+            replacement = "De " + replacement
+        elif marker.group(0).startswith("op "):
+            replacement = "; " + replacement
+        spans.append((first, last, replacement))
+    if len(spans) != 1:
+        return answer
+    first, last, replacement = spans[0]
+    corrected = re.sub(r"\s*[–—]\s*;", ";", answer[:first] + replacement + answer[last:])
+    return corrected if current_source_moments_supported(
+        corrected, evidence, question=question, user_time_zone=user_time_zone,
+    ) else answer
+
+
 def current_source_moments_supported(
     answer: str, evidence: tuple[dict[str, Any], ...], *, question: str | None = None,
     diagnostics: list[str] | None = None,
@@ -761,6 +1085,9 @@ def current_source_moments_supported(
     def reject(rule: str) -> bool:
         if diagnostics is not None:
             diagnostics.append(rule)
+        return False
+
+    if not score_snapshot_claims_supported(answer, evidence, diagnostics=diagnostics):
         return False
 
     if (_compared_bot_pair_issue(evidence, question) is not None

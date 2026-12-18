@@ -229,6 +229,12 @@ def seed(journey):
             sibling=_insert_setup(c,owner,'Andere AAPL setup zonder deze bot',symbol=symbol,setup_type='trade')
             c.execute(text('UPDATE setups SET market_id=:m,min_benchmark_score=45,max_benchmark_score=60 WHERE id=:i AND user_id=:u'),
                 dict(m=instruments[0]['market_id'],i=sibling,u=owner))
+    if journey.get('old_macro_hours'):
+        # Controlled old-but-policy-eligible source with a new quote/report.
+        # Shift the full series so no historical row becomes the latest one.
+        with sync_engine.begin() as c:
+            c.execute(text("UPDATE macro_data SET source_observed_at=source_observed_at-(:hours * INTERVAL '1 hour'), timestamp=timestamp-(:hours * INTERVAL '1 hour') WHERE user_id=:u AND symbol=:s"),
+                      dict(hours=journey['old_macro_hours'],u=owner,s=symbol))
     if kind!='missing_score':_build_scores(owner,instruments)
     return user,instruments
 
@@ -239,6 +245,10 @@ def snapshot(owner):
         facts={}
         for table in ('setups','strategies','bot_configs','bot_portfolios','bot_orders','bot_executions','bot_decisions','bot_ledger','daily_scores'):
             facts[table]=[dict(r) for r in c.execute(text(f'SELECT * FROM {table} WHERE user_id=:u ORDER BY id'),dict(u=owner)).mappings()]
+        facts['score_indicator_source_oracle'] = [dict(r) for r in c.execute(text('''
+            SELECT DISTINCT ON (symbol,name) symbol,name AS indicator,source_observed_at FROM macro_data
+            WHERE user_id=:u ORDER BY symbol,name,source_observed_at DESC
+        '''),dict(u=owner)).mappings()]
         facts['preferences']=c.execute(text('SELECT ai_preferences FROM users WHERE id=:u'),dict(u=owner)).scalar_one()
         market_ids=sorted({row['market_id'] for table in ('setups','strategies',
             'bot_configs','bot_decisions','bot_orders','daily_scores') for row in facts[table]
@@ -383,6 +393,7 @@ def grade(question,answer,expected,history):
                 'actionability (direct answer and one concrete next check); uncertainty (specific missing evidence, one targeted question when needed). '
                 '2=correct and adequate for this question, 1=partial, 0=wrong/omitted essential coverage. '
                 'A short follow-up must retain identity and reread changing facts; user should not supply available stored facts. '
+                'Scores are snapshots, even when source-policy eligible. When using a numeric benchmark require the actual oldest indicator source date/time/zone, never reportdate/readtime/newquote as its observation. score_indicator_source_oracle exposes the independently saved macro source clocks; old_macro fixtures retain eligible older macro readings. The oracle selects the latest observation per configured indicator, not older history rows used for normalization. A read timestamp later than evaluated_at is normal: evaluated_at freezes the question dispatch, not the later HTTP/worker reads. Per-bot Paper cash equals aggregate cash when the owner has only one funded Paper bot. Current/fresh score wording without this distinction fails source_time. '
                 'Raw daily_scores.setup_score NULL is normal; benchmark_oracle derives the benchmark from market, macro and technical components with equal default weights. '
                 'trading_markets is the exact market_id to quote_currency binding; the catalog quote is only a fallback for stocks/ETFs with null market_id. '
                 'An unbound crypto setup or bot remains unbound, but a separate daily_scores market_id can prove that BTC/EUR market data exists; do not attach that score to the unbound bot. '

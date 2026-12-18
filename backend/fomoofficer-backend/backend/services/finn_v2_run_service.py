@@ -2114,6 +2114,30 @@ def _minimal_read_answer(
             if isinstance(item, dict)
         )
     text = prepared.response.text.strip()
+    from backend.services.finn_v2_guided_read_scope import complete_score_source_moments
+    from backend.services.finn_v2_source_moment_claims import score_evidence_for_followup
+    snapshot_evidence = (score_evidence_for_followup(current_evidence, previous)
+                         if prepared.response.uses_previous_response else current_evidence)
+    text = complete_score_source_moments(text, snapshot_evidence, user_time_zone, question=message)
+    if prepared.response.uses_previous_response:
+        from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported, score_evidence_for_followup
+        refreshed = {(item.get("data", {}).get("symbol"), item.get("data", {}).get("quote_currency"),
+                      item.get("data", {}).get("market_id")) for item in current_evidence
+                     if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
+                     and item.get("status") == "completed" and isinstance(item.get("data"), dict)}
+        score_evidence = tuple(item for item in score_evidence_for_followup(current_evidence, previous)
+                               if (item.get("data", {}).get("symbol"), item.get("data", {}).get("quote_currency"),
+                                   item.get("data", {}).get("market_id")) not in refreshed)
+        if not score_snapshot_claims_supported(text, score_evidence):
+            question = {
+                "nl": "Wil je de laatst beschikbare score met zijn oorspronkelijke bronmoment bespreken, of eerst een nieuwe scoremeting laten controleren?",
+                "en": "Would you like to discuss the last available score with its original source time, or check a new score measurement first?",
+                "de": "Möchtest du den zuletzt verfügbaren Score mit seinem ursprünglichen Quellzeitpunkt besprechen oder zuerst eine neue Messung prüfen?",
+            }.get(str(getattr(prepared, "locale", "nl")).split("-")[0], "Welke scoremeting wil je laten controleren?")
+            return FinnResponsesVerifiedAnswer(
+                "clarification_required", question, "score_source_moment_required", current_evidence,
+                clarification={"question": question, "reason": "score_source_moment_required", "choices": []},
+            )
     from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
     text = repair_unbound_bot_pair_summary(text, current_evidence, question=message)
     historical_read = any(
@@ -2529,6 +2553,16 @@ def _minimal_read_answer(
     )
     source_moment_diagnostics: list[str] = []
     typed_source_moment_recovery = forced_source_partial
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    if not current_source_moments_supported(
+        text, current_evidence, question=message,
+        user_time_zone=user_time_zone,
+    ):
+        corrected = repair_score_source_clause(text, current_evidence, user_time_zone=user_time_zone, question=message)
+        if corrected != text and current_source_moments_supported(
+            corrected, current_evidence, question=message, user_time_zone=user_time_zone,
+        ):
+            text = corrected
     if not current_source_moments_supported(
         text, current_evidence, question=message, diagnostics=source_moment_diagnostics,
         user_time_zone=user_time_zone,
