@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Bot continuation and QA authentication repair (18 December 2026)
 
-Phase: `LOCAL_REPAIR_AND_VALIDATION_IN_PROGRESS`.
+Phase: `LOCAL_GATES_ACCEPTED_AWAITING_FINAL_CI`.
 Only active goal: the user explicitly requested fixing the bot304 follow-up
 and QA authentication failures together, full testing, deployment and new
 independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
@@ -29,13 +29,31 @@ session is revoked in finally and reuse must return401. Scope remains the
 existing auth_preflight profile; other legacy token profiles are not silently
 migrated or granted new capabilities. No product auth check is weakened.
 
-Measured so far: the real local API rejects the old SID-less token401,
-authenticates the normal temporary session200 and rejects it after revoke401.
-Local baseline reproduced two rejected continuation turns across BTC/EUR and
-SOL/USDT; the initial repaired worker/provider slice passed4/4. The matrix now
-has18journeys/29turns including both asset variants, two bots and distinct
-bot/total cash. Final exact-source suites, CI and deployment are pending;
-these early results are not release acceptance.
+Measured on application source `ff81ef05aa5161a35913415947e836bda5bcf32d`:
+backend 7,373 passed, 10 existing skips; frontend typecheck, 151 command tests,
+13 proposal tests, static build and high audit (0 vulnerabilities) passed.
+The real local API denies the old SID-less token401, accepts the bounded
+normal SID200, and denies revoked reuse401; the one session is revoked and
+expires within five minutes. New unit suites cover40 continuation and25auth
+cases, including conflicting fills and rejection of invalid quantities.
+
+Complete public local matrix:18journeys/29turns. Automatic26/29; independent
+QA manually accepted29/29 at the unchanged minimum10/12, no zero/hard failure.
+Three grader rejections are reasoned in the immutable report; raw grades are
+not edited. Artifact `/tmp/cfo-cont-quality-ff81ef05a.json`, SHA-256
+`39f07b75fcf99c4435c49fde721121c7d714f8e17b7e141bdf4ad505a978b07d`.
+Independent local report: `docs/operations/cfo-continuation-qa-local-ff81ef05a.md`,
+SHA-256 `3379ff99fee66258558a4cec54134a58ac6e849098a6ae49cebe8e507ea218c6`.
+This content review is not live or auth acceptance. Architecture and Security
+reviewed the scoped implementation, with reported edge cases covered/fixed.
+The complete worker action matrix passed18/18, registry28/28, Smart DCA
+schedule migration, confirmed Smart DCA and calendar DCA passed. The first
+Smart DCA probe returned a safe clarification after a provider coverage timeout;
+the unchanged full probe then passed. Both logs are retained, no assertions
+were weakened. Security report and all local evidence are recorded in
+`docs/operations/cfo-continuation-validation-ff81ef05a.md`. Application CI
+50360688823 passed; final documentation-head CI must pass before merge.
+No new deployment has been performed for PR #1781.
 
 After a verified deployment, the existing independent QA Agent retests the
 exact prior two-turn bot304 reproduction, its refresh/restoration, the prior
@@ -57,7 +75,7 @@ Phase: `LIVE_NOT_ACCEPTED_P2_BOT_CONTINUATION`.
 Previous user goal: read the trader logbook, build a repeatable quality matrix,
 repair the disclosed coaching failures together and have them independently tested.
 The user subsequently explicitly requested merging PR #1779, deployment and
-independent live QA. Only this candidate is active.
+independent live QA. That release is historical; only the new goal above is active.
 Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
 PR #1779 merged after successful exact-head CI 50331123024.
 Merged main revision: `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`.
