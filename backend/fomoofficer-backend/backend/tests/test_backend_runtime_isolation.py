@@ -125,3 +125,10 @@ def test_rollback_reconciles_before_reload_and_fails_closed():
     reload='pm2 startOrReload "$PM2_CONFIG" --update-env'
     assert source.index(reconcile) < source.index(reload)
     assert source.index(reconcile) < source.index('check_pm2_apps_online', source.index(reload))
+    assert 'set -euo pipefail' in source
+    script = ("set -euo pipefail\nPRE_ROLLBACK_PM2_RECONCILER=helper.js\nPM2_CONFIG=config.js\n"
+              "node() { return 17; }\npm2() { echo unexpected_reload; }\n"
+              + reconcile + "\n" + reload + "\n")
+    result = subprocess.run(['bash', '-c', script], text=True, capture_output=True)
+    assert result.returncode == 17
+    assert 'unexpected_reload' not in result.stdout
