@@ -42,8 +42,8 @@ Measured local gates on the frozen application source:
 - Full canonical worker action matrix18/18, registry28/28, Smart DCA schedule
   migration, confirmed Smart DCA and confirmed calendar DCA all passed.
 - Independent Security and Architecture source reviews report no scoped
-  blocker. Additional general QA source review is pending; no source or
-  content review substitutes for independent live execution.
+  blocker. Independent general QA source review also found no scoped blocker; no
+  source or content review substitutes for independent live execution.
 
 Evidence:
 - `/tmp/cfo-plan-source-quality-51d2ec8f1.json`, SHA256
@@ -54,8 +54,9 @@ Evidence:
   `1e7d3d0767e1a3573261d1ca5406bd038cec3587fb81a6ddcbeff7aa5b1cbd2e`.
 - `/tmp/cfo-plan-source-backend-51d2ec8f1.log` and
   `/tmp/cfo-plan-source-action-51d2ec8f1.log` retain full output.
-- Source reports `docs/operations/cfo-plan-source-security-51d2ec8f1.md` and
-  `docs/operations/cfo-plan-source-architecture-51d2ec8f1.md`.
+- Source reports `docs/operations/cfo-plan-source-security-51d2ec8f1.md`,
+  `docs/operations/cfo-plan-source-architecture-51d2ec8f1.md` and
+  `docs/operations/cfo-plan-source-qa-source-51d2ec8f1.md`.
 - Build process/cwd/appdiff evidence
   `/tmp/cfo-plan-source-provenance-51d2ec8f1.json`; this is not independent
   process-code attestation.
