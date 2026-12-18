@@ -7749,13 +7749,14 @@ def test_complete_smart_dca_friday_draft_has_bounded_rule_coverage(ending):
         )
 
 
-def test_complete_smart_dca_benchmark_draft_has_bounded_rule_coverage():
+@pytest.mark.parametrize("consent", ["geen bot en geen order", "maak geen bot en plaats geen order"])
+def test_complete_smart_dca_benchmark_draft_has_bounded_rule_coverage(consent):
     message = (
         "Maak een nieuwe BTC/USDT Smart DCA-setup met de naam "
         "BTC Smart DCA Default Local op timeframe 1D. Basisbedrag €200, "
         "maximaal één aankoop per week. Gebruik de volledige gewogen benchmark "
         "van Markt, Macro en Technisch. Score onder 26: 150%; van 26 tot onder "
-        "76: 100%; vanaf 76: 50%. Toon eerst de conceptkaart; geen bot en geen order."
+        f"76: 100%; vanaf 76: 50%. Toon eerst de conceptkaart; {consent}."
     )
     inputs = {
         "setup_type": "dca", "symbol": "BTC", "quote_currency": "USDT",
@@ -18743,7 +18744,7 @@ def test_multi_asset_report_bot_question_names_unavailable_report_without_invent
     assert checked.text == result.response.text
 
 
-@pytest.mark.parametrize("selected_tool", ["get_active_plan_and_strategy", "get_decision_history"])
+@pytest.mark.parametrize("selected_tool", ["get_active_plan_and_strategy", "get_decision_history", "evaluate_plan"])
 def test_multi_part_coach_question_binds_all_named_asset_sources(selected_tool):
     question = (
         "Beoordeel mijn AAPL-plan, benchmark, botbeslissing en laatste koers. "

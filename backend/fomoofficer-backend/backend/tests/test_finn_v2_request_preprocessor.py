@@ -563,3 +563,49 @@ def test_inflected_nl_en_de_object_mutations_keep_typed_polarity():
     ):
         assert service.preprocess(message=message).action_polarity == "update"
     assert service.preprocess(message="Deaktiviere diesen Bot.").action_polarity == "deactivate"
+
+
+def test_first_person_confirmation_questions_are_reads_not_assistant_authorization():
+    service=FinnV2RequestPreprocessorService()
+    for question in (
+        'De Trade-knop toont een bedrag. Kan ik die koop vandaag toch bevestigen?',
+        'Mag ik het SOL-voorstel goedkeuren?',
+        'Hoe kan ik de voorgestelde aankoop bevestigen?',
+        'Can I confirm the proposed purchase?',
+    ):
+        assert service.preprocess(message=question).action_polarity=='read', question
+    for command in (
+        'Bevestig het SOL-voorstel.',
+        'Kan je de aankoop bevestigen?',
+        'Koop nu BTC. Kan ik dat bevestigen?',
+        'Kan ik die koop bevestigen? Bevestig het nu.',
+    ):
+        assert service.preprocess(message=command).action_polarity!='read', command
+
+
+def test_confirmation_question_does_not_swallow_separate_mutation_clauses():
+    service=FinnV2RequestPreprocessorService()
+    for question in (
+        'Can I confirm this; activate bot 77 now?',
+        'Can I confirm this; delete my saved setup?',
+        'Can I confirm this, activate bot 77 now?',
+        'Can I confirm this and activate bot 77 now?',
+        'Mag ik bot 77 activeren en het voorstel bevestigen?',
+    ):
+        assert service.preprocess(message=question).action_polarity!='read',question
+
+
+def test_confirmation_question_does_not_hide_unpunctuated_second_command():
+    service=FinnV2RequestPreprocessorService()
+    for question in ('Can I confirm this\nactivate bot 77 now?',
+                     'Can I confirm this then activate bot 77 now?',
+                     'Can I confirm this delete my saved setup?',
+                     'Mag ik bot 77 activeren om dit te bevestigen?'):
+        assert service.preprocess(message=question).action_polarity!='read',question
+
+
+def test_confirmation_question_does_not_absorb_while_you_mutation_requests():
+    service=FinnV2RequestPreprocessorService()
+    for question in ('Can I confirm this while you activate bot 77 now?',
+                     'Can I confirm this while you delete my saved setup?'):
+        assert service.preprocess(message=question).action_polarity!='read',question

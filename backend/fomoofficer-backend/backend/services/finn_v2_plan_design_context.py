@@ -177,6 +177,21 @@ def asks_personal_recent_trade_learning(message: str) -> bool:
 def requests_execution_capability_question(message: str, context: dict[str, Any] | None = None) -> bool:
     """Route explicit feasibility questions through the executable contracts."""
     text = str(message or "")
+    if (re.search(r"\btrade[-\s]?knop\b", text, re.I)
+            and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", text, re.I)
+            and re.search(r"\bkan\s+ik\b[^.!?]{0,80}\bbevestigen\b", text, re.I)
+            and not _DIRECT_ACTION_REQUEST.search(text) and not _IMPERATIVE_ACTION_REQUEST.search(text)):
+        # A question about confirming an already displayed purchase needs its
+        # saved proposal, not a detour into designing an unrelated DCA plan.
+        return False
+    # Conditional advice about a buy threshold is not a request to change it.
+    # Direct change/configuration imperatives still use action contracts.
+    if re.search(r"\b(?:zou\s+jij|raad\s+je|is\s+het\s+verstandig)\b", text, re.I) and re.search(
+        r"\b(?:koopgrens|koopzone|scoreband|instapgrens|buy\s+threshold)\b", text, re.I
+    ) and text.count("?") <= 1 and not re.search(
+        r"\b(?:automatisch|instel\w*|configureer\w*|verlaag|wijzig|pas\s+aan)\b", text, re.I
+    ):
+        return False
     explicit_capability_clause = any(
         re.search(r"\b(?:kan|kunnen|is\s+het\s+mogelijk)\b", clause, re.I)
         and _CAPABILITY_QUESTION.search(clause)
