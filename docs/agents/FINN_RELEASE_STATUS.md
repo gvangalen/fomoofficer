@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Score snapshot qualification repair (18 December 2026)
 
-Phase: `LIVE_INDEPENDENT_QA_RUNNING`.
+Phase: `LIVE_SCORE_REPAIR_MEASURED_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
 Only active goal: user explicitly requested fixing stale-score/current claims,
 full tests, deployment and independent live QA. Branch
 `codex/cfo-score-freshness-20261218`, based on live
@@ -31,7 +31,7 @@ Canonical action matrix passed18/18 (artifact SHA-256
 `0bb9d3485860b4ea22b8078489e7429ce51730cf24ee11ad1c2efef06316e3dd`),
 registry28/28, Smart DCA migration and confirmed Smart/calendar DCA passed.
 PR #1782 merged as`830a69144b37c11412d3bf5371857192a685fa5f`.
-MainCI50384096627 and AutoDeploy50385450451 succeeded. At2026-12-18T20:50:43Z Build verified main/backend/frontend exact830a6914, public HTTP200 and backend statusok. Independent live QA is assigned on this immutable SHA; verdict pending.
+MainCI50384096627 and AutoDeploy50385450451 succeeded. At2026-12-18T20:50:43Z Build verified main/backend/frontend exact830a6914, public HTTP200 and backend statusok. Independent live QA completed29 browser turns: score-clock repair passes measured USDT/AAPL/MSFT/EUR followups, bot304 continuation/auth/transport pass. Overall supported scope is NOT_ACCEPTED: score-free existing EUR setup explanation ends unavailable/source_moment_conflicts_with_source, and restored AAPL explanation replaces the saved reason with a no-proposal outcome. Source/root cause of these new findings is not inferred from browser prose. Report `docs/operations/cfo-score-live-qa-830a6914.md`, SHA-256 `df8bbd6a7c3b4b5b0ed3a60abc763f9ce9a863d663638acdfb1e6295ef9b516a`. Auth50386312220 and transport50385823822 passed; an initial auth attempt hit the shared runner lock and is preserved separately. No business fixture writes/orders/confirmations/Live calls occurred. Full controlled production matrix and fresh browser-owner raw transport/order fields remain UNTESTED.
 Build verified the merged application directories have no diff against tested
 source902. Evidence/status
 updates remain separate from application code and will not change the live
@@ -44,7 +44,7 @@ the exact misleading USDT freshness wording. Source eligibility already uses
 per-indicator TTLs; those policies remain authoritative. The repair separates
 report date, read/quote time and actual indicator observations, and extends the
 existing shared source-moment verification/recovery boundary across first and
-followup score claims. No new deployment or QA acceptance is claimed yet.
+followup score claims. This development reproduction preceded the measured live verdict above; broader coaching acceptance is not claimed.
 
 Implemented: server-owned last-available snapshot clocks for score and exact
 setup-match reads; no collection inherits another pair's last source row.
@@ -56,7 +56,7 @@ prior claims yield a directed question in minimal recovery. Read tool schemas
 now allow the existing USD stock/ETF quote; server market resolution and all
 action contracts remain unchanged.
 
-Measured development validation:38 new score tests,1,278 focused runtime/fact
+Historical development validation (superseded by the frozen integrated gates above):38 new score tests,1,278 focused runtime/fact
 tests, and89 partial/source tests passed in their reported slices (overlap is
 not a total). Public matrix adds3 old-but-policy-eligible macro journeys with
 choice and explicit score followup,21journeys/38turns total. Initial dev probes
@@ -74,8 +74,7 @@ attested source clocks beside the correct numeric/pair clause, never masks an
 existing wrong clock, and can replace one proven wrongly zoned score-source
 clause only after rejection and mandatory complete revalidation. Historical
 windows, other assets, explicit later pair corrections, bad policy and extra
-unverified clocks are excluded.66 targeted regressions pass. Complete final
-backend/provider/action/CI gates must run on the frozen integrated candidate.
+unverified clocks are excluded.66 targeted regressions pass. The final frozen integrated gates and subsequent live findings are recorded above.
 
 ## Coordinated ops dependency — completed
 
