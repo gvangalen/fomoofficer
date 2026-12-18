@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Score snapshot qualification repair (18 December 2026)
 
-Phase: `LOCAL_ACCEPTED_CI_GREEN_READY_TO_MERGE`.
+Phase: `MERGED_AWAITING_MAIN_CI_AND_DEPLOY`.
 Only active goal: user explicitly requested fixing stale-score/current claims,
 full tests, deployment and independent live QA. Branch
 `codex/cfo-score-freshness-20261218`, based on live
@@ -30,7 +30,10 @@ Independent local report SHA-256
 Canonical action matrix passed18/18 (artifact SHA-256
 `0bb9d3485860b4ea22b8078489e7429ce51730cf24ee11ad1c2efef06316e3dd`),
 registry28/28, Smart DCA migration and confirmed Smart/calendar DCA passed.
-No merge, deployment or new official score QA has occurred. Evidence/status
+PR #1782 merged as`830a69144b37c11412d3bf5371857192a685fa5f`.
+MainCI50384096627 is running; AutoDeploy and public identity checks are pending.
+Build verified the merged application directories have no diff against tested
+source902. No deployment or new official score QA has occurred. Evidence/status
 updates remain separate from application code and will not change the live
 candidate during independent QA.
 Canonical sanitized report is preserved below and in
