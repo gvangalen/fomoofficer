@@ -121,3 +121,9 @@ def test_position_origin_oracle_does_not_infer_old_order_pair_from_current_bot()
     assert origin['historical_filled_buy_order_pairs']==[{'order_id':10,
         'market_id':3,'quote_currency':'USDT'}]
     assert origin['current_valuation_quote_currency']=='EUR'
+
+
+def test_calendar_followup_reuses_only_explicitly_frozen_plan_not_changing_facts():
+    journey={'topics':['plan','bot','portfolio'], 'reusable_topics_by_turn':[[],['plan','bot','portfolio']]}
+    assert matrix.required_source_coverage(journey,2,{'read_review_history','read_portfolio'}, {'read_active_setup'})
+    assert not matrix.required_source_coverage(journey,2,set(),{'read_active_setup','read_review_history','read_portfolio'})

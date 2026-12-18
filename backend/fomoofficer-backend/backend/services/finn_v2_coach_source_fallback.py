@@ -555,6 +555,23 @@ def render_coach_source_fallback(
                 strategy_name = str(selected_bot.get("strategy_name") or "").strip()
                 if (setup_name and strategy_name and selected_bot.get("strategy_id") is not None):
                     lines.append(f"- Plan: deze bot is gekoppeld aan setup ‘{setup_name}’ en strategie ‘{strategy_name}’.")
+                    if re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I):
+                        inventories = _rows(evidence, "read_saved_setup_inventory", asset)
+                        active = setups[0] if len(setups) == 1 else {}
+                        alternatives = [row for inventory in inventories if inventory.get("complete") is True
+                                        for row in inventory.get("setups") or []
+                                        if isinstance(row, dict) and row.get("symbol") == asset
+                                        and row.get("setup_id") != selected_bot.get("setup_id")
+                                        and row.get("pair") == active.get("pair") and active.get("pair")
+                                        and row.get("market_id") == active.get("market_id")]
+                        if len(alternatives) == 1:
+                            alternative = alternatives[0]
+                            lo, hi = (_number(alternative.get(key)) for key in
+                                      ("min_benchmark_score", "max_benchmark_score"))
+                            if lo is not None and hi is not None and 0 <= Decimal(lo.replace(',', '.')) <= Decimal(hi.replace(',', '.')) <= 100:
+                                lines.append(f"- Het andere opgeslagen plan ‘{alternative.get('name') or 'naam onbekend'}’ "
+                                             f"heeft scoreband {lo}–{hi}; die band bestuurt deze bot niet. "
+                                             "Beoordeel een planwijziging bewust, los van de huidige koersdaling.")
                     verified = True
                 else:
                     lines.append("- Plan: de koppeling van deze bot met een setup en strategie is niet volledig verifieerbaar.")
@@ -607,6 +624,25 @@ def render_coach_source_fallback(
                     + (f"; opgeslagen reden: {reason.rstrip('.!?')}." if reason else
                        "; geen concrete reden in de gelezen beslissing.")
                 )
+                portfolio_rows = _rows(evidence, "read_portfolio", asset)
+                owner_bots = [bot for data in portfolio_rows for bot in data.get("bots") or []
+                              if isinstance(bot,dict) and bot.get("bot_id")==decision.get("bot_id")
+                              and bot.get("is_live") is False]
+                if len(owner_bots)==1:
+                    bot = owner_bots[0]
+                    mode = " in handmatige modus" if bot.get("mode")=="manual" else ""
+                    status = {"paused":"gepauzeerd","active":"actief"}.get(bot.get("operational_status"))
+                    if status:
+                        lines.append(f"- Deze Paper-bot staat nu {status}{mode}.")
+                    quantity = _number(bot.get("position_qty"))
+                    value,cost = _money(bot.get("position_value_eur")),_money(bot.get("invested_eur"))
+                    if quantity is not None:
+                        exposure=f"- Je huidige positie bij deze Paper-bot is {quantity} {asset}"
+                        if bot.get("valuation_available") is True and value is not None and cost is not None:
+                            exposure+=f", nu €{value} waard tegenover €{cost} kostprijs"
+                        lines.append(exposure+".")
+                if decision.get("action")=="hold":
+                    lines.append("- Dit holdbesluit is een beoordeling, geen uitgevoerde order.")
                 verified = True
             else:
                 lines.append("- Botbeslissing: geen eenduidig opgeslagen besluit uitgelezen.")
@@ -763,6 +799,10 @@ def render_coach_source_fallback(
                 met = "wel" if low <= current <= high else "niet"
                 lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore van {_number(low)}–{_number(high)}. "
                         f"De gelezen score is {_number(current)}, dus {relation} die band: de scorevoorwaarde is {met} vervuld.")
+                if current < low:
+                    lead = "Wacht met bijkopen volgens dit plan: " + lead
+                    if re.search(r"\b(?:verkopen|uitstappen)\b", question,re.I):
+                        lead += " Dit beoordeelt de instapvoorwaarde; die score alleen bepaalt geen uitstap uit je bestaande positie."
                 profiles = _rows(evidence, "read_profile", asset)
                 risk = ((profiles[0].get("trader_profile") or {}).get("risk_profiles") or []) if len(profiles)==1 else []
                 if current < low and re.search(r"\b(?:koopgrens|ondergrens|instapgrens|scoreband)\b", question, re.I) and re.search(

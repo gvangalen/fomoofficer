@@ -356,7 +356,7 @@ def _bot_decision_clocks_supported(
                              and re.search(r"\b(?:actuele|huidige|laatste|nieuwste|vandaag|nu|latest|current|"
                                            r"(?:bot)?check\w*)\b", question, re.I))
     for clause in re.split(
-        r"(?<=[.!?])\s+|\n+|;\s*|,\s*(?:maar|terwijl|but|however)\s+|"
+        r"(?<=[.!?])[\"”’]*\s+|\n+|;\s*|,\s*(?:maar|terwijl|but|however)\s+|"
         r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)",
         answer, flags=re.I,
     ):
@@ -855,6 +855,7 @@ def current_source_moments_supported(
 
     market_rows: dict[tuple[str, str], datetime] = {}
     portfolio_reads: list[datetime] = []
+    portfolio_valuations: list[datetime] = []
     report_generations: list[datetime] = []
     report_quote_sources: list[tuple[str, datetime]] = []
     for item in evidence:
@@ -873,6 +874,9 @@ def current_source_moments_supported(
             observed = _utc(data.get("read_at"))
             if observed:
                 portfolio_reads.append(observed)
+            valuation = _utc(data.get("valuation_as_of"))
+            if valuation and data.get("valuation_available") is True:
+                portfolio_valuations.append(valuation)
         elif item.get("scope") == "read_latest_report":
             generated = _utc(data.get("generated_at"))
             if generated:
@@ -1118,6 +1122,15 @@ def current_source_moments_supported(
         ):
             continue
         following = sentence[mentioned.end():]
+        # A valuation uses its quote clock; an explicit retrieval still uses
+        # read_at. Never permit a price timestamp to certify a fresh read.
+        valuation_claim = bool(re.search(r"\b(?:waardering|portefeuillewaardering)\b", sentence, re.I))
+        retrieval_claim = bool(re.search(
+            r"\b(?:gelezen|uitgelezen|opgehaald|uitlezing|lezing|retrieved|read)\b",
+            sentence, re.I,
+        ))
+        portfolio_moments = (portfolio_valuations if valuation_claim and not retrieval_claim
+                             else portfolio_reads)
         claim = _claimed_moment(following)
         zoned_clocks = list(_ZONED_CLOCK.finditer(following))
         clocks = list(_REPORT_CLOCK.finditer(following))
@@ -1128,7 +1141,7 @@ def current_source_moments_supported(
         # today's date. Match that clock to a read from this turn, while a
         # stated date must still match the full source instant.
         def clock_matches_read(clock: re.Match[str]) -> bool:
-            for observed in portfolio_reads:
+            for observed in portfolio_moments:
                 local = observed if clock["zone"].upper() == "UTC" else observed.astimezone(_AMSTERDAM)
                 if (local.hour == int(clock["hour"])
                         and local.minute == int(clock["minute"])
@@ -1143,16 +1156,16 @@ def current_source_moments_supported(
         prefix_dates_supported = all(
             any(
                 parsed is not None and _same_moment(parsed, observed)
-                for observed in portfolio_reads
+                for observed in portfolio_moments
                 for parsed in (_claimed_moment(f"{date_match.group(0)} {clock.group(0)}"),)
             )
             for date_match in prefix_dates for clock in clocks
         )
         if zoned_clocks and (
-            not portfolio_reads or not clocks_supported
+            not portfolio_moments or not clocks_supported
             or not prefix_years_supported or not prefix_dates_supported
             or (claim is not None and not any(
-                _same_moment(claim, observed) for observed in portfolio_reads
+                _same_moment(claim, observed) for observed in portfolio_moments
             ))
             or (claim is None and re.search(r"\b20\d{2}\b", following) is not None)
         ):

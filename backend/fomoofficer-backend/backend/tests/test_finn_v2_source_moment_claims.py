@@ -14,7 +14,7 @@ def test_requested_bot_status_read_time_uses_its_own_owner_bound_read():
     }})
     first = ("- Laatste botbesluit: 24 november 2026 om 14:33:29 CET.\n"
              "- Actuele botstatus is opnieuw gelezen; de bot stond daarbij actief.\n"
-             "- Paper-portefeuille en waardering: 24 november 2026 om 14:39:06 CET.")
+             "- Paper-portefeuille uitgelezen: 24 november 2026 om 14:39:06 CET.")
     completed = complete_requested_bot_status_read_time(
         first, evidence, question=question, user_time_zone="Europe/Amsterdam",
     )
@@ -966,6 +966,8 @@ def test_broad_coach_keeps_paper_valuation_clock_separate_from_quote_source():
         }},
         {"scope": "read_portfolio", "status": "completed", "data": {
             "read_at": "2026-11-15T21:31:53+00:00",
+            "valuation_as_of": "2026-11-15T21:31:53+00:00",
+            "valuation_available": True,
         }},
     )
     question = (
@@ -996,3 +998,46 @@ def test_bot_cash_read_clock_is_not_its_earlier_decision_clock():
     assert current_source_moments_supported(answer,evidence,user_time_zone='Europe/Amsterdam')
     assert not current_source_moments_supported(answer.replace('12:30:00','12:31:00'),evidence)
     assert not current_source_moments_supported(answer.replace('12:00:00','12:01:00'),evidence)
+
+
+def test_portfolio_valuation_and_retrieval_have_distinct_verified_clocks():
+    evidence = ({"scope": "read_portfolio", "status": "completed", "data": {
+        "read_at": "2026-12-18T12:22:56+00:00",
+        "valuation_as_of": "2026-12-18T12:20:55+00:00",
+        "valuation_available": True,
+    }},)
+    assert current_source_moments_supported(
+        "Je Paper-portefeuille heeft een waardering van 18 december 2026 om 13:20 CET.", evidence,
+    )
+    assert current_source_moments_supported(
+        "Je Paper-portefeuille is uitgelezen op 18 december 2026 om 13:22 CET.", evidence,
+    )
+    for answer in (
+        "Je Paper-portefeuille is uitgelezen op 18 december 2026 om 13:20 CET.",
+        "Je Paper-portefeuille heeft een waardering van 18 december 2026 om 13:22 CET.",
+        "Je Paper-portefeuille heeft een waardering van 18 december 2026 om 13:20:54 CET.",
+        "Je Paper-portefeuille heeft een waardering van 18 december 2026 om 13:20 UTC.",
+    ):
+        assert not current_source_moments_supported(answer, evidence), answer
+
+
+def test_quoted_decision_reason_does_not_merge_next_closed_trade_sentence():
+    evidence = ({"scope": "read_bot_status", "status": "completed", "asset": "SOL", "data": {
+        "bot_id": 9, "latest_decision": {"decision_at": "2026-12-18T12:09:27+00:00"},
+    }},)
+    answer = ('De botbeslissing van 18 december 2026 om 13:09 CET was hold met als reden: '
+              '“Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.” '
+              'Er is geen bevestigde uitvoering of gesloten trade in de gelezen geschiedenis.')
+    assert current_source_moments_supported(answer, evidence)
+    assert not current_source_moments_supported(answer.replace('13:09 CET', '13:10 CET'), evidence)
+    assert not current_source_moments_supported(answer.replace('13:09 CET', '13:09:28 CET'), evidence)
+
+
+def test_unavailable_valuation_cannot_borrow_the_retrieval_clock():
+    evidence = ({"scope": "read_portfolio", "status": "completed", "data": {
+        "read_at": "2026-12-18T12:22:56+00:00", "valuation_available": False,
+    }},)
+    assert not current_source_moments_supported(
+        'De Paper-portefeuillewaardering is van 18 december 2026 om 13:22:56 CET.', evidence)
+    assert current_source_moments_supported(
+        'De Paper-portefeuille is uitgelezen op 18 december 2026 om 13:22:56 CET.', evidence)

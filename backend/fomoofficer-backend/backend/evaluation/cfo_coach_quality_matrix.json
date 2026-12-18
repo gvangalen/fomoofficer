@@ -184,6 +184,12 @@
           "bot",
           "portfolio"
         ]
+      ],
+      "reusable_topics_by_turn": [
+        [],
+        [
+          "plan"
+        ]
       ]
     },
     {
@@ -344,8 +350,7 @@
         ],
         [
           "plan",
-          "score",
-          "bot"
+          "score"
         ]
       ]
     },

@@ -338,7 +338,11 @@ def required_source_coverage(journey, turn_index, current_scopes, earlier_scopes
     required = per_turn[turn_index-1] if per_turn else journey['topics']
     # Profile and saved identity may be retained from a prior verified turn;
     # score, bot state, position and cash must be reread in this turn.
-    return all((current_scopes | earlier_scopes if topic == 'profile' else current_scopes)
+    reusable = {'profile'}
+    configured = journey.get('reusable_topics_by_turn') or []
+    if turn_index <= len(configured):
+        reusable.update(set(configured[turn_index-1]) & {'plan'})
+    return all((current_scopes | earlier_scopes if topic in reusable else current_scopes)
                .intersection(TOPIC_SCOPES[topic]) for topic in required)
 
 
