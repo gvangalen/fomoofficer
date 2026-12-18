@@ -4,6 +4,55 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Independent post-Redis CFO verdict (18 december 2026)
+
+Phase: `NOT_ACCEPTED_CFO_CONTEXT_AFTER_REDIS`.
+Tested live SHA `4822911c6550b1540a7c07ad5498a0241926b66a`.
+[Final main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50257539423)
+and [final Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50258749712)
+completed successfully. Build measured GitHub main, server checkout, canonical
+release marker, public backend health and frontend build-info on the same SHA;
+both public endpoints returned HTTP 200, no newer deployment was pending and
+all ten PM2 processes were online. Redis 7.2.17 remains active. Infrastructure
+upgrade/actual rollback proof is complete; CFO behavior is not accepted.
+
+Independent QA completed the agreed browser matrix and gave `NOT_ACCEPTED`:
+
+1. New BTC/EUR analysis chat: "Wat betekent mijn BTC/EUR-positie voor mijn plan?
+   Gebruik de score en het botbesluit; lees alleen." After refresh, typing
+   "je opgeslagen setup" listed all sixteen setups, including ETH/EUR and
+   BTC/USDT, instead of selecting among the two BTC/EUR plans. Run
+   `finn-v2-run-2a2a262d6ba54330abf6b307c35921ed` was READ/completed/verifier
+   passed. The former setup button was not offered, so exact button interaction
+   remains untested. Wrong automatic USDT setup assignment did not recur.
+2. New chat on BTC/EUR page: "Wat zou jij doen met mijn BTC/USDT-plan en
+   botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen." returned only
+   "Ik heb je vraag nog niet volledig beantwoord." No run-ID/error code was
+   available through the conversation API.
+3. New chat on `/bot?symbol=BTC&bot_id=304`: "Wat betekent het laatste besluit
+   van deze bot voor mijn plan? Lees alleen." answered from bot 129 rather
+   than visibly selected paused BTC/EUR bot 304. Run
+   `finn-v2-run-ce60d88b81dd480681733c78e28ecc52` was READ/completed/verifier
+   passed.
+
+AAPL/ETH yielded concrete source-bound answers. Mixed buy/read asked for
+clarification without a visible proposal. No orders, bots or fixtures were
+changed. Polling GET was measured; browser-blocked SSE, stored backend order
+status, request selectors and the protected security runner remain `UNTESTED`.
+Sanitized QA artifact: `/tmp/cfo-qa-4822911c-20261218.md`, SHA-256
+`8a2bf6d9de9690a3b00731c8e5b2090ba158310b20940cd1a4db21a9c57b3325`.
+
+Independent Security found no remaining blocker in its read-only scope on this
+same SHA: public identity, six headers on four routes, own/external CORS check,
+two unauthenticated endpoints returning 401, and 116 targeted local tests
+passed (one conditional skip). Redis/private rollback/PM2 were not independently
+inspected by that Security agent; authenticated runtime acceptance belongs to QA.
+Security's green scoped verdict does not supersede CFO's `NOT_ACCEPTED`.
+
+This is an evidence-only status update, not a new technical release candidate.
+The next product repair must reproduce these three failures as one local batch
+and obtain fresh exact-SHA independent QA before claiming CFO acceptance.
+
 ## Redis recovery and combined CFO application deployment (18 december 2026)
 
 Phase: `APPLICATION_DEPLOYED_STATUS_FINALIZATION_THEN_INDEPENDENT_QA`.
