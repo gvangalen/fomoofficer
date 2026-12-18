@@ -249,3 +249,26 @@ def test_outlook_summary_reuses_current_plan_decision_reads_from_the_whole_turn(
         user_time_zone='Europe/Amsterdam',message='Mijn SOL-bot heeft niets gekocht. Is dat verstandig voor mij?')
     assert answer and 'hold' in answer and 'Voorwaarden niet vervuld' in answer
     assert 'geen eenduidig' not in answer
+
+
+@pytest.mark.parametrize('asset,quote',[('SOL','EUR'),('MSFT','USD'),('SPY','USD')])
+def test_score_outage_answers_buy_or_wait_with_the_known_plan_condition(asset,quote):
+    from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+    rows=deepcopy(list(evidence()))
+    for row in rows:
+        if row.get('asset')=='SOL':row['asset']=asset
+        data=row['data']
+        if data.get('symbol')=='SOL':data['symbol']=asset
+        if 'pair' in data:data['pair']=f'{asset}/{quote}'
+        if 'quote_currency' in data:data['quote_currency']=quote
+        if 'market_id' in data and asset!='SOL':data['market_id']=None
+    rows[1]['data']['bots'][0].update(symbol=asset,setup_name='Eigen plan',strategy_name='Eigen strategie')
+    rows[-1].update(status='unavailable',data=dict(symbol=asset,source_status='unavailable',benchmark_score=None))
+    rows.append(dict(scope='read_review_history',status='completed',asset=asset,data=dict(
+        latest_bot_decisions=[dict(bot_id=7,symbol=asset,is_live=False,action='hold',
+            pair=f'{asset}/{quote}',decision_at='2026-12-18T13:22:22+00:00',safety_reason='Benchmarkgegevens ontbreken')])))
+    answer=render_coach_source_fallback(asset=asset,topics=('setup','score','bot'),evidence=tuple(rows),
+        question=f'Mijn {asset}-bot 7 kocht niet. Zou jij nu kopen of wachten? Gebruik mijn bestaande plan.')
+    assert answer and answer.startswith('Wacht met een nieuwe aankoop')
+    assert f'{asset}/{quote}' in answer and '90–100' in answer and 'niet verifieerbaar' in answer
+    assert 'De gelezen score is 50' not in answer and 'lees een verse' in answer

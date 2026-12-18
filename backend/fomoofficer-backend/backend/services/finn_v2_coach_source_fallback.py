@@ -941,6 +941,33 @@ def render_coach_source_fallback(
                 lines[0] = lead
                 lines[-1] = (f"Volgende controle: toets bij de volgende beoordeling opnieuw of de {pair}-benchmark "
                              f"binnen {_number(low)}–{_number(high)} valt, samen met de overige voorwaarden van deze setup.")
+    elif len(setups) == 1 and verified_benchmark is None:
+        setup = setups[0]
+        pair = str(setup.get("pair") or "").upper()
+        requested_pair, valid_scope = _requested_pair_scope(question, asset)
+        catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+        market_id = setup.get("market_id")
+        identity_known = ((catalog.get("asset_class") == "crypto"
+                           and type(market_id) is int and market_id > 0)
+                          or (catalog.get("asset_class") in {"stock", "etf"}
+                              and market_id is None
+                              and pair == f"{asset}/{catalog.get('quote_currency')}"))
+        low, high = (_number(setup.get(key)) for key in
+                     ("min_benchmark_score", "max_benchmark_score"))
+        if (valid_scope and identity_known
+                and re.fullmatch(rf"{re.escape(asset)}/(?:EUR|USD|USDT)", pair)
+                and (requested_pair is None or requested_pair == pair)
+                and low is not None and high is not None
+                and 0 <= Decimal(low.replace(',', '.')) <= Decimal(high.replace(',', '.')) <= 100):
+            lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore van {low}–{high}, "
+                    "maar de actuele score voor dit plan is nu niet verifieerbaar. "
+                    "Ik kan dus niet vaststellen of de scorevoorwaarde is vervuld.")
+            if re.search(r"\b(?:kopen|bijkopen|instappen|koop\w*|buy|wachten)\b", question, re.I):
+                lead = "Wacht met een nieuwe aankoop volgens dit plan. " + lead
+            lines[0] = lead
+            next_label = "Volgende stap" if selected_setup_id is not None and "profile" not in topics else "Volgende controle"
+            lines[-1] = (f"{next_label}: lees een verse {pair}-benchmark en toets die aan "
+                         f"{low}–{high}, samen met de overige voorwaarden van deze setup.")
     if any("Die order is niet aan dit voorstel gekoppeld" in line for line in lines):
         lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
                      "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")
