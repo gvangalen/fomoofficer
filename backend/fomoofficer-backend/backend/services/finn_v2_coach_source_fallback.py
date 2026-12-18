@@ -460,6 +460,8 @@ def coach_source_coverage_gap(
         if len(alternatives) == 1:
             alternative = alternatives[0]
             name = str(alternative.get("name") or "").strip()
+            if not name and type(alternative.get("setup_id")) is int:
+                name = f"setup #{alternative['setup_id']}"
             bounds = [_number(alternative.get(key)) for key in
                       ("min_benchmark_score", "max_benchmark_score")]
             comparable = (all(value is not None for value in bounds)
@@ -655,14 +657,15 @@ def render_coach_source_fallback(
                         alternatives = _verified_alternative_plans(evidence, asset, question, selected_bot)
                         if len(alternatives) == 1:
                             alternative = alternatives[0]
+                            alternative_name = str(alternative.get("name") or "").strip() or f"setup #{alternative['setup_id']}"
                             lo, hi = (_number(alternative.get(key)) for key in
                                       ("min_benchmark_score", "max_benchmark_score"))
                             if lo is not None and hi is not None and 0 <= Decimal(lo.replace(',', '.')) <= Decimal(hi.replace(',', '.')) <= 100:
-                                lines.append(f"- Het andere opgeslagen plan ‘{alternative.get('name') or 'naam onbekend'}’ "
+                                lines.append(f"- Het andere opgeslagen plan ‘{alternative_name}’ "
                                              f"heeft scoreband {lo}–{hi}; die band bestuurt deze bot niet. "
                                              "Beoordeel een planwijziging bewust, los van de huidige koersdaling.")
                             else:
-                                lines.append(f"- Het andere opgeslagen plan ‘{alternative.get('name') or 'naam onbekend'}’ "
+                                lines.append(f"- Het andere opgeslagen plan ‘{alternative_name}’ "
                                              "heeft geen volledige vergelijkbare scoreband; het vervangt het botplan niet. "
                                              "Welke voorwaarden wil je daarvan vergelijken?")
                         else:

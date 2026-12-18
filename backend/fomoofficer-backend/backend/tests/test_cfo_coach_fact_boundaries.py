@@ -186,6 +186,12 @@ def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
     partial=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(no_band),question=question)
     assert partial and 'Alternatief' in partial and 'geen volledige vergelijkbare scoreband' in partial
     assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(no_band),answer=partial,question=question) is None
+    nameless=deepcopy(rows)
+    for item in nameless:
+        if item['scope']=='read_saved_setup_inventory':item['data']['setups'][1]['name']=None
+    anonymous=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(nameless),question=question)
+    assert anonymous and 'setup #10' in anonymous and '45–60' in anonymous
+    assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(nameless),answer=anonymous,question=question) is None
     rows[4]['data']['setup_id']=999
     refused=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
     assert refused is None or '45–60' not in refused
