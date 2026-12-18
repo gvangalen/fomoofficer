@@ -1,0 +1,19 @@
+{
+  "sha": "830a69144b37c11412d3bf5371857192a685fa5f",
+  "recorded_at": "2026-12-18T20:50:43.209567+00:00",
+  "ci_run": 50384096627,
+  "deploy_run": 50385450451,
+  "surfaces": {
+    "backend": {
+      "http_status": 200,
+      "commit_sha": "830a69144b37c11412d3bf5371857192a685fa5f",
+      "status": "ok"
+    },
+    "frontend": {
+      "http_status": 200,
+      "commit_sha": "830a69144b37c11412d3bf5371857192a685fa5f",
+      "status": null
+    }
+  },
+  "main_sha": "830a69144b37c11412d3bf5371857192a685fa5f"
+}
