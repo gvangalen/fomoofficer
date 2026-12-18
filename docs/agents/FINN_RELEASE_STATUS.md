@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Deployment runtime reconciliation (18 December 2026)
 
-Phase: `READY_FOR_CI_MERGE_DEPLOY`.
+Phase: `LIVE_ACCEPTED_OPS_SCOPE`.
 Active user goal: finish, test and deploy [PR #1769](https://github.com/gvangalen/fomoofficer/pull/1769)
 on main `cf5ba6ae`. The original security batch is already live; Redis 7.2.17
 and Python 3.11.18 were verified on the host. This candidate adds actual
@@ -41,14 +41,51 @@ unproven cause, not declared fixed. All matrices used synthetic local owners,
 zero broker orders, zero Live calls and zero Live bots. Separate Compose
 project security1769/API18019 did not share the other Build chat's local stack.
 
-The other Build chat explicitly paused deployments until this release and its
-QA are terminal. After exact-head CI, main CI and Auto Deploy, Build verifies
-only public backend/frontend HTTP200 and matching final SHA. Independent QA
-then owns the existing protected auth_preflight (normal bounded session,
-revoke/reuse401) and read-only public headers/CORS/availability checks on that
-immutable SHA, with both fixture-action flags false. No protected workflow,
-fixture credentials, ordinary-user writes or Live actions belong to Build.
-No deployment or independent live acceptance is claimed for PR #1769 yet.
+[PR #1769](https://github.com/gvangalen/fomoofficer/pull/1769) merged as
+`f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea` after all five exact-head
+[CI jobs](https://github.com/gvangalen/fomoofficer/actions/runs/50377996287)
+passed. That CI retained a checkout-network failure in workflow-validation;
+only that failed infrastructure job was rerun. Backend CI passed **7,389 tests,
+13 existing conditional skips**. All five
+[main CI jobs](https://github.com/gvangalen/fomoofficer/actions/runs/50379478338)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50380946965)
+completed successfully. The earlier skipped deploy 50379769921 is not release
+proof. On **2026-12-18T20:25:10Z**, GitHub main and both public surfaces reported
+exactly `f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea`, backend status ok and
+HTTP 200 for backend health and frontend build-info. Both build timestamps
+are `2026-12-18T20:22:54Z`. No newer main deployment was pending at handoff.
+Build evidence: [public deployment proof](../operations/security-runtime-release-f60bd044.json).
+This documentation branch does not alter the deployed application or start a
+new production deployment. Runtime identity remains the public/main SHA.
+
+The other Build chat explicitly paused main merges/deployments until this
+release and its QA are terminal. Independent QA now owns only the existing
+protected `auth_preflight` on `https://fomoofficer.com` for that immutable SHA:
+normal five-minute SID session, `/api/auth/me` 200, finally revoke, token reuse
+401; `allow_fixture_actions=false` and `allow_safe_fixture_execution=false`.
+The temporary auth-session row is permitted; business-fixture, confirmation,
+execution and Live writes are not. Read-only public availability, six headers
+on HTML/404 and positive/negative CORS checks are in scope. No broader FINN
+content, new-run polling/SSE, sealed matrix or trade execution is authorized
+by this ops-only QA handoff. Build did not run the protected workflow or access
+QA-only credentials, manifests, fixture identities or sealed material.
+Independent QA completed **ACCEPTED for this ops-only scope** on the exact
+live revision, official [auth_preflight run 50381634605](https://github.com/gvangalen/fomoofficer/actions/runs/50381634605).
+The protected report and GitHub checksum sidecar agree on SHA-256
+`0e154de83da314c7f625ce89bccf1ed18460bc463eaf7442aa17c751d7278ee4`.
+QA verified exact checkout/release marker/public identities, auth HTTP200,
+one normal five-minute SID finally revoked and reuse HTTP401, with zero
+business-fixture, confirmation, execution, Live-bot or Live-trading writes.
+Independent public HTML200/API and frontend404 checks passed all six headers;
+trusted-origin preflights were allowed, untrusted/HTTP origins denied, and
+CSRF negative/positive middleware checks behaved as required. No real account
+or financial data was changed. The accepted scope excludes FINN content,
+new-run SSE, broker/worker internals and a real production rollback. The
+initial local SSE EOF remains recorded with unknown cause; this verdict does
+not erase it or supersede the separate historical CFO-content verdict.
+See [independent QA summary](../operations/security-runtime-qa-f60bd044.md).
+The deployment slot may now return to the other Build chat; the evidence
+branch contains documentation only and does not change deployed source.
 
 ## Previous bot continuation and QA authentication repair (18 December 2026)
 

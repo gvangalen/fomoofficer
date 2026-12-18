@@ -1,0 +1,36 @@
+{
+  "observed_at": "2026-12-18T20:25:10.600423+00:00",
+  "checks": [
+    {
+      "url": "https://fomoofficer.com/api/health",
+      "http_status": 200,
+      "payload": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea",
+          "build_time": "2026-12-18T20:22:54Z"
+        }
+      }
+    },
+    {
+      "url": "https://fomoofficer.com/build-info.json",
+      "http_status": 200,
+      "payload": {
+        "service": "frontend",
+        "commit_sha": "f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea",
+        "build_time": "2026-12-18T20:22:54Z"
+      }
+    }
+  ],
+  "release_sha": "f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea",
+  "github_main_sha": "f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea",
+  "pr": 1769,
+  "pr_ci_run": 50377996287,
+  "main_ci_run": 50379478338,
+  "auto_deploy_run": 50380946965,
+  "build_scope": "public deployment identity and availability only",
+  "independent_qa_at_build_verification": "pending"
+}
