@@ -6,12 +6,12 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Bot continuation and QA authentication repair (18 December 2026)
 
-Phase: `LIVE_READY_FOR_INDEPENDENT_QA`.
+Phase: `TARGETED_REPAIRS_LIVE_ACCEPTED_BROADER_SCOPE_NOT_ACCEPTED`.
 Only active goal: the user explicitly requested fixing the bot304 follow-up
 and QA authentication failures together, full testing, deployment and new
 independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
 on exact live `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`. Previous live QA
-is terminal NOT_ACCEPTED; this repaired candidate is now assigned to the existing independent QA Agent.
+is terminal NOT_ACCEPTED; independent QA for this repaired candidate is now terminal.
 
 The repair retains one immediately previous completed owner/conversation-bound
 Paper bot decision from verified history evidence. It re-reads that exact
@@ -59,22 +59,43 @@ match the locally validated source exactly. Main CI50365194879 and Auto Deploy50
 backend health HTTP200/status ok and frontend build-info HTTP200 all identify
 `cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`. No newer main deployment
 was pending. Build evidence: `/tmp/cfo-cont-release-cf5ba6ae.json`.
-Independent live QA is now assigned; no live acceptance is yet claimed. This status is maintained on a separate evidence branch so it
+Independent live QA completed: both requested repairs ACCEPTED, broader
+coaching scope NOT_ACCEPTED due to a new P2 score-freshness finding. This status is maintained on a separate evidence branch so it
 does not change the production candidate during independent QA.
 
-After a verified deployment, the existing independent QA Agent retests the
-exact prior two-turn bot304 reproduction, its refresh/restoration, the prior
-supported read-only browser regression scope and both permitted protected
-profiles auth_preflight and existing_run_transport_audit. Require public
-identity/checkout/marker agreement, preflight200 plus post-revocation401,
-GET/SSE parity, owner denial and zero business-fixture/confirmation/execution/
-Live writes. Keep the existing 25-controlled-fixture production coverage limit;
-no new protected profile or broader fixture writes are authorized by this fix.
-QA must record exact executed scope and UNTESTED areas, complete all supported
-cases, issue one scoped verdict and provide any failing case directly.
-Build does not run the official protected runner or read QA-private storage,
-fixture credentials, manifests or sealed data. Only QA receives the final
-immutable deployed SHA after successful main CI and Auto Deploy.
+Independent live QA executed27 visible chat turns: the prior supported24 plus
+three bot304 repeats, including refresh/restoration and a second new chat.
+Bot304 continuation ACCEPTED: preserved exact subject/decision, separate
+proposal and fill, honest unknown historical pair/link, fresh valueEUR7.53,
+costEUR9.90, botcashEUR0.10 and total Paper cashEUR9995.61.
+Protected auth_preflight50367149411/1 ACCEPTED: normal SID authenticated200,
+one bounded session revoked, reuse401, zero business fixture writes.
+Protected transport50367745345/1 ACCEPTED: ownGET/SSE200 and equal terminal
+envelopes, known foreign-ownerGET/SSE404, revoke401, zero business writes.
+No confirmations, bot activation, orders or Live calls. Transport evidence is
+on the protected owner's existing read, not fresh browser-owner conversations.
+
+Broader scoped verdict NOT_ACCEPTED: after a BTC/USDT question on the EUR
+Analyse page, refresh and offered saved-setup choice, CFO promotes a score
+whose oldest indicator is17Dec01:00CET to available/fresh18Dec. AAPL score
+followup similarly drops the old source time. This is a new P2 source-freshness
+qualification defect; backend cause is not yet established. Do not equate
+a fresh read/price timestamp with current score evidence. P3 untranslated
+status/reason and trade-versus-ledger amount wording are also documented.
+These findings do not reopen the independently accepted targeted repairs,
+but prevent acceptance of the complete supported coaching scope.
+
+Sanitized independent final report:
+`docs/operations/cfo-continuation-live-qa-cf5ba6ae.md`, SHA-256
+`dacb084e116e674ea5e33e62d4735c097fec71d7f4c1c65a80fee9c1dae83b6f`.
+QA independently verified production checkout/release marker/public/main
+identity and rechecked unchanged publicSHA at2026-12-18T19:13:19Z.
+The full controlled25/29 live production matrix and fresh browser-run
+polling/SSE/backend order-link fields remain UNTESTED; see exact report limits.
+No new protected profile or broader fixture permission was introduced.
+This evidence-only branch is not merged into main and does not redeploy the
+accepted target fixes. The new freshness finding has an exact repair handoff;
+no freshness fix, validation or new deployment is claimed by this record.
 
 ## Previous CFO coach quality release (18 december 2026)
 
