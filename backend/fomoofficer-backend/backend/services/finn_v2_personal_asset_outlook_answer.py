@@ -180,7 +180,7 @@ def render_personal_asset_outlook_answer(
         if personal_trading_decision_request(message or "",named_asset_count=1,read_only=True):
             from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
             plan = coach_evidence_plan(message or "",named_asset_count=1,read_only=True)
-            if plan:
+            if plan and (len(same) == 1 or re.search(r"\bbot\s*#?\s*\d+\b", message or "", re.I)):
                 personal_answer = render_coach_source_fallback(asset=asset,topics=plan.topics,
                     evidence=tuple(row for row in rows if isinstance(row,dict)),question=message or "",
                     user_time_zone=user_time_zone)
