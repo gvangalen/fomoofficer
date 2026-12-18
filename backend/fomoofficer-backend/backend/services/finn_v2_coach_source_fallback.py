@@ -440,6 +440,28 @@ def _verified_alternative_plans(evidence, asset, question, selected_bot):
                     and row.get("market_id") == active.get("market_id")]
 
 
+def _unqualified_saved_conditions_denied(paragraph: str) -> bool:
+    """Keep a missing execution rule separate from an existing score condition."""
+    condition = r"(?:(?:benchmark(?:score)?|score)[-\s]?)?voorwaard\w*"
+    stored = r"(?:opgeslagen|vastgelegd|bewaard|ingesteld|geregistreerd)"
+    patterns = (
+        rf"\b{condition}\b[^.!?]{{0,160}}?\b(?:niet|geen)\b[^.!?]{{0,60}}?\b{stored}\b",
+        rf"\bgeen\b[^.!?]{{0,50}}?\b{condition}\b[^.!?]{{0,60}}?\b{stored}\b",
+        rf"\bgeen\b[^.!?]{{0,50}}?\b{stored}\b[^.!?]{{0,50}}?\b{condition}\b",
+    )
+    for denial in re.finditer("|".join(patterns), paragraph, re.I):
+        # Qualifiers apply only to this claim. An earlier 'extra' must not
+        # hide a second general denial after a semicolon or sentence.
+        boundary = max(paragraph.rfind(mark, 0, denial.start()) for mark in ";.!?") + 1
+        clause = paragraph[max(boundary, denial.start() - 50):denial.end()]
+        if not re.search(
+            rf"\b(?:extra|aanvullende|overige|uitvoerings|instap|uitstap)\s+"
+            rf"(?:\w+\s+){{0,2}}{condition}\b", clause, re.I,
+        ):
+            return True
+    return False
+
+
 def coach_source_coverage_gap(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     answer: str, question: str = "", user_time_zone: str | None = None,
@@ -479,6 +501,12 @@ def coach_source_coverage_gap(
                         rf"(?<![\d,]){re.escape(value)}(?![\d,])", answer)
                     for value in bounds):
                 return "requested_alternative_plan_missing"
+            if comparable:
+                for paragraph in answer.split("\n"):
+                    about_alternative = (name.casefold() in paragraph.casefold() or re.search(
+                        r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", paragraph, re.I))
+                    if about_alternative and _unqualified_saved_conditions_denied(paragraph):
+                        return "saved_alternative_conditions_denied"
         elif not re.search(
                 r"\b(?:welk|welke)\b[^!?]{0,120}\b(?:plan|setup)\b[^!?]*\?", answer, re.I):
             return "requested_alternative_plan_missing"
@@ -941,7 +969,7 @@ def render_coach_source_fallback(
                 lines[0] = lead
                 lines[-1] = (f"Volgende controle: toets bij de volgende beoordeling opnieuw of de {pair}-benchmark "
                              f"binnen {_number(low)}–{_number(high)} valt, samen met de overige voorwaarden van deze setup.")
-    elif len(setups) == 1 and verified_benchmark is None:
+    elif "score" in topics and len(setups) == 1 and verified_benchmark is None:
         setup = setups[0]
         pair = str(setup.get("pair") or "").upper()
         requested_pair, valid_scope = _requested_pair_scope(question, asset)
@@ -972,6 +1000,46 @@ def render_coach_source_fallback(
         lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
                      "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")
     return "\n".join(lines)
+
+
+def render_verified_bot_plan_comparison(
+    *, question: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
+    locale: str = "nl", user_time_zone: str | None = None,
+) -> str | None:
+    """Use one existing source renderer for a closed, proven Paper decision.
+
+    This is no new source selection: the owner bot and sole same-market
+    alternative must already have been read and joined by their saved IDs.
+    Open coaching and draft design remain model-led.
+    """
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols
+    from backend.services.finn_v2_coach_evidence_plan import personal_trading_decision_request
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    assets = mentioned_catalog_symbols(question)
+    facts = FinnV2RequestPreprocessorService().preprocess(message=question)
+    if (not locale.lower().startswith("nl") or len(assets) != 1
+            or facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent
+            or not {"setup", "bot"} <= set(topics)
+            or set(topics) - {"profile", "setup", "score", "bot", "portfolio", "quote"}
+            or not re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I)
+            or re.search(r"\b(?:concept\s*setup|concept\s*strategie|draft)\b", question, re.I)
+            or not personal_trading_decision_request(question, named_asset_count=1, read_only=True)):
+        return None
+    asset = next(iter(assets))
+    bot = _bot_row(question, evidence, asset)
+    if (bot is None or not _bot_evidence_consistent(question, evidence, asset)
+            or len(_verified_alternative_plans(evidence, asset, question, bot)) != 1):
+        return None
+    rendered = render_coach_source_fallback(
+        asset=asset, topics=topics, evidence=evidence, question=question,
+        user_time_zone=user_time_zone,
+    )
+    if rendered and not coach_source_coverage_gap(
+        asset=asset, topics=topics, evidence=evidence, answer=rendered, question=question,
+        user_time_zone=user_time_zone,
+    ):
+        return rendered
+    return "Welke wijziging wil je met deze twee plannen beoordelen: de scoregrens of de uitvoeringsstrategie?"
 
 
 def render_account_portfolio_source_fallback(

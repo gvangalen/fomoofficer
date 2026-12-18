@@ -449,6 +449,29 @@ def _standalone_read_subject(message: str, facts: Any) -> str | None:
     return None
 
 
+def _complete_verified_bot_plan_comparison(
+    result: FinnResponsesResult, *, message: str, coach_plan, run_id: str,
+    read_only: bool, pending_operation, locale: str, user_time_zone: str | None,
+) -> FinnResponsesResult:
+    if (not read_only or pending_operation or not coach_plan
+            or not coach_plan.personal_plan_advice or result.answer_kind != "free_text"):
+        return result
+    from backend.services.finn_v2_coach_source_fallback import render_verified_bot_plan_comparison
+    comparison = render_verified_bot_plan_comparison(
+        question=message, topics=coach_plan.topics, locale=locale,
+        evidence=tuple(row for call in result.tool_trace
+                       for row in (call.get("result") or {}).get("results") or []
+                       if isinstance(row, dict)), user_time_zone=user_time_zone,
+    )
+    if comparison is None:
+        return result
+    # Persist the same verified text the user sees, without retaining a model
+    # cursor whose untrusted comparison prose was replaced.
+    return replace(result, text=comparison, answer_kind="factual_source",
+                   response_id=f"verified-plan-comparison-{run_id}",
+                   model_led_coach=False, model_owned_repair=False, response_id_reusable=False)
+
+
 def _personal_asset_outlook_request(message: str, *, read_only: bool) -> bool:
     """An open asset opinion is personal, even without the word 'my'."""
     if not read_only or len(mentioned_catalog_symbols(message)) != 1:
@@ -9693,6 +9716,11 @@ class FinnResponsesFrontDoor:
                         response_id_reusable=False,
                     )
                 break
+        result = _complete_verified_bot_plan_comparison(
+            result, message=message, coach_plan=coach_plan, run_id=self.run_id,
+            read_only=is_read_only_turn, pending_operation=pending_operation, locale=locale,
+            user_time_zone=workspace_hints.get("time_zone"),
+        )
         recent_action_result = dict(conversation_context.get("previous_action_result") or {})
         if recent_action_result.get("owner_user_id") != self.user_id or recent_action_result.get("result_status") != "succeeded":
             recent_action_result = {}

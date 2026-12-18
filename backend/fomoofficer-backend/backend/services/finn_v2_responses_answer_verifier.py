@@ -3507,6 +3507,21 @@ class FinnResponsesAnswerVerifier:
             )
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
+            if result.response_id.startswith("verified-plan-comparison-"):
+                from backend.services.finn_v2_coach_source_fallback import render_verified_bot_plan_comparison
+                plan = (result.turn_contract or {}).get("coach_evidence_plan") or {}
+                expected = render_verified_bot_plan_comparison(
+                    question=message, topics=tuple(plan.get("topics") or ()), locale=locale or "nl",
+                    evidence=tuple(row for call in calls
+                                   for row in (call.get("result") or {}).get("results") or []
+                                   if isinstance(row, dict)), user_time_zone=user_time_zone,
+                )
+                if expected is None or expected != result.text or result.response_id_reusable:
+                    return FinnResponsesVerifiedAnswer(
+                        "unavailable", self._fallback_copy("responses_evidence_not_verified", message=message, locale=locale),
+                        "factual_source_mismatch", evidence,
+                    )
+                return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
             if result.response_id.startswith("pair-position-coach-"):
                 from backend.services.finn_v2_pair_position_decision_answer import (
                     _requested_pair, render_pair_position_decision,

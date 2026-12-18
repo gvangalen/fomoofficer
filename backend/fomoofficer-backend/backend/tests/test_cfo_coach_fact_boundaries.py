@@ -169,6 +169,52 @@ def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
             answer=incomplete,question=question)=='requested_alternative_plan_missing'
     assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
         answer=answer,question=question) is None
+    denied=answer+"\nWil je daarnaast het andere plan beoordelen? Bepaal welke strategie en voorwaarden daarbij horen; die zijn nu niet opgeslagen."
+    assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
+        answer=denied,question=question)=='saved_alternative_conditions_denied'
+    assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
+        answer=denied+' Overige zaken bekijken we later.',question=question)=='saved_alternative_conditions_denied'
+    for denial in (
+        'Voor het andere plan zijn de scorevoorwaarden niet opgeslagen.',
+        'Voor het andere plan zijn extra voorwaarden niet opgeslagen; de voorwaarden zijn niet opgeslagen.',
+        'Voor het andere plan zijn geen opgeslagen scorevoorwaarden.',
+    ):
+        bad=answer+'\n'+denial
+        assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
+            answer=bad,question=question)=='saved_alternative_conditions_denied'
+    precise=answer+"\nVoor het andere plan zijn geen aanvullende instapvoorwaarden opgeslagen; de scoreband is wel bekend."
+    assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
+        answer=precise,question=question) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,response=SimpleNamespace(
+        text=denied,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,
+        turn_contract={'coach_evidence_plan':dict(topics=['setup','bot'],personal_plan_advice=True)}))
+    repaired=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert repaired.status=='completed',repaired.reason
+    assert '45–60' in repaired.text and 'die zijn nu niet opgeslagen' not in repaired.text
+    import asyncio
+    from dataclasses import replace
+    from backend.services.finn_v2_responses_front_door import (
+        FinnResponsesResult, _complete_verified_bot_plan_comparison,
+    )
+    proposed=FinnResponsesResult(text='Er zijn geen voorwaarden opgeslagen voor het andere plan.',
+        response_id='untrusted-model',tool_trace=({'name':'get_active_plan_and_strategy','result':{'results':rows}},),
+        turn_contract={'coach_evidence_plan':{'topics':['setup','score','bot']}})
+    plan=SimpleNamespace(personal_plan_advice=True,topics=('setup','score','bot'))
+    canonical=_complete_verified_bot_plan_comparison(proposed,message=question,coach_plan=plan,run_id='comparison',
+        read_only=True,pending_operation=None,locale='nl',user_time_zone='Europe/Amsterdam')
+    assert canonical.answer_kind=='factual_source' and not canonical.response_id_reusable
+    assert canonical.response_id=='verified-plan-comparison-comparison'
+    assert '45–60' in canonical.text and 'geen voorwaarden opgeslagen' not in canonical.text
+    checked=asyncio.run(FinnResponsesAnswerVerifier().verify(message=question,result=canonical,locale='nl',
+        user_time_zone='Europe/Amsterdam'))
+    assert checked.status=='completed',checked.reason
+    assert _complete_verified_bot_plan_comparison(proposed,message=question,coach_plan=plan,run_id='comparison',
+        read_only=True,pending_operation='create_bot',locale='nl',user_time_zone='Europe/Amsterdam') is proposed
+    assert _complete_verified_bot_plan_comparison(proposed,message=question,coach_plan=plan,run_id='comparison',
+        read_only=False,pending_operation=None,locale='nl',user_time_zone='Europe/Amsterdam') is proposed
+    forged=replace(canonical,response_id_reusable=True)
+    assert asyncio.run(FinnResponsesAnswerVerifier().verify(message=question,result=forged,locale='nl',
+        user_time_zone='Europe/Amsterdam')).status=='unavailable'
     mismatched=deepcopy(rows)
     mismatched[3]['data']['symbol']='BTC'
     wrong_symbol=render_coach_source_fallback(asset=asset,topics=('setup','bot'),
