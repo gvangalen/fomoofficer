@@ -164,6 +164,9 @@ def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
     from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap
     assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
         answer='Je botplan vereist 90–100. Wacht.',question=question)=='requested_alternative_plan_missing'
+    for incomplete in ('Er is een ander plan.', 'Ik kan het andere plan niet zien.', 'Alternatief is beschikbaar.'):
+        assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
+            answer=incomplete,question=question)=='requested_alternative_plan_missing'
     assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(rows),
         answer=answer,question=question) is None
     mismatched=deepcopy(rows)
@@ -176,6 +179,25 @@ def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
     wrong_quote=render_coach_source_fallback(asset=asset,topics=('setup','bot'),
         evidence=tuple(mismatched),question=question)
     assert wrong_quote is None or '45–60' not in wrong_quote
+    no_band=deepcopy(rows)
+    for item in no_band:
+        if item['scope']=='read_saved_setup_inventory':
+            item['data']['setups'][1]['min_benchmark_score']=None
+    partial=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(no_band),question=question)
+    assert partial and 'Alternatief' in partial and 'geen volledige vergelijkbare scoreband' in partial
+    assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(no_band),answer=partial,question=question) is None
     rows[4]['data']['setup_id']=999
     refused=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
     assert refused is None or '45–60' not in refused
+
+
+@pytest.mark.parametrize('asset',['BTC/EUR','SOL/USDT','MSFT/USD'])
+def test_owned_position_advice_requires_the_shared_plan_sources_without_a_buy_keyword(asset):
+    from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan, personal_trading_decision_request
+    question=f'Hoe staat mijn {asset} Paper-positie ervoor en wat zou jij in mijn situatie doen?'
+    assert personal_trading_decision_request(question,named_asset_count=1,read_only=True)
+    plan=coach_evidence_plan(question,named_asset_count=1,read_only=True)
+    assert plan and plan.personal_plan_advice
+    assert {'read_profile','read_portfolio','read_active_setup','read_linked_strategy','read_review_history'} <= set(plan.read_tools)
+    assert not personal_trading_decision_request(question,named_asset_count=1,read_only=False)
+    assert not personal_trading_decision_request(f'Wat vind jij van {asset}?',named_asset_count=1,read_only=True)

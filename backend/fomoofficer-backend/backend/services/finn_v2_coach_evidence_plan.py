@@ -193,7 +193,9 @@ def personal_trading_decision_request(message: str, *, named_asset_count: int, r
         personal
         and re.search(r"\b(?:positie\w*|position\w*|plan|setup|strategie|strategy|\w*bot)\b", message, re.I)
         and (re.search(r"\b(?:kopen|bijkopen|instappen|verkopen|uitstappen|wachten|gekocht|buy|sell|wait)\b", message, re.I)
-             or re.search(r"\b(?:verstandig|raadzaam)\b", message, re.I))
+             or re.search(r"\b(?:verstandig|raadzaam)\b", message, re.I)
+             or re.search(r"\b(?:positie\w*|position\w*)\b", message, re.I)
+             and re.search(r"\b(?:doen|aanpak\w*|advies|adviseer\w*|aanrad\w*)\b", message, re.I))
     )
 
 

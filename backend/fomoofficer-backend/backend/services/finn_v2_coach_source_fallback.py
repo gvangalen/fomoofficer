@@ -376,6 +376,63 @@ def _requires_bound_bot(question: str, topics: tuple[str, ...]) -> bool:
     )
 
 
+def _verified_alternative_plans(evidence, asset, question, selected_bot):
+    """One shared parent proof for comparison coverage and typed recovery."""
+    setups = _rows(evidence, "read_active_setup", asset)
+    strategies = _rows(evidence, "read_linked_strategy", asset)
+    # A later filtered reread does not erase the complete
+    # same-turn inventory needed to compare another plan.
+    inventories = [item["data"] for item in evidence
+                   if item.get("scope") == "read_saved_setup_inventory"
+                   and item.get("status") == "completed"
+                   and isinstance(item.get("data"), dict)
+                   and item["data"].get("complete") is True
+                   and item["data"].get("asset_filter") == asset
+                   and item["data"].get("timeframe_filter") is None][-1:]
+    active = setups[0] if len(setups) == 1 else {}
+    linked = _rows(evidence, "read_linked_bot", asset)
+    linked_parent = linked[0] if len(linked) == 1 else {}
+    # A legacy stock/ETF bot has no exchange-market pair on its
+    # row. Prove its current parent through the existing catalog-
+    # scoped source contract, never through an historical order.
+    strategy = strategies[0] if len(strategies) == 1 else {}
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    legacy_instrument_parent = (
+        catalog.get("asset_class") in {"stock", "etf"}
+        and linked_parent.get("pair") is None
+        and linked_parent.get("market_id") is None
+        and linked_parent.get("symbol") == asset
+        and strategy.get("symbol") == asset
+        and active.get("symbol") == asset
+        and strategy.get("quote_currency") == active.get("quote_currency")
+        and active.get("quote_currency") == catalog.get("quote_currency")
+        and strategy.get("strategy_id") == selected_bot.get("strategy_id")
+        and strategy.get("setup_id") == active.get("setup_id")
+        and strategy.get("market_id") is None
+        and strategy.get("pair") == active.get("pair")
+        and type(active.get("setup_id")) is int
+        and _selected_setup_sources_match(
+            evidence, asset, question, ("setup",), active["setup_id"]))
+    parent_verified = (active.get("setup_id") == selected_bot.get("setup_id")
+                       and active.get("setup_id") is not None
+                       and linked_parent.get("bot_id") == selected_bot.get("bot_id")
+                       and linked_parent.get("setup_id") == active.get("setup_id")
+                       and linked_parent.get("strategy_id") == selected_bot.get("strategy_id")
+                       and active.get("market_id") == linked_parent.get("market_id")
+                       and (active.get("pair") == linked_parent.get("pair")
+                            or legacy_instrument_parent)
+                       and bool(active.get("pair")))
+    return [row for inventory in inventories if parent_verified
+                    and inventory.get("complete") is True
+                    and inventory.get("asset_filter") == asset
+                    and inventory.get("timeframe_filter") is None
+                    for row in inventory.get("setups") or []
+                    if isinstance(row, dict) and row.get("symbol") == asset
+                    and row.get("setup_id") != selected_bot.get("setup_id")
+                    and row.get("pair") == active.get("pair") and active.get("pair")
+                    and row.get("market_id") == active.get("market_id")]
+
+
 def coach_source_coverage_gap(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     answer: str, question: str = "", user_time_zone: str | None = None,
@@ -399,16 +456,22 @@ def coach_source_coverage_gap(
         return "selected_setup_bot_mismatch"
     if ("setup" in topics and selected_bot is not None
             and re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I)):
-        alternatives = [row for inventory in _rows(evidence, "read_saved_setup_inventory", asset)
-                        if inventory.get("complete") is True
-                        for row in inventory.get("setups") or []
-                        if isinstance(row, dict) and row.get("symbol") == asset
-                        and row.get("setup_id") != selected_bot.get("setup_id")]
-        named_alternative = any(str(row.get("name") or "").strip()
-                                and str(row["name"]).casefold() in answer.casefold()
-                                for row in alternatives)
-        if not named_alternative and not re.search(
-                r"\b(?:ander\w*|alternatie\w*)\b[^.!?]{0,60}\b(?:plan|setup)\b", answer, re.I):
+        alternatives = _verified_alternative_plans(evidence, asset, question, selected_bot)
+        if len(alternatives) == 1:
+            alternative = alternatives[0]
+            name = str(alternative.get("name") or "").strip()
+            bounds = [_number(alternative.get(key)) for key in
+                      ("min_benchmark_score", "max_benchmark_score")]
+            comparable = (all(value is not None for value in bounds)
+                          and 0 <= Decimal(bounds[0].replace(',', '.'))
+                          <= Decimal(bounds[1].replace(',', '.')) <= 100)
+            if not name or name.casefold() not in answer.casefold() or comparable and any(
+                    value is not None and not re.search(
+                        rf"(?<![\d,]){re.escape(value)}(?![\d,])", answer)
+                    for value in bounds):
+                return "requested_alternative_plan_missing"
+        elif not re.search(
+                r"\b(?:ander\w*|alternatie\w*)\b[^.!?]{0,80}\b(?:plan|setup)\b[^.!?]*\?", answer, re.I):
             return "requested_alternative_plan_missing"
     if "setup" in topics and selected_bot is not None and asks_about_bot_plan_lineage(question):
         for key in ("setup", "strategy"):
@@ -589,57 +652,7 @@ def render_coach_source_fallback(
                 if (setup_name and strategy_name and selected_bot.get("strategy_id") is not None):
                     lines.append(f"- Plan: deze bot is gekoppeld aan setup ‘{setup_name}’ en strategie ‘{strategy_name}’.")
                     if re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I):
-                        # A later filtered reread does not erase the complete
-                        # same-turn inventory needed to compare another plan.
-                        inventories = [item["data"] for item in evidence
-                                       if item.get("scope") == "read_saved_setup_inventory"
-                                       and item.get("status") == "completed"
-                                       and isinstance(item.get("data"), dict)
-                                       and item["data"].get("complete") is True
-                                       and item["data"].get("asset_filter") == asset
-                                       and item["data"].get("timeframe_filter") is None][-1:]
-                        active = setups[0] if len(setups) == 1 else {}
-                        linked = _rows(evidence, "read_linked_bot", asset)
-                        linked_parent = linked[0] if len(linked) == 1 else {}
-                        # A legacy stock/ETF bot has no exchange-market pair on its
-                        # row. Prove its current parent through the existing catalog-
-                        # scoped source contract, never through an historical order.
-                        strategy = strategies[0] if len(strategies) == 1 else {}
-                        catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
-                        legacy_instrument_parent = (
-                            catalog.get("asset_class") in {"stock", "etf"}
-                            and linked_parent.get("pair") is None
-                            and linked_parent.get("market_id") is None
-                            and linked_parent.get("symbol") == asset
-                            and strategy.get("symbol") == asset
-                            and active.get("symbol") == asset
-                            and strategy.get("quote_currency") == active.get("quote_currency")
-                            and active.get("quote_currency") == catalog.get("quote_currency")
-                            and strategy.get("strategy_id") == selected_bot.get("strategy_id")
-                            and strategy.get("setup_id") == active.get("setup_id")
-                            and strategy.get("market_id") is None
-                            and strategy.get("pair") == active.get("pair")
-                            and type(active.get("setup_id")) is int
-                            and _selected_setup_sources_match(
-                                evidence, asset, question, ("setup",), active["setup_id"]))
-                        parent_verified = (active.get("setup_id") == selected_bot.get("setup_id")
-                                           and active.get("setup_id") is not None
-                                           and linked_parent.get("bot_id") == selected_bot.get("bot_id")
-                                           and linked_parent.get("setup_id") == active.get("setup_id")
-                                           and linked_parent.get("strategy_id") == selected_bot.get("strategy_id")
-                                           and active.get("market_id") == linked_parent.get("market_id")
-                                           and (active.get("pair") == linked_parent.get("pair")
-                                                or legacy_instrument_parent)
-                                           and bool(active.get("pair")))
-                        alternatives = [row for inventory in inventories if parent_verified
-                                        and inventory.get("complete") is True
-                                        and inventory.get("asset_filter") == asset
-                                        and inventory.get("timeframe_filter") is None
-                                        for row in inventory.get("setups") or []
-                                        if isinstance(row, dict) and row.get("symbol") == asset
-                                        and row.get("setup_id") != selected_bot.get("setup_id")
-                                        and row.get("pair") == active.get("pair") and active.get("pair")
-                                        and row.get("market_id") == active.get("market_id")]
+                        alternatives = _verified_alternative_plans(evidence, asset, question, selected_bot)
                         if len(alternatives) == 1:
                             alternative = alternatives[0]
                             lo, hi = (_number(alternative.get(key)) for key in
@@ -648,6 +661,10 @@ def render_coach_source_fallback(
                                 lines.append(f"- Het andere opgeslagen plan ‘{alternative.get('name') or 'naam onbekend'}’ "
                                              f"heeft scoreband {lo}–{hi}; die band bestuurt deze bot niet. "
                                              "Beoordeel een planwijziging bewust, los van de huidige koersdaling.")
+                            else:
+                                lines.append(f"- Het andere opgeslagen plan ‘{alternative.get('name') or 'naam onbekend'}’ "
+                                             "heeft geen volledige vergelijkbare scoreband; het vervangt het botplan niet. "
+                                             "Welke voorwaarden wil je daarvan vergelijken?")
                         else:
                             lines.append("- Je noemt ook een ander plan. Welk opgeslagen plan wil je naast dit botplan vergelijken?")
                     verified = True
