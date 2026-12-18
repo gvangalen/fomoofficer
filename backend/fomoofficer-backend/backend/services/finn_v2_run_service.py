@@ -271,9 +271,9 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     }
 
 
-def _trusted_latest_report_comparison(prior_contract, *, user_id: int,
+def _trusted_latest_factual_response(prior_contract, *, user_id: int,
                                       conversation_id: str) -> dict | None:
-    """Recover one completed factual comparison when the UI has no response cursor."""
+    """Recover a verified factual read subject without a provider cursor."""
     if (prior_contract is None or prior_contract.user_id != user_id
             or prior_contract.conversation_id != conversation_id):
         return None
@@ -285,9 +285,24 @@ def _trusted_latest_report_comparison(prior_contract, *, user_id: int,
                    and isinstance(call.get("result"), dict)
                    and {row.get("scope") for row in call["result"].get("results") or []
                         if isinstance(row, dict)} == {"read_review_history", "read_latest_report"}]
+    subject = state.get("verified_setup_subject") or {}
+    setup_id = subject.get("setup_id") if isinstance(subject, dict) else None
+    verified_subject = bool(isinstance(subject, dict) and subject.get("owner_id") == user_id
+        and type(setup_id) is int and setup_id > 0
+        and isinstance(subject.get("name"), str) and subject["name"].strip()
+        and any(row.get("setup_id") == setup_id
+                for call in trace if isinstance(call, dict)
+                for item in (call.get("result") or {}).get("results") or []
+                if isinstance(item, dict) and item.get("status") == "completed"
+                and isinstance(item.get("data"), dict)
+                and item.get("scope") in {"read_active_setup", "read_saved_setup_inventory"}
+                and (item.get("scope") != "read_saved_setup_inventory"
+                     or item["data"].get("complete") is True)
+                for row in (item["data"].get("setups") or [item["data"]])
+                if isinstance(row, dict)))
     if (state.get("terminal_status") != "completed"
             or exchange.get("answer_kind") != "factual_source"
-            or len(comparisons) != 1):
+            or not (len(comparisons) == 1 or verified_subject)):
         return None
     return {
         "run_id": prior_contract.run_id, "owner_user_id": user_id,
@@ -295,6 +310,7 @@ def _trusted_latest_report_comparison(prior_contract, *, user_id: int,
         "answer": dict(state.get("terminal_response") or {}).get("content"),
         "terminal_kind": "factual_source", "terminal_status": "completed",
         "tool_trace": trace, "turn_contract": exchange.get("turn_contract"),
+        **({"verified_setup_subject": dict(subject)} if verified_subject else {}),
     }
 
 
@@ -4069,7 +4085,7 @@ class FinnV2RunService:
                         "turn_contract": exchange.get("turn_contract"),
                     }
             if previous_response is None:
-                previous_response = _trusted_latest_report_comparison(
+                previous_response = _trusted_latest_factual_response(
                     prior_contract, user_id=user_id, conversation_id=conversation_id,
                 )
             if previous_response is not None:
