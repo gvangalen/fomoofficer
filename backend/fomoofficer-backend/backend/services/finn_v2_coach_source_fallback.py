@@ -422,12 +422,14 @@ def _verified_alternative_plans(evidence, asset, question, selected_bot):
                        and (active.get("pair") == linked_parent.get("pair")
                             or legacy_instrument_parent)
                        and bool(active.get("pair")))
-    return [row for inventory in inventories if parent_verified
+    return [{**row, "name": row.get("name") if isinstance(row.get("name"), str) else None}
+            for inventory in inventories if parent_verified
                     and inventory.get("complete") is True
                     and inventory.get("asset_filter") == asset
                     and inventory.get("timeframe_filter") is None
                     for row in inventory.get("setups") or []
                     if isinstance(row, dict) and row.get("symbol") == asset
+                    and type(row.get("setup_id")) is int and row["setup_id"] > 0
                     and row.get("setup_id") != selected_bot.get("setup_id")
                     and row.get("pair") == active.get("pair") and active.get("pair")
                     and row.get("market_id") == active.get("market_id")]
@@ -473,7 +475,7 @@ def coach_source_coverage_gap(
                     for value in bounds):
                 return "requested_alternative_plan_missing"
         elif not re.search(
-                r"\b(?:ander\w*|alternatie\w*)\b[^.!?]{0,80}\b(?:plan|setup)\b[^.!?]*\?", answer, re.I):
+                r"\b(?:welk|welke)\b[^!?]{0,120}\b(?:plan|setup)\b[^!?]*\?", answer, re.I):
             return "requested_alternative_plan_missing"
     if "setup" in topics and selected_bot is not None and asks_about_bot_plan_lineage(question):
         for key in ("setup", "strategy"):

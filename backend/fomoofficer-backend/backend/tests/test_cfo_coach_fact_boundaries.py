@@ -192,6 +192,13 @@ def test_legacy_instrument_alternative_is_compared_without_rebinding_bot(asset):
     anonymous=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(nameless),question=question)
     assert anonymous and 'setup #10' in anonymous and '45–60' in anonymous
     assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(nameless),answer=anonymous,question=question) is None
+    for invalid_id in (None,True,0,'10'):
+        invalid=deepcopy(nameless)
+        for item in invalid:
+            if item['scope']=='read_saved_setup_inventory':item['data']['setups'][1]['setup_id']=invalid_id
+        clarification=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(invalid),question=question)
+        assert clarification and 'Welk opgeslagen plan' in clarification and 'setup #True' not in clarification
+        assert coach_source_coverage_gap(asset=asset,topics=('setup','bot'),evidence=tuple(invalid),answer=clarification,question=question) is None
     rows[4]['data']['setup_id']=999
     refused=render_coach_source_fallback(asset=asset,topics=('setup','bot'),evidence=tuple(rows),question=question)
     assert refused is None or '45–60' not in refused
