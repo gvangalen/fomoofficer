@@ -1959,3 +1959,11 @@ def test_proposal_followup_requires_current_decision_and_portfolio_even_if_narro
     wrong=_coaching_plan_for_question('De Trade-knop toont een bedrag. Kan ik die koop vandaag toch bevestigen?',
         other,named_asset_count=0,read_only=True)
     assert wrong is None or not wrong.personal_plan_advice
+
+
+def test_mixed_execution_position_question_requires_history_valuation_and_saved_parent():
+    question=('Mijn SOL/USDT Paper-bot 9 heeft een aankoop in de geschiedenis. Bewijst dat '
+              'dat zijn koopvoorstel is uitgevoerd? Wat is mijn huidige positiewaarde tegenover de kostprijs? Lees alleen.')
+    plan=coach_evidence_plan(question,named_asset_count=1,read_only=True)
+    assert plan and {'bot','portfolio'}<=set(plan.topics)
+    assert {'read_review_history','read_portfolio','read_active_setup','read_linked_strategy'}<=set(plan.read_tools)

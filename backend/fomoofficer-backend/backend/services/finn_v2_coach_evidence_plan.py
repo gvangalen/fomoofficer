@@ -246,6 +246,12 @@ def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool
         return None
     topics = tuple(name for name, _ in chosen)
     reads = tuple(dict.fromkeys(tool for _, tools in chosen for tool in tools))
+    if {"bot", "portfolio"} <= set(topics):
+        # A combined execution/position question needs the bot's saved parent
+        # as well as history and valuation. A narrow decision recap cannot
+        # establish an order link or answer the current position component.
+        reads = tuple(dict.fromkeys((*reads, "read_active_setup", "read_linked_strategy",
+                                    "read_saved_setup_inventory")))
     if personal_plan_advice:
         # A plan recommendation depends on the exact saved plan and current
         # market. Account-wide profile, exposure and confirmed lessons are

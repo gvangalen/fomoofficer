@@ -3803,7 +3803,7 @@ class FinnResponsesFrontDoor:
                 ).action_polarity in {"read", "evaluate"}
                 and not FinnV2OperationStateService.pending_operation_id(conversation_context)
                 and not personal_trading_decision_request(message, named_asset_count=len(decision_assets), read_only=True)
-                and not (decision_coach_plan and {"setup", "score", "portfolio"} <= set(decision_coach_plan.topics))
+                and not (decision_coach_plan and "portfolio" in decision_coach_plan.topics)
                 and (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message)
                      or explicit_bot_score_gap or asks_bot_execution_readback(message))
                 and (asks_bot_decision_advice(message)
@@ -9524,6 +9524,7 @@ class FinnResponsesFrontDoor:
         if (is_read_only_turn and str(locale).lower().startswith("nl")
                 and not personal_saved_smart_dca
                 and result.answer_kind == "free_text" and result.tool_trace
+                and not (coach_plan and "portfolio" in coach_plan.topics)
                 and not personal_trading_decision_request(message, named_asset_count=len(mentioned_assets), read_only=True)
                 and not (coach_plan and coach_plan.personal_plan_advice and any(
                     row.get("scope") == "read_asset_scores" and (
