@@ -4,9 +4,62 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Supplementary CFO transport and owner audit (18 december 2026)
+## Supplementary CFO runtime checks accepted (18 december 2026)
 
-Phase: `QA_RUNNER_LOCAL_VALIDATION_PENDING_CI`.
+Phase: `ACCEPTED_SUPPLEMENTARY_TRANSPORT_OWNER_ORDER_CHECKS`.
+Independent QA accepted the three supplementary checks on exact live SHA
+`e2546d6ef2c980635c46bc70a578a370e8ad2ef7` in
+[protected QA run 50281975709/1](https://github.com/gvangalen/fomoofficer/actions/runs/50281975709).
+The workflow completed successfully with manifest `none`, no bundle, and both
+business-fixture flags false. QA independently verified main/public identity;
+the protected report additionally verified checkout and release marker.
+
+Measured results:
+
+- Actual public GET and terminal SSE for the protected owner's existing
+  completed READ run returned HTTP 200 and exactly equal terminal envelopes.
+  This is public transport proof on that protected run, not SSE on the
+  original browser run.
+- The known browser run was positively readable by its authenticated browser
+  owner. The protected second owner received HTTP 404 on both GET and SSE for
+  that same run, whose existence under a distinct owner was verified.
+- Both owner-scoped bot-304 trade APIs project the same filled Paper order
+  with `decision_id=null`. Its separate decision remains `planned`. The
+  stored symbol is `BTC`, without an explicit quoted pair; neither temporal
+  proximity nor the current plan proves a decision/order or quoted-pair link.
+- Exactly one normal short-lived QA authentication session was created and
+  revoked in `finally`; its subsequent request returned HTTP 401. Zero
+  business-fixture writes, confirmations, executions, orders or Live calls;
+  no new content run or business fixture was created.
+
+The independently verified sanitized workflow JSON SHA-256 is
+`d803869deb5cebe5a86d9be0bac1e5f1ae8e66821ea7bbbf6ef2b477daa3f999`.
+QA's sanitized summary `/tmp/cfo-supplementary-qa-e2546d6e.md` has SHA-256
+`93ff49001ad834412566825dfd54b37664228488d7f26622ac5ca8000385f9df`.
+This closes all three disclosed observability gaps. Acceptance is limited to
+one known cross-owner target and one eligible existing protected READ run;
+it is not an exhaustive security audit, fresh provider/content matrix or
+proof that prior advice caused a trade. The earlier accepted browser behavior
+remains separate evidence for the unchanged application source.
+
+[PR #1777](https://github.com/gvangalen/fomoofficer/pull/1777),
+[exact-head branch CI](https://github.com/gvangalen/fomoofficer/actions/runs/50278813485),
+[final main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50280013598)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50281208915)
+completed successfully. Build measured main, Oracle checkout, canonical
+release marker, backend health HTTP 200 and frontend build-info HTTP 200 on
+this same final revision with no newer main deployment pending. The final
+local backend suite passed **7,213 tests**, with **10 existing conditional
+skips**; all **195** focused runner/workflow tests passed. The real local
+PostgreSQL/HTTP session, parity, foreign-denial and revocation probe passed.
+Application API/services/schemas/frontend/mobile remained unchanged from the
+previous browser-accepted release; only the protected QA capability changed.
+This final evidence-only branch updates this document and does not change the
+accepted technical candidate or deployment.
+
+## Supplementary CFO transport and owner audit build record (18 december 2026)
+
+Phase: `BUILD_DEPLOYMENT_EVIDENCE_QA_ACCEPTED_ABOVE`.
 Active user goal: complete the remaining public polling/SSE, stored order
 binding and second-owner checks after the accepted CFO context repair.
 Branch: `codex/cfo-read-audit-20261218`. Application API, services, schemas,
@@ -47,10 +100,27 @@ The first full local run found one existing workflow-prefix assertion incompatib
 with the inserted profile ordering (7,210 passed, one failed, ten existing
 conditional skips). The original allowlist ordering was preserved while adding
 the new exact profile; no test was weakened. Focused workflow/main checks pass;
-a complete final local rerun and exact-head CI/deployment are pending. No new action contract,
+the complete final local rerun passed **7,213 tests**, with **10 existing
+conditional skips** on source `30dbfbee6655754fceb076c4aeccb7ce7c5c1992`.
+[Exact-head branch CI](https://github.com/gvangalen/fomoofficer/actions/runs/50278813485)
+passed, and [PR #1777](https://github.com/gvangalen/fomoofficer/pull/1777) merged
+as `e2546d6ef2c980635c46bc70a578a370e8ad2ef7`. Main CI
+[50280013598](https://github.com/gvangalen/fomoofficer/actions/runs/50280013598)
+passed. Auto Deploy
+[50281208915](https://github.com/gvangalen/fomoofficer/actions/runs/50281208915)
+completed successfully. Build measured GitHub main, Oracle checkout,
+canonical release marker and both public SHA surfaces on exact
+`e2546d6ef2c980635c46bc70a578a370e8ad2ef7`; backend health and frontend
+build-info returned HTTP 200. No newer main run/deployment was pending.
+This exact revision is the active supplementary independent QA target.
+The independent acceptance above supersedes this pre-QA handoff for public polling/SSE,
+known-other-owner denial and normal session revocation; the browser owner's
+positive run read and stored order check remain part of that scoped evidence.
+The current evidence branch changes this status document only and is not a
+new technical candidate or deployment. No new action contract,
 provider prompt or runtime service changed; previous worker/provider evidence
 below remains applicable to the unchanged application, not proof of the new
-live audit. Independent live QA owns the remaining verdict after rollout.
+live audit. Independent live QA completed the supplemental verdict above.
 
 ## Independent CFO context acceptance (18 december 2026)
 
