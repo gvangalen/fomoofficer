@@ -593,3 +593,12 @@ def test_confirmation_question_does_not_swallow_separate_mutation_clauses():
         'Mag ik bot 77 activeren en het voorstel bevestigen?',
     ):
         assert service.preprocess(message=question).action_polarity!='read',question
+
+
+def test_confirmation_question_does_not_hide_unpunctuated_second_command():
+    service=FinnV2RequestPreprocessorService()
+    for question in ('Can I confirm this\nactivate bot 77 now?',
+                     'Can I confirm this then activate bot 77 now?',
+                     'Can I confirm this delete my saved setup?',
+                     'Mag ik bot 77 activeren om dit te bevestigen?'):
+        assert service.preprocess(message=question).action_polarity!='read',question

@@ -656,6 +656,27 @@ def render_coach_source_fallback(
                         lines.append(exposure+".")
                 if decision.get("action")=="hold":
                     lines.append("- Dit holdbesluit is een beoordeling, geen uitgevoerde order.")
+                if (selected_bot and selected_bot.get("is_live") is False
+                        and re.search(r"\b(?:uitgevoerd|gevuld\w*|aankoop|gekocht|order\w*)\b", question, re.I)):
+                    fills = [fill for data in history for fill in data.get("paper_fills") or []
+                             if isinstance(fill, dict) and fill.get("bot_id") == selected_bot.get("bot_id")
+                             and fill.get("symbol") == asset and fill.get("side") == "buy"]
+                    if len(fills) == 1:
+                        fill = fills[0]
+                        quantity = _number(fill.get("filled_qty"))
+                        if quantity is not None and Decimal(quantity.replace(',', '.')) > 0:
+                            lines.append(f"- Er staat afzonderlijk een gevulde Paper-koop van {quantity} {asset} geregistreerd.")
+                            if (type(fill.get("decision_id")) is int
+                                    and fill["decision_id"] == decision.get("decision_id")):
+                                lines.append("- Die vulling is gekoppeld aan dit opgeslagen besluit.")
+                            else:
+                                lines.append("- Die order is niet aan dit voorstel gekoppeld; hij bewijst dus niet dat dit voorstel is uitgevoerd.")
+                            historic_pair = str(fill.get("pair") or "").upper()
+                            if (type(fill.get("market_id")) is int and fill["market_id"] > 0
+                                    and re.fullmatch(rf"{re.escape(asset)}/(?:EUR|USD|USDT)", historic_pair)):
+                                lines.append(f"- Het vastgelegde historische orderpaar is {historic_pair}.")
+                            else:
+                                lines.append("- Het historische handelspaar van die aankoop is niet vastgelegd; de huidige waardering bewijst dat paar niet.")
                 verified = True
             else:
                 lines.append("- Botbeslissing: geen eenduidig opgeslagen besluit uitgelezen.")
@@ -826,4 +847,7 @@ def render_coach_source_fallback(
                 lines[0] = lead
                 lines[-1] = (f"Volgende controle: toets bij de volgende beoordeling opnieuw of de {pair}-benchmark "
                              f"binnen {_number(low)}–{_number(high)} valt, samen met de overige voorwaarden van deze setup.")
+    if any("Die order is niet aan dit voorstel gekoppeld" in line for line in lines):
+        lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
+                     "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")
     return "\n".join(lines)

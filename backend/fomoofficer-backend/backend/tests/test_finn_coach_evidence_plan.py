@@ -1916,6 +1916,23 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
     assert "AAPL alternatief" in answer and "scoreband 45–60" in answer
     assert "die band bestuurt deze bot niet" in answer
 
+    unlinked = deepcopy(evidence)
+    unlinked[-1]["data"]["latest_bot_decisions"][0]["decision_id"] = 8
+    unlinked[-1]["data"]["paper_fills"] = [{"bot_id":77,"symbol":"AAPL","side":"buy",
+        "filled_qty":"0.1","decision_id":None,"market_id":None,"pair":None}]
+    fill_question = question + " Is het voorstel uitgevoerd en welk handelspaar is voor de aankoop vastgelegd?"
+    fill_answer = render_coach_source_fallback(asset="AAPL",topics=("bot","portfolio"),
+        evidence=unlinked,question=fill_question,user_time_zone="Europe/Amsterdam")
+    assert fill_answer and "afzonderlijk een gevulde Paper-koop van 0,1 AAPL" in fill_answer
+    assert "niet aan dit voorstel gekoppeld" in fill_answer
+    assert "historische handelspaar van die aankoop is niet vastgelegd" in fill_answer
+    assert "huidige waardering bewijst dat paar niet" in fill_answer
+    assert "nu €8,00 waard tegenover €10,00 kostprijs" in fill_answer
+    unlinked[-1]["data"]["paper_fills"][0]["bot_id"] = 88
+    foreign_fill = render_coach_source_fallback(asset="AAPL",topics=("bot","portfolio"),
+        evidence=unlinked,question=fill_question,user_time_zone="Europe/Amsterdam")
+    assert foreign_fill and "afzonderlijk een gevulde Paper-koop" not in foreign_fill
+
     conflicting_pair = deepcopy(evidence)
     conflicting_pair[2]["data"]["setups"][1]["pair"] = "AAPL/EUR"
     other_answer = render_coach_source_fallback(
