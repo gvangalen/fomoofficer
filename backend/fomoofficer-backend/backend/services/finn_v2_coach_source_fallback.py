@@ -122,11 +122,14 @@ def _requested_pair_scope(question: str, asset: str) -> tuple[str | None, bool]:
 def _selected_setup_sources_match(
     evidence: tuple[dict[str, Any], ...], asset: str, question: str,
     topics: tuple[str, ...], selected_setup_id: int,
+    *, inventory_setup: dict[str, Any] | None = None,
 ) -> bool:
     """Keep every claim in a selected-plan answer on the same saved market."""
     setups = [item.get("data") for item in evidence
               if item.get("scope") == "read_active_setup"
               and item.get("status") == "completed"]
+    if not setups and inventory_setup is not None:
+        setups = [inventory_setup]
     if not setups or any(not isinstance(row, dict) for row in setups):
         return False
     requested_pair, valid_scope = _requested_pair_scope(question, asset)

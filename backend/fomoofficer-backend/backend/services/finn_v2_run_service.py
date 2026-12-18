@@ -2617,6 +2617,18 @@ def _minimal_read_answer(
             "profile_presence_conflicts_with_source", evidence,
         )
     if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
+        from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+        partial = render_profile_plan_source_recovery(
+            current_evidence, getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"),
+        )
+        if (partial and current_source_moments_supported(
+                partial, current_evidence, question=message, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(partial, evidence, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(partial, evidence)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(partial, evidence)):
+            text = partial
+    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
         if recovered := source_bound_coach_recovery():
             return recovered
         return FinnResponsesVerifiedAnswer(

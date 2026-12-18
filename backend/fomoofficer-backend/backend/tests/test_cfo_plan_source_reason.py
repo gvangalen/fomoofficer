@@ -201,3 +201,66 @@ def test_known_facts_do_not_anchor_on_negated_pair(message):
     from backend.services.finn_v2_guided_read_scope import known_read_facts
     evidence,_=selected_plan()
     assert known_read_facts(message,evidence,'nl')==[]
+
+
+def profile_plan_sources():
+    evidence,contract=selected_plan(pair='SOL/EUR',band=(90,100))
+    contract['question']='Waarom past dat bij mijn voorzichtige handelsstijl?'
+    row=evidence[0]['data']
+    return ({'scope':'read_saved_setup_inventory','status':'completed','data':{
+                'complete':True,'setups':[row],'asset_filter':'SOL','quote_currency_filter':'EUR'}},
+            {'scope':'read_profile','status':'completed','data':{'has_profile':True,'trader_profile':{
+                'trader_types':['swing_trader'],'risk_profiles':['conservative'],'investment_goals':['wealth_building']}}}),contract
+
+
+def test_style_followup_recovers_fresh_profile_and_selected_plan_without_price_claim():
+    from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+    evidence,contract=profile_plan_sources()
+    answer=render_profile_plan_source_recovery(evidence,contract)
+    assert contract['targets'][0]['name'] in answer
+    assert 'conservatief' in answer and '90–100' in answer
+    assert 'opnieuw' in answer and answer.endswith('?')
+    assert '€' not in answer and 'stop' not in answer
+
+
+@pytest.mark.parametrize('bad', ['foreign_target','missing_profile','conflicting_inventory','non_profile_question','bad_profile'])
+def test_style_recovery_requires_current_coherent_profile_and_exact_plan(bad):
+    from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+    evidence,contract=profile_plan_sources();evidence=deepcopy(evidence)
+    if bad=='foreign_target':contract['targets'][0]['setup_id']=999
+    if bad=='missing_profile':evidence[1]['status']='unavailable'
+    if bad=='conflicting_inventory':
+        other=deepcopy(evidence[0]);other['data']['setups']=[];evidence+=(other,)
+    if bad=='non_profile_question':contract['question']='Koop nu SOL'
+    if bad=='bad_profile':evidence[1]['data']['trader_profile']=[]
+    assert render_profile_plan_source_recovery(evidence,contract) is None
+
+
+def test_style_followup_with_unconfirmed_price_unit_keeps_known_profile_plan_answer():
+    evidence,contract=profile_plan_sources()
+    evidence+=({'scope':'read_linked_strategy','status':'completed','data':{
+        'setup_id':77,'strategy_id':4,'entry':100,'stop_loss':70,'price_currency_status':'unconfirmed'}},)
+    rejected='Dat past bij je stijl. Entry €100 en stop-loss €70 staan in je strategie.'
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+    assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(rejected,evidence)
+    prepared=SimpleNamespace(locale='nl',previous_response=None,response=SimpleNamespace(text=rejected,
+        tool_trace=({'name':'get_personal_coaching_context','result':{'results':list(evidence)}},),
+        turn_contract=contract,uses_previous_response=False))
+    answer=_minimal_read_answer(message=contract['question'],prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed', (answer.reason,answer.text)
+    assert 'conservatief' in answer.text and '90–100' in answer.text
+    assert '€100' not in answer.text and '€70' not in answer.text
+
+
+@pytest.mark.parametrize('question', ['Waarom past dat bij mijn handelsstijl, niet SOL/EUR?', 'Waarom past mijn BTC/EUR-plan bij mijn handelsstijl?'])
+def test_style_recovery_does_not_restore_excluded_or_changed_instrument(question):
+    from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+    evidence,contract=profile_plan_sources();contract['question']=question
+    assert render_profile_plan_source_recovery(evidence,contract) is None
+
+
+@pytest.mark.parametrize('field,value', [('asset_filter','BTC'),('quote_currency_filter','USDT'),('setup_count',7)])
+def test_style_recovery_rejects_inventory_header_conflict(field,value):
+    from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+    evidence,contract=profile_plan_sources();evidence[0]['data'][field]=value
+    assert render_profile_plan_source_recovery(evidence,contract) is None

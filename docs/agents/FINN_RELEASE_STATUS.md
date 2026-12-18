@@ -19,8 +19,14 @@ known plan facts and a concrete next question instead of an opaque failure.
 Offered setup choices re-read the existing exact-pair owner inventory; guided
 facts preserve verified parent lineage and reject inconsistent inventories,
 asset/pair mismatches and explicitly negated conversational pairs.
-Focused regressions are green; final full backend, provider/worker/action and
-CI validation are pending on the frozen candidate. Earlier dev probes and
+Focused regressions are green. Full backend onff1911e99 passed7,493/10 existing
+skips. Its development provider run was stopped after16 persisted turns when
+an existing SOL style followup failed the hard unconfirmed-price-currency
+guard. Artifact/log retained; it is not a complete or accepted gate. A small
+source-only style recovery now uses current coherent profile/inventory,
+known enum labels and selected stored plan bounds; no rejected quote or
+price-level claim is reused. All ordinary verification remains in force.
+Final full backend/provider/action/CI gates are pending on this updated batch. Earlier dev probes and
 their failures are retained under /tmp/cfo-plan-source-dev*.json; no grader
 threshold or prior journey has been removed. Frontend typecheck,151commands,
 13proposals, build and audit0 passed; frontend application source is unchanged.

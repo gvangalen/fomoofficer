@@ -138,6 +138,78 @@ def verified_paper_asset_positions(bots: list[Any]) -> list[dict[str, Any]]:
     return [value for symbol, value in sorted(assets.items()) if symbol not in incomplete]
 
 
+def render_profile_plan_source_recovery(evidence, contract, *, locale="nl"):
+    """Explain a style follow-up from fresh profile/inventory, without price levels."""
+    if not str(locale).lower().startswith("nl") or not re.search(
+        r"\b(?:handelsstijl|profiel|risicoprofiel|trading\s*stijl)\b",
+        str((contract or {}).get("question") or ""), re.I,
+    ):
+        return None
+    targets = (contract or {}).get("targets") or []
+    if len(targets) != 1 or not isinstance(targets[0], dict):
+        return None
+    target = targets[0]
+    completed = [item for item in evidence if item.get("status") == "completed"
+                 and isinstance(item.get("data"), dict)]
+    profiles = [item["data"] for item in completed if item.get("scope") == "read_profile"]
+    inventories = [item["data"] for item in completed if item.get("scope") == "read_saved_setup_inventory"]
+    if (not profiles or any(row != profiles[0] for row in profiles)
+            or profiles[0].get("has_profile") is not True or not inventories
+            or any(row != inventories[0] or row.get("complete") is not True for row in inventories)):
+        return None
+    candidates = [row for row in inventories[0].get("setups") or []
+                  if isinstance(row, dict) and type(row.get("setup_id")) is int
+                  and row["setup_id"] == target.get("setup_id")]
+    if len(candidates) != 1:
+        return None
+    row = candidates[0]
+    asset = str((target.get("evidence") or {}).get("symbol") or "").upper()
+    if any(data.get("asset_filter") not in {None, asset}
+           or data.get("quote_currency_filter") not in {None, row.get("quote_currency")}
+           or (data.get("setup_count") is not None and data["setup_count"] != len(data.get("setups") or []))
+           for data in inventories):
+        return None
+    question = str(contract.get("question") or "")
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+    mentioned = mentioned_catalog_symbols(question)
+    raw_pairs = re.findall(r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", question, re.I)
+    if (mentioned and mentioned != {asset}
+            or raw_pairs and positive_trading_pair_mentions(question) != {tuple(str(row.get("pair") or "").upper().split("/"))}
+            or any(re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\s*$", question[:match.start()], re.I)
+                   for match in re.finditer(r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", question, re.I))):
+        return None
+    # Validate the selected inventory row without inventing a tool read.
+    from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
+    if (type(target.get("setup_id")) is not int or row.get("name") != target.get("name")
+            or not _selected_setup_sources_match(
+                evidence, asset, str(contract.get("question") or ""),
+                ("setup",), target["setup_id"], inventory_setup=row)):
+        return None
+    from backend.services.finn_v2_profile_readback import _NL_VALUES
+    profile = profiles[0].get("trader_profile") or {}
+    if not isinstance(profile, dict):
+        return None
+    if any(not isinstance(profile.get(field, []), list)
+           for field in ("trader_types", "risk_profiles", "investment_goals")):
+        return None
+    labels = [str(_NL_VALUES[value]) for field in ("trader_types", "risk_profiles", "investment_goals")
+              for value in profile.get(field) or [] if isinstance(value, str) and value in _NL_VALUES]
+    if not labels:
+        return None
+    lo, hi = (_number(row.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+    from decimal import Decimal
+    if lo is None or hi is None or not 0 <= Decimal(lo.replace(",", ".")) <= Decimal(hi.replace(",", ".")) <= 100:
+        return None
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+    name = safe_setup_choice_name(row["name"])
+    return (f"Je opgeslagen profiel noemt {', '.join(labels)}. Je setup ‘{name}’ "
+            f"legt een benchmarkscoreband van {lo}–{hi} vast. Die vooraf gekozen voorwaarde "
+            "geeft je een vaste controle voordat je een volgende aankoop overweegt. "
+            "Voor deze uitleg gebruik ik geen actuele score of prijsniveau. "
+            "Volgende check: lees de benchmark voor deze setup opnieuw en vergelijk die met "
+            "de opgeslagen band. Wil je dat ik die vergelijking eerst controleer?")
+
+
 def known_read_facts(
     message: str, evidence: tuple[dict[str, Any], ...], locale: str,
     user_time_zone: str | None = None,
