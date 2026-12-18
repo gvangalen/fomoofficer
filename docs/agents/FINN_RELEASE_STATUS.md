@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
-Phase: `MERGED_MAIN_CI_PENDING`.
+Phase: `DEPLOYING`.
 Only active goal: user requested both live830a findings repaired, complete
 local validation, deployment and independent re-QA. Branch
 `codex/cfo-plan-source-reason-20261218`, base main/live
@@ -67,7 +67,8 @@ prior journey, question, threshold or case was removed. Original live handoff
 is `docs/operations/cfo-score-live-qa-830a6914.md`. PR#1784 exact-head CI50403839786 passed all5 jobs and was merged as
 `8c432937b17f4c276c2f0936cefac4e751fbd044`. Build verified the merged
 backend/frontend/mobile trees are identical to frozen51d2 application source.
-MainCI50405348924 is queued; AutoDeploy and new live QA are pending.
+MainCI50405348924 passed all5 jobs. AutoDeploy50406599002 is in progress;
+public identity checks and independent live QA remain pending.
 Current public production has not yet been claimed as8c432.
 Evidence/status updates stay on separate branch
 `codex/cfo-plan-source-evidence-20261218`, without changing main or triggering
