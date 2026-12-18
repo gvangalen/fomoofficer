@@ -319,7 +319,7 @@ def coach_answer_gap(plan: CoachEvidencePlan, answer: str) -> str | None:
         return "coach_next_step_missing"
     if plan.personal_plan_advice and re.search(
         r"\b(?:controleer|bekijk|vergelijk|toets|herbeoordeel|bepaal|kies|ga\s+na|"
-        r"wacht\s+(?:op|tot|met)|pas\s+aan|check|review|compare|choose|"
+        r"wacht\s+(?:op|tot|met)|houd(?=[^.!?\n]{0,80}\baan\b)|pas\s+aan|check|review|compare|choose|"
         r"wait\s+(?:for|until)|pr[uü]f\w*|warte\s+auf)\b"
         r"[^.!?\n]{0,110}\b(?:score\w*|benchmark\w*|voorwaard\w*|regel\w*|"
         r"niveau\w*|band\w*|ondergrens|bovengrens|koopgrens|instapgrens|positie\w*|risico\w*|strategie\w*|setup\w*|"

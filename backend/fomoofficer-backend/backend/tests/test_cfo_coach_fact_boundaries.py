@@ -318,3 +318,27 @@ def test_score_outage_answers_buy_or_wait_with_the_known_plan_condition(asset,qu
     assert answer and answer.startswith('Wacht met een nieuwe aankoop')
     assert f'{asset}/{quote}' in answer and '90–100' in answer and 'niet verifieerbaar' in answer
     assert 'De gelezen score is 50' not in answer and 'lees een verse' in answer
+
+
+def test_assetless_owner_plan_reference_rebinds_fresh_targets_without_a_provider_cursor():
+    from backend.services.finn_v2_verified_setup_reference import references_selected_setup
+    from backend.services.finn_v2_turn_contract import build_turn_contract
+    from backend.services.finn_v2_coach_evidence_plan import CoachEvidencePlan, coach_answer_gap
+    question='En wat betekent dit voor mijn plan en bot? Waarom gebruikt hij niet die andere scoreband? Lees alleen.'
+    rows=deepcopy(list(evidence()))
+    rows.append(dict(scope='read_saved_setup_inventory',status='completed',asset='SOL',data=dict(
+        complete=True,setups=[dict(setup_id=9,name='Eigen plan',symbol='SOL',pair='SOL/EUR'),
+                              dict(setup_id=10,name='Ander plan',symbol='SOL',pair='SOL/EUR')])) )
+    trace=({'result':{'results':rows}},)
+    previous=dict(owner_id=7,setup_id=9,name='Eigen plan',symbol='SOL')
+    assert references_selected_setup(question,'SOL')
+    contract=build_turn_contract(message=question,tool_trace=trace,previous_subject=previous,
+        previous_contract={'targets':[]})
+    assert [target['setup_id'] for target in contract['targets']]==[9]
+    for shifted in ('En is mijn andere plan beter?', 'En wat betekent BTC/EUR voor mijn plan?'):
+        assert not references_selected_setup(shifted,'SOL')
+        assert build_turn_contract(message=shifted,tool_trace=trace,previous_subject=previous,
+            previous_contract={'targets':[]})['targets']==[]
+    plan=CoachEvidencePlan(topics=('setup','score'),read_tools=(),next_step_required=True,personal_plan_advice=True)
+    assert coach_answer_gap(plan,'Je plan en benchmarkscore zijn bekend. Houd voor deze bot de 90–100-band aan.') is None
+    assert coach_answer_gap(plan,'Je plan en benchmarkscore zijn bekend. Houd moed.')=='coach_plan_check_missing'

@@ -235,7 +235,14 @@ def verified_selected_setup_asset(previous: Mapping[str, Any] | None, setup_id: 
 def references_selected_setup(message: str, asset: str | None = None) -> bool:
     """Recognize a conversational pointer; identity still comes from evidence."""
     asset_prefix = rf"(?:{re.escape(asset)}[- ]?)?" if asset else ""
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols
+    owner_plan_pointer = bool(
+        asset and not mentioned_catalog_symbols(message)
+        and re.search(r"\b(?:mijn|my|mein(?:e|en)?)\s+(?:plan|setup|strategie|strategy)\b", message, re.I)
+        and not re.search(r"\b(?:ander\w*|tweede|alternatie\w*)\s+(?:plan|setup|strategie|strategy)\b", message, re.I)
+    )
     return bool(
+        owner_plan_pointer or
         re.search(
             r"\b(?:dit|dat|die|deze|hetzelfde|dezelfde|this|that|those|same|"
             r"diese[nrms]?|dieser|dieses)\s+" + asset_prefix
