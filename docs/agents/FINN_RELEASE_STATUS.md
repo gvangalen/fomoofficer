@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Coherent CFO context repair (18 december 2026)
 
-Phase: `LOCAL_VALIDATION_BEFORE_CANDIDATE`.
+Phase: `LOCAL_VALIDATED_PENDING_CI_AND_DEPLOY`.
 Active user goal: repair all three disclosed failures on live
 `4822911c6550b1540a7c07ad5498a0241926b66a` as one batch, complete local
 validation, deploy and obtain renewed independent QA in the existing task.
@@ -14,8 +14,9 @@ Branch: `codex/cfo-context-repair-20261218`.
 
 The short saved-setup follow-up now reads an exact asset/quote inventory from
 completed instrument evidence in the immediately preceding owner-bound turn.
-It works after a completed or clarification turn and does not inherit from
-another question, action or older successful cursor. A separate read-focus
+It works after a completed or clarification turn. Current action requests and
+new named targets do not borrow its focus, nor can an older successful cursor
+replace the immediately preceding turn. A separate read-focus
 query uses run creation order rather than mutable contract update time;
 late completions, foreign owners, other chats and future runs cannot donate
 that focus. Two matching setups are shown as a choice, not auto-selected.
@@ -39,10 +40,15 @@ known advisories. Generated web output was restored because web source did not
 change. Independent local QA, Architecture and Security have no remaining
 blocker after the creation-order race repair.
 
-The complete backend suite and 18-contract worker matrix are being rerun on
-the frozen source before publishing the candidate. Earlier green backend runs
-(7,183 and 7,184 tests) predate the final creation-order guard and are not the
-final gate. Local DCA probe authentication was updated to the same persisted
+Frozen application source `0d76efb93eb91b086aee2244b754d81f45043645` now
+passes the complete backend suite: **7,185 passed, 10 existing conditional
+skips**. The complete worker-driven action matrix passes **18/18**, with zero
+broker orders, Live bots, Live trading calls or production connections. Its
+adapter registry check, Smart DCA migration/confirmation/replay probes and
+calendar DCA confirmation/replay probe also pass. Matrix SHA-256:
+`14d2a5726032d43b007085dbe14244dbde032212197b45847f1fd2a1bf571d12`.
+Earlier green backend runs (7,183 and 7,184 tests) predate the final
+creation-order guard and are not the final gate. Local DCA probe authentication was updated to the same persisted
 synthetic-session helper used by the action matrix; product authentication was
 not changed. One parallel local fixture-seeding attempt deadlocked and was
 rerun sequentially; its interrupted/stale artifact is not final gate evidence.
