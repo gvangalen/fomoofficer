@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Authorized Redis broker recovery (18 december 2026)
 
-Phase: `PRIVATE_UPGRADE_AND_ROLLBACK_PROOF_PASSED_PENDING_CUTOVER`.
+Phase: `REDIS_UPGRADED_ROLLBACK_PROVEN_APPLICATION_DEPLOY_PENDING`.
 Branch `codex/redis-broker-upgrade-20261218`, based on main `4ca608c3`.
 The user explicitly authorized queue-preserving Redis upgrade, tested rollback,
 deployment of the existing repair and renewed independent QA. The official
@@ -14,10 +14,19 @@ hash-pinned Redis 7.2.17 binary is installed alongside Redis 6.0.16.
 The private real-data snapshot proof passed all 16 databases, queue order,
 type/value and absolute-expiry comparison, real locked Celery worker readiness,
 synthetic task processing, unacked recovery and actual Redis 6 replay of
-post-Redis-7 writes. The 28 focused probe/runtime/fault-injection tests pass.
+post-Redis-7 writes. The 32 focused probe/runtime/fault-injection tests pass.
 Independent QA, Security and Architecture reviewed the final cutover and
-rollback changes without a blocker. Production writers
-have not yet been paused and the production broker is still Redis 6.
+rollback changes without a blocker. Production writers were then paused,
+all seven workers reported zero active tasks, and the final frozen data was
+tested again. The production 6 -> 7 -> actual 6 rollback -> final 7 procedure
+passed all sixteen databases, queue values/order, absolute expiry, exact
+synthetic cleanup and immutable backup. The first live attempt safely restored
+6 after a systemd override-order mismatch; the final drop-in name and effective
+ExecStart check resolve that case. Redis 7.2.17 is active on loopback only with
+the existing sandbox/auth/network configuration preserved. All ten PM2 apps
+resumed online. Backend/frontend remain HTTP 200 on old SHA `2ff4324f` while
+the application release is prepared. No orders, bots or ordinary user records
+were changed by the upgrade procedure.
 See [runbook and evidence](../operations/redis-broker-upgrade-2026-12-18.md).
 The old production SHA and earlier CFO `NOT_ACCEPTED` remain unchanged until
 complete deployment identity checks and independent QA.

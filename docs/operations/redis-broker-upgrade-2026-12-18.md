@@ -1,6 +1,32 @@
 # Redis broker upgrade and rollback proof
 
-Status: prepared; production cutover not yet performed.
+Status: production Redis 7.2.17 active; application repair deployment pending.
+
+## Production result
+
+The frozen production procedure completed successfully on 18 December:
+Redis 6 -> Redis 7 -> actual Redis 6 rollback -> final Redis 7. All sixteen
+databases, persistent queue order/values, absolute expiry and immutable backup
+checks passed. The four synthetic production keys were removed exactly.
+Initial surviving keys: 102479; final: 102438. The difference consists of
+natural cache TTL expiry; no persistent queue/data mismatch was accepted.
+The script reported `application_writers: still_stopped` before resumption.
+
+The final private evidence and immutable backup are under
+`/var/backups/fomo-redis/cutover-20261218-b` (root-only). The original packaged
+Redis 6 binary remains installed. Effective systemd ExecStart points at the
+7.2.17 binary, with the redis user, NoNewPrivileges, ProtectHome, ProtectSystem
+and PrivateTmp preserved. Listeners remain 127.0.0.1 and ::1 only. Configuration
+comparison confirmed authentication, network and all unrelated settings were
+unchanged. All ten PM2 apps resumed online and old application backend/frontend
+returned HTTP 200 before the new application deployment.
+
+The first frozen live attempt correctly stopped at the version gate because
+an existing `fomo-supervision.conf` overrode the new drop-in lexically. Its
+failure path restored the Redis 6 baseline with writers still stopped. The
+final override is `zz-fomo-redis-version.conf`; effective ExecStart is now
+verified explicitly. Four regression cases cover both expected and incorrect
+effective binaries. There are 32 focused probe/runtime/fault-injection cases.
 
 The user explicitly authorized a safe broker upgrade preserving queues,
 tested rollback, deployment of the existing CFO repair, and independent QA.

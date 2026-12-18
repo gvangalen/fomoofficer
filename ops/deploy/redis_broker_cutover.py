@@ -21,7 +21,7 @@ from redis_upgrade_probe import compare, drill, fingerprint, flatten_aof, start_
 
 DATA = Path('/var/lib/redis')
 CONFIG = Path('/etc/redis/redis.conf')
-DROPIN = Path('/etc/systemd/system/redis-server.service.d/fomo-redis-version.conf')
+DROPIN = Path('/etc/systemd/system/redis-server.service.d/zz-fomo-redis-version.conf')
 NEW_BINARY = '/opt/fomo-redis/7.2.17/bin/redis-server'
 DRILL_ROOT = Path('/var/lib/fomo-redis-drill')
 
@@ -61,6 +61,11 @@ def install_version(version, original_config):
                           f'ExecStart={NEW_BINARY} /etc/redis/redis.conf --supervised no --daemonize no\n')
         os.chmod(DROPIN, 0o644)
     subprocess.run(['systemctl', 'daemon-reload'], check=True)
+    effective = subprocess.check_output(
+        ['systemctl', 'show', 'redis-server', '--property=ExecStart', '--value'], text=True)
+    expected = '/usr/bin/redis-server' if version == 6 else NEW_BINARY
+    if f'path={expected} ' not in effective:
+        raise RuntimeError('systemd_effective_binary_mismatch')
 
 
 def stage_aof(source):

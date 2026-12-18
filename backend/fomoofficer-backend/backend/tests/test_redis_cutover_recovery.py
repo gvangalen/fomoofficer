@@ -20,6 +20,27 @@ cutover = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cutover)
 
 
+@pytest.mark.parametrize('version', [6, 7])
+@pytest.mark.parametrize('wrong_binary', [False, True])
+def test_systemd_override_is_last_and_effective_executable_is_verified(tmp_path, monkeypatch, version, wrong_binary):
+    assert cutover.DROPIN.name > 'fomo-supervision.conf'
+    config = tmp_path / 'redis.conf'
+    config.write_text('aof-use-rdb-preamble yes\n')
+    monkeypatch.setattr(cutover, 'CONFIG', config)
+    dropin = tmp_path / 'systemd' / 'zz-fomo-redis-version.conf'
+    monkeypatch.setattr(cutover, 'DROPIN', dropin)
+    monkeypatch.setattr(cutover.subprocess, 'run', lambda *args, **kwargs: None)
+    expected = '/usr/bin/redis-server' if version == 6 else cutover.NEW_BINARY
+    result = '{ path=' + ('/wrong/redis' if wrong_binary else expected) + ' ; argv[]=redis ; }'
+    monkeypatch.setattr(cutover.subprocess, 'check_output', lambda *args, **kwargs: result)
+    if wrong_binary:
+        with pytest.raises(RuntimeError, match='systemd_effective_binary_mismatch'):
+            cutover.install_version(version, config.read_bytes())
+    else:
+        cutover.install_version(version, config.read_bytes())
+        assert dropin.exists() == (version == 7)
+
+
 @pytest.mark.parametrize('fault', [None, ('stop', 1), ('stop', 2), ('stop', 3),
                                   ('start', 1), ('start', 2), ('start', 3),
                                   ('install', 1), ('install', 2), ('install', 3),
