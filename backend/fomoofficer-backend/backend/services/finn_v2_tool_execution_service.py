@@ -642,7 +642,7 @@ class FinnV2ToolExecutionService:
             from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
             from backend.services.finn_v2_source_moment_claims import score_temporality
             verified = verified_indicator_evidence(
-                assessment, getattr(context_service.matches, "last_source_row", None) if exact_target else None)
+                assessment, getattr(getattr(context_service, "matches", None), "last_source_row", None) if exact_target else None)
             snapshot_sources = {
                 category: {name: {"score": value.get("score"), "source_observed_at":
                                  display_source_moment(value.get("source_observed_at"))}
