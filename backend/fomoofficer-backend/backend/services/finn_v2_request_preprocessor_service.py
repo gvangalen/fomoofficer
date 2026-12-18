@@ -755,12 +755,12 @@ class FinnV2RequestPreprocessorService:
         # commands. This is grammatical normalization, not prompt matching.
         confirmation_question = re.search(
             r"(?:^|[.!?]\s+)(?:(?:hoe|wanneer)\s+)?(?:kan|mag|moet|zou)\s+ik\b"
-            r"[^.!?]{0,180}\b(?:bevestigen|goedkeuren)\s*\?\s*$|"
+            r"[^.!?;,]{0,180}\b(?:bevestigen|goedkeuren)\s*\?\s*$|"
             r"(?:^|[.!?]\s+)(?:(?:how|when)\s+)?(?:can|may|should)\s+i\b"
-            r"[^.!?]{0,180}\b(?:confirm|approve)\b[^.!?]{0,80}\?\s*$",
+            r"[^.!?;,]{0,180}\b(?:confirm|approve)\b[^.!?;,]{0,80}\?\s*$",
             text, re.I,
         )
-        if confirmation_question:
+        if confirmation_question and not re.search(r"\b(?:en|and|und)\b", confirmation_question.group(0), re.I):
             prefix = text[:confirmation_question.start()].strip(" .!?")
             if not prefix or self._action_polarity(prefix) in {"read", "evaluate"}:
                 # Asking whether the USER can approve is information, never

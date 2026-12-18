@@ -581,3 +581,15 @@ def test_first_person_confirmation_questions_are_reads_not_assistant_authorizati
         'Kan ik die koop bevestigen? Bevestig het nu.',
     ):
         assert service.preprocess(message=command).action_polarity!='read', command
+
+
+def test_confirmation_question_does_not_swallow_separate_mutation_clauses():
+    service=FinnV2RequestPreprocessorService()
+    for question in (
+        'Can I confirm this; activate bot 77 now?',
+        'Can I confirm this; delete my saved setup?',
+        'Can I confirm this, activate bot 77 now?',
+        'Can I confirm this and activate bot 77 now?',
+        'Mag ik bot 77 activeren en het voorstel bevestigen?',
+    ):
+        assert service.preprocess(message=question).action_polarity!='read',question
