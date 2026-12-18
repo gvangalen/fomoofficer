@@ -4,6 +4,24 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Authorized Redis broker recovery (18 december 2026)
+
+Phase: `PRIVATE_UPGRADE_AND_ROLLBACK_PROOF_PASSED_PENDING_CUTOVER`.
+Branch `codex/redis-broker-upgrade-20261218`, based on main `4ca608c3`.
+The user explicitly authorized queue-preserving Redis upgrade, tested rollback,
+deployment of the existing repair and renewed independent QA. The official
+hash-pinned Redis 7.2.17 binary is installed alongside Redis 6.0.16.
+The private real-data snapshot proof passed all 16 databases, queue order,
+type/value and absolute-expiry comparison, real locked Celery worker readiness,
+synthetic task processing, unacked recovery and actual Redis 6 replay of
+post-Redis-7 writes. The 28 focused probe/runtime/fault-injection tests pass.
+Independent QA, Security and Architecture reviewed the final cutover and
+rollback changes without a blocker. Production writers
+have not yet been paused and the production broker is still Redis 6.
+See [runbook and evidence](../operations/redis-broker-upgrade-2026-12-18.md).
+The old production SHA and earlier CFO `NOT_ACCEPTED` remain unchanged until
+complete deployment identity checks and independent QA.
+
 ## Security hardening (17 december 2026)
 
 Gecombineerde CFO-reparatie: [PR #1767](https://github.com/gvangalen/fomoofficer/pull/1767)

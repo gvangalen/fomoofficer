@@ -304,6 +304,16 @@ stabilize_backend_app() {
   wait_for_backend_health 120
 }
 
+# PM2 can retain a previous executable when startOrReload changes a named
+# process from `python -m celery` to a legacy celery entrypoint (or back).
+# Recreate backend processes so the restored config owns script AND arguments.
+CURRENT_PM2_APPS="$(pm2 jlist | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>console.log(JSON.parse(s).map(x=>x.name).join(" ")))')"
+for rollback_app in $EXPECTED_PM2_APPS; do
+  case "$rollback_app" in frontend|frontend-staging) continue;; esac
+  if [[ " $CURRENT_PM2_APPS " == *" $rollback_app "* ]]; then
+    pm2 delete "$rollback_app"
+  fi
+done
 pm2 startOrReload "$PM2_CONFIG" --update-env
 check_pm2_apps_online
 stabilize_backend_app

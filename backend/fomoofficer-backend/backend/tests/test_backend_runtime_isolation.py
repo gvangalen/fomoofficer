@@ -117,3 +117,16 @@ def test_rollback_requires_existing_runtime_and_never_installs_one(tmp_path):
     assert result.returncode != 0
     assert not (root/'.venvs').exists()
     assert 'Rollback runtime missing' in result.stderr
+
+
+def test_rollback_never_reloads_when_deleting_an_existing_process_failed():
+    source=(ROOT/'ops/deploy/rollback_env.sh').read_text()
+    loop=source.split('for rollback_app in $EXPECTED_PM2_APPS; do',1)[1].split('\ndone',1)[0]
+    script='''set -euo pipefail
+EXPECTED_PM2_APPS="frontend backend celery-worker-finn-interactive"
+CURRENT_PM2_APPS="$EXPECTED_PM2_APPS"
+pm2() { if [ "$1" = delete ]; then return 17; fi; echo unexpected_reload; }
+for rollback_app in $EXPECTED_PM2_APPS; do'''+loop+'\ndone\npm2 startOrReload config.js\n'
+    result=subprocess.run(['bash','-c',script],text=True,capture_output=True)
+    assert result.returncode==17
+    assert 'unexpected_reload' not in result.stdout
