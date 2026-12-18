@@ -19,11 +19,7 @@ from backend.services.finn_closed_trade_reflection_service import FinnClosedTrad
 from backend.services.finn_trade_review_service import reflection_zone
 from backend.services.finn_trade_review_rollout import trade_review_enabled
 from backend.services.finn_v2_tool_adapters.display_source_moment import amsterdam_source_moment
-
-
-def _bounded_decision_reason(value):
-    return (re.sub(r"[\x00-\x1f\x7f]+", " ", value).strip()[:300]
-            if isinstance(value, str) and value.strip() else None)
+from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason as _bounded_decision_reason
 
 
 class ReviewToolAdapter:

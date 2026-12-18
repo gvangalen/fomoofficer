@@ -402,7 +402,7 @@ class BotRepository:
     async def get_latest_bot_decision(self, user_id: int, bot_id: int) -> Optional[dict]:
         """Read the same persisted decision fields used by the bot screen."""
         result = await self.session.execute(text("""
-            SELECT id, bot_id, decision_kind, action, status, decision_ts, scores_json
+            SELECT id, bot_id, decision_kind, action, status, decision_ts, scores_json, reason_json
             FROM bot_decisions
             WHERE user_id=:user_id AND bot_id=:bot_id
             ORDER BY decision_ts DESC, id DESC

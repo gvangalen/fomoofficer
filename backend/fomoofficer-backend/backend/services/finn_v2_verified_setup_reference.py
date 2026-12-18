@@ -48,13 +48,18 @@ def continued_setup_pair(message: str, previous: Mapping[str, Any] | None, *,
             or previous.get("read_focus_is_immediate") is not True
             or previous.get("terminal_status") not in {"completed", "clarification_required"}):
         return None
-    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_trading_pair_mentions
     prior = str(previous.get("user_message") or "")
     pairs = {value.upper() for value in re.findall(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", prior, re.I)}
     if len(pairs) != 1:
         return None
     expected = next(iter(pairs))
     asset, quote = expected.split("/", 1)
+    if positive_trading_pair_mentions(prior) != {(asset, quote)}:
+        return None
+    if any(re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\s*$", prior[:match.start()], re.I)
+           for match in re.finditer(re.escape(expected), prior, re.I)):
+        return None
     meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
     if not meta or (quote not in {"EUR", "USDT"} if meta.get("asset_class") == "crypto"
                     else quote != meta.get("quote_currency")):

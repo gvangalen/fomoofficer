@@ -35,6 +35,88 @@ SCOPE_LABELS = {
 }
 
 
+def _read_asset_mentions(message: str) -> set[str]:
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols, resolve_catalog_symbol, resolve_catalog_symbol_in_text
+    assets = mentioned_catalog_symbols(message)
+    for match in re.finditer(r"\b([A-Za-z0-9]+?)(?:positie|position)\b", message, re.I):
+        symbol = resolve_catalog_symbol_in_text(match[0])
+        if symbol is None and match[1].isupper():
+            symbol = resolve_catalog_symbol(match[1])
+        if symbol:
+            assets.add(symbol)
+    return set() if re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\b", message, re.I) else assets
+
+
+def render_selected_setup_source_recovery(
+    evidence: tuple[dict[str, Any], ...], contract: dict[str, Any] | None,
+    *, locale: str = "nl",
+) -> str | None:
+    """Keep an exact owner-read plan useful when supplemental clocks fail.
+
+    This does not reuse rejected prose, certify market eligibility, infer a
+    score requirement, or pick a plan from an asset name alone.
+    """
+    targets = (contract or {}).get("targets") or []
+    if len(targets) != 1 or not isinstance(targets[0], dict):
+        return None
+    target = targets[0]
+    identity = target.get("setup_id")
+    if type(identity) is not int or identity <= 0:
+        return None
+    reads = [item["data"] for item in evidence
+             if item.get("scope") == "read_active_setup" and item.get("status") == "completed"
+             and isinstance(item.get("data"), dict)]
+    if not reads or any(row != reads[0] for row in reads):
+        return None
+    row = reads[0]
+    asset = str(row.get("symbol") or "").upper()
+    pair = str(row.get("pair") or "").upper()
+    if (row.get("setup_id") != identity or not target.get("name")
+            or row.get("name") != target["name"]
+            or asset != str((target.get("evidence") or {}).get("symbol") or "").upper()
+            or not re.fullmatch(r"[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)", pair)
+            or pair.split("/")[0] != asset):
+        return None
+    from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
+    if not _selected_setup_sources_match(evidence, asset, str((contract or {}).get("question") or ""), ("setup",), identity):
+        return None
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+    name = safe_setup_choice_name(row["name"])
+    lo, hi = (_number(row.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+    language = locale.split("-")[0].lower()
+    index = {"nl": 0, "en": 1, "de": 2}.get(language, 0)
+    lines = [(
+        f"Je gekozen setup ‘{name}’ hoort bij {pair}.",
+        f"Your selected setup ‘{name}’ belongs to {pair}.",
+        f"Dein ausgewähltes Setup ‘{name}’ gehört zu {pair}.",
+    )[index]]
+    if lo is None and hi is None and all(row.get(key) is None for key in
+            ("min_benchmark_score", "max_benchmark_score")):
+        lines.append(("Er is geen benchmarkscorefilter opgeslagen voor deze setup.",
+                      "No benchmark score filter is saved for this setup.",
+                      "Für dieses Setup ist kein Benchmark-Scorefilter gespeichert.")[index])
+    elif lo is not None and hi is not None:
+        from decimal import Decimal
+        if not 0 <= Decimal(lo.replace(",", ".")) <= Decimal(hi.replace(",", ".")) <= 100:
+            return None
+        lines.append((f"De opgeslagen benchmarkscoreband is {lo}–{hi}.",
+                      f"The saved benchmark score range is {lo}–{hi}.",
+                      f"Der gespeicherte Benchmark-Scorebereich ist {lo}–{hi}.")[index])
+    else:
+        lines.append(("De opgeslagen benchmarkscorevoorwaarde is niet volledig.",
+                      "The saved benchmark score condition is incomplete.",
+                      "Die gespeicherte Benchmark-Scorebedingung ist unvollständig.")[index])
+    lines.append((
+        "De actuele marktvergelijking kan ik nog niet met betrouwbare bronmomenten onderbouwen. "
+        "Wil je eerst de opgeslagen instapregels bespreken of een eventuele botkoppeling controleren?",
+        "I cannot yet support the current market comparison with reliable source times. "
+        "Would you like to discuss the saved entry rules or check a possible bot link first?",
+        "Den aktuellen Marktvergleich kann ich noch nicht mit verlässlichen Quellzeiten belegen. "
+        "Möchtest du zuerst die gespeicherten Einstiegsregeln besprechen oder eine mögliche Bot-Verknüpfung prüfen?",
+    )[index])
+    return " ".join(lines)
+
+
 def verified_paper_asset_positions(bots: list[Any]) -> list[dict[str, Any]]:
     """Aggregate only complete, owner-read Paper bot valuations by base asset."""
     assets: dict[str, dict[str, Any]] = {}
@@ -68,6 +150,179 @@ def verified_paper_asset_positions(bots: list[Any]) -> list[dict[str, Any]]:
     return [value for symbol, value in sorted(assets.items()) if symbol not in incomplete]
 
 
+def render_profile_plan_source_recovery(evidence, contract, *, locale="nl"):
+    """Explain a style follow-up from fresh profile/inventory, without price levels."""
+    if not str(locale).lower().startswith("nl") or not re.search(
+        r"\b(?:handelsstijl|profiel|risicoprofiel|trading\s*stijl)\b",
+        str((contract or {}).get("question") or ""), re.I,
+    ):
+        return None
+    targets = (contract or {}).get("targets") or []
+    if len(targets) != 1 or not isinstance(targets[0], dict):
+        return None
+    target = targets[0]
+    completed = [item for item in evidence if item.get("status") == "completed"
+                 and isinstance(item.get("data"), dict)]
+    profiles = [item["data"] for item in completed if item.get("scope") == "read_profile"]
+    inventories = [item["data"] for item in completed if item.get("scope") == "read_saved_setup_inventory"]
+    if (not profiles or any(row != profiles[0] for row in profiles)
+            or profiles[0].get("has_profile") is not True or not inventories
+            or any(row != inventories[0] or row.get("complete") is not True for row in inventories)):
+        return None
+    candidates = [row for row in inventories[0].get("setups") or []
+                  if isinstance(row, dict) and type(row.get("setup_id")) is int
+                  and row["setup_id"] == target.get("setup_id")]
+    if len(candidates) != 1:
+        return None
+    row = candidates[0]
+    asset = str((target.get("evidence") or {}).get("symbol") or "").upper()
+    if any(data.get("asset_filter") not in {None, asset}
+           or data.get("quote_currency_filter") not in {None, row.get("quote_currency")}
+           or (data.get("setup_count") is not None and data["setup_count"] != len(data.get("setups") or []))
+           for data in inventories):
+        return None
+    question = str(contract.get("question") or "")
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+    mentioned = mentioned_catalog_symbols(question)
+    raw_pairs = re.findall(r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", question, re.I)
+    if (mentioned and mentioned != {asset}
+            or raw_pairs and positive_trading_pair_mentions(question) != {tuple(str(row.get("pair") or "").upper().split("/"))}
+            or any(re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\s*$", question[:match.start()], re.I)
+                   for match in re.finditer(r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", question, re.I))):
+        return None
+    # Validate the selected inventory row without inventing a tool read.
+    from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
+    if (type(target.get("setup_id")) is not int or row.get("name") != target.get("name")
+            or not _selected_setup_sources_match(
+                evidence, asset, str(contract.get("question") or ""),
+                ("setup",), target["setup_id"], inventory_setup=row)):
+        return None
+    from backend.services.finn_v2_profile_readback import _NL_VALUES
+    profile = profiles[0].get("trader_profile") or {}
+    if not isinstance(profile, dict):
+        return None
+    if any(not isinstance(profile.get(field, []), list)
+           for field in ("trader_types", "risk_profiles", "investment_goals")):
+        return None
+    labels = [str(_NL_VALUES[value]) for field in ("trader_types", "risk_profiles", "investment_goals")
+              for value in profile.get(field) or [] if isinstance(value, str) and value in _NL_VALUES]
+    if not labels:
+        return None
+    lo, hi = (_number(row.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+    from decimal import Decimal
+    if lo is None or hi is None or not 0 <= Decimal(lo.replace(",", ".")) <= Decimal(hi.replace(",", ".")) <= 100:
+        return None
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+    name = safe_setup_choice_name(row["name"])
+    return (f"Je opgeslagen profiel noemt {', '.join(labels)}. Je setup ‘{name}’ "
+            f"legt een benchmarkscoreband van {lo}–{hi} vast. Die vooraf gekozen voorwaarde "
+            "geeft je een vaste controle voordat je een volgende aankoop overweegt. "
+            "Voor deze uitleg gebruik ik geen actuele score of prijsniveau. "
+            "Volgende check: lees de benchmark voor deze setup opnieuw en vergelijk die met "
+            "de opgeslagen band. Wil je dat ik die vergelijking eerst controleer?")
+
+
+def render_setup_inventory_source_question(evidence, contract, *, locale="nl", user_time_zone=None):
+    """Retain an actual multi-plan choice instead of an abstract source choice."""
+    if str(locale).split("-")[0] != "nl":
+        return None
+    question = str((contract or {}).get("question") or "")
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    facts = FinnV2RequestPreprocessorService().preprocess(message=question)
+    if (facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent
+            or not re.search(r"\b(?:plan\w*|setup\w*|strateg\w*)\b", question, re.I)
+            or re.search(r"\bbot\w*\b|\w+-bot\b|\b(?:setup|plan)\s*#?\s*\d+\b", question, re.I)
+            or (contract or {}).get("focused_setup_id") is not None
+            or (contract or {}).get("focused_strategy_id") is not None
+            or (contract or {}).get("saved_subject_reference")):
+        return None
+    if re.search(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", question, re.I):
+        return None
+    assets = _read_asset_mentions(question)
+    if len(assets) != 1:
+        return None
+    asset = next(iter(assets))
+    inventories = [item["data"] for item in evidence
+                   if item.get("scope") == "read_saved_setup_inventory" and item.get("status") == "completed"
+                   and isinstance(item.get("data"), dict)]
+    if not inventories or any(row != inventories[0] or row.get("complete") is not True
+            or row.get("asset_filter") not in {None, asset} or row.get("timeframe_filter") is not None
+            or row.get("quote_currency_filter") is not None or not isinstance(row.get("setups"), list)
+            or row.get("setup_count") not in (None, len(row["setups"])) for row in inventories):
+        return None
+    from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name, explicitly_named_setup
+    relevant = [row for row in inventories[0]["setups"] if isinstance(row, dict)
+                and str(row.get("symbol") or "").upper() == asset]
+    # Resolved model IDs are not a user's selection. The complete owner
+    # inventory, not zero/one arbitrary model target, defines these choices.
+    targets = [{"setup_id": row.get("setup_id"), "name": row.get("name")} for row in relevant]
+    if len(targets) < 2:
+        return None
+    matches = []
+    for target in targets:
+        rows = [row for row in inventories[0]["setups"] if isinstance(row, dict)
+                and type(row.get("setup_id")) is int and row["setup_id"] == target.get("setup_id")]
+        if (len(rows) != 1 or rows[0].get("name") != target.get("name")
+                or not _selected_setup_sources_match(
+                    tuple(item for item in evidence if item.get("scope") == "read_saved_setup_inventory"),
+                    asset, question, ("setup",), rows[0]["setup_id"], inventory_setup=rows[0])):
+            return None
+        matches.append(rows[0])
+    if (len({row["setup_id"] for row in matches}) != len(matches)
+            or {row["setup_id"] for row in matches} != {row.get("setup_id") for row in relevant}
+            or explicitly_named_setup(question, relevant)):
+        return None
+    names = ", ".join(f"‘{safe_setup_choice_name(row['name'])}’ ({row['pair']})" for row in matches[:5])
+    rest = f" en {len(matches)-5} andere" if len(matches) > 5 else ""
+    parent_prefix = ""
+    portfolios = [item["data"] for item in evidence if item.get("scope") == "read_portfolio"
+                  and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+                  and item.get("asset") in (None, asset) and item["data"].get("environment") in (None, "paper")]
+    held_snapshots = []
+    held_rows = []
+    for data in portfolios:
+        bots = [bot for bot in data.get("bots") or [] if isinstance(bot, dict)
+                and bot.get("is_live") is False and str(bot.get("symbol") or "").upper().split("/")[0] == asset]
+        if any(type(bot.get("bot_id")) is not int or type(bot.get("setup_id")) is not int
+               or type(bot.get("position_qty")) not in {int, float}
+               or not math.isfinite(bot["position_qty"]) or bot["position_qty"] < 0 for bot in bots):
+            held_snapshots = []
+            break
+        held = [bot for bot in bots if bot["position_qty"] > 0]
+        held_snapshots.append({(bot.get("bot_id"), bot.get("setup_id"), bot["position_qty"]) for bot in held})
+        held_rows.extend(held)
+    if held_snapshots and all(value == held_snapshots[0] for value in held_snapshots) and len(held_snapshots[0]) == 1:
+        bot_id, parent_id, _qty = next(iter(held_snapshots[0]))
+        parents = [row for row in matches if row["setup_id"] == parent_id]
+        if type(bot_id) is int and len(parents) == 1 and all(
+            (not bot.get("pair") or bot["pair"] == parents[0]["pair"])
+            and ("/" not in str(bot.get("symbol") or "") or bot["symbol"] == parents[0]["pair"])
+            and (bot.get("quote_currency") is None or bot["quote_currency"] == parents[0]["quote_currency"])
+            and (not bot.get("trading_pair") or bot["trading_pair"] == parents[0]["pair"])
+            and (bot.get("market_id") is None or bot["market_id"] == parents[0].get("market_id"))
+            for bot in held_rows
+        ):
+            parent = parents[0]
+            parent_prefix = (f"Je huidige Paper-positie is via bot {bot_id} gekoppeld aan setup "
+                             f"‘{safe_setup_choice_name(parent['name'])}’ ({parent['pair']}). "
+                             "Dit bewijst het aankoop-paar van een eerdere order niet. ")
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback, coach_source_coverage_gap
+            scoped_question = f"Wat betekenen mijn {parent['pair']}-planvoorwaarden voor mijn Paper-positie? Lees alleen."
+            topics = ("profile", "setup", "score")
+            checked = render_coach_source_fallback(asset=asset, topics=topics, evidence=evidence,
+                question=scoped_question, selected_setup_id=parent_id, user_time_zone=user_time_zone)
+            if checked and not coach_source_coverage_gap(asset=asset, topics=topics, evidence=evidence,
+                    answer=checked, question=scoped_question, selected_setup_id=parent_id, user_time_zone=user_time_zone):
+                return parent_prefix + checked
+            lo, hi = (_number(parent.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+            if lo is not None and hi is not None:
+                parent_prefix += (f"Controleer eerst of de eigen benchmark van {parent['pair']} "
+                                  f"aan de opgeslagen scoreband {lo}–{hi} voldoet. ")
+    return (parent_prefix + f"Je hebt meerdere opgeslagen {asset}-setups: {names}{rest}. "
+            "Welke setup wil je met je positie vergelijken? Dan controleer ik eerst de instap- en risicoregels van dat plan.")
+
+
 def known_read_facts(
     message: str, evidence: tuple[dict[str, Any], ...], locale: str,
     user_time_zone: str | None = None,
@@ -82,12 +337,84 @@ def known_read_facts(
     if len(pairs) > 1:
         return []
     pair = next(iter(pairs)) if pairs else None
+    if pair:
+        from backend.services.asset_catalog_service import positive_trading_pair_mentions
+        if (positive_trading_pair_mentions(message) != {tuple(pair.split("/"))}
+                or any(re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\s*$",
+                                 message[:match.start()], re.I)
+                       for match in re.finditer(re.escape(pair), message, re.I))):
+            return []
     bots = set(re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I))
     bot_id = int(next(iter(bots))) if len(bots) == 1 else None
     rows = [item for item in evidence if item.get("status") == "completed"
             and isinstance(item.get("data"), Mapping)]
     facts: list[str] = []
     if pair:
+        inventory_reads = [item["data"] for item in rows
+                           if item.get("scope") == "read_saved_setup_inventory"]
+        inventory_consistent = bool(inventory_reads) and all(
+            data == inventory_reads[0] and data.get("complete") is True
+            and data.get("asset_filter") in {None, pair.split("/")[0]}
+            and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
+            and data.get("timeframe_filter") is None
+            and isinstance(data.get("setups"), list)
+            and (data.get("setup_count") is None or data["setup_count"] == len(data["setups"]))
+            for data in inventory_reads
+        )
+        inventories = [entry for entry in inventory_reads[0]["setups"]
+                       if isinstance(entry, Mapping) and str(entry.get("pair") or "").upper() == pair
+                       and type(entry.get("setup_id")) is int] if inventory_consistent else []
+        inventory_ids = {entry.get("setup_id") for entry in inventories}
+        # A complete inventory can prove the position's parent even when a
+        # default active-setup read picked a different saved plan. Keep the
+        # exact linked fact; never substitute that default for the bot plan.
+        decisions = [decision for item in rows if item.get("scope") == "read_review_history"
+                     for decision in item["data"].get("latest_bot_decisions") or []
+                     if isinstance(decision, Mapping) and decision.get("is_live") is False
+                     and str(decision.get("symbol") or "").upper() == pair.split("/")[0]
+                     and decision.get("bot_pair_bound") is True
+                     and str(decision.get("pair") or "").upper() == pair
+                     and (bot_id is None or decision.get("bot_id") == bot_id)]
+        unique_decisions = {decision.get("decision_id"): decision for decision in decisions
+                            if type(decision.get("decision_id")) is int}
+        linked_fact = None
+        if (len(unique_decisions) == 1 and
+                (bot_id is not None or not re.search(r"\bbot\b", message, re.I))):
+            decision = next(iter(unique_decisions.values()))
+            linked = [bot for item in rows if item.get("scope") == "read_portfolio"
+                      for bot in item["data"].get("bots") or []
+                      if isinstance(bot, Mapping) and bot.get("is_live") is False
+                      and bot.get("bot_id") == decision.get("bot_id")]
+            parents = {bot.get("setup_id") for bot in linked if type(bot.get("setup_id")) is int}
+            named = {str(entry.get("name") or "") for entry in inventories
+                     if entry.get("setup_id") in parents}
+            parent_rows = [entry for entry in inventories if entry.get("setup_id") in parents]
+            if (len(parents) == len(named) == 1 and next(iter(named)) and len(decisions) == 1
+                    and len(parent_rows) == 1
+                    and parent_rows[0].get("symbol") in {None, pair.split("/")[0]}
+                    and parent_rows[0].get("quote_currency") in {None, pair.split("/")[1]}
+                    and (decision.get("market_id") is None or
+                         decision["market_id"] == parent_rows[0].get("market_id"))
+                    and linked and all(type(bot.get("setup_id")) is int
+                        and str(bot.get("symbol") or "").upper().split("/")[0] == pair.split("/")[0]
+                        and ("/" not in str(bot.get("symbol") or "") or str(bot["symbol"]).upper() == pair)
+                        and (not bot.get("pair") or str(bot["pair"]).upper() == pair)
+                        and (not bot.get("trading_pair") or str(bot["trading_pair"]).upper() == pair)
+                        and (not bot.get("quote_currency") or str(bot["quote_currency"]).upper() == pair.split("/")[1])
+                        and (bot.get("market_id") is None or bot["market_id"] == parent_rows[0].get("market_id"))
+                        and type(bot.get("position_qty")) in {int, float}
+                        and math.isfinite(bot["position_qty"]) and bot["position_qty"] > 0
+                        for bot in linked)):
+                from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+                from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
+                reason = bounded_decision_reason(decision.get("decision_reason"))
+                action = str(decision.get("action") or "")
+                if reason and action in {"hold", "buy", "sell"}:
+                    linked_fact = (f"Volgens de opgeslagen koppeling hoort deze Paper-positie bij "
+                                   f"setup ‘{safe_setup_choice_name(next(iter(named)))}’ en bot {decision['bot_id']}. "
+                                   f"Een afzonderlijk opgeslagen besluit van deze bot is {action}, "
+                                   f"met beslisreden: ‘{reason}’. Dit bewijst geen uitgevoerde order "
+                                   "of koppeling van dat besluit aan de huidige setup.")
         setups = {str(data.get("name") or "").strip() for item in rows
                   if item.get("scope") == "read_active_setup"
                   for data in [item["data"]]
@@ -95,10 +422,20 @@ def known_read_facts(
                   and isinstance(data.get("name"), str)
                   and 0 < len(data["name"].strip()) <= 100
                   and not re.search(r"[\x00-\x1f\x7f]", data["name"])}
-        if len(setups) == 1:
+        if inventory_reads and not inventory_consistent:
+            facts.append(f"De gelezen setupinventaris voor {pair} is niet eenduidig; ik kies geen plan uit tegenstrijdige bronnen.")
+        elif len(inventory_ids) > 1 and not any(
+            str(entry.get("name") or "").strip().casefold() in message.casefold()
+            for entry in inventories if str(entry.get("name") or "").strip()
+        ):
+            facts.append(f"Voor {pair} zijn {len(inventory_ids)} opgeslagen setups beschikbaar."
+                         + ("" if linked_fact else " Ik koppel je positie niet zonder controle aan één daarvan."))
+        elif len(setups) == 1:
             facts.append(f"Opgeslagen {pair}-setup: ‘{next(iter(setups))}’.")
         elif len(setups) > 1:
             facts.append(f"Voor {pair} zijn {len(setups)} verschillende opgeslagen setups gelezen; ik kies er niet één zonder koppeling.")
+        if linked_fact:
+            facts.append(linked_fact)
         scores = {(float(data["benchmark_score"]), str(
             data.get("oldest_indicator_source_observed_at") or ""
         )) for item in rows if item.get("scope") == "read_asset_scores"
@@ -147,19 +484,26 @@ def known_read_facts(
             if quantity is not None and re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
                 facts.append(f"Paper-positie van bot {bot_id}: {quantity} {symbol}; "
                              "deze positielezing bewijst geen handelspaar voor het botbesluit.")
-    if pair and re.search(r"\b(?:positie\w*|portefeuille|portfolio)\b", message, re.I):
-        asset = pair.split("/", 1)[0]
+    named_assets = _read_asset_mentions(message)
+    position_asset = pair.split("/", 1)[0] if pair else next(iter(named_assets)) if len(named_assets) == 1 else None
+    if position_asset and re.search(r"positie|position|portefeuille|portfolio", message, re.I):
+        asset = position_asset
         asset_positions = []
+        position_sources = []
         for item in rows:
             if item.get("scope") != "read_portfolio":
                 continue
             data = item["data"]
+            if data.get("environment") not in (None, "paper"):
+                continue
             summaries = data.get("paper_asset_positions")
             if not isinstance(summaries, list):
                 summaries = verified_paper_asset_positions(data.get("bots") or [])
-            asset_positions.extend(position for position in summaries
-                                   if isinstance(position, Mapping)
-                                   and position.get("asset") == asset)
+            matching_positions = [position for position in summaries
+                                  if isinstance(position, Mapping) and position.get("asset") == asset]
+            asset_positions.extend(matching_positions)
+            if matching_positions:
+                position_sources.append(data)
         distinct_positions = {(position.get("position_qty"),
                                position.get("position_value_eur"), position.get("bot_count"))
                               for position in asset_positions}
@@ -171,6 +515,15 @@ def known_read_facts(
             if quantity is not None and value is not None:
                 facts.append(f"Alle Paper-bots samen hebben {quantity} {asset} "
                              f"in positie, met een gelezen waarde van €{value}.")
+                from backend.services.finn_v2_source_moment_claims import _utc
+                clock_pairs = {(_utc(data.get("read_at")), _utc(data.get("valuation_as_of")))
+                               for data in position_sources}
+                if len(clock_pairs) == 1:
+                    read_at, valued_at = next(iter(clock_pairs))
+                    for moment, label in ((read_at, "Paper-portefeuille uitgelezen op"),
+                                          (valued_at, "Paper-waardering op")):
+                        if moment is not None:
+                            facts.append(f"{label} {_source_moment(moment, user_time_zone)}.")
         elif bot_id is not None and re.search(r"\bPaper\b", message, re.I):
             facts.append(f"De positie van bot {bot_id} zegt niet hoeveel {asset} "
                          "je in je totale Paper-botportefeuille hebt; die moet ik apart controleren.")
@@ -192,7 +545,8 @@ def complete_score_source_moments(
     if not re.search(r"\b(?:benchmark(?:score)?|score(?:meting|componenten|s)?)\b", text, re.I):
         return text
     # Never append a second clock to wash an existing (possibly wrong) claim.
-    if re.search(r"\b(?:oudste\s+indicatorbron|oldest\s+(?:indicator\s+)?source)\b", text, re.I):
+    from backend.services.finn_v2_source_moment_claims import OLDEST_SCORE_SOURCE_MARKER
+    if re.search(r"\b" + OLDEST_SCORE_SOURCE_MARKER + r"\b", text, re.I):
         return text
     from backend.services.finn_v2_source_moment_claims import _DATED_MOMENT
     for marker in re.finditer(r"\bbronmetingen\b", text, re.I):
@@ -446,6 +800,15 @@ def narrowed_read_question(original: str, scope: str, locale: str) -> str | None
         return None
     if scope == "read_review_history" and bot is None and pair is None:
         return None
+    if scope == "read_active_setup" and pair is None:
+        if re.search(r"\b[A-Z][A-Z0-9]*/[A-Z][A-Z0-9]*\b", original, re.I):
+            return None
+        assets = _read_asset_mentions(original)
+        if len(assets) == 1:
+            asset = next(iter(assets))
+            return {"nl": f"Welke opgeslagen setups heb ik voor {asset}? Lees alleen.",
+                    "en": f"Which saved setups do I have for {asset}? Read only.",
+                    "de": f"Welche gespeicherten Setups habe ich für {asset}? Nur lesen."}[language]
     if scope in {"read_active_setup", "read_linked_strategy", "read_asset_scores",
                  "read_market_snapshot", "read_latest_report"} and pair is None:
         return None

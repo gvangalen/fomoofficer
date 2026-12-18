@@ -2114,7 +2114,21 @@ def _minimal_read_answer(
             if isinstance(item, dict)
         )
     text = prepared.response.text.strip()
-    from backend.services.finn_v2_guided_read_scope import complete_score_source_moments
+    from backend.services.finn_v2_guided_read_scope import (
+        complete_score_source_moments, render_setup_inventory_source_question, known_read_facts,
+    )
+    inventory_question = render_setup_inventory_source_question(
+        current_evidence, getattr(prepared.response, "turn_contract", None),
+        locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+    )
+    if inventory_question:
+        # A default model-selected plan is not the user's choice. Resolve the
+        # real owner inventory before publishing advice about an arbitrary one.
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        known = [fact for fact in known_read_facts(message, current_evidence, getattr(prepared, "locale", "nl"), user_time_zone)
+                 if current_source_moments_supported(fact, current_evidence, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone)]
+        text = " ".join([*known, inventory_question])
     from backend.services.finn_v2_source_moment_claims import score_evidence_for_followup
     snapshot_evidence = (score_evidence_for_followup(current_evidence, previous)
                          if prepared.response.uses_previous_response else current_evidence)
@@ -2570,7 +2584,11 @@ def _minimal_read_answer(
         if recovered := source_bound_coach_recovery():
             return recovered
         from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
-        partial = render_source_moment_partial(
+        from backend.services.finn_v2_guided_read_scope import render_selected_setup_source_recovery
+        partial = render_selected_setup_source_recovery(
+            current_evidence, getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"),
+        ) or render_source_moment_partial(
             question=message, evidence=current_evidence,
             locale=getattr(prepared, "locale", "nl"),
         )
@@ -2612,6 +2630,18 @@ def _minimal_read_answer(
             }.get(language, "Dit antwoord klopt niet met je opgeslagen profiel."),
             "profile_presence_conflicts_with_source", evidence,
         )
+    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
+        from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+        partial = render_profile_plan_source_recovery(
+            current_evidence, getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"),
+        )
+        if (partial and current_source_moments_supported(
+                partial, current_evidence, question=message, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(partial, evidence, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(partial, evidence)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(partial, evidence)):
+            text = partial
     if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
         if recovered := source_bound_coach_recovery():
             return recovered
@@ -2726,6 +2756,8 @@ def _guided_read_recovery(
     if answer.status != "unavailable" or (not incomplete_contract and answer.reason not in {
         "coach_source_incomplete", "selected_setup_portfolio_unverified",
         "bot_plan_lineage_unverified", "mixed_bot_position_source_incomplete",
+        "source_moment_conflicts_with_source", "price_relation_conflicts_with_source",
+        "latest_quote_conflicts_with_source",
     }):
         return answer
     facts = FinnV2RequestPreprocessorService().preprocess(message=message)
@@ -2739,6 +2771,12 @@ def _guided_read_recovery(
         "coach_evidence_plan",
     ) or {}
     allowed = set(plan.get("read_tools") or ())
+    if not allowed:
+        # A read contract, not one particular coach-question classifier,
+        # determines which completed owner sources can support a partial.
+        allowed = {row.get("scope") for row in
+                   (getattr(prepared.response, "turn_contract", None) or {}).get("evidence_fields") or []
+                   if isinstance(row, dict)}
     if not allowed:
         return answer
     # Only offer a choice when its safe, narrower follow-up can preserve the
@@ -2765,21 +2803,42 @@ def _guided_read_recovery(
     }
     readable = [scope for scope in labels if scope in observed
                 and narrowed_read_question(message, scope, language) is not None]
+    if "read_active_setup" in readable and re.search(r"\b(?:plan\w*|setup\w*)\b", message, re.I):
+        readable = ["read_active_setup", *(scope for scope in readable if scope != "read_active_setup")]
     if not readable:
         return answer
     completed = tuple(
         item for call in prepared.response.tool_trace
         for item in (call.get("result") or {}).get("results") or []
-        if isinstance(item, dict) and item.get("scope") in allowed
+        if isinstance(item, dict) and (item.get("scope") in allowed or
+            item.get("scope") == "read_saved_setup_inventory" and "read_active_setup" in allowed)
         and item.get("status") == "completed" and isinstance(item.get("data"), dict)
     )
     known = known_read_facts(message, completed, language, user_time_zone)
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    # A rejected score/source clock must not re-enter through its partial
+    # summary. Only independently supported typed facts survive recovery.
+    known = [fact for fact in known if current_source_moments_supported(
+        fact, completed, question=message, typed_recovery=True, user_time_zone=user_time_zone,
+    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(fact, completed)]
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    inventory_question = render_setup_inventory_source_question(
+        completed, getattr(prepared.response, "turn_contract", None), locale=language, user_time_zone=user_time_zone,
+    )
+    if inventory_question:
+        text = " ".join([*known, inventory_question])
+        if (current_source_moments_supported(text, completed, question=message, typed_recovery=True,
+                                          user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(text, completed, user_message=message)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(text, completed)):
+            return FinnResponsesVerifiedAnswer("completed", text, "saved_setup_collection", completed)
     score_followup_needed = (
         language == "nl"
         and "read_asset_scores" in allowed
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I)
         and (any(fact.startswith(("Een geverifieerde score", "De gelezen scores"))
                  for fact in known)
+             or not any(fact.startswith("Laatst gelezen score") for fact in known)
              or (re.search(r"\b(?:actuele|huidige)\s+(?:benchmark)?score\b", message, re.I)
                  and any(fact.startswith("Laatst gelezen score") for fact in known)))
         and narrowed_read_question(message, "read_asset_scores", language) is not None
@@ -2819,6 +2878,9 @@ def _guided_read_recovery(
             "en": f"I read {first} and {second} separately, but cannot reliably combine them into one answer. Would you like me to discuss {first} or {second} first?",
             "de": f"Ich habe {first} und {second} einzeln gelesen, kann sie aber nicht verlässlich zu einer Antwort verbinden. Soll ich zuerst {first} oder {second} besprechen?",
         }[language]
+        if language == "nl" and any(fact.startswith("Volgens de opgeslagen koppeling") for fact in known):
+            text = ("Controleer voor een volgende stap de instapregels van deze gekoppelde setup. "
+                    f"Wil je dat ik eerst {first} of {second} bespreek?")
     if known:
         text = " ".join(known) + " " + text
     return FinnResponsesVerifiedAnswer(

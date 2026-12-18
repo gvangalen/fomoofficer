@@ -382,6 +382,24 @@ class FinnResponsesReadExecutor:
                 "Do not shorten a dated report source to a day "
                 "and month merely because the user's question omitted the year."
             )
+        if any(item.get("scope") == "read_bot_status" for item in results):
+            output["decision_reason_boundary"] = (
+                "latest_decision.decision_reason is the saved explanation for that decision. "
+                "guardrail_reason is a separate execution/safety outcome, not its causal reason. "
+                "Use the saved reason when explaining why the bot decided; name an execution "
+                "block separately and never turn 'no proposal' into a quoted saved reason. "
+                "If decision_reason is absent, say the saved explanation is unavailable."
+            )
+        if call.name == "get_active_plan_and_strategy" and call.inputs.get("setup_name"):
+            output["selected_setup_boundary"] = (
+                "The user has selected a specific existing setup by name. Explain that "
+                "selected setup; do not ask them to choose it again or treat another setup's "
+                "score band as its rule. A no_score_filter condition is an intentional saved "
+                "plan fact, not a missing score range to invent. Use this setup's linked "
+                "bot status and latest_decision.decision_reason when available to explain "
+                "the saved outcome separately from its current plan rules. Finish with one "
+                "specific check within this chosen plan, not a request to choose another plan."
+            )
         if call.name == "get_personal_coaching_context":
             output["evidence_boundary"] = (
                 "These are owner-scoped saved facts and at most five latest active "

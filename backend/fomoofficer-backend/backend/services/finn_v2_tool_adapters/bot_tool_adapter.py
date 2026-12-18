@@ -10,6 +10,7 @@ from backend.services.finn_v2_tool_adapters.display_source_moment import (
 )
 
 from backend.schemas.finn_v2_evidence_schema import BotStatusData, LinkedBotData
+from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
 
 
 class BotToolAdapter:
@@ -76,6 +77,10 @@ class BotToolAdapter:
                     "execution_failure": scores.get("execution_failure"),
                     "strategy_reason": scores.get("strategy_reason"),
                 }, bool(bot.get("is_live")))
+                saved_reason = bounded_decision_reason(next(iter(
+                    BotService._display_reasons(decision.get("reason_json"))
+                ), None))
+                guardrail_reason = bounded_decision_reason(safety["reason"]) if safety else None
                 latest = {
                     "decision_id": decision["id"], "action": decision["action"],
                     "decision_kind": decision.get("decision_kind") or "assessment",
@@ -86,7 +91,9 @@ class BotToolAdapter:
                     "execution_failure": scores.get("execution_failure") if is_exit else None,
                     "safety_state": safety["state"] if safety else None,
                     "reason_code": safety["reason_code"] if safety else None,
-                    "reason": safety["reason"] if safety else None,
+                    "decision_reason": saved_reason,
+                    "guardrail_reason": guardrail_reason,
+                    "reason": saved_reason or guardrail_reason,
                     "next_step": safety["next_step"] if safety else None,
                     "safety_checked_at": display_source_moment(safety["checked_at"]) if safety else None,
                 }

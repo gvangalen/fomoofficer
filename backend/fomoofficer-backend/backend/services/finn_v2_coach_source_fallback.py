@@ -122,11 +122,14 @@ def _requested_pair_scope(question: str, asset: str) -> tuple[str | None, bool]:
 def _selected_setup_sources_match(
     evidence: tuple[dict[str, Any], ...], asset: str, question: str,
     topics: tuple[str, ...], selected_setup_id: int,
+    *, inventory_setup: dict[str, Any] | None = None,
 ) -> bool:
     """Keep every claim in a selected-plan answer on the same saved market."""
     setups = [item.get("data") for item in evidence
               if item.get("scope") == "read_active_setup"
               and item.get("status") == "completed"]
+    if not setups and inventory_setup is not None:
+        setups = [inventory_setup]
     if not setups or any(not isinstance(row, dict) for row in setups):
         return False
     requested_pair, valid_scope = _requested_pair_scope(question, asset)
@@ -988,6 +991,10 @@ def render_coach_source_fallback(
                     lead = "Ik zou de grens niet verlagen alleen om de huidige score te laten passen. " + lead
                 if "conservative" in risk and "profile" not in topics and not (low <= current <= high):
                     lead += " Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl."
+                if "score" not in topics:
+                    source_at = _source_moment(score.get("oldest_indicator_source_observed_at"), user_time_zone)
+                    if source_at:
+                        lead += f" De oudste indicatorbron voor die score is van {source_at}."
                 lines[0] = lead
                 lines[-1] = (f"Volgende controle: toets bij de volgende beoordeling opnieuw of de {pair}-benchmark "
                              f"binnen {_number(low)}–{_number(high)} valt, samen met de overige voorwaarden van deze setup.")
