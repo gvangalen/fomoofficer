@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
-Phase: `DEPLOYING`.
+Phase: `LIVE_READY_FOR_INDEPENDENT_QA`.
 Only active goal: user requested both live830a findings repaired, complete
 local validation, deployment and independent re-QA. Branch
 `codex/cfo-plan-source-reason-20261218`, base main/live
@@ -67,9 +67,20 @@ prior journey, question, threshold or case was removed. Original live handoff
 is `docs/operations/cfo-score-live-qa-830a6914.md`. PR#1784 exact-head CI50403839786 passed all5 jobs and was merged as
 `8c432937b17f4c276c2f0936cefac4e751fbd044`. Build verified the merged
 backend/frontend/mobile trees are identical to frozen51d2 application source.
-MainCI50405348924 passed all5 jobs. AutoDeploy50406599002 is in progress;
-public identity checks and independent live QA remain pending.
-Current public production has not yet been claimed as8c432.
+MainCI50405348924 passed all5 jobs; AutoDeploy50406599002 succeeded.
+At2026-12-18T23:03:36Z Build measured main/backend/frontend exact
+`8c432937b17f4c276c2f0936cefac4e751fbd044`, both public HTTP200, backend
+statusok; backend/frontend buildtime2026-12-18T23:01:19Z. Public proof:
+`docs/operations/cfo-plan-source-deploy-proof-8c432937b.json`, SHA256
+`035994dc6bb8f6b36c486305c76daa65c5f5b3720b16498a13f468727021d31c`. Build performs no authenticated production runtime tests.
+Independent live QA is now ready for explicit handoff using
+`docs/operations/cfo-plan-source-live-qa-goal.md`; no live acceptance claimed.
+The immutable goal includes both exact failed flows with refresh/restore,
+prior supported regression scope, owner/pair/source boundaries, and existing
+protected auth/transport profiles sequentially with business-write flagsfalse.
+Full controlled production fixtures and different browser-owner raw transport
+fields remain outside unsupported runner capabilities and must be marked
+UNTESTED rather than inferred.
 Evidence/status updates stay on separate branch
 `codex/cfo-plan-source-evidence-20261218`, without changing main or triggering
 another production deployment. CI/deployment/new live QA are distinct gates. Build will verify only final public SHA/health after
