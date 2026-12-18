@@ -168,7 +168,14 @@ Actual push delivery remains unavailable with unconfigured VAPID keys; this
 release does not silently enroll browsers or send test notifications. Native
 bundle exports do not constitute a physical-device test or a store release.
 
-## Broker compatibility recovery
+## Broker compatibility recovery (historical initial attempts)
+
+The initial attempt below was superseded by the completed binary-based,
+queue-preserving Redis recovery in [the 18 December runbook](redis-broker-upgrade-2026-12-18.md).
+Redis 7.2.17 and Python 3.11.18 are already live; PR #1769 does not migrate
+the broker again. This section retains the failed attempt and its boundaries
+as historical evidence, not the current cutover procedure.
+
 
 The first release failed against the actual Redis 6.0.16 broker. Celery 5.7
 requires Kombu >=5.7 and Redis >=6.2; pairing Celery 5.7 with old Kombu is not a
@@ -205,5 +212,5 @@ restores old packages plus the SHA-verified cold snapshot while writers remain
 fenced. Once writers resume, recovery is forward-only. A power loss/SIGKILL
 requires operator recovery from the recorded phase, fence and root-private
 snapshots; never automatically overwrite newer data. Broker maintenance and
-Auto Deploy must have one exclusive owner; the current concurrent rollout is
-a release blocker until coordinated.
+Auto Deploy must have one exclusive owner. On 18 December the other Build
+chat agreed to pause deployments while PR #1769 completes its release and QA.

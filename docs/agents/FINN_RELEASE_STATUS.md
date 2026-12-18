@@ -6,24 +6,54 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Deployment runtime reconciliation (18 December 2026)
 
-Phase: `LOCAL_VALIDATION_IN_PROGRESS`.
-Active user goal: finish, test and deploy PR #1769 on current main `cf5ba6ae`.
-The original security batch is already live; Redis 7.2.17 and Python 3.11.18
-were verified on the host. This candidate changes deployment tooling only:
-actual Celery broker version preflight, Redis 7.2 parity, scoped PM2 runtime
-reconciliation and preserved helper for legacy rollback. It retains the later
-queue-preserving Redis recovery tools and all readiness/fallback gates.
+Phase: `READY_FOR_CI_MERGE_DEPLOY`.
+Active user goal: finish, test and deploy [PR #1769](https://github.com/gvangalen/fomoofficer/pull/1769)
+on main `cf5ba6ae`. The original security batch is already live; Redis 7.2.17
+and Python 3.11.18 were verified on the host. This candidate adds actual
+Celery broker version preflight, Redis 7.2 parity, scoped PM2 runtime
+reconciliation and a preserved helper for legacy rollback. It retains the
+later queue-preserving Redis recovery tools and all readiness/fallback gates.
+It also removes broker-URL startup logging and captures both PM2 stdout/stderr.
 No financial actions, product data or protected QA profile changes are included.
-The prior 36-case focused suite passed after merging current main; remaining
-validation and independent reviews are recorded before release. Earlier
-recovery evidence belongs to prior source, not this integrated candidate.
-Deployment ownership is being coordinated with the other active Build chat.
-No production deployment or independent acceptance is claimed for PR #1769 yet.
+
+Measured local validation: full backend suite **7,390 passed, 10 existing
+PostgreSQL-conditional skips**; final targeted ops/runtime/broker/probe suite
+**51 passed**, plus a real synthetic-credential Celery startup check. The
+frontend typecheck, 151 command tests, 13 proposal tests and production build
+passed. Actual isolated Redis 7.2.17 passes the real version gate, Kombu 5.7
+unacked recovery and SSE Lua admission/release with DB15 clean afterwards;
+a real isolated Redis 6.0.16 is rejected. QA, Security and Architecture
+independently reviewed the bounded ops change without a remaining blocker.
+No readiness, assertion, timeout or contract threshold was lowered.
+
+Isolated real worker/provider matrix **38/38**, SHA-256
+`c18c1dda7c6091f73feea6ff5ba502fb0bb04c4f4484ccaaf82db031015d020f`.
+The first complete action matrix was **17/18**, with an SSE EOF in the final
+incomplete-input follow-up of update_strategy; action execution, idempotency,
+owner denial and its first confirmed-strategy follow-up had passed. Retained
+red artifact SHA-256 `605b5f1376555fd23e5f4cc2d8ce0adc0215322a97fdc0f50c99e3292c07329a`.
+The unchanged focused retest passed **1/1**, SHA-256
+`566a015b5a8eae5e7c39a64f49d9408292053f638f23d364215567b261859458`.
+The full unchanged action retry passed **18/18**, SHA-256
+`e265fd4fd3bc98de3fe9cab76947211d51a00ef19d09f2f1e2173b98a60b1c07`.
+QA inspected all three artifacts; the original observation is retained with
+unproven cause, not declared fixed. All matrices used synthetic local owners,
+zero broker orders, zero Live calls and zero Live bots. Separate Compose
+project security1769/API18019 did not share the other Build chat's local stack.
+
+The other Build chat explicitly paused deployments until this release and its
+QA are terminal. After exact-head CI, main CI and Auto Deploy, Build verifies
+only public backend/frontend HTTP200 and matching final SHA. Independent QA
+then owns the existing protected auth_preflight (normal bounded session,
+revoke/reuse401) and read-only public headers/CORS/availability checks on that
+immutable SHA, with both fixture-action flags false. No protected workflow,
+fixture credentials, ordinary-user writes or Live actions belong to Build.
+No deployment or independent live acceptance is claimed for PR #1769 yet.
 
 ## Previous bot continuation and QA authentication repair (18 December 2026)
 
 Phase: `LOCAL_GATES_ACCEPTED_AWAITING_FINAL_CI`.
-Only active goal: the user explicitly requested fixing the bot304 follow-up
+Previous user goal: the user explicitly requested fixing the bot304 follow-up
 and QA authentication failures together, full testing, deployment and new
 independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
 on exact live `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`. Previous live QA
