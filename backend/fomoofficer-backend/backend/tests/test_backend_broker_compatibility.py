@@ -46,3 +46,19 @@ def test_gate_selects_the_same_broker_as_celery(monkeypatch):
     assert gate.configured_broker_url() == "redis://actual-broker:6379/2"
     monkeypatch.setenv("CELERY_BROKER_URL", "")
     assert gate.configured_broker_url() == ""
+
+
+def test_celery_startup_does_not_log_broker_credentials():
+    import os
+    import subprocess
+    import sys
+
+    secret = "synthetic-broker-password-must-not-be-logged"
+    result = subprocess.run(
+        [sys.executable, "-c", "from backend.celery_task.celery_app import celery_app"],
+        cwd=ROOT / "backend/fomoofficer-backend",
+        env={**os.environ, "CELERY_BROKER_URL": f"redis://synthetic-user:{secret}@127.0.0.1:6379/0"},
+        text=True, capture_output=True, timeout=30,
+    )
+    assert result.returncode == 0
+    assert secret not in result.stdout + result.stderr
