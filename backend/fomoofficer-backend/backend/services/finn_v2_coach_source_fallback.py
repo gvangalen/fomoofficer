@@ -97,6 +97,11 @@ def _rows(evidence: tuple[dict[str, Any], ...], scope: str, asset: str) -> list[
         data = item.get("data")
         if not isinstance(data, dict):
             continue
+        # Closed-trade reflections share this scope but are a different
+        # projection. They cannot supersede a completed bot-decision read.
+        # An explicit empty decision list is still authoritative.
+        if scope == "read_review_history" and "latest_bot_decisions" not in data:
+            continue
         symbol = str(data.get("symbol") or data.get("asset") or item.get("asset") or "").upper()
         if symbol and symbol.split("/", 1)[0] != asset:
             continue

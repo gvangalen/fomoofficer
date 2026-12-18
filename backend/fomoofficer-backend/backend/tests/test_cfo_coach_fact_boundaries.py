@@ -214,3 +214,19 @@ def test_owned_position_advice_requires_the_shared_plan_sources_without_a_buy_ke
     assert {'read_profile','read_portfolio','read_active_setup','read_linked_strategy','read_review_history'} <= set(plan.read_tools)
     assert not personal_trading_decision_request(question,named_asset_count=1,read_only=False)
     assert not personal_trading_decision_request(f'Wat vind jij van {asset}?',named_asset_count=1,read_only=True)
+
+
+def test_closed_trade_projection_does_not_erase_a_same_turn_bot_decision():
+    from backend.services.finn_v2_coach_source_fallback import _rows, render_coach_source_fallback
+    rows=deepcopy(list(evidence()))
+    rows.append(dict(scope='read_review_history',status='completed',asset='SOL',data=dict(
+        latest_bot_decisions=[dict(bot_id=7,symbol='SOL',is_live=False,action='hold',
+            decision_at='2026-12-18T13:22:22+00:00',safety_reason='Voorwaarden niet vervuld')],paper_fills=[])))
+    rows.append(dict(scope='read_review_history',status='completed',asset='SOL',data=dict(
+        closed_trades=[],reviews_inspected=0)))
+    answer=render_coach_source_fallback(asset='SOL',topics=('setup','bot'),evidence=tuple(rows),
+        question='Mijn Paper-bot 7 kocht niet. Wat raad jij aan voor mijn plan?')
+    assert answer and 'hold' in answer and 'Voorwaarden niet vervuld' in answer
+    assert 'geen eenduidig' not in answer
+    rows.append(dict(scope='read_review_history',status='completed',asset='SOL',data=dict(latest_bot_decisions=[])))
+    assert _rows(tuple(rows),'read_review_history','SOL')==[dict(latest_bot_decisions=[])]
