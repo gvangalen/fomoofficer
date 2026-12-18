@@ -6,13 +6,40 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO coach quality repair batch (18 december 2026)
 
-Phase: `RELEASE_CANDIDATE_AWAITING_CI_MERGE_DEPLOY`.
+Phase: `LIVE_NOT_ACCEPTED_P2_BOT_CONTINUATION`.
 Active user goal: read the trader logbook, build a repeatable quality matrix,
 repair the disclosed coaching failures together and have them independently tested.
 The user subsequently explicitly requested merging PR #1779, deployment and
 independent live QA. Only this candidate is active.
 Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
-No candidate from this batch has been deployed or live-accepted.
+PR #1779 merged after successful exact-head CI 50331123024.
+Merged main revision: `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`.
+Main CI 50332610622 and Auto Deploy 50334101975 succeeded. At
+2026-12-18T16:08:29Z, Build verified main, successful deployment, public backend
+HTTP 200/status ok and public frontend HTTP 200 all identify exactly this SHA.
+Both public build timestamps are 2026-12-18T16:06:51Z. No newer main deployment
+was pending at handoff. Build evidence: `/tmp/cfo-coach-release-3b90e954.json`.
+Independent live QA completed on this immutable revision: NOT_ACCEPTED due to
+one P2 bot304 continuation defect. QA executed 24 visible read-only chat turns
+and completed the supported scope. A natural follow-up loses the selected bot
+proposal/fill subject and omits requested current position value/cost; a later
+explicit first-turn question succeeds. No hard owner/pair/action violation was
+observed. Full controlled 25-turn production coverage remains UNTESTED.
+
+Protected auth_preflight 50334776832/1 failed HTTP401. Separate protected
+existing_run_transport_audit 50336505552/1 passed: public own GET/SSE200 and
+identical terminal envelopes, known distinct-owner GET/SSE404, session revoked
+then401. This does not erase the separate generic-auth failure or prove parity
+for new browser runs. Both runs performed zero business-fixture writes and
+zero confirmation/execution/Live calls. QA made no orders or bot activations.
+
+Sanitized final report: `docs/operations/cfo-coach-quality-live-qa-3b90e954.md`,
+SHA-256 `216a4345f081195b603f571c665d9efdf0f08e92bde61d5559d2828eb60f0913`.
+Exact failing questions and expected behavior are in that repair handoff.
+The candidate remained unchanged; QA independently rechecked main/backend/
+frontend identity after its matrix. This measured status is in the release
+evidence branch and does not change production. No new repair/deployment is
+claimed by this verdict.
 
 Independent local QA accepted all 16 journeys / 25 individual coach turns
 on source `55a53f2f7913ba72cc40bc417062ed3ec59f1079`. The real local
@@ -73,6 +100,17 @@ permitted execution, evidence and verdict. Unsupported cases remain explicitly
 UNTESTED and prevent a claim that the full matrix passed. QA completes the
 agreed supported matrix, reports any failure to Build and publishes one scoped
 ACCEPTED/NOT_ACCEPTED verdict with sanitized evidence and checksums.
+
+### Live coverage limit found during QA preparation
+
+The existing protected production runner does not expose a profile for the
+whole 25-turn public local matrix. QA will execute the currently supported
+read-only browser/account and permitted runner checks after final identity
+handoff. Controlled score changes/source outages, controlled second-owner
+fixtures, exact two-plan fixtures and unlinked historical-fill fixtures remain
+UNTESTED wherever the existing allowed operations cannot prove them. No runner
+permissions are broadened for this release. A scoped live verdict must remain
+separate from full local matrix acceptance and cannot claim all 25 live cases.
 
 ## Supplementary CFO runtime checks accepted (18 december 2026)
 
