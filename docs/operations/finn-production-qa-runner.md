@@ -360,8 +360,14 @@ separately reported as `ssh` by the workflow artifact.
 The `manifest_version` maintenance profile is the exception: it validates only
 the sealed source hash and shape and never requests a product endpoint or token.
 
-`auth_preflight` stops there. It is the only profile used to validate this
-operational provision; it does not submit a FINN content case.
+`auth_preflight` uses the normal SID-backed authentication mechanism for the
+marked, active and verified QA owner. It creates one session with a five-minute
+expiry, requires `/api/auth/me` HTTP 200, revokes that session in `finally`,
+and requires reuse of the same token to return HTTP 401. The temporary auth
+session is the only intentional write; `business_fixture_writes` remains zero.
+Both `allow_fixture_actions` and `allow_safe_fixture_execution` must be false.
+It does not submit a FINN content case or perform broker/Live actions. This
+preflight behavior does not change the token contract of other profiles.
 
 `trade_review_preflight` requires `manifest_id=none`, no bundle and both
 fixture-action flags off. After authentication it reads the review list, spot
