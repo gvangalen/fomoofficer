@@ -198,9 +198,9 @@ def seed(journey):
                 c.execute(text("""INSERT INTO bot_executions(user_id,bot_order_id,status,filled_qty,avg_fill_price)
                     VALUES(:u,:o,'filled',0.1,100)"""),dict(u=owner,o=order_id))
                 c.execute(text("""INSERT INTO bot_ledger(user_id,bot_id,order_id,decision_id,market_id,
-                    entry_type,symbol,cash_delta_eur,qty_delta,price_eur,note,meta,ts)
+                    entry_type,symbol,cash_delta_eur,qty_delta,price_eur,note,meta,valuation_version,ts)
                     VALUES(:u,:b,:o,NULL,NULL,'execute',:s,-10,0.1,100,
-                    'Synthetic unlinked historical fill','{}'::jsonb,:at)"""),
+                    'Synthetic unlinked historical fill','{}'::jsonb,2,:at)"""),
                     dict(u=owner,b=bot,o=order_id,s=symbol,at=when+timedelta(minutes=1)))
             c.execute(text("""INSERT INTO market_data(symbol,market_id,quote_currency,price,change_24h,timestamp,source_observed_at,price_provider,is_final_candle)
                 VALUES(:s,:m,:q,:price,-3,:at,:at,'local_quality_fixture',FALSE)"""),dict(s=symbol,m=market,q=q,price=80 if index==0 else 160,at=now-timedelta(minutes=2)))
