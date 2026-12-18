@@ -765,3 +765,42 @@ This profile tests the preference lifecycle and a later profile read. It does
 not prove exact BTC-pair selection, visible browser UI, public polling/SSE, or
 the advice-to-Paper-result learning chain. Those require separate, reviewed
 profiles and acceptance.
+
+
+## Existing run transport and owner audit
+
+`existing_run_transport_audit` is a supplementary, non-manifest QA profile on
+`https://fomoofficer.com` (or the explicitly selected legacy origin). Both
+fixture-action flags must be false, manifest `none`, no encrypted bundle.
+`run_label=audit-existing-<32 lowercase hex characters>` identifies one exact
+browser run explicitly disclosed in the active QA goal. It is not a user ID
+or an arbitrary URL. The workflow input is visible in workflow metadata; the
+sanitized report replaces it with a generic label even on early failures.
+
+The designated `FINN_QA_USER_ID` must be an active, verified ordinary-role
+synthetic account marked `finn_production_qa_v1`, without exchange keys or Live
+bots. The profile selects only its own latest completed READ run, joined to
+its owner-bound conversation, with execution disallowed and no proposal. If
+no such existing run exists it reports a missing prerequisite; it does not
+create a chat, change a fixture or substitute another owner. The supplied
+browser run must exist under a different owner. Only that existence boolean
+is read; its message, response and identity are not queried.
+
+Authentication uses a normal five-minute persisted SID session for the exact
+marked fixture, with an unknowable random refresh hash and no issued refresh
+credential. The only database writes are creation and final revocation of
+this authentication row. No user/profile, conversation, run, proposal, bot,
+order or balance row is changed. Revocation runs in `finally`; expiry bounds
+an interrupted process. This replaces no product authentication rule and does
+not use the older SID-less QA token helper.
+
+The probe requires actual public HTTP GET and terminal SSE for the protected
+owner's existing READ run, exact terminal-envelope equality, plus HTTP 404
+for both GET and SSE against the known other-owner browser run. It refuses
+redirects, bounds response sizes/timeouts, discards foreign response bodies,
+and never emits bearer tokens, raw envelopes or owner identifiers. After
+revocation the same access credential must receive HTTP 401. The report
+contains fixed booleans, statuses and an envelope checksum. This proves
+transport on the protected run and the negative cross-owner access boundary;
+it does not claim SSE was measured on the original browser run. The latter's
+positive owner read and stored order linkage are recorded separately by QA.

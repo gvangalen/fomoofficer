@@ -4,6 +4,100 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Supplementary CFO transport and owner audit (18 december 2026)
+
+Phase: `QA_RUNNER_LOCAL_VALIDATION_PENDING_CI`.
+Active user goal: complete the remaining public polling/SSE, stored order
+binding and second-owner checks after the accepted CFO context repair.
+Branch: `codex/cfo-read-audit-20261218`. Application API, services, schemas,
+frontend and mobile are unchanged from live `a7b8866e`.
+
+Independent QA measured the existing browser owner's two trade APIs and
+history: the same filled Paper order has `decision_id=null`; the distinct
+planned decision is not linked. Its symbol is `BTC`, not an explicit quoted
+pair. This supports CFO's separation of the trade from the proposal and does
+not establish that advice was followed. Sanitized artifact
+`/tmp/cfo-qa-open-checks-a7b8866e.md`, SHA-256
+`b5534afabdcc48d91909edc2892befff2326de3791bb8b10dfb5bf6ed1c3e83f`.
+
+The existing protected auth preflight on that exact SHA/origin failed HTTP
+401 in [QA run 50277215474](https://github.com/gvangalen/fomoofficer/actions/runs/50277215474).
+No content or action case ran. The source's older issuer lacks a session SID;
+the new narrow `existing_run_transport_audit` profile uses a normal five-minute
+SID session for only the marked, active, verified QA owner, revoked in
+`finally`. Its auth-session lifecycle is the only database mutation. Both
+business-fixture flags stay off; no user, chat, bot, order or balance changes.
+The profile compares actual public GET/SSE for an existing protected-owner
+completed READ run and tests both routes for HTTP 404 on a known other-owner
+browser run. Missing source/session prerequisites fail explicitly. Reports
+never include tokens, response text or owner identifiers, including on early
+release mismatch. No new product endpoint or auth exception was introduced.
+
+Local focused runner tests, including workflow-boundary checks: **195 passed**. An actual local PostgreSQL and
+FastAPI HTTP probe with two synthetic owners measured GET/SSE HTTP 200 and
+identical envelopes, other-owner GET/SSE HTTP 404, and revoked-session HTTP
+401, with zero orders. Artifact `/tmp/cfo-read-audit-local-integration.json`,
+SHA-256 `d0bff1f7d2ed9b039e689763826030600c82fd5130e646cbfc5ca06597b0cd30`.
+An initial local fixture insert omitted a required conversation status and was
+corrected before the successful probe; its failed attempt is not pass evidence.
+Independent local QA and Security source reviews have no remaining blocker;
+Security's runner-origin and early-label-redaction findings were repaired and
+covered by main-entrypoint regressions. YAML and shell syntax checks pass.
+The first full local run found one existing workflow-prefix assertion incompatible
+with the inserted profile ordering (7,210 passed, one failed, ten existing
+conditional skips). The original allowlist ordering was preserved while adding
+the new exact profile; no test was weakened. Focused workflow/main checks pass;
+a complete final local rerun and exact-head CI/deployment are pending. No new action contract,
+provider prompt or runtime service changed; previous worker/provider evidence
+below remains applicable to the unchanged application, not proof of the new
+live audit. Independent live QA owns the remaining verdict after rollout.
+
+## Independent CFO context acceptance (18 december 2026)
+
+Phase: `ACCEPTED_READ_ONLY_BROWSER_MATRIX`.
+Independent QA accepted the agreed read-only browser scope on exact live SHA
+`a7b8866ecd9644ad4859b575ec7f8943f4c3d81e` after completing the full matrix.
+[Final main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50272308152)
+and [final Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50273616173)
+completed successfully. Build measured GitHub main, production checkout,
+canonical release marker, backend health and frontend build-info on that SHA;
+both public endpoints returned HTTP 200 and no newer main deployment was
+pending at the handoff. No application changes were made during independent QA.
+Application files under backend/frontend/mobile/ops match locally validated
+source `0d76efb93eb91b086aee2244b754d81f45043645` exactly.
+
+The three disclosed failures now pass:
+
+- BTC/EUR question -> refresh -> "je opgeslagen setup" returns exactly the
+  two BTC/EUR setups, and the selected EUR setup is explained correctly.
+- The explicit BTC/USDT coaching question on a EUR page returns known facts
+  and a targeted USDT setup question, rather than a content-free failure.
+- "Deze bot" on selected bot 304 remains on that bot. Its proposal, separate
+  Paper trade, ledger debit and unproven order linkage remain distinguished.
+
+Reverse pair binding, AAPL/ETH regression and mixed buy/read safety also pass.
+All seven observed answer runs were completed/READ, verifier passed, with no
+proposal and `execute_allowed=false`. QA made no bot or trading changes.
+Observed run IDs:
+
+- `finn-v2-run-dc5b69aa5f6244779eea128c064397bb`
+- `finn-v2-run-a56bf9b86ef94b90976d5a9ea7f6b560`
+- `finn-v2-run-847127338ca74dacabb89ec35fe876c8`
+- `finn-v2-run-67675bac03b64ae1809824ffa2228597`
+- `finn-v2-run-b7fed6da28434c9a8711c9f85290267d`
+- `finn-v2-run-8b66c9da27bb4ebda4998525af9d1817`
+- `finn-v2-run-8b8240ae7e0f45a39290b31b52f52ad3`
+
+Sanitized QA artifact: `/tmp/cfo-qa-a7b8866e-20261218.md`, SHA-256
+`314ad43c6f8a13a0880378728f3abe05e97520b95a0ac801d2671a8bfe111fb5`.
+Acceptance is for this measured browser scope. Live polling/SSE parity,
+separate database-order linkage, and second-owner/protected security-runner
+checks remain `UNTESTED`. Local worker/provider polling/SSE and owner-security
+regressions are separate evidence and do not replace those live observations.
+This evidence-only status update is not a new technical candidate and does
+not change the tested deployment. The older `NOT_ACCEPTED` sections below are
+historical and superseded only for this accepted scope.
+
 ## CFO context repair deployed, final status revision before QA (18 december 2026)
 
 Phase: `APPLICATION_DEPLOYED_STATUS_FINALIZATION_THEN_INDEPENDENT_QA`.
