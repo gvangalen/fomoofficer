@@ -9,10 +9,13 @@ hier afzonderlijk beoordeeld.
 
 De uitvoerbare vragen staan in
 `backend/fomoofficer-backend/backend/evaluation/cfo_coach_quality_matrix.json`.
-Er zijn zestien journeys met vierentwintig afzonderlijke beurten: gewone eerste
-vragen, korte vervolgvragen, twee aandelen en meerdere cryptoparen. De
-Extra bronreviewregressie: een benoemde bot met twee plannen voor hetzelfde paar
-moet zijn eigen planouder houden. De assetkeuzes zijn testdata; er komt geen assetlijst in de productroute.
+Er zijn zestien journeys met vijfentwintig afzonderlijke beurten: gewone eerste
+vragen, korte vervolgvragen, twee aandelen en meerdere cryptoparen. Een
+extra bronreviewregressie: een benoemde bot met twee plannen voor hetzelfde paar
+moet zijn eigen planouder houden, ook bij een directe vervolgvraag over de
+andere scoreband. Een feitelijke uitleg mag niet door een verplichte
+handelsaanbeveling worden vervangen; een gemengde adviesvraag houdt wel de
+volledige adviescontrole. De assetkeuzes zijn testdata; er komt geen assetlijst in de productroute.
 
 | Familie | Eerst te lezen | Vereist antwoordgedrag |
 | --- | --- | --- |

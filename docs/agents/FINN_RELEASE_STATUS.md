@@ -6,30 +6,41 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## CFO coach quality repair batch (18 december 2026)
 
-Phase: `LOCAL_REPAIR_AND_MATRIX_VALIDATION_IN_PROGRESS`.
+Phase: `LOCAL_COACH_AND_DCA_ACCEPTED_NOT_DEPLOYED`.
 Active user goal: read the trader logbook, build a repeatable quality matrix,
 repair the disclosed coaching failures together and have them independently tested.
 Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
-No candidate from this batch has been deployed or accepted.
+No candidate from this batch has been deployed or live-accepted.
 
-The public Build matrix has 16 journeys / 24 separate turns and a fixed
-minimum 10/12 per turn, no zero axis, plus hard rejection for wrong owner,
-wrong pair, fabricated execution or unauthorized action. It covers ordinary
-first turns, follow-ups, position value vs cost, weekly proposals, unbound
-legacy bots, missing score, ambiguous pair, portfolio and foreign owner.
-The baseline on unchanged application source exposed missing score reads,
-a stock parent-binding gap and an unrelated DCA-design detour. The first
-baseline also exposed synthetic score/oracle gaps; those are test defects,
-not product failures. Corrected fixtures and the repair must be measured
-through the real local HTTP/worker/provider path before claiming acceptance.
-The repair now covers current bot advice source bundling, exact stock/ETF
-instrument identity, explicit owner bot-parent reads, immediate conversation
-references and source-bound recovery. Existing historical/Live boundaries
-remain separate. A general bot reference with two owner bots must clarify;
-its following exact-bot turn must keep the unbound decision separate from
-BTC/EUR market data. The final source revision still needs the complete
-local provider/action suites, CI and deployment evidence. Independent live
-QA remains required after CI/deployment if this candidate passes validation. Previous transport acceptance below remains separate.
+Independent local QA accepted all 16 journeys / 25 individual coach turns
+on source `55a53f2f7913ba72cc40bc417062ed3ec59f1079`. The real local
+HTTP/worker/provider run passed 25/25 without grader overrides. QA inspected
+all answers against frozen sources and directly checked the persisted
+comparison/follow-up, exact owner/conversation/setup binding and non-reusable
+response cursor. The full backend suite passed 7,305 tests with 10 existing
+skips. The local artifact and report identities are recorded in
+`docs/operations/cfo-coach-quality-validation-2026-12-18.md`.
+
+This scope covers shared personal evidence, exact bot-parent/market binding,
+fresh follow-up reads, value versus cost, weekly proposals versus fills,
+unbound legacy bots, missing score, ambiguous pair, portfolio and foreign owner.
+The matrix keeps a fixed minimum 10/12 per turn, no zero axis, plus hard
+rejection for wrong owner/pair, fabricated execution or unauthorized action.
+Earlier automatic passes rejected by independent QA remain documented failures.
+
+A separate pre-existing auxiliary Smart DCA probe exposed two equivalent
+no-bot/no-order phrasings being treated differently. Source `4c51b61eb`
+adds only that bounded parser alternative, retains all field/extra-rule
+checks and has focused tests and Security approval. Combined validation passes:
+7,306 backend tests (10 existing skips), 18/18 action journeys, 28 registry
+tests, schema and both confirmed DCA runtime probes. Supplementary independent
+local QA accepted the bounded DCA delta and reviewed measurements; its scope
+is separate from the 55a coach acceptance. CI 50328434618 passed on exact
+application source `4c51b61eb62f0f3ddcf2f682bd23b8336b8c74aa`, including
+backend/provider, frontend, mobile, workflow and security gates. The final
+handoff commits change documentation only. Coach source files are unchanged from the
+accepted 55a revision. Independent live QA remains required after any later
+CI/deployment; previous transport acceptance below remains separate.
 
 ## Supplementary CFO runtime checks accepted (18 december 2026)
 
