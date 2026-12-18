@@ -899,7 +899,7 @@ def score_snapshot_claims_supported(
         for index, sentence in enumerate(sentences):
             if not re.search(rf"\b{_SCORE_NOUN}\b", sentence, re.I):
                 continue
-            for number in re.finditer(r"(?<![\d.,])\d+(?:[.,]\d+)?(?![\d.,])", sentence):
+            for number in re.finditer(r"(?<![\d.,])\d+(?:[.,]\d+)?(?!\d|[.,]\d)", sentence):
                 try:
                     if Decimal(number.group(0).replace(",", ".")) != Decimal(str(value)):
                         continue

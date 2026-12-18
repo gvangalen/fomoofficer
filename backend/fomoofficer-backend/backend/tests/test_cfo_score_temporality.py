@@ -437,3 +437,9 @@ def test_equivalent_score_number_requires_actual_oldest_source(formatted):
 def test_multiline_score_number_requires_actual_oldest_source():
     assert not current_source_moments_supported(
         'Benchmarkscore BTC/USDT:\n41,70/100', score_evidence())
+
+
+@pytest.mark.parametrize('claim', ['De beschikbare score is 41,7, dus onder die band.',
+                                  'De benchmarkscore is 41.7. Daarmee haal je de band niet.'])
+def test_score_followed_by_sentence_punctuation_still_requires_source(claim):
+    assert not current_source_moments_supported(claim, score_evidence())
