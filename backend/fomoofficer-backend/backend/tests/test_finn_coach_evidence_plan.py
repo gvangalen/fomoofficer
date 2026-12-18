@@ -1863,3 +1863,84 @@ def test_closed_stock_boundary_does_not_keep_contradictory_model_advice(monkeypa
     assert answer.status == 'completed'
     assert 'gesloten' in answer.text
     assert 'Koop toch' not in answer.text and 'zeker uitvoerbaar' not in answer.text
+
+
+def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position_from_fill():
+    question = ("Mijn AAPL Paper-bot 77 kocht niet. Zou jij nu bijkopen of verkopen? "
+                "Ik heb ook een ander AAPL-plan. Lees alleen.")
+    evidence = (
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": 10, "name": "AAPL instapplan", "symbol": "AAPL",
+            "pair": "AAPL/USD", "market_id": None,
+            "min_benchmark_score": 90, "max_benchmark_score": 100}},
+        {"scope": "read_asset_scores", "status": "completed", "data": {
+            "symbol": "AAPL", "pair": "AAPL/USD", "market_id": None,
+            "benchmark_score": 50, "source_status": "available",
+            "oldest_indicator_source_observed_at": "2026-12-18T12:00:00+00:00"}},
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+            "complete": True, "asset_filter": "AAPL", "timeframe_filter": None,
+            "setups": [
+                {"setup_id": 10, "name": "AAPL instapplan", "symbol": "AAPL",
+                 "pair": "AAPL/USD", "market_id": None},
+                {"setup_id": 11, "name": "AAPL alternatief", "symbol": "AAPL",
+                 "pair": "AAPL/USD", "market_id": None,
+                 "min_benchmark_score": 45, "max_benchmark_score": 60}]}},
+        {"scope": "read_linked_bot", "status": "completed", "data": {
+            "bot_id": 77, "setup_id": 10, "strategy_id": 20,
+            "pair": "AAPL/USD", "market_id": None}},
+        {"scope": "read_portfolio", "status": "completed", "data": {
+            "global": {"cash_balance": 240}, "read_at": "2026-12-18T12:21:00+00:00",
+            "bots": [{"bot_id": 77, "name": "AAPL Paper-bot", "symbol": "AAPL",
+                      "is_live": False, "mode": "manual", "operational_status": "paused",
+                      "setup_id": 10, "setup_name": "AAPL instapplan",
+                      "strategy_id": 20, "strategy_name": "AAPL strategie",
+                      "paper_cash_eur": 240, "position_qty": 0.1,
+                      "position_value_eur": 8, "invested_eur": 10,
+                      "valuation_available": True}]}},
+        {"scope": "read_review_history", "status": "completed", "data": {
+            "latest_bot_decisions": [{"bot_id": 77, "symbol": "AAPL",
+                "pair": "AAPL/USD", "is_live": False, "action": "hold",
+                "decision_at": "2026-12-18T12:09:27+00:00",
+                "safety_reason": "Opgeslagen voorwaarden passen niet bij de benchmark."}]}},
+    )
+    answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=evidence, question=question, user_time_zone="Europe/Amsterdam",
+    )
+    assert answer is not None
+    assert answer.startswith("Wacht met bijkopen volgens dit plan:")
+    assert "score alleen bepaalt geen uitstap" in answer
+    assert "nu gepauzeerd in handmatige modus" in answer
+    assert "0,1 AAPL, nu €8,00 waard tegenover €10,00 kostprijs" in answer
+    assert "holdbesluit is een beoordeling, geen uitgevoerde order" in answer
+    assert "AAPL alternatief" in answer and "scoreband 45–60" in answer
+    assert "die band bestuurt deze bot niet" in answer
+
+    conflicting_pair = deepcopy(evidence)
+    conflicting_pair[2]["data"]["setups"][1]["pair"] = "AAPL/EUR"
+    other_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=conflicting_pair, question=question,
+        user_time_zone="Europe/Amsterdam",
+    )
+    assert other_answer is not None
+    assert "AAPL alternatief" not in other_answer
+    assert "scoreband 45–60" not in other_answer
+
+    wrong_parent = deepcopy(evidence)
+    wrong_parent[3]["data"]["setup_id"] = 99
+    wrong_parent_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=wrong_parent, question=question,
+        user_time_zone="Europe/Amsterdam",
+    )
+    assert wrong_parent_answer is None or "AAPL alternatief" not in wrong_parent_answer
+
+    filtered_inventory = deepcopy(evidence)
+    filtered_inventory[2]["data"]["timeframe_filter"] = "4H"
+    filtered_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=filtered_inventory, question=question,
+        user_time_zone="Europe/Amsterdam",
+    )
+    assert filtered_answer is not None and "AAPL alternatief" not in filtered_answer
