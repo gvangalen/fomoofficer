@@ -336,6 +336,9 @@ def _coaching_plan_for_question(
                 and (personal_coach_decision_request(message, read_only=True)
                      or (len(message) <= 250 and re.match(r"\s*(?:en|dan|daarmee|daarna)\b", message, re.I)
                          and re.search(r"\b(?:score\w*|koopzone|koopgrens|plan|wachten|veranderd)\b", message, re.I)))):
+            lineage_explanation = (asks_about_bot_plan_lineage(message)
+                and not re.search(r"\b(?:(?:moet|kan|zou)\s+ik|zou\s+jij|advies|adviseer\w*|"
+                                  r"bijkopen|verkopen|kopen|wachten|aanpassen|wijzigen)\b", message, re.I))
             plan = CoachEvidencePlan(
                 topics=tuple(topic for topic in prior.get("topics") or ("setup", "score")
                              if topic in {"setup", "score"} or re.search({
@@ -343,7 +346,11 @@ def _coaching_plan_for_question(
                                  "profile": r"\b(?:profiel|handelsstijl|risico)\b",
                              }.get(topic, r"(?!)"), message, re.I)),
                 read_tools=tuple(prior.get("read_tools") or PERSONAL_DECISION_READS),
-                next_step_required=True, personal_plan_advice=True,
+                # Explaining an existing bot/plan relationship is factual.
+                # It retains the evidence contract without requiring an
+                # imperative trading recommendation in an otherwise good reply.
+                next_step_required=not lineage_explanation,
+                personal_plan_advice=not lineage_explanation,
             )
     simple_profile_portfolio = (
         _personal_allocation_coaching(message, previous_response)
@@ -7551,6 +7558,7 @@ class FinnResponsesFrontDoor:
                 if coach_plan and call.operation_id is None and not pending_operation and (
                     call.name != "evaluate_plan" or personal_trading_decision_request(
                         message, named_asset_count=len(mentioned_assets), read_only=True)
+                    or (not mentioned_assets and asks_about_bot_plan_lineage(message))
                     or (not mentioned_assets and coach_plan.personal_plan_advice)
                     or (coach_plan.personal_plan_advice and not re.search(
                         r"\b(?:conceptsetup|conceptstrategie|draft)\b", message, re.I))
@@ -7567,7 +7575,8 @@ class FinnResponsesFrontDoor:
                     bundled_inputs = dict(call.inputs)
                     if explicit_environment in {"paper", "live"}:
                         bundled_inputs["environment"] = explicit_environment
-                    if not mentioned_assets and coach_plan.personal_plan_advice:
+                    if not mentioned_assets and (coach_plan.personal_plan_advice
+                            or asks_about_bot_plan_lineage(message)):
                         prior_subject = verified_selected_setup(previous_response)
                         prior_asset = (verified_selected_setup_asset(previous_response, prior_subject[0])
                                        if prior_subject else None)

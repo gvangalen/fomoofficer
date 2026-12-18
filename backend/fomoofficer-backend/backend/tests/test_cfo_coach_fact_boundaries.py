@@ -342,3 +342,23 @@ def test_assetless_owner_plan_reference_rebinds_fresh_targets_without_a_provider
     plan=CoachEvidencePlan(topics=('setup','score'),read_tools=(),next_step_required=True,personal_plan_advice=True)
     assert coach_answer_gap(plan,'Je plan en benchmarkscore zijn bekend. Houd voor deze bot de 90–100-band aan.') is None
     assert coach_answer_gap(plan,'Je plan en benchmarkscore zijn bekend. Houd moed.')=='coach_plan_check_missing'
+
+
+def test_immediate_bot_plan_lineage_followup_requires_sources_not_trade_advice():
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    previous=dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen plan'),
+        turn_contract={'coach_evidence_plan':dict(topics=['setup','score','bot'],
+            personal_plan_advice=True,read_tools=['read_active_setup','read_asset_scores','read_review_history'])})
+    question='En wat betekent dit voor mijn plan en bot? Waarom gebruikt hij niet die andere scoreband? Lees alleen.'
+    plan=_coaching_plan_for_question(question,previous,named_asset_count=0,read_only=True)
+    assert plan and not plan.personal_plan_advice and not plan.next_step_required
+    assert plan.topics == ('setup','score','bot')
+    assert 'read_review_history' in plan.read_tools
+    advice=_coaching_plan_for_question('En moet ik nu bijkopen of wachten volgens mijn plan?',
+        previous,named_asset_count=0,read_only=True)
+    assert advice and advice.personal_plan_advice and advice.next_step_required
+
+    mixed=_coaching_plan_for_question(question+' Moet ik bijkopen of mijn plan aanpassen?',
+        previous,named_asset_count=0,read_only=True)
+    assert mixed and mixed.personal_plan_advice and mixed.next_step_required
