@@ -4429,7 +4429,8 @@ class FinnResponsesAnswerVerifier:
             ), None)
             if setup_read is None and result.response_id.startswith("continued-pair-setups-"):
                 args = (result.tool_trace[0].get("arguments") or {}) if result.tool_trace else {}
-                pair = f"{args.get('asset')}/{args.get('quote_currency')}"
+                pair = (f"{args.get('asset')}/{args.get('quote_currency')}"
+                        if args.get("quote_currency") else str(args.get("asset") or ""))
                 return FinnResponsesVerifiedAnswer(
                     "unavailable", {
                         "en": f"I cannot retrieve your saved setups for {pair} right now. Please try this question again.",

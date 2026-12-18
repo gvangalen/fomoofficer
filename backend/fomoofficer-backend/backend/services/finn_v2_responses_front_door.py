@@ -3161,7 +3161,7 @@ class FinnResponsesFrontDoor:
                 if len(assets) == 1:
                     inventory_asset = next(iter(assets))
         if inventory_asset or pair and (setup_scope_choice or message.strip().casefold() not in {str(choice).casefold() for choice in offered}):
-            asset, quote = pair.split("/", 1) if pair else (inventory_asset, None)
+            asset, quote = (inventory_asset, None) if inventory_asset else pair.split("/", 1)
             call = FinnResponsesToolCall(
                 name="get_saved_setup_inventory", operation_id=None,
                 inputs={"asset": asset, **({"quote_currency": quote} if quote else {})},

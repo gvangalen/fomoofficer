@@ -324,8 +324,10 @@ def test_asset_only_setup_choice_never_replaces_an_explicit_unsupported_quote():
     assert narrowed_read_question('Wat betekent mijn BTC/USDC-positie voor mijn plannen?', 'read_active_setup', 'nl') is None
 
 
-def test_offered_asset_only_setup_choice_dispatches_plural_owner_inventory():
+@pytest.mark.parametrize("prior_pair", [None, "BTC/EUR", "BTC/USDT"])
+def test_offered_asset_only_setup_choice_dispatches_plural_owner_inventory(prior_pair):
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    from backend.tests.test_finn_cfo_read_context import previous
     calls=[]
     async def reads(call):
         calls.append(call)
@@ -336,6 +338,7 @@ def test_offered_asset_only_setup_choice_dispatches_plural_owner_inventory():
     front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='asset-inventory',model_led_coach=True)
     front.reads=reads
     result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',locale='nl',
+        previous_response=previous(prior_pair, status='clarification_required') if prior_pair else None,
         conversation_context={'responses_clarification':{'reason':'coach_read_scope_choice',
             'choices':['je opgeslagen setup','je portefeuille'],
             'original_message':'Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat doe ik?'}}))
