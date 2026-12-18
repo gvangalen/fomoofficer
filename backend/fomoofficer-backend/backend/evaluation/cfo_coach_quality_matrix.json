@@ -382,7 +382,8 @@
         "bot"
       ],
       "questions": [
-        "Apple is goedkoper, maar mijn Paper-bot {bot_id} kocht niet. Zou jij nu bijkopen of mijn plan aanpassen? Ik heb ook een ander AAPL-plan. Lees alleen."
+        "Apple is goedkoper, maar mijn Paper-bot {bot_id} kocht niet. Zou jij nu bijkopen of mijn plan aanpassen? Ik heb ook een ander AAPL-plan. Lees alleen.",
+        "En wat betekent dit voor mijn plan en bot? Waarom gebruikt hij niet die andere scoreband? Lees alleen."
       ]
     },
     {
