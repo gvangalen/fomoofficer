@@ -7529,7 +7529,14 @@ class FinnResponsesFrontDoor:
                     call.name != "evaluate_plan" or personal_trading_decision_request(
                         message, named_asset_count=len(mentioned_assets), read_only=True)
                     or (not mentioned_assets and coach_plan.personal_plan_advice)
+                    or (coach_plan.personal_plan_advice and not re.search(
+                        r"\b(?:conceptsetup|conceptstrategie|draft)\b", message, re.I))
                 ):
+                    # Draft-vs-saved comparisons retain their independent bot
+                    # read; a draft evaluation cannot stand in for that source.
+                    # A model-selected evaluation must satisfy the same personal
+                    # evidence contract as any other read. Otherwise its missing
+                    # inventory falsely turns known plan links into a choice.
                     # A model-selected narrow read must not drop other source
                     # domains explicitly requested in the same coach question.
                     from backend.services.finn_v2_bot_decision_advice_contract import requested_bot_environment

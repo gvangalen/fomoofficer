@@ -18743,7 +18743,7 @@ def test_multi_asset_report_bot_question_names_unavailable_report_without_invent
     assert checked.text == result.response.text
 
 
-@pytest.mark.parametrize("selected_tool", ["get_active_plan_and_strategy", "get_decision_history"])
+@pytest.mark.parametrize("selected_tool", ["get_active_plan_and_strategy", "get_decision_history", "evaluate_plan"])
 def test_multi_part_coach_question_binds_all_named_asset_sources(selected_tool):
     question = (
         "Beoordeel mijn AAPL-plan, benchmark, botbeslissing en laatste koers. "
