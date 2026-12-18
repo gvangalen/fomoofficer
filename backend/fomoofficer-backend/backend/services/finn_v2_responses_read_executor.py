@@ -623,7 +623,12 @@ class FinnResponsesReadExecutor:
                 "asking which saved plan should guide a future decision. Do not describe that "
                 "planning choice as missing current position identity. This valuation pair does "
                 "not prove the pair of a historical purchase: only an owner-read filled order "
-                "with its own market binding proves that. Keep cost, current value and fills separate."
+                "with its own market binding proves that. Keep cost, current value and fills separate. "
+                "The position bot's setup_id and strategy_id are its EXISTING plan parent links. "
+                "When those links identify one saved plan, assess that current linked plan first "
+                "and give its concrete next check. Several saved plans do not make that current "
+                "parent unknown. A possible future plan switch is a separate choice; do not make "
+                "the user choose a parent again instead of answering about the linked position."
             ).strip()
         if any(item["scope"] == "read_asset_scores" and item["status"] == "completed" for item in results):
             output["evidence_boundary"] = (

@@ -889,7 +889,9 @@ def _mixed_paper_position_valuation(message: str) -> bool:
     Keep the existing Live consent and ordinary decision/cash routes intact.
     """
     from backend.services.finn_v2_bot_decision_advice_contract import requested_bot_environment
+    positive_scope = re.sub(r"\b(?:geen|zonder|no|without)\s+Live[- ]order\b", "", message, flags=re.I)
     return bool(requested_bot_environment(message) not in {"live", "ambiguous"}
+                and not re.search(r"\bLive\b", positive_scope, re.I)
                 and re.search(r"\bPaper\b", message, re.I) and re.search(
         r"\b(?:positiewaarde|waardering|kostprijs|kostbasis|huidige\s+waarde|"
         r"position\s+value|cost\s+basis)\b", message, re.I))

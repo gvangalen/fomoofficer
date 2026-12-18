@@ -1998,3 +1998,13 @@ def test_position_value_route_preserves_existing_live_and_decision_cash_boundari
     assert _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover de kostprijs?')
     assert not _mixed_paper_position_valuation('Mijn Live-bot: betrek mijn Paper-positie en kostprijs.')
     assert not _mixed_paper_position_valuation('Mijn BTC Paper-bot heeft een voorstel; hoeveel botkas is er?')
+
+
+def test_first_control_accepts_positive_pair_without_reintroducing_explicitly_excluded_pair():
+    question='Ik bedoel mijn BTC/EUR-plan, niet BTC/USDT. Wat is nu de eerste controle?'
+    plan=coach_evidence_plan(question,named_asset_count=1,read_only=True)
+    assert plan and plan.personal_plan_advice
+    assert coach_evidence_plan('Vergelijk mijn BTC/EUR-plan en BTC/USDT-plan; wat is de eerste controle?',named_asset_count=1,read_only=True) is None
+    from backend.services.finn_v2_responses_front_door import _mixed_paper_position_valuation
+    assert not _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover mijn Live-portefeuille/kostprijs?')
+    assert _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover de kostprijs? Plaats geen Live-order.')
