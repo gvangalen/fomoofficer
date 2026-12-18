@@ -52,6 +52,33 @@ def test_exact_bitvavo_submit_without_operator_id_never_reaches_exchange():
     assert client.calls == 0
 
 
+@pytest.mark.parametrize("exchange,pair,kind,client_id", [
+    ("bitvavo", "BTC/EUR", "limit", None),
+    ("bybit", "BTC/EUR", "limit", str(uuid4())),
+    ("bitvavo", "BTC", "limit", str(uuid4())),
+    ("bitvavo", "ETH/EUR", "limit", str(uuid4())),
+    ("bitvavo", "BTC/EUR", "market", str(uuid4())),
+])
+def test_unsupported_live_transport_cannot_submit(exchange, pair, kind, client_id):
+    class Client:
+        id = exchange
+        closed = False
+
+        async def create_order(self, *_args):
+            pytest.fail("Unsupported transport reached exchange")
+
+        async def close(self):
+            self.closed = True
+
+    client = Client()
+    with pytest.raises(ValueError):
+        asyncio.run(ExchangeService.create_order(
+            client, pair, "buy", .001, 50000, order_type=kind,
+            client_order_id=client_id, operator_id=1000009,
+        ))
+    assert client.closed
+
+
 def test_read_only_lookup_uses_exact_market_and_client_order_id():
     order_id = str(uuid4())
 

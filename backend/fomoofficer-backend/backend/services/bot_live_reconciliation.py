@@ -1,4 +1,9 @@
-"""Book confirmed exchange fills incrementally and finalize terminal orders."""
+"""Book confirmed exchange fills incrementally and finalize terminal orders.
+
+Legacy orders without a market ID can settle Bitvavo EUR fills only with the
+same complete fee evidence as exact-market orders. Unsupported filled orders
+and legacy gross-only historical bookings require manual reconciliation.
+"""
 
 import asyncio
 import json
@@ -8,6 +13,11 @@ import time
 from decimal import Decimal
 from typing import Optional
 
+from backend.domain.live_order_fee_policy import (
+    LIVE_MAX_FEE_RATE,
+    live_buy_cash_ceiling,
+    live_sell_quantity_ceiling,
+)
 from backend.engine.trading_bot_execution import record_bot_ledger_entry
 from backend.services.exchange_service import ExchangeService
 from backend.utils.db import get_db_connection
@@ -18,7 +28,7 @@ TERMINAL_STATUSES = {"closed", "canceled", "cancelled", "expired", "rejected"}
 
 def _exact_eur_net_fill_totals(order: dict, exchange_name: str, base_symbol: str,
                                side: str, filled_qty: Decimal,
-                               gross_cost: Decimal) -> tuple[Decimal, Decimal, dict]:
+                               gross_cost: Decimal, limit_price: Decimal) -> tuple[Decimal, Decimal, dict]:
     """Verify Bitvavo's complete identified fills before deriving net EUR/base totals."""
     if str(exchange_name or "").lower() != "bitvavo":
         raise RuntimeError("Exact EUR fee provenance is unsupported for this exchange")
@@ -62,6 +72,9 @@ def _exact_eur_net_fill_totals(order: dict, exchange_name: str, base_symbol: str
                 or quantity <= 0 or price <= 0 or timestamp < 1262304000000
                 or timestamp > int(time.time() * 1000) + 60000):
             raise RuntimeError("Exchange fill fee is invalid")
+        if ((side == "buy" and price > limit_price)
+                or (side == "sell" and price < limit_price)):
+            raise RuntimeError("Exchange fill price violates committed limit")
         fill_amount += quantity
         fill_cost += quantity * price
         currency = str(fill.get("feeCurrency") or "").upper()
@@ -81,9 +94,11 @@ def _exact_eur_net_fill_totals(order: dict, exchange_name: str, base_symbol: str
     if (fill_amount != filled_qty or abs(fill_cost - gross_cost) > tolerance
             or fee_eur + fee_base != reported_fee):
         raise RuntimeError("Exchange identified fills do not cover cumulative totals")
-    if abs(fee_eur) > gross_cost * Decimal("0.1") or abs(fee_base) > filled_qty * Decimal("0.1"):
+    if abs(fee_eur) > gross_cost * LIVE_MAX_FEE_RATE or abs(fee_base) > filled_qty * LIVE_MAX_FEE_RATE:
         raise RuntimeError("Exchange fill fee exceeds safety bound")
     if side == "buy":
+        if max(gross_cost, reported_cost) > filled_qty * limit_price:
+            raise RuntimeError("Exchange gross fill cost exceeds committed limit")
         net_cash = gross_cost + fee_eur
         net_qty = filled_qty - fee_base
     else:
@@ -166,11 +181,11 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                         or not is_expected_eur_pair(exchange_order.get("symbol"), row["symbol"])
                         or not is_expected_eur_pair(row["exchange_symbol"], row["symbol"])):
                     raise RuntimeError("Exchange order identity or EUR pair differs from local order")
-                submitted_qty = float(row["submitted_qty"] or 0)
-                exchange_amount = float(exchange_order.get("amount"))
-                if (not math.isfinite(exchange_amount) or not math.isfinite(submitted_qty)
+                submitted_qty = Decimal(str(row["submitted_qty"] or 0))
+                exchange_amount = Decimal(str(exchange_order.get("amount")))
+                if (not exchange_amount.is_finite() or not submitted_qty.is_finite()
                         or submitted_qty <= 0
-                        or abs(exchange_amount - submitted_qty) > max(1e-10, submitted_qty * 1e-6)):
+                        or abs(exchange_amount - submitted_qty) > max(Decimal("1e-10"), submitted_qty * Decimal("1e-6"))):
                     raise RuntimeError("Exchange order amount differs from local order")
                 status = str(exchange_order.get("status") or "").lower()
                 terminal = status in TERMINAL_STATUSES
@@ -186,11 +201,10 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                 raw_filled = exchange_order.get("filled")
                 if raw_filled is None:
                     raise RuntimeError("Exchange returned order without filled quantity")
-                filled_qty = float(raw_filled)
-                if not math.isfinite(filled_qty) or filled_qty < 0:
+                filled_qty = Decimal(str(raw_filled))
+                if not filled_qty.is_finite() or filled_qty < 0:
                     raise RuntimeError("Exchange returned invalid filled quantity")
-                requested_qty = float(row["submitted_qty"] or 0)
-                if not math.isfinite(requested_qty) or requested_qty <= 0 or filled_qty > requested_qty + max(1e-10, requested_qty * 1e-6):
+                if filled_qty > submitted_qty:
                     raise RuntimeError("Exchange filled quantity exceeds submitted order")
                 if status == "closed" and filled_qty == 0:
                     raise RuntimeError("Exchange returned closed order without a fill")
@@ -199,13 +213,17 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                     average = exchange_order.get("average")
                     cost = exchange_order.get("cost")
                     avg_price = float(average) if average is not None else (
-                        float(cost) / filled_qty if cost is not None else None
+                        float(Decimal(str(cost)) / filled_qty) if cost is not None else None
                     )
                     if avg_price is None or not math.isfinite(avg_price) or avg_price <= 0:
                         raise RuntimeError("Exchange returned fill without an actual average or cost")
                 with conn.cursor() as cur:
+                    # Serialize the pending-to-settled transition with account
+                    # admission, which reads settled spend and pending orders separately.
+                    cur.execute("SELECT pg_advisory_xact_lock(%s, 0)", (row["user_id"],))
                     cur.execute("""
-                        SELECT status, COALESCE(executed_qty, 0), executed_price_eur
+                        SELECT status, COALESCE(executed_qty, 0), executed_price_eur, estimated_price_eur,
+                               COALESCE(estimated_qty, quantity)
                         FROM bot_orders
                         WHERE id=%s AND user_id=%s AND bot_id=%s FOR UPDATE
                     """, (row["id"], row["user_id"], row["bot_id"]))
@@ -213,25 +231,43 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                     if not locked or locked[0] != "sent":
                         conn.rollback()
                         continue
-                    prior_qty = float(locked[1] or 0)
-                    if filled_qty < prior_qty - 1e-10:
+                    try:
+                        limit_price = Decimal(str(locked[3]))
+                    except Exception as exc:
+                        raise RuntimeError("Committed order limit is missing or invalid") from exc
+                    if not limit_price.is_finite() or limit_price <= 0:
+                        raise RuntimeError("Committed order limit is missing or invalid")
+                    locked_qty = Decimal(str(locked[4]))
+                    if not locked_qty.is_finite() or locked_qty <= 0 or locked_qty != submitted_qty or filled_qty > locked_qty:
+                        raise RuntimeError("Committed order quantity changed or was exceeded")
+                    if str(row["side"] or "").lower() not in {"buy", "sell"}:
+                        raise RuntimeError("Committed order side is invalid")
+                    prior_qty = Decimal(str(locked[1] or 0))
+                    if not prior_qty.is_finite() or prior_qty < 0 or filled_qty < prior_qty:
                         raise RuntimeError("Exchange cumulative fill decreased")
-                    new_qty = max(0.0, filled_qty - prior_qty)
+                    new_qty = filled_qty - prior_qty
                     fee_meta = {}
                     ledger_qty_delta = new_qty if str(row["side"] or "buy").lower() == "buy" else -new_qty
-                    if row["market_id"] is not None and filled_qty > 0:
+                    # Legacy EUR orders require the same identified fee evidence.
+                    # Unsupported exchanges and older gross-only ledger entries
+                    # remain sent for manual reconciliation; never assume zero fees.
+                    if filled_qty > 0:
                         exchange_cost = exchange_order.get("cost")
                         gross_cost = (
                             Decimal(str(exchange_cost)) if exchange_cost is not None else
-                            Decimal(str(filled_qty)) * Decimal(str(avg_price))
+                            filled_qty * Decimal(str(avg_price))
                         )
                         if not gross_cost.is_finite() or gross_cost <= 0:
                             raise RuntimeError("Exchange returned invalid cumulative fill cost")
                         net_cash, net_qty, fee_meta = _exact_eur_net_fill_totals(
                             exchange_order, row["exchange_name"], row["symbol"],
                             str(row["side"] or "").lower(),
-                            Decimal(str(filled_qty)), gross_cost,
+                            filled_qty, gross_cost, limit_price,
                         )
+                        if row["side"].lower() == "buy" and net_cash > live_buy_cash_ceiling(locked_qty, limit_price):
+                            raise RuntimeError("Exchange net cash exceeds committed buy reserve")
+                        if row["side"].lower() == "sell" and abs(net_qty) > live_sell_quantity_ceiling(locked_qty):
+                            raise RuntimeError("Exchange net quantity exceeds committed sell reserve")
                         cur.execute("""
                             SELECT meta->'booked_fills' FROM bot_ledger
                             WHERE user_id=%s AND order_id=%s AND entry_type='execute'
@@ -250,53 +286,35 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                         if any(current_fills.get(fill_id) != prior for fill_id, prior in prior_fills.items()):
                             raise RuntimeError("Earlier exchange fill disappeared or changed")
                         new_fills = [fill for fill in fee_meta["fills"] if fill["id"] not in prior_fills]
-                        if (new_qty > 1e-10) != bool(new_fills):
+                        if (new_qty > 0) != bool(new_fills):
                             raise RuntimeError("Exchange fill quantity and identity delta differ")
-                        if new_fills and abs(
-                            sum(Decimal(fill["amount"]) for fill in new_fills)
-                            - (Decimal(str(filled_qty)) - Decimal(str(prior_qty)))
-                        ) > Decimal("0.0000000001"):
+                        if new_fills and sum(Decimal(fill["amount"]) for fill in new_fills) != new_qty:
                             raise RuntimeError("Exchange new fill amounts differ from cumulative quantity")
-                    if new_qty > 1e-10:
-                        if row["market_id"] is not None:
-                            cur.execute("""
+                    if new_qty > 0:
+                        cur.execute("""
                                 SELECT COALESCE(SUM(ABS(cash_delta_eur)), 0),
                                        COALESCE(SUM(qty_delta), 0),
                                        COALESCE(SUM(COALESCE((meta->>'fee_eur')::numeric, 0)), 0),
                                        COALESCE(SUM(COALESCE((meta->>'fee_base')::numeric, 0)), 0)
                                 FROM bot_ledger
                                 WHERE user_id=%s AND order_id=%s AND entry_type='execute'
-                            """, (row["user_id"], row["id"]))
-                            prior_cash_raw, prior_qty_raw, prior_fee_eur_raw, prior_fee_base_raw = cur.fetchone()
-                            prior_cash = Decimal(str(prior_cash_raw))
-                            ledger_qty_delta = net_qty - Decimal(str(prior_qty_raw))
-                            cumulative_cash = net_cash
-                            fee_delta_eur = fee_meta["fee_eur"] - Decimal(str(prior_fee_eur_raw))
-                            fee_delta_base = fee_meta["fee_base"] - Decimal(str(prior_fee_base_raw))
-                            fee_meta = {
-                                "fee_eur": str(fee_delta_eur), "fee_base": str(fee_delta_base),
-                                "cumulative_fee_eur": str(fee_meta["fee_eur"]),
-                                "cumulative_fee_base": str(fee_meta["fee_base"]),
-                                "booked_fills": new_fills,
-                            }
-                        else:
-                            cur.execute("""
-                                SELECT COALESCE(SUM(ABS(cash_delta_eur)), 0)
-                                FROM bot_ledger
-                                WHERE user_id=%s AND order_id=%s AND entry_type='execute'
-                            """, (row["user_id"], row["id"]))
-                            prior_cash = Decimal(str(cur.fetchone()[0]))
-                            exchange_cost = exchange_order.get("cost")
-                            cumulative_cash = (
-                                Decimal(str(exchange_cost)) if exchange_cost is not None else
-                                Decimal(str(filled_qty)) * Decimal(str(avg_price))
-                            )
-                            if not cumulative_cash.is_finite():
-                                raise RuntimeError("Exchange returned invalid cumulative fill cost")
+                        """, (row["user_id"], row["id"]))
+                        prior_cash_raw, prior_qty_raw, prior_fee_eur_raw, prior_fee_base_raw = cur.fetchone()
+                        prior_cash = Decimal(str(prior_cash_raw))
+                        ledger_qty_delta = net_qty - Decimal(str(prior_qty_raw))
+                        cumulative_cash = net_cash
+                        fee_delta_eur = fee_meta["fee_eur"] - Decimal(str(prior_fee_eur_raw))
+                        fee_delta_base = fee_meta["fee_base"] - Decimal(str(prior_fee_base_raw))
+                        fee_meta = {
+                            "fee_eur": str(fee_delta_eur), "fee_base": str(fee_delta_base),
+                            "cumulative_fee_eur": str(fee_meta["fee_eur"]),
+                            "cumulative_fee_base": str(fee_meta["fee_base"]),
+                            "booked_fills": new_fills,
+                        }
                         cash = cumulative_cash - prior_cash
                         if cash <= 0:
                             raise RuntimeError("Exchange cumulative fill cost did not increase")
-                        if row["market_id"] is not None and (
+                        if (
                             (str(row["side"] or "").lower() == "buy" and ledger_qty_delta <= 0)
                             or (str(row["side"] or "").lower() == "sell" and ledger_qty_delta >= 0)
                         ):
@@ -318,9 +336,9 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                             market_id=row["market_id"],
                             fill_sequence=fill_sequence,
                             meta={"exchange_order_id": row["exchange_order_id"], "exchange_status": status,
-                                  "cumulative_filled_qty": filled_qty, **fee_meta},
+                                  "cumulative_filled_qty": float(filled_qty), **fee_meta},
                         )
-                    elif row["market_id"] is not None and filled_qty > 0:
+                    elif filled_qty > 0:
                         cur.execute("""
                             SELECT COALESCE(SUM(ABS(cash_delta_eur)), 0),
                                    COALESCE(SUM(qty_delta), 0)
@@ -331,7 +349,7 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                         if (net_cash != Decimal(str(booked_cash))
                                 or net_qty != Decimal(str(booked_qty))):
                             raise RuntimeError("Exchange fee changed without a new fill; manual reconciliation required")
-                    if not terminal and new_qty <= 1e-10:
+                    if not terminal and new_qty == 0:
                         conn.rollback()
                         with conn.cursor() as cur:
                             cur.execute("""

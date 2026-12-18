@@ -20,6 +20,8 @@ from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_second
 from backend.services.finn_v2_turn_contract import requests_comparison
 
 
+from backend.services.finn_v2_provider_usage import observed_responses_create
+
 logger = logging.getLogger(__name__)
 
 
@@ -992,7 +994,7 @@ class FinnResponsesLoop:
                     self.client.with_options(max_retries=0, timeout=provider_timeout)
                     if hasattr(self.client, "with_options") else self.client
                 )
-                provider_task = asyncio.create_task(provider_client.responses.create(**kwargs))
+                provider_task = asyncio.create_task(observed_responses_create(provider_client, **kwargs))
                 completed, _ = await asyncio.wait({provider_task}, timeout=provider_timeout)
                 if provider_task not in completed:
                     provider_task.cancel()
