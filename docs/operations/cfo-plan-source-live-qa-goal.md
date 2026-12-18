@@ -48,3 +48,11 @@ for this scope. Preserve raw grades and technical results. Minimum10/12,
 nozero/nohardfailure unchanged; no threshold/case removal. Full CFO3.0 or every
 possible phrasing is not claimed by this bounded acceptance. Supply sanitized
 report and hashes, including concrete failing-case handoff if needed.
+
+## Recorded terminal result
+
+Independent QA completed the scope above on exact8c432937b. The original two
+repair journeys and protected auth/transport passed; full supported coaching
+scope is NOT_ACCEPTED due to a first-turn USDT/EUR score binding failure.
+The original scope/rubric above is unchanged. See
+`cfo-plan-source-live-qa-8c432937b.md` for exact evidence and coverage limits.

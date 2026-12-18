@@ -6,12 +6,12 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
-Phase: `INDEPENDENT_LIVE_QA_RUNNING`.
-Only active goal: user requested both live830a findings repaired, complete
-local validation, deployment and independent re-QA. Branch
+Phase: `TARGETED_REPAIRS_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
+Completed requested repair cycle: user requested both live830a findings
+repaired, complete local validation, deployment and independent re-QA. Branch
 `codex/cfo-plan-source-reason-20261218`, base main/live
-`830a69144b37c11412d3bf5371857192a685fa5f`. Previous live QA is terminal
-NOT_ACCEPTED for broad scope; new production acceptance is pending.
+`830a69144b37c11412d3bf5371857192a685fa5f`. Previous live QA and the new live QA are terminal NOT_ACCEPTED for broad
+coaching scope; the two specifically requested repairs pass measured live flows.
 Frozen application source: `51d2ec8f1b2f786961fab85397c01375a3805c51`.
 Subsequent commits contain only status/review evidence; application trees
 remain identical to this source.
@@ -73,9 +73,25 @@ At2026-12-18T23:03:36Z Build measured main/backend/frontend exact
 statusok; backend/frontend buildtime2026-12-18T23:01:19Z. Public proof:
 `docs/operations/cfo-plan-source-deploy-proof-8c432937b.json`, SHA256
 `035994dc6bb8f6b36c486305c76daa65c5f5b3720b16498a13f468727021d31c`. Build performs no authenticated production runtime tests.
-The explicit handoff was delivered to the existing QA Agent and its task is
-active on this immutable SHA. Goal:
-`docs/operations/cfo-plan-source-live-qa-goal.md`; no live acceptance claimed.
+The existing independent QA Agent completed the unchanged live goal:
+`docs/operations/cfo-plan-source-live-qa-goal.md`.30 browser chat turns were
+executed through the existing authenticated test profile. The exact selected
+score-free EUR setup explanation and refreshed AAPL saved-decision-cause
+flows pass. Auth50408263585 and existing-run transport50408541401 both PASS,
+run sequentially with manifestnone/flagsfalse; both bounded sessions revoked,
+no business/confirmation/execution/Live writes. These protected-owner transport
+results do not prove fresh browser-owner raw transport/order fields.
+Overall supported live scope remains NOT_ACCEPTED: first explicitUSDT plan
+question on anEURpage places unlabelledEUR36.7/oldest18Dec00:59:59 beside a
+USDTplan. Subsequent exactUSDTreads and visibleAnalyse show41.7/oldest17Dec
+01:00CET. Later correct responses do not turn that first answer into a pass.
+QA cannot infer the inaccessible backend selector/fallback cause; the exact
+question, context and visible answer are preserved in
+`docs/operations/cfo-plan-source-live-qa-8c432937b.md`, SHA256
+`ed27e0fe400ee5eac250e1da9c7bbcc761b286a78eb6050496598022ad7d6547`. This remainingP2 is not waived by local44/44 or source reviews.
+Final independent identity at2026-12-18T23:15:33Z remained exact8c432,
+both publicHTTP200/statusok, no newer pending main deploy. Official QA is
+terminal; no further repair candidate or QA cycle was started automatically.
 The immutable goal includes both exact failed flows with refresh/restore,
 prior supported regression scope, owner/pair/source boundaries, and existing
 protected auth/transport profiles sequentially with business-write flagsfalse.
