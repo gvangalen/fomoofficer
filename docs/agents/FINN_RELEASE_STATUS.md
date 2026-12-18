@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
-Phase: `READY_FOR_CI`.
+Phase: `MERGED_MAIN_CI_PENDING`.
 Only active goal: user requested both live830a findings repaired, complete
 local validation, deployment and independent re-QA. Branch
 `codex/cfo-plan-source-reason-20261218`, base main/live
@@ -64,8 +64,14 @@ Evidence:
 Earlier development failures and the433 raw38/44/independent42/44 rejection
 are retained under `/tmp/cfo-plan-source-*`; they are not final gates. No
 prior journey, question, threshold or case was removed. Original live handoff
-is `docs/operations/cfo-score-live-qa-830a6914.md`. CI/deployment/new live QA
-are not yet measured. Build will verify only final public SHA/health after
+is `docs/operations/cfo-score-live-qa-830a6914.md`. PR#1784 exact-head CI50403839786 passed all5 jobs and was merged as
+`8c432937b17f4c276c2f0936cefac4e751fbd044`. Build verified the merged
+backend/frontend/mobile trees are identical to frozen51d2 application source.
+MainCI50405348924 is queued; AutoDeploy and new live QA are pending.
+Current public production has not yet been claimed as8c432.
+Evidence/status updates stay on separate branch
+`codex/cfo-plan-source-evidence-20261218`, without changing main or triggering
+another production deployment. CI/deployment/new live QA are distinct gates. Build will verify only final public SHA/health after
 Auto Deploy, then hand the agreed authenticated scope to the existing QA
 Agent. No production business writes or Live actions belong to this goal.
 
