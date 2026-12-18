@@ -4236,9 +4236,9 @@ def main() -> int:
     if args.base_url.rstrip("/") not in {"https://tradamind.com", "https://fomoofficer.com"}:
         raise SystemExit("qa_base_url_invalid")
     if (args.base_url.rstrip("/") == "https://fomoofficer.com"
-            and args.profile not in {"auth_preflight", "existing_run_transport_audit", "coach_feed_journey", "portfolio_goal_journey",
+            and args.profile not in {"auth_preflight", "coach_feed_journey", "portfolio_goal_journey",
                                      "portfolio_goal_fixture_audit",
-                                     "portfolio_goal_fixture_cleanup"}):
+                                     "portfolio_goal_fixture_cleanup", "existing_run_transport_audit"}):
         raise SystemExit("qa_new_origin_profile_unsupported")
     if not re.fullmatch(r"[0-9a-f]{40}", args.release_sha):
         raise SystemExit("release_sha must be a full lowercase SHA")

@@ -33,7 +33,7 @@ browser run. Missing source/session prerequisites fail explicitly. Reports
 never include tokens, response text or owner identifiers, including on early
 release mismatch. No new product endpoint or auth exception was introduced.
 
-Local focused runner tests: **186 passed**. An actual local PostgreSQL and
+Local focused runner tests, including workflow-boundary checks: **195 passed**. An actual local PostgreSQL and
 FastAPI HTTP probe with two synthetic owners measured GET/SSE HTTP 200 and
 identical envelopes, other-owner GET/SSE HTTP 404, and revoked-session HTTP
 401, with zero orders. Artifact `/tmp/cfo-read-audit-local-integration.json`,
@@ -43,7 +43,11 @@ corrected before the successful probe; its failed attempt is not pass evidence.
 Independent local QA and Security source reviews have no remaining blocker;
 Security's runner-origin and early-label-redaction findings were repaired and
 covered by main-entrypoint regressions. YAML and shell syntax checks pass.
-Full local suite and CI/deployment are still pending. No new action contract,
+The first full local run found one existing workflow-prefix assertion incompatible
+with the inserted profile ordering (7,210 passed, one failed, ten existing
+conditional skips). The original allowlist ordering was preserved while adding
+the new exact profile; no test was weakened. Focused workflow/main checks pass;
+a complete final local rerun and exact-head CI/deployment are pending. No new action contract,
 provider prompt or runtime service changed; previous worker/provider evidence
 below remains applicable to the unchanged application, not proof of the new
 live audit. Independent live QA owns the remaining verdict after rollout.

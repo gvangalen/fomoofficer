@@ -175,7 +175,7 @@ jobs:
           set -uo pipefail
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$QA_BASE_URL" =~ ^https://(tradamind|fomoofficer)\.com$ ]]
-          if [ "$QA_BASE_URL" = "https://fomoofficer.com" ] && [[ ! "$QA_PROFILE" =~ ^(auth_preflight|existing_run_transport_audit|coach_feed_journey|portfolio_goal_journey|portfolio_goal_fixture_audit|portfolio_goal_fixture_cleanup)$ ]]; then
+          if [ "$QA_BASE_URL" = "https://fomoofficer.com" ] && [[ ! "$QA_PROFILE" =~ ^(auth_preflight|coach_feed_journey|portfolio_goal_journey|portfolio_goal_fixture_audit|portfolio_goal_fixture_cleanup|existing_run_transport_audit)$ ]]; then
             echo "New-domain QA supports auth preflight and bounded feed or portfolio-goal profiles only." >&2
             exit 1
           fi
