@@ -2114,7 +2114,21 @@ def _minimal_read_answer(
             if isinstance(item, dict)
         )
     text = prepared.response.text.strip()
-    from backend.services.finn_v2_guided_read_scope import complete_score_source_moments
+    from backend.services.finn_v2_guided_read_scope import (
+        complete_score_source_moments, render_setup_inventory_source_question, known_read_facts,
+    )
+    inventory_question = render_setup_inventory_source_question(
+        current_evidence, getattr(prepared.response, "turn_contract", None),
+        locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+    )
+    if inventory_question:
+        # A default model-selected plan is not the user's choice. Resolve the
+        # real owner inventory before publishing advice about an arbitrary one.
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        known = [fact for fact in known_read_facts(message, current_evidence, getattr(prepared, "locale", "nl"), user_time_zone)
+                 if current_source_moments_supported(fact, current_evidence, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone)]
+        text = " ".join([*known, inventory_question])
     from backend.services.finn_v2_source_moment_claims import score_evidence_for_followup
     snapshot_evidence = (score_evidence_for_followup(current_evidence, previous)
                          if prepared.response.uses_previous_response else current_evidence)
@@ -2807,6 +2821,17 @@ def _guided_read_recovery(
     known = [fact for fact in known if current_source_moments_supported(
         fact, completed, question=message, typed_recovery=True, user_time_zone=user_time_zone,
     ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(fact, completed)]
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    inventory_question = render_setup_inventory_source_question(
+        completed, getattr(prepared.response, "turn_contract", None), locale=language, user_time_zone=user_time_zone,
+    )
+    if inventory_question:
+        text = " ".join([*known, inventory_question])
+        if (current_source_moments_supported(text, completed, question=message, typed_recovery=True,
+                                          user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(text, completed, user_message=message)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(text, completed)):
+            return FinnResponsesVerifiedAnswer("completed", text, "saved_setup_collection", completed)
     score_followup_needed = (
         language == "nl"
         and "read_asset_scores" in allowed

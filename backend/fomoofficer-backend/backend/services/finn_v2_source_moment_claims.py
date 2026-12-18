@@ -37,6 +37,11 @@ _DATED_MOMENT = re.compile(
     re.I,
 )
 _ZONED_CLOCK = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:UTC|CET|CEST)\b", re.I)
+OLDEST_SCORE_SOURCE_MARKER = (
+    r"(?:oudste\s+(?:(?:onderliggende|gebruikte)\s+)?"
+    r"(?:indicatorbron|indicatorwaarneming|bronmeting|bron|meting|waarneming)|"
+    r"oldest\s+(?:indicator\s+)?source)"
+)
 _DATE_ONLY = re.compile(
     r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\s+20\d{2}\b|"
     r"\b20\d{2}-\d{2}-\d{2}\b", re.I,
@@ -960,13 +965,52 @@ def score_snapshot_claims_supported(
         if context.get("source_clock_valid") is not True or expected is None:
             return reject("score_source_clock_unknown")
         for text in claim_contexts:
+            # A correct oldest-source tail cannot validate a differently zoned
+            # component observation elsewhere in the same score explanation.
+            component_clocks = {
+                name: {_utc(value.get("source_observed_at")) for value in component.values()
+                       if isinstance(value, dict) and value.get("score") is not None}
+                for name, component in (data.get("indicator_evidence") or {}).items()
+                if isinstance(component, dict)
+            }
+            for clocks in component_clocks.values():
+                clocks.discard(None)
+            for clause in re.split(r"(?<=[.!?])\s+|\n+|;", text):
+                if not (re.search(r"\b(?:scores?|benchmark|macro|markt|market|technisch\w*|technical)\b", clause, re.I)
+                        and re.search(r"\b(?:gemeten|waargenomen|measured|observed|bron(?:nen)?)\b", clause, re.I)
+                        and not re.search(OLDEST_SCORE_SOURCE_MARKER, clause, re.I)):
+                    continue
+                named = [name for name, pattern in (
+                    ("macro", r"\bmacro\b"), ("market", r"\b(?:markt|market)\b"),
+                    ("technical", r"\b(?:technisch\w*|technical)\b"),
+                ) if re.search(pattern, clause, re.I)]
+                # Multi-component prose is accepted only when each mentioned
+                # component independently supports every clock in that clause.
+                # Ambiguous assignments fall back to the typed source summary.
+                observed = (set.intersection(*(component_clocks.get(name, set()) for name in named))
+                            if named else set.intersection(*component_clocks.values()) if component_clocks else set())
+                dated = list(_DATED_MOMENT.finditer(clause))
+                if dated and (not observed or any(not any((claim := _claimed_moment(m.group(0))) is not None and _same_moment(claim, at)
+                                                          for at in observed) for m in dated)):
+                    return reject("score_component_source_clock_mismatch")
+                for clock in _REPORT_CLOCK.finditer(clause):
+                    if any(m.start() <= clock.start() and clock.end() <= m.end() for m in dated):
+                        continue
+                    zone = clock["zone"].upper()
+                    if not observed or not any(
+                        (local := at if zone == "UTC" else at.astimezone(_AMSTERDAM)).tzname() == zone
+                        and local.hour == int(clock["hour"]) and local.minute == int(clock["minute"])
+                        and (clock["second"] is None or local.second == int(clock["second"]))
+                        for at in observed
+                    ):
+                        return reject("score_component_source_clock_mismatch")
             # A local timestamp must denote the actual oldest source instant,
             # not checked_at or a more recent market price. Date alone is not enough.
             moments = [_claimed_moment(match.group(0)) for match in _DATED_MOMENT.finditer(text)]
             moments += [(_utc(match.group(0)), True) for match in re.finditer(
                 r"\b20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})", text)
                 if _utc(match.group(0)) is not None]
-            for marker in re.finditer(r"\b(?:oudste\s+indicatorbron|oldest\s+(?:indicator\s+)?source|bronmetingen)\b", text, re.I):
+            for marker in re.finditer(r"\b(?:" + OLDEST_SCORE_SOURCE_MARKER + r"|bronmetingen)\b", text, re.I):
                 claimed = re.split(r"(?<=[.!?])\s+|\n+|;", text[marker.end():], maxsplit=1)[0][:200]
                 if marker.group(0).lower() == "bronmetingen" and not re.search(r"\bof\s+later\b", claimed, re.I):
                     continue
@@ -1034,8 +1078,8 @@ def repair_score_source_clause(
     offsets = [i for i, char in enumerate(answer) if char not in "*`"]
     contexts = score_claim_contexts(answer, value, tuple(pair.split("/")), ambiguous=True) or []
     spans = []
-    markers = r"\b(?:(?:[Dd]e\s+)?oudste\s+indicatorbron|(?:op\s+basis\s+van\s+)?bronmetingen\s+van)\b"
-    for marker in re.finditer(markers, plain):
+    markers = r"\b(?:(?:de\s+)?" + OLDEST_SCORE_SOURCE_MARKER + r"|(?:op\s+basis\s+van\s+)?bronmetingen\s+van)\b"
+    for marker in re.finditer(markers, plain, re.I):
         sentence = re.split(r"(?<=[.!?])\s+|\n+|;", plain[marker.start():], maxsplit=1)[0][:200]
         if not any(marker.start() >= plain.find(context) and marker.start() < plain.find(context)+len(context)
                    for context in contexts if plain.find(context) >= 0):

@@ -348,3 +348,173 @@ def test_offered_asset_only_setup_choice_dispatches_plural_owner_inventory(prior
     assert calls[0].read_tools==('read_saved_setup_inventory',)
     rows=result.response.tool_trace[0]['result']['results'][0]['data']['setups']
     assert {row['pair'] for row in rows}=={'BTC/EUR','BTC/USDT'}
+
+
+@pytest.mark.parametrize('question,expected', [
+    ('Ik bedoel mijn BTC/EUR-plan, niet BTC/USDT. Wat is nu de eerste controle?',('BTC','EUR')),
+    ('Ik bedoel BTC/USDT, niet BTC/EUR. Wat zegt mijn plan?',('BTC','USDT')),
+    ('Niet BTC/EUR, bespreek mijn plan.',None),
+])
+def test_personal_plan_pair_selects_positive_instrument_after_explicit_correction(question,expected):
+    from backend.services.finn_v2_responses_front_door import _explicit_personal_plan_pair
+    assert _explicit_personal_plan_pair(question)==expected
+
+
+def test_ambiguous_plan_source_recovery_asks_which_real_setup_instead_of_which_abstract_source():
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    a,contract=selected_plan();first=a[0]['data']
+    second=dict(first,setup_id=78,name='Quality BTC USDT rustig plan',pair='BTC/USDT',quote_currency='USDT',market_id=23)
+    contract['question']='Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat doe ik?'
+    contract['targets'].append({'setup_id':78,'name':second['name'],'evidence':{'symbol':'BTC'}})
+    inventory={'scope':'read_saved_setup_inventory','status':'completed','data':{
+        'complete':True,'asset_filter':'BTC','quote_currency_filter':None,'setup_count':2,'setups':[first,second]}}
+    text=render_setup_inventory_source_question((inventory,),contract)
+    assert first['name'] in text and second['name'] in text
+    assert '(BTC/EUR)' in text and '(BTC/USDT)' in text
+    assert 'Welke setup' in text and 'instap- en risicoregels' in text
+    bad=deepcopy(inventory);bad['data']['setups']=[first]
+    assert render_setup_inventory_source_question((inventory,bad),contract) is None
+
+
+def test_ambiguous_inventory_recovery_ignores_default_active_selection_but_not_explicit_other_name():
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    a,contract=selected_plan();first=a[0]['data']
+    second=dict(first,setup_id=78,name='Quality BTC USDT rustig plan',pair='BTC/USDT',quote_currency='USDT',market_id=23)
+    contract['question']='Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat doe ik?'
+    contract['targets'].append({'setup_id':78,'name':second['name'],'evidence':{'symbol':'BTC'}})
+    inventory={'scope':'read_saved_setup_inventory','status':'completed','data':{
+        'complete':True,'asset_filter':'BTC','quote_currency_filter':None,'setup_count':2,'setups':[first,second]}}
+    assert render_setup_inventory_source_question((a[0],inventory),contract)
+    third=dict(first,setup_id=79,name='Mijn derde Bitcoin groeiplan')
+    inventory['data']['setups'].append(third);inventory['data']['setup_count']=3
+    contract['question']='Bespreek Mijn derde Bitcoin groeiplan voor mijn Bitcoinpositie.'
+    assert render_setup_inventory_source_question((a[0],inventory),contract) is None
+
+
+@pytest.mark.parametrize('other_environment', ['live','paper'])
+def test_paper_value_clock_is_not_borrowed_from_another_portfolio_source(other_environment):
+    from backend.services.finn_v2_guided_read_scope import known_read_facts
+    paper={'scope':'read_portfolio','status':'completed','data':{'environment':'paper',
+        'read_at':'2026-12-18T10:00:00+00:00','valuation_as_of':'2026-12-18T09:00:00+00:00',
+        'paper_asset_positions':[{'asset':'BTC','position_qty':0.1,'position_value_eur':8,'bot_count':1}]}}
+    other={'scope':'read_portfolio','status':'completed','data':{'environment':other_environment,
+        'read_at':'2026-12-18T19:00:00+00:00','valuation_as_of':'2026-12-18T18:00:00+00:00',
+        'paper_asset_positions':[{'asset':'ETH','position_qty':2,'position_value_eur':500,'bot_count':1}]}}
+    text=' '.join(known_read_facts('Wat zegt mijn BTC/EUR-positie?',(paper,other),'nl','Europe/Amsterdam'))
+    assert '€8,00' in text and '2026-12-18 11:00:00 CET' in text
+    assert '2026-12-18 10:00:00 CET' in text
+    assert '20:00' not in text and '19:00' not in text
+
+
+def test_paper_source_times_remain_unknown_when_equivalent_reads_disagree_on_clock():
+    from backend.services.finn_v2_guided_read_scope import known_read_facts
+    first={'scope':'read_portfolio','status':'completed','data':{'environment':'paper',
+        'read_at':'2026-12-18T10:00:00+00:00','valuation_as_of':'2026-12-18T09:00:00+00:00',
+        'paper_asset_positions':[{'asset':'BTC','position_qty':0.1,'position_value_eur':8,'bot_count':1}]}}
+    second=deepcopy(first);second['data']['read_at']='2026-12-18T19:00:00+00:00'
+    text=' '.join(known_read_facts('Wat zegt mijn BTC/EUR-positie?',(first,second),'nl','Europe/Amsterdam'))
+    assert '€8,00' in text
+    assert 'uitgelezen op' not in text and 'waardering op' not in text
+
+
+def test_oldest_source_alias_cannot_be_washed_by_appending_a_correct_clock():
+    from backend.services.finn_v2_guided_read_scope import complete_score_source_moments
+    rows=score_evidence(pair='BTC/EUR')
+    bad='De BTC/EUR-benchmarkscore is 41,7. De oudste onderliggende meting was 18 december 2026 om 19:10 UTC.'
+    assert complete_score_source_moments(bad,rows,'Europe/Amsterdam',question='Wat zegt mijn BTC/EUR-plan?')==bad
+    with_correct=bad+' De oudste indicatorbron is van 17 december 2026 om 01:00 CET.'
+    assert not current_source_moments_supported(with_correct,rows)
+
+
+def test_source_only_ambiguity_can_use_complete_owner_inventory_without_a_model_target():
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    a,contract=selected_plan();first=a[0]['data']
+    second=dict(first,setup_id=78,name='Quality BTC USDT rustig plan',pair='BTC/USDT',quote_currency='USDT',market_id=23)
+    contract['targets']=[]
+    contract['question']='Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat doe ik?'
+    inventory={'scope':'read_saved_setup_inventory','status':'completed','data':{
+        'complete':True,'asset_filter':None,'quote_currency_filter':None,'setup_count':2,'setups':[first,second]}}
+    assert render_setup_inventory_source_question((a[0],inventory),contract)
+    contract['question']='Maak een nieuw plan voor mijn Bitcoinpositie.'
+    assert render_setup_inventory_source_question((a[0],inventory),contract) is None
+    contract['question']='Wat betekent mijn BTC-bot voor mijn Bitcoinpositie?'
+    assert render_setup_inventory_source_question((a[0],inventory),contract) is None
+
+
+@pytest.mark.parametrize('target_count', [0,1])
+def test_model_target_is_not_user_selection_and_portfolio_only_does_not_redirect(target_count):
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    a,contract=selected_plan();first=a[0]['data']
+    second=dict(first,setup_id=78,name='Quality BTC USDT rustig plan',pair='BTC/USDT',quote_currency='USDT',market_id=23)
+    contract['targets']=contract['targets'][:target_count]
+    contract['question']='Mijn Bitcoinpositie en meerdere plannen: wat controleer ik?'
+    inventory={'scope':'read_saved_setup_inventory','status':'completed','data':{
+        'complete':True,'setups':[first,second]}}
+    text=render_setup_inventory_source_question((a[0],inventory),contract)
+    assert first['name'] in text and second['name'] in text
+    contract['question']='Hoe staat mijn Bitcoinpositie ervoor?'
+    assert render_setup_inventory_source_question((a[0],inventory),contract) is None
+
+
+@pytest.mark.parametrize('bad', [None,'other_pair','other_quote','other_market','other_parent','inconsistent','multiple'])
+def test_inventory_choice_uses_only_proven_current_position_parent(bad):
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    a,contract=selected_plan(band=(90,100));first=a[0]['data']
+    second=dict(first,setup_id=78,name='Quality BTC USDT rustig plan',pair='BTC/USDT',quote_currency='USDT',market_id=23)
+    contract['question']='Mijn Bitcoinpositie en meerdere plannen: wat controleer ik?'
+    inventory={'scope':'read_saved_setup_inventory','status':'completed','data':{'complete':True,'setups':[first,second]}}
+    bot=dict(bot_id=23,setup_id=77,is_live=False,symbol='BTC',position_qty=0.1,pair='BTC/EUR',quote_currency='EUR',market_id=22)
+    if bad=='other_pair':bot['symbol']='BTC/USDT'
+    if bad=='other_quote':bot['quote_currency']='USDT'
+    if bad=='other_market':bot['market_id']=23
+    if bad=='other_parent':bot['setup_id']=79
+    portfolio={'scope':'read_portfolio','status':'completed','data':{'environment':'paper','bots':[bot]}}
+    rows=(inventory,portfolio)
+    if bad=='inconsistent':
+        other=deepcopy(portfolio);other['data']['bots'][0]['position_qty']=0.2;rows+=(other,)
+    if bad=='multiple':portfolio['data']['bots'].append(dict(bot,bot_id=24))
+    text=render_setup_inventory_source_question(rows,contract)
+    if bad is None:
+        assert 'via bot 23 gekoppeld' in text and 'scoreband 90–100' in text
+        assert 'aankoop-paar van een eerdere order niet' in text
+    else:assert 'via bot 23 gekoppeld' not in text
+    assert 'Welke setup' in text
+
+
+@pytest.mark.parametrize('clock,expected', [('00:00 UTC',True),('01:00 CET',True),('01:00 UTC',False)])
+def test_correct_oldest_tail_cannot_hide_wrong_component_observation_zone(clock,expected):
+    rows=score_evidence(pair='BTC/EUR')
+    rows[0]['data']['indicator_evidence']={'macro':{'dxy':{'score':20,'source_observed_at':'2026-12-17T00:00:00+00:00'}}}
+    text=f'De BTC/EUR-benchmarkscore is 41,7. Macro is gemeten op 17 december 2026 om {clock}. De oudste indicatorbron is van 17 december 2026 om 01:00 CET.'
+    assert current_source_moments_supported(text,rows) is expected
+
+
+@pytest.mark.parametrize('component', ['macro','markt','technische bronnen'])
+def test_component_observation_cannot_borrow_another_components_clock(component):
+    rows=score_evidence(pair='BTC/EUR')
+    rows[0]['data']['indicator_evidence']={
+        'macro':{'monthly':{'score':20,'source_observed_at':'2026-12-17T00:00:00+00:00'}},
+        'market':{'price':{'score':30,'source_observed_at':'2026-12-18T18:00:00+00:00'}},
+        'technical':{'rsi':{'score':40,'source_observed_at':'2026-12-18T17:00:00+00:00'}}}
+    wrong='17:00 UTC' if component=='macro' else '00:00 UTC'
+    day='18' if component=='macro' else '17'
+    text=f'De BTC/EUR-benchmarkscore is 41,7. De {component} is gemeten op {day} december 2026 om {wrong}. De oudste indicatorbron is van 17 december 2026 om 01:00 CET.'
+    assert not current_source_moments_supported(text,rows)
+
+
+def test_generic_score_observation_is_not_one_components_clock():
+    rows=score_evidence(pair='BTC/EUR')
+    rows[0]['data']['indicator_evidence']={
+        'macro':{'monthly':{'score':20,'source_observed_at':'2026-12-17T00:00:00+00:00'}},
+        'market':{'price':{'score':30,'source_observed_at':'2026-12-18T18:00:00+00:00'}}}
+    text='De BTC/EUR-benchmarkscore is 41,7. Die score is gemeten op 18 december 2026 om 18:00 UTC. De oudste indicatorbron is van 17 december 2026 om 01:00 CET.'
+    assert not current_source_moments_supported(text,rows)
+
+
+def test_setup_only_fallback_retains_oldest_source_when_comparing_a_read_score():
+    from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+    a,contract=selected_plan(band=(90,100));e=a+score_evidence(pair='BTC/EUR')
+    text=render_coach_source_fallback(asset='BTC',topics=('setup',),evidence=e,
+        question='Ik bedoel mijn BTC/EUR-plan, niet BTC/USDT. Wat is nu de eerste controle?',user_time_zone='Europe/Amsterdam')
+    assert '41,7' in text and '2026-12-17 01:00:00 CET' in text
+    assert current_source_moments_supported(text,e)

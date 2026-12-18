@@ -991,6 +991,10 @@ def render_coach_source_fallback(
                     lead = "Ik zou de grens niet verlagen alleen om de huidige score te laten passen. " + lead
                 if "conservative" in risk and "profile" not in topics and not (low <= current <= high):
                     lead += " Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl."
+                if "score" not in topics:
+                    source_at = _source_moment(score.get("oldest_indicator_source_observed_at"), user_time_zone)
+                    if source_at:
+                        lead += f" De oudste indicatorbron voor die score is van {source_at}."
                 lines[0] = lead
                 lines[-1] = (f"Volgende controle: toets bij de volgende beoordeling opnieuw of de {pair}-benchmark "
                              f"binnen {_number(low)}–{_number(high)} valt, samen met de overige voorwaarden van deze setup.")

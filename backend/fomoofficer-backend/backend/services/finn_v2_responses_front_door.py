@@ -372,9 +372,7 @@ def _coaching_plan_for_question(
 
 def _explicit_personal_plan_pair(message: str) -> tuple[str, str] | None:
     """Bind one user-written plan instrument to its catalog quote."""
-    pairs = {(asset.upper(), quote.upper()) for asset, quote in re.findall(
-        r"\b([A-Z]{2,10})/([A-Z]{2,10})\b", message, re.I,
-    )}
+    pairs = positive_trading_pair_mentions(message)
     if len(pairs) != 1 or unsupported_catalog_pair_mention(message):
         return None
     asset, quote = next(iter(pairs))

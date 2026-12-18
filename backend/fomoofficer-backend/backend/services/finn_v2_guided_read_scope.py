@@ -36,10 +36,14 @@ SCOPE_LABELS = {
 
 
 def _read_asset_mentions(message: str) -> set[str]:
-    from backend.services.asset_catalog_service import mentioned_catalog_symbols, resolve_catalog_symbol
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols, resolve_catalog_symbol, resolve_catalog_symbol_in_text
     assets = mentioned_catalog_symbols(message)
-    assets |= {symbol for match in re.finditer(r"\b([A-Za-z0-9]+?)(?:positie|position)\b", message, re.I)
-               if (symbol := resolve_catalog_symbol(match[1])) is not None}
+    for match in re.finditer(r"\b([A-Za-z0-9]+?)(?:positie|position)\b", message, re.I):
+        symbol = resolve_catalog_symbol_in_text(match[0])
+        if symbol is None and match[1].isupper():
+            symbol = resolve_catalog_symbol(match[1])
+        if symbol:
+            assets.add(symbol)
     return set() if re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\b", message, re.I) else assets
 
 
@@ -218,6 +222,107 @@ def render_profile_plan_source_recovery(evidence, contract, *, locale="nl"):
             "de opgeslagen band. Wil je dat ik die vergelijking eerst controleer?")
 
 
+def render_setup_inventory_source_question(evidence, contract, *, locale="nl", user_time_zone=None):
+    """Retain an actual multi-plan choice instead of an abstract source choice."""
+    if str(locale).split("-")[0] != "nl":
+        return None
+    question = str((contract or {}).get("question") or "")
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    facts = FinnV2RequestPreprocessorService().preprocess(message=question)
+    if (facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent
+            or not re.search(r"\b(?:plan\w*|setup\w*|strateg\w*)\b", question, re.I)
+            or re.search(r"\bbot\w*\b|\w+-bot\b|\b(?:setup|plan)\s*#?\s*\d+\b", question, re.I)
+            or (contract or {}).get("focused_setup_id") is not None
+            or (contract or {}).get("focused_strategy_id") is not None
+            or (contract or {}).get("saved_subject_reference")):
+        return None
+    if re.search(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", question, re.I):
+        return None
+    assets = _read_asset_mentions(question)
+    if len(assets) != 1:
+        return None
+    asset = next(iter(assets))
+    inventories = [item["data"] for item in evidence
+                   if item.get("scope") == "read_saved_setup_inventory" and item.get("status") == "completed"
+                   and isinstance(item.get("data"), dict)]
+    if not inventories or any(row != inventories[0] or row.get("complete") is not True
+            or row.get("asset_filter") not in {None, asset} or row.get("timeframe_filter") is not None
+            or row.get("quote_currency_filter") is not None or not isinstance(row.get("setups"), list)
+            or row.get("setup_count") not in (None, len(row["setups"])) for row in inventories):
+        return None
+    from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name, explicitly_named_setup
+    relevant = [row for row in inventories[0]["setups"] if isinstance(row, dict)
+                and str(row.get("symbol") or "").upper() == asset]
+    # Resolved model IDs are not a user's selection. The complete owner
+    # inventory, not zero/one arbitrary model target, defines these choices.
+    targets = [{"setup_id": row.get("setup_id"), "name": row.get("name")} for row in relevant]
+    if len(targets) < 2:
+        return None
+    matches = []
+    for target in targets:
+        rows = [row for row in inventories[0]["setups"] if isinstance(row, dict)
+                and type(row.get("setup_id")) is int and row["setup_id"] == target.get("setup_id")]
+        if (len(rows) != 1 or rows[0].get("name") != target.get("name")
+                or not _selected_setup_sources_match(
+                    tuple(item for item in evidence if item.get("scope") == "read_saved_setup_inventory"),
+                    asset, question, ("setup",), rows[0]["setup_id"], inventory_setup=rows[0])):
+            return None
+        matches.append(rows[0])
+    if (len({row["setup_id"] for row in matches}) != len(matches)
+            or {row["setup_id"] for row in matches} != {row.get("setup_id") for row in relevant}
+            or explicitly_named_setup(question, relevant)):
+        return None
+    names = ", ".join(f"‘{safe_setup_choice_name(row['name'])}’ ({row['pair']})" for row in matches[:5])
+    rest = f" en {len(matches)-5} andere" if len(matches) > 5 else ""
+    parent_prefix = ""
+    portfolios = [item["data"] for item in evidence if item.get("scope") == "read_portfolio"
+                  and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+                  and item.get("asset") in (None, asset) and item["data"].get("environment") in (None, "paper")]
+    held_snapshots = []
+    held_rows = []
+    for data in portfolios:
+        bots = [bot for bot in data.get("bots") or [] if isinstance(bot, dict)
+                and bot.get("is_live") is False and str(bot.get("symbol") or "").upper().split("/")[0] == asset]
+        if any(type(bot.get("bot_id")) is not int or type(bot.get("setup_id")) is not int
+               or type(bot.get("position_qty")) not in {int, float}
+               or not math.isfinite(bot["position_qty"]) or bot["position_qty"] < 0 for bot in bots):
+            held_snapshots = []
+            break
+        held = [bot for bot in bots if bot["position_qty"] > 0]
+        held_snapshots.append({(bot.get("bot_id"), bot.get("setup_id"), bot["position_qty"]) for bot in held})
+        held_rows.extend(held)
+    if held_snapshots and all(value == held_snapshots[0] for value in held_snapshots) and len(held_snapshots[0]) == 1:
+        bot_id, parent_id, _qty = next(iter(held_snapshots[0]))
+        parents = [row for row in matches if row["setup_id"] == parent_id]
+        if type(bot_id) is int and len(parents) == 1 and all(
+            (not bot.get("pair") or bot["pair"] == parents[0]["pair"])
+            and ("/" not in str(bot.get("symbol") or "") or bot["symbol"] == parents[0]["pair"])
+            and (bot.get("quote_currency") is None or bot["quote_currency"] == parents[0]["quote_currency"])
+            and (not bot.get("trading_pair") or bot["trading_pair"] == parents[0]["pair"])
+            and (bot.get("market_id") is None or bot["market_id"] == parents[0].get("market_id"))
+            for bot in held_rows
+        ):
+            parent = parents[0]
+            parent_prefix = (f"Je huidige Paper-positie is via bot {bot_id} gekoppeld aan setup "
+                             f"‘{safe_setup_choice_name(parent['name'])}’ ({parent['pair']}). "
+                             "Dit bewijst het aankoop-paar van een eerdere order niet. ")
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback, coach_source_coverage_gap
+            scoped_question = f"Wat betekenen mijn {parent['pair']}-planvoorwaarden voor mijn Paper-positie? Lees alleen."
+            topics = ("profile", "setup", "score")
+            checked = render_coach_source_fallback(asset=asset, topics=topics, evidence=evidence,
+                question=scoped_question, selected_setup_id=parent_id, user_time_zone=user_time_zone)
+            if checked and not coach_source_coverage_gap(asset=asset, topics=topics, evidence=evidence,
+                    answer=checked, question=scoped_question, selected_setup_id=parent_id, user_time_zone=user_time_zone):
+                return parent_prefix + checked
+            lo, hi = (_number(parent.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+            if lo is not None and hi is not None:
+                parent_prefix += (f"Controleer eerst of de eigen benchmark van {parent['pair']} "
+                                  f"aan de opgeslagen scoreband {lo}–{hi} voldoet. ")
+    return (parent_prefix + f"Je hebt meerdere opgeslagen {asset}-setups: {names}{rest}. "
+            "Welke setup wil je met je positie vergelijken? Dan controleer ik eerst de instap- en risicoregels van dat plan.")
+
+
 def known_read_facts(
     message: str, evidence: tuple[dict[str, Any], ...], locale: str,
     user_time_zone: str | None = None,
@@ -384,16 +489,21 @@ def known_read_facts(
     if position_asset and re.search(r"positie|position|portefeuille|portfolio", message, re.I):
         asset = position_asset
         asset_positions = []
+        position_sources = []
         for item in rows:
             if item.get("scope") != "read_portfolio":
                 continue
             data = item["data"]
+            if data.get("environment") not in (None, "paper"):
+                continue
             summaries = data.get("paper_asset_positions")
             if not isinstance(summaries, list):
                 summaries = verified_paper_asset_positions(data.get("bots") or [])
-            asset_positions.extend(position for position in summaries
-                                   if isinstance(position, Mapping)
-                                   and position.get("asset") == asset)
+            matching_positions = [position for position in summaries
+                                  if isinstance(position, Mapping) and position.get("asset") == asset]
+            asset_positions.extend(matching_positions)
+            if matching_positions:
+                position_sources.append(data)
         distinct_positions = {(position.get("position_qty"),
                                position.get("position_value_eur"), position.get("bot_count"))
                               for position in asset_positions}
@@ -405,6 +515,15 @@ def known_read_facts(
             if quantity is not None and value is not None:
                 facts.append(f"Alle Paper-bots samen hebben {quantity} {asset} "
                              f"in positie, met een gelezen waarde van €{value}.")
+                from backend.services.finn_v2_source_moment_claims import _utc
+                clock_pairs = {(_utc(data.get("read_at")), _utc(data.get("valuation_as_of")))
+                               for data in position_sources}
+                if len(clock_pairs) == 1:
+                    read_at, valued_at = next(iter(clock_pairs))
+                    for moment, label in ((read_at, "Paper-portefeuille uitgelezen op"),
+                                          (valued_at, "Paper-waardering op")):
+                        if moment is not None:
+                            facts.append(f"{label} {_source_moment(moment, user_time_zone)}.")
         elif bot_id is not None and re.search(r"\bPaper\b", message, re.I):
             facts.append(f"De positie van bot {bot_id} zegt niet hoeveel {asset} "
                          "je in je totale Paper-botportefeuille hebt; die moet ik apart controleren.")
@@ -426,7 +545,8 @@ def complete_score_source_moments(
     if not re.search(r"\b(?:benchmark(?:score)?|score(?:meting|componenten|s)?)\b", text, re.I):
         return text
     # Never append a second clock to wash an existing (possibly wrong) claim.
-    if re.search(r"\b(?:oudste\s+indicatorbron|oldest\s+(?:indicator\s+)?source)\b", text, re.I):
+    from backend.services.finn_v2_source_moment_claims import OLDEST_SCORE_SOURCE_MARKER
+    if re.search(r"\b" + OLDEST_SCORE_SOURCE_MARKER + r"\b", text, re.I):
         return text
     from backend.services.finn_v2_source_moment_claims import _DATED_MOMENT
     for marker in re.finditer(r"\bbronmetingen\b", text, re.I):
