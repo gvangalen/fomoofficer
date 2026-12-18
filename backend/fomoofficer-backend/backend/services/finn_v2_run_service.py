@@ -1838,7 +1838,8 @@ def _bounded_supported_smart_dca_benchmark_request(
         r"Score onder (?P<low>\d{1,3}): (?P<low_pct>\d{1,3})%; "
         r"van (?P<mid_low>\d{1,3}) tot onder (?P<mid_high>\d{1,3}): "
         r"(?P<mid_pct>\d{1,3})%; vanaf (?P<high>\d{1,3}): "
-        r"(?P<high_pct>\d{1,3})%\. Toon eerst de conceptkaart; geen bot en geen order\.?",
+        r"(?P<high_pct>\d{1,3})%\. Toon eerst de conceptkaart; "
+        r"(?:geen bot en geen order|maak geen bot en plaats geen order)\.?",
         text, re.IGNORECASE,
     )
     if match is None or match.group("mid_low") != match.group("low") or match.group("mid_high") != match.group("high"):
