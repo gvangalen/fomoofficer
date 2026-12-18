@@ -25,8 +25,13 @@ def check_broker_version(url, client_factory=redis.Redis.from_url):
                 pass
 
 
+def configured_broker_url():
+    # Match backend/celery_task/celery_app.py exactly; REDIS_URL is separate.
+    return os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
+
+
 if __name__ == "__main__":
-    url = os.getenv("CELERY_BROKER_URL") or os.getenv("REDIS_URL") or "redis://127.0.0.1:6379/0"
+    url = configured_broker_url()
     try:
         version = check_broker_version(url)
     except RuntimeError as error:

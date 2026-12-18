@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+from backend.services.finn_v2_tool_adapters.setup_market_identity import decision_market_identity
 from decimal import Decimal
 
 from datetime import date, datetime, timedelta, timezone
@@ -480,22 +482,7 @@ class ReviewToolAdapter:
                     if (asset and str(row.get("symbol") or "").upper().split("/", 1)[0]
                             != str(asset).upper().split("/", 1)[0]):
                         continue
-                    decision_symbol = str(row.get("symbol") or "").upper()
-                    market_asset = str(row.get("market_asset_symbol") or "").upper()
-                    market_quote = str(row.get("quote_currency") or "").upper()
-                    market_pair = (f"{market_asset}/{market_quote}"
-                                   if row.get("decision_market_id") is not None
-                                   and market_asset and market_quote else None)
-                    decision_pair = (decision_symbol if "/" in decision_symbol
-                                     and (market_pair is None or decision_symbol == market_pair) else
-                                     market_pair if market_asset == decision_symbol else None)
-                    pair_bound = bool(
-                        row.get("decision_market_id") is not None
-                        and row.get("bot_market_id") == row.get("decision_market_id")
-                        and row.get("strategy_market_id") == row.get("decision_market_id")
-                        and row.get("setup_market_id") == row.get("decision_market_id")
-                        and decision_pair
-                    )
+                    decision_pair, pair_bound = decision_market_identity(row)
                     requested_pair = str((selector or {}).get("pair") or "").upper()
                     requested_bot_id = (selector or {}).get("bot_id")
                     if (requested_pair and decision_pair != requested_pair
@@ -615,24 +602,10 @@ class ReviewToolAdapter:
                 decision["safety_reason"] = saved_reason or guardrail_reason
             if safety.get("checked_at"):
                 decision["safety_checked_at"] = safety["checked_at"]
-            decision_symbol = str(row.get("symbol") or "").upper()
-            market_asset = str(row.get("market_asset_symbol") or "").upper()
-            market_quote = str(row.get("quote_currency") or "").upper()
-            market_pair = (f"{market_asset}/{market_quote}"
-                           if row.get("decision_market_id") is not None
-                           and market_asset and market_quote else None)
-            if "/" in decision_symbol:
-                if market_pair is None or decision_symbol == market_pair:
-                    decision["pair"] = decision_symbol
-            elif market_pair and decision_symbol == market_asset:
-                decision["pair"] = market_pair
-            decision["bot_pair_bound"] = bool(
-                row.get("decision_market_id") is not None
-                and row.get("bot_market_id") == row.get("decision_market_id")
-                and row.get("strategy_market_id") == row.get("decision_market_id")
-                and row.get("setup_market_id") == row.get("decision_market_id")
-                and decision.get("pair")
-            )
+            decision_pair, pair_bound = decision_market_identity(row)
+            if decision_pair:
+                decision["pair"] = decision_pair
+            decision["bot_pair_bound"] = pair_bound
             decision["bot_pair_configured"] = row.get("bot_market_id") is not None
             latest_decisions.append(decision)
         paper_fills = []

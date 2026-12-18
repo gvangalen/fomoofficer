@@ -12,7 +12,8 @@ from decimal import Decimal, InvalidOperation
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from backend.services.asset_catalog_service import mentioned_catalog_symbols
+from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage, asks_about_bot_status
 from backend.services.finn_v2_coach_source_fallback import _source_moment
@@ -27,6 +28,12 @@ class CoachEvidencePlan:
     next_step_required: bool = False
     personal_plan_advice: bool = False
 
+
+PERSONAL_DECISION_READS = (
+    "read_active_asset", "read_saved_setup_inventory", "read_active_setup", "read_linked_strategy",
+    "read_asset_scores", "read_market_snapshot", "read_linked_bot", "read_bot_status",
+    "read_profile", "read_portfolio", "read_review_history",
+)
 
 _TOPICS = (
     ("profile", r"\b(?:profiel|traderstijl|traderprofiel|handelsstijl|risicoprofiel)\b",
@@ -57,9 +64,12 @@ _ANSWER_CUES = {
 
 
 _PERSONAL_PLAN_ADVICE = re.compile(
+    r"\b(?:past|voldoet|voldoen)\b|"
+    r"\b(?:wat|welke)\s+(?:is\s+)?(?:(?:nu|dan)\s+)?(?:de\s+)?"
+    r"(?:(?:eerste|volgende)\s+)?(?:controle|stap|check)\b|"
     r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
     r"wat\s+betekent|wat\s+doe\s+ik|zou\s+jij|"
-    r"wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
+    r"(?:moet|kan|zou)\s+ik|wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
     r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+voor|"
     r"hoe\s+(?:kan|zou)\s+ik|hoe\s+kijk\s+je|"
     r"past\s+(?:dit|mijn)|verstandig|raadzaam|"
@@ -161,14 +171,45 @@ def _verified_paper_portfolio_total(portfolio: Mapping[str, Any]) -> str | None:
             f"{euros(invested)} ingelegd en {euros(position_value)} aan huidige posities.")
 
 
+def personal_trading_decision_request(message: str, *, named_asset_count: int, read_only: bool) -> bool:
+    """An owner's buy/wait decision needs their saved plan even if not named.
+
+    This is only an evidence requirement. It never picks a market, owner or
+    plan, and cannot authorize an action or override an unresolved choice.
+    """
+    if not read_only or named_asset_count != 1:
+        return False
+    # Historical proposal/fill reviews and Live account access already have
+    # narrower identity, date and brokerage-consent contracts. Enrich current
+    # coaching without bypassing those established boundaries.
+    if re.search(
+        r"\b(?:weekbot|\w*voorstel\w*|uitgevoerd\w*|gevuld\w*|rapport|report|live|"
+        r"vorige|afgelopen|gisteren|op\s+\d|besluit\s+van|beslissing\s+van|botbesluit|botbeslissing|"
+        r"score\w*|benchmark\w*|indicator\w*|weging\w*)\b", message, re.I
+    ) or re.search(r"\b(?:onvoldoende|ontbrekend\w*)\s+(?:benchmark\w*|data|gegevens)\b", message, re.I):
+        return False
+    personal = personal_coach_decision_request(message, read_only=True)
+    return bool(
+        personal
+        and re.search(r"\b(?:positie\w*|position\w*|plan|setup|strategie|strategy|\w*bot)\b", message, re.I)
+        and (re.search(r"\b(?:kopen|bijkopen|instappen|verkopen|uitstappen|wachten|gekocht|buy|sell|wait)\b", message, re.I)
+             or re.search(r"\b(?:verstandig|raadzaam)\b", message, re.I)
+             or re.search(r"\b(?:positie\w*|position\w*)\b", message, re.I)
+             and re.search(r"\b(?:doen|aanpak\w*|advies|adviseer\w*|aanrad\w*)\b", message, re.I))
+    )
+
+
 def personal_plan_advice_request(message: str, *, named_asset_count: int, read_only: bool) -> bool:
     """One read-only personal plan route, independent of the asset class."""
     return bool(
         read_only and named_asset_count == 1
-        and personal_coach_decision_request(message, read_only=read_only)
-        and re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy)\b", message, re.I)
-        and _PERSONAL_PLAN_ADVICE.search(message)
-        and len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", message, re.I))) <= 1
+        and (personal_coach_decision_request(message, read_only=read_only)
+             or asks_bot_decision_advice(message, allow_other_domains=True))
+        and (re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy)\b", message, re.I)
+             or personal_trading_decision_request(message, named_asset_count=named_asset_count, read_only=read_only))
+        and (_PERSONAL_PLAN_ADVICE.search(message)
+             or asks_bot_decision_advice(message, allow_other_domains=True))
+        and len(positive_trading_pair_mentions(message)) <= 1
     )
 
 
@@ -192,17 +233,30 @@ def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool
         r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I,
     ):
         return None
-    if len(set(re.findall(r"\b[A-Z]{2,10}/(?:EUR|USDT)\b", message, re.I))) > 1:
+    if len(positive_trading_pair_mentions(message)) > 1:
         return None
     chosen = [(name, tools) for name, pattern, tools in _TOPICS
               if re.search(pattern, message, re.I)]
     personal_plan_advice = personal_plan_advice_request(
         message, named_asset_count=named_asset_count, read_only=read_only,
     ) and not asks_about_bot_plan_lineage(message)
+    decision_bundle = personal_trading_decision_request(
+        message, named_asset_count=named_asset_count, read_only=read_only,
+    )
+    if decision_bundle:
+        chosen = list(dict((name, tools) for name, tools in [
+            *chosen, *((name, tools) for name, _pattern, tools in _TOPICS if name in {"setup", "score", "bot"})
+        ]).items())
     if len(chosen) < 2 and not personal_plan_advice:
         return None
     topics = tuple(name for name, _ in chosen)
     reads = tuple(dict.fromkeys(tool for _, tools in chosen for tool in tools))
+    if {"bot", "portfolio"} <= set(topics):
+        # A combined execution/position question needs the bot's saved parent
+        # as well as history and valuation. A narrow decision recap cannot
+        # establish an order link or answer the current position component.
+        reads = tuple(dict.fromkeys((*reads, "read_active_setup", "read_linked_strategy",
+                                    "read_saved_setup_inventory")))
     if personal_plan_advice:
         # A plan recommendation depends on the exact saved plan and current
         # market. Account-wide profile, exposure and confirmed lessons are
@@ -212,6 +266,7 @@ def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool
             "read_active_setup", "read_linked_strategy",
             "read_asset_scores", "read_market_snapshot", "read_linked_bot",
             "read_bot_status",
+            *(PERSONAL_DECISION_READS if decision_bundle else ()),
         )))
     pure_bot_lineage = (set(topics) == {"setup", "bot"}
                         and asks_about_bot_plan_lineage(message)
@@ -264,11 +319,12 @@ def coach_answer_gap(plan: CoachEvidencePlan, answer: str) -> str | None:
         return "coach_next_step_missing"
     if plan.personal_plan_advice and re.search(
         r"\b(?:controleer|bekijk|vergelijk|toets|herbeoordeel|bepaal|kies|ga\s+na|"
-        r"wacht\s+(?:op|tot|met)|pas\s+aan|check|review|compare|choose|"
+        r"wacht\s+(?:op|tot|met)|houd(?=[^.!?\n]{0,80}\baan\b)|pas\s+aan|check|review|compare|choose|"
         r"wait\s+(?:for|until)|pr[uü]f\w*|warte\s+auf)\b"
         r"[^.!?\n]{0,110}\b(?:score\w*|benchmark\w*|voorwaard\w*|regel\w*|"
-        r"niveau\w*|band\w*|positie\w*|risico\w*|strategie\w*|setup\w*|"
+        r"niveau\w*|band\w*|ondergrens|bovengrens|koopgrens|instapgrens|positie\w*|risico\w*|strategie\w*|setup\w*|"
         r"koers\w*|bron\w*|horizon\w*|doel\w*|budget\w*|markt\w*|"
+        r"besliss\w*|besluit\w*|veiligheidscheck\w*|koopdag\w*|planning|schema|"
         r"condition\w*|rule\w*|level\w*|position\w*|risk\w*|strategy\w*|"
         r"price\w*|source\w*|goal\w*|market\w*|beding\w*|kurs\w*)\b",
         answer, re.I,
@@ -944,9 +1000,55 @@ def complete_verified_plan_check(
             "en": "That meets the saved score condition. Check at the next score update whether it still does.",
             "de": "Das erfüllt die gespeicherte Score-Bedingung. Prüfe beim nächsten Score-Update, ob das weiterhin gilt.",
         }
+    score_day = next(iter(scores))[1]
+    source_day = score_day[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T[^\s]+)?", score_day) else None
+    source_note = ({"nl": f" (scorebron {source_day})", "en": f" (score date {source_day})",
+                    "de": f" (Score-Datum {source_day})"}[language] if source_day else "")
     opening = {
-        "nl": f"Voor je opgeslagen setup {name} ({pair}) is de laatst beschikbare benchmarkscore {score:g}.",
-        "en": f"For your saved setup {name} ({pair}), the latest available benchmark score is {score:g}.",
-        "de": f"Für dein gespeichertes Setup {name} ({pair}) liegt der zuletzt verfügbare Benchmark-Score bei {score:g}.",
+        "nl": f"Voor je opgeslagen setup {name} ({pair}) is de laatst beschikbare benchmarkscore {score:g}{source_note}.",
+        "en": f"For your saved setup {name} ({pair}), the latest available benchmark score is {score:g}{source_note}.",
+        "de": f"Für dein gespeichertes Setup {name} ({pair}) liegt der zuletzt verfügbare Benchmark-Score bei {score:g}{source_note}.",
     }
     return " ".join(part for part in (opening[language], context, conclusion[language]) if part)
+
+
+def verified_coach_benchmark(message: str, tool_trace: tuple[dict[str, Any], ...]) -> float | None:
+    """One current benchmark on one proven saved instrument, never base-only."""
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    rows = [row for call in tool_trace for row in (call.get("result") or {}).get("results") or []
+            if isinstance(row, dict) and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+    setups = [row["data"] for row in rows if row.get("scope") == "read_active_setup"]
+    identities = {(row.get("setup_id"), row.get("name"), row.get("symbol"), row.get("pair"),
+                   row.get("market_id"), row.get("timeframe"),
+                   _saved_score_bound(row.get("min_benchmark_score")),
+                   _saved_score_bound(row.get("max_benchmark_score"))) for row in setups}
+    if not setups or len(identities) != 1:
+        return None
+    setup = setups[-1]
+    symbol = str(setup.get("symbol") or "").upper()
+    pair = str(setup.get("pair") or "").upper()
+    market = setup.get("market_id")
+    catalog = DEFAULT_ASSET_CATALOG.get(symbol) or {}
+    if catalog.get("asset_class") == "crypto":
+        if type(market) is not int or market <= 0:
+            return None
+    elif catalog.get("asset_class") in {"stock", "etf"}:
+        if market is not None or pair != f"{symbol}/{catalog.get('quote_currency')}":
+            return None
+    else:
+        return None
+    written = {"/".join(value) for value in positive_trading_pair_mentions(message)}
+    raw_written = bool(re.search(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", message, re.I))
+    if not pair.startswith(symbol + "/") or (raw_written and written != {pair}):
+        return None
+    scores = set()
+    for row in rows:
+        data = row["data"]
+        value = data.get("benchmark_score")
+        if (row.get("scope") == "read_asset_scores" and data.get("source_status") == "available"
+                and str(data.get("pair") or "").upper() == pair and data.get("market_id") == market
+                and str(data.get("symbol") or "").upper() == symbol
+                and isinstance(value, (int, float)) and not isinstance(value, bool)
+                and math.isfinite(value) and 0 <= value <= 100):
+            scores.add(float(value))
+    return next(iter(scores)) if len(scores) == 1 else None

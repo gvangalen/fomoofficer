@@ -753,6 +753,24 @@ class FinnV2RequestPreprocessorService:
         # Declarative and interrogative verb forms ("volg ik", "bevestigd")
         # describe existing product state; they are not confirmation or add
         # commands. This is grammatical normalization, not prompt matching.
+        confirmation_question = re.search(
+            r"(?:^|[.!?]\s+)(?:(?:hoe|wanneer)\s+)?(?:kan|mag|moet|zou)\s+ik\b"
+            r"[^.!?;,\r\n]{0,180}\b(?:bevestigen|goedkeuren)\s*\?\s*$|"
+            r"(?:^|[.!?]\s+)(?:(?:how|when)\s+)?(?:can|may|should)\s+i\b"
+            r"[^.!?;,\r\n]{0,180}\b(?:confirm|approve)\b[^.!?;,\r\n]{0,80}\?\s*$",
+            text, re.I,
+        )
+        other_actions = tuple(word for action, words in self._ACTION_PATTERNS if action != "confirm"
+                              for word in words) + ("delete", "buy", "sell", "activeren", "verwijderen")
+        if (confirmation_question
+                and not re.search(r"\b(?:en|and|und)\b", confirmation_question.group(0), re.I)
+                and not any(re.search(rf"\b{re.escape(word)}\b", confirmation_question.group(0), re.I)
+                            for word in other_actions)):
+            prefix = text[:confirmation_question.start()].strip(" .!?")
+            if not prefix or self._action_polarity(prefix) in {"read", "evaluate"}:
+                # Asking whether the USER can approve is information, never
+                # an authorization for the assistant to confirm an action.
+                return "read"
         if re.search(r"\bvolg\s+ik\b|\b(bevestigd|confirmed)\b", text):
             return "read"
         if (

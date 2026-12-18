@@ -36,3 +36,13 @@ def test_connection_error_does_not_expose_credentials():
 def test_deploy_checks_server_before_frontend_install():
     source = (ROOT / "ops/deploy/bootstrap_runtime_dependencies.sh").read_text()
     assert source.index("check_backend_broker_version.py") < source.index("frontend_needs_install=false")
+
+
+def test_gate_selects_the_same_broker_as_celery(monkeypatch):
+    monkeypatch.delenv("CELERY_BROKER_URL", raising=False)
+    monkeypatch.setenv("REDIS_URL", "redis://different-cache:6379/0")
+    assert gate.configured_broker_url() == "redis://localhost:6379/0"
+    monkeypatch.setenv("CELERY_BROKER_URL", "redis://actual-broker:6379/2")
+    assert gate.configured_broker_url() == "redis://actual-broker:6379/2"
+    monkeypatch.setenv("CELERY_BROKER_URL", "")
+    assert gate.configured_broker_url() == ""

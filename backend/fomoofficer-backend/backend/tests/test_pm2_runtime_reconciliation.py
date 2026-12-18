@@ -67,3 +67,15 @@ def test_failed_pm2_snapshot_is_fail_closed_and_redacted(tmp_path):
     assert result.returncode!=0
     assert 'not-json-secret-credential' not in result.stdout+result.stderr
     assert 'refusing to reload' in result.stderr
+
+
+def test_failed_delete_prevents_reconciler_success_and_redacts_pm2_output(tmp_path):
+    import os
+    config=tmp_path/'config.js';config.write_text('module.exports={apps:[{name:"worker",script:"/new/python",interpreter:"none",cwd:"/srv/app"}]}')
+    pm2=tmp_path/'pm2'
+    pm2.write_text('#!/bin/sh\nif [ "$1" = jlist ]; then printf \'%s\' \'[{"name":"worker","pm2_env":{"pm_exec_path":"/old/celery","exec_interpreter":"none","pm_cwd":"/srv/app"}}]\'; else printf "secret-in-delete-output\\n"; exit 17; fi\n')
+    pm2.chmod(0o700)
+    result=subprocess.run(['node','ops/deploy/reconcile_pm2_runtime.js',str(config)],cwd=ROOT,env={**os.environ,'PATH':str(tmp_path)+':'+os.environ['PATH']},text=True,capture_output=True)
+    assert result.returncode != 0
+    assert 'refusing to reload' in result.stderr
+    assert 'secret-in-delete-output' not in result.stdout+result.stderr

@@ -736,3 +736,45 @@ def test_stock_pair_request_never_substitutes_catalog_usd_for_eur(monkeypatch):
             if quote != "EUR":
                 assert calls[1].inputs == {"asset": symbol, "quote_currency": "USD"}
             assert observed[-1]["personal_asset_scope"]["market_scope"] == market_scope
+
+
+def test_repeated_identical_stock_reads_do_not_hide_available_score_and_quote():
+    from copy import deepcopy
+    rows=[dict(scope='read_saved_setup_inventory',status='completed',data=dict(complete=True,setups=[
+        dict(setup_id=9,name='Eigen aandeelplan',symbol='MSFT',pair='MSFT/USD',market_id=None)])),
+        dict(scope='read_asset_scores',status='completed',data=dict(symbol='MSFT',pair='MSFT/USD',
+            quote_currency='USD',market_id=None,source_status='available',benchmark_score=50,as_of='2026-12-18')),
+        dict(scope='read_market_snapshot',status='completed',data=dict(symbol='MSFT',pair=None,
+            quote_currency='USD',market_id=None,price=80,source_observed_at_utc='2026-12-18T12:00:00+00:00'))]
+    rows.extend(deepcopy(rows[1:]))
+    trace=({'name':'get_personal_asset_outlook','result':dict(personal_asset_scope=dict(asset='MSFT',market_scope='asset',pair=None),results=rows)},)
+    answer=render_personal_asset_outlook_answer(trace,asset='MSFT',user_time_zone='Europe/Amsterdam')
+    assert '50,0/100' in answer and '80,00 USD' in answer
+    assert 'niet beschikbaar' not in answer and 'niet onderbouwd' not in answer
+    rows[-2]['data']['benchmark_score']=60
+    answer=render_personal_asset_outlook_answer(trace,asset='MSFT',user_time_zone='Europe/Amsterdam')
+    assert 'niet onderbouwd' in answer
+
+
+def test_unsupported_stock_pair_never_borrows_pairless_catalog_score_or_quote():
+    rows=[dict(scope='read_saved_setup_inventory',status='completed',data=dict(complete=True,setups=[])),
+        dict(scope='read_asset_scores',status='completed',data=dict(symbol='AAPL',pair=None,
+            quote_currency='USD',market_id=None,source_status='available',benchmark_score=50,as_of='2026-12-18')),
+        dict(scope='read_market_snapshot',status='completed',data=dict(symbol='AAPL',pair=None,
+            quote_currency='USD',market_id=None,price=80,source_observed_at_utc='2026-12-18T12:00:00+00:00'))]
+    for filled_pair in (None, 'AAPL/USD'):
+        for row in rows[1:]: row['data']['pair']=filled_pair
+        trace=({'name':'get_personal_asset_outlook','result':dict(personal_asset_scope=dict(
+            asset='AAPL',market_scope='exact',pair='AAPL/EUR'),results=rows)},)
+        answer=render_personal_asset_outlook_answer(trace,asset='AAPL',user_time_zone='Europe/Amsterdam')
+        assert 'niet onderbouwd' in answer and 'niet beschikbaar' in answer
+        assert '50,0/100' not in answer and '80,00 USD' not in answer
+
+
+def test_open_asset_summary_cannot_replace_targeted_bot_question_with_generic_inventory_choice():
+    trace=({'name':'get_personal_asset_outlook','result':dict(personal_asset_scope=dict(
+        asset='MSFT',market_scope='asset',pair=None),results=[dict(scope='read_saved_setup_inventory',
+        status='completed',data=dict(complete=True,setups=[dict(setup_id=1,symbol='MSFT',pair='MSFT/USD'),
+        dict(setup_id=2,symbol='MSFT',pair='MSFT/USD')]))])},)
+    assert render_personal_asset_outlook_answer(trace,asset='MSFT',message=
+        'Mijn Microsoft Paper-bot 77 kocht niet. Zou jij bijkopen of mijn plan aanpassen?') is None

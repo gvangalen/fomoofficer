@@ -129,3 +129,54 @@ def test_same_coach_evidence_contract_handles_another_asset_without_pair_guessin
     assert "open ETH-positie €21,50" in answer
     assert "Score buiten band" in answer
     assert "BTC" not in answer
+
+
+def test_position_parent_read_target_never_borrows_a_sibling_quote():
+    from backend.services.finn_v2_bot_position_coach_answer import position_plan_read_target
+    owned = portfolio([{'bot_id':7,'symbol':'BTC','is_live':False,'setup_id':9,'strategy_id':3,'pair':'BTC/USDT'}])
+    assert position_plan_read_target('Mijn BTC/EUR-positie en bot',owned,asset='BTC') is None
+    target = position_plan_read_target('Mijn BTC/USDT-positie en bot',owned,asset='BTC')
+    assert target == dict(asset='BTC',setup_id=9,bot_id=7,environment='paper',quote_currency='USDT')
+    owned['results'][0]['data']['bots'][0]['pair'] = None
+    assert position_plan_read_target('Mijn BTC/USDT-positie en bot',owned,asset='BTC') is None
+
+
+def test_enriched_position_answer_is_rebuilt_from_same_owner_parent_before_acceptance():
+    from backend.services.finn_v2_bot_position_coach_answer import POSITION_PLAN_READS
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=None),session=object(),
+        user_id=7,run_id='position-enrichment',model_led_coach=True)
+    async def read(call):
+        if call.name == 'get_portfolio_and_exposure':
+            value = portfolio([dict(bot_id=129,symbol='BTC',is_live=False,setup_id=9,strategy_id=3,
+                setup_name='Mijn bevestigd BTC-plan',strategy_name='Mijn BTC-strategie',name='Mijn BTC-bot',
+                paper_cash_eur=20,position_qty=.1)])
+            value['results'][0]['data']['global'] = dict(currency='EUR',cash_balance=20)
+            return value
+        if call.name == 'get_decision_history':
+            return history([dict(bot_id=129,symbol='BTC',is_live=False,action='hold',
+                decision_at='2026-12-06T18:00:00+00:00',safety_reason='De voorwaarde is niet vervuld.')])
+        assert call.inputs == dict(asset='BTC',setup_id=9,bot_id=129,environment='paper')
+        assert call.read_tools == POSITION_PLAN_READS
+        facts = dict(
+            read_active_setup=dict(setup_id=9,name='Mijn bevestigd BTC-plan',symbol='BTC',pair='BTC/EUR',market_id=2,
+                min_benchmark_score=60,max_benchmark_score=90),
+            read_linked_strategy=dict(setup_id=9,strategy_id=3,name='Mijn BTC-strategie'),
+            read_asset_scores=dict(symbol='BTC',pair='BTC/EUR',market_id=2,source_status='available',benchmark_score=40,
+                oldest_indicator_source_observed_at='2026-12-06T18:30:00+00:00'),
+            read_profile=dict(has_profile=True,trader_profile=dict(trader_types=['swing_trader'],
+                primary_timeframes=['4h'],risk_profiles=['conservative'],behavior_flags=[])),
+        )
+        return {'status':'completed','results':[dict(scope=k,status='completed',data=v) for k,v in facts.items()]}
+    front.reads = read
+    result = asyncio.run(front.run(message=QUESTION,instructions='',conversation_context={},locale='nl',
+        verified_asset='BTC',workspace_hints={'time_zone':'Europe/Amsterdam'}))
+    assert '40' in result.response.text and '60–90' in result.response.text
+    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(message=QUESTION,result=result.response,
+        locale='nl',user_time_zone='Europe/Amsterdam'))
+    assert verified.status == 'completed', verified.reason
+    from copy import deepcopy
+    altered = deepcopy(result.response.tool_trace)
+    altered[-1]['arguments']['setup_id'] = 99
+    rejected = asyncio.run(FinnResponsesAnswerVerifier().verify(message=QUESTION,
+        result=replace(result.response,tool_trace=altered),locale='nl',user_time_zone='Europe/Amsterdam'))
+    assert rejected.status == 'unavailable'

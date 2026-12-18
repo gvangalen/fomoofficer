@@ -887,7 +887,7 @@ def test_report_followup_does_not_borrow_prior_selectors_for_new_pair_bot_or_dat
 
 
 def test_completed_report_comparison_can_be_recovered_without_ui_cursor_only_for_same_owner_conversation():
-    from backend.services.finn_v2_run_service import _trusted_latest_report_comparison
+    from backend.services.finn_v2_run_service import _trusted_latest_factual_response
 
     trace = [{"name": "get_decision_history", "result": {"results": [
         {"scope": "read_review_history", "status": "completed", "data": {}},
@@ -897,15 +897,15 @@ def test_completed_report_comparison_can_be_recovered_without_ui_cursor_only_for
                                state_json={"terminal_status": "completed", "responses_exchange": {
                                    "answer_kind": "factual_source", "tool_trace": trace,
                                }, "terminal_response": {"content": "eerder antwoord"}})
-    recovered = _trusted_latest_report_comparison(
+    recovered = _trusted_latest_factual_response(
         contract, user_id=7, conversation_id="conversation-1",
     )
     assert recovered["owner_user_id"] == 7 and recovered["tool_trace"] == trace
     assert recovered["response_id"] is None
-    assert _trusted_latest_report_comparison(contract, user_id=8, conversation_id="conversation-1") is None
-    assert _trusted_latest_report_comparison(contract, user_id=7, conversation_id="conversation-2") is None
+    assert _trusted_latest_factual_response(contract, user_id=8, conversation_id="conversation-1") is None
+    assert _trusted_latest_factual_response(contract, user_id=7, conversation_id="conversation-2") is None
     contract.state_json["responses_exchange"]["answer_kind"] = "free_text"
-    assert _trusted_latest_report_comparison(contract, user_id=7, conversation_id="conversation-1") is None
+    assert _trusted_latest_factual_response(contract, user_id=7, conversation_id="conversation-1") is None
 
 
 def test_report_clock_is_not_used_as_historical_bot_clock_or_date():
@@ -1355,3 +1355,29 @@ def test_missing_source_names_failed_scope_without_inventing_time():
     assert "de bron reageerde niet op tijd" in response.text
     assert "tool_timeout" not in response.text
     assert "2026" not in response.text
+
+
+def test_factual_setup_subject_survives_without_provider_cursor_but_not_owner_or_source_changes():
+    from types import SimpleNamespace
+    from copy import deepcopy
+    from backend.services.finn_v2_run_service import _trusted_latest_factual_response
+    state={'terminal_status':'completed','terminal_response':{'content':'Bot 9 maakte een voorstel.'},
+        'verified_setup_subject':{'owner_id':7,'setup_id':3,'name':'Eigen weekplan'},
+        'responses_exchange':{'answer_kind':'factual_source','response_id_reusable':False,
+            'tool_trace':[{'name':'get_saved_setup_inventory','result':{'results':[
+                {'scope':'read_saved_setup_inventory','status':'completed','data':{
+                    'complete':True,'setups':[{'setup_id':3,'symbol':'SOL'}]}}]}}]}}
+    contract=SimpleNamespace(user_id=7,conversation_id='owned',run_id='previous',state_json=state)
+    answer=_trusted_latest_factual_response(contract,user_id=7,conversation_id='owned')
+    assert answer and answer['response_id'] is None
+    assert answer['verified_setup_subject']['setup_id']==3
+    for owner,conversation in [(8,'owned'),(7,'foreign')]:
+        assert _trusted_latest_factual_response(contract,user_id=owner,conversation_id=conversation) is None
+    for change in ['missing_source','wrong_subject','unfinished','not_factual']:
+        changed=deepcopy(state)
+        if change=='missing_source':changed['responses_exchange']['tool_trace']=[]
+        if change=='wrong_subject':changed['verified_setup_subject']['owner_id']=8
+        if change=='unfinished':changed['terminal_status']='unavailable'
+        if change=='not_factual':changed['responses_exchange']['answer_kind']='free_text'
+        contract.state_json=changed
+        assert _trusted_latest_factual_response(contract,user_id=7,conversation_id='owned') is None

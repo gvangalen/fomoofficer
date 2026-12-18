@@ -28,6 +28,51 @@ _CARDINALS = {
 }
 
 
+def continued_setup_pair(message: str, previous: Mapping[str, Any] | None, *,
+                         owner_id: int) -> str | None:
+    """Recover a read target, never a chosen setup, from the immediate turn.
+
+    The runtime loader verifies conversation ownership before building this
+    projection. Require the matching owner and completed instrument evidence
+    here too; a page default or the model's previous prose is not a target.
+    """
+    if not re.fullmatch(
+        r"\s*(?:(?:en|dan|and|und)\s+)?(?:(?:toon|bespreek|show|explain|zeig)\s+)?"
+        r"(?:je|mijn|de|die|deze|your|my|the|that|dein|mein|das)\s+"
+        r"(?:opgeslagen\s+|saved\s+|gespeichertes?\s+)?(?:setup|plan)\s*[?.!]?\s*",
+        message, re.I,
+    ):
+        return None
+    previous = previous or {}
+    if (previous.get("owner_user_id") != owner_id
+            or previous.get("read_focus_is_immediate") is not True
+            or previous.get("terminal_status") not in {"completed", "clarification_required"}):
+        return None
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    prior = str(previous.get("user_message") or "")
+    pairs = {value.upper() for value in re.findall(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", prior, re.I)}
+    if len(pairs) != 1:
+        return None
+    expected = next(iter(pairs))
+    asset, quote = expected.split("/", 1)
+    meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    if not meta or (quote not in {"EUR", "USDT"} if meta.get("asset_class") == "crypto"
+                    else quote != meta.get("quote_currency")):
+        return None
+    for call in previous.get("tool_trace") or []:
+        for item in (call.get("result") or {}).get("results") or []:
+            if not isinstance(item, dict) or item.get("status") != "completed":
+                continue
+            data = item.get("data")
+            if not isinstance(data, dict):
+                continue
+            rows = data.get("setups") if item.get("scope") == "read_saved_setup_inventory" else [data]
+            if any(isinstance(row, dict) and str(row.get("pair") or row.get("trading_pair") or "").upper() == expected
+                   for row in rows or []):
+                return expected
+    return None
+
+
 def listed_setup_ordinal(message: str) -> int | None:
     """Interpret a list position, never an unanchored number as an object ID."""
     match = re.search(
@@ -92,6 +137,27 @@ def verified_selected_setup(previous: Mapping[str, Any] | None) -> tuple[int, st
             )
         ):
             return target_id, target_name
+    if previous.get("terminal_kind") == "factual_source":
+        # A verified factual bot answer selects its owner-bound current plan
+        # through the inventory's actual parent graph, not through its name.
+        rows = [item for call in previous.get("tool_trace") or []
+                for item in (call.get("result") or {}).get("results") or []
+                if isinstance(item, dict) and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+        visible_bots = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", str(previous.get("answer") or ""), re.I)}
+        decision_bots = {row.get("bot_id") for item in rows if item.get("scope") == "read_review_history"
+                         for row in (item["data"].get("referenced_bot_decisions") or item["data"].get("latest_bot_decisions") or [])
+                         if isinstance(row, dict) and type(row.get("bot_id")) is int}
+        selected = visible_bots & decision_bots
+        if len(visible_bots) == 1 and len(selected) == 1:
+            bot_id = next(iter(selected))
+            plans = {(row.get("setup_id"), str(row.get("name") or ""))
+                     for item in rows if item.get("scope") == "read_saved_setup_inventory"
+                     and item["data"].get("complete") is True
+                     for row in item["data"].get("setups") or [] if isinstance(row, dict)
+                     and type(row.get("setup_id")) is int and row["setup_id"] > 0 and row.get("name")
+                     and any(isinstance(bot, dict) and bot.get("bot_id") == bot_id for bot in row.get("linked_bots") or [])}
+            if len(plans) == 1:
+                return next(iter(plans))
     for call in reversed(previous.get("tool_trace") or []):
         if call.get("status") not in {"completed", "partial"}:
             continue
@@ -169,7 +235,14 @@ def verified_selected_setup_asset(previous: Mapping[str, Any] | None, setup_id: 
 def references_selected_setup(message: str, asset: str | None = None) -> bool:
     """Recognize a conversational pointer; identity still comes from evidence."""
     asset_prefix = rf"(?:{re.escape(asset)}[- ]?)?" if asset else ""
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols
+    owner_plan_pointer = bool(
+        asset and not mentioned_catalog_symbols(message)
+        and re.search(r"\b(?:mijn|my|mein(?:e|en)?)\s+(?:plan|setup|strategie|strategy)\b", message, re.I)
+        and not re.search(r"\b(?:ander\w*|tweede|alternatie\w*)\s+(?:plan|setup|strategie|strategy)\b", message, re.I)
+    )
     return bool(
+        owner_plan_pointer or
         re.search(
             r"\b(?:dit|dat|die|deze|hetzelfde|dezelfde|this|that|those|same|"
             r"diese[nrms]?|dieser|dieses)\s+" + asset_prefix

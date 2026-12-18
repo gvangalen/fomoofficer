@@ -117,3 +117,11 @@ def test_rollback_requires_existing_runtime_and_never_installs_one(tmp_path):
     assert result.returncode != 0
     assert not (root/'.venvs').exists()
     assert 'Rollback runtime missing' in result.stderr
+
+
+def test_rollback_reconciles_before_reload_and_fails_closed():
+    source=(ROOT/'ops/deploy/rollback_env.sh').read_text()
+    reconcile='node "$PRE_ROLLBACK_PM2_RECONCILER" "$PM2_CONFIG"'
+    reload='pm2 startOrReload "$PM2_CONFIG" --update-env'
+    assert source.index(reconcile) < source.index(reload)
+    assert source.index(reconcile) < source.index('check_pm2_apps_online', source.index(reload))

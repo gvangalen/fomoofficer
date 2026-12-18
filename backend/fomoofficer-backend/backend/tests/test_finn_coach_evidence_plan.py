@@ -1059,7 +1059,7 @@ def test_personal_decision_variants_share_plan_coach_contract(question, topics):
     assert personal_coach_decision_request(question, read_only=True)
     plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
     assert plan is not None and plan.personal_plan_advice and plan.next_step_required
-    assert set(plan.topics) == topics
+    assert topics <= set(plan.topics)
     assert {"read_active_setup", "read_saved_setup_inventory", "read_asset_scores",
             "read_market_snapshot", "read_bot_status"} <= set(plan.read_tools)
     assert not personal_coach_decision_request(question, read_only=False)
@@ -1791,3 +1791,243 @@ def test_paper_hold_chat_recovery_replaces_tampered_values_and_fails_closed_on_w
     )
     assert no_total.status == "unavailable"
     assert no_total.reason == "coach_source_incomplete"
+
+
+@pytest.mark.parametrize('question', [
+    'Apple is vandaag goedkoper, maar mijn Paper-bot koopt niet. Zou jij nu handmatig instappen of wachten?',
+    'Mijn Microsoft-bot heeft weer niets gekocht. Is dat verstandig voor mij?',
+    'Solana is gedaald. Mijn bot kocht niet en ik heb een SOL Paper-positie. Zou jij bijkopen, verkopen of wachten?',
+])
+def test_ordinary_personal_bot_decision_requires_whole_source_bundle(question):
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    assert plan and plan.personal_plan_advice
+    assert {'read_profile', 'read_portfolio', 'read_review_history', 'read_asset_scores',
+            'read_saved_setup_inventory', 'read_active_setup', 'read_market_snapshot'} <= set(plan.read_tools)
+    assert coach_evidence_plan(question, named_asset_count=1, read_only=False) is None
+
+
+def test_stock_two_quotes_require_choice_before_combining_plan_advice():
+    question = 'Wat moet ik met mijn AAPL/USD-plan of AAPL/EUR-plan doen?'
+    assert coach_evidence_plan(question, named_asset_count=1, read_only=True) is None
+
+
+@pytest.mark.parametrize('symbol,quote,market', [('BTC','EUR',7), ('MSFT','USD',None)])
+def test_coach_benchmark_is_bound_to_exact_verified_instrument(symbol, quote, market):
+    from backend.services.finn_v2_coach_evidence_plan import verified_coach_benchmark
+    pair = symbol+'/'+quote
+    rows = [dict(scope='read_active_setup', status='completed',
+                 data=dict(symbol=symbol,pair=pair,market_id=market)),
+            dict(scope='read_asset_scores',status='completed',
+                 data=dict(symbol=symbol,pair=pair,market_id=market,source_status='available',benchmark_score=42))]
+    trace = ({'result': {'results':rows}},)
+    assert verified_coach_benchmark('Mijn '+pair+'-plan', trace) == 42
+    rows[1]['data']['pair'] = symbol+'/USDT'
+    assert verified_coach_benchmark('Mijn '+pair+'-plan', trace) is None
+    rows[1]['data']['pair'] = pair
+    rows[1]['data']['source_status'] = 'unavailable'
+    assert verified_coach_benchmark('Mijn '+pair+'-plan', trace) is None
+    if symbol == 'BTC':
+        rows[1]['data']['source_status'] = 'available'
+        rows[0]['data']['market_id'] = rows[1]['data']['market_id'] = None
+        assert verified_coach_benchmark('Mijn '+pair+'-plan', trace) is None
+
+
+def test_short_coach_followup_keeps_verified_reads_without_reciting_unasked_bot_topic():
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    previous = dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Mijn bevestigd aandelenplan'),
+        turn_contract={'coach_evidence_plan': dict(personal_plan_advice=True,topics=['setup','bot','score'],
+            read_tools=['read_active_setup','read_asset_scores','read_review_history'])})
+    plan = _coaching_plan_for_question('En als de beurs open is: voldoet de score aan mijn koopzone?',
+        previous,named_asset_count=0,read_only=True)
+    assert plan and plan.topics == ('setup','score')
+    assert 'read_review_history' in plan.read_tools
+    other = deepcopy(previous);other['verified_setup_subject']['owner_id'] = 8
+    assert _coaching_plan_for_question('En moet ik nu wachten?',other,named_asset_count=0,read_only=True) is None
+
+
+def test_closed_stock_boundary_does_not_keep_contradictory_model_advice(monkeypatch):
+    from backend.services import finn_v2_run_service as run_module
+    from datetime import datetime, timezone
+    class Sunday(datetime):
+        @classmethod
+        def now(cls,tz=None):
+            value=cls(2026,12,20,12,tzinfo=timezone.utc)
+            return value.astimezone(tz) if tz else value
+    monkeypatch.setattr(run_module,'datetime',Sunday)
+    prepared=SimpleNamespace(locale='nl',response=SimpleNamespace(
+        text='Koop toch onmiddellijk AAPL: die prijs is zeker uitvoerbaar.',uses_previous_response=False,
+        turn_contract={'coach_evidence_plan':dict(personal_plan_advice=True,topics=['setup','score'])},
+        tool_trace=()),previous_response=None)
+    answer=_minimal_read_answer(message='Moet ik AAPL nu kopen volgens mijn plan?',prepared=prepared)
+    assert answer.status == 'completed'
+    assert 'gesloten' in answer.text
+    assert 'Koop toch' not in answer.text and 'zeker uitvoerbaar' not in answer.text
+
+
+def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position_from_fill():
+    question = ("Mijn AAPL Paper-bot 77 kocht niet. Zou jij nu bijkopen of verkopen? "
+                "Ik heb ook een ander AAPL-plan. Lees alleen.")
+    evidence = (
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": 10, "name": "AAPL instapplan", "symbol": "AAPL",
+            "pair": "AAPL/USD", "market_id": None,
+            "min_benchmark_score": 90, "max_benchmark_score": 100}},
+        {"scope": "read_asset_scores", "status": "completed", "data": {
+            "symbol": "AAPL", "pair": "AAPL/USD", "market_id": None,
+            "benchmark_score": 50, "source_status": "available",
+            "oldest_indicator_source_observed_at": "2026-12-18T12:00:00+00:00"}},
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": {
+            "complete": True, "asset_filter": "AAPL", "timeframe_filter": None,
+            "setups": [
+                {"setup_id": 10, "name": "AAPL instapplan", "symbol": "AAPL",
+                 "pair": "AAPL/USD", "market_id": None},
+                {"setup_id": 11, "name": "AAPL alternatief", "symbol": "AAPL",
+                 "pair": "AAPL/USD", "market_id": None,
+                 "min_benchmark_score": 45, "max_benchmark_score": 60}]}},
+        {"scope": "read_linked_bot", "status": "completed", "data": {
+            "bot_id": 77, "setup_id": 10, "strategy_id": 20,
+            "pair": "AAPL/USD", "market_id": None}},
+        {"scope": "read_portfolio", "status": "completed", "data": {
+            "global": {"cash_balance": 240}, "read_at": "2026-12-18T12:21:00+00:00",
+            "bots": [{"bot_id": 77, "name": "AAPL Paper-bot", "symbol": "AAPL",
+                      "is_live": False, "mode": "manual", "operational_status": "paused",
+                      "setup_id": 10, "setup_name": "AAPL instapplan",
+                      "strategy_id": 20, "strategy_name": "AAPL strategie",
+                      "paper_cash_eur": 240, "position_qty": 0.1,
+                      "position_value_eur": 8, "invested_eur": 10,
+                      "valuation_available": True}]}},
+        {"scope": "read_review_history", "status": "completed", "data": {
+            "latest_bot_decisions": [{"bot_id": 77, "symbol": "AAPL",
+                "pair": "AAPL/USD", "is_live": False, "action": "hold",
+                "decision_at": "2026-12-18T12:09:27+00:00",
+                "safety_reason": "Opgeslagen voorwaarden passen niet bij de benchmark."}]}},
+    )
+    answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=evidence, question=question, user_time_zone="Europe/Amsterdam",
+    )
+    assert answer is not None
+    assert answer.startswith("Wacht met bijkopen volgens dit plan:")
+    assert "score alleen bepaalt geen uitstap" in answer
+    assert "nu gepauzeerd in handmatige modus" in answer
+    assert "0,1 AAPL, nu €8,00 waard tegenover €10,00 kostprijs" in answer
+    assert "holdbesluit is een beoordeling, geen uitgevoerde order" in answer
+    assert "AAPL alternatief" in answer and "scoreband 45–60" in answer
+    assert "die band bestuurt deze bot niet" in answer
+
+    unlinked = deepcopy(evidence)
+    unlinked[-1]["data"]["latest_bot_decisions"][0]["decision_id"] = 8
+    unlinked[-1]["data"]["paper_fills"] = [{"bot_id":77,"symbol":"AAPL","side":"buy",
+        "filled_qty":"0.1","decision_id":None,"market_id":None,"pair":None}]
+    fill_question = question + " Is het voorstel uitgevoerd en welk handelspaar is voor de aankoop vastgelegd?"
+    fill_answer = render_coach_source_fallback(asset="AAPL",topics=("bot","portfolio"),
+        evidence=unlinked,question=fill_question,user_time_zone="Europe/Amsterdam")
+    assert fill_answer and "afzonderlijk een gevulde Paper-koop van 0,1 AAPL" in fill_answer
+    assert "niet aan dit voorstel gekoppeld" in fill_answer
+    assert "historische handelspaar van die aankoop is niet vastgelegd" in fill_answer
+    assert "huidige waardering bewijst dat paar niet" in fill_answer
+    assert "nu €8,00 waard tegenover €10,00 kostprijs" in fill_answer
+    unlinked[-1]["data"]["paper_fills"][0]["bot_id"] = 88
+    foreign_fill = render_coach_source_fallback(asset="AAPL",topics=("bot","portfolio"),
+        evidence=unlinked,question=fill_question,user_time_zone="Europe/Amsterdam")
+    assert foreign_fill and "afzonderlijk een gevulde Paper-koop" not in foreign_fill
+
+    conflicting_pair = deepcopy(evidence)
+    conflicting_pair[2]["data"]["setups"][1]["pair"] = "AAPL/EUR"
+    other_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=conflicting_pair, question=question,
+        user_time_zone="Europe/Amsterdam",
+    )
+    assert other_answer is not None
+    assert "AAPL alternatief" not in other_answer
+    assert "scoreband 45–60" not in other_answer
+
+    wrong_parent = deepcopy(evidence)
+    wrong_parent[3]["data"]["setup_id"] = 99
+    wrong_parent_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=wrong_parent, question=question,
+        user_time_zone="Europe/Amsterdam",
+    )
+    assert wrong_parent_answer is None or "AAPL alternatief" not in wrong_parent_answer
+
+    filtered_inventory = deepcopy(evidence)
+    filtered_inventory[2]["data"]["timeframe_filter"] = "4H"
+    filtered_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=filtered_inventory, question=question,
+        user_time_zone="Europe/Amsterdam",
+    )
+    assert filtered_answer is not None and "AAPL alternatief" not in filtered_answer
+
+
+def test_proposal_followup_requires_current_decision_and_portfolio_even_if_narrow_plan_exists():
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    previous=dict(owner_user_id=7,terminal_status='completed',terminal_kind='factual_source',
+        read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen weekplan'))
+    plan=_coaching_plan_for_question('De Trade-knop toont een bedrag. Kan ik die koop vandaag toch bevestigen?',
+        previous,named_asset_count=0,read_only=True)
+    assert plan and plan.personal_plan_advice
+    assert {'read_portfolio','read_review_history'}.issubset(plan.read_tools)
+    other=deepcopy(previous);other['verified_setup_subject']['owner_id']=8
+    wrong=_coaching_plan_for_question('De Trade-knop toont een bedrag. Kan ik die koop vandaag toch bevestigen?',
+        other,named_asset_count=0,read_only=True)
+    assert wrong is None or not wrong.personal_plan_advice
+
+
+def test_mixed_execution_position_question_requires_history_valuation_and_saved_parent():
+    question=('Mijn SOL/USDT Paper-bot 9 heeft een aankoop in de geschiedenis. Bewijst dat '
+              'dat zijn koopvoorstel is uitgevoerd? Wat is mijn huidige positiewaarde tegenover de kostprijs? Lees alleen.')
+    plan=coach_evidence_plan(question,named_asset_count=1,read_only=True)
+    assert plan and {'bot','portfolio'}<=set(plan.topics)
+    assert {'read_review_history','read_portfolio','read_active_setup','read_linked_strategy'}<=set(plan.read_tools)
+
+
+def test_first_control_question_uses_general_personal_plan_contract():
+    for asset in ('BTC/EUR','SOL/USDT','MSFT/USD'):
+        plan=coach_evidence_plan(f'Ik bedoel mijn {asset}-plan. Wat is nu de eerste controle?',named_asset_count=1,read_only=True)
+        assert plan and plan.personal_plan_advice
+        assert 'read_active_setup' in plan.read_tools and 'read_asset_scores' in plan.read_tools
+
+
+def test_position_value_route_preserves_existing_live_and_decision_cash_boundaries():
+    from backend.services.finn_v2_responses_front_door import _mixed_paper_position_valuation
+    assert _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover de kostprijs?')
+    assert not _mixed_paper_position_valuation('Mijn Live-bot: betrek mijn Paper-positie en kostprijs.')
+    assert not _mixed_paper_position_valuation('Mijn BTC Paper-bot heeft een voorstel; hoeveel botkas is er?')
+
+
+def test_first_control_accepts_positive_pair_without_reintroducing_explicitly_excluded_pair():
+    question='Ik bedoel mijn BTC/EUR-plan, niet BTC/USDT. Wat is nu de eerste controle?'
+    plan=coach_evidence_plan(question,named_asset_count=1,read_only=True)
+    assert plan and plan.personal_plan_advice
+    assert coach_evidence_plan('Vergelijk mijn BTC/EUR-plan en BTC/USDT-plan; wat is de eerste controle?',named_asset_count=1,read_only=True) is None
+    from backend.services.finn_v2_responses_front_door import _mixed_paper_position_valuation
+    assert not _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover mijn Live-portefeuille/kostprijs?')
+    assert _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover de kostprijs? Plaats geen Live-order.')
+
+
+def test_recovery_pair_scope_uses_positive_instrument_even_when_exclusion_comes_first():
+    from backend.services.finn_v2_coach_source_fallback import _requested_pair_scope, _bot_row, _bot_evidence_consistent
+    for asset,good,bad in [('BTC','BTC/EUR','BTC/USDT'),('MSFT','MSFT/USD','MSFT/EUR')]:
+        question=f'Niet {bad}; mijn bot 77 voor {good} kocht niet. Wat is het botbesluit?'
+        assert _requested_pair_scope(question,asset)==(good,True)
+        rows=(dict(scope='read_portfolio',status='completed',data={'bots':[dict(bot_id=77,symbol=asset,is_live=False)]}),
+            dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[dict(bot_id=77,symbol=asset,is_live=False,pair=good)]}))
+        assert _bot_row(question,rows,asset)['bot_id']==77
+        assert _bot_evidence_consistent(question,rows,asset)
+        assert _requested_pair_scope(f'{good} en {bad}',asset)==(None,False)
+        assert _requested_pair_scope(f'Niet {bad}',asset)==(None,False)
+
+
+def test_unsupported_explicit_pair_cannot_borrow_a_supported_owner_bot_in_recovery():
+    from backend.services.finn_v2_coach_source_fallback import _requested_pair_scope
+    question='Mijn BTC/USDC Paper-bot 77 kocht niet; wat is het botbesluit?'
+    assert _requested_pair_scope(question,'BTC')==(None,False)
+    rows=(dict(scope='read_portfolio',status='completed',data={'bots':[dict(bot_id=77,symbol='BTC',is_live=False)]}),
+        dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[dict(bot_id=77,symbol='BTC',is_live=False,pair='BTC/EUR')]}))
+    assert render_coach_source_fallback(asset='BTC',topics=('bot','portfolio'),evidence=rows,question=question) is None
+    assert _requested_pair_scope('BTC/EUR en BTC/USDC','BTC')==(None,False)

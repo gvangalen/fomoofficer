@@ -47,7 +47,7 @@ if (require.main === module) {
   const running = JSON.parse(cp.execFileSync('pm2', ['jlist'], {encoding: 'utf8'}));
   for (const name of planRecreations(config.apps, running, only)) {
     console.log(`Recreating PM2 app ${name}: executable/interpreter/cwd changed`);
-    cp.execFileSync('pm2', ['delete', name], {stdio: 'inherit'});
+    cp.execFileSync('pm2', ['delete', name], {stdio: 'pipe'});
   }
   } catch (_) {
     // PM2's process snapshot contains credentials; never include command output

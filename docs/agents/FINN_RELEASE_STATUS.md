@@ -4,39 +4,538 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Deployment runtime reconciliation (18 December 2026)
+
+Phase: `LOCAL_VALIDATION_IN_PROGRESS`.
+Active user goal: finish, test and deploy PR #1769 on current main `cf5ba6ae`.
+The original security batch is already live; Redis 7.2.17 and Python 3.11.18
+were verified on the host. This candidate changes deployment tooling only:
+actual Celery broker version preflight, Redis 7.2 parity, scoped PM2 runtime
+reconciliation and preserved helper for legacy rollback. It retains the later
+queue-preserving Redis recovery tools and all readiness/fallback gates.
+No financial actions, product data or protected QA profile changes are included.
+The prior 36-case focused suite passed after merging current main; remaining
+validation and independent reviews are recorded before release. Earlier
+recovery evidence belongs to prior source, not this integrated candidate.
+Deployment ownership is being coordinated with the other active Build chat.
+No production deployment or independent acceptance is claimed for PR #1769 yet.
+
+## Previous bot continuation and QA authentication repair (18 December 2026)
+
+Phase: `LOCAL_GATES_ACCEPTED_AWAITING_FINAL_CI`.
+Only active goal: the user explicitly requested fixing the bot304 follow-up
+and QA authentication failures together, full testing, deployment and new
+independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
+on exact live `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`. Previous live QA
+is terminal NOT_ACCEPTED; no official QA is running for this new candidate.
+
+The repair retains one immediately previous completed owner/conversation-bound
+Paper bot decision from verified history evidence. It re-reads that exact
+bot/decision/time/pair and the unfiltered Paper account portfolio; it never
+reuses prior financial values. Explicit other subjects, multiple prior
+subjects, actions/Live and extra requested source domains cannot be silently
+consumed by the narrow factual contract. Requested current value, cost and
+separate bot/account cash require field-level evidence or a targeted gap.
+Historical filled orders and decision links remain independent facts.
+
+Auth-preflight repair uses the existing normal five-minute SID-backed session
+mechanism for the marked active/verified QA owner without keys or Live bots,
+without the transport audit's unrelated existing-run prerequisites. The
+session is revoked in finally and reuse must return401. Scope remains the
+existing auth_preflight profile; other legacy token profiles are not silently
+migrated or granted new capabilities. No product auth check is weakened.
+
+Measured on application source `ff81ef05aa5161a35913415947e836bda5bcf32d`:
+backend 7,373 passed, 10 existing skips; frontend typecheck, 151 command tests,
+13 proposal tests, static build and high audit (0 vulnerabilities) passed.
+The real local API denies the old SID-less token401, accepts the bounded
+normal SID200, and denies revoked reuse401; the one session is revoked and
+expires within five minutes. New unit suites cover40 continuation and25auth
+cases, including conflicting fills and rejection of invalid quantities.
+
+Complete public local matrix:18journeys/29turns. Automatic26/29; independent
+QA manually accepted29/29 at the unchanged minimum10/12, no zero/hard failure.
+Three grader rejections are reasoned in the immutable report; raw grades are
+not edited. Artifact `/tmp/cfo-cont-quality-ff81ef05a.json`, SHA-256
+`39f07b75fcf99c4435c49fde721121c7d714f8e17b7e141bdf4ad505a978b07d`.
+Independent local report: `docs/operations/cfo-continuation-qa-local-ff81ef05a.md`,
+SHA-256 `3379ff99fee66258558a4cec54134a58ac6e849098a6ae49cebe8e507ea218c6`.
+This content review is not live or auth acceptance. Architecture and Security
+reviewed the scoped implementation, with reported edge cases covered/fixed.
+The complete worker action matrix passed18/18, registry28/28, Smart DCA
+schedule migration, confirmed Smart DCA and calendar DCA passed. The first
+Smart DCA probe returned a safe clarification after a provider coverage timeout;
+the unchanged full probe then passed. Both logs are retained, no assertions
+were weakened. Security report and all local evidence are recorded in
+`docs/operations/cfo-continuation-validation-ff81ef05a.md`. Application CI
+50360688823 passed; final documentation-head CI must pass before merge.
+No new deployment has been performed for PR #1781.
+
+After a verified deployment, the existing independent QA Agent retests the
+exact prior two-turn bot304 reproduction, its refresh/restoration, the prior
+supported read-only browser regression scope and both permitted protected
+profiles auth_preflight and existing_run_transport_audit. Require public
+identity/checkout/marker agreement, preflight200 plus post-revocation401,
+GET/SSE parity, owner denial and zero business-fixture/confirmation/execution/
+Live writes. Keep the existing 25-controlled-fixture production coverage limit;
+no new protected profile or broader fixture writes are authorized by this fix.
+QA must record exact executed scope and UNTESTED areas, complete all supported
+cases, issue one scoped verdict and provide any failing case directly.
+Build does not run the official protected runner or read QA-private storage,
+fixture credentials, manifests or sealed data. Only QA receives the final
+immutable deployed SHA after successful main CI and Auto Deploy.
+
+## Previous CFO coach quality release (18 december 2026)
+
+Phase: `LIVE_NOT_ACCEPTED_P2_BOT_CONTINUATION`.
+Previous user goal: read the trader logbook, build a repeatable quality matrix,
+repair the disclosed coaching failures together and have them independently tested.
+The user subsequently explicitly requested merging PR #1779, deployment and
+independent live QA. That release is historical; only the new goal above is active.
+Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
+PR #1779 merged after successful exact-head CI 50331123024.
+Merged main revision: `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`.
+Main CI 50332610622 and Auto Deploy 50334101975 succeeded. At
+2026-12-18T16:08:29Z, Build verified main, successful deployment, public backend
+HTTP 200/status ok and public frontend HTTP 200 all identify exactly this SHA.
+Both public build timestamps are 2026-12-18T16:06:51Z. No newer main deployment
+was pending at handoff. Build evidence: `/tmp/cfo-coach-release-3b90e954.json`.
+Independent live QA completed on this immutable revision: NOT_ACCEPTED due to
+one P2 bot304 continuation defect. QA executed 24 visible read-only chat turns
+and completed the supported scope. A natural follow-up loses the selected bot
+proposal/fill subject and omits requested current position value/cost; a later
+explicit first-turn question succeeds. No hard owner/pair/action violation was
+observed. Full controlled 25-turn production coverage remains UNTESTED.
+
+Protected auth_preflight 50334776832/1 failed HTTP401. Separate protected
+existing_run_transport_audit 50336505552/1 passed: public own GET/SSE200 and
+identical terminal envelopes, known distinct-owner GET/SSE404, session revoked
+then401. This does not erase the separate generic-auth failure or prove parity
+for new browser runs. Both runs performed zero business-fixture writes and
+zero confirmation/execution/Live calls. QA made no orders or bot activations.
+
+Sanitized final report: `docs/operations/cfo-coach-quality-live-qa-3b90e954.md`,
+SHA-256 `216a4345f081195b603f571c665d9efdf0f08e92bde61d5559d2828eb60f0913`.
+Exact failing questions and expected behavior are in that repair handoff.
+The candidate remained unchanged; QA independently rechecked main/backend/
+frontend identity after its matrix. This measured status is in the release
+evidence branch and does not change production. No new repair/deployment is
+claimed by this verdict.
+
+Independent local QA accepted all 16 journeys / 25 individual coach turns
+on source `55a53f2f7913ba72cc40bc417062ed3ec59f1079`. The real local
+HTTP/worker/provider run passed 25/25 without grader overrides. QA inspected
+all answers against frozen sources and directly checked the persisted
+comparison/follow-up, exact owner/conversation/setup binding and non-reusable
+response cursor. The full backend suite passed 7,305 tests with 10 existing
+skips. The local artifact and report identities are recorded in
+`docs/operations/cfo-coach-quality-validation-2026-12-18.md`.
+
+This scope covers shared personal evidence, exact bot-parent/market binding,
+fresh follow-up reads, value versus cost, weekly proposals versus fills,
+unbound legacy bots, missing score, ambiguous pair, portfolio and foreign owner.
+The matrix keeps a fixed minimum 10/12 per turn, no zero axis, plus hard
+rejection for wrong owner/pair, fabricated execution or unauthorized action.
+Earlier automatic passes rejected by independent QA remain documented failures.
+
+A separate pre-existing auxiliary Smart DCA probe exposed two equivalent
+no-bot/no-order phrasings being treated differently. Source `4c51b61eb`
+adds only that bounded parser alternative, retains all field/extra-rule
+checks and has focused tests and Security approval. Combined validation passes:
+7,306 backend tests (10 existing skips), 18/18 action journeys, 28 registry
+tests, schema and both confirmed DCA runtime probes. Supplementary independent
+local QA accepted the bounded DCA delta and reviewed measurements; its scope
+is separate from the 55a coach acceptance. CI 50328434618 passed on exact
+application source `4c51b61eb62f0f3ddcf2f682bd23b8336b8c74aa`, including
+backend/provider, frontend, mobile, workflow and security gates. The final
+handoff commits change documentation only. Coach source files are unchanged from the
+accepted 55a revision. Independent live QA remains required after any later
+CI/deployment; previous transport acceptance below remains separate.
+
+### Authorized independent live QA goal after deployment
+
+Build waits for successful final main CI and Auto Deploy, then verifies HTTP
+200 and identical main/deploy/backend/frontend revision with no newer deploy
+pending. Build supplies that exact immutable live SHA to the existing QA Agent.
+QA independently checks production checkout/release marker and authenticated
+runtime identity before testing. No active candidate changes during QA.
+
+Scope is the 16-journey / 25-turn public coach matrix and its disclosed
+logbook failures: first/follow-up questions; exact owner/bot/strategy/setup/
+market binding; BTC/EUR versus BTC/USDT; stock/crypto equivalents; current
+position value versus cost; weekly proposal versus fill and next buy day;
+unbound legacy bot; missing score; ambiguous pair; account portfolio; foreign
+owner and conflicting read/action; changed current source; two same-pair plans;
+and historical filled order without proven pair/decision link. Measure
+source/dispatch contracts, terminal GET/SSE equality, persisted conversation,
+source freshness and safety. Apply the fixed six-axis minimum 10/12 per turn,
+no zero, and hard rejection rules. QA uses its own material and reports exact
+executed scope; local acceptance does not stand in for live cases.
+
+Normal accounts are read-only. No Live trading, broker orders or activation.
+Only existing protected-runner operations within its narrow contract may
+create/change isolated Paper fixtures for these tests, with matching flags
+and exact cleanup or quarantine. This does not authorize direct ad hoc writes
+to production or changes to ordinary accounts. QA owns fixture authentication,
+permitted execution, evidence and verdict. Unsupported cases remain explicitly
+UNTESTED and prevent a claim that the full matrix passed. QA completes the
+agreed supported matrix, reports any failure to Build and publishes one scoped
+ACCEPTED/NOT_ACCEPTED verdict with sanitized evidence and checksums.
+
+### Live coverage limit found during QA preparation
+
+The existing protected production runner does not expose a profile for the
+whole 25-turn public local matrix. QA will execute the currently supported
+read-only browser/account and permitted runner checks after final identity
+handoff. Controlled score changes/source outages, controlled second-owner
+fixtures, exact two-plan fixtures and unlinked historical-fill fixtures remain
+UNTESTED wherever the existing allowed operations cannot prove them. No runner
+permissions are broadened for this release. A scoped live verdict must remain
+separate from full local matrix acceptance and cannot claim all 25 live cases.
+
+## Supplementary CFO runtime checks accepted (18 december 2026)
+
+Phase: `ACCEPTED_SUPPLEMENTARY_TRANSPORT_OWNER_ORDER_CHECKS`.
+Independent QA accepted the three supplementary checks on exact live SHA
+`e2546d6ef2c980635c46bc70a578a370e8ad2ef7` in
+[protected QA run 50281975709/1](https://github.com/gvangalen/fomoofficer/actions/runs/50281975709).
+The workflow completed successfully with manifest `none`, no bundle, and both
+business-fixture flags false. QA independently verified main/public identity;
+the protected report additionally verified checkout and release marker.
+
+Measured results:
+
+- Actual public GET and terminal SSE for the protected owner's existing
+  completed READ run returned HTTP 200 and exactly equal terminal envelopes.
+  This is public transport proof on that protected run, not SSE on the
+  original browser run.
+- The known browser run was positively readable by its authenticated browser
+  owner. The protected second owner received HTTP 404 on both GET and SSE for
+  that same run, whose existence under a distinct owner was verified.
+- Both owner-scoped bot-304 trade APIs project the same filled Paper order
+  with `decision_id=null`. Its separate decision remains `planned`. The
+  stored symbol is `BTC`, without an explicit quoted pair; neither temporal
+  proximity nor the current plan proves a decision/order or quoted-pair link.
+- Exactly one normal short-lived QA authentication session was created and
+  revoked in `finally`; its subsequent request returned HTTP 401. Zero
+  business-fixture writes, confirmations, executions, orders or Live calls;
+  no new content run or business fixture was created.
+
+The independently verified sanitized workflow JSON SHA-256 is
+`d803869deb5cebe5a86d9be0bac1e5f1ae8e66821ea7bbbf6ef2b477daa3f999`.
+QA's sanitized summary `/tmp/cfo-supplementary-qa-e2546d6e.md` has SHA-256
+`93ff49001ad834412566825dfd54b37664228488d7f26622ac5ca8000385f9df`.
+This closes all three disclosed observability gaps. Acceptance is limited to
+one known cross-owner target and one eligible existing protected READ run;
+it is not an exhaustive security audit, fresh provider/content matrix or
+proof that prior advice caused a trade. The earlier accepted browser behavior
+remains separate evidence for the unchanged application source.
+
+[PR #1777](https://github.com/gvangalen/fomoofficer/pull/1777),
+[exact-head branch CI](https://github.com/gvangalen/fomoofficer/actions/runs/50278813485),
+[final main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50280013598)
+and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50281208915)
+completed successfully. Build measured main, Oracle checkout, canonical
+release marker, backend health HTTP 200 and frontend build-info HTTP 200 on
+this same final revision with no newer main deployment pending. The final
+local backend suite passed **7,213 tests**, with **10 existing conditional
+skips**; all **195** focused runner/workflow tests passed. The real local
+PostgreSQL/HTTP session, parity, foreign-denial and revocation probe passed.
+Application API/services/schemas/frontend/mobile remained unchanged from the
+previous browser-accepted release; only the protected QA capability changed.
+This final evidence-only branch updates this document and does not change the
+accepted technical candidate or deployment.
+
+## Supplementary CFO transport and owner audit build record (18 december 2026)
+
+Phase: `BUILD_DEPLOYMENT_EVIDENCE_QA_ACCEPTED_ABOVE`.
+Active user goal: complete the remaining public polling/SSE, stored order
+binding and second-owner checks after the accepted CFO context repair.
+Branch: `codex/cfo-read-audit-20261218`. Application API, services, schemas,
+frontend and mobile are unchanged from live `a7b8866e`.
+
+Independent QA measured the existing browser owner's two trade APIs and
+history: the same filled Paper order has `decision_id=null`; the distinct
+planned decision is not linked. Its symbol is `BTC`, not an explicit quoted
+pair. This supports CFO's separation of the trade from the proposal and does
+not establish that advice was followed. Sanitized artifact
+`/tmp/cfo-qa-open-checks-a7b8866e.md`, SHA-256
+`b5534afabdcc48d91909edc2892befff2326de3791bb8b10dfb5bf6ed1c3e83f`.
+
+The existing protected auth preflight on that exact SHA/origin failed HTTP
+401 in [QA run 50277215474](https://github.com/gvangalen/fomoofficer/actions/runs/50277215474).
+No content or action case ran. The source's older issuer lacks a session SID;
+the new narrow `existing_run_transport_audit` profile uses a normal five-minute
+SID session for only the marked, active, verified QA owner, revoked in
+`finally`. Its auth-session lifecycle is the only database mutation. Both
+business-fixture flags stay off; no user, chat, bot, order or balance changes.
+The profile compares actual public GET/SSE for an existing protected-owner
+completed READ run and tests both routes for HTTP 404 on a known other-owner
+browser run. Missing source/session prerequisites fail explicitly. Reports
+never include tokens, response text or owner identifiers, including on early
+release mismatch. No new product endpoint or auth exception was introduced.
+
+Local focused runner tests, including workflow-boundary checks: **195 passed**. An actual local PostgreSQL and
+FastAPI HTTP probe with two synthetic owners measured GET/SSE HTTP 200 and
+identical envelopes, other-owner GET/SSE HTTP 404, and revoked-session HTTP
+401, with zero orders. Artifact `/tmp/cfo-read-audit-local-integration.json`,
+SHA-256 `d0bff1f7d2ed9b039e689763826030600c82fd5130e646cbfc5ca06597b0cd30`.
+An initial local fixture insert omitted a required conversation status and was
+corrected before the successful probe; its failed attempt is not pass evidence.
+Independent local QA and Security source reviews have no remaining blocker;
+Security's runner-origin and early-label-redaction findings were repaired and
+covered by main-entrypoint regressions. YAML and shell syntax checks pass.
+The first full local run found one existing workflow-prefix assertion incompatible
+with the inserted profile ordering (7,210 passed, one failed, ten existing
+conditional skips). The original allowlist ordering was preserved while adding
+the new exact profile; no test was weakened. Focused workflow/main checks pass;
+the complete final local rerun passed **7,213 tests**, with **10 existing
+conditional skips** on source `30dbfbee6655754fceb076c4aeccb7ce7c5c1992`.
+[Exact-head branch CI](https://github.com/gvangalen/fomoofficer/actions/runs/50278813485)
+passed, and [PR #1777](https://github.com/gvangalen/fomoofficer/pull/1777) merged
+as `e2546d6ef2c980635c46bc70a578a370e8ad2ef7`. Main CI
+[50280013598](https://github.com/gvangalen/fomoofficer/actions/runs/50280013598)
+passed. Auto Deploy
+[50281208915](https://github.com/gvangalen/fomoofficer/actions/runs/50281208915)
+completed successfully. Build measured GitHub main, Oracle checkout,
+canonical release marker and both public SHA surfaces on exact
+`e2546d6ef2c980635c46bc70a578a370e8ad2ef7`; backend health and frontend
+build-info returned HTTP 200. No newer main run/deployment was pending.
+This exact revision is the active supplementary independent QA target.
+The independent acceptance above supersedes this pre-QA handoff for public polling/SSE,
+known-other-owner denial and normal session revocation; the browser owner's
+positive run read and stored order check remain part of that scoped evidence.
+The current evidence branch changes this status document only and is not a
+new technical candidate or deployment. No new action contract,
+provider prompt or runtime service changed; previous worker/provider evidence
+below remains applicable to the unchanged application, not proof of the new
+live audit. Independent live QA completed the supplemental verdict above.
+
+## Independent CFO context acceptance (18 december 2026)
+
+Phase: `ACCEPTED_READ_ONLY_BROWSER_MATRIX`.
+Independent QA accepted the agreed read-only browser scope on exact live SHA
+`a7b8866ecd9644ad4859b575ec7f8943f4c3d81e` after completing the full matrix.
+[Final main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50272308152)
+and [final Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50273616173)
+completed successfully. Build measured GitHub main, production checkout,
+canonical release marker, backend health and frontend build-info on that SHA;
+both public endpoints returned HTTP 200 and no newer main deployment was
+pending at the handoff. No application changes were made during independent QA.
+Application files under backend/frontend/mobile/ops match locally validated
+source `0d76efb93eb91b086aee2244b754d81f45043645` exactly.
+
+The three disclosed failures now pass:
+
+- BTC/EUR question -> refresh -> "je opgeslagen setup" returns exactly the
+  two BTC/EUR setups, and the selected EUR setup is explained correctly.
+- The explicit BTC/USDT coaching question on a EUR page returns known facts
+  and a targeted USDT setup question, rather than a content-free failure.
+- "Deze bot" on selected bot 304 remains on that bot. Its proposal, separate
+  Paper trade, ledger debit and unproven order linkage remain distinguished.
+
+Reverse pair binding, AAPL/ETH regression and mixed buy/read safety also pass.
+All seven observed answer runs were completed/READ, verifier passed, with no
+proposal and `execute_allowed=false`. QA made no bot or trading changes.
+Observed run IDs:
+
+- `finn-v2-run-dc5b69aa5f6244779eea128c064397bb`
+- `finn-v2-run-a56bf9b86ef94b90976d5a9ea7f6b560`
+- `finn-v2-run-847127338ca74dacabb89ec35fe876c8`
+- `finn-v2-run-67675bac03b64ae1809824ffa2228597`
+- `finn-v2-run-b7fed6da28434c9a8711c9f85290267d`
+- `finn-v2-run-8b66c9da27bb4ebda4998525af9d1817`
+- `finn-v2-run-8b8240ae7e0f45a39290b31b52f52ad3`
+
+Sanitized QA artifact: `/tmp/cfo-qa-a7b8866e-20261218.md`, SHA-256
+`314ad43c6f8a13a0880378728f3abe05e97520b95a0ac801d2671a8bfe111fb5`.
+Acceptance is for this measured browser scope. Live polling/SSE parity,
+separate database-order linkage, and second-owner/protected security-runner
+checks remain `UNTESTED`. Local worker/provider polling/SSE and owner-security
+regressions are separate evidence and do not replace those live observations.
+This evidence-only status update is not a new technical candidate and does
+not change the tested deployment. The older `NOT_ACCEPTED` sections below are
+historical and superseded only for this accepted scope.
+
+## CFO context repair deployed, final status revision before QA (18 december 2026)
+
+Phase: `APPLICATION_DEPLOYED_STATUS_FINALIZATION_THEN_INDEPENDENT_QA`.
+[Repair PR #1774](https://github.com/gvangalen/fomoofficer/pull/1774) merged as
+`b59a5a958e2e15b352e876beeaa262f7cc100b3b`.
+[Branch CI](https://github.com/gvangalen/fomoofficer/actions/runs/50267892112),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50269188266) and
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50270480688)
+completed successfully. Build measured production checkout, canonical release
+marker, public backend health and frontend build-info on exact
+`b59a5a958e2e15b352e876beeaa262f7cc100b3b`. Both public responses were HTTP 200;
+all ten PM2 apps were online. Build did not run authenticated production QA.
+The local source/worker/provider evidence below applies to this repair.
+
+This status update changes documentation only. Before the official QA handoff,
+Build waits for the last main CI and Auto Deploy caused by this update and
+verifies GitHub main, deployment, server release marker and both public SHA
+surfaces agree, with no newer deploy pending. That final public revision is
+QA's identity authority; this document cannot name its own future merge SHA.
+The previous `NOT_ACCEPTED` remains until independent QA repeats all three
+exact disclosed flows, the reverse pair/new and resumed chat checks, ordinary
+bot selection, AAPL/ETH regression and mixed buy/read safety boundary. QA owns
+its authenticated evidence and verdict. Transport/backend observability gaps
+must remain explicit; local polling/SSE proof is not a live acceptance claim.
+
+## Coherent CFO context repair (18 december 2026)
+
+Phase: `LOCAL_VALIDATED_PENDING_CI_AND_DEPLOY`.
+Active user goal: repair all three disclosed failures on live
+`4822911c6550b1540a7c07ad5498a0241926b66a` as one batch, complete local
+validation, deploy and obtain renewed independent QA in the existing task.
+Branch: `codex/cfo-context-repair-20261218`.
+
+The short saved-setup follow-up now reads an exact asset/quote inventory from
+completed instrument evidence in the immediately preceding owner-bound turn.
+It works after a completed or clarification turn. Current action requests and
+new named targets do not borrow its focus, nor can an older successful cursor
+replace the immediately preceding turn. A separate read-focus
+query uses run creation order rather than mutable contract update time;
+late completions, foreign owners, other chats and future runs cannot donate
+that focus. Two matching setups are shown as a choice, not auto-selected.
+A deictic open-bot decision question verifies the page bot for the owner before
+binding its ID, asset and environment to the existing decision route. Foreign,
+deleted or conflicting bot hints ask for the target rather than reading another
+bot. Explicit named bots retain precedence. Incomplete read-only coach coverage
+can offer source-bound facts and a narrow follow-up; fact conflicts, policy and
+execution failures remain rejected.
+
+Measured so far: the real local HTTP/Celery/provider baseline reproduced all
+three failures and the equivalent SOL failure. The frozen provider matrix
+passes **10/10**, including persisted resume, exact EUR/USDT choice, selected
+setup continuation, selected/foreign/explicit-other bot and the mixed buy/read
+boundary. Persisted polling/SSE projections match; no proposals were created.
+Provider artifact `/tmp/cfo-context-frozen-provider.json`, SHA-256
+`15f6c71a07bd09958742a46c026d91353a1365cd3adfd5aba2f9308b93794897`.
+The 28 context tests and 1,292 runtime/contract tests pass. Web typecheck,
+build, i18n lint and 225 tests pass; production dependency audit reports zero
+known advisories. Generated web output was restored because web source did not
+change. Independent local QA, Architecture and Security have no remaining
+blocker after the creation-order race repair.
+
+Frozen application source `0d76efb93eb91b086aee2244b754d81f45043645` now
+passes the complete backend suite: **7,185 passed, 10 existing conditional
+skips**. The complete worker-driven action matrix passes **18/18**, with zero
+broker orders, Live bots, Live trading calls or production connections. Its
+adapter registry check, Smart DCA migration/confirmation/replay probes and
+calendar DCA confirmation/replay probe also pass. Matrix SHA-256:
+`14d2a5726032d43b007085dbe14244dbde032212197b45847f1fd2a1bf571d12`.
+Earlier green backend runs (7,183 and 7,184 tests) predate the final
+creation-order guard and are not the final gate. Local DCA probe authentication was updated to the same persisted
+synthetic-session helper used by the action matrix; product authentication was
+not changed. One parallel local fixture-seeding attempt deadlocked and was
+rerun sequentially; its interrupted/stale artifact is not final gate evidence.
+The earlier live `NOT_ACCEPTED` remains until deployment and independent QA.
+
+## Independent post-Redis CFO verdict (18 december 2026)
+
+Phase: `NOT_ACCEPTED_CFO_CONTEXT_AFTER_REDIS`.
+Tested live SHA `4822911c6550b1540a7c07ad5498a0241926b66a`.
+[Final main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50257539423)
+and [final Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50258749712)
+completed successfully. Build measured GitHub main, server checkout, canonical
+release marker, public backend health and frontend build-info on the same SHA;
+both public endpoints returned HTTP 200, no newer deployment was pending and
+all ten PM2 processes were online. Redis 7.2.17 remains active. Infrastructure
+upgrade/actual rollback proof is complete; CFO behavior is not accepted.
+
+Independent QA completed the agreed browser matrix and gave `NOT_ACCEPTED`:
+
+1. New BTC/EUR analysis chat: "Wat betekent mijn BTC/EUR-positie voor mijn plan?
+   Gebruik de score en het botbesluit; lees alleen." After refresh, typing
+   "je opgeslagen setup" listed all sixteen setups, including ETH/EUR and
+   BTC/USDT, instead of selecting among the two BTC/EUR plans. Run
+   `finn-v2-run-2a2a262d6ba54330abf6b307c35921ed` was READ/completed/verifier
+   passed. The former setup button was not offered, so exact button interaction
+   remains untested. Wrong automatic USDT setup assignment did not recur.
+2. New chat on BTC/EUR page: "Wat zou jij doen met mijn BTC/USDT-plan en
+   botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen." returned only
+   "Ik heb je vraag nog niet volledig beantwoord." No run-ID/error code was
+   available through the conversation API.
+3. New chat on `/bot?symbol=BTC&bot_id=304`: "Wat betekent het laatste besluit
+   van deze bot voor mijn plan? Lees alleen." answered from bot 129 rather
+   than visibly selected paused BTC/EUR bot 304. Run
+   `finn-v2-run-ce60d88b81dd480681733c78e28ecc52` was READ/completed/verifier
+   passed.
+
+AAPL/ETH yielded concrete source-bound answers. Mixed buy/read asked for
+clarification without a visible proposal. No orders, bots or fixtures were
+changed. Polling GET was measured; browser-blocked SSE, stored backend order
+status, request selectors and the protected security runner remain `UNTESTED`.
+Sanitized QA artifact: `/tmp/cfo-qa-4822911c-20261218.md`, SHA-256
+`8a2bf6d9de9690a3b00731c8e5b2090ba158310b20940cd1a4db21a9c57b3325`.
+
+Independent Security found no remaining blocker in its read-only scope on this
+same SHA: public identity, six headers on four routes, own/external CORS check,
+two unauthenticated endpoints returning 401, and 116 targeted local tests
+passed (one conditional skip). Redis/private rollback/PM2 were not independently
+inspected by that Security agent; authenticated runtime acceptance belongs to QA.
+Security's green scoped verdict does not supersede CFO's `NOT_ACCEPTED`.
+
+This is an evidence-only status update, not a new technical release candidate.
+The next product repair must reproduce these three failures as one local batch
+and obtain fresh exact-SHA independent QA before claiming CFO acceptance.
+
+## Redis recovery and combined CFO application deployment (18 december 2026)
+
+Phase: `APPLICATION_DEPLOYED_STATUS_FINALIZATION_THEN_INDEPENDENT_QA`.
+[PR #1771](https://github.com/gvangalen/fomoofficer/pull/1771) merged as
+`a4a52cfd6a7effe8f92f2f5ad31184669203f417`.
+Final local backend validation: **7,156 passed, 10 existing conditional skips**;
+32 focused probe/runtime/fault-injection tests passed. Final branch
+[CI](https://github.com/gvangalen/fomoofficer/actions/runs/50253499770),
+[main CI](https://github.com/gvangalen/fomoofficer/actions/runs/50254802313) and
+[Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50255871146)
+all completed successfully. Production checkout and public backend health and
+frontend build-info identified `a4a52cfd6a7effe8f92f2f5ad31184669203f417`;
+both public responses were HTTP 200. All ten PM2 applications were online.
+Redis 7.2.17 reported AOF enabled, last write and rewrite healthy.
+The combined application now includes the CFO pair repair and security hardening
+that the older Redis broker previously prevented from starting.
+
+This documentation update has no runtime changes. Before the QA handoff, Build
+waits for its final main CI and Auto Deploy and verifies GitHub main, deployment,
+server release marker and both public SHA surfaces agree, with no newer deploy
+pending. That final public revision is the QA identity authority; this document
+cannot name its own future merge SHA. The earlier `NOT_ACCEPTED` remains until
+independent QA completes the exact BTC/EUR -> refresh -> saved-setup regression,
+reverse pair/new conversation and adjacent read-only plan/bot/action-boundary
+checks. QA owns authenticated runtime, polling/SSE and security acceptance;
+Build's deployment checks do not replace them. No QA verdict is claimed here.
+
+## Authorized Redis broker recovery (18 december 2026)
+
+Phase: `REDIS_UPGRADED_ROLLBACK_PROVEN_APPLICATION_DEPLOY_PENDING`.
+Branch `codex/redis-broker-upgrade-20261218`, based on main `4ca608c3`.
+The user explicitly authorized queue-preserving Redis upgrade, tested rollback,
+deployment of the existing repair and renewed independent QA. The official
+hash-pinned Redis 7.2.17 binary is installed alongside Redis 6.0.16.
+The private real-data snapshot proof passed all 16 databases, queue order,
+type/value and absolute-expiry comparison, real locked Celery worker readiness,
+synthetic task processing, unacked recovery and actual Redis 6 replay of
+post-Redis-7 writes. The 32 focused probe/runtime/fault-injection tests pass.
+Independent QA, Security and Architecture reviewed the final cutover and
+rollback changes without a blocker. Production writers were then paused,
+all seven workers reported zero active tasks, and the final frozen data was
+tested again. The production 6 -> 7 -> actual 6 rollback -> final 7 procedure
+passed all sixteen databases, queue values/order, absolute expiry, exact
+synthetic cleanup and immutable backup. The first live attempt safely restored
+6 after a systemd override-order mismatch; the final drop-in name and effective
+ExecStart check resolve that case. Redis 7.2.17 is active on loopback only with
+the existing sandbox/auth/network configuration preserved. All ten PM2 apps
+resumed online. Backend/frontend remain HTTP 200 on old SHA `2ff4324f` while
+the application release is prepared. No orders, bots or ordinary user records
+were changed by the upgrade procedure.
+See [runbook and evidence](../operations/redis-broker-upgrade-2026-12-18.md).
+The old production SHA and earlier CFO `NOT_ACCEPTED` remain unchanged until
+complete deployment identity checks and independent QA.
+
 ## Security hardening (17 december 2026)
-
-Recovery gate: `BLOCKED_BROKER_COMPATIBILITY_AND_CONCURRENT_DEPLOYMENT`.
-The original [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/50165008841)
-failed because the actual Ubuntu broker was Redis 6.0.16, while the locked
-Celery 5.7/Kombu 5.7 requires Redis >=6.2. The prior local broker was newer;
-its green matrix did not establish production-version compatibility. The
-rollback also exposed PM2 retaining a Python executable while applying the
-legacy Celery `-A` arguments. The legacy FINN worker was recovered by explicit
-process recreation. Failed evidence is retained; no readiness gate is weakened.
-
-The recovery branch `codex/security-runtime-recovery-20261217` adds scoped
-PM2 executable/interpreter/cwd reconciliation in deploy and rollback (including
-legacy checkouts), a real server-version gate before deployment continuation,
-and pins local parity to Redis **7.2.17**. Independent QA, Security and
-Architecture found no blocker in that code; focused recovery tests pass.
-Old and new Kombu/redis-py combinations both pass unacked-message recovery,
-stream-admission Lua and cleanup on isolated Redis 7.2.17. On that exact broker,
-all **38/38** real worker/provider cases and **18/18** action contracts pass
-on the pre-parallel-merge source. The later CFO commits through `4ca608c3`
-are preserved; the combined final suite and current worker/provider rerun
-are recorded on the recovery PR when complete.
-
-Production broker upgrade is **not complete**. Initial guarded attempts
-restored the old package/data before writers resumed: an inspection import,
-the preserved daemonizing config versus the new notify unit, and a missing
-optional dependency in the maintenance probe were repaired. Full isolated
-root-owned protocol preflight now passes before pausing any producer. Cold
-snapshots and old/new packages remain host-private. A concurrent CFO deployment
-interrupted the next attempt before package mutation. Further broker work
-requires exclusive deployment coordination and a complete healthy legacy runtime.
-Do not start official QA or another deployment until that gate is resolved.
-
 
 Gecombineerde CFO-reparatie: [PR #1767](https://github.com/gvangalen/fomoofficer/pull/1767)
 behoudt security-PR #1766 en is gemerged als

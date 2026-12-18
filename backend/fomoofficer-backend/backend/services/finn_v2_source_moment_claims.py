@@ -356,10 +356,22 @@ def _bot_decision_clocks_supported(
                              and re.search(r"\b(?:actuele|huidige|laatste|nieuwste|vandaag|nu|latest|current|"
                                            r"(?:bot)?check\w*)\b", question, re.I))
     for clause in re.split(
-        r"(?<=[.!?])\s+|\n+|;\s*|,\s*(?:maar|terwijl|but|however)\s+|"
+        r"(?<=[.!?])[\"”’]*\s+|\n+|;\s*|,\s*(?:maar|terwijl|but|however)\s+|"
         r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)",
         answer, flags=re.I,
     ):
+        if (re.search(r"\b(?:botkas|kas\s+van\s+de\s+bot)\b", clause, re.I)
+                and re.search(r"\b(?:uitgelezen|opgehaald|retrieved)\b", clause, re.I)
+                and not re.search(r"\b(?:besluit\w*|besliss\w*|beoordeling\w*|hold)\b", clause, re.I)):
+            # A bot cash read has a different clock from its earlier decision.
+            # Verify that clock against the portfolio source, not a decision.
+            stated = _claimed_moment(clause)
+            observed = [_utc(item["data"].get("read_at")) for item in evidence
+                        if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+                        and isinstance(item.get("data"), dict)]
+            if stated is None or not any(at is not None and _same_moment(stated, at) for at in observed):
+                return False
+            continue
         subject = marker.search(clause)
         if subject is None:
             continue
@@ -761,6 +773,54 @@ def current_source_moments_supported(
     ):
         return reject("bot_decision_clock_mismatch")
 
+    # Score calculation and a fresh verification are different events. A
+    # dated verification claim uses checked_at, never a local clock relabelled
+    # as UTC or an indicator's older observation time.
+    for clause in re.split(
+        r"(?<=[.!?])[\"”’]*\s+|\n+|;\s*|(?:,\s*|\s+en\s+)"
+        r"(?=(?:de\s+)?(?:oudste|indicator\w*|koers\w*|prijs\w*|portefeuille\w*)\b)",
+        answer, flags=re.I,
+    ):
+        plain = clause.replace("*", "").replace("`", "")
+        if not (re.search(r"\b(?:benchmark)?score\b", plain, re.I)
+                and re.search(r"\b(?:gecontroleerd|gelezen|uitgelezen|opgehaald|nagekeken|checked|retrieved)\b", plain, re.I)
+                and _ZONED_CLOCK.search(plain)):
+            continue
+        from backend.services.asset_catalog_service import positive_trading_pair_mentions
+        requested = positive_trading_pair_mentions(plain) or positive_trading_pair_mentions(question or "")
+        observations: dict[tuple[str, str, Any], datetime] = {}
+        for item in evidence:
+            if (item.get("scope") != "read_asset_scores" or item.get("status") != "completed"
+                    or not isinstance(item.get("data"), dict)):
+                continue
+            data = item["data"]
+            symbol, quote = str(data.get("symbol") or "").upper(), str(data.get("quote_currency") or "").upper()
+            if requested and (symbol, quote) not in requested:
+                continue
+            observed = _utc(item.get("checked_at"))
+            if observed is not None:
+                key = (symbol, quote, data.get("market_id"))
+                observations[key] = max(observed, observations.get(key, observed))
+        if len(observations) != 1:
+            return reject("score_verification_clock_mismatch")
+        observed = next(iter(observations.values()))
+        clocks = list(_REPORT_CLOCK.finditer(plain))
+        if not clocks or any(
+            local.hour != int(clock["hour"]) or local.minute != int(clock["minute"])
+            or clock["second"] is not None and local.second != int(clock["second"])
+            or local.tzname() != clock["zone"].upper()
+            for clock in clocks
+            for local in (observed if clock["zone"].upper() == "UTC" else observed.astimezone(_AMSTERDAM),)
+        ):
+            return reject("score_verification_clock_mismatch")
+        dates = list(_DATE_ONLY.finditer(plain))
+        if any(
+            claim is None or not _same_moment(claim, observed)
+            for date in dates for clock in clocks
+            for claim in (_claimed_moment(f"{date.group(0)} {clock.group(0)}"),)
+        ):
+            return reject("score_verification_clock_mismatch")
+
     # A date without a clock can still be wrong when a UTC decision falls on
     # the next Amsterdam calendar day. Check only an explicitly dated bot
     # decision with an unambiguous owner-read day; other source dates are not
@@ -843,6 +903,7 @@ def current_source_moments_supported(
 
     market_rows: dict[tuple[str, str], datetime] = {}
     portfolio_reads: list[datetime] = []
+    portfolio_valuations: list[datetime] = []
     report_generations: list[datetime] = []
     report_quote_sources: list[tuple[str, datetime]] = []
     for item in evidence:
@@ -861,6 +922,9 @@ def current_source_moments_supported(
             observed = _utc(data.get("read_at"))
             if observed:
                 portfolio_reads.append(observed)
+            valuation = _utc(data.get("valuation_as_of"))
+            if valuation and data.get("valuation_available") is True:
+                portfolio_valuations.append(valuation)
         elif item.get("scope") == "read_latest_report":
             generated = _utc(data.get("generated_at"))
             if generated:
@@ -1106,6 +1170,15 @@ def current_source_moments_supported(
         ):
             continue
         following = sentence[mentioned.end():]
+        # A valuation uses its quote clock; an explicit retrieval still uses
+        # read_at. Never permit a price timestamp to certify a fresh read.
+        valuation_claim = bool(re.search(r"\b(?:waardering|portefeuillewaardering)\b", sentence, re.I))
+        retrieval_claim = bool(re.search(
+            r"\b(?:gelezen|uitgelezen|opgehaald|uitlezing|lezing|retrieved|read)\b",
+            sentence, re.I,
+        ))
+        portfolio_moments = (portfolio_valuations if valuation_claim and not retrieval_claim
+                             else portfolio_reads)
         claim = _claimed_moment(following)
         zoned_clocks = list(_ZONED_CLOCK.finditer(following))
         clocks = list(_REPORT_CLOCK.finditer(following))
@@ -1116,7 +1189,7 @@ def current_source_moments_supported(
         # today's date. Match that clock to a read from this turn, while a
         # stated date must still match the full source instant.
         def clock_matches_read(clock: re.Match[str]) -> bool:
-            for observed in portfolio_reads:
+            for observed in portfolio_moments:
                 local = observed if clock["zone"].upper() == "UTC" else observed.astimezone(_AMSTERDAM)
                 if (local.hour == int(clock["hour"])
                         and local.minute == int(clock["minute"])
@@ -1131,16 +1204,16 @@ def current_source_moments_supported(
         prefix_dates_supported = all(
             any(
                 parsed is not None and _same_moment(parsed, observed)
-                for observed in portfolio_reads
+                for observed in portfolio_moments
                 for parsed in (_claimed_moment(f"{date_match.group(0)} {clock.group(0)}"),)
             )
             for date_match in prefix_dates for clock in clocks
         )
         if zoned_clocks and (
-            not portfolio_reads or not clocks_supported
+            not portfolio_moments or not clocks_supported
             or not prefix_years_supported or not prefix_dates_supported
             or (claim is not None and not any(
-                _same_moment(claim, observed) for observed in portfolio_reads
+                _same_moment(claim, observed) for observed in portfolio_moments
             ))
             or (claim is None and re.search(r"\b20\d{2}\b", following) is not None)
         ):

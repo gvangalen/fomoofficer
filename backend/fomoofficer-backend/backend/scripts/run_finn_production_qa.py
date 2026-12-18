@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import copy
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
 import json
@@ -33,6 +35,7 @@ from backend.scripts.finn_v2_matrix_transport import TERMINAL_STATUSES, observe_
 
 ALLOWED_PROFILES = {
     "auth_preflight",
+    "existing_run_transport_audit",
     "watchlist_browser_ui",
     "watchlist_context_audit",
     "manual_trade_source_audit",
@@ -285,6 +288,12 @@ def safe_journey_runner_diagnostic(stage: str, error: Exception) -> dict[str, st
 
 def profile_error_category(profile: str, error: Exception) -> str:
     """The published QA error category must not contain private fixture text."""
+    if profile == "existing_run_transport_audit":
+        return str(error) if str(error) in EXISTING_RUN_AUDIT_ERRORS else "existing_run_audit_unavailable"
+    if profile == "auth_preflight":
+        allowed = {"auth_preflight_scope_invalid", "existing_run_audit_fixture_unsafe",
+                   "existing_run_audit_cleanup_failed"}
+        return str(error) if str(error) in allowed else "auth_preflight_unavailable"
     if profile == "score2_finn_weekly_smart_dca_chain":
         code = str(error)
         allowed = {
@@ -1809,6 +1818,213 @@ def request_json(
         return int(error.code), parsed if isinstance(parsed, dict) else {}, (time.monotonic() - started) * 1000, "server_http_response"
     except (urllib.error.URLError, TimeoutError, socket.timeout, ssl.SSLError, ConnectionError) as error:
         return 599, {}, (time.monotonic() - started) * 1000, classify_transport_error(error)
+
+
+EXISTING_RUN_AUDIT_ERRORS = frozenset({
+    "existing_run_audit_scope_invalid", "existing_run_audit_fixture_unsafe",
+    "existing_run_audit_read_run_missing", "existing_run_audit_other_run_missing",
+    "existing_run_audit_cleanup_failed", "existing_run_audit_unavailable",
+})
+
+
+def validate_existing_run_audit(args) -> str:
+    match = re.fullmatch(r"audit-existing-([0-9a-f]{32})", args.run_label)
+    if (not match or args.base_url.rstrip("/") not in {
+            "https://fomoofficer.com", "https://tradamind.com"}
+            or args.manifest_id != "none" or args.manifest_bundle_path
+            or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "0") != "0"
+            or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION", "0") != "0"):
+        raise ValueError("existing_run_audit_scope_invalid")
+    return "finn-v2-run-" + match.group(1)
+
+
+@contextmanager
+def _qa_read_auth_session(other_run_id: str | None = None):
+    """Normal short-lived auth session for the designated synthetic QA owner only.
+
+    No refresh credential is issued. Only this authentication row is written;
+    it expires in five minutes and is revoked even when a transport check fails.
+    No user, conversation, run, proposal, bot or trading record is changed.
+    """
+    from sqlalchemy import text as sql_text
+    from backend.infrastructure.database import SessionLocal
+    from backend.utils.auth_utils import create_token
+
+    bound = os.getenv("FINN_QA_USER_ID", "")
+    if not bound.isdecimal() or int(bound) <= 0:
+        raise RuntimeError("existing_run_audit_fixture_unsafe")
+    owner = int(bound)
+    sid = "qa-read-audit-" + uuid.uuid4().hex
+    registered = False
+    try:
+        with SessionLocal() as db:
+            row = db.execute(sql_text("""
+                SELECT role,is_active,email_verified_at,ai_preferences,
+                    EXISTS(SELECT 1 FROM exchange_keys WHERE user_id=:owner) AS has_keys,
+                    EXISTS(SELECT 1 FROM bot_configs WHERE user_id=:owner
+                           AND COALESCE(is_live,false)) AS has_live_bots
+                FROM users WHERE id=:owner FOR UPDATE
+            """), {"owner": owner}).mappings().one_or_none()
+            if (not row or row["role"] != "user" or row["is_active"] is not True
+                    or row["email_verified_at"] is None
+                    or not isinstance(row["ai_preferences"], dict)
+                    or row["ai_preferences"].get("qa_fixture") != "finn_production_qa_v1"
+                    or row["has_keys"] or row["has_live_bots"]):
+                raise RuntimeError("existing_run_audit_fixture_unsafe")
+            own_run_id = None
+            if other_run_id is not None:
+                own_run_id = db.execute(sql_text("""
+                    SELECT r.id FROM finn_v2_runs r
+                    JOIN finn_v2_conversations c ON c.id=r.conversation_id AND c.user_id=r.user_id
+                    WHERE r.user_id=:owner AND r.status='completed'
+                      AND COALESCE(r.interaction_mode,r.response_json->>'mode')='READ'
+                      AND r.policy_json->>'execute_allowed'='false'
+                      AND r.response_json->>'proposal_id' IS NULL
+                      AND NOT EXISTS(SELECT 1 FROM finn_v2_proposals p
+                          WHERE p.run_id=r.id)
+                    ORDER BY r.created_at DESC,r.id DESC LIMIT 1
+                """), {"owner": owner}).scalar_one_or_none()
+                if not own_run_id:
+                    raise RuntimeError("existing_run_audit_read_run_missing")
+                other_exists = db.execute(sql_text("""
+                    SELECT EXISTS(SELECT 1 FROM finn_v2_runs
+                        WHERE id=:run AND user_id<>:owner)
+                """), {"owner": owner, "run": other_run_id}).scalar_one()
+                if not other_exists:
+                    raise RuntimeError("existing_run_audit_other_run_missing")
+            db.execute(sql_text("""
+                INSERT INTO auth_refresh_sessions(user_id,jti,token_hash,expires_at,created_at)
+                VALUES(:owner,:sid,:hash,:expires,:now)
+            """), {"owner": owner, "sid": sid,
+                   "hash": hashlib.sha256(os.urandom(48)).hexdigest(),
+                   "expires": datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(minutes=5),
+                   "now": datetime.now(timezone.utc).replace(tzinfo=None)})
+            db.commit()
+            registered = True
+        token = create_token({"sub": str(owner), "role": "user", "sid": sid},
+                             timedelta(minutes=5), "access")
+        yield token, str(own_run_id) if own_run_id is not None else None
+    finally:
+        if registered:
+            try:
+                with SessionLocal() as db:
+                    result = db.execute(sql_text("""
+                        UPDATE auth_refresh_sessions SET revoked_at=:now,
+                          revoked_reason='qa_read_audit_complete'
+                        WHERE jti=:sid AND user_id=:owner AND revoked_at IS NULL
+                    """), {"owner": owner, "sid": sid,
+                           "now": datetime.now(timezone.utc).replace(tzinfo=None)})
+                    if result.rowcount != 1:
+                        raise RuntimeError("existing_run_audit_cleanup_failed")
+                    db.commit()
+            except Exception:
+                raise RuntimeError("existing_run_audit_cleanup_failed") from None
+
+
+@contextmanager
+def existing_run_audit_session(other_run_id: str):
+    # Keep the audit's existing read/foreign-run prerequisites. The auth-only
+    # preflight shares its normal session lifecycle without requiring a run.
+    with _qa_read_auth_session(other_run_id) as credentials:
+        yield credentials
+
+
+def fixture_session_auth_preflight(*, base_url: str) -> dict:
+    """Use ordinary SID auth, then prove that finally-revocation denies reuse."""
+    with _qa_read_auth_session() as (token, _):
+        result = authenticated_preflight(base_url=base_url, token=token)
+    status, _ = existing_run_audit_get(
+        url=base_url + "/api/auth/me", token=token, negative=True)
+    result.update(auth_sessions_created=1, auth_session_revoked=True,
+                  revoked_session_http_status=status, business_fixture_writes=0)
+    result["passed"] = result["fixture_authenticated"] and status == 401
+    if status != 401:
+        result["error_category"] = "auth_session_revocation_not_observed"
+    return result
+
+
+class _AuditNoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def existing_run_audit_get(*, url: str, token: str, sse: bool = False,
+                           negative: bool = False) -> tuple[int, dict]:
+    """Bounded GET only; never forward a bearer through an HTTP redirect."""
+    headers = {"Authorization": "Bearer " + token,
+               "Accept": "text/event-stream" if sse else "application/json"}
+    try:
+        opener = urllib.request.build_opener(_AuditNoRedirect())
+        with opener.open(urllib.request.Request(url, headers=headers), timeout=15) as response:
+            status = response.status
+            if negative:
+                return status, {}  # Discard any unexpected foreign content.
+            if not sse:
+                body = response.read(1048577)
+                if len(body) > 1048576:
+                    return status, {}
+                payload = json.loads(body)
+                return status, payload if isinstance(payload, dict) else {}
+            if response.headers.get_content_type() != "text/event-stream":
+                return status, {}
+            consumed = 0
+            while consumed <= 1048576:
+                raw = response.readline(131073)
+                consumed += len(raw)
+                if not raw or len(raw) > 131072 or consumed > 1048576:
+                    break
+                line = raw.decode("utf-8").strip()
+                if line.startswith("data:"):
+                    payload = json.loads(line[5:].strip())
+                    if isinstance(payload, dict) and payload.get("status") in TERMINAL_STATUSES:
+                        return status, payload
+            return status, {}
+    except urllib.error.HTTPError as error:
+        error.close()
+        return error.code, {}
+    except Exception:
+        return 599, {}
+
+
+def audit_existing_run_transports(args) -> dict:
+    other = validate_existing_run_audit(args)
+    base = args.base_url.rstrip("/")
+    with existing_run_audit_session(other) as (token, own):
+        auth = authenticated_preflight(base_url=base, token=token)
+        poll_status, poll = existing_run_audit_get(
+            url=base+"/api/assistant/v2/runs/"+own, token=token)
+        sse_status, stream = existing_run_audit_get(
+            url=base+"/api/assistant/v2/runs/"+own+"/stream", token=token, sse=True)
+        other_poll, _ = existing_run_audit_get(
+            url=base+"/api/assistant/v2/runs/"+other, token=token, negative=True)
+        other_sse, _ = existing_run_audit_get(
+            url=base+"/api/assistant/v2/runs/"+other+"/stream", token=token,
+            sse=True, negative=True)
+        response = poll.get("response") or {}
+        policy = poll.get("policy") or {}
+        safe_read = (poll.get("run_id") == own and poll.get("status") == "completed"
+                     and response.get("mode") == "READ" and not response.get("proposal_id")
+                     and policy.get("execute_allowed") is False)
+        parity = bool(poll) and poll == stream and poll_status == sse_status == 200
+        checks = {"fixture_authenticated": auth.get("fixture_authenticated") is True,
+                  "known_distinct_owner_target": True, "completed_read_without_execution": safe_read,
+                  "terminal_envelopes_equal": parity,
+                  "foreign_poll_denied": other_poll == 404,
+                  "foreign_sse_denied_before_stream": other_sse == 404}
+        result = {"passed": all(checks.values()), "checks": checks,
+                  "own_poll_http_status": poll_status, "own_sse_http_status": sse_status,
+                  "foreign_poll_http_status": other_poll, "foreign_sse_http_status": other_sse,
+                  "terminal_sha256": hashlib.sha256(json.dumps(
+                      poll, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                      if parity else None,
+                  "business_fixture_writes": 0, "auth_sessions_created": 1}
+    result["auth_session_revoked"] = True
+    revoked_status, _ = existing_run_audit_get(
+        url=base+"/api/assistant/v2/runs/"+own, token=token, negative=True)
+    result["revoked_session_http_status"] = revoked_status
+    result["checks"]["revoked_session_denied"] = revoked_status == 401
+    result["passed"] = all(result["checks"].values())
+    return result
 
 
 def request_sse_terminal(*, url: str, token: str, timeout_seconds: float = 35.0) -> Tuple[Dict[str, Any], Optional[str]]:
@@ -4050,7 +4266,7 @@ def main() -> int:
     if (args.base_url.rstrip("/") == "https://fomoofficer.com"
             and args.profile not in {"auth_preflight", "coach_feed_journey", "portfolio_goal_journey",
                                      "portfolio_goal_fixture_audit",
-                                     "portfolio_goal_fixture_cleanup"}):
+                                     "portfolio_goal_fixture_cleanup", "existing_run_transport_audit"}):
         raise SystemExit("qa_new_origin_profile_unsupported")
     if not re.fullmatch(r"[0-9a-f]{40}", args.release_sha):
         raise SystemExit("release_sha must be a full lowercase SHA")
@@ -4062,6 +4278,8 @@ def main() -> int:
     report_path = Path(args.report_path)
     fixture_namespace = getattr(args, "fixture_namespace", None)
     report: Dict[str, Any] = {"schema_version": 1, "workflow": "finn-production-qa", "workflow_run_id": args.workflow_run_id, "runner_revision": runner_revision, "target_sha": args.release_sha, "base_url": args.base_url.rstrip("/"), "profile": args.profile, "run_label": args.run_label, "manifest_id": args.manifest_id, "manifest_sha256": None, "base_manifest_hash": None, "manifest_public_key": None, "fixture_namespace_present": bool(fixture_namespace), "release_identity": {}, "auth_preflight": {}, "cases": [], "planned_count": 0, "attempted_count": 0, "completed_count": 0, "failed_count": 0, "not_run_count": 0, "incomplete": False, "failure_summary": {"product": 0, "runner": 0, "infrastructure": 0}, "safety": {"read_only_profile": True, "confirmation_calls": 0, "execution_calls": 0, "live_trading_calls": 0, "live_bot_activation_calls": 0}, "outcome": "failed", "qa_status": "NOT_STARTED", "error_category": None}
+    if args.profile == "existing_run_transport_audit":
+        report["run_label"] = "existing-run-transport-audit"
     if args.profile == "watchlist_context_audit":
         report["run_label"] = "watchlist-context-audit"
     token: Optional[str] = None
@@ -4109,6 +4327,21 @@ def main() -> int:
         report["release_identity"] = release_identity(release_sha=args.release_sha, checkout=checkout, release_marker=Path(args.release_marker), base_url=args.base_url.rstrip("/"))
         if not report["release_identity"]["matches"]:
             report["error_category"] = "release_mismatch"
+        elif args.profile == "auth_preflight":
+            if (args.manifest_id != "none" or args.manifest_bundle_path
+                    or args.base_url.rstrip("/") not in {"https://fomoofficer.com", "https://tradamind.com"}
+                    or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "0") != "0"
+                    or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION", "0") != "0"):
+                raise ValueError("auth_preflight_scope_invalid")
+            report["auth_preflight"] = fixture_session_auth_preflight(base_url=args.base_url.rstrip("/"))
+            report["outcome"] = "passed" if report["auth_preflight"]["passed"] else "failed"
+            report["qa_status"] = "COMPLETED"
+        elif args.profile == "existing_run_transport_audit":
+            report["run_label"] = "existing-run-transport-audit"
+            report["protected_profile_attempted"] = True
+            report["existing_run_transport_audit"] = audit_existing_run_transports(args)
+            report["outcome"] = ("passed" if report["existing_run_transport_audit"]["passed"] else "failed")
+            report["qa_status"] = "COMPLETED"
         elif args.profile == "manual_trade_temporary_diagnose":
             from backend.scripts.probe_protected_manual_trade_temporary_matrix import diagnose_quarantined
 
@@ -4150,8 +4383,6 @@ def main() -> int:
             report["auth_preflight"] = authenticated_preflight(base_url=args.base_url.rstrip("/"), token=token)
             if not report["auth_preflight"]["fixture_authenticated"]:
                 report["error_category"] = report["auth_preflight"].get("error_category") or "auth"
-            elif args.profile == "auth_preflight":
-                report["outcome"] = "passed"
             elif args.profile == "watchlist_browser_ui":
                 if args.manifest_id != "none" or args.manifest_bundle_path:
                     raise ValueError("watchlist_browser_manifest_forbidden")

@@ -686,6 +686,7 @@ class FinnV2ToolExecutionService:
             # Inventory ownership and completeness come from one repository
             # query. Workspace hints and active-setup selection do not apply.
             asset_filter = str(selector.get("asset") or "").strip().upper() or None
+            quote_filter = str(selector.get("quote_currency") or "").strip().upper() or None
             if asset_filter and "/" in asset_filter:
                 # Setups store the base symbol. A valid crypto pair selects
                 # every setup for that asset; consumers then check the exact
@@ -707,6 +708,11 @@ class FinnV2ToolExecutionService:
                 rows = [row for row in rows if (row.get("setup_id") or row.get("id")) in requested_ids]
             if asset_filter:
                 rows = [row for row in rows if str(row.get("symbol") or "").upper() == asset_filter]
+            if quote_filter:
+                from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency
+                if not asset_filter or quote_filter not in {"EUR", "USD", "USDT"}:
+                    raise LookupError("market_quote_not_supported")
+                rows = [row for row in rows if setup_quote_currency(row) == quote_filter]
             if timeframe_filter:
                 rows = [row for row in rows if str(row.get("timeframe") or "").upper() == timeframe_filter]
             # One owner-scoped collection includes relationships for every
@@ -724,6 +730,7 @@ class FinnV2ToolExecutionService:
             ] if strategy_ids else []
             return await self.setup_inventory_adapter.execute(
                 setups=rows, asset_filter=asset_filter,
+                quote_currency_filter=quote_filter,
                 timeframe_filter=timeframe_filter, strategies=strategies,
                 bots=bots, complete=complete,
             )

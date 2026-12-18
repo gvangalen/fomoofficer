@@ -223,6 +223,7 @@ class SavedSetupInventoryData(BaseModel):
     setups: List[Dict[str, object]] = Field(default_factory=list)
     setup_count: int
     asset_filter: Optional[str] = None
+    quote_currency_filter: Optional[str] = None
     timeframe_filter: Optional[str] = None
     complete: bool = True
     confirmation_rule_field_available: bool = False

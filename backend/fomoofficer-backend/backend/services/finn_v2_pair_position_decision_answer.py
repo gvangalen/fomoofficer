@@ -131,7 +131,7 @@ def render_pair_position_decision(message: str, trace: tuple[dict, ...]) -> str 
               and str(row.get("quote_currency") or "").upper() == quote
               and ((str(row.get("pair") or "").upper() == pair
                     and type(row.get("market_id")) is int) if is_crypto else
-                   row.get("pair") in (None, "") and row.get("market_id") is None)
+                   row.get("pair") in (None, "", pair) and row.get("market_id") is None)
               and (plan is None or plan_market_id == row.get("market_id"))
               and row.get("source_status") == "available"
               and _number(row.get("benchmark_score")) is not None
@@ -174,9 +174,19 @@ def render_pair_position_decision(message: str, trace: tuple[dict, ...]) -> str 
                   if score is not None else
                   f"De {pair}-score is niet vers of niet eenduidig verifieerbaar; ververs de analyse.")
     position_text = (f"Je Paper-portefeuille toont een open {asset}-positie; "
-                     "het handelspaar van die positie is daar niet vastgelegd."
+                     "het oorspronkelijke orderpaar is hiermee niet bewezen."
                      if positions else
                      "Ik kan je genoemde Paper-positie in deze uitlezing niet bevestigen.")
+    if len(positions) == 1:
+        position = positions[0]
+        if str(position.get("price_quote_currency") or "").upper() == quote:
+            position_text += f" De huidige waardering gebruikt {quote}."
+        value, cost = _number(position.get("position_value_eur")), _number(position.get("invested_eur"))
+        if value is not None and cost is not None and position.get("valuation_available") is True:
+            position_text += (f" De huidige waarde is €{format(value, '.2f').replace('.', ',')}; "
+                              f"de kostprijs is €{format(cost, '.2f').replace('.', ',')}.")
+        if position.get("operational_status") == "paused":
+            position_text += " Deze Paper-bot staat nu gepauzeerd."
     if decision is None:
         bot_text = (f"Ik zie meerdere recente Paper-botbesluiten voor {asset}; "
                     "noem de bot om zijn laatste besluit afzonderlijk te controleren."
@@ -198,6 +208,7 @@ def render_pair_position_decision(message: str, trace: tuple[dict, ...]) -> str 
         moment = str(decision.get("decision_at_amsterdam") or decision.get("decision_at") or "")[:40]
         bot_text = (f"Paper-bot {decision['bot_id']} {outcome}"
                     + (f" (besluit {moment})" if moment else " (beslismoment onbekend)") + ".")
+        bot_text += " Dit besluit bewijst geen gevulde order."
         if reason:
             bot_text += f" Opgeslagen reden: {_quoted(reason.rstrip('.'), 180)}."
         if (decision.get("bot_pair_bound") is not True
@@ -217,4 +228,19 @@ def render_pair_position_decision(message: str, trace: tuple[dict, ...]) -> str 
     else:
         next_step = ("Controleer een verse score, de planvoorwaarden en je uitstapregel voor de open positie "
                      "voordat je over bijkopen of uitstappen beslist.")
-    return " ".join((plan_text, score_text, position_text, bot_text, next_step))
+    strategies = [row for row in _read(trace,"read_linked_strategy") if plan is not None
+                  and row.get("setup_id")==plan.get("setup_id") and row.get("market_id")==plan_market_id
+                  and str(row.get("pair") or "").upper()==pair]
+    if len(strategies)==1 and _number(strategies[0].get("stop_loss")) is not None:
+        strategy = strategies[0]
+        stop = _display(_number(strategy["stop_loss"]))
+        if strategy.get("price_currency_status") != "confirmed":
+            next_step = (f"Bijkopen past nu niet bij je scorevoorwaarde. Je opgeslagen stopniveau is {stop}, "
+                         "maar de valuta daarvan is niet bevestigd. Bevestig eerst de prijsvaluta van die "
+                         "strategie voordat je dit niveau voor een uitstap gebruikt.") if score is not None and low is not None and score<low else next_step
+        elif str(strategy.get("price_currency") or "").upper()==quote:
+            next_step += f" Je opgeslagen stopniveau is {stop} {quote}; toets de actuele koers aan die uitstapregel."
+    profiles = _read(trace,"read_profile")
+    risk = ((profiles[-1].get("trader_profile") or {}).get("risk_profiles") or []) if profiles else []
+    personal = " Dit past bij je opgeslagen voorzichtige risicostijl." if "conservative" in risk else ""
+    return " ".join((plan_text, score_text, position_text, bot_text, next_step)) + personal

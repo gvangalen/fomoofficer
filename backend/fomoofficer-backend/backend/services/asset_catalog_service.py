@@ -673,20 +673,26 @@ def resolve_catalog_symbol(value: object) -> str | None:
     return None
 
 
+def positive_trading_pair_mentions(value: object) -> set[tuple[str, str]]:
+    """Instrument mentions after direct exclusions, without selecting a market."""
+    positive_text = re.sub(
+        r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s+"
+        r"[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10}",
+        " ", str(value or ""), flags=re.IGNORECASE,
+    )
+    return {(match.group(1).upper(), match.group(2).upper()) for match in re.finditer(
+        r"(?<![A-Za-z0-9])([A-Za-z0-9]{2,10})/([A-Za-z0-9]{2,10})(?![A-Za-z0-9])",
+        positive_text,
+    ) if not {match.group(1).upper(), match.group(2).upper()} <= {"UTC", "CET", "CEST"}}
+
+
 def requested_catalog_trading_pair(value: object) -> tuple[str, str] | None:
     """Return one explicit supported crypto pair, without choosing a venue.
 
     Provider verification is still required when the owner confirms a plan.
     A conversion reference or a negated pair is not a market selection.
     """
-    positive_text = re.sub(
-        r"\b(?:niet|not|geen|kein)\s+[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10}",
-        " ", str(value or ""), flags=re.IGNORECASE,
-    )
-    pairs = {(match.group(1).upper(), match.group(2).upper()) for match in re.finditer(
-        r"(?<![A-Za-z0-9])([A-Za-z0-9]{2,10})/([A-Za-z0-9]{2,10})(?![A-Za-z0-9])",
-        positive_text,
-    ) if not {match.group(1).upper(), match.group(2).upper()} <= {"UTC", "CET", "CEST"}}
+    pairs = positive_trading_pair_mentions(value)
     if len(pairs) != 1:
         return None
     base, quote = next(iter(pairs))

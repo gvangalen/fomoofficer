@@ -20,3 +20,13 @@ def test_stock_display_aliases_resolve_to_the_canonical_catalog_symbols():
 def test_catalog_resolves_one_explicit_asset_mention_anywhere_in_a_request():
     assert resolve_catalog_symbol_mention("Selecteer Solana als mijn actieve asset.") == "SOL"
     assert resolve_catalog_symbol_mention("Vergelijk Bitcoin met Ethereum.") is None
+
+
+def test_positive_pair_mentions_are_asset_agnostic_and_ignore_direct_exclusions():
+    from backend.services.asset_catalog_service import positive_trading_pair_mentions, requested_catalog_trading_pair
+    assert positive_trading_pair_mentions('Niet BTC/USDT; mijn BTC/EUR-plan')=={('BTC','EUR')}
+    assert positive_trading_pair_mentions('Not MSFT/EUR; use MSFT/USD')=={('MSFT','USD')}
+    assert positive_trading_pair_mentions('SOL/EUR and SOL/USDT')=={('SOL','EUR'),('SOL','USDT')}
+    assert positive_trading_pair_mentions('zonder BTC/EUR')==set()
+    assert requested_catalog_trading_pair('Niet BTC/USDT; mijn BTC/EUR-plan')==('BTC','EUR')
+    assert requested_catalog_trading_pair('BTC/EUR en BTC/USDT') is None
