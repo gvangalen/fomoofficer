@@ -662,7 +662,9 @@ def proposal_confirmation_read_answer(message: str, evidence: tuple[dict, ...],
     if matched:
         status = str(matched[0].get("persistence_status") or "onbekend")
         status = {"planned":"gepland","skipped":"overgeslagen","executed":"uitgevoerd"}.get(status,status)
-        lines.append(f"Het besproken Paper-besluit van bot {bot_id} staat nu als ‘{status}’ opgeslagen; de besluitstatus alleen bewijst geen gevulde order.")
+        at = _local_day(matched[0].get("decision_at"), "Europe/Amsterdam")
+        date_note = f" van {at}" if at else ""
+        lines.append(f"Het besproken Paper-besluit van bot {bot_id}{date_note} staat nu als ‘{status}’ opgeslagen; de besluitstatus alleen bewijst geen gevulde order.")
     else:
         lines.append(f"De nieuwste lezing van bot {bot_id} bevestigt het eerder besproken voorstel niet; een nieuwer besluit is een ander voorstel.")
     fills = [row for data in _completed(trace,"read_review_history") for row in data.get("paper_fills") or []
@@ -672,12 +674,22 @@ def proposal_confirmation_read_answer(message: str, evidence: tuple[dict, ...],
         lines.append("Voor het besproken besluit is al een gevulde Paper-order vastgelegd; bevestig die aankoop niet nogmaals.")
     if name:
         lines.append(f"Je huidige opgeslagen plan is ‘{name}’.")
+    blocked_today = False
     if setup.get("setup_type")=="dca" and setup.get("dca_trigger_mode")=="calendar":
         today=datetime.now(ZoneInfo("Europe/Amsterdam")).date()
         if not dca_due_on_date(setup,today):
-            lines.append("Volgens de opgeslagen kalenderregel is vandaag geen koopdag.")
+            blocked_today = True
+            today_note = f"{today.day} {_MONTHS[today.month - 1]} {today.year}"
+            lines.append(f"Vandaag, {today_note}, is volgens de opgeslagen kalenderregel geen koopdag. "
+                         "Een handmatige Paper-koop via deze bot wordt vandaag daarom geblokkeerd; bevestig die vandaag niet.")
+            next_day = _next_buy_day(setup,today)
+            if next_day:
+                lines.append(f"De volgende geplande koopdag is {next_day}.")
     quantity = bots[0].get("position_qty")
     if isinstance(quantity,(int,float)) and not isinstance(quantity,bool) and math.isfinite(quantity) and quantity>=0:
         lines.append(f"Je huidige Paper-positie bij deze bot is {quantity:g} {bots[0].get('symbol') or ''}.")
-    lines.append("Welke voorstel- of beslisdatum staat in het Trade-venster? Controleer die vóór een nieuwe bevestiging, zodat je het oude voorstel niet met een nieuwe koop verwart.")
+    lines.append("Welke voorstel- of beslisdatum staat in het Trade-venster? "
+                 + ("Vergelijk die met het besproken besluit en wacht met een nieuwe bevestiging tot de geplande koopdag."
+                    if blocked_today else
+                    "Controleer die vóór een nieuwe bevestiging, zodat je het oude voorstel niet met een nieuwe koop verwart."))
     return " ".join(lines)

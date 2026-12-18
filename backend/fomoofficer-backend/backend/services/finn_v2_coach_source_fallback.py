@@ -488,6 +488,10 @@ def coach_source_coverage_gap(
             answer, re.I,
         ):
             return "specific_next_step_missing"
+    if ("bot" in topics and selected_bot and selected_bot.get("is_live") is False
+            and asks_about_bot_decision(question) and not asks_about_bot_plan_lineage(question)
+            and not re.search(r"\bPaper\b", answer, re.I)):
+        return "bot_environment_missing"
     return None
 
 
@@ -647,6 +651,8 @@ def render_coach_source_fallback(
                     status = {"paused":"gepauzeerd","active":"actief"}.get(bot.get("operational_status"))
                     if status:
                         lines.append(f"- Deze Paper-bot staat nu {status}{mode}.")
+                    else:
+                        lines.append(f"- Dit is een Paper-bot{mode}.")
                     quantity = _number(bot.get("position_qty"))
                     value,cost = _money(bot.get("position_value_eur")),_money(bot.get("invested_eur"))
                     if quantity is not None:

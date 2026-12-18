@@ -177,7 +177,7 @@ def render_personal_asset_outlook_answer(
             parts.append(f"Je hebt wel een {asset}-plan voor {other_pairs}; dat hoort bij een ander handelspaar.")
 
         from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan, personal_trading_decision_request
-        if len(same)==1 and personal_trading_decision_request(message or "",named_asset_count=1,read_only=True):
+        if personal_trading_decision_request(message or "",named_asset_count=1,read_only=True):
             from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
             plan = coach_evidence_plan(message or "",named_asset_count=1,read_only=True)
             if plan:
@@ -186,6 +186,9 @@ def render_personal_asset_outlook_answer(
                     user_time_zone=user_time_zone)
                 if personal_answer:
                     return personal_answer
+            # An open asset summary must not replace a bot/plan decision with
+            # an inventory choice. Preserve the normal verified coach route.
+            return None
         score = (score_row or {}).get("data") or {}
         def exact_market(row: dict[str, Any]) -> bool:
             if stock_quote:

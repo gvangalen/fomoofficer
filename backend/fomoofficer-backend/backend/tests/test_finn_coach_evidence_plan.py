@@ -1984,3 +1984,17 @@ def test_mixed_execution_position_question_requires_history_valuation_and_saved_
     plan=coach_evidence_plan(question,named_asset_count=1,read_only=True)
     assert plan and {'bot','portfolio'}<=set(plan.topics)
     assert {'read_review_history','read_portfolio','read_active_setup','read_linked_strategy'}<=set(plan.read_tools)
+
+
+def test_first_control_question_uses_general_personal_plan_contract():
+    for asset in ('BTC/EUR','SOL/USDT','MSFT/USD'):
+        plan=coach_evidence_plan(f'Ik bedoel mijn {asset}-plan. Wat is nu de eerste controle?',named_asset_count=1,read_only=True)
+        assert plan and plan.personal_plan_advice
+        assert 'read_active_setup' in plan.read_tools and 'read_asset_scores' in plan.read_tools
+
+
+def test_position_value_route_preserves_existing_live_and_decision_cash_boundaries():
+    from backend.services.finn_v2_responses_front_door import _mixed_paper_position_valuation
+    assert _mixed_paper_position_valuation('Mijn SOL Paper-bot: wat is de positiewaarde tegenover de kostprijs?')
+    assert not _mixed_paper_position_valuation('Mijn Live-bot: betrek mijn Paper-positie en kostprijs.')
+    assert not _mixed_paper_position_valuation('Mijn BTC Paper-bot heeft een voorstel; hoeveel botkas is er?')

@@ -883,6 +883,18 @@ def _is_read_only_coach_turn(
     )
 
 
+def _mixed_paper_position_valuation(message: str) -> bool:
+    """The narrow decision recap cannot answer current value versus cost.
+
+    Keep the existing Live consent and ordinary decision/cash routes intact.
+    """
+    from backend.services.finn_v2_bot_decision_advice_contract import requested_bot_environment
+    return bool(requested_bot_environment(message) not in {"live", "ambiguous"}
+                and re.search(r"\bPaper\b", message, re.I) and re.search(
+        r"\b(?:positiewaarde|waardering|kostprijs|kostbasis|huidige\s+waarde|"
+        r"position\s+value|cost\s+basis)\b", message, re.I))
+
+
 def _explicit_discussion_only(message: str) -> bool:
     """A direct no-change instruction overrides mutation verbs quoted in a question."""
     terminal_no_change = re.search(
@@ -3803,7 +3815,9 @@ class FinnResponsesFrontDoor:
                 ).action_polarity in {"read", "evaluate"}
                 and not FinnV2OperationStateService.pending_operation_id(conversation_context)
                 and not personal_trading_decision_request(message, named_asset_count=len(decision_assets), read_only=True)
-                and not (decision_coach_plan and "portfolio" in decision_coach_plan.topics)
+                and not (decision_coach_plan and "portfolio" in decision_coach_plan.topics
+                         and _mixed_paper_position_valuation(message))
+                and not (decision_coach_plan and {"setup", "score", "portfolio"} <= set(decision_coach_plan.topics))
                 and (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message)
                      or explicit_bot_score_gap or asks_bot_execution_readback(message))
                 and (asks_bot_decision_advice(message)
@@ -9524,7 +9538,8 @@ class FinnResponsesFrontDoor:
         if (is_read_only_turn and str(locale).lower().startswith("nl")
                 and not personal_saved_smart_dca
                 and result.answer_kind == "free_text" and result.tool_trace
-                and not (coach_plan and "portfolio" in coach_plan.topics)
+                and not (coach_plan and "portfolio" in coach_plan.topics
+                         and _mixed_paper_position_valuation(message))
                 and not personal_trading_decision_request(message, named_asset_count=len(mentioned_assets), read_only=True)
                 and not (coach_plan and coach_plan.personal_plan_advice and any(
                     row.get("scope") == "read_asset_scores" and (

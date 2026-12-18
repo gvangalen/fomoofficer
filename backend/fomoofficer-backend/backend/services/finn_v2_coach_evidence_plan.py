@@ -64,6 +64,8 @@ _ANSWER_CUES = {
 
 
 _PERSONAL_PLAN_ADVICE = re.compile(
+    r"\b(?:wat|welke)\s+(?:is\s+)?(?:(?:nu|dan)\s+)?(?:de\s+)?"
+    r"(?:(?:eerste|volgende)\s+)?(?:controle|stap|check)\b|"
     r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
     r"wat\s+betekent|wat\s+doe\s+ik|zou\s+jij|"
     r"(?:moet|kan|zou)\s+ik|wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
@@ -995,10 +997,14 @@ def complete_verified_plan_check(
             "en": "That meets the saved score condition. Check at the next score update whether it still does.",
             "de": "Das erfüllt die gespeicherte Score-Bedingung. Prüfe beim nächsten Score-Update, ob das weiterhin gilt.",
         }
+    score_day = next(iter(scores))[1]
+    source_day = score_day[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T[^\s]+)?", score_day) else None
+    source_note = ({"nl": f" (scorebron {source_day})", "en": f" (score date {source_day})",
+                    "de": f" (Score-Datum {source_day})"}[language] if source_day else "")
     opening = {
-        "nl": f"Voor je opgeslagen setup {name} ({pair}) is de laatst beschikbare benchmarkscore {score:g}.",
-        "en": f"For your saved setup {name} ({pair}), the latest available benchmark score is {score:g}.",
-        "de": f"Für dein gespeichertes Setup {name} ({pair}) liegt der zuletzt verfügbare Benchmark-Score bei {score:g}.",
+        "nl": f"Voor je opgeslagen setup {name} ({pair}) is de laatst beschikbare benchmarkscore {score:g}{source_note}.",
+        "en": f"For your saved setup {name} ({pair}), the latest available benchmark score is {score:g}{source_note}.",
+        "de": f"Für dein gespeichertes Setup {name} ({pair}) liegt der zuletzt verfügbare Benchmark-Score bei {score:g}{source_note}.",
     }
     return " ".join(part for part in (opening[language], context, conclusion[language]) if part)
 

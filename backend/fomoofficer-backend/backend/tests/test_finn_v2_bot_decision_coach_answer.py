@@ -988,3 +988,25 @@ def test_trade_window_followup_never_substitutes_a_new_decision_for_old_proposal
     assert 'staat nu als' not in answer
     previous['answer']='bot 3 en bot 4 maakten voorstellen.'
     assert proposal_confirmation_read_answer('De Trade-knop toont een bedrag. Kan ik die koop bevestigen?',rows,previous) is None
+
+
+def test_trade_window_followup_names_known_proposal_date_and_blocks_non_due_day(monkeypatch):
+    from backend.services import finn_v2_bot_decision_coach_answer as module
+    from datetime import datetime, timezone
+    class Friday(datetime):
+        @classmethod
+        def now(cls,tz=None):
+            value=cls(2026,12,18,12,tzinfo=timezone.utc)
+            return value.astimezone(tz) if tz else value
+    monkeypatch.setattr(module,'datetime',Friday)
+    decision=dict(bot_id=3,decision_id=10,is_live=False,persistence_status='planned',decision_at='2026-12-14T00:00:00+00:00')
+    previous=dict(owner_user_id=7,read_focus_is_immediate=True,answer='bot 3 maakte een voorstel.',tool_trace=(
+        {'result':{'results':[{'scope':'read_review_history','status':'completed','data':{'latest_bot_decisions':[decision]}}]}},))
+    rows=(dict(scope='read_active_setup',status='completed',data=dict(setup_id=9,name='Eigen weekplan',
+            setup_type='dca',dca_trigger_mode='calendar',dca_frequency='weekly',dca_day='monday')),
+        dict(scope='read_portfolio',status='completed',data={'bots':[dict(bot_id=3,setup_id=9,symbol='SOL',position_qty=0,is_live=False)]}),
+        dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[decision]}))
+    answer=module.proposal_confirmation_read_answer('De Trade-knop toont een bedrag. Kan ik die koop bevestigen?',rows,previous)
+    assert answer and '14 december 2026' in answer and '18 december 2026' in answer
+    assert 'vandaag daarom geblokkeerd' in answer
+    assert 'bevestig die vandaag niet' in answer and '21 december 2026' in answer

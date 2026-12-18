@@ -769,3 +769,12 @@ def test_unsupported_stock_pair_never_borrows_pairless_catalog_score_or_quote():
         answer=render_personal_asset_outlook_answer(trace,asset='AAPL',user_time_zone='Europe/Amsterdam')
         assert 'niet onderbouwd' in answer and 'niet beschikbaar' in answer
         assert '50,0/100' not in answer and '80,00 USD' not in answer
+
+
+def test_open_asset_summary_cannot_replace_targeted_bot_question_with_generic_inventory_choice():
+    trace=({'name':'get_personal_asset_outlook','result':dict(personal_asset_scope=dict(
+        asset='MSFT',market_scope='asset',pair=None),results=[dict(scope='read_saved_setup_inventory',
+        status='completed',data=dict(complete=True,setups=[dict(setup_id=1,symbol='MSFT',pair='MSFT/USD'),
+        dict(setup_id=2,symbol='MSFT',pair='MSFT/USD')]))])},)
+    assert render_personal_asset_outlook_answer(trace,asset='MSFT',message=
+        'Mijn Microsoft Paper-bot 77 kocht niet. Zou jij bijkopen of mijn plan aanpassen?') is None
