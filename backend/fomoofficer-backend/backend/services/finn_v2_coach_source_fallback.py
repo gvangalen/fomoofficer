@@ -106,9 +106,10 @@ def _rows(evidence: tuple[dict[str, Any], ...], scope: str, asset: str) -> list[
 
 def _requested_pair_scope(question: str, asset: str) -> tuple[str | None, bool]:
     pairs = {f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(question)
-             if base == asset and quote in {"EUR", "USD", "USDT"}}
-    raw_pair = bool(re.search(rf"\b{re.escape(asset)}/(?:EUR|USDT|USD)\b", question, re.I))
-    if len(pairs) > 1 or raw_pair and not pairs:
+             if base == asset}
+    raw_pair = bool(re.search(rf"\b{re.escape(asset)}/[A-Z0-9]+\b", question, re.I))
+    if (len(pairs) > 1 or raw_pair and not pairs
+            or any(pair.split('/', 1)[1] not in {"EUR", "USD", "USDT"} for pair in pairs)):
         return None, False
     return next(iter(pairs), None), True
 

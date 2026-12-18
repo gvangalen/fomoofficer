@@ -2021,3 +2021,13 @@ def test_recovery_pair_scope_uses_positive_instrument_even_when_exclusion_comes_
         assert _bot_evidence_consistent(question,rows,asset)
         assert _requested_pair_scope(f'{good} en {bad}',asset)==(None,False)
         assert _requested_pair_scope(f'Niet {bad}',asset)==(None,False)
+
+
+def test_unsupported_explicit_pair_cannot_borrow_a_supported_owner_bot_in_recovery():
+    from backend.services.finn_v2_coach_source_fallback import _requested_pair_scope
+    question='Mijn BTC/USDC Paper-bot 77 kocht niet; wat is het botbesluit?'
+    assert _requested_pair_scope(question,'BTC')==(None,False)
+    rows=(dict(scope='read_portfolio',status='completed',data={'bots':[dict(bot_id=77,symbol='BTC',is_live=False)]}),
+        dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[dict(bot_id=77,symbol='BTC',is_live=False,pair='BTC/EUR')]}))
+    assert render_coach_source_fallback(asset='BTC',topics=('bot','portfolio'),evidence=rows,question=question) is None
+    assert _requested_pair_scope('BTC/EUR en BTC/USDC','BTC')==(None,False)
