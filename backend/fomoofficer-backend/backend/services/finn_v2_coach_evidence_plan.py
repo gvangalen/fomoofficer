@@ -64,6 +64,7 @@ _ANSWER_CUES = {
 
 
 _PERSONAL_PLAN_ADVICE = re.compile(
+    r"\b(?:past|voldoet|voldoen)\b|"
     r"\b(?:wat|welke)\s+(?:is\s+)?(?:(?:nu|dan)\s+)?(?:de\s+)?"
     r"(?:(?:eerste|volgende)\s+)?(?:controle|stap|check)\b|"
     r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"

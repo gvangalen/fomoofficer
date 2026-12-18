@@ -331,17 +331,18 @@ def _coaching_plan_for_question(
             plan = CoachEvidencePlan(topics=("setup", "bot", "portfolio"),
                 read_tools=PERSONAL_DECISION_READS, next_step_required=True, personal_plan_advice=True)
         elif (plan is None and subject and previous_response.get("read_focus_is_immediate") is True
-                and prior.get("personal_plan_advice") is True
+                and (prior.get("personal_plan_advice") is True
+                     or re.search(r"\b(?:mijn|dit|dat|die|deze)\s+(?:plan|setup|strategie)\b", message, re.I))
                 and (personal_coach_decision_request(message, read_only=True)
                      or (len(message) <= 250 and re.match(r"\s*(?:en|dan|daarmee|daarna)\b", message, re.I)
                          and re.search(r"\b(?:score\w*|koopzone|koopgrens|plan|wachten|veranderd)\b", message, re.I)))):
             plan = CoachEvidencePlan(
-                topics=tuple(topic for topic in prior.get("topics") or ()
+                topics=tuple(topic for topic in prior.get("topics") or ("setup", "score")
                              if topic in {"setup", "score"} or re.search({
                                  "bot": r"\bbot\w*\b", "portfolio": r"\b(?:positie|kas|cash|portefeuille)\b",
                                  "profile": r"\b(?:profiel|handelsstijl|risico)\b",
                              }.get(topic, r"(?!)"), message, re.I)),
-                read_tools=tuple(prior.get("read_tools") or ()),
+                read_tools=tuple(prior.get("read_tools") or PERSONAL_DECISION_READS),
                 next_step_required=True, personal_plan_advice=True,
             )
     simple_profile_portfolio = (

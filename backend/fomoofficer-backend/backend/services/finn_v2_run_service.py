@@ -2371,6 +2371,7 @@ def _minimal_read_answer(
     def source_bound_coach_recovery() -> FinnResponsesVerifiedAnswer | None:
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
+            render_account_portfolio_source_fallback,
         )
         # A saved-setup clarification reaches this layer as the user's short
         # choice (the setup name). The front door has already revalidated the
@@ -2378,6 +2379,24 @@ def _minimal_read_answer(
         question = (getattr(prepared.response, "verification_message", None) or message
                     if selected_setup_id is not None else message)
         assets = mentioned_catalog_symbols(question)
+        if not assets and not coach_plan:
+            recovered = render_account_portfolio_source_fallback(
+                question=question, evidence=current_evidence,
+                locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+            )
+            if recovered:
+                from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+                from backend.services.finn_v2_turn_contract import turn_contract_gap
+                contract = getattr(prepared.response, "turn_contract", None)
+                if (current_source_moments_supported(
+                        recovered, current_evidence, question=question, typed_recovery=True,
+                        user_time_zone=user_time_zone,
+                    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
+                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                            recovered, current_evidence, user_message=question)
+                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
+                        and (not contract or turn_contract_gap(contract, recovered, typed_recovery=True) is None)):
+                    return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
         if not assets and coach_plan:
             targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
             target_ids = {row.get("setup_id") for row in targets if isinstance(row, dict)}
@@ -2557,6 +2576,8 @@ def _minimal_read_answer(
             "profile_presence_conflicts_with_source", evidence,
         )
     if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
+        if recovered := source_bound_coach_recovery():
+            return recovered
         return FinnResponsesVerifiedAnswer(
             "unavailable", "Ik kan dit nog niet onderbouwen met betrouwbare gegevens.",
             "price_relation_conflicts_with_source", evidence,

@@ -1,0 +1,134 @@
+"""Field-level currency/clock regressions found by independent coach QA."""
+from copy import deepcopy
+from types import SimpleNamespace
+import pytest
+
+from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+from backend.services.finn_v2_coach_source_fallback import render_account_portfolio_source_fallback
+from backend.services.finn_v2_run_service import _minimal_read_answer
+
+
+def evidence():
+    return (
+        dict(scope='read_profile',status='completed',data=dict(has_profile=True,
+            portfolio_goal='Een beperkte actieve positie en een ruime kasbuffer.',
+            trader_profile=dict(trader_types=['swing_trader'],primary_timeframes=['4h'],
+                risk_profiles=['conservative'],behavior_flags=[]))),
+        dict(scope='read_portfolio',status='completed',asset=None,data=dict(environment=None,
+            valuation_available=True,valuation_status='available',covered_scopes=['paper_bot_portfolio_valuation'],
+            read_at='2026-12-18T13:22:22+00:00',
+            **{'global':dict(currency='EUR',total_equity=248,cash_balance=240,
+                current_position_value=8,invested_value=10)},
+            bots=[dict(bot_id=7,is_live=False,symbol='SOL',setup_id=9,strategy_id=11,
+                setup_name='Eigen plan',strategy_name='Eigen strategie',position_qty=.1,price_quote_currency='EUR',
+                paper_cash_eur=240,position_value_eur=8,invested_eur=10)])),
+        dict(scope='read_active_setup',status='completed',asset='SOL',data=dict(setup_id=9,
+            symbol='SOL',name='Eigen plan',pair='SOL/EUR',quote_currency='EUR',market_id=1,
+            min_benchmark_score=90,max_benchmark_score=100)),
+        dict(scope='read_linked_strategy',status='completed',asset='SOL',data=dict(strategy_id=11,setup_id=9,
+            symbol='SOL',name='Eigen strategie',pair='SOL/EUR',quote_currency='EUR',market_id=1,
+            price_currency_status='unconfirmed',price_currency=None,currency='EUR',
+            entry=100,stop_loss=70,targets=[120])),
+        dict(scope='read_linked_bot',status='completed',asset='SOL',data=dict(bot_id=7,setup_id=9,strategy_id=11,market_id=1,pair='SOL/EUR',is_live=False)),
+        dict(scope='read_asset_scores',status='completed',asset='SOL',checked_at='2026-12-18T13:22:22+00:00',
+            data=dict(symbol='SOL',pair='SOL/EUR',quote_currency='EUR',market_id=1,source_status='available',
+                benchmark_score=50,as_of='2026-12-18',oldest_indicator_source_observed_at='2026-12-18T13:02:08+00:00')),
+    )
+
+
+@pytest.mark.parametrize('claim',[
+    'De opgeslagen prijsniveaus zijn €100 entry, €70 stop en €120 doel, maar hun valuta is niet bevestigd.',
+    'Je entry is €100.', 'Je stop is 70 EUR.', 'Het koersdoel is USD 120.',
+])
+def test_cash_currency_does_not_confirm_strategy_price_units(claim):
+    assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(claim,evidence())
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(
+        'Je entry is 100 en je stop 70; de prijsvaluta is niet bevestigd.',evidence())
+
+
+@pytest.mark.parametrize('clock,valid',[
+    ('18 december 2026 om 14:22:22 CET',True),
+    ('18 december 2026 om 13:22:22 UTC',True),
+    ('14:22 CET',True),('13:22 UTC',True),
+    ('18 december 2026 om 14:22:22 UTC',False),
+    ('18 december 2026 om 13:22:23 UTC',False),
+    ('17 december 2026 om 13:22:22 UTC',False),
+])
+def test_score_verification_uses_checked_at_in_its_declared_zone(clock,valid):
+    diagnostics=[]
+    assert current_source_moments_supported(
+        f'De SOL/EUR-score is opnieuw gecontroleerd op {clock}.',evidence(),
+        question='Hoe staat mijn SOL/EUR-plan?',diagnostics=diagnostics)==valid
+    if not valid:assert diagnostics==['score_verification_clock_mismatch']
+
+
+def test_account_answer_recovers_verified_values_without_unconfirmed_price_units():
+    raw='De opgeslagen prijsniveaus zijn €100 entry, €70 stop en €120 doel, maar hun valuta is niet bevestigd.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,response=SimpleNamespace(
+        text=raw,tool_trace=({'result':{'results':list(evidence())}},),uses_previous_response=False,turn_contract=None))
+    answer=_minimal_read_answer(message='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?',
+        prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    for value in ('€248,00','€240,00','€8,00','€10,00','Eigen plan','90–100'):
+        assert value in answer.text
+    assert '€100 entry' not in answer.text and '€70 stop' not in answer.text
+    assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' in answer.text
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(answer.text,evidence())
+
+
+def test_assetless_followup_recovers_after_wrong_utc_score_clock():
+    prepared=SimpleNamespace(locale='nl',previous_response=None,response=SimpleNamespace(
+        text='De score is opnieuw gecontroleerd op 18 december 2026 om 14:22:22 UTC.',
+        tool_trace=({'result':{'results':list(evidence())}},),uses_previous_response=False,
+        turn_contract={'targets':[dict(setup_id=9,name='Eigen plan')],
+            'coach_evidence_plan':dict(topics=['setup','score'],personal_plan_advice=True)}))
+    answer=_minimal_read_answer(message='En nu, is de situatie veranderd voor mijn plan?',prepared=prepared,
+        user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert '14:22:22 UTC' not in answer.text and '50' in answer.text and '90–100' in answer.text
+    assert current_source_moments_supported(answer.text,evidence(),question='Mijn SOL/EUR-plan',user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('change',['live','partial_asset','unknown_valuation','inconsistent_total'])
+def test_account_recovery_does_not_infer_values_from_partial_or_mixed_sources(change):
+    rows=deepcopy(evidence());portfolio=rows[1]
+    if change=='live':portfolio['data']['bots'][0]['is_live']=True
+    if change=='partial_asset':portfolio['asset']='SOL'
+    if change=='unknown_valuation':portfolio['data']['valuation_available']=False
+    if change=='inconsistent_total':portfolio['data']['global']['total_equity']=999
+    assert render_account_portfolio_source_fallback(question='Hoe staat mijn Paper-portefeuille?',
+        evidence=rows,user_time_zone='Europe/Amsterdam') is None
+
+
+def test_literal_attributed_goal_is_not_strategy_currency_authority():
+    import json
+    rows=deepcopy(evidence());rows[0]['data']['portfolio_goal']='Een entry van €100 overwegen.'
+    attributed='Je opgeslagen portefeuilledoel is '+json.dumps(rows[0]['data']['portfolio_goal'],ensure_ascii=False)+'.'
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(attributed,rows)
+    assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(
+        attributed+' De opgeslagen entry is €100.',rows)
+
+
+def test_factual_plan_read_can_continue_into_a_fresh_coach_question():
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    previous=dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen plan'),
+        turn_contract={'coach_evidence_plan':dict(topics=['setup','score','bot'],
+            personal_plan_advice=False,read_tools=['read_active_setup','read_asset_scores','read_review_history'])})
+    plan=_coaching_plan_for_question('En nu, is de situatie veranderd voor mijn plan?',previous,
+        named_asset_count=0,read_only=True)
+    assert plan and plan.personal_plan_advice and plan.topics==('setup','score')
+    other=deepcopy(previous);other['verified_setup_subject']['owner_id']=8
+    assert _coaching_plan_for_question('En nu, is de situatie veranderd voor mijn plan?',other,
+        named_asset_count=0,read_only=True) is None
+
+
+def test_account_followup_does_not_assert_an_unverified_saved_plan():
+    rows=[row for row in deepcopy(evidence()) if row.get('scope') in ('read_profile','read_portfolio')]
+    # Keep the aggregate, but remove every source capable of proving a saved plan.
+    answer=render_account_portfolio_source_fallback(question='Hoe staat mijn Paper-portefeuille?',
+        evidence=rows,user_time_zone='Europe/Amsterdam')
+    assert answer
+    assert 'bestaande plannen' not in answer
+    assert 'Welke bot of welk plan wil je verder bekijken?' in answer

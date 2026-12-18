@@ -773,6 +773,54 @@ def current_source_moments_supported(
     ):
         return reject("bot_decision_clock_mismatch")
 
+    # Score calculation and a fresh verification are different events. A
+    # dated verification claim uses checked_at, never a local clock relabelled
+    # as UTC or an indicator's older observation time.
+    for clause in re.split(
+        r"(?<=[.!?])[\"”’]*\s+|\n+|;\s*|(?:,\s*|\s+en\s+)"
+        r"(?=(?:de\s+)?(?:oudste|indicator\w*|koers\w*|prijs\w*|portefeuille\w*)\b)",
+        answer, flags=re.I,
+    ):
+        plain = clause.replace("*", "").replace("`", "")
+        if not (re.search(r"\b(?:benchmark)?score\b", plain, re.I)
+                and re.search(r"\b(?:gecontroleerd|gelezen|uitgelezen|opgehaald|nagekeken|checked|retrieved)\b", plain, re.I)
+                and _ZONED_CLOCK.search(plain)):
+            continue
+        from backend.services.asset_catalog_service import positive_trading_pair_mentions
+        requested = positive_trading_pair_mentions(plain) or positive_trading_pair_mentions(question or "")
+        observations: dict[tuple[str, str, Any], datetime] = {}
+        for item in evidence:
+            if (item.get("scope") != "read_asset_scores" or item.get("status") != "completed"
+                    or not isinstance(item.get("data"), dict)):
+                continue
+            data = item["data"]
+            symbol, quote = str(data.get("symbol") or "").upper(), str(data.get("quote_currency") or "").upper()
+            if requested and (symbol, quote) not in requested:
+                continue
+            observed = _utc(item.get("checked_at"))
+            if observed is not None:
+                key = (symbol, quote, data.get("market_id"))
+                observations[key] = max(observed, observations.get(key, observed))
+        if len(observations) != 1:
+            return reject("score_verification_clock_mismatch")
+        observed = next(iter(observations.values()))
+        clocks = list(_REPORT_CLOCK.finditer(plain))
+        if not clocks or any(
+            local.hour != int(clock["hour"]) or local.minute != int(clock["minute"])
+            or clock["second"] is not None and local.second != int(clock["second"])
+            or local.tzname() != clock["zone"].upper()
+            for clock in clocks
+            for local in (observed if clock["zone"].upper() == "UTC" else observed.astimezone(_AMSTERDAM),)
+        ):
+            return reject("score_verification_clock_mismatch")
+        dates = list(_DATE_ONLY.finditer(plain))
+        if any(
+            claim is None or not _same_moment(claim, observed)
+            for date in dates for clock in clocks
+            for claim in (_claimed_moment(f"{date.group(0)} {clock.group(0)}"),)
+        ):
+            return reject("score_verification_clock_mismatch")
+
     # A date without a clock can still be wrong when a UTC decision falls on
     # the next Amsterdam calendar day. Check only an explicitly dated bot
     # decision with an unambiguous owner-read day; other source dates are not

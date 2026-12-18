@@ -320,6 +320,29 @@ class FinnResponsesAnswerVerifier:
         if len(strategies) == 1:
             strategy = next(iter(strategies.values()))
             quote = str(strategy.get("price_currency") or "").upper()
+            if strategy.get("price_currency_status") == "unconfirmed":
+                # Account cash and a valuation quote cannot supply a missing
+                # currency for saved entry/stop/target levels. A disclaimer
+                # later in the sentence does not undo a numeric unit claim.
+                plain = answer
+                for item in evidence:
+                    if (item.get("scope") == "read_profile" and item.get("status") == "completed"
+                            and isinstance(item.get("data"), dict)
+                            and isinstance(item["data"].get("portfolio_goal"), str)):
+                        goal = " ".join(item["data"]["portfolio_goal"].split())[:400]
+                        # A literal, attributed preference is not a claim
+                        # about the strategy's saved price currency.
+                        plain = plain.replace("Je opgeslagen portefeuilledoel is "
+                                              + json.dumps(goal, ensure_ascii=False), "")
+                plain = plain.replace("*", "").replace("`", "")
+                level = r"(?:entry|instap(?:prijs|niveau)?|stop(?:[- ]?loss)?|targets?|doel(?:en)?|koersdoel(?:en)?|prijsniveaus?)"
+                unit = r"(?:US\$|USDT|USD|EUR|€|\$)"
+                number = r"[+−-]?\d[\d.,]*"
+                if (re.search(rf"\b{level}\b\s*(?:(?:is|zijn|van|op|in|staat\s+op)\s+|:\s*)?{unit}\s*{number}", plain, re.I)
+                        or re.search(rf"\b{level}\b\s*(?:(?:is|van|op)\s+|:\s*)?{number}\s*{unit}", plain, re.I)
+                        or re.search(rf"{unit}\s*{number}\s+(?:als\s+)?{level}\b", plain, re.I)
+                        or re.search(rf"{number}\s*{unit}\s+(?:als\s+)?{level}\b", plain, re.I)):
+                    return False
             if strategy.get("price_currency_status") == "confirmed" and quote in {"EUR", "USD", "USDT"}:
                 quote_claims = (
                     # A currency for saved price levels is separate from a

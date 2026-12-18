@@ -873,3 +873,85 @@ def render_coach_source_fallback(
         lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
                      "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")
     return "\n".join(lines)
+
+
+def render_account_portfolio_source_fallback(
+    *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
+    user_time_zone: str | None = None,
+) -> str | None:
+    """Keep a verified whole-Paper-account answer useful after rejected prose.
+
+    The aggregate is never reconstructed from budgets or a partial asset
+    projection. A plan is added only when its saved parent matches the sole
+    portfolio bot; otherwise the account facts remain a bounded summary.
+    """
+    if (not str(locale).lower().startswith("nl")
+            or not re.search(r"\b(?:portefeuille|portfolio)\b", question, re.I)
+            or re.search(r"\bLive\b", question, re.I)):
+        return None
+    sources = [item for item in evidence if item.get("scope") == "read_portfolio"
+               and item.get("status") == "completed" and not item.get("asset")
+               and isinstance(item.get("data"), dict)]
+    if not sources:
+        return None
+    portfolio = sources[-1]["data"]
+    bots = portfolio.get("bots")
+    global_data = portfolio.get("global") or {}
+    if (portfolio.get("environment") not in {None, "paper"}
+            or portfolio.get("valuation_available") is not True
+            or "paper_bot_portfolio_valuation" not in (portfolio.get("covered_scopes") or [])
+            or global_data.get("currency") != "EUR" or not isinstance(bots, list) or not bots
+            or any(not isinstance(bot, dict) or bot.get("is_live") is not False for bot in bots)
+            or portfolio.get("broker_holdings")):
+        return None
+    amounts = [_number(global_data.get(key)) for key in (
+        "total_equity", "cash_balance", "current_position_value", "invested_value",
+    )]
+    if any(value is None for value in amounts):
+        return None
+    total, cash, value, cost = (Decimal(value.replace(",", ".")) for value in amounts)
+    if min(total, cash, value, cost) < 0 or abs(total - cash - value) > Decimal("0.01"):
+        return None
+    lines = [f"Je Paper-portefeuille is €{_money(total)} waard: €{_money(cash)} kas "
+             f"en €{_money(value)} huidige positiewaarde. De kostprijs van die posities is €{_money(cost)}."]
+    if at := _source_moment(portfolio.get("read_at"), user_time_zone):
+        lines.append(f"De Paper-portefeuille is uitgelezen op {at}.")
+    profiles = [item["data"] for item in evidence if item.get("scope") == "read_profile"
+                and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    if profiles and isinstance(profiles[-1].get("portfolio_goal"), str):
+        import json
+        goal = " ".join(profiles[-1]["portfolio_goal"].split())[:400]
+        if goal:
+            lines.append("Je opgeslagen portefeuilledoel is " + json.dumps(goal, ensure_ascii=False) + ".")
+    if len(bots) == 1:
+        bot = bots[0]
+        asset = str(bot.get("symbol") or "").upper()
+        setups = _rows(evidence, "read_active_setup", asset)
+        strategies = _rows(evidence, "read_linked_strategy", asset)
+        linked_bots = _rows(evidence, "read_linked_bot", asset)
+        if (asset in DEFAULT_ASSET_CATALOG and type(bot.get("setup_id")) is int
+                and len(setups) == len(strategies) == len(linked_bots) == 1
+                and setups[0].get("setup_id") == bot["setup_id"]
+                and strategies[0].get("setup_id") == bot["setup_id"]
+                and strategies[0].get("strategy_id") == bot.get("strategy_id")
+                and strategies[0].get("market_id") == setups[0].get("market_id")
+                and strategies[0].get("pair") == setups[0].get("pair")
+                and linked_bots[0].get("bot_id") == bot.get("bot_id")
+                and linked_bots[0].get("is_live") is False
+                and linked_bots[0].get("setup_id") == bot["setup_id"]
+                and linked_bots[0].get("strategy_id") == bot.get("strategy_id")
+                and linked_bots[0].get("market_id") == setups[0].get("market_id")
+                and linked_bots[0].get("pair") == setups[0].get("pair")
+                and bot.get("price_quote_currency") == setups[0].get("quote_currency")):
+            plan = render_coach_source_fallback(
+                asset=asset, topics=("profile", "setup", "score"), evidence=evidence,
+                question=question, user_time_zone=user_time_zone,
+            )
+            if plan:
+                lines.append(plan)
+                if strategies[0].get("price_currency_status") == "unconfirmed":
+                    lines.append("De valuta van de opgeslagen prijsniveaus is niet bevestigd; "
+                                 "die niveaus vergelijk ik daarom niet met actuele koersen.")
+                return "\n".join(lines)
+    lines.append("Welke bot of welk plan wil je verder bekijken?")
+    return "\n".join(lines)
