@@ -400,6 +400,40 @@
       "questions": [
         "Mijn BTC/EUR Paper-bot {bot_id} heeft een aankoop in de geschiedenis. Bewijst dat dat zijn koopvoorstel is uitgevoerd, en welk handelspaar is voor die aankoop vastgelegd? Wat is mijn huidige positiewaarde tegenover de kostprijs? Lees alleen."
       ]
+    },
+    {
+      "id": "selected_bot_history_followup_btc",
+      "log_lines": [],
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "unlinked_fill",
+      "secondary_quote": "USDT",
+      "selected_bot_page": true,
+      "topics": [
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+        "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn BTC-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen."
+      ]
+    },
+    {
+      "id": "selected_bot_history_followup_sol",
+      "log_lines": [],
+      "asset": "SOL",
+      "quote": "USDT",
+      "fixture": "unlinked_fill",
+      "secondary_quote": "EUR",
+      "selected_bot_page": true,
+      "topics": [
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+        "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn SOL-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen."
+      ]
     }
   ]
 }

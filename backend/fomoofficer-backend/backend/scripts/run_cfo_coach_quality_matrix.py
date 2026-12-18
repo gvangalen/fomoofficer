@@ -138,7 +138,8 @@ def seed(journey):
     user=_create_local_user(); owner=user['id']; instruments=[]
     now=datetime.now(timezone.utc).replace(microsecond=0)
     symbol=journey['asset']; quote=journey['quote'];kind=journey['fixture']
-    quotes=[quote] + (['USDT'] if kind in {'ambiguous','legacy'} and quote=='EUR' else [])
+    quotes=[quote] + ([journey['secondary_quote']] if journey.get('secondary_quote') else
+                      ['USDT'] if kind in {'ambiguous','legacy'} and quote=='EUR' else [])
     with sync_engine.begin() as c:
         prefs=dict(selected_asset=symbol,locale='nl',risk_profile='conservative',trader_type='swing_trader',
             investment_goals=['wealth_building'],primary_timeframes=['4h'],
@@ -187,7 +188,7 @@ def seed(journey):
                 dict(u=owner,b=bot,st=strategy,se=setup,s=symbol,m=bound_market,
                     day=when.date(),at=when,action='buy' if kind in {'weekly','unlinked_fill'} else 'hold',status='planned' if kind in {'weekly','unlinked_fill'} else 'skipped',
                     amount=10 if kind in {'weekly','unlinked_fill'} else 0,reason=json.dumps([reason]),scores=json.dumps({})))
-            if kind == 'unlinked_fill':
+            if kind == 'unlinked_fill' and index == 0:
                 # Historical fill exists, but neither temporal proximity nor
                 # the bot's CURRENT market proves its decision/order pair.
                 order_id=c.execute(text("""INSERT INTO bot_orders(user_id,bot_id,decision_id,market_id,
@@ -426,7 +427,7 @@ def main():
         user,instruments=seed(journey);token=_local_access_token(user);conversation=None;history=[];earlier_scopes=set()
         item=dict(id=journey['id'],asset=journey['asset'],quote=journey['quote'],turns=[]);artifact['journeys'].append(item)
         hints=dict(page='/asset',symbol=journey['asset'],quote_currency=journey['quote'],time_zone='Europe/Amsterdam')
-        if journey['fixture'] in {'weekly','legacy','foreign'}:
+        if journey['fixture'] in {'weekly','legacy','foreign'} or journey.get('selected_bot_page'):
             hints.update(page='/bot',bot_id=instruments[0]['bot_id'])
         outsider=None
         if journey['fixture']=='foreign':

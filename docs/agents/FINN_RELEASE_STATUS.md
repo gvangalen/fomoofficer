@@ -4,10 +4,57 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO coach quality repair batch (18 december 2026)
+## Bot continuation and QA authentication repair (18 December 2026)
+
+Phase: `LOCAL_REPAIR_AND_VALIDATION_IN_PROGRESS`.
+Only active goal: the user explicitly requested fixing the bot304 follow-up
+and QA authentication failures together, full testing, deployment and new
+independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
+on exact live `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`. Previous live QA
+is terminal NOT_ACCEPTED; no official QA is running for this new candidate.
+
+The repair retains one immediately previous completed owner/conversation-bound
+Paper bot decision from verified history evidence. It re-reads that exact
+bot/decision/time/pair and the unfiltered Paper account portfolio; it never
+reuses prior financial values. Explicit other subjects, multiple prior
+subjects, actions/Live and extra requested source domains cannot be silently
+consumed by the narrow factual contract. Requested current value, cost and
+separate bot/account cash require field-level evidence or a targeted gap.
+Historical filled orders and decision links remain independent facts.
+
+Auth-preflight repair uses the existing normal five-minute SID-backed session
+mechanism for the marked active/verified QA owner without keys or Live bots,
+without the transport audit's unrelated existing-run prerequisites. The
+session is revoked in finally and reuse must return401. Scope remains the
+existing auth_preflight profile; other legacy token profiles are not silently
+migrated or granted new capabilities. No product auth check is weakened.
+
+Measured so far: the real local API rejects the old SID-less token401,
+authenticates the normal temporary session200 and rejects it after revoke401.
+Local baseline reproduced two rejected continuation turns across BTC/EUR and
+SOL/USDT; the initial repaired worker/provider slice passed4/4. The matrix now
+has18journeys/29turns including both asset variants, two bots and distinct
+bot/total cash. Final exact-source suites, CI and deployment are pending;
+these early results are not release acceptance.
+
+After a verified deployment, the existing independent QA Agent retests the
+exact prior two-turn bot304 reproduction, its refresh/restoration, the prior
+supported read-only browser regression scope and both permitted protected
+profiles auth_preflight and existing_run_transport_audit. Require public
+identity/checkout/marker agreement, preflight200 plus post-revocation401,
+GET/SSE parity, owner denial and zero business-fixture/confirmation/execution/
+Live writes. Keep the existing 25-controlled-fixture production coverage limit;
+no new protected profile or broader fixture writes are authorized by this fix.
+QA must record exact executed scope and UNTESTED areas, complete all supported
+cases, issue one scoped verdict and provide any failing case directly.
+Build does not run the official protected runner or read QA-private storage,
+fixture credentials, manifests or sealed data. Only QA receives the final
+immutable deployed SHA after successful main CI and Auto Deploy.
+
+## Previous CFO coach quality release (18 december 2026)
 
 Phase: `LIVE_NOT_ACCEPTED_P2_BOT_CONTINUATION`.
-Active user goal: read the trader logbook, build a repeatable quality matrix,
+Previous user goal: read the trader logbook, build a repeatable quality matrix,
 repair the disclosed coaching failures together and have them independently tested.
 The user subsequently explicitly requested merging PR #1779, deployment and
 independent live QA. Only this candidate is active.

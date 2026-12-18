@@ -578,6 +578,21 @@ def coach_source_coverage_gap(
                      and (selected_setup_id is None or
                           type(bot.get("setup_id")) is int and bot["setup_id"] == selected_setup_id)])
         if len(matching) == 1:
+            for field, request, label in (
+                ("position_value_eur", r"\b(?:positiewaarde|huidige\s+waarde|marktwaarde)\b",
+                 r"(?:positiewaarde|huidige\s+waarde|marktwaarde|waarde\s+van[^.!?\n]{0,40}positie)"),
+                ("invested_eur", r"\b(?:kostprijs|kostbasis)\b", r"(?:kostprijs|kostbasis|geïnvesteerd\s+bedrag)"),
+            ):
+                if not re.search(request, question, re.I):
+                    continue
+                amount = (_money(matching[0].get(field)) if field != "position_value_eur"
+                          or matching[0].get("valuation_available") is True else None)
+                plain = answer.replace("*", "")
+                if amount is not None:
+                    if not re.search(rf"{label}[^.!?\n]{{0,120}}?€\s*{re.escape(amount)}(?!\d)", plain, re.I):
+                        return f"paper_bot_{field}_missing"
+                elif not re.search(rf"{label}[^.!?\n]{{0,120}}(?:niet\s+(?:beschikbaar|verifieerbaar|controleren)|onbekend|ontbreekt)", plain, re.I):
+                    return f"paper_bot_{field}_unavailable_unspecified"
             cash = _money(matching[0].get("paper_cash_eur"))
             if cash is not None and not re.search(
                 rf"\b(?:botkas|kas\s+van\s+de\s+bot)\b[^.!?]{{0,100}}?€\s*{re.escape(cash)}(?!\d)",
@@ -860,6 +875,14 @@ def render_coach_source_fallback(
                 lines.append(f"- {name} positie (Paper): "
                              + (f"{quantity} {asset} open." if quantity is not None else
                                 "geen verifieerbare hoeveelheid uitgelezen."))
+                if re.search(r"\b(?:positiewaarde|huidige\s+waarde|marktwaarde)\b", question, re.I):
+                    value = _money(bot.get("position_value_eur")) if bot.get("valuation_available") is True else None
+                    lines.append(f"- {name} huidige positiewaarde (Paper): "
+                                 + (f"€{value}." if value is not None else "niet beschikbaar; een actuele waardering ontbreekt."))
+                if re.search(r"\b(?:kostprijs|kostbasis)\b", question, re.I):
+                    cost = _money(bot.get("invested_eur"))
+                    lines.append(f"- {name} geregistreerde kostprijs (Paper): "
+                                 + (f"€{cost}." if cost is not None else "niet beschikbaar in de gelezen bron."))
                 if re.search(r"\b(?:belegd|geïnvesteerd|investeerd)\b", question, re.I):
                     invested = _money(bot.get("invested_eur"))
                     lines.append(f"- {name} werkelijk belegd (Paper): "

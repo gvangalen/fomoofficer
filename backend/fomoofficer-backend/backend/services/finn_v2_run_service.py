@@ -300,9 +300,11 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
                      or item["data"].get("complete") is True)
                 for row in (item["data"].get("setups") or [item["data"]])
                 if isinstance(row, dict)))
+    from backend.services.finn_v2_bot_read_continuity import bot_subject_from_trace
+    verified_bot = bot_subject_from_trace(trace) is not None
     if (state.get("terminal_status") != "completed"
             or exchange.get("answer_kind") != "factual_source"
-            or not (len(comparisons) == 1 or verified_subject)):
+            or not (len(comparisons) == 1 or verified_subject or verified_bot)):
         return None
     return {
         "run_id": prior_contract.run_id, "owner_user_id": user_id,
