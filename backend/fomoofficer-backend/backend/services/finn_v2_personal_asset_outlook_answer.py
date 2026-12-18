@@ -182,7 +182,12 @@ def render_personal_asset_outlook_answer(
             plan = coach_evidence_plan(message or "",named_asset_count=1,read_only=True)
             if plan and (len(same) == 1 or re.search(r"\bbot\s*#?\s*\d+\b", message or "", re.I)):
                 personal_answer = render_coach_source_fallback(asset=asset,topics=plan.topics,
-                    evidence=tuple(row for row in rows if isinstance(row,dict)),question=message or "",
+                    # Personal coaching uses the whole current owner-bound turn,
+                    # not only the narrower outlook tool's inventory summary.
+                    evidence=tuple(row for source_call in tool_trace
+                                   if isinstance(source_call, dict)
+                                   for row in (source_call.get("result") or {}).get("results") or []
+                                   if isinstance(row, dict)),question=message or "",
                     user_time_zone=user_time_zone)
                 if personal_answer:
                     return personal_answer

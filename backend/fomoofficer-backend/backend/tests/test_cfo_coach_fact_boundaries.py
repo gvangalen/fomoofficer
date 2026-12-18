@@ -230,3 +230,22 @@ def test_closed_trade_projection_does_not_erase_a_same_turn_bot_decision():
     assert 'geen eenduidig' not in answer
     rows.append(dict(scope='read_review_history',status='completed',asset='SOL',data=dict(latest_bot_decisions=[])))
     assert _rows(tuple(rows),'read_review_history','SOL')==[dict(latest_bot_decisions=[])]
+
+
+def test_outlook_summary_reuses_current_plan_decision_reads_from_the_whole_turn():
+    from backend.services.finn_v2_personal_asset_outlook_answer import render_personal_asset_outlook_answer
+    rows=deepcopy(list(evidence()))
+    rows.append(dict(scope='read_review_history',status='completed',asset='SOL',data=dict(
+        latest_bot_decisions=[dict(bot_id=7,symbol='SOL',is_live=False,action='hold',
+            decision_at='2026-12-18T13:22:22+00:00',safety_reason='Voorwaarden niet vervuld')],paper_fills=[])))
+    inventory=dict(scope='read_saved_setup_inventory',status='completed',asset='SOL',data=dict(
+        complete=True,setups=[dict(setup_id=9,name='Eigen plan',symbol='SOL',pair='SOL/EUR',market_id=1)]))
+    calls=({'name':'get_active_plan_and_strategy','result':{'results':rows}},
+        {'name':'get_personal_asset_outlook','result':{
+            'personal_asset_scope':dict(asset='SOL',market_scope='exact',pair='SOL/EUR'),
+            'results':[rows[0],rows[1],inventory,dict(scope='read_review_history',status='completed',asset='SOL',
+                data=dict(closed_trades=[]))]}})
+    answer=render_personal_asset_outlook_answer(calls,asset='SOL',locale='nl',
+        user_time_zone='Europe/Amsterdam',message='Mijn SOL-bot heeft niets gekocht. Is dat verstandig voor mij?')
+    assert answer and 'hold' in answer and 'Voorwaarden niet vervuld' in answer
+    assert 'geen eenduidig' not in answer
