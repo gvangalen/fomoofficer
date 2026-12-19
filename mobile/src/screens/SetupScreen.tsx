@@ -468,13 +468,7 @@ export function SetupScreen() {
             onReviewBot={() => setSheet('confirm')}
             setup={setup}
             strategy={strategy}
-          /> : <InsightCard
-            label={translate(language, 'myPlan.yourPlans')}
-            title={translate(language, planItems.length > 0 ? 'myPlan.noActiveTitle' : 'myPlan.emptyTitle')}
-            body={translate(language, planItems.length > 0 ? 'myPlan.noActiveBody' : 'myPlan.emptyBody')}
-            cta={translate(language, 'myPlan.newPlan')}
-            onPress={() => setManualSetupId(null)}
-          />}
+          /> : null}
           <AllPlansListCard
             onCreatePlan={() => setManualSetupId(null)}
             onDeletePlan={promptPlanRemove}

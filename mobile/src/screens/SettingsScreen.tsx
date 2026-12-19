@@ -285,7 +285,9 @@ export function SettingsScreen() {
 
       <DesktopPageHeader page="profile" />
 
-      <ProfileCard colors={colors} labels={labels} user={user} />
+      <Text style={{color:colors.textDim,fontSize:10,fontWeight:'900',letterSpacing:2.6,textTransform:'uppercase'}}>Account</Text>
+      <ProfileCard colors={colors} labels={labels} user={user} onLanguage={() => setSheet('language')} />
+      <View style={{borderWidth:2,borderColor:colors.border,borderRadius:40,padding:28,gap:16}}><Text style={{color:colors.textDim,fontSize:10,fontWeight:'900',letterSpacing:2,textTransform:'uppercase'}}>Abonnement</Text><Text style={{color:colors.text,fontSize:28,fontWeight:'900'}}>{user?.ai_plan?`${user.ai_plan} Plan`:'—'}</Text><View style={{borderRadius:16,backgroundColor:colors.surfaceMuted,padding:16,gap:8}}><Text style={{color:colors.textDim,fontSize:12}}>AI-verzoeken vandaag</Text><Text style={{color:colors.text,fontSize:20,fontWeight:'700'}}>{user?.ai_requests_used_day??'—'} / {user?.ai_requests_limit_day??'—'}</Text></View></View>
       {user?.role==='admin'?<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Admin')} style={{padding:16,minHeight:48,borderRadius:12,backgroundColor:colors.surfaceMuted}}><Text style={{color:colors.accent,fontWeight:'700'}}>Beheer: AI, telemetrie, gebruikers en systeemlogs →</Text></Pressable>:null}
       {routeParams?.section === 'portfolio' ? <>      <View style={{flexDirection:'row',gap:12,marginVertical:12}}>{(['live','paper'] as const).map(env=><Pressable accessibilityRole="button" accessibilityState={{selected:portfolioEnvironment===env}} key={env} onPress={()=>setPortfolioEnvironment(env)} style={{minHeight:44,padding:12,borderRadius:12,backgroundColor:portfolioEnvironment===env?colors.accent:colors.surfaceMuted}}><Text style={{color:portfolioEnvironment===env?'#fff':colors.text}}>{env==='live'?'Live':'Paper'}</Text></Pressable>)}</View>
       <PortfolioPreferencesCard environment={portfolioEnvironment} editor /><TraderProfileEditor /></> : <><TraderProfileEditor />      <View style={{flexDirection:'row',gap:12,marginVertical:12}}>{(['live','paper'] as const).map(env=><Pressable accessibilityRole="button" accessibilityState={{selected:portfolioEnvironment===env}} key={env} onPress={()=>setPortfolioEnvironment(env)} style={{minHeight:44,padding:12,borderRadius:12,backgroundColor:portfolioEnvironment===env?colors.accent:colors.surfaceMuted}}><Text style={{color:portfolioEnvironment===env?'#fff':colors.text}}>{env==='live'?'Live':'Paper'}</Text></Pressable>)}</View>
@@ -539,15 +541,16 @@ export function SettingsScreen() {
 type PreferenceColors = ReturnType<typeof preferenceColors>;
 type PreferenceLabels = ReturnType<typeof preferenceLabels>;
 
-function ProfileCard({ colors, labels, user }: { colors: PreferenceColors; labels: PreferenceLabels; user: ReturnType<typeof useAuth>['user'] }) {
+function ProfileCard({ colors, labels, user, onLanguage }: { colors: PreferenceColors; labels: PreferenceLabels; user: ReturnType<typeof useAuth>['user'];onLanguage:()=>void }) {
+  const { language } = useAppPreferences();
   const initials = userInitials(user?.first_name, user?.last_name, user?.email);
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Mobile user';
 
   return (
-    <CardShell emphasis="primary">
+    <CardShell emphasis="primary" style={{borderRadius:40,borderWidth:2,padding:28}}>
       <View style={styles.profileRow}>
-        <View style={[styles.avatarLarge, { backgroundColor: colors.surfaceMuted, borderColor: theme.colors.accent }]}>
-          <Text style={[styles.avatarLargeText,{color:colors.text}]}>{initials}</Text>
+        <View style={[styles.avatarLarge, { backgroundColor: colors.accent, borderColor: 'transparent', borderRadius:16, width:48, height:48 }]}>
+          <Text style={[styles.avatarLargeText,{color:'#FFFFFF',fontSize:20,fontWeight:'900'}]}>{initials}</Text>
         </View>
         <View style={styles.profileCopy}>
           <Text style={[styles.profileName, { color: colors.text }]}>{fullName}</Text>
@@ -558,6 +561,7 @@ function ProfileCard({ colors, labels, user }: { colors: PreferenceColors; label
           </View>
         </View>
       </View>
+      <View style={{marginTop:24,gap:12}}><Text style={{color:colors.textDim,fontSize:10,fontWeight:'900',letterSpacing:2,textTransform:'uppercase'}}>Rol</Text><Text style={{color:colors.accent,fontSize:12,fontWeight:'900',textTransform:'uppercase'}}>{user?.role||'—'}</Text><Pressable accessibilityRole="button" onPress={onLanguage} style={{padding:16,borderWidth:1,borderRadius:24,borderColor:colors.border,backgroundColor:colors.surfaceMuted,gap:8}}><Text style={{color:colors.text,fontSize:14,fontWeight:'700'}}>{labels.languageTitle}</Text><Text style={{color:colors.accent,fontSize:14,fontWeight:'600'}}>{languageLabel(language)} · {language==='nl'?'Wijzigen':language==='de'?'Ändern':'Change'}</Text></Pressable></View>
     </CardShell>
   );
 }
@@ -860,9 +864,9 @@ const styles = StyleSheet.create({
   },
   profileName: {
     color: theme.colors.text,
-    fontSize: theme.typography.title,
-    fontWeight: '700',
-    lineHeight: 27,
+    fontSize: 24,
+    fontWeight: '900',
+    lineHeight: 30,
   },
   profileRow: {
     alignItems: 'center',

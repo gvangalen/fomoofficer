@@ -504,6 +504,12 @@ export const intelligenceApi = {
     });
   },
 
+  forwardReturns(symbol: string, horizon: 'week' | 'maand' | 'kwartaal' | 'jaar') {
+    return apiClient.request<ForwardReturnChartResponse[]>(`/api/market_data/forward/${horizon}`, {
+      query: { symbol }, timeoutMs: 25000,
+    });
+  },
+
   forwardReturnsMonth(symbol: string) {
     return apiClient.request<ForwardReturnChartResponse[]>('/api/market_data/forward/maand', {
       query: { symbol },

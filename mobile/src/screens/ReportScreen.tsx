@@ -1,3 +1,4 @@
+import desktopReflectionCopy from '../components/reports/desktopReflectionCopy.json';
 import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { TradeReviewList } from '../components/reports/TradeReviewList';
 import { useAuth } from '../auth/AuthProvider';
@@ -227,7 +228,8 @@ function ReflectionFinnSection({
   activeSymbol: string;
   period: ReportPeriod;
 }) {
-  const { appearance } = useAppPreferences();
+  const { appearance, language } = useAppPreferences();
+  const reflectionCopy=desktopReflectionCopy[language as keyof typeof desktopReflectionCopy]||desktopReflectionCopy.nl;
   const colors = preferenceColors(appearance);
   const defaultKey: FinnReflectionKey = period === 'weekly' ? 'week' : 'today';
   const [activeKey, setActiveKey] = useState<FinnReflectionKey>(defaultKey);
@@ -244,7 +246,7 @@ function ReflectionFinnSection({
     FINN_REFLECTION_OPTIONS.find((option) => option.key === activeKey) ?? FINN_REFLECTION_OPTIONS[0];
   const primaryOptions = FINN_REFLECTION_OPTIONS.filter((option) => option.key !== 'blocked').map((option) => ({
     key: option.key,
-    label: option.key === 'behavior' ? '30 days' : option.label,
+    label: option.key === 'behavior' ? language==='nl'?'30 dagen':language==='de'?'30 Tage':'30 days' : option.key === 'today' ? language==='nl'?'Vandaag':language==='de'?'Heute':'Today' : language==='nl'?'Week':language==='de'?'Woche':'Week',
   }));
   const cacheKey = `${activeKey}:${activeSymbol || 'global'}:${period}`;
   const reflection = cache[cacheKey];
@@ -286,8 +288,8 @@ function ReflectionFinnSection({
       <View style={[styles.reflectionCard, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
         <View style={styles.reflectionHeaderRow}>
           <View>
-            <Text style={[styles.reflectionEyebrow, { color: theme.colors.accent }]}>CFO REPORTING</Text>
-            <Text style={[styles.reflectionTitle, { color: colors.text }]}>Daily reflection with CFO</Text>
+            <Text style={[styles.reflectionEyebrow, { color: theme.colors.accent }]}>{reflectionCopy.sectionEyebrow}</Text>
+            <Text style={[styles.reflectionTitle, { color: colors.text }]}>{reflectionCopy.title}</Text>
           </View>
         </View>
 

@@ -1,0 +1,1364 @@
+{
+  "nl": {
+    "ai": {
+      "loadErrorTitle": "AI-gegevens niet beschikbaar",
+      "finnV2": {
+        "title": "CFO 2.0 runtime",
+        "subtitle": "Runs in de afgelopen 24 uur, apart van AI-kosten",
+        "runs": "Runs",
+        "completed": "Voltooid",
+        "clarifications": "Verduidelijkingen",
+        "unavailable": "Niet beschikbaar",
+        "unavailableMessage": "CFO 2.0-gegevens zijn tijdelijk niet beschikbaar."
+      },
+      "loading": "AI-statistieken laden...",
+      "loadError": "Je hebt geen admin rechten of de API is offline.",
+      "noAccess": "Geen toegang",
+      "titlePrefix": "AI-gebruik",
+      "titleAccent": "en prestaties",
+      "subtitle": "Overzicht van AI-verbruik, cachegedrag, latency en opvallende afwijkingen in productie.",
+      "monitoringActive": "AI-monitoring actief",
+      "refresh": "Vernieuwen",
+      "metrics": {
+        "mtdResult": "MTD resultaat",
+        "grossMargin": "brutomarge",
+        "exactHits": "Exacte hits",
+        "queryHashMatch": "Query-hash match",
+        "semanticHits": "Semantische hits",
+        "vectorMatch": "Vector-overeenkomst",
+        "avgLatency": "Gem. latentie",
+        "platformAverage": "Platformgemiddelde",
+        "avgCostPerCall": "Gem. kosten / AI-call",
+        "nonCachedOnly": "Alleen niet-gecachede calls",
+        "blockedAiCost": "Geblokkeerde AI-kosten",
+        "quotaBlockedAttempts": "quota-geblokkeerde pogingen",
+        "totalSavings": "Totale besparing",
+        "savedAiCost": "Bespaarde AI-kosten"
+      },
+      "sourceCards": {
+        "liveUsers": "Live gebruikers",
+        "qaSmoke": "QA / smoke",
+        "backgroundJobs": "Achtergrondtaken",
+        "stagingUsers": "Staging gebruikers",
+        "adminTools": "Adminhulpmiddelen",
+        "unclassified": "Niet geclassificeerd"
+      },
+      "anomalies": {
+        "title": "AI-afwijkingen",
+        "subtitle": "Signalen die extra aandacht vragen in het huidige AI-gebruik.",
+        "detectedIncidents": "incidenten gedetecteerd",
+        "email": "E-mail",
+        "trace": "Trace",
+        "confidence": "Betrouwbaarheid",
+        "latency": "Latentie",
+        "normalStatus": "Systeemstatus: Normaal",
+        "noActiveAnomalies": "Geen actieve afwijkingen gedetecteerd op de Oracle Cloud Node."
+      },
+      "modeLabels": {
+        "cache_exact": "Exacte hit",
+        "cache_semantic": "Semantische hit",
+        "full_ai": "Volledige AI-call",
+        "fallback": "Platformfallback"
+      },
+      "sourceLabels": {
+        "live_user": "Live gebruiker",
+        "qa_user": "QA / smoke",
+        "staging_user": "Staging gebruiker",
+        "background_job": "Achtergrondtaak",
+        "system": "Systeem",
+        "unclassified": "Legacy / oude logs"
+      },
+      "sourceHints": {
+        "live_user": "Echte productie-interactie vanuit de app.",
+        "qa_user": "Testgebruikers, smoke-runs en QA-verkeer.",
+        "staging_user": "Gebruik op de staging-omgeving.",
+        "background_job": "Automatische rapporten, agents en Celery-jobs.",
+        "system": "Platforminterne AI-calls zonder user-flow.",
+        "unclassified": "Oude logs van voor de nieuwe bronlabels."
+      },
+      "entryPointLabels": {
+        "unclassified": "Legacy / oude logs",
+        "scheduledJob": "Geplande taak",
+        "taskSuffix": " taak"
+      },
+      "entryPointPrefixes": {
+        "assistantService": "CFO / ",
+        "reportService": "Rapporten / "
+      },
+      "severityLabels": {
+        "critical": "Kritiek",
+        "high": "Hoog",
+        "warning": "Waarschuwing"
+      },
+      "anomalyTypeLabels": {
+        "budget_breach": "Budgetoverschrijding",
+        "parser_recovery": "Parserherstel",
+        "hallucination_risk": "Hallucinatie-risico",
+        "safety_guardrail_trigger": "Safety-guardrail geactiveerd"
+      },
+      "rejectionReasons": {
+        "context_mismatch": "Context mismatch"
+      },
+      "featurePurposeLabels": {
+        "general_help": "algemene hulp",
+        "report_explain": "rapportuitleg",
+        "coaching": "coaching",
+        "daily_coach": "dagelijkse coaching",
+        "behavioral_intelligence": "gedragsintelligentie",
+        "preflight": "preflight",
+        "priorities": "prioriteiten"
+      },
+      "sections": {
+        "gatewaySelectionMix": "Gateway-selectiemix",
+        "latencyResponseMap": "Latentieresponskaart (ms)",
+        "rejectionAnalysis": "Afwijzingsanalyse",
+        "noRejectionsToday": "Vandaag geen afwijzingen",
+        "spendBySource": "Kosten per bron",
+        "costliestEntryPoints": "Duurste instappunten",
+        "profitabilityTierDistribution": "Verdeling per rendementslaag",
+        "unitEconomicsPerUser": "Unit economics per gebruiker",
+        "featureEconomics": "Feature-economie en margebijdrage"
+      },
+      "table": {
+        "entryPoint": "Instappunt",
+        "source": "Bron",
+        "mtdCost": "MTD-kosten",
+        "blocked": "Geblokkeerd",
+        "avgPerCall": "Gem. / call",
+        "partner": "Partner",
+        "netMargin": "Nettomarge",
+        "status": "Status",
+        "featureType": "Featuretype / doel",
+        "usageVolume": "Gebruiksvolume",
+        "totalCostMtd": "Totale MTD-kosten",
+        "avgCostPerCall": "Gem. kosten / call"
+      },
+      "unknownSource": "Onbekende bron",
+      "requests": "verzoeken",
+      "users": "gebruikers",
+      "estimate": "schatting",
+      "calls": "aanroepen",
+      "hits": "treffers",
+      "assetTier": "planniveau",
+      "planLabels": {
+        "basis": "Basis",
+        "pro": "Pro",
+        "premium": "Premium",
+        "free": "Gratis"
+      },
+      "monthShort": "Mnd",
+      "today": "Vandaag",
+      "background": "Achtergrond",
+      "interactive": "Interactief",
+      "blocked": "Geblokkeerd",
+      "overQuota": "Over quota",
+      "optimized": "Gezond",
+      "activeOrchestrationModel": "Actief orchestration-model"
+    },
+    "telemetry": {
+      "finnV2": {
+        "title": "CFO 2.0 runtime",
+        "subtitle": "Actuele runstatus over de afgelopen 24 uur",
+        "runs": "Runs",
+        "visible": "Zichtbaar",
+        "completed": "Voltooid",
+        "clarifications": "Verduidelijkingen",
+        "unavailable": "Niet beschikbaar",
+        "latency": "Gemiddelde duur",
+        "runtimeMode": "Runtime-modus",
+        "unavailableMessage": "CFO 2.0-gegevens zijn tijdelijk niet beschikbaar."
+      },
+      "loading": "Telemetrie wordt geladen...",
+      "loadError": "Telemetry kon niet worden geladen. Controleer admin-toegang of runtime health.",
+      "unavailableTitle": "Telemetry niet beschikbaar",
+      "pageTitlePrefix": "Platform",
+      "pageTitleAccent": "Telemetrie",
+      "pageSubtitle": "Minder ruwe JSON, meer snelle productconclusies. Hier zie je waar nieuwe users landen, waar ze afhaken en wat ze CFO echt vragen.",
+      "lastUpdated": "Laatste update",
+      "refresh": "Ververs telemetry",
+      "unknown": "Onbekend",
+      "knownSurfaces": "bekende surfaces",
+      "operatorSummary": {
+        "title": "Snelle operatorlezing",
+        "subtitle": "De korte versie van wat deze telemetry nu zegt.",
+        "breakerStatus": "OpenAI breaker {state}",
+        "breakerActive": "actief",
+        "breakerCalm": "rustig"
+      },
+      "summary": {
+        "queueBusy": "Queues lopen op ({queueTotal}). Check eerst broker depth en workerbelasting.",
+        "queueCalm": "Queues staan leeg. Productie ademt op dit moment rustig.",
+        "sessionsActive": "{dashboardRate} van de nieuwe sessies haalt het dashboard, {reportRate} raakt report en {promptRate} stelt direct een CFO-vraag.",
+        "noSessions": "Nog geen nieuwe sessies in de huidige dataset. Laat 1 testuser een verse run doen om de funnel te vullen.",
+        "topPrompt": "Meest zichtbare CFO-vraag nu: “{topPrompt}”",
+        "noPrompts": "Nog geen prompts vastgelegd. Kijk of users CFO al vroeg genoeg vinden.",
+        "topScreen": "Nieuwe users landen eerst op {topFirstScreen}. Meest gebruikte scherm nu: {topScreen}.",
+        "noScreenTelemetry": "Screen-telemetry is nog leeg. De volgende live sessie vult meteen first landings en screengebruik.",
+        "topBehavioralFlag": "Behavioral rem rond {flag} is {count} keer zichtbaar geweest, vooral op {surface}.",
+        "noBehavioralEvents": "Nog geen behavioral intervention-events zichtbaar. Zodra report of preflight deze remmen tonen, verschijnen ze hier."
+      },
+      "metrics": {
+        "queueDepth": {
+          "title": "Queue-diepte",
+          "subtitle": "Status: {status}"
+        },
+        "visibleWorkers": {
+          "title": "Workers zichtbaar",
+          "runtimeUnknown": "runtime onbekend"
+        },
+        "finnEvents": {
+          "title": "CFO events",
+          "subtitle": "{decisionReviews} decision reviews · {priorityRuns} priority runs"
+        },
+        "behavioralBrake": {
+          "title": "Behavioral rem",
+          "subtitle": "{acknowledgements} acknowledgements"
+        },
+        "newSessions": {
+          "title": "Nieuwe sessies",
+          "subtitle": "Meerdere sessies: {multipleSessions}"
+        }
+      },
+      "behavioralFlags": {
+        "title": "Gedragsflags",
+        "subtitle": "Welke gedragsremmen CFO nu het vaakst zichtbaar maakt.",
+        "mostVisibleOn": "Vaakst zichtbaar op {surface}.",
+        "recurringHint": "Komt terug in behavioral interventions.",
+        "empty": "Nog geen behavioral flags geregistreerd in producttelemetry."
+      },
+      "behavioralSurfaces": {
+        "title": "Gedragsoppervlakken",
+        "subtitle": "Waar de behavioral remmen nu vooral aan users getoond worden.",
+        "hint": "Surface waar behavioral interventions zijn gezien of bewust erkend.",
+        "empty": "Nog geen behavioral surfaces vastgelegd."
+      },
+      "queueOverview": {
+        "title": "Queue-overzicht",
+        "subtitle": "Zo zie je meteen of productie dichtslibt of netjes leegloopt.",
+        "workers": "{count} workers"
+      },
+      "firstSessionFunnel": {
+        "title": "Eerste-sessie-funnel",
+        "subtitle": "Hier zie je of nieuwe users onboarding halen, CFO vinden en confirm-frictie raken.",
+        "rows": {
+          "dashboardReached": {
+            "label": "Dashboard bereikt",
+            "help": "Van alle nieuwe sessies die we gezien hebben."
+          },
+          "reportReached": {
+            "label": "Report bereikt",
+            "help": "Belangrijk om te zien of report vroeg genoeg ontdekt wordt."
+          },
+          "promptSent": {
+            "label": "CFO prompt gestuurd",
+            "help": "{promptRate} van de nieuwe sessies stelt al een CFO-vraag."
+          },
+          "confirmReached": {
+            "label": "Confirm flow geraakt",
+            "help": "{confirmRate} van de nieuwe sessies loopt tegen een confirmmoment aan."
+          }
+        },
+        "footer": {
+          "sessionsSeen": "{count} sessies",
+          "stepClicked": "{count} stapkliks",
+          "stepCompleted": "{count} afgeronde stappen",
+          "dashboardActivated": "{count} dashboard activaties"
+        }
+      },
+      "topPrompts": {
+        "title": "Top CFO prompts",
+        "subtitle": "De snelste manier om te zien wat users echt aan CFO vragen.",
+        "empty": "Nog geen CFO prompttelemetrie opgeslagen."
+      },
+      "topScreens": {
+        "title": "Top schermgebruik",
+        "subtitle": "Handig om te zien waar de meeste aandacht zit.",
+        "label": "Schermgebruik",
+        "empty": "Nog geen screen-telemetry opgeslagen."
+      },
+      "firstLandings": {
+        "title": "Eerste landingen",
+        "subtitle": "Dit laat zien waar nieuwe sessies echt beginnen.",
+        "label": "Eerste landing",
+        "empty": "Nog geen first-landing data opgeslagen."
+      },
+      "confirmCtaOverview": {
+        "title": "Confirm- en CTA-overzicht",
+        "subtitle": "Waar users doorpakken en waar ze nog twijfelen.",
+        "stats": {
+          "opened": "Geopend",
+          "confirmed": "Bevestigd",
+          "canceled": "Geannuleerd"
+        },
+        "decisionReview": "Beslischeck",
+        "priorityEngine": "Prioriteitenmotor",
+        "ctaAction": "CTA actie",
+        "empty": "Nog geen CTA-kliks opgeslagen."
+      },
+      "latestEvents": {
+        "title": "Laatste events",
+        "subtitle": "Handig voor een snelle sanity check zonder ruwe JSON.",
+        "empty": "Nog geen recente events beschikbaar.",
+        "noScreenContext": "Geen schermcontext",
+        "promptBadge": "Prompt",
+        "unknown": "Onbekend"
+      }
+    },
+    "users": {
+      "pagination": {
+        "showing": "Toont",
+        "of": "van",
+        "previous": "Vorige",
+        "next": "Volgende"
+      },
+      "loading": "Gebruikers laden...",
+      "loadError": "Je hebt geen admin rechten of de API is offline.",
+      "updateError": "Fout bij het updaten van de gebruiker.",
+      "titlePrefix": "Gebruikers",
+      "titleAccent": "en toegang",
+      "subtitle": "Beheer toegang, AI-limieten en gebruiksactiviteit van alle geregistreerde accounts.",
+      "refresh": "Vernieuwen",
+      "searchPlaceholder": "Zoek op e-mailadres of naam...",
+      "allPlans": "Alle plannen",
+      "planLabels": {
+        "basis": "Basis",
+        "pro": "Pro",
+        "premium": "Premium",
+        "free": "Gratis"
+      },
+      "infoBadges": {
+        "background": "Achtergrond",
+        "blocked": "Geblokkeerd",
+        "mtd": "MTD"
+      },
+      "infoBackground": "zijn automatische rapporten, agent-runs en Celery-jobs voor deze gebruiker.",
+      "infoBlocked": "laat zien hoeveel AI-verkeer op quota stukliep en wat dat ongeveer had gekost.",
+      "infoMtd": "toont geregistreerde geschatte AI-kosten; bedragen onder één cent worden nauwkeuriger getoond.",
+      "activityExplanation": "Laatste login is een geslaagde aanmelding. Appactiviteit registreert zichtbare bezoeken en interacties in de webapp; automatische rapporten tellen daarvoor niet mee. De meting begint vanaf deze versie.",
+      "table": {
+        "user": "Gebruiker",
+        "planStatus": "Plan en status",
+        "aiLimit": "AI-limiet",
+        "activity": "Activiteit"
+      },
+      "unknownUser": "Onbekende gebruiker",
+      "statusActive": "Actief",
+      "statusBlocked": "Geblokkeerd",
+      "dailyLimit": "Daglimiet",
+      "dailyLimitLong": "Dagelijkse limiet",
+      "costMtd": "MTD-kosten",
+      "today": "Vandaag",
+      "background": "Achtergrond",
+      "blocked": "Geblokkeerd",
+      "estimate": "schatting",
+      "lastSeen": "Laatst gezien",
+      "lastLogin": "Laatste login",
+      "appActivity": "App laatst actief",
+      "activeDays": "Actieve dagen (30d)",
+      "interactiveAi": "AI door gebruiker",
+      "automaticAi": "Automatische AI",
+      "otherAi": "AI met onbekende bron",
+      "notYetMeasured": "Nog niet gemeten",
+      "unpricedRequests": "{count} aanvragen met tokens zonder geregistreerde kosten",
+      "unpricedExplanation": "Deze aanvragen zijn niet als kosten geboekt; € 0,00 betekent hier geen bewezen nulprijs.",
+      "createdAt": "Aangemaakt",
+      "aiActivity": "AI-activiteit",
+      "never": "Nooit",
+      "unknown": "Onbekend",
+      "noUsage": "Geen gebruik",
+      "noUsersFound": "Geen gebruikers gevonden",
+      "editUser": "Gebruiker aanpassen",
+      "plan": "Plan",
+      "access": "Toegang",
+      "toggleAccess": "Zet account aan of uit",
+      "close": "Sluiten",
+      "usageDetails": "Verbruik",
+      "usageTitle": "AI-verbruik per gebruiker",
+      "usagePeriod": "Deze kalendermaand",
+      "usageLoading": "Verbruik laden...",
+      "usageError": "Verbruik kon niet worden geladen.",
+      "usageRequests": "Aanvragen deze maand",
+      "usageRequestsToday": "Aanvragen vandaag",
+      "inputTokens": "Inputtokens",
+      "outputTokens": "Outputtokens",
+      "usageByFeature": "Per functie",
+      "usageBySource": "Per bron",
+      "usageCategory": "Categorie",
+      "usagePrivacyNote": "Alleen geregistreerde aanvragen, tokens en geschatte AI-kosten; geen gespreksinhoud. Niet aan een gebruiker gekoppelde kosten staan alleen in het platformoverzicht.",
+      "usageFeatureLabels": {
+        "finn_chat": "CFO-gesprekken",
+        "trade_review": "Trade-reflectie",
+        "reports": "Rapporten",
+        "translation": "Vertalingen",
+        "strategy_setup": "Strategie en setup",
+        "admin_tools": "Adminhulpmiddelen",
+        "other": "Overig"
+      },
+      "usageSourceLabels": {
+        "live_user": "Live gebruiker",
+        "background_job": "Achtergrondtaken",
+        "qa_user": "QA",
+        "staging_user": "Staging",
+        "admin_tool": "Admingereedschap",
+        "other": "Overig"
+      }
+    },
+    "logs": {
+      "privacyHidden": "Logdetails afgeschermd voor privacy",
+      "finnV2IssuesTitle": "CFO 2.0 fouten",
+      "finnV2IssuesDescription": "De tien recentste mislukte of niet beschikbare CFO 2.0 runs, zonder berichtinhoud.",
+      "finnV2NoIssues": "Geen CFO 2.0 fouten gevonden.",
+      "finnV2Status": "Status",
+      "finnV2ErrorCode": "Foutcode",
+      "finnV2TraceId": "Trace-ID",
+      "analysisError": "Analyse uitvoeren mislukt. Controleer de logs.",
+      "title": "Systeemlogs",
+      "titlePrefix": "Systeem",
+      "titleAccent": "logs",
+      "subtitle": "Realtime overzicht van platformactiviteiten, beveiligingsmeldingen en interne systeemsignalen.",
+      "analyzeErrors": "Analyseer fouten",
+      "refresh": "Vernieuwen",
+      "aiDiagnosisReport": "AI-diagnoserapport",
+      "priority": "prioriteit",
+      "rootCause": "Hoofdoorzaak",
+      "impact": "Impact",
+      "suggestedFix": "Voorgestelde fix",
+      "category": "Categorie",
+      "action": "Actie",
+      "searchPlaceholder": "Zoek op bron...",
+      "allLevels": "Alle niveaus",
+      "levels": {
+        "info": "Info",
+        "warning": "Waarschuwingen",
+        "error": "Alleen fouten",
+        "critical": "Alleen kritiek"
+      },
+      "allSources": "Alle bronnen",
+      "sources": {
+        "auth": "Auth",
+        "api": "API",
+        "ai": "AI",
+        "marketData": "Marktdata",
+        "db": "Database"
+      },
+      "table": {
+        "timestamp": "Tijdstip",
+        "source": "Bron",
+        "level": "Niveau",
+        "message": "Melding",
+        "endpoint": "Endpoint"
+      },
+      "internalService": "Interne service",
+      "noSystemActivity": "Geen systeemactiviteit gevonden",
+      "logsSyncing": "Logs synchroniseren..."
+    }
+  },
+  "en": {
+    "ai": {
+      "loadErrorTitle": "AI data unavailable",
+      "finnV2": {
+        "title": "CFO 2.0 runtime",
+        "subtitle": "Runs in the last 24 hours, separate from AI costs",
+        "runs": "Runs",
+        "completed": "Completed",
+        "clarifications": "Clarifications",
+        "unavailable": "Unavailable",
+        "unavailableMessage": "CFO 2.0 metrics are temporarily unavailable."
+      },
+      "loading": "Loading AI statistics...",
+      "loadError": "You do not have admin rights or the API is offline.",
+      "noAccess": "No access",
+      "titlePrefix": "AI usage",
+      "titleAccent": "and performance",
+      "subtitle": "Overview of AI consumption, cache behavior, latency, and notable production anomalies.",
+      "monitoringActive": "AI monitoring active",
+      "refresh": "Refresh",
+      "metrics": {
+        "mtdResult": "MTD result",
+        "grossMargin": "gross margin",
+        "exactHits": "Exact hits",
+        "queryHashMatch": "Query hash match",
+        "semanticHits": "Semantic hits",
+        "vectorMatch": "Vector match",
+        "avgLatency": "Avg. latency",
+        "platformAverage": "Platform average",
+        "avgCostPerCall": "Avg. cost / AI call",
+        "nonCachedOnly": "Non-cached calls only",
+        "blockedAiCost": "Blocked AI cost",
+        "quotaBlockedAttempts": "quota-blocked attempts",
+        "totalSavings": "Total savings",
+        "savedAiCost": "Saved AI cost"
+      },
+      "sourceCards": {
+        "liveUsers": "Live users",
+        "qaSmoke": "QA / smoke",
+        "backgroundJobs": "Background jobs",
+        "stagingUsers": "Staging users",
+        "adminTools": "Admin tools",
+        "unclassified": "Unclassified"
+      },
+      "anomalies": {
+        "title": "AI anomalies",
+        "subtitle": "Signals that require extra attention in current AI usage.",
+        "detectedIncidents": "incidents detected",
+        "email": "Email",
+        "trace": "Trace",
+        "confidence": "Confidence",
+        "latency": "Latency",
+        "normalStatus": "System status: Normal",
+        "noActiveAnomalies": "No active anomalies detected on the Oracle Cloud node."
+      },
+      "modeLabels": {
+        "cache_exact": "Exact hit",
+        "cache_semantic": "Semantic hit",
+        "full_ai": "Full AI call",
+        "fallback": "Platform fallback"
+      },
+      "sourceLabels": {
+        "live_user": "Live user",
+        "qa_user": "QA / smoke",
+        "staging_user": "Staging user",
+        "background_job": "Background job",
+        "system": "System",
+        "unclassified": "Legacy / old logs"
+      },
+      "sourceHints": {
+        "live_user": "Real production interaction from the app.",
+        "qa_user": "Test users, smoke runs, and QA traffic.",
+        "staging_user": "Usage on the staging environment.",
+        "background_job": "Automated reports, agents, and Celery jobs.",
+        "system": "Internal platform AI calls without a user flow.",
+        "unclassified": "Older logs from before the new source labels."
+      },
+      "entryPointLabels": {
+        "unclassified": "Legacy / old logs",
+        "scheduledJob": "Scheduled job",
+        "taskSuffix": " task"
+      },
+      "entryPointPrefixes": {
+        "assistantService": "CFO / ",
+        "reportService": "Reports / "
+      },
+      "severityLabels": {
+        "critical": "Critical",
+        "high": "High",
+        "warning": "Warning"
+      },
+      "anomalyTypeLabels": {
+        "budget_breach": "Budget breach",
+        "parser_recovery": "Parser recovery",
+        "hallucination_risk": "Hallucination risk",
+        "safety_guardrail_trigger": "Safety guardrail trigger"
+      },
+      "rejectionReasons": {
+        "context_mismatch": "Context mismatch"
+      },
+      "featurePurposeLabels": {
+        "general_help": "general help",
+        "report_explain": "report explain",
+        "coaching": "coaching",
+        "daily_coach": "daily coach",
+        "behavioral_intelligence": "behavioral intelligence",
+        "preflight": "preflight",
+        "priorities": "priorities"
+      },
+      "sections": {
+        "gatewaySelectionMix": "Gateway selection mix",
+        "latencyResponseMap": "Latency response map (ms)",
+        "rejectionAnalysis": "Rejection analysis",
+        "noRejectionsToday": "No rejections today",
+        "spendBySource": "Spend by source",
+        "costliestEntryPoints": "Costliest entry points",
+        "profitabilityTierDistribution": "Profitability tier distribution",
+        "unitEconomicsPerUser": "Unit economics per user",
+        "featureEconomics": "Feature economics & margin contribution"
+      },
+      "table": {
+        "entryPoint": "Entry point",
+        "source": "Source",
+        "mtdCost": "MTD cost",
+        "blocked": "Blocked",
+        "avgPerCall": "Avg. / call",
+        "partner": "Partner",
+        "netMargin": "Net margin",
+        "status": "Status",
+        "featureType": "Feature type / purpose",
+        "usageVolume": "Usage volume",
+        "totalCostMtd": "Total cost MTD",
+        "avgCostPerCall": "Avg. cost / call"
+      },
+      "unknownSource": "Unknown source.",
+      "requests": "requests",
+      "users": "users",
+      "estimate": "est.",
+      "calls": "calls",
+      "hits": "hits",
+      "assetTier": "asset tier",
+      "planLabels": {
+        "basis": "Basic",
+        "pro": "Pro",
+        "premium": "Premium",
+        "free": "Free"
+      },
+      "monthShort": "Month",
+      "today": "Today",
+      "background": "Background",
+      "interactive": "Interactive",
+      "blocked": "Blocked",
+      "overQuota": "Over quota",
+      "optimized": "Optimized",
+      "activeOrchestrationModel": "Active orchestration model"
+    },
+    "telemetry": {
+      "finnV2": {
+        "title": "CFO 2.0 runtime",
+        "subtitle": "Current run status over the last 24 hours",
+        "runs": "Runs",
+        "visible": "Visible",
+        "completed": "Completed",
+        "clarifications": "Clarifications",
+        "unavailable": "Unavailable",
+        "latency": "Average time",
+        "runtimeMode": "Runtime mode",
+        "unavailableMessage": "CFO 2.0 metrics are temporarily unavailable."
+      },
+      "loading": "Telemetry is loading...",
+      "loadError": "Telemetry could not be loaded. Check admin access or runtime health.",
+      "unavailableTitle": "Telemetry unavailable",
+      "pageTitlePrefix": "Platform",
+      "pageTitleAccent": "Telemetry",
+      "pageSubtitle": "Less raw JSON, more fast product conclusions. Here you can see where new users land, where they drop off, and what they really ask CFO.",
+      "lastUpdated": "Last update",
+      "refresh": "Refresh telemetry",
+      "unknown": "Unknown",
+      "knownSurfaces": "known surfaces",
+      "operatorSummary": {
+        "title": "Quick operator read",
+        "subtitle": "The short version of what this telemetry says right now.",
+        "breakerStatus": "OpenAI breaker {state}",
+        "breakerActive": "active",
+        "breakerCalm": "calm"
+      },
+      "summary": {
+        "queueBusy": "Queues are building up ({queueTotal}). Check broker depth and worker load first.",
+        "queueCalm": "Queues are empty. Production is breathing easily right now.",
+        "sessionsActive": "{dashboardRate} of new sessions reach the dashboard, {reportRate} reach report, and {promptRate} ask CFO a question right away.",
+        "noSessions": "No new sessions in the current dataset yet. Let one test user run a fresh session to fill the funnel.",
+        "topPrompt": "Most visible CFO question right now: “{topPrompt}”",
+        "noPrompts": "No prompts recorded yet. Check whether users are finding CFO early enough.",
+        "topScreen": "New users land first on {topFirstScreen}. Most-used screen right now: {topScreen}.",
+        "noScreenTelemetry": "Screen telemetry is still empty. The next live session will immediately fill first landings and screen usage.",
+        "topBehavioralFlag": "The behavioral brake around {flag} was shown {count} times, mostly on {surface}.",
+        "noBehavioralEvents": "No behavioral intervention events are visible yet. As soon as report or preflight shows these brakes, they will appear here."
+      },
+      "metrics": {
+        "queueDepth": {
+          "title": "Queue depth",
+          "subtitle": "Status: {status}"
+        },
+        "visibleWorkers": {
+          "title": "Visible workers",
+          "runtimeUnknown": "runtime unknown"
+        },
+        "finnEvents": {
+          "title": "CFO events",
+          "subtitle": "{decisionReviews} decision reviews · {priorityRuns} priority runs"
+        },
+        "behavioralBrake": {
+          "title": "Behavioral brake",
+          "subtitle": "{acknowledgements} acknowledgements"
+        },
+        "newSessions": {
+          "title": "New sessions",
+          "subtitle": "Multiple sessions: {multipleSessions}"
+        }
+      },
+      "behavioralFlags": {
+        "title": "Behavioral flags",
+        "subtitle": "Which behavioral brakes CFO is surfacing most often right now.",
+        "mostVisibleOn": "Most visible on {surface}.",
+        "recurringHint": "Recurring in behavioral interventions.",
+        "empty": "No behavioral flags registered in product telemetry yet."
+      },
+      "behavioralSurfaces": {
+        "title": "Behavioral surfaces",
+        "subtitle": "Where the behavioral brakes are mainly being shown to users right now.",
+        "hint": "Surface where behavioral interventions were seen or explicitly acknowledged.",
+        "empty": "No behavioral surfaces recorded yet."
+      },
+      "queueOverview": {
+        "title": "Queue overview",
+        "subtitle": "This shows immediately whether production is clogging up or draining cleanly.",
+        "workers": "{count} workers"
+      },
+      "firstSessionFunnel": {
+        "title": "First-session funnel",
+        "subtitle": "This shows whether new users complete onboarding, find CFO, and hit confirm friction.",
+        "rows": {
+          "dashboardReached": {
+            "label": "Reached dashboard",
+            "help": "Out of all new sessions we have seen."
+          },
+          "reportReached": {
+            "label": "Reached report",
+            "help": "Useful to see whether report is discovered early enough."
+          },
+          "promptSent": {
+            "label": "Sent CFO prompt",
+            "help": "{promptRate} of new sessions already ask CFO a question."
+          },
+          "confirmReached": {
+            "label": "Hit confirm flow",
+            "help": "{confirmRate} of new sessions run into a confirm moment."
+          }
+        },
+        "footer": {
+          "sessionsSeen": "{count} sessions",
+          "stepClicked": "{count} step clicks",
+          "stepCompleted": "{count} completed steps",
+          "dashboardActivated": "{count} dashboard activations"
+        }
+      },
+      "topPrompts": {
+        "title": "Top CFO prompts",
+        "subtitle": "The fastest way to see what users are really asking CFO.",
+        "empty": "No CFO prompt telemetry stored yet."
+      },
+      "topScreens": {
+        "title": "Top screen usage",
+        "subtitle": "Useful for seeing where most attention is going.",
+        "label": "Screen usage",
+        "empty": "No screen telemetry stored yet."
+      },
+      "firstLandings": {
+        "title": "First landings",
+        "subtitle": "This shows where new sessions really start.",
+        "label": "First landing",
+        "empty": "No first-landing data stored yet."
+      },
+      "confirmCtaOverview": {
+        "title": "Confirm and CTA overview",
+        "subtitle": "Where users move forward and where they still hesitate.",
+        "stats": {
+          "opened": "Opened",
+          "confirmed": "Confirmed",
+          "canceled": "Canceled"
+        },
+        "decisionReview": "Decision review",
+        "priorityEngine": "Priority engine",
+        "ctaAction": "CTA action",
+        "empty": "No CTA clicks stored yet."
+      },
+      "latestEvents": {
+        "title": "Latest events",
+        "subtitle": "Useful for a quick sanity check without raw JSON.",
+        "empty": "No recent events available yet.",
+        "noScreenContext": "No screen context",
+        "promptBadge": "Prompt",
+        "unknown": "Unknown"
+      }
+    },
+    "users": {
+      "pagination": {
+        "showing": "Showing",
+        "of": "of",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "loading": "Loading users...",
+      "loadError": "You do not have admin rights or the API is offline.",
+      "updateError": "Failed to update the user.",
+      "titlePrefix": "Users",
+      "titleAccent": "and access",
+      "subtitle": "Manage access, AI limits, and activity usage for all registered accounts.",
+      "refresh": "Refresh",
+      "searchPlaceholder": "Search by email address or name...",
+      "allPlans": "All plans",
+      "planLabels": {
+        "basis": "Basic",
+        "pro": "Pro",
+        "premium": "Premium",
+        "free": "Free"
+      },
+      "infoBadges": {
+        "background": "Background",
+        "blocked": "Blocked",
+        "mtd": "MTD"
+      },
+      "infoBackground": "are automatic reports, agent runs, and Celery jobs for this user.",
+      "infoBlocked": "shows how much AI traffic hit quota limits and what that would have approximately cost.",
+      "infoMtd": "shows recorded estimated AI cost; amounts below one cent are shown more precisely.",
+      "activityExplanation": "Last login is a successful sign-in. App activity records visible visits and interactions in the web app; automatic reports do not count. Tracking starts with this release.",
+      "table": {
+        "user": "User",
+        "planStatus": "Plan and status",
+        "aiLimit": "AI limit",
+        "activity": "Activity"
+      },
+      "unknownUser": "Unknown user",
+      "statusActive": "Active",
+      "statusBlocked": "Blocked",
+      "dailyLimit": "Daily limit",
+      "dailyLimitLong": "Daily limit",
+      "costMtd": "MTD cost",
+      "today": "Today",
+      "background": "Background",
+      "blocked": "Blocked",
+      "estimate": "estimate",
+      "lastSeen": "Last seen",
+      "lastLogin": "Last login",
+      "appActivity": "Last active in app",
+      "activeDays": "Active days (30d)",
+      "interactiveAi": "User-initiated AI",
+      "automaticAi": "Automatic AI",
+      "otherAi": "AI with unknown source",
+      "notYetMeasured": "Not measured yet",
+      "unpricedRequests": "{count} requests with tokens but no recorded cost",
+      "unpricedExplanation": "These requests have no booked cost; €0.00 does not prove a zero price.",
+      "createdAt": "Created",
+      "aiActivity": "AI activity",
+      "never": "Never",
+      "unknown": "Unknown",
+      "noUsage": "No usage",
+      "noUsersFound": "No users found",
+      "editUser": "Edit user",
+      "plan": "Plan",
+      "access": "Access",
+      "toggleAccess": "Turn the account on or off",
+      "close": "Close",
+      "usageDetails": "Usage",
+      "usageTitle": "AI usage per user",
+      "usagePeriod": "This calendar month",
+      "usageLoading": "Loading usage...",
+      "usageError": "Could not load usage.",
+      "usageRequests": "Requests this month",
+      "usageRequestsToday": "Requests today",
+      "inputTokens": "Input tokens",
+      "outputTokens": "Output tokens",
+      "usageByFeature": "By feature",
+      "usageBySource": "By source",
+      "usageCategory": "Category",
+      "usagePrivacyNote": "Registered requests, tokens and estimated AI cost only; no conversation content. Costs without a user association appear only in the platform overview.",
+      "usageFeatureLabels": {
+        "finn_chat": "CFO conversations",
+        "trade_review": "Trade reviews",
+        "reports": "Reports",
+        "translation": "Translations",
+        "strategy_setup": "Strategy and setup",
+        "admin_tools": "Admin tools",
+        "other": "Other"
+      },
+      "usageSourceLabels": {
+        "live_user": "Live user",
+        "background_job": "Background jobs",
+        "qa_user": "QA",
+        "staging_user": "Staging",
+        "admin_tool": "Admin tool",
+        "other": "Other"
+      }
+    },
+    "logs": {
+      "privacyHidden": "Log details hidden for privacy",
+      "finnV2IssuesTitle": "CFO 2.0 issues",
+      "finnV2IssuesDescription": "The ten most recent failed or unavailable CFO 2.0 runs, without message content.",
+      "finnV2NoIssues": "No CFO 2.0 issues found.",
+      "finnV2Status": "Status",
+      "finnV2ErrorCode": "Error code",
+      "finnV2TraceId": "Trace ID",
+      "analysisError": "Failed to run analysis. Check the logs.",
+      "title": "System logs",
+      "titlePrefix": "System",
+      "titleAccent": "logs",
+      "subtitle": "Real-time overview of platform activity, security alerts, and internal system signals.",
+      "analyzeErrors": "Analyze errors",
+      "refresh": "Refresh",
+      "aiDiagnosisReport": "AI diagnosis report",
+      "priority": "priority",
+      "rootCause": "Root cause",
+      "impact": "Impact",
+      "suggestedFix": "Suggested fix",
+      "category": "Category",
+      "action": "Action",
+      "searchPlaceholder": "Search by source...",
+      "allLevels": "All levels",
+      "levels": {
+        "info": "Info",
+        "warning": "Warnings",
+        "error": "Errors only",
+        "critical": "Critical only"
+      },
+      "allSources": "All sources",
+      "sources": {
+        "auth": "Auth",
+        "api": "API",
+        "ai": "AI",
+        "marketData": "Market data",
+        "db": "Database"
+      },
+      "table": {
+        "timestamp": "Timestamp",
+        "source": "Source",
+        "level": "Level",
+        "message": "Message",
+        "endpoint": "Endpoint"
+      },
+      "internalService": "Internal service",
+      "noSystemActivity": "No system activity found",
+      "logsSyncing": "Syncing logs..."
+    }
+  },
+  "de": {
+    "ai": {
+      "loadErrorTitle": "KI-Daten nicht verfügbar",
+      "finnV2": {
+        "title": "CFO 2.0 Laufzeit",
+        "subtitle": "Läufe der letzten 24 Stunden, getrennt von KI-Kosten",
+        "runs": "Läufe",
+        "completed": "Abgeschlossen",
+        "clarifications": "Rückfragen",
+        "unavailable": "Nicht verfügbar",
+        "unavailableMessage": "CFO 2.0-Daten sind vorübergehend nicht verfügbar."
+      },
+      "loading": "KI-Statistiken werden geladen...",
+      "loadError": "Du hast keine Admin-Rechte oder die API ist offline.",
+      "noAccess": "Kein Zugriff",
+      "titlePrefix": "KI-Nutzung",
+      "titleAccent": "und Leistung",
+      "subtitle": "Übersicht über KI-Verbrauch, Cache-Verhalten, Latenz und auffällige Anomalien in Produktion.",
+      "monitoringActive": "KI-Monitoring aktiv",
+      "refresh": "Aktualisieren",
+      "metrics": {
+        "mtdResult": "MTD-Ergebnis",
+        "grossMargin": "Bruttomarge",
+        "exactHits": "Exakte Treffer",
+        "queryHashMatch": "Query-Hash-Treffer",
+        "semanticHits": "Semantische Treffer",
+        "vectorMatch": "Vektor-Übereinstimmung",
+        "avgLatency": "Ø Latenz",
+        "platformAverage": "Plattformdurchschnitt",
+        "avgCostPerCall": "Ø Kosten / KI-Call",
+        "nonCachedOnly": "Nur nicht gecachte Calls",
+        "blockedAiCost": "Blockierte KI-Kosten",
+        "quotaBlockedAttempts": "quota-blockierte Versuche",
+        "totalSavings": "Gesamtersparnis",
+        "savedAiCost": "Eingesparte KI-Kosten"
+      },
+      "sourceCards": {
+        "liveUsers": "Live-Benutzer",
+        "qaSmoke": "QA / Smoke",
+        "backgroundJobs": "Hintergrundaufgaben",
+        "stagingUsers": "Staging-Benutzer",
+        "adminTools": "Admin-Werkzeuge",
+        "unclassified": "Nicht klassifiziert"
+      },
+      "anomalies": {
+        "title": "KI-Anomalien",
+        "subtitle": "Signale, die im aktuellen KI-Einsatz zusätzliche Aufmerksamkeit brauchen.",
+        "detectedIncidents": "erkannte Vorfälle",
+        "email": "E-Mail",
+        "trace": "Trace",
+        "confidence": "Vertrauen",
+        "latency": "Latenz",
+        "normalStatus": "Systemstatus: Normal",
+        "noActiveAnomalies": "Keine aktiven Anomalien auf dem Oracle-Cloud-Node erkannt."
+      },
+      "modeLabels": {
+        "cache_exact": "Exakter Treffer",
+        "cache_semantic": "Semantischer Treffer",
+        "full_ai": "Voller KI-Call",
+        "fallback": "Plattform-Fallback"
+      },
+      "sourceLabels": {
+        "live_user": "Live-Benutzer",
+        "qa_user": "QA / Smoke",
+        "staging_user": "Staging-Benutzer",
+        "background_job": "Hintergrundjob",
+        "system": "System",
+        "unclassified": "Legacy / alte Logs"
+      },
+      "sourceHints": {
+        "live_user": "Echte Produktionsinteraktion aus der App.",
+        "qa_user": "Testbenutzer, Smoke-Runs und QA-Verkehr.",
+        "staging_user": "Nutzung auf der Staging-Umgebung.",
+        "background_job": "Automatische Reports, Agents und Celery-Jobs.",
+        "system": "Plattforminterne KI-Calls ohne User-Flow.",
+        "unclassified": "Ältere Logs von vor den neuen Quellenlabels."
+      },
+      "entryPointLabels": {
+        "unclassified": "Legacy / alte Logs",
+        "scheduledJob": "Geplanter Job",
+        "taskSuffix": " Aufgabe"
+      },
+      "entryPointPrefixes": {
+        "assistantService": "CFO / ",
+        "reportService": "Reports / "
+      },
+      "severityLabels": {
+        "critical": "Kritisch",
+        "high": "Hoch",
+        "warning": "Warnung"
+      },
+      "anomalyTypeLabels": {
+        "budget_breach": "Budgetüberschreitung",
+        "parser_recovery": "Parser-Wiederherstellung",
+        "hallucination_risk": "Halluzinationsrisiko",
+        "safety_guardrail_trigger": "Safety-Guardrail ausgelöst"
+      },
+      "rejectionReasons": {
+        "context_mismatch": "Kontextkonflikt"
+      },
+      "featurePurposeLabels": {
+        "general_help": "allgemeine hilfe",
+        "report_explain": "report-erklärung",
+        "coaching": "coaching",
+        "daily_coach": "tägliches coaching",
+        "behavioral_intelligence": "verhaltensintelligenz",
+        "preflight": "preflight",
+        "priorities": "prioritäten"
+      },
+      "sections": {
+        "gatewaySelectionMix": "Gateway-Auswahl-Mix",
+        "latencyResponseMap": "Latenz-Response-Map (ms)",
+        "rejectionAnalysis": "Ablehnungsanalyse",
+        "noRejectionsToday": "Heute keine Ablehnungen",
+        "spendBySource": "Spend nach Quelle",
+        "costliestEntryPoints": "Teuerste Entry Points",
+        "profitabilityTierDistribution": "Profitability-Tier-Verteilung",
+        "unitEconomicsPerUser": "Unit Economics pro Benutzer",
+        "featureEconomics": "Feature Economics & Margin Contribution"
+      },
+      "table": {
+        "entryPoint": "Entry Point",
+        "source": "Quelle",
+        "mtdCost": "MTD-Kosten",
+        "blocked": "Blockiert",
+        "avgPerCall": "Ø / Call",
+        "partner": "Partner",
+        "netMargin": "Net Margin",
+        "status": "Status",
+        "featureType": "Featuretyp / Zweck",
+        "usageVolume": "Nutzungsvolumen",
+        "totalCostMtd": "Gesamtkosten MTD",
+        "avgCostPerCall": "Ø Kosten / Call"
+      },
+      "unknownSource": "Unbekannte Quelle.",
+      "requests": "Requests",
+      "users": "Benutzer",
+      "estimate": "Schätzung",
+      "calls": "Calls",
+      "hits": "Treffer",
+      "assetTier": "Asset-Tier",
+      "planLabels": {
+        "basis": "Basis",
+        "pro": "Pro",
+        "premium": "Premium",
+        "free": "Gratis"
+      },
+      "monthShort": "Monat",
+      "today": "Heute",
+      "background": "Hintergrund",
+      "interactive": "Interaktiv",
+      "blocked": "Blockiert",
+      "overQuota": "Über Quote",
+      "optimized": "Optimiert",
+      "activeOrchestrationModel": "Aktives Orchestration-Modell"
+    },
+    "telemetry": {
+      "finnV2": {
+        "title": "CFO 2.0 Laufzeit",
+        "subtitle": "Aktueller Laufstatus der letzten 24 Stunden",
+        "runs": "Läufe",
+        "visible": "Sichtbar",
+        "completed": "Abgeschlossen",
+        "clarifications": "Rückfragen",
+        "unavailable": "Nicht verfügbar",
+        "latency": "Durchschnittliche Dauer",
+        "runtimeMode": "Laufzeitmodus",
+        "unavailableMessage": "CFO 2.0-Daten sind vorübergehend nicht verfügbar."
+      },
+      "loading": "Telemetrie wird geladen...",
+      "loadError": "Telemetry konnte nicht geladen werden. Prüfe Admin-Zugriff oder Runtime-Health.",
+      "unavailableTitle": "Telemetry nicht verfügbar",
+      "pageTitlePrefix": "Plattform",
+      "pageTitleAccent": "Telemetrie",
+      "pageSubtitle": "Weniger Roh-JSON, mehr schnelle Produktschlüsse. Hier siehst du, wo neue Nutzer landen, wo sie abbrechen und was sie CFO wirklich fragen.",
+      "lastUpdated": "Letztes Update",
+      "refresh": "Telemetry aktualisieren",
+      "unknown": "Unbekannt",
+      "knownSurfaces": "bekannte Oberflächen",
+      "operatorSummary": {
+        "title": "Schneller Operator-Read",
+        "subtitle": "Die Kurzfassung dessen, was diese Telemetry gerade sagt.",
+        "breakerStatus": "OpenAI-Breaker {state}",
+        "breakerActive": "aktiv",
+        "breakerCalm": "ruhig"
+      },
+      "summary": {
+        "queueBusy": "Queues laufen voll ({queueTotal}). Prüfe zuerst Broker-Tiefe und Worker-Last.",
+        "queueCalm": "Queues sind leer. Die Produktion läuft im Moment ruhig.",
+        "sessionsActive": "{dashboardRate} der neuen Sessions erreichen das Dashboard, {reportRate} erreichen den Report und {promptRate} stellen CFO direkt eine Frage.",
+        "noSessions": "Noch keine neuen Sessions im aktuellen Datensatz. Lass einen Testnutzer einen frischen Lauf machen, um den Funnel zu füllen.",
+        "topPrompt": "Die sichtbarste CFO-Frage aktuell: „{topPrompt}“",
+        "noPrompts": "Noch keine Prompts erfasst. Prüfe, ob Nutzer CFO früh genug finden.",
+        "topScreen": "Neue Nutzer landen zuerst auf {topFirstScreen}. Der aktuell meistgenutzte Screen ist {topScreen}.",
+        "noScreenTelemetry": "Screen-Telemetry ist noch leer. Die nächste Live-Session füllt sofort First Landings und Screen-Nutzung.",
+        "topBehavioralFlag": "Die Verhaltensbremse rund um {flag} wurde {count} Mal gezeigt, vor allem auf {surface}.",
+        "noBehavioralEvents": "Noch keine Behavioral-Intervention-Events sichtbar. Sobald Report oder Preflight diese Bremsen zeigen, erscheinen sie hier."
+      },
+      "metrics": {
+        "queueDepth": {
+          "title": "Queue-Tiefe",
+          "subtitle": "Status: {status}"
+        },
+        "visibleWorkers": {
+          "title": "Sichtbare Worker",
+          "runtimeUnknown": "Runtime unbekannt"
+        },
+        "finnEvents": {
+          "title": "CFO-Events",
+          "subtitle": "{decisionReviews} Entscheidungs-Reviews · {priorityRuns} Prioritätsläufe"
+        },
+        "behavioralBrake": {
+          "title": "Verhaltensbremse",
+          "subtitle": "{acknowledgements} Bestätigungen"
+        },
+        "newSessions": {
+          "title": "Neue Sessions",
+          "subtitle": "Mehrere Sessions: {multipleSessions}"
+        }
+      },
+      "behavioralFlags": {
+        "title": "Verhaltens-Flags",
+        "subtitle": "Welche Verhaltensbremsen CFO gerade am häufigsten sichtbar macht.",
+        "mostVisibleOn": "Am sichtbarsten auf {surface}.",
+        "recurringHint": "Taucht in Behavioral Interventions wiederholt auf.",
+        "empty": "Noch keine Behavioral Flags in der Produkt-Telemetry registriert."
+      },
+      "behavioralSurfaces": {
+        "title": "Verhaltens-Oberflächen",
+        "subtitle": "Wo die Verhaltensbremsen gerade hauptsächlich Nutzern gezeigt werden.",
+        "hint": "Oberfläche, auf der Behavioral Interventions gesehen oder bewusst bestätigt wurden.",
+        "empty": "Noch keine Behavioral Surfaces erfasst."
+      },
+      "queueOverview": {
+        "title": "Queue-Überblick",
+        "subtitle": "So siehst du sofort, ob die Produktion verstopft oder sauber abläuft.",
+        "workers": "{count} Worker"
+      },
+      "firstSessionFunnel": {
+        "title": "Erst-Sitzungs-Funnel",
+        "subtitle": "Hier siehst du, ob neue Nutzer das Onboarding schaffen, CFO finden und Confirm-Reibung erleben.",
+        "rows": {
+          "dashboardReached": {
+            "label": "Dashboard erreicht",
+            "help": "Von allen neuen Sessions, die wir gesehen haben."
+          },
+          "reportReached": {
+            "label": "Report erreicht",
+            "help": "Hilfreich, um zu sehen, ob der Report früh genug entdeckt wird."
+          },
+          "promptSent": {
+            "label": "CFO-Prompt gesendet",
+            "help": "{promptRate} der neuen Sessions stellen CFO bereits eine Frage."
+          },
+          "confirmReached": {
+            "label": "Confirm-Flow erreicht",
+            "help": "{confirmRate} der neuen Sessions stoßen auf einen Confirm-Moment."
+          }
+        },
+        "footer": {
+          "sessionsSeen": "{count} Sessions",
+          "stepClicked": "{count} Schritt-Klicks",
+          "stepCompleted": "{count} abgeschlossene Schritte",
+          "dashboardActivated": "{count} Dashboard-Aktivierungen"
+        }
+      },
+      "topPrompts": {
+        "title": "Top-CFO-Prompts",
+        "subtitle": "Der schnellste Weg zu sehen, was Nutzer CFO wirklich fragen.",
+        "empty": "Noch keine CFO-Prompt-Telemetry gespeichert."
+      },
+      "topScreens": {
+        "title": "Top-Screennutzung",
+        "subtitle": "Hilfreich, um zu sehen, wohin die meiste Aufmerksamkeit geht.",
+        "label": "Screennutzung",
+        "empty": "Noch keine Screen-Telemetry gespeichert."
+      },
+      "firstLandings": {
+        "title": "Erste Landungen",
+        "subtitle": "Das zeigt, wo neue Sessions wirklich beginnen.",
+        "label": "Erste Landung",
+        "empty": "Noch keine First-Landing-Daten gespeichert."
+      },
+      "confirmCtaOverview": {
+        "title": "Confirm- und CTA-Überblick",
+        "subtitle": "Wo Nutzer weitermachen und wo sie noch zögern.",
+        "stats": {
+          "opened": "Geöffnet",
+          "confirmed": "Bestätigt",
+          "canceled": "Abgebrochen"
+        },
+        "decisionReview": "Entscheidungs-Review",
+        "priorityEngine": "Prioritäts-Engine",
+        "ctaAction": "CTA-Aktion",
+        "empty": "Noch keine CTA-Klicks gespeichert."
+      },
+      "latestEvents": {
+        "title": "Neueste Events",
+        "subtitle": "Hilfreich für einen schnellen Sanity-Check ohne Roh-JSON.",
+        "empty": "Noch keine aktuellen Events verfügbar.",
+        "noScreenContext": "Kein Screen-Kontext",
+        "promptBadge": "Prompt",
+        "unknown": "Unbekannt"
+      }
+    },
+    "users": {
+      "pagination": {
+        "showing": "Zeige",
+        "of": "von",
+        "previous": "Zurück",
+        "next": "Weiter"
+      },
+      "loading": "Benutzer werden geladen...",
+      "loadError": "Du hast keine Admin-Rechte oder die API ist offline.",
+      "updateError": "Benutzer konnte nicht aktualisiert werden.",
+      "titlePrefix": "Benutzer",
+      "titleAccent": "und Zugriff",
+      "subtitle": "Verwalte Zugriff, KI-Limits und Nutzungsaktivität aller registrierten Konten.",
+      "refresh": "Aktualisieren",
+      "searchPlaceholder": "Nach E-Mail-Adresse oder Name suchen...",
+      "allPlans": "Alle Pläne",
+      "planLabels": {
+        "basis": "Basis",
+        "pro": "Pro",
+        "premium": "Premium",
+        "free": "Gratis"
+      },
+      "infoBadges": {
+        "background": "Hintergrund",
+        "blocked": "Blockiert",
+        "mtd": "MTD"
+      },
+      "infoBackground": "sind automatische Reports, Agent-Runs und Celery-Jobs für diesen Benutzer.",
+      "infoBlocked": "zeigt, wie viel KI-Traffic an Quoten scheiterte und was das ungefähr gekostet hätte.",
+      "infoMtd": "zeigt erfasste geschätzte KI-Kosten; Beträge unter einem Cent werden genauer angezeigt.",
+      "activityExplanation": "Letzte Anmeldung bedeutet eine erfolgreiche Anmeldung. App-Aktivität erfasst sichtbare Besuche und Interaktionen in der Web-App; automatische Berichte zählen nicht. Die Messung beginnt mit dieser Version.",
+      "table": {
+        "user": "Benutzer",
+        "planStatus": "Plan und Status",
+        "aiLimit": "KI-Limit",
+        "activity": "Aktivität"
+      },
+      "unknownUser": "Unbekannter Benutzer",
+      "statusActive": "Aktiv",
+      "statusBlocked": "Blockiert",
+      "dailyLimit": "Tageslimit",
+      "dailyLimitLong": "Tageslimit",
+      "costMtd": "MTD-Kosten",
+      "today": "Heute",
+      "background": "Hintergrund",
+      "blocked": "Blockiert",
+      "estimate": "Schätzung",
+      "lastSeen": "Zuletzt gesehen",
+      "lastLogin": "Letzte Anmeldung",
+      "appActivity": "Zuletzt in der App aktiv",
+      "activeDays": "Aktive Tage (30d)",
+      "interactiveAi": "KI durch Nutzer",
+      "automaticAi": "Automatische KI",
+      "otherAi": "KI mit unbekannter Quelle",
+      "notYetMeasured": "Noch nicht gemessen",
+      "unpricedRequests": "{count} Anfragen mit Tokens ohne erfasste Kosten",
+      "unpricedExplanation": "Für diese Anfragen wurden keine Kosten erfasst; 0,00 € belegt keinen Nullpreis.",
+      "createdAt": "Erstellt",
+      "aiActivity": "KI-Aktivität",
+      "never": "Nie",
+      "unknown": "Unbekannt",
+      "noUsage": "Keine Nutzung",
+      "noUsersFound": "Keine Benutzer gefunden",
+      "editUser": "Benutzer bearbeiten",
+      "plan": "Plan",
+      "access": "Zugriff",
+      "toggleAccess": "Konto aktivieren oder deaktivieren",
+      "close": "Schließen",
+      "usageDetails": "Verbrauch",
+      "usageTitle": "KI-Verbrauch pro Nutzer",
+      "usagePeriod": "Dieser Kalendermonat",
+      "usageLoading": "Verbrauch wird geladen...",
+      "usageError": "Verbrauch konnte nicht geladen werden.",
+      "usageRequests": "Anfragen diesen Monat",
+      "usageRequestsToday": "Anfragen heute",
+      "inputTokens": "Eingabetokens",
+      "outputTokens": "Ausgabetokens",
+      "usageByFeature": "Nach Funktion",
+      "usageBySource": "Nach Quelle",
+      "usageCategory": "Kategorie",
+      "usagePrivacyNote": "Nur erfasste Anfragen, Tokens und geschätzte KI-Kosten; keine Gesprächsinhalte. Kosten ohne Nutzerzuordnung erscheinen nur in der Plattformübersicht.",
+      "usageFeatureLabels": {
+        "finn_chat": "CFO-Gespräche",
+        "trade_review": "Trade-Reviews",
+        "reports": "Berichte",
+        "translation": "Übersetzungen",
+        "strategy_setup": "Strategie und Setup",
+        "admin_tools": "Adminwerkzeuge",
+        "other": "Sonstiges"
+      },
+      "usageSourceLabels": {
+        "live_user": "Live-Nutzer",
+        "background_job": "Hintergrundaufgaben",
+        "qa_user": "QA",
+        "staging_user": "Staging",
+        "admin_tool": "Adminwerkzeug",
+        "other": "Sonstiges"
+      }
+    },
+    "logs": {
+      "privacyHidden": "Logdetails aus Datenschutzgründen verborgen",
+      "finnV2IssuesTitle": "CFO 2.0 Fehler",
+      "finnV2IssuesDescription": "Die zehn neuesten fehlgeschlagenen oder nicht verfügbaren CFO 2.0 Läufe, ohne Nachrichteninhalt.",
+      "finnV2NoIssues": "Keine CFO 2.0 Fehler gefunden.",
+      "finnV2Status": "Status",
+      "finnV2ErrorCode": "Fehlercode",
+      "finnV2TraceId": "Trace-ID",
+      "analysisError": "Analyse konnte nicht ausgeführt werden. Prüfe die Logs.",
+      "title": "Systemlogs",
+      "titlePrefix": "System",
+      "titleAccent": "logs",
+      "subtitle": "Echtzeitübersicht über Plattformaktivität, Sicherheitsmeldungen und interne Systemsignale.",
+      "analyzeErrors": "Fehler analysieren",
+      "refresh": "Aktualisieren",
+      "aiDiagnosisReport": "KI-Diagnosebericht",
+      "priority": "Priorität",
+      "rootCause": "Hauptursache",
+      "impact": "Auswirkung",
+      "suggestedFix": "Vorgeschlagener Fix",
+      "category": "Kategorie",
+      "action": "Aktion",
+      "searchPlaceholder": "Nach Quelle suchen...",
+      "allLevels": "Alle Level",
+      "levels": {
+        "info": "Info",
+        "warning": "Warnungen",
+        "error": "Nur Fehler",
+        "critical": "Nur kritisch"
+      },
+      "allSources": "Alle Quellen",
+      "sources": {
+        "auth": "Auth",
+        "api": "API",
+        "ai": "KI",
+        "marketData": "Marktdaten",
+        "db": "Datenbank"
+      },
+      "table": {
+        "timestamp": "Zeitpunkt",
+        "source": "Quelle",
+        "level": "Level",
+        "message": "Meldung",
+        "endpoint": "Endpoint"
+      },
+      "internalService": "Interner Service",
+      "noSystemActivity": "Keine Systemaktivität gefunden",
+      "logsSyncing": "Logs werden synchronisiert..."
+    }
+  }
+}

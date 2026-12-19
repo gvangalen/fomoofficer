@@ -1,3 +1,4 @@
+import { AllBotTrades } from '../components/bots/AllBotTrades';
 import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
@@ -58,6 +59,7 @@ export function AutomationScreen() {
   const [filter, setFilter] = useState<AutomationFilter>('all');
   const [botActionItem, setBotActionItem] = useState<AutomationBot | null>(null);
   const [botRemoveItem, setBotRemoveItem] = useState<AutomationBot | null>(null);
+  const [pageView, setPageView] = useState<'bots'|'trades'>('bots');
   const [focusedBotId, setFocusedBotId] = useState<number | null>(null);
   const [botDetailItem, setBotDetailItem] = useState<AutomationBot | null>(null);
   const [botEditItem, setBotEditItem] = useState<AutomationBot | null>(null);
@@ -186,6 +188,8 @@ export function AutomationScreen() {
       }}
     >
       <DesktopPageHeader page="bots" />
+      <View style={{flexDirection:'row',gap:20,borderBottomWidth:1,borderColor:colors.border}}>{(['bots','trades'] as const).map(view=><Pressable key={view} accessibilityRole="tab" accessibilityState={{selected:pageView===view}} onPress={()=>setPageView(view)} style={{minHeight:44,justifyContent:'center',paddingBottom:12,borderBottomWidth:2,borderBottomColor:pageView===view?colors.accent:'transparent'}}><Text style={{color:pageView===view?colors.accent:colors.textDim,fontSize:14,fontWeight:'700'}}>{view==='bots'?'Bots':'Alle trades'}</Text></Pressable>)}</View>
+      {pageView==='trades'?<AllBotTrades/>:<>
       <View style={[styles.automationSection, { gap: 12 }]}>
         <View style={styles.automationBotsHeader}>
           <Text style={{color:colors.text,fontSize:18,fontWeight:'600'}}>Bots</Text>
@@ -252,6 +256,7 @@ export function AutomationScreen() {
         />
       ) : null}
 
+      </>}
       <BottomSheet
         visible={Boolean(botDetailItem)}
         title={botDetailItem?.name ?? 'Bot details'}

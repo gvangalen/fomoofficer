@@ -1,3 +1,4 @@
+import { HistoricalForwardReturns, BenchmarkScale } from '../components/analysis/DesktopAnalysisPanels';
 import { useAnalysisResource } from '../hooks/useAnalysisResource';
 import { MarketSearchSheet } from '../components/analysis/MarketSearchSheet';
 import { IndicatorManager } from '../components/analysis/IndicatorManager';
@@ -264,16 +265,6 @@ export function WatchlistScreen() {
     fallbackData: undefined,
     fetcher: fetchTopSetups,
   });
-  const fetchForwardReturnsMonth = useCallback(
-    () => intelligenceApi.forwardReturnsMonth(selectedSymbol),
-    [selectedSymbol],
-  );
-  const forwardReturnsMonthResource = useApiResource<ForwardReturnChartResponse[]>({
-    enabled: hasAnalysisBootstrap,
-    fallbackData: [],
-    fetcher: fetchForwardReturnsMonth,
-  });
-
   // Page navigation reads measured analysis only. Personal coach updates
   // come from the shared FINN feed; an insight model run is never a page load.
   const fetchInsight = useCallback(async () => undefined, []);
@@ -342,7 +333,6 @@ export function WatchlistScreen() {
     workspaceAssetResource.refresh();
     insightResource.refresh();
     topSetupsResource.refresh();
-    forwardReturnsMonthResource.refresh();
   }
 
   async function openIndicatorDetail(item: {
@@ -422,8 +412,7 @@ export function WatchlistScreen() {
           workspaceAssetResource.refresh();
           insightResource.refresh();
           topSetupsResource.refresh();
-          forwardReturnsMonthResource.refresh();
-        }}
+              }}
       >
         {analysisBootstrapLoading || workspaceAssetResource.loading ? (
           <LoadingSkeletonCard />
@@ -483,8 +472,7 @@ export function WatchlistScreen() {
                 workspaceAssetResource.refresh();
                 insightResource.refresh();
                 topSetupsResource.refresh();
-                forwardReturnsMonthResource.refresh();
-              }}
+                          }}
             />
           </>
         ) : (
@@ -537,6 +525,7 @@ export function WatchlistScreen() {
               onOpenIndicatorActions={openIndicatorActions}
               onOpenIndicatorDetail={openIndicatorDetail}
             />
+            <HistoricalForwardReturns key={selectedSymbol} symbol={selectedSymbol}/>
             <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'analysis-explanation', symbol: selectedSymbol, quoteCurrency: selectedQuote, prefill: `Leg de benchmark, marktfase en beschikbare indicatoren voor ${selectedSymbol}${selectedQuote ? `/${selectedQuote}` : ''} uit. Benoem ontbrekende gegevens en wat dit betekent voor mijn opgeslagen plan.` })} style={styles.phoneCfoButton}>
               <Feather name="message-circle" size={19} color="#2563EB" />
               <Text style={styles.phoneCfoButtonText}>{language === 'nl' ? 'Vraag CFO om uitleg' : language === 'de' ? 'CFO um Erklärung bitten' : 'Ask CFO to explain'}</Text>
@@ -775,6 +764,7 @@ function AnalysisContextScores({
             <View><Text style={styles.phoneBenchmarkLabel}>Benchmark</Text><Text style={[styles.phoneBenchmarkValue, { color: colors.text }]}>{combinedScore ?? '—'}<Text style={[styles.phoneBenchmarkScale, { color: colors.textMuted }]}> /100</Text></Text></View>
             <View style={styles.phonePhase}><Text style={[styles.phonePhaseLabel, { color: colors.textMuted }]}>{language === 'nl' ? 'Marktfase' : language === 'de' ? 'Marktphase' : 'Market phase'}</Text><Text style={[styles.phonePhaseValue, { color: colors.text }]}>{benchmarkSituationLabel(combinedScore, language)}</Text></View>
           </View>
+          <BenchmarkScale score={combinedScore}/>
           <View style={styles.phoneScoreEvidence}>{items.slice(0, 3).map((item) => <View key={item.label} style={styles.phoneScoreItem}><Text style={[styles.phoneScoreLabel, { color: colors.textMuted }]}>{item.label === 'Market' ? language === 'nl' ? 'Markt' : 'Market' : item.label === 'Technical' && language === 'nl' ? 'Technisch' : item.label}</Text><Text style={[styles.phoneScoreValue, { color: colorForTone(item.tone) }]}>{item.value === '—' ? '—' : `${item.value}/100`}</Text></View>)}</View>
           <Text style={styles.phoneBenchmarkHelp}>{language === 'nl' ? 'Bekijk of pas je benchmarkweging aan' : 'View or adjust benchmark weights'} <Feather name="chevron-right" size={12} /></Text>
         </Pressable>
@@ -1546,100 +1536,6 @@ function indicatorMonitorHint(row: {
     return `Controleer of ${row.label} doorschuift naar verbetering of juist verder verzwakt bij de volgende update.`;
   }
   return `Gebruik ${row.label} samen met de andere indicatoren uit ${row.assessment ? 'deze sectie' : 'het totaalbeeld'} voor context.`;
-}
-
-function HistoricalForwardReturnsCard({
-  asset,
-  rows,
-}: {
-  asset: MobileOverviewAsset;
-  rows: ForwardReturnChartResponse[];
-}) {
-  const { appearance, language } = useAppPreferences();
-  const colors = preferenceColors(appearance);
-  const matrix = buildForwardReturnMatrix(rows);
-
-  if (!matrix) {
-    return (
-      <InsightCard
-        label={`${asset.symbol} · Market`}
-        title={translate(language, 'analysis.forwardReturnsUnavailableHeadline')}
-        body={translate(language, 'analysis.forwardReturnsUnavailableBody')}
-        tone="warning"
-      />
-    );
-  }
-
-  return (
-    <CardShell emphasis="standard" style={{padding:20}}>
-      <View>
-        <Text style={styles.kicker}>{asset.symbol} · Market</Text>
-        <Text style={[styles.forwardTitle, { color: colors.text }]}>Historical forward returns</Text>
-        <Text style={[styles.forwardSubtitle, { color: colors.textMuted }]}>
-          Compare recurring returns by week, month, quarter and year.
-        </Text>
-      </View>
-
-      <View style={styles.forwardTabs}>
-        {['Week', 'Month', 'Quarter', 'Year'].map((tab, index) => (
-          <View
-            key={tab}
-            style={[
-              styles.forwardTab,
-              index === 1 ? styles.forwardTabActive : { borderColor: colors.border, backgroundColor: colors.surface },
-            ]}
-          >
-            <Text style={index === 1 ? styles.forwardTabActiveText : [styles.forwardTabText, { color: colors.textDim }]}>{tab}</Text>
-          </View>
-        ))}
-      </View>
-
-      <View style={[styles.forwardMatrix, { borderColor: colors.borderSubtle }]}>
-        <View style={[styles.forwardMatrixHeader, { borderBottomColor: colors.borderSubtle }]}>
-          <Text style={[styles.forwardMatrixHeadCell, styles.forwardYearCell]}>Year</Text>
-          {matrix.months.map((month) => (
-            <Text key={month} style={styles.forwardMatrixHeadCell}>{month}</Text>
-          ))}
-          <Text style={styles.forwardMatrixHeadCell}>Avg.</Text>
-        </View>
-        {matrix.rows.map((row, rowIndex) => (
-          <View key={row.label} style={[styles.forwardMatrixRow, rowIndex < matrix.rows.length - 1 && { borderBottomColor: colors.borderSubtle, borderBottomWidth: 1 }]}>
-            <Text style={[styles.forwardMatrixYear, { color: colors.text }]}>{row.label}</Text>
-            {row.values.map((value, index) => (
-              <View
-                key={`${row.label}-${index}`}
-                style={[
-                  styles.forwardMatrixValueCell,
-                  value === null
-                    ? { backgroundColor: colors.surfaceMuted }
-                    : value >= 0
-                      ? styles.forwardPositiveCell
-                      : styles.forwardNegativeCell,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.forwardMatrixValueText,
-                    {
-                      color:
-                        value === null
-                          ? colors.textDim
-                          : value >= 0
-                            ? '#166534'
-                            : '#991B1B',
-                    },
-                  ]}
-                >
-                  {value === null ? '—' : formatSignedPercent(value)}
-                </Text>
-              </View>
-            ))}
-            <Text style={[styles.forwardMatrixAvg, { color: colors.text }]}>{formatSignedPercent(row.average)}</Text>
-          </View>
-        ))}
-      </View>
-    </CardShell>
-  );
 }
 
 function CompactLiveChart({
