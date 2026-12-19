@@ -334,3 +334,12 @@ def test_a_resolved_partial_target_cannot_mask_composite_or_excluded_selection(q
         owner_user_id=7,conversation_id='conv-7')
     assert 'van 50' not in answer.text and '90–100' not in answer.text
     assert 'Eigen plan' not in answer.text and 'Wacht met bijkopen' not in answer.text
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score veranderd voor mijn plan en AnderPlan? Lees alleen.',
+    'Is de score veranderd voor mijn plan versus AnderPlan? Lees alleen.',
+    'Is de score veranderd voor mijn plan? Niet dat. Lees alleen.',
+])
+def test_generic_parent_reference_also_requires_complete_single_selection(question):
+    assert comparison(question=question) is None

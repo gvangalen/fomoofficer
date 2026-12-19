@@ -2049,8 +2049,9 @@ def verified_score_read_comparison(
         if len(re.findall(r"\b(?:setup|plan|strategie|strategy)\b",without_names,re.I))>1:
             return None  # Multi-parent requests keep the normal comparison resolver.
         references=numeric+quoted+named_matches
-        first_end=min((match.end() for match in references),default=None)
-        if first_end is not None and re.search(r"\b(?:en|and|of|or|versus|vs|tegenover|maar|but)\b",question[first_end:],re.I):
+        generic_parent=re.search(r"\b(?:setup|plan|strategie|strategy)\b",question,re.I)
+        first_end=min((match.end() for match in references),default=generic_parent.end() if generic_parent else None)
+        if first_end is not None and re.search(r"\b(?:en|and|of|or|versus|vs|tegenover|maar|but|niet|not|geen|zonder|without|behalve|except|excluding)\b",question[first_end:],re.I):
             return None
         negated=lambda match:bool(re.search(
             r"\b(?:niet|not|geen|zonder|without|kein\w*)\s+(?:(?:voor|for|bij|für|fur)\s+)?(?:(?:setup|plan|strategie|strategy)\s+)?[\"“‘']?\s*$",
