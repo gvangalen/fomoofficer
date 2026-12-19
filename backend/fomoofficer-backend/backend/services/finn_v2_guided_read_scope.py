@@ -1049,6 +1049,8 @@ def render_strategy_configuration_source_readback(*, question, evidence, contrac
     from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
     text = (f"De opnieuw uitgelezen strategie ‘{safe_setup_choice_name(strategy['name'])}’ "
             f"bij setup ‘{safe_setup_choice_name(setup['name'])}’ heeft een opgeslagen basisinleg van {amount} {currency}.")
+    if asks_change:
+        text = ('Uit deze actuele uitlezing kan ik niet vaststellen of en welke strategie zojuist is gewijzigd. ' + text)
     levels = []
     for key,label in (('entry','instap'),('stop_loss','stop')):
         value = _number(strategy.get(key))

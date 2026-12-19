@@ -667,6 +667,7 @@ def test_current_strategy_readback_keeps_saved_amount_without_inventing_level_un
     assert 'instap 100' in answer.text and 'stop 90' in answer.text and 'doelen 130' in answer.text
     assert '€100' not in answer.text and '€90' not in answer.text and 'bleven gelijk' not in answer.text
     assert '1 naar 120' not in answer.text and 'eerdere configuratie nodig' in answer.text
+    assert answer.text.startswith('Uit deze actuele uitlezing kan ik niet vaststellen of en welke strategie zojuist is gewijzigd.')
     assert 'valuta van deze prijsniveaus is niet bevestigd' in answer.text
 
 
@@ -712,6 +713,7 @@ def test_current_amount_question_does_not_recite_unasked_price_levels():
     rows,contract=current_strategy_readback_fixture()
     answer=render_strategy_configuration_source_readback(question='Wat is de huidige basisinleg van mijn strategie?',evidence=rows,contract=contract)
     assert '120 EUR' in answer and 'instap' not in answer and 'doelen' not in answer
+    assert 'zojuist' not in answer and 'gewijzigd' not in answer
 
 
 def test_style_question_still_explains_fresh_profile_and_plan_when_model_promotes_old_score():

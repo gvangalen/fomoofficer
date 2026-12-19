@@ -355,3 +355,19 @@ Focused612 tests pass. Actual retained style, both contradicted-clock answers,
 and confirmed strategy-readback replay completed correctly in memory; no
 provider or production claim is made by those diagnostic replays. All public
 58 cases/action18 contracts and acceptance criteria remain unchanged.
+
+## Interrupted584 gates and explicit current-only attribution
+
+Frozen584c75138 was not released. Architecture found that a current-only answer
+on “zojuist veranderd” could still imply the selected strategy was the one
+updated. The new opening explicitly states the fresh read cannot establish
+whether or which strategy was just changed, before showing named current facts.
+No action result, before/after attribution or earlier value is inferred.
+The foreign-action-ID regression requires this uncertainty; a normal current
+amount question does not receive a temporal disclaimer.
+
+The provider584 process was deliberately interrupted at11 recorded turns,
+exit130; no complete content verdict claimed. Backend584 was deliberately
+interrupted, exit2, after6885passed/7skipped; not a full-suite pass. Both
+artifacts/logs remain retained under /tmp/cfo-excluded-pair-*-584c75138.*.
+Fresh complete gates are required on the corrected frozen source.
