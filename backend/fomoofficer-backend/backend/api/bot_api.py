@@ -225,6 +225,23 @@ async def mark_bot_executed(
 # ==========================================================
 # 🟡 MANUAL ORDERS (PAPER TRADE / DISCRETIONARY)
 # ==========================================================
+@router.get("/orders/manual/status")
+async def read_manual_order_status(
+    bot_id: int = Query(gt=0),
+    idempotency_key: str = Query(min_length=8, max_length=128),
+    current_user: dict = Depends(get_current_user),
+    service: BotService = Depends(get_bot_service),
+):
+    """Read local state after an uncertain response; never contact a broker."""
+    order = await service.repository.get_manual_order_by_idempotency_key(
+        current_user["id"], idempotency_key,
+    )
+    if not order or order.get("bot_id") != bot_id:
+        # An absent row cannot prove that an in-flight request will not commit.
+        return {"found": False, "status": "unresolved", "order_id": None}
+    return {"found": True, "status": order["status"], "order_id": order["id"]}
+
+
 @router.get("/orders/manual/{order_id}/exchange-check")
 async def inspect_unknown_exact_live_order(
     order_id: int,

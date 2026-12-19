@@ -665,6 +665,16 @@ export const intelligenceApi = {
     return apiClient.get<ExchangeConnectionStatus[]>('/api/exchange/status');
   },
 
+  connectExchange(exchange: 'bitvavo' | 'bybit', apiKey: string, apiSecret: string, apiPassphrase?: string) {
+    return apiClient.post<{ status: string }>('/api/exchange/keys', {
+      exchange_name: exchange, api_key: apiKey, api_secret: apiSecret, api_passphrase: apiPassphrase || undefined,
+    });
+  },
+
+  disconnectExchange(exchange: 'bitvavo' | 'bybit') {
+    return apiClient.delete<{ status: string }>(`/api/exchange/keys/${exchange}`);
+  },
+
   connectBitvavo(apiKey: string, apiSecret: string) {
     return apiClient.post<{ status: string }>('/api/exchange/keys', {
       exchange_name: 'bitvavo', api_key: apiKey, api_secret: apiSecret,

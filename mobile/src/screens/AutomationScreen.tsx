@@ -1,3 +1,5 @@
+import { BotBacktest } from '../components/bots/BotBacktest';
+import { ManualOrderPanel } from '../components/bots/ManualOrderPanel';
 import { AllBotTrades } from '../components/bots/AllBotTrades';
 import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -237,7 +239,7 @@ export function AutomationScreen() {
             onOpenActions={openBotActions}
           />
           {focusedBot ? <View style={{borderWidth:1,borderColor:colors.border,borderRadius:16,padding:20}}>
-            <AutomationBotDetailSheet key={focusedBot.id} bot={focusedBot} onEdit={() => editBot(focusedBot)} onAskFinn={() => openFinn({ source: 'automation-focused-bot', symbol: focusedBot.symbol, quoteCurrency: focusedBot.quoteCurrency, prefill: `Bespreek de status van ${focusedBot.name}.` })}/>
+            <AutomationBotDetailSheet key={focusedBot.id} bot={focusedBot} onOrderUpdated={() => { overviewResource.refresh(); configsResource.refresh(); portfoliosResource.refresh(); decisionResource.refresh(); setTradesRefreshKey(v=>v+1); }} onEdit={() => editBot(focusedBot)} onAskFinn={() => openFinn({ source: 'automation-focused-bot', symbol: focusedBot.symbol, quoteCurrency: focusedBot.quoteCurrency, prefill: `Bespreek de status van ${focusedBot.name}.` })}/>
           </View>:null}
         </>
       ) : null}
@@ -268,6 +270,7 @@ export function AutomationScreen() {
           <AutomationBotDetailSheet
             key={botDetailItem.id}
             bot={botDetailItem}
+            onOrderUpdated={() => { overviewResource.refresh(); configsResource.refresh(); portfoliosResource.refresh(); decisionResource.refresh(); setTradesRefreshKey(v=>v+1); }}
             onAskFinn={() =>
               openFinn({
                 prefill: `Open the automation context for ${botDetailItem.name} on ${botDetailItem.symbol}. Explain status, risk and next review step.`,
@@ -373,7 +376,9 @@ function AutomationBotDetailSheet({
   bot,
   onAskFinn,
   onEdit,
+  onOrderUpdated,
 }: {
+  onOrderUpdated: () => void;
   bot: AutomationBot;
   onAskFinn: () => void;
   onEdit: () => void | Promise<void>;
@@ -417,6 +422,8 @@ function AutomationBotDetailSheet({
         </>}
         <Pressable accessibilityRole="button" onPress={() => today.refresh()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>Beslissing vernieuwen</Text></Pressable>
       </View>
+      <ManualOrderPanel key={`order-${bot.id}`} bot={bot} onUpdated={() => { today.refresh(); trades.refresh(); onOrderUpdated(); }} />
+      <BotBacktest key={`backtest-${bot.id}`} botId={bot.id} />
       <View style={{ gap: 10 }}>
         <Text style={[typography.sectionTitle, { color: colors.text }]}>Recente transacties</Text>
         {trades.loading ? <Text style={{ color: colors.textMuted }}>Transacties laden…</Text> : trades.error ? <Text style={{ color: colors.warning }}>{trades.error.message}</Text> : trades.data.length === 0 ? <Text style={{ color: colors.textMuted }}>Geen transacties beschikbaar voor deze bot.</Text> : trades.data.filter(trade => trade.symbol === bot.symbol).map(trade => <View key={trade.id} style={{ borderBottomWidth: 1, borderColor: colors.borderSubtle, paddingVertical: 10 }}>
