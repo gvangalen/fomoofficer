@@ -314,3 +314,23 @@ def test_score_comparison_does_not_replace_other_requested_fields_or_unresolved_
 ])
 def test_current_read_comparison_cannot_answer_a_future_score_request(question):
     assert comparison(question=question) is None
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score veranderd voor setup “Eigen plan” in vergelijking met “AnderPlan”? Lees alleen.',
+    'Is de score veranderd voor setup 9 in vergelijking met AnderPlan? Lees alleen.',
+    'Is de score veranderd voor mijn plan in vergelijking met AnderPlan? Lees alleen.',
+    'Is de score veranderd voor mijn plan? Niet voor setup 9. Lees alleen.',
+    'Is de score veranderd voor setup Eigen plan maar niet voor setup 9? Lees alleen.',
+    'Is de score veranderd voor setup 9 en AnderPlan? Lees alleen.',
+    'Is de score veranderd voor setup “Eigen plan” en “AnderPlan”? Lees alleen.',
+    'Is de score veranderd voor mijn plan en mijn strategie? Lees alleen.',
+])
+def test_a_resolved_partial_target_cannot_mask_composite_or_excluded_selection(question):
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text='Welk plan bedoel je?',
+        response_id='draft',tool_trace=({'result':{'results':comparison_rows()}},),uses_previous_response=True,
+        turn_contract={'targets':[{'setup_id':9}]}),proposal_analysis=None,previous_response=prior_response(),locale='nl')
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam',
+        owner_user_id=7,conversation_id='conv-7')
+    assert 'van 50' not in answer.text and '90–100' not in answer.text
+    assert 'Eigen plan' not in answer.text and 'Wacht met bijkopen' not in answer.text

@@ -1893,12 +1893,14 @@ def verified_score_read_comparison(
             or set(facts.explicit_entities) & {'bot','portfolio','profile','report','watchlist'}
             or re.search(r"\b(?:besluit\w*|beslissing\w*|voorstel\w*|order\w*|decision\w*)\b",question,re.I)):
         return None
-    from backend.services.finn_v2_turn_contract import _requested_fields
+    from backend.services.finn_v2_turn_contract import _requested_fields, requests_comparison
     score_subject=bool(re.search(r"\b(?:score\w*|benchmark\w*)\b",question,re.I))
     situation_subject=bool(re.search(r"\b(?:situatie|situation|lage)\b",question,re.I)
                            and re.search(r"\b(?:plan|setup|strategie|strategy)\b",question,re.I))
     if (not (score_subject or situation_subject)
-            or set(_requested_fields(question)) - {'asset'}):
+            or set(_requested_fields(question)) - {'asset'}
+            or requests_comparison(question)
+            or (turn_contract or {}).get('answer_type') in {'compare','weigh','list'}):
         return None
     prior=project_verified_turn(previous)
     if not prior:
@@ -2037,8 +2039,21 @@ def verified_score_read_comparison(
         named_matches=[match for name in known_names for match in re.finditer(
             rf"(?<!\w){re.escape(name)}(?!\w)",question,re.I)]
         explicit=bool(numeric or quoted or named_matches)
+        all_quotes=re.findall(r"[\"“‘']([^\"”’']+)[\"”’']",question)
+        if any(' '.join(label.casefold().split()) not in {
+                ' '.join(name.casefold().split()) for name in known_names} for label in all_quotes):
+            return None
+        without_names=question
+        for name in sorted(known_names,key=len,reverse=True):
+            without_names=re.sub(re.escape(name),' ',without_names,flags=re.I)
+        if len(re.findall(r"\b(?:setup|plan|strategie|strategy)\b",without_names,re.I))>1:
+            return None  # Multi-parent requests keep the normal comparison resolver.
+        references=numeric+quoted+named_matches
+        first_end=min((match.end() for match in references),default=None)
+        if first_end is not None and re.search(r"\b(?:en|and|of|or|versus|vs|tegenover|maar|but)\b",question[first_end:],re.I):
+            return None
         negated=lambda match:bool(re.search(
-            r"\b(?:niet|not|geen|zonder|without|kein\w*)\s+(?:(?:setup|plan|strategie|strategy)\s+)?[\"“‘']?\s*$",
+            r"\b(?:niet|not|geen|zonder|without|kein\w*)\s+(?:(?:voor|for|bij|für|fur)\s+)?(?:(?:setup|plan|strategie|strategy)\s+)?[\"“‘']?\s*$",
             question[max(0,match.start()-48):match.start()],re.I))
         if any(negated(match) for match in numeric+quoted+named_matches):
             return None
