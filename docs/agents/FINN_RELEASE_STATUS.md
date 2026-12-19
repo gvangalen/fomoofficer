@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Exact-pair score coaching repair (19 December 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`; authenticated acceptance is pending.
+Phase: `FIRST_TURN_REPAIR_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
 Only active goal: fix the first-turn BTC/USDT question using a BTC/EUR score,
 preserve prior selected-plan/bot reasoning, fully validate/deploy/retest.
 Branch `codex/cfo-exact-pair-score-20261219`; base main/live
@@ -47,9 +47,18 @@ At2026-12-19T11:45:41Z Build measured main/backend/frontend exact566552e83,
 both public HTTP200, backend statusok, both buildtimes2026-12-19T11:43:24Z.
 [Public deployment proof](../operations/cfo-exact-pair-deploy-proof-566552e83.json).
 Merged application/config trees match the frozen a144 source exactly.
-The immutable live goal is now eligible for the existing independent QA
-Agent on this SHA; no live verdict is claimed yet. No main/deploy changes
-are permitted during the official QA execution. Build does not invoke
+Independent QA completed33 browser turns:32 passed, original firstUSDT
+question and refresh/repeat/reverse/otherasset passed. Auth50484394524 and
+existing-run transport50484551841 passed sequentially, businesswrites0;
+ownerGET/SSE200 exactterminal envelopes and otherowner404/revoke/reuse401.
+Overall supported scope is NOT_ACCEPTED: explicit correction 'BTC/USDT,
+niet BTC/EUR' still emits both correctly labelled scored analyses instead
+of excludingEUR. This is separate from the repaired firstturn score swap.
+[Terminal live report](../operations/cfo-exact-pair-live-qa-566552e83.md),
+SHA256 `231f40162fcdc5fd35009fe4905ad8b50128a70a8807c10aefafb3a04497362d`. Independent final identity2026-12-19T12:01:33Z
+remained exact566552e83; actualAutoDeploysuccess and laterduplicate skipped,
+nonepending. OfficialQAterminal; preserve this failure in the next focused
+correction and do not infer hidden backend cause from the browser report. Build does not invoke
 protected QA or inspect its fixture. The full controlled-production52-fixture
 matrix remains unsupported/UNTESTED; local success does not waive it.
 
