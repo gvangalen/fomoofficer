@@ -854,3 +854,22 @@ def test_current_strategy_readback_accepts_the_exact_quoted_possessive_subject()
     question='Wat is de huidige basisinleg van mijn ‘Huidige strategie’?'
     contract['question']=question
     assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+@pytest.mark.parametrize('question', [
+    'Wat is de huidige basisinleg van mijn andere opgeslagen strategie?',
+    'Wat is de huidige basisinleg van mijn strategie? De naam is Andere opgeslagen strategie.',
+    'Wat is de huidige basisinleg van mijn onbekende huidige strategie?',
+    'Wat is de huidige basisinleg van mijn strategie? Gebruik een andere naam.',
+])
+def test_current_strategy_readback_requires_the_entire_request_reference_to_be_understood(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract.update(question=question,focused_strategy_id=92)
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text

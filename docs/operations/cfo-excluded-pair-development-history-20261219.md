@@ -412,3 +412,18 @@ name cannot become the selected name. Matching literal names (including their
 punctuation), known current reads and typed numeric identities remain covered.
 652 focused tests and all four retained failure replays pass. No complete gates
 or new production deployment were started on the rejected intermediate source.
+
+## Complete request boundary replaces name-token heuristics
+
+Source QA bb96 retained a wrong-reference P2: “mijn andere opgeslagen strategie”
+and a separate explicit name clause still matched a last-adjective heuristic.
+The report is retained. The next correction removes the prefix/tail heuristics
+and recognizes the entire request for this narrow post-unit-rejection fallback:
+one factual current-amount read or the current-only post-change read, with one
+unqualified/current reference or the exact source-derived literal name/ID.
+All additional unfamiliar named/composite prose remains with the ordinary
+resolver/clarification path. Literal names are regex-escaped and keep punctuation.
+Parent, ID/name focus, explicit exclusion, source and all emitted-fact checks
+remain mandatory. This is not a new general advice selector.
+656 focused tests and all four retained failure replays pass. No complete gates
+were started on the rejected bb96 source; no new deployment occurred.
