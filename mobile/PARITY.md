@@ -93,3 +93,25 @@ of opening a generic conversation.
 Documentation reality: docs/agents/qa.md still calls mobile automated tests
 undefined; mobile/package.json actually defines test:chat. Validation used that
 verified existing command, as also documented in the Build entry points.
+
+## Desktop visual alignment
+
+The mobile presentation now shares the desktop slate text, white surfaces, blue
+accent and border palette, with one system-sans scale for headings, body text,
+metadata and controls. Legacy extra-heavy weights and tiny text were normalized;
+shared cards use flat borders. The familiar blue CFO logo/send control and
+composer shape are restored while the full-width glass entry and navigation
+remain available. This batch changes presentation only.
+
+Visual QA accepted 390/320 px Portfolio, Analyse, Plan, Bots, CFO, Reports,
+review details, Profile and the chat. Bot filters wrap instead of truncating;
+the Plan heading/action wrap at narrow widths. Long-chat reading position
+survived resize, and the next reply followed to the bottom. Existing NL/EN
+report-content mixing remains outside this presentation batch.
+
+Validation passed: TypeScript, 106/106 existing tests, Expo lint (0 errors,
+81 warnings), web/iOS/Android exports, signed native Release and strict codesign.
+The updated native build installed and launched on the connected iPhone with
+its retained session; Portfolio styling was visually observed. Device Hub
+remote taps returned noWindowsAvailable, so this batch does not claim another
+physical interaction pass for all screens. Synthetic UI QA covers those routes.

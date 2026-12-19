@@ -1313,7 +1313,7 @@ function MarketCompanionCard({ companion }: { companion: Extract<ReportCompanion
       <Text style={[styles.companionTitle, { color: colors.text }]}>Marktanalyse</Text>
 
       <View style={styles.marketBlock}>
-        <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>BITCOIN PRIJS</Text>
+        <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>BITCOIN PRIJS</Text>
         <View style={styles.marketPriceRow}>
           <Text style={{ fontSize: 20, color: colors.text, fontWeight: '700' }}>{formatCurrency(companion.price)}</Text>
           <Text style={[styles.marketChange, { color: companion.change >= 0 ? theme.colors.success : theme.colors.danger }]}>
@@ -1323,14 +1323,14 @@ function MarketCompanionCard({ companion }: { companion: Extract<ReportCompanion
       </View>
 
       <View style={styles.marketBlock}>
-        <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>TOTAAL VOLUME</Text>
+        <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>TOTAAL VOLUME</Text>
         <Text style={{ fontSize: 18, color: colors.text, fontWeight: '700' }}>{formatFullNumber(companion.volume)}</Text>
       </View>
 
       <View style={[styles.companionScoreGrid, { borderTopColor: colors.border }]}>
         {companion.scores.map((score, index) => (
           <View key={`${score.label}-${index}`} style={{ flex: 1, minWidth: '45%', gap: 2 }}>
-            <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{score.label.toUpperCase()}</Text>
+            <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{score.label.toUpperCase()}</Text>
             <Text style={{ fontSize: 14, color: colorForTone(score.tone), fontWeight: '700' }}>{score.value}</Text>
           </View>
         ))}
@@ -1380,12 +1380,12 @@ function SetupCompanionCard({ companion }: { companion: Extract<ReportCompanion,
       <Text style={[styles.companionTitle, { color: colors.text }]}>Optimale Setup</Text>
       
       <View style={{ paddingVertical: 8, gap: 2 }}>
-        <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>BESTE MATCH</Text>
+        <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>BESTE MATCH</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 20, color: colors.text, fontWeight: '700' }}>{companion.name}</Text>
           <StatusChip label={`${Math.round(companion.score)}%`} tone={toneForScore(companion.score)} />
         </View>
-        <Text style={{ fontSize: 13, color: colors.textDim }}>{companion.symbol} · {companion.timeframe}</Text>
+        <Text style={{ fontSize: 14, color: colors.textDim }}>{companion.symbol} · {companion.timeframe}</Text>
       </View>
 
       {companion.topSetups.length > 0 ? (
@@ -1422,7 +1422,7 @@ function StrategyCompanionCard({ companion }: { companion: Extract<ReportCompani
       <Text style={[styles.companionSub, { color: colors.textDim }]}>{companion.symbol} · {companion.timeframe}</Text>
 
       <View style={{ paddingVertical: 8, gap: 2 }}>
-        <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{companion.entry === null ? 'REFERENTIEPRIJS' : 'INSTAPPRIJS'}</Text>
+        <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{companion.entry === null ? 'REFERENTIEPRIJS' : 'INSTAPPRIJS'}</Text>
         <Text style={{ fontSize: 18, color: colors.text, fontWeight: '700' }}>{formatCurrency(companion.entry ?? 0)}</Text>
       </View>
 
@@ -1430,7 +1430,7 @@ function StrategyCompanionCard({ companion }: { companion: Extract<ReportCompani
         <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
           {companion.targets.slice(0, 4).map((target, index) => (
             <View key={`${target}-${index}`} style={{ paddingVertical: 2, paddingHorizontal: 6, borderRadius: theme.radius.pill, borderWidth: 0.5, borderColor: colors.border }}>
-              <Text style={{ fontSize: 11, color: colors.textMuted }}>{target}</Text>
+              <Text style={{ fontSize: 12, color: colors.textMuted }}>{target}</Text>
             </View>
           ))}
         </View>
@@ -1438,11 +1438,11 @@ function StrategyCompanionCard({ companion }: { companion: Extract<ReportCompani
 
       <View style={[styles.companionSplit, { borderTopColor: colors.border, marginTop: 12 }]}>
         <View>
-          <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>STOP-LOSS</Text>
+          <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>STOP-LOSS</Text>
           <Text style={{ fontSize: 14, color: colors.text, fontWeight: '700' }}>{formatCurrency(companion.stopLoss ?? 0)}</Text>
         </View>
         <View style={styles.alignRight}>
-          <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>VERTROUWEN</Text>
+          <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>VERTROUWEN</Text>
           <Text style={{ fontSize: 14, color: colorForTone(toneForScore(companion.confidence ?? 0)), fontWeight: '700' }}>{companion.confidence === null ? '-' : `${Math.round(companion.confidence)}%`}</Text>
         </View>
       </View>
@@ -1467,22 +1467,22 @@ function BotCompanionCard({ companion }: { companion: Extract<ReportCompanion, {
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 }}>
         <View>
-          <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>ACTIE</Text>
+          <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>ACTIE</Text>
           <Text style={{ fontSize: 18, color: colorForTone(actionTone), fontWeight: '700' }}>{companion.action.toUpperCase()}</Text>
         </View>
         <View style={styles.alignRight}>
-          <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>VERTROUWEN</Text>
+          <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>VERTROUWEN</Text>
           <Text style={{ fontSize: 18, color: colorForTone(toneForScore(companion.confidence ?? 0)), fontWeight: '700' }}>{companion.confidence === null ? '-' : `${Math.round(companion.confidence)}%`}</Text>
         </View>
       </View>
 
       <View style={[styles.companionSplit, { borderTopColor: colors.border }]}>
         <View>
-          <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>ORDERGROOTTE</Text>
+          <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>ORDERGROOTTE</Text>
           <Text style={{ fontSize: 14, color: colors.text, fontWeight: '700' }}>{companion.amount === null ? '-' : `EUR ${formatCompactNumber(companion.amount)}`}</Text>
         </View>
         <View style={styles.alignRight}>
-          <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>SETUP MATCH</Text>
+          <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>SETUP MATCH</Text>
           <Text style={{ fontSize: 14, color: colorForTone(toneForScore(companion.setupMatch ?? 0)), fontWeight: '700' }}>{companion.setupMatch === null ? '-' : `${Math.round(companion.setupMatch)}%`}</Text>
         </View>
       </View>
@@ -2429,11 +2429,11 @@ const styles = StyleSheet.create({
   reflectionHeroLabel: {
     fontSize: 14,
     fontWeight: '700',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   reflectionHeroHeadline: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 22,
     marginTop: theme.spacing.md,
   },
@@ -2451,7 +2451,7 @@ const styles = StyleSheet.create({
     color: theme.colors.accent,
     fontSize: 15,
     fontWeight: '700',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   reflectionHeaderRow: {
     alignItems: 'flex-end',
@@ -2469,7 +2469,7 @@ const styles = StyleSheet.create({
   reflectionDate: {
     fontSize: 14,
     fontWeight: '500',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   reflectionCard: {
     borderRadius: 16,
@@ -2503,27 +2503,27 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   reflectionInsightLabel: {
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.8,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   reflectionInsightTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    lineHeight: 16,
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 19,
     marginTop: 1,
   },
   reflectionInsightBody: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
-    lineHeight: 14,
+    lineHeight: 16,
     marginTop: 1,
   },
   reflectionInsightFoot: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
-    lineHeight: 13,
+    lineHeight: 16,
     marginTop: 2,
   },
   reflectionMomentsHeader: {
@@ -2534,12 +2534,12 @@ const styles = StyleSheet.create({
   reflectionMomentsTitle: {
     fontSize: 16,
     fontWeight: '700',
-    lineHeight: 20,
+    lineHeight: 22,
   },
   reflectionMomentsCount: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
-    lineHeight: 16,
+    lineHeight: 19,
   },
   reflectionMomentRow: {
     alignItems: 'center',
@@ -2555,7 +2555,7 @@ const styles = StyleSheet.create({
   reflectionMomentTime: {
     fontSize: 12,
     fontWeight: '500',
-    lineHeight: 14,
+    lineHeight: 16,
     width: 40,
   },
   reflectionMomentCopy: {
@@ -2565,24 +2565,24 @@ const styles = StyleSheet.create({
   reflectionMomentTitle: {
     fontSize: 12,
     fontWeight: '600',
-    lineHeight: 15,
+    lineHeight: 16,
   },
   reflectionMomentMeta: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '500',
-    lineHeight: 12,
+    lineHeight: 16,
     marginTop: 1,
   },
   reflectionReportLabel: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 2.2,
     textTransform: 'uppercase',
   },
   reflectionReportSub: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
-    lineHeight: 17,
+    lineHeight: 19,
     marginTop: 4,
   },
   reflectionReportOverview: {
@@ -2638,13 +2638,13 @@ const styles = StyleSheet.create({
   },
   reflectionFinnMetricInlineLabel: {
     ...typography.body,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   reflectionFinnMetricInlineValue: {
     fontSize: 24,
-    fontWeight: '900',
-    lineHeight: 28,
+    fontWeight: '700',
+    lineHeight: 33,
   },
   reflectionFinnInsightGrid: {
     gap: 12,
@@ -2659,7 +2659,7 @@ const styles = StyleSheet.create({
   },
   reflectionFinnInsightLabel: {
     ...typography.metricLabelStrong,
-    letterSpacing: 1.8,
+    letterSpacing: 0.8,
   },
   reflectionFinnInsightBody: {
     fontSize: 15,
@@ -2705,7 +2705,7 @@ const styles = StyleSheet.create({
   },
   reflectionFinnAsideLabel: {
     ...typography.metricLabelStrong,
-    letterSpacing: 1.8,
+    letterSpacing: 0.8,
   },
   reflectionFinnAsideBody: {
     ...typography.body,
@@ -2743,7 +2743,7 @@ const styles = StyleSheet.create({
   reflectionFinnActivityTitle: {
     ...typography.sectionTitle,
     fontSize: 16,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   reflectionFinnActivityBody: {
     ...typography.body,
@@ -2783,7 +2783,7 @@ const styles = StyleSheet.create({
   },
   reflectionReportOverviewLabel: {
     ...typography.metricLabelStrong,
-    letterSpacing: 1.8,
+    letterSpacing: 0.8,
   },
   reflectionReportOverviewTitle: {
     ...typography.heroTitle,
@@ -2959,8 +2959,8 @@ const styles = StyleSheet.create({
   },
   reflectionInlineChange: {
     fontSize: 15,
-    fontWeight: '800',
-    lineHeight: 18,
+    fontWeight: '700',
+    lineHeight: 21,
     marginLeft: 10,
   },
   reflectionInlineVolume: {
@@ -2979,14 +2979,14 @@ const styles = StyleSheet.create({
     minWidth: 56,
   },
   reflectionInlineScoreChipLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
-    lineHeight: 12,
+    lineHeight: 16,
   },
   reflectionInlineScoreChipValue: {
     fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 16,
+    fontWeight: '700',
+    lineHeight: 19,
     marginTop: 2,
   },
   reflectionInlineIndicatorRow: {
@@ -3009,36 +3009,36 @@ const styles = StyleSheet.create({
   reflectionInlineIndicatorTitle: {
     fontSize: 12,
     fontWeight: '700',
-    lineHeight: 15,
+    lineHeight: 16,
   },
   reflectionInlineIndicatorText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
-    lineHeight: 14,
+    lineHeight: 16,
     marginTop: 2,
   },
   reflectionInlineIndicatorScore: {
     fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 16,
+    fontWeight: '700',
+    lineHeight: 19,
     marginLeft: 8,
   },
   reflectionInlinePrimary: {
     fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 18,
+    fontWeight: '700',
+    lineHeight: 19,
     marginTop: 8,
   },
   reflectionInlineSub: {
     fontSize: 12,
     fontWeight: '500',
-    lineHeight: 15,
+    lineHeight: 16,
     marginTop: 2,
   },
   reflectionInlineMetricScore: {
     fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 16,
+    fontWeight: '700',
+    lineHeight: 19,
   },
   reflectionConclusionBox: {
     borderRadius: 14,
@@ -3050,12 +3050,12 @@ const styles = StyleSheet.create({
   reflectionConclusionTitle: {
     fontSize: 14,
     fontWeight: '700',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   reflectionConclusionBody: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
-    lineHeight: 17,
+    lineHeight: 19,
     marginTop: 4,
   },
   reflectionReportFooter: {
@@ -3067,7 +3067,7 @@ const styles = StyleSheet.create({
   reflectionFooterMeta: {
     fontSize: 12,
     fontWeight: '500',
-    lineHeight: 15,
+    lineHeight: 16,
   },
   summaryCard: {
     borderRadius: theme.radius.md,
@@ -3096,8 +3096,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   summaryLabel: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -3124,8 +3124,8 @@ const styles = StyleSheet.create({
   },
   reportActionText: {
     color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -3140,7 +3140,7 @@ const styles = StyleSheet.create({
   },
   actionValue: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0,
     marginTop: theme.spacing.xs,
   },
@@ -3174,7 +3174,7 @@ const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     flex: 1,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   companionListRow: {
     alignItems: 'center',
@@ -3185,12 +3185,12 @@ const styles = StyleSheet.create({
   companionListValue: {
     color: theme.colors.text,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   companionMeta: {
     color: theme.colors.textMuted,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -3205,9 +3205,9 @@ const styles = StyleSheet.create({
   companionPrimary: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0,
-    lineHeight: 22,
+    lineHeight: 25,
     marginTop: theme.spacing.md,
   },
   companionRow: {
@@ -3226,13 +3226,13 @@ const styles = StyleSheet.create({
   companionSub: {
     color: theme.colors.textDim,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: theme.spacing.xs,
   },
   companionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   companionScoreGrid: {
     borderTopColor: theme.colors.border,
@@ -3254,7 +3254,7 @@ const styles = StyleSheet.create({
   },
   companionScoreValue: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: theme.spacing.xs,
   },
   generated: {
@@ -3264,7 +3264,7 @@ const styles = StyleSheet.create({
   heroDate: {
     color: theme.colors.textMuted,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: theme.spacing.md,
   },
   heroFooter: {
@@ -3306,7 +3306,7 @@ const styles = StyleSheet.create({
   highlightName: {
     color: theme.colors.text,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   highlightText: {
@@ -3336,11 +3336,11 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     flex: 1,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   indicatorScore: {
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   indicatorText: {
     color: theme.colors.textMuted,
@@ -3374,8 +3374,8 @@ const styles = StyleSheet.create({
   },
   periodShortcutText: {
     color: theme.colors.textMuted,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   periodShortcutTextActive: {
     color: theme.colors.white,
@@ -3431,7 +3431,7 @@ const styles = StyleSheet.create({
   },
   marketChange: {
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   marketPrice: {
     color: theme.colors.text,
@@ -3519,14 +3519,14 @@ const styles = StyleSheet.create({
   reportSectionLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   reportSectionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   sectionCompanions: {
@@ -3535,7 +3535,7 @@ const styles = StyleSheet.create({
   splitValue: {
     color: theme.colors.text,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: theme.spacing.xs,
   },
   targetChip: {
@@ -3549,7 +3549,7 @@ const styles = StyleSheet.create({
   targetText: {
     color: theme.colors.textMuted,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   targetWrap: {
     flexDirection: 'row',
@@ -3560,14 +3560,14 @@ const styles = StyleSheet.create({
   sectionLabel: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   sectionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
 });

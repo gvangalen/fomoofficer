@@ -66,7 +66,8 @@ export function WatchlistScreen() {
   const isFocused = useIsFocused();
   const { context, updateContext } = useIntelligenceContext();
   const { openFinn } = useFinnOverlay();
-  const { language } = useAppPreferences();
+  const { appearance, language } = useAppPreferences();
+  const colors = preferenceColors(appearance);
   const selectedSymbol = context.asset;
   const fetchOverview = useCallback(() => mobileApi.overview(undefined, undefined, true), []);
   const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
@@ -492,7 +493,7 @@ export function WatchlistScreen() {
               <View style={styles.phoneMarketControls}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Markt kiezen" onPress={() => setMarketPickerVisible(true)} style={styles.phoneMarketSelector}>
                   <AssetIcon symbol={selectedAsset.symbol} logoUrl={selectedAsset.logo_url} size={28} />
-                  <Text style={styles.phoneMarketName}>{selectedAsset.symbol}{displayQuote ? `/${displayQuote}` : ''}</Text>
+                  <Text style={[styles.phoneMarketName, { color: colors.text }]}>{selectedAsset.symbol}{displayQuote ? `/${displayQuote}` : ''}</Text>
                   <Feather name="chevron-down" size={17} color="#64748B" />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel="Markt toevoegen" onPress={() => setMarketSearchVisible(true)} style={styles.phoneAddMarket}>
@@ -500,9 +501,9 @@ export function WatchlistScreen() {
                   <Text style={styles.phoneAddMarketLabel}>{language === 'nl' ? 'Markt' : language === 'de' ? 'Markt' : 'Market'}</Text>
                 </Pressable>
               </View>
-              {usesExactMarket && availableQuotes.length > 1 ? <View style={styles.phoneQuotes}>{availableQuotes.map((quote) => <Pressable key={quote} accessibilityRole="button" accessibilityState={{ selected: quote === selectedQuote }} onPress={() => updateContext({ asset: selectedSymbol, quoteCurrency: quote, screen: 'Analysis' })} style={[styles.phoneQuote, quote === selectedQuote && styles.phoneQuoteActive]}><Text style={{ color: quote === selectedQuote ? '#2856F5' : '#64748B', fontWeight: '600' }}>{quote}</Text></Pressable>)}</View> : null}
+              {usesExactMarket && availableQuotes.length > 1 ? <View style={styles.phoneQuotes}>{availableQuotes.map((quote) => <Pressable key={quote} accessibilityRole="button" accessibilityState={{ selected: quote === selectedQuote }} onPress={() => updateContext({ asset: selectedSymbol, quoteCurrency: quote, screen: 'Analysis' })} style={[styles.phoneQuote, quote === selectedQuote && styles.phoneQuoteActive]}><Text style={{ color: quote === selectedQuote ? theme.colors.accent : '#64748B', fontWeight: '600' }}>{quote}</Text></Pressable>)}</View> : null}
               <View style={styles.phonePriceRow}>
-                <Text style={styles.phonePrice}>{marketPriceLabel(selectedAsset.price, displayQuote, language === 'nl' ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US')}</Text>
+                <Text style={[styles.phonePrice, { color: colors.text }]}>{marketPriceLabel(selectedAsset.price, displayQuote, language === 'nl' ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US')}</Text>
                 <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
               </View>
             </View>
@@ -770,10 +771,10 @@ function AnalysisContextScores({
           ]}
         >
           <View style={styles.phoneBenchmarkRow}>
-            <View><Text style={styles.phoneBenchmarkLabel}>Benchmark</Text><Text style={styles.phoneBenchmarkValue}>{combinedScore ?? '—'}<Text style={styles.phoneBenchmarkScale}> /100</Text></Text></View>
-            <View style={styles.phonePhase}><Text style={styles.phonePhaseLabel}>{language === 'nl' ? 'Marktfase' : language === 'de' ? 'Marktphase' : 'Market phase'}</Text><Text style={styles.phonePhaseValue}>{benchmarkSituationLabel(combinedScore, language)}</Text></View>
+            <View><Text style={styles.phoneBenchmarkLabel}>Benchmark</Text><Text style={[styles.phoneBenchmarkValue, { color: colors.text }]}>{combinedScore ?? '—'}<Text style={[styles.phoneBenchmarkScale, { color: colors.textMuted }]}> /100</Text></Text></View>
+            <View style={styles.phonePhase}><Text style={[styles.phonePhaseLabel, { color: colors.textMuted }]}>{language === 'nl' ? 'Marktfase' : language === 'de' ? 'Marktphase' : 'Market phase'}</Text><Text style={[styles.phonePhaseValue, { color: colors.text }]}>{benchmarkSituationLabel(combinedScore, language)}</Text></View>
           </View>
-          <View style={styles.phoneScoreEvidence}>{items.slice(0, 3).map((item) => <View key={item.label} style={styles.phoneScoreItem}><Text style={styles.phoneScoreLabel}>{item.label === 'Market' ? language === 'nl' ? 'Markt' : 'Market' : item.label === 'Technical' && language === 'nl' ? 'Technisch' : item.label}</Text><Text style={[styles.phoneScoreValue, { color: colorForTone(item.tone) }]}>{item.value === '—' ? '—' : `${item.value}/100`}</Text></View>)}</View>
+          <View style={styles.phoneScoreEvidence}>{items.slice(0, 3).map((item) => <View key={item.label} style={styles.phoneScoreItem}><Text style={[styles.phoneScoreLabel, { color: colors.textMuted }]}>{item.label === 'Market' ? language === 'nl' ? 'Markt' : 'Market' : item.label === 'Technical' && language === 'nl' ? 'Technisch' : item.label}</Text><Text style={[styles.phoneScoreValue, { color: colorForTone(item.tone) }]}>{item.value === '—' ? '—' : `${item.value}/100`}</Text></View>)}</View>
           <Text style={styles.phoneBenchmarkHelp}>{language === 'nl' ? 'Bekijk of pas je benchmarkweging aan' : 'View or adjust benchmark weights'} <Feather name="chevron-right" size={12} /></Text>
         </Pressable>
       </CardShell>
@@ -1213,7 +1214,8 @@ function AnalysisEvidenceSections({
   periods: AnalysisPeriods;
   onPeriodChange: (category: keyof AnalysisPeriods, period: AnalysisPeriod) => void;
 }) {
-  const { language } = useAppPreferences();
+  const { appearance, language } = useAppPreferences();
+  const colors = preferenceColors(appearance);
   const sections = buildEvidenceSections(asset.symbol, workspaceAsset, hiddenIndicatorKeys);
 
   if (sections.length === 0) {
@@ -1554,8 +1556,7 @@ function HistoricalForwardReturnsCard({
   asset: MobileOverviewAsset;
   rows: ForwardReturnChartResponse[];
 }) {
-  const { appearance } = useAppPreferences();
-  const { language } = useAppPreferences();
+  const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const matrix = buildForwardReturnMatrix(rows);
 
@@ -1655,7 +1656,8 @@ function CompactLiveChart({
   onIntervalChange: (interval: TradingViewInterval) => void;
   symbol: string;
 }) {
-  const { language } = useAppPreferences();
+  const { appearance, language } = useAppPreferences();
+  const colors = preferenceColors(appearance);
   const chartFallbackBody =
     errorMessage ??
     (language === 'nl'
@@ -1672,7 +1674,7 @@ function CompactLiveChart({
         <LoadingSkeletonCard />
       ) : (
         <>
-          {symbol ? <TradingViewWidget interval={interval} onIntervalChange={onIntervalChange} symbol={symbol} /> : <Text style={styles.phoneChartUnavailable}>{language === 'nl' ? 'Voor deze exacte markt is nog geen grafiek beschikbaar.' : 'No chart is available for this exact market yet.'}</Text>}
+          {symbol ? <TradingViewWidget interval={interval} onIntervalChange={onIntervalChange} symbol={symbol} /> : <Text style={[styles.phoneChartUnavailable, { color: colors.textMuted }]}>{language === 'nl' ? 'Voor deze exacte markt is nog geen grafiek beschikbaar.' : 'No chart is available for this exact market yet.'}</Text>}
           {errorMessage ? (
             <View style={styles.chartNotice}>
               <InsightCard
@@ -1844,8 +1846,8 @@ function MiniMetric({ label, tone, value }: { label: string; tone: StatusTone; v
 
   return (
     <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
-      <Text style={{ fontSize: 13, color: color, fontWeight: '700' }}>{value}</Text>
+      <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
+      <Text style={{ fontSize: 14, color: color, fontWeight: '700' }}>{value}</Text>
     </View>
   );
 }
@@ -2420,35 +2422,35 @@ function formatCompact(value: number) {
 }
 
 const styles = StyleSheet.create({
-phoneCard: { padding: 18, borderRadius: 18, borderColor: '#E4EAF4' },
-phoneChartUnavailable: { paddingVertical: 36, textAlign: 'center', color: '#64748B', fontSize: 13 },
+phoneCard: { padding: 16, borderRadius: theme.radius.card },
+phoneChartUnavailable: { paddingVertical: 36, textAlign: 'center', color: '#64748B', fontSize: 14 },
 phoneMarketHeader: { paddingHorizontal: 4, paddingVertical: 8, gap: 14 },
 phoneMarketControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
 phoneMarketSelector: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1, minHeight: 44 },
-phoneMarketName: { fontSize: 21, fontWeight: '700', color: '#111B33', flexShrink: 1 },
-phoneAddMarket: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, minHeight: 42, borderRadius: 13, backgroundColor: '#EFF3FF' },
-phoneAddMarketLabel: { color: '#2856F5', fontWeight: '600', fontSize: 13 },
+phoneMarketName: { fontSize: 21, fontWeight: '700', color: theme.lightColors.text, flexShrink: 1 },
+phoneAddMarket: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, minHeight: 42, borderRadius: 13, backgroundColor: '#EDF2FF' },
+phoneAddMarketLabel: { color: theme.colors.accent, fontWeight: '600', fontSize: 14 },
 phoneQuotes: { flexDirection: 'row', gap: 8 },
-phoneQuote: { minHeight: 36, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10, backgroundColor: '#F3F5F9' },
+phoneQuote: { minHeight: 36, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10, backgroundColor: theme.lightColors.surfaceElevated },
 phoneQuoteActive: { backgroundColor: '#E9EEFF' },
 phonePriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' },
-phonePrice: { fontSize: 34, fontWeight: '700', letterSpacing: -1.2, color: '#111B33' },
+phonePrice: { fontSize: 34, fontWeight: '700', letterSpacing: -1.2, color: theme.lightColors.text },
 phonePriceQuote: { fontSize: 16, fontWeight: '500', color: '#64748B', letterSpacing: 0 },
 phoneChange: { fontSize: 15, fontWeight: '600' },
 phoneBenchmarkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-phoneBenchmarkLabel: { color: '#2856F5', fontWeight: '700', fontSize: 13 },
-phoneBenchmarkValue: { fontSize: 38, fontWeight: '700', color: '#111B33', letterSpacing: -1 },
-phoneBenchmarkScale: { fontSize: 16, color: '#7A879D', letterSpacing: 0 },
+phoneBenchmarkLabel: { color: theme.colors.accent, fontWeight: '700', fontSize: 14 },
+phoneBenchmarkValue: { fontSize: 38, fontWeight: '700', color: theme.lightColors.text, letterSpacing: -1 },
+phoneBenchmarkScale: { fontSize: 16, color: theme.lightColors.textMuted, letterSpacing: 0 },
 phonePhase: { gap: 5, maxWidth: '50%' },
 phonePhaseLabel: { fontSize: 12, color: '#64748B' },
-phonePhaseValue: { fontSize: 17, color: '#111B33', fontWeight: '600' },
-phoneScoreEvidence: { flexDirection: 'row', gap: 12, paddingVertical: 16, marginTop: 12, borderTopWidth: 1, borderTopColor: '#E8EDF5' },
+phonePhaseValue: { fontSize: 17, color: theme.lightColors.text, fontWeight: '600' },
+phoneScoreEvidence: { flexDirection: 'row', gap: 12, paddingVertical: 16, marginTop: 12, borderTopWidth: 1, borderTopColor: theme.lightColors.borderSubtle },
 phoneScoreItem: { flex: 1, gap: 6 },
 phoneScoreLabel: { fontSize: 12, color: '#64748B' },
 phoneScoreValue: { fontSize: 17, fontWeight: '600' },
-phoneBenchmarkHelp: { fontSize: 12, color: '#2856F5', marginBottom: 2 },
-phoneCfoButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 18, backgroundColor: '#EFF3FF', marginVertical: 12 },
-phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600' },
+phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 },
+phoneCfoButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 18, backgroundColor: '#EDF2FF', marginVertical: 12 },
+phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWeight: '600' },
 
   analysisActionPrimary: {
     alignItems: 'center',
@@ -2460,7 +2462,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   analysisActionPrimaryText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2474,7 +2476,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   analysisActionSecondaryText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   analysisActionWrap: {
@@ -2491,8 +2493,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   analysisMetaLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
@@ -2503,7 +2505,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   analysisMetaValue: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 19,
   },
   assetIdentity: {
@@ -2513,8 +2515,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   axisText: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   candle: {
     borderRadius: 3,
@@ -2547,8 +2549,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   columnLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -2598,7 +2600,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   cardTitle: {
     fontSize: theme.typography.cardTitle,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 2,
   },
   contextScoresBadge: {
@@ -2610,8 +2612,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     paddingVertical: 6,
   },
   contextScoresBadgeText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
@@ -2630,7 +2632,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   contextScoresTitle: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   contextTuningCopy: {
     flex: 1,
@@ -2638,8 +2640,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   contextTuningEyebrow: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -2650,9 +2652,9 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     justifyContent: 'space-between',
   },
   contextTuningHint: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   contextTuningPanel: {
     borderRadius: theme.radius.card,
@@ -2676,15 +2678,15 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   contextTuningSummaryLabel: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
   contextTuningSummaryValue: {
     fontSize: 24,
-    fontWeight: '900',
-    lineHeight: 28,
+    fontWeight: '700',
+    lineHeight: 33,
   },
   contextTuningTotalBadge: {
     borderRadius: theme.radius.pill,
@@ -2695,7 +2697,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   contextTuningTotalBadgeText: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'center',
   },
   contextWeightCard: {
@@ -2717,8 +2719,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   contextWeightLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -2729,8 +2731,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   contextWeightPercent: {
     fontSize: 28,
-    fontWeight: '900',
-    lineHeight: 30,
+    fontWeight: '700',
+    lineHeight: 39,
   },
   contextWeightStepButton: {
     alignItems: 'center',
@@ -2746,7 +2748,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   contextWeightStepButtonText: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   contextWeightTrack: {
@@ -2778,7 +2780,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   contextWeightsSaveButtonText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
   },
@@ -2800,7 +2802,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   evidenceLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2858,7 +2860,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   indicatorDetailTitle: {
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 28,
   },
   indicatorHideButton: {
@@ -2869,8 +2871,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     paddingVertical: theme.spacing.sm,
   },
   indicatorHideButtonText: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   indicatorFinnButton: {
@@ -2881,8 +2883,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   indicatorFinnButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   indicatorMetricCard: {
@@ -2911,14 +2913,14 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   chartLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   chartTitle: {
     color: theme.colors.text,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   finnSummary: {
@@ -2943,7 +2945,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   iconText: {
     color: theme.colors.white,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   iconTextCompact: {
     fontSize: 16,
@@ -2951,8 +2953,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   intelLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   intelChips: {
@@ -2964,14 +2966,14 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   intelHeadline: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 27,
     marginTop: theme.spacing.sm,
   },
   intelSymbol: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   intelTop: {
@@ -2980,16 +2982,16 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     justifyContent: 'space-between',
   },
   inlineMetaLabel: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
   kicker: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.8,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     marginBottom: 10,
     textTransform: 'uppercase',
   },
@@ -3003,8 +3005,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   overlayLabel: {
     backgroundColor: theme.colors.backgroundSoft,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     paddingHorizontal: 5,
     position: 'absolute',
@@ -3037,14 +3039,14 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   metricLabel: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
   metricValue: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 5,
   },
   pressed: {
@@ -3053,7 +3055,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   price: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0,
     marginTop: theme.spacing.lg,
   },
@@ -3093,20 +3095,20 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   rowChange: {
     flex: 0.58,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowAiState: {
     flex: 0.88,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowPrice: {
     color: theme.colors.text,
     flex: 0.62,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowSelected: {
@@ -3118,13 +3120,13 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   rowSetup: {
     flex: 0.48,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowSymbol: {
     color: theme.colors.text,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   rsiDot: {
     backgroundColor: '#C084FC',
@@ -3135,8 +3137,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   rsiLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -3183,15 +3185,15 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   scannerLabel: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.6,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   scannerTitle: {
     color: theme.colors.text,
     fontSize: 15,
-    fontWeight: '900',
-    lineHeight: 18,
+    fontWeight: '700',
+    lineHeight: 21,
     marginTop: 3,
   },
   scoreOverviewCard: {
@@ -3211,14 +3213,14 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   scoreOverviewLabel: {
     color: theme.colors.textDim,
-    fontSize: 7.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   scoreOverviewValue: {
-    fontSize: 9.75,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   scoreStrip: {
     flexDirection: 'row',
@@ -3239,8 +3241,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   planBridgeButtonText: {
     color: theme.colors.white,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -3257,7 +3259,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   planBridgeScore: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   planBridgeSide: {
     alignItems: 'flex-end',
@@ -3277,8 +3279,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   setupPillText: {
     color: theme.colors.textSoft,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   terminal: {
     gap: theme.spacing.md,
@@ -3336,8 +3338,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   terminalLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 3,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     lineHeight: 15,
     textTransform: 'uppercase',
   },
@@ -3351,25 +3353,25 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   terminalMetricLabel: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.8,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   terminalMetricStrong: {
-    fontWeight: '900',
+    fontWeight: '700',
   },
   terminalMetricValue: {
     color: theme.colors.textMuted,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     marginTop: 5,
   },
   terminalMetricsRow: {
     paddingTop: 0,
   },
   terminalMetricText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     letterSpacing: 0.2,
   },
@@ -3385,12 +3387,12 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   terminalStar: {
     color: theme.colors.warning,
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   terminalSubtitle: {
     color: theme.colors.textMuted,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     marginTop: 3,
     textTransform: 'uppercase',
@@ -3430,7 +3432,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   timeframeText: {
     color: theme.colors.textMuted,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   timeframeTextActive: {
     color: theme.colors.white,
@@ -3452,10 +3454,10 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   activeAnalysisChange: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   activeAnalysisAssetLine: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
     marginTop: 8,
@@ -3470,7 +3472,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   activeAnalysisPrice: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: -0.25,
   },
   activeAnalysisShell: {
@@ -3503,18 +3505,18 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   activeAnalysisSummaryLabel: {
     color: theme.colors.textDim,
-    fontSize: 7.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.45,
     textTransform: 'uppercase',
   },
   activeAnalysisSummaryValue: {
-    fontSize: 10.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   activeAnalysisTf: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.85,
     textTransform: 'uppercase',
   },
@@ -3536,8 +3538,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     paddingVertical: 6,
   },
   assetPillText: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   evidenceMobileAssessment: {
     flex: 1,
@@ -3648,8 +3650,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     paddingVertical: 5,
   },
   evidenceScorePillText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.6,
   },
   evidenceSectionTitleRow: {
@@ -3694,15 +3696,15 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   forwardMatrixAvg: {
     flex: 0.8,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     textAlign: 'right',
   },
   forwardMatrixHeadCell: {
     color: theme.colors.textDim,
     flex: 1,
-    fontSize: 8,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textAlign: 'center',
     textTransform: 'uppercase',
@@ -3728,13 +3730,13 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     minHeight: 24,
   },
   forwardMatrixValueText: {
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   forwardMatrixYear: {
     flex: 1.1,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   forwardNegativeCell: {
     backgroundColor: '#FEE2E2',
@@ -3755,21 +3757,21 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   forwardTabActiveText: {
     color: theme.colors.text,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textAlign: 'center',
     textTransform: 'uppercase',
   },
   forwardTabText: {
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textAlign: 'center',
     textTransform: 'uppercase',
   },
   forwardSubtitle: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
     marginTop: 3,
@@ -3782,7 +3784,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   forwardTitle: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   flexText: {
@@ -3813,11 +3815,11 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   conclusionLinkText: {
     color: theme.colors.accent,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   conclusionScore: {
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '700',
     marginTop: 2,
   },
   conclusionSecondaryAction: {
@@ -3828,12 +3830,12 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     paddingHorizontal: 12,
   },
   conclusionSecondaryActionText: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   conclusionTitle: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   conclusionSurface: {
@@ -3874,7 +3876,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   queueCardValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   sectionLead: {
     flex: 1,
@@ -3907,7 +3909,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     marginTop: 10,
   },
   updatedMeta: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   watchlistAssetBlock: {
@@ -3949,14 +3951,14 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   watchlistGroupChipActiveText: {
     color: theme.colors.accent,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   watchlistGroupChipText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
@@ -4023,7 +4025,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     justifyContent: 'space-between',
   },
   watchlistScore: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   watchlistScoreBlock: {
@@ -4061,7 +4063,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     borderBottomColor: theme.colors.accent,
     borderBottomWidth: 2,
     ...typography.metaStrong,
-    fontWeight: '900',
+    fontWeight: '700',
     paddingBottom: 7,
   },
   watchlistTable: {
@@ -4115,8 +4117,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   workflowStepTitle: {
     color: theme.colors.accent,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   workspaceChipRow: {
     flexDirection: 'row',
@@ -4131,7 +4133,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   workspaceHeadline: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 22,
     marginTop: 6,
   },
@@ -4148,8 +4150,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   workspacePrimaryActionText: {
     color: theme.colors.white,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -4180,7 +4182,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
   },
   workspaceSecondaryActionText: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
@@ -4191,7 +4193,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     marginTop: 6,
   },
   workspaceSupport: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     marginTop: 10,
   },
@@ -4211,8 +4213,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     width: 5,
   },
   workspaceTonePillText: {
-    fontSize: 8.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },

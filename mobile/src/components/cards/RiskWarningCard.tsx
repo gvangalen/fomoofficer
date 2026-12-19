@@ -24,8 +24,8 @@ export function RiskWarningCard({ severity, title, body, nextStep, onExplain }: 
       <Text style={[styles.body, { color: colors.textMuted }]}>{body}</Text>
       
       <View style={{ marginTop: theme.spacing.md, gap: 4 }}>
-        <Text style={{ fontSize: 11, color: colors.warning, fontWeight: '700', letterSpacing: 0.5 }}>SAFE NEXT STEP</Text>
-        <Text style={{ fontSize: 13, color: colors.textSoft, fontWeight: '600' }}>{nextStep}</Text>
+        <Text style={{ fontSize: 12, color: colors.warning, fontWeight: '700', letterSpacing: 0.5 }}>SAFE NEXT STEP</Text>
+        <Text style={{ fontSize: 14, color: colors.textSoft, fontWeight: '600' }}>{nextStep}</Text>
       </View>
     </View>
   );
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontSize: 20,
     fontWeight: '700',
-    lineHeight: 24,
+    lineHeight: 28,
     marginTop: theme.spacing.md,
   },
 });

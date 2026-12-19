@@ -233,8 +233,8 @@ function PortfolioLine({ points, width, color, label, locale }: {
       {points.map((point, index) => <Circle key={index} cx={x(point)} cy={y(point)} r={points.length === 1 ? 5 : 2} fill={color} />)}
     </Svg>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Text style={{ color, fontSize: 11 }}>{new Date(points[0].ts).toLocaleDateString(locale)}</Text>
-      <Text style={{ color, fontSize: 11 }}>{new Date(points[points.length - 1].ts).toLocaleDateString(locale)}</Text>
+      <Text style={{ color, fontSize: 12 }}>{new Date(points[0].ts).toLocaleDateString(locale)}</Text>
+      <Text style={{ color, fontSize: 12 }}>{new Date(points[points.length - 1].ts).toLocaleDateString(locale)}</Text>
     </View>
   </View>;
 }
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
   equity: { fontSize: 40, fontWeight: '700', letterSpacing: -1.5, marginTop: 8 },
   dailyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 22 },
-  dailyValue: { fontSize: 13, fontWeight: '600' },
+  dailyValue: { fontSize: 14, fontWeight: '600' },
   periods: { flexDirection: 'row', marginTop: 18, gap: 8 },
   periodButton: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: 9, borderRadius: 8 },
   periodSelected: { backgroundColor: '#EEF4FF' },
@@ -303,17 +303,17 @@ const styles = StyleSheet.create({
   legendTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  title: { flexShrink: 1, fontSize: 30, fontWeight: '700', letterSpacing: -0.8 },
+  title: { flexShrink: 1, fontSize: 28, fontWeight: '700', letterSpacing: -0.8 },
   switch: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', padding: 3 },
   switchButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 7 },
   note: { fontSize: 12, marginTop: 10, marginBottom: 16 },
-  card: { borderRadius: 16, borderWidth: 1, padding: 20, marginBottom: 16 },
+  card: { borderRadius: 20, borderWidth: 1, padding: 16, marginBottom: 16 },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, paddingTop: 18 },
   metric: { width: '50%', paddingBottom: 16 },
   metricValue: { fontSize: 18, fontWeight: '700', marginTop: 4 },
   sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 8 },
   small: { fontSize: 12 },
-  notice: { fontSize: 13, marginTop: 16, lineHeight: 20 },
+  notice: { fontSize: 14, marginTop: 16, lineHeight: 20 },
   assetBadge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF4FF' },
   assetBadgeText: { color: '#2563EB', fontWeight: '700', fontSize: 17 },
   botRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, paddingVertical: 14, gap: 12 },

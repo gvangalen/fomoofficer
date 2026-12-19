@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   confidenceValue: {
     color: theme.colors.text,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   divider: {
     backgroundColor: theme.colors.border,
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   explanationTitle: {
     color: theme.colors.text,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   header: {
     alignItems: 'flex-start',
@@ -103,19 +103,19 @@ const styles = StyleSheet.create({
   metaLabel: {
     color: theme.colors.textMuted,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: theme.spacing.md,
     textTransform: 'uppercase',
   },
   metaValue: {
     color: theme.colors.text,
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 4,
   },
   symbol: {
     color: theme.colors.text,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });

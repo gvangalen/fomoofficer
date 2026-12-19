@@ -494,7 +494,7 @@ function AutomationBotDetailSheet({
             paddingVertical: theme.spacing.sm,
           }}
         >
-          <Text style={{ color: theme.colors.white, fontSize: 13, fontWeight: '800', letterSpacing: 0.3 }}>
+          <Text style={{ color: theme.colors.white, fontSize: 14, fontWeight: '700', letterSpacing: 0.3 }}>
             Vraag CFO om extra botuitleg
           </Text>
         </Pressable>
@@ -1502,7 +1502,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
@@ -1515,8 +1515,8 @@ const styles = StyleSheet.create({
   },
   automationEditPrimaryButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   automationEditSecondaryButton: {
@@ -1598,12 +1598,12 @@ const styles = StyleSheet.create({
     color: theme.colors.accent,
     fontSize: 15,
     fontWeight: '600',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   automationSafetyLabel: {
     fontSize: 15,
     fontWeight: '500',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   automationSafetyLeft: {
     alignItems: 'center',
@@ -1796,7 +1796,7 @@ const styles = StyleSheet.create({
   primaryActionText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -1844,7 +1844,7 @@ const styles = StyleSheet.create({
   },
   primaryBotTitle: {
     ...typography.sectionTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 22,
     marginTop: 2,
   },
@@ -1862,7 +1862,7 @@ const styles = StyleSheet.create({
   },
   secondaryActionText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -1914,7 +1914,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     ...typography.subcopy,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 14,
   },
   warningBody: {
@@ -1927,7 +1927,7 @@ const styles = StyleSheet.create({
   warningEyebrow: {
     color: '#C06A00',
     ...typography.metricLabelStrong,
-    letterSpacing: 2,
+    letterSpacing: 0.8,
   },
   warningNextStep: {
     color: '#B45309',
@@ -1947,7 +1947,7 @@ const styles = StyleSheet.create({
   warningTitle: {
     color: '#9A4A00',
     ...typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 20,
     marginTop: theme.spacing.xs,
   },

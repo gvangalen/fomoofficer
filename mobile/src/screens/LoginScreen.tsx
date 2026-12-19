@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   error: {
     color: theme.colors.danger,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.md,
   },
@@ -343,8 +343,8 @@ const styles = StyleSheet.create({
   formLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     marginBottom: theme.spacing.xs,
     marginTop: theme.spacing.md,
     textTransform: 'uppercase',
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   securityDivider: {
     color: theme.colors.textDim,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   securityRow: {
     flexDirection: 'row',
@@ -422,18 +422,18 @@ const styles = StyleSheet.create({
   securityText: {
     color: theme.colors.textDim,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   toggleText: {
     color: theme.colors.accent,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   title: {
     color: theme.colors.text,
     fontSize: 28,
-    fontWeight: '900',
-    lineHeight: 33,
+    fontWeight: '700',
+    lineHeight: 39,
     marginTop: theme.spacing.md,
   },
   topRow: {

@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
   avatarLargeText: {
     color: theme.colors.text,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   backButton: {
     alignItems: 'center',
@@ -717,15 +717,15 @@ const styles = StyleSheet.create({
   backText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 38,
     textTransform: 'uppercase',
   },
   cardLabel: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.7,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   disabled: {
@@ -735,12 +735,12 @@ const styles = StyleSheet.create({
     color: theme.colors.textDim,
     fontSize: 22,
     fontWeight: '700',
-    lineHeight: 22,
+    lineHeight: 30,
   },
   detailLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
   detailValue: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 22,
   },
   logoutButton: {
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
   logoutText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -791,8 +791,8 @@ const styles = StyleSheet.create({
   },
   menuIconText: {
     color: theme.colors.accent,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   menuRow: {
     alignItems: 'center',
@@ -806,13 +806,13 @@ const styles = StyleSheet.create({
   menuSubtitle: {
     color: theme.colors.textDim,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 2,
   },
   menuTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   pressed: {
     opacity: 0.84,
@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
   optionMarker: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     textTransform: 'uppercase',
   },
   optionRow: {
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
   optionText: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   optionTextActive: {
     color: theme.colors.accent,
@@ -865,7 +865,7 @@ const styles = StyleSheet.create({
   profileName: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 27,
   },
   profileRow: {
@@ -894,7 +894,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     borderWidth: 1,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.sm,
     padding: theme.spacing.md,
@@ -902,7 +902,7 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },

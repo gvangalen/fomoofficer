@@ -460,9 +460,9 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
                 <Pressable disabled={!sending && !query.trim()}
                   onPress={() => sending ? stopResponse() : void handleSend()}
                   style={({ pressed }) => [styles.sendBtn, {
-                    backgroundColor: sending || query.trim() ? colors.text : colors.border,
+                    backgroundColor: sending || query.trim() ? colors.accent : colors.border,
                   }, pressed && styles.pressed]}>
-                  <Feather color={colors.surface} name={sending ? 'square' : 'arrow-up'} size={20} />
+                  <Feather color="#FFFFFF" name={sending ? 'square' : 'send'} size={18} />
                 </Pressable>
               </View>
             </View>
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   },
   composer: {
     alignItems: 'center',
-    borderRadius: 30,
+    borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
     flexDirection: 'row',
@@ -494,9 +494,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   errorText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   feed: {
     gap: 10,
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
   },
   feedbackActions: { flexDirection: 'row', gap: 4, marginTop: 6 },
   feedbackButton: { alignItems: 'center', borderRadius: 8, height: 34, justifyContent: 'center', width: 34 },
-  feedbackLabel: { fontSize: 11, lineHeight: 16 },
+  feedbackLabel: { fontSize: 12, lineHeight: 16 },
   feedbackReason: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5 },
   feedbackReasons: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   messages: { flex: 1 },
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerContext: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   headerCopy: {
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   iconBtn: {
     alignItems: 'center',
@@ -547,8 +547,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 22,
     maxHeight: 84,
     paddingVertical: 0,
   },
@@ -561,8 +561,8 @@ const styles = StyleSheet.create({
   },
   logo: {
     alignItems: 'center',
-    backgroundColor: '#0F172A',
-    borderRadius: 20,
+    backgroundColor: theme.colors.accent,
+    borderRadius: 14,
     height: 40,
     justifyContent: 'center',
     width: 40,
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
   logoText: {
     color: '#ffffff',
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   menu: {
     alignSelf: 'flex-start',
@@ -609,8 +609,8 @@ const styles = StyleSheet.create({
   },
   messageText: {
     fontSize: 14,
-    fontWeight: '500',
-    lineHeight: 20,
+    fontWeight: '400',
+    lineHeight: 22,
   },
   emphasis: {
     fontWeight: '700',

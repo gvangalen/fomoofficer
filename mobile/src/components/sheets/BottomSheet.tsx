@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   closeText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   content: {
     gap: theme.spacing.md,
@@ -136,6 +136,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     flex: 1,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });

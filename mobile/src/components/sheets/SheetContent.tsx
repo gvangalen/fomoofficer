@@ -196,8 +196,8 @@ export function DraftReviewSheetContent({
           if (['name', 'strategy_id'].includes(key)) return null;
           return (
             <View key={key} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ color: theme.colors.textDim, fontSize: 13 }}>{key}</Text>
-              <Text style={{ color: theme.colors.text, fontWeight: '600', fontSize: 13 }}>{String(value)}</Text>
+              <Text style={{ color: theme.colors.textDim, fontSize: 14 }}>{key}</Text>
+              <Text style={{ color: theme.colors.text, fontWeight: '600', fontSize: 14 }}>{String(value)}</Text>
             </View>
           );
         })}
@@ -231,14 +231,14 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: theme.colors.danger,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   title: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 27,
   },
 });

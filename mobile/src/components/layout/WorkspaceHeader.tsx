@@ -53,9 +53,9 @@ const styles = StyleSheet.create({
   identity: { flex: 1 },
   logo: { width: 30, height: 30, resizeMode: 'contain' },
   brand: { fontSize: 17, fontWeight: '700', letterSpacing: -0.5 },
-  context: { fontSize: 10, marginTop: 1 },
+  context: { fontSize: 12, marginTop: 1 },
   profileButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#2555BB', fontSize: 13, fontWeight: '700' },
+  avatarText: { color: '#2555BB', fontSize: 14, fontWeight: '700' },
   pressed: { opacity: 0.7 },
 });
