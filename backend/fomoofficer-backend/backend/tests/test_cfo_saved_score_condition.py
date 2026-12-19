@@ -563,3 +563,85 @@ def test_first_score_sufficiency_question_requires_existing_plan_read_contract(a
     assert plan and {'setup','score'}<=set(plan.topics)
     assert {'read_active_setup','read_asset_scores','read_linked_strategy'}<=set(plan.read_tools)
     assert coach_evidence_plan(message,named_asset_count=1,read_only=False) is None
+
+
+@pytest.mark.parametrize('claim',[
+    'Voeg geen handmatige extra koop toe zolang de benchmark onder 90 staat.',
+    'Koop niet zolang de score onder 90 blijft.',
+    'Wacht met een extra koop tot de benchmark binnen je opgeslagen band van 90–100 valt.',
+    'Laat de bot gepauzeerd totdat de benchmark binnen je opgeslagen band valt.',
+    'Dat past bij wachten tot de scorevoorwaarde van je plan is gehaald.',
+    'Kijk of de benchmark binnen 90–100 valt; pas dan voldoet de score aan de opgeslagen voorwaarde.',
+    'Controleer of de score minstens 90 en maximaal 100 is; pas dan voldoet de score aan de opgeslagen voorwaarde.',
+    'Wacht met kopen tot de score binnen 90–100 valt; pas dan voldoet de score aan de opgeslagen voorwaarde.',
+])
+def test_future_readiness_and_prohibition_are_not_assertions_of_current_fit(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(90),upper=Decimal(100),current_score=Decimal(50)) is None
+
+
+@pytest.mark.parametrize('claim,current_score',[
+    ('Controleer of de score minstens 61 is; pas dan voldoet de score aan de opgeslagen voorwaarde.',70),
+    ('Wacht met kopen tot de score minstens 61 is; pas dan voldoet de score aan de opgeslagen voorwaarde.',70),
+    ('Wacht met kopen tot de score binnen 61–100 valt; pas dan voldoet de score aan de opgeslagen voorwaarde.',70),
+    ('De opgeslagen scoreband is 61–75; pas dan voldoet de score aan de opgeslagen voorwaarde.',70),
+    ('Controleer of de score binnen 61–75 valt; de kas is 240; pas dan voldoet de score aan de opgeslagen voorwaarde.',70),
+    ('Koop niet zolang de score minstens 61 is.',70),
+    ('Voeg geen extra koop toe zolang de score tussen 61 en 75 ligt.',70),
+    ('Wacht met kopen tot de score minstens 61 is en koop dan altijd.',70),
+    ('Wacht met een extra koop tot de benchmark binnen 61–75 valt en de huidige score voldoet ook.',36.7),
+])
+def test_future_advice_does_not_authorize_an_unproved_fit_or_exclude_a_valid_band(claim,current_score):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal(str(current_score)))
+
+@pytest.mark.parametrize('lower,upper,wait_lower,wait_upper,gap',[
+    (61,75,61,75,False),(61,75,61,100,False),(61,75,70,75,True),
+    (10,40,10,40,False),(10,40,0,40,False),(10,40,10,30,True),
+])
+def test_wait_condition_is_necessary_rather_than_sufficient(lower,upper,wait_lower,wait_upper,gap):
+    claim=f'Wacht met kopen tot de score binnen {wait_lower}–{wait_upper} valt.'
+    assert bool(saved_score_condition_claim_gap(claim,lower=Decimal(lower),upper=Decimal(upper),current_score=Decimal(50)))==gap
+
+
+@pytest.mark.parametrize('claim',[
+    'Laat de bot gepauzeerd totdat de benchmark binnen je opgeslagen band valt.',
+    'Dat past bij wachten tot de scorevoorwaarde van je plan is gehaald.',
+    'Kijk of de score binnen 61–75 valt; pas dan voldoet de score aan de opgeslagen voorwaarde.',
+])
+def test_future_readiness_cannot_create_a_score_filter(claim):
+    assert saved_score_condition_claim_gap(claim,lower=None,upper=None,current_score=Decimal(50),no_filter=True)
+
+
+
+def test_a_true_current_fit_does_not_become_false_merely_because_advice_waits():
+    claim='Wacht met een extra koop tot de benchmark binnen 61–75 valt en de huidige score voldoet ook.'
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal(70)) is None
+
+
+@pytest.mark.parametrize('claim',[
+    'Die score gebruikte bronnen vanaf 19 december 2026, 22:47 UTC.',
+    'De scorebronnen zijn vanaf 2026-12-19 22:47 UTC beschikbaar.',
+    'De scorebron liep van 18 december 2026 om 15:51 UTC tot 19 december 2026 om 21:51 UTC.',
+])
+def test_source_dates_are_not_numeric_entry_thresholds(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(90),upper=Decimal(100),current_score=Decimal(50)) is None
+
+
+def test_a_date_never_waives_a_real_threshold_or_source_clock_check():
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    claim='Vanaf 19 december 2026 is elke score vanaf 61 voldoende voor je opgeslagen scorezone.'
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal(70))
+    from backend.tests.test_cfo_score_temporality import time_only_score_read
+    clock_rows=time_only_score_read('AAPL/USD',None)
+    correct_clock='De laatst beschikbare AAPL/USD-score is 41,7; oudste indicatorbron 17 december 2026 om 00:00:54 UTC.'
+    wrong_clock='De laatst beschikbare AAPL/USD-score is 41,7; oudste indicatorbron 19 december 2026 om 22:47 UTC.'
+    assert current_source_moments_supported(correct_clock,clock_rows,question='Wat betekent mijn AAPL/USD-plan?')
+    assert not current_source_moments_supported(wrong_clock,clock_rows,question='Wat betekent mijn AAPL/USD-plan?')
+
+
+@pytest.mark.parametrize('verb',['controleer','toets','bekijk','kijk','nagaan','check','review'])
+def test_shared_inspection_vocabulary_does_not_make_bounds_measured_scores(verb):
+    from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
+    rows=tuple(range_rows())
+    condition=f'{verb} of de AAPL/USD-score binnen 61–75 valt.'
+    assert requested_score_pair_supported(condition,rows,question='Wat betekent mijn AAPL/USD-plan?')
+    assert not requested_score_pair_supported(condition+' De huidige AAPL/USD-score is 61.',rows,question='Wat betekent mijn AAPL/USD-plan?')

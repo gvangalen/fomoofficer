@@ -79,6 +79,8 @@ _PERSONAL_PLAN_ADVICE = re.compile(
     r"was\s+h[aä]ltst\s+du|recommend\w*|improv\w*)\b", re.I,
 )
 
+SCORE_INSPECTION_VERBS = r"controleer|toets|bekijk|kijk|nagaan|check|review"
+
 
 def personal_coach_decision_request(message: str, *, read_only: bool) -> bool:
     """One shared intent signal for an owner-specific coaching decision.
@@ -357,7 +359,13 @@ def saved_score_condition_claim_gap(
     predicate structure is recovered rather than treated as valid advice.
     This remains a bounded language check, not universal semantic proof.
     """
-    plain = re.sub(r"(?<=\d),(?=\d)", ".", answer.replace("*", ""))
+    # Dates/clocks are checked by the separate source-moment verifier. They
+    # cannot also become score thresholds, e.g. "bronnen vanaf 19 december".
+    from backend.services.finn_v2_source_moment_claims import _DATED_MOMENT, _DATE_ONLY, _ZONED_CLOCK
+    plain = answer.replace("*", "")
+    for source_moment in (_DATED_MOMENT, _DATE_ONLY, _ZONED_CLOCK):
+        plain = source_moment.sub(lambda match: ' ' * len(match[0]), plain)
+    plain = re.sub(r"(?<=\d),(?=\d)", ".", plain)
     number = r"(?<![\w.])(?:100|\d{1,2})(?:\.\d+)?(?![\w.]|\s*%|:\d)"
     fit = re.compile(
         r"\b(?:binnen|inside|within)\b[^;.!?\n]{0,65}\b(?:zone|band|range|koopzone|scorezone)\b|"
@@ -394,10 +402,17 @@ def saved_score_condition_claim_gap(
         return (a,b,all(i[2] for i in intervals if i[0] == a),
                 all(i[3] for i in intervals if i[1] == b))
 
+    criterion = None
+    if not no_filter and (lower is not None or upper is not None):
+        candidate = (lower if lower is not None else domain[0],
+                     upper if upper is not None else domain[1], True, True)
+        if subset(candidate, domain):
+            criterion = candidate
+
     # Preserve a subordinate numeric condition over a comma. Independent
     # assertions (and contrast blocks) remain separate proof obligations.
     clauses = []
-    for sentence in re.split(r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)|\b(?:maar|but|however|aber|doch)\b|(?=\b(?:controleer|toets|bekijk|nagaan|check|review)\b)", plain, flags=re.I):
+    for sentence in re.split(rf"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)|\b(?:maar|but|however|aber|doch)\b|\ben\s+(?=laat\b)|(?=\b(?:{SCORE_INSPECTION_VERBS})\b)", plain, flags=re.I):
         pending = ''
         for fragment in re.split(r",(?!\d)|(?<!\d):|:(?!\d)", sentence):
             fragment = fragment.strip()
@@ -413,7 +428,18 @@ def saved_score_condition_claim_gap(
         if pending:
             clauses.append(pending)
 
+    last_complete_check = False
     for clause in clauses:
+        preceding_complete_check = last_complete_check
+        last_complete_check = False
+        if re.fullmatch(
+            r'(?:pas\s+)?dan\s+voldoet\s+(?:de|die|je|jouw)\s+(?:benchmark)?score\s+aan\s+'
+            r'(?:de|je|jouw)\s+(?:opgeslagen\s+)?(?:scorevoorwaarde|voorwaarde|scorezone|koopzone)',
+            clause, re.I,
+        ):
+            if not preceding_complete_check:
+                return 'score_condition_temporal_premise_unverified'
+            continue  # The immediately preceding full-band check is its premise.
         evaluation = bool(fit.search(clause) or outside.search(clause))
         local_score = bool(score_word.search(clause))
         if not local_score:
@@ -425,10 +451,27 @@ def saved_score_condition_claim_gap(
                 continue
         if re.search(r"\b(?:prijs|koers|price|kurs|entry|stop|target)\b", clause, re.I) and not local_score:
             continue
-        check_only = bool(re.search(r"\b(?:controleer|toets|bekijk|nagaan|check|review|prüf\w*)\b.*\b(?:of|whether|ob)\b", clause, re.I))
+        readiness = re.search(
+            r'\b(?:wacht(?:en)?|gepauzeerd)\b[^0-9;.!?]{0,80}\b(?:tot|totdat)\s+'
+            r'(?:(?:de|je|jouw|mijn)\s+)?(?:'
+            r'scorevoorwaarde(?:\s+van\s+(?:je|jouw|mijn)\s+(?:plan|setup))?\s+(?:is\s+)?(?:gehaald|vervuld)|'
+            r'(?:benchmark(?:score)?|score)\s+binnen\s+(?:(?:je|jouw|de|mijn)\s+)?'
+            r'(?:opgeslagen\s+)?(?:band|scoreband|scorezone|koopzone)\s+valt)\s*$', clause, re.I)
+        if (readiness and len(list(score_word.finditer(clause))) == 1
+                and not re.search(number, clause)):
+            prefix = re.sub(r'\bpast\s+bij\b', '', clause[:readiness.start()], flags=re.I)
+            if not fit.search(prefix) and not score_word.search(prefix):
+                if no_filter:
+                    return 'score_condition_filter_invented'
+                if criterion is None:
+                    return 'score_condition_bounds_unverified'
+                last_complete_check = True
+                continue  # A readiness gate is not a measured-current assertion.
+        check_only = bool(re.search(rf"\b(?:{SCORE_INSPECTION_VERBS}|prüf\w*)\b.*\b(?:of|whether|ob)\b", clause, re.I))
         necessity = (check_only or bool(re.search(r"\b(?:moet|must|muss|noodzakelijk|required)\b", clause, re.I))
                      and not re.search(r"\b(?:dan|dus|then|genoeg|voldoende|geschikt|goed|mag|kunt)\b", clause, re.I))
         conditional = bool(re.search(r"\b(?:als|wanneer|zodra|if|when|once|falls|sobald|vanaf|pas\s+bij|bij|at|bei|elke|iedere|each|any)\b", clause, re.I))
+        prohibited_entry = False
         ranges = []
         spans = []
         for pattern in (
@@ -483,22 +526,37 @@ def saved_score_condition_claim_gap(
             constraints = r'__constraint__(?:\s+(?:en|and|und)\s+__constraint__)*'
             check_context = r'(?:(?:eerst|opnieuw)\s+|(?:vóór|voor|bij)\s+(?:een|de)\s+(?:nieuwe|volgende)\s+(?:beslissing|beoordeling|scoremeting|meting)\s+)*'
             score_temporal = r'(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*'
-            check_form = (rf'(?:controleer|toets|bekijk|nagaan)\s+{check_context}of\s+'
+            check_form = (rf'(?:{SCORE_INSPECTION_VERBS})\s+{check_context}of\s+'
                           rf'{subject}\s+{score_temporal}(?:binnen\s+)?{constraints}\s+'
                           r'(?:is|ligt|valt|blijft|bereikt)'
                           r'(?:\s+en\s+of\s+(?:de|je|jouw)\s+bot\s+(?:nog\s+)?(?:gepauzeerd|actief)\s+(?:staat|is))?')
             if re.fullmatch(check_form,proof,re.I):
                 # A request to inspect a measurement is not a claim that the
                 # tested relation is true, nor a sufficient entry condition.
+                last_complete_check = criterion is not None and intersect((*comparisons,*ranges)) == criterion
                 continue
+            wait_form = (rf'wacht\s+met\s+(?:(?:een|de|je|die|handmatige|extra|nieuwe)\s+)*'
+                         rf'(?:koop|aankoop|bijkoop|instap|kopen|bijkopen)\s+tot(?:dat)?\s+{subject}\s+'
+                         rf'(?:binnen\s+(?:(?:je|jouw|de|mijn)\s+)?(?:opgeslagen\s+)?(?:band|scoreband|scorezone)\s+van\s+|binnen\s+)?'
+                         rf'{constraints}\s+(?:valt|is|ligt|blijft|staat)')
+            prohibited_form = (rf'(?:voeg\s+geen\s+(?:(?:handmatige|extra|nieuwe)\s+)*'
+                               rf'(?:koop|aankoop|bijkoop)\s+toe|koop\s+niet)\s+(?:zolang|als|bij)\s+'
+                               rf'{subject}\s+{constraints}\s+(?:staat|ligt|is|blijft)')
+            wait_condition = re.fullmatch(wait_form,proof,re.I) is not None
+            if wait_condition:
+                # Only a complete saved-band premise can support a following
+                # "pas dan" statement; a partial necessary limit cannot.
+                last_complete_check = criterion is not None and intersect((*comparisons,*ranges)) == criterion
+            prohibited_entry = re.fullmatch(prohibited_form,proof,re.I) is not None
             necessary_forms = (
                 rf'{subject}\s+(?:moet|dient)\s+{constraints}\s+(?:zijn|blijven)(?:\s+om\s+te\s+voldoen(?:\s+aan\s+{target})?)?',
                 rf'{subject}\s+must\s+(?:be|remain)\s+{constraints}(?:\s+to\s+(?:meet|satisfy)\s+{target})?',
                 rf'{subject}\s+muss\s+{constraints}\s+sein',
-                rf'(?:controleer|toets|bekijk)(?:\s+bij\s+de\s+volgende\s+(?:scoremeting|meting|beoordeling))?(?:\s+opnieuw)?\s+of\s+(?:{subject}\s+)?(?:is\s+|binnen\s+)?{constraints}(?:\s+(?:bereikt|blijft|valt|is|ligt|voldoet))?',
+                rf'(?:{SCORE_INSPECTION_VERBS})(?:\s+bij\s+de\s+volgende\s+(?:scoremeting|meting|beoordeling))?(?:\s+opnieuw)?\s+of\s+(?:{subject}\s+)?(?:is\s+|binnen\s+)?{constraints}(?:\s+(?:bereikt|blijft|valt|is|ligt|voldoet))?',
                 rf'(?:check|review)\s+whether\s+(?:{subject}\s+)?(?:is\s+)?{constraints}',
             )
-            necessity = any(re.fullmatch(form,proof,re.I) for form in necessary_forms)
+            necessity = wait_condition or any(re.fullmatch(form,proof,re.I) for form in necessary_forms)
+            conditional = conditional or wait_condition or prohibited_entry
             predicates = list(fit.finditer(clause))
             if (len(predicates)>1 and (conditional or any(
                     start>predicates[0].end() for start,_ in comparison_spans))):
@@ -540,7 +598,7 @@ def saved_score_condition_claim_gap(
         negated_predicate = any(re.search(
             r"\b(?:niet|not|nicht)\s+(?:(?:meer|langer|yet|longer)\s+)?$",
             remaining[:match.start()], re.I) for match in fit.finditer(remaining))
-        negative_fit = outside_negative or negated_predicate or bool(re.search(
+        negative_fit = prohibited_entry or outside_negative or negated_predicate or bool(re.search(
             r"\b(?:niet|not|nicht)\s+(?:aan|bij|binnen|inside|within|eligible|genoeg|voldoende|meet|satisfy)\b|"
             r"\b(?:voldoet|voldoen|meets?|satisfies|erfüllt)\s+(?:(?:nu|dan|nog|dus|daarom|ook|mijn\s+score|de\s+score)\s+)?(?:niet|not|nicht)\b", remaining, re.I))
         if negative_fit and len(list(fit.finditer(clause))) > 1:
@@ -569,6 +627,10 @@ def saved_score_condition_claim_gap(
         for interval in ranges:
             if not subset(interval,domain):
                 return 'score_condition_bounds_invalid'
+            if necessity:
+                if not subset(allowed,interval):
+                    return 'score_condition_necessary_constraint_conflict'
+                continue
             if negative_universal:
                 if subset(interval,allowed):
                     return 'score_condition_negative_universal_conflict'

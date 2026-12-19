@@ -868,6 +868,7 @@ def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
 
 def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambiguous: bool = False, assertion_only: bool = False) -> list[str] | None:
     """One numeric/pair parser for score verification and source completion."""
+    from backend.services.finn_v2_coach_evidence_plan import SCORE_INSPECTION_VERBS
     positive_trading_pair_mentions = score_positive_pair_mentions
     plain = text.replace("*", "").replace("`", "")
     named_pairs = positive_trading_pair_mentions(plain)
@@ -906,7 +907,7 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                     # measured score. Later current assertions remain checked
                     # independently; the plan-condition guard proves its fit.
                     continue
-                if (re.search(r"\b(?:controleer|toets)\b[^;.!?]{0,140}\bof\b", before, re.I)
+                if (re.search(rf"\b(?:{SCORE_INSPECTION_VERBS})\b[^;.!?]{{0,140}}\b(?:of|whether|ob)\b", before, re.I)
                         and re.search(r"\b(?:benchmark(?:score)?|score)\s+"
                                       r"(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*"
                                       r"(?:minstens|hoogstens|maximaal|ten\s+minste|ten\s+hoogste)\s*$", before, re.I)):
@@ -943,7 +944,7 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                 saved_bound = bool(re.search(
                     r"\b(?:vraagt|vereist|verlangt|requires?|minimum|maxim(?:um|aal)|"
                     r"ondergrens|bovengrens|koopgrens|drempel|threshold|voorwaarde\w*|"
-                    r"scoreband|bandbreedte|toets)\b|\bcontroleer\b[^;.!?]*\bof\b|\b(?:setup|plan)\b[^;.!?]*\b(?:staat|geldt)\b",
+                    rf"scoreband|bandbreedte|toets)\b|\b(?:{SCORE_INSPECTION_VERBS})\b[^;.!?]*\b(?:of|whether|ob)\b|\b(?:setup|plan)\b[^;.!?]*\b(?:staat|geldt)\b",
                     condition_prefix, re.I))
                 # A saved "between X and Y" band is not an observed score.
                 if saved_bound and (re.search(r"\b(?:tussen|between)\s*$", before, re.I)
