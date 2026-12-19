@@ -57,7 +57,7 @@ export function BottomSheet({
                 await triggerHaptic('selection');
                 onClose();
               }}
-              style={({ pressed }) => [styles.close, !allowClose && styles.disabled, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.close, { backgroundColor: colors.surfaceMuted }, !allowClose && styles.disabled, pressed && styles.pressed]}
             >
               <Text style={[styles.closeText, { color: colors.textSoft }]}>{labels.close}</Text>
             </Pressable>

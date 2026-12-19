@@ -14,7 +14,7 @@ type Episodes={items:DerivativeEpisode[];total:number;next_evidence_before?:Curs
 export function ExchangeReviewImports({onCreated}:{onCreated:(id:number)=>void}){
  const {appearance}=useAppPreferences();const c=preferenceColors(appearance);const [sources,setSources]=useState<Source[]>([]),[opened,setOpened]=useState<Source|null>(null),[page,setPage]=useState<FillPage|null>(null),[selected,setSelected]=useState<Fill[]>([]),[closed,setClosed]=useState(false),[same,setSame]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[expanded,setExpanded]=useState(false);
  const alive=useRef(true),lock=useRef(false),key=useRef<string|null>(null);
- useEffect(()=>()=>{alive.current=false;},[]);
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  async function act(work:()=>Promise<void>){if(lock.current||!alive.current)return;lock.current=true;setBusy(true);setError('');try{await work();}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Import niet beschikbaar.');}finally{lock.current=false;if(alive.current)setBusy(false);}}
  async function load(){const data=await apiClient.get<{sources:Source[]}>('/api/bot/exchange-trade-imports');if(alive.current)setSources(data.sources||[]);}
  function toggle(fill:Fill,source:Source){if(busy||fill.review_id)return;setSelected(v=>v.some(f=>f.id===fill.id)?v.filter(f=>f.id!==fill.id):[...v,{...fill,source_id:source.id,exchange_name:source.exchange_name}]);setClosed(false);setSame(false);key.current=null;}
@@ -31,7 +31,7 @@ export function ExchangeReviewImports({onCreated}:{onCreated:(id:number)=>void})
 function DerivativeImports({onCreated}:{onCreated:(id:number)=>void}){
  const {appearance}=useAppPreferences();const c=preferenceColors(appearance);const [sources,setSources]=useState<Source[]>([]),[source,setSource]=useState<Source|null>(null),[streams,setStreams]=useState<Stream[]>([]),[streamsMore,setStreamsMore]=useState(false),[stream,setStream]=useState<Stream|null>(null),[episodes,setEpisodes]=useState<DerivativeEpisode[]>([]),[total,setTotal]=useState(0),[cursor,setCursor]=useState<Cursor|null>(null),[nextCursor,setNextCursor]=useState<Cursor|null>(null),[selected,setSelected]=useState<DerivativeEpisode|null>(null),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const active=useRef(true),lock=useRef(false),key=useRef<string|null>(null);
- useEffect(()=>()=>{active.current=false;},[]);
+ useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  async function act(work:()=>Promise<void>){if(lock.current||!active.current)return;lock.current=true;setBusy(true);setError('');try{await work();}catch(e){if(active.current)setError(e instanceof Error?e.message:'Bybit-import niet beschikbaar.');}finally{lock.current=false;if(active.current)setBusy(false);}}
  async function load(){const data=await apiClient.get<{sources:Source[]}>('/api/bot/bybit-derivatives');if(active.current)setSources(data.sources||[]);}
  const path=(s:Source)=>`/api/bot/bybit-derivatives/${s.source_id}/${s.category}`;

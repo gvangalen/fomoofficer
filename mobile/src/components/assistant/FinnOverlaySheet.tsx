@@ -74,6 +74,7 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
   const activeRequest = useRef<AbortController | null>(null);
   const proposalLock = useRef(false);
   const messagesRef = useRef<ScrollView>(null);
+  const followLatest = useRef(true);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; requestSequence.current += 1; activeRequest.current?.abort(); }; }, []);
   const copy = language === 'nl'
@@ -144,6 +145,7 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
   const visibleMessages = messages.filter((item) => item.type === 'message');
 
   useEffect(() => {
+    if (!followLatest.current) return;
     const frame = requestAnimationFrame(() => messagesRef.current?.scrollToEnd({ animated: false }));
     return () => cancelAnimationFrame(frame);
   }, [visibleMessages.length, sending, showSavedPlans]);
@@ -176,6 +178,7 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
   async function handleSend(prompt?: string, retry = false) {
     const trimmed = (prompt ?? query).trim();
     if (!trimmed || sending || proposalSaving) return;
+    followLatest.current = true;
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -367,6 +370,11 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
                   </View>;
                 })}
               </ScrollView> : <ScrollView
+                  ref={messagesRef}
+                  onContentSizeChange={() => { if (followLatest.current) messagesRef.current?.scrollToEnd({ animated: false }); }}
+                  onLayout={() => { if (followLatest.current) messagesRef.current?.scrollToEnd({ animated: false }); }}
+                  scrollEventThrottle={16}
+                  onScroll={({ nativeEvent }) => { followLatest.current = nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height - nativeEvent.contentOffset.y < 80; }}
                   style={styles.messages}
                   contentContainerStyle={styles.feed}
                   keyboardShouldPersistTaps="handled"

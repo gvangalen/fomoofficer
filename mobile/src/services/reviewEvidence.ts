@@ -39,3 +39,10 @@ export function reflectionReviewIds(value:unknown,depth=0):number[]{
  return [...new Set(result)];
 }
 export function orderedReviewMessages<T extends {id:number}>(rows:T[]):T[]{return [...new Map(rows.map(row=>[row.id,row])).values()].sort((a,b)=>a.id-b.id);}
+export function reviewDestinationId(item:{subject_type?:string;subject_id?:string|null;evidence?:{review_id?:number}}){
+ if(item.subject_type!=='trade_review')return undefined;
+ const id=item.evidence?.review_id??Number(item.subject_id);
+ if(!Number.isSafeInteger(id)||id<=0)return undefined;
+ if(item.subject_id && Number(item.subject_id)!==id)return undefined;
+ return id;
+}

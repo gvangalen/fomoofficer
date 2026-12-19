@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {MAX_SCREENSHOT_BYTES,validateScreenshot,spotReviewPayload,derivativeReviewPayload,reviewOperationKey,reflectionReviewIds,orderedReviewMessages} from '../src/services/reviewEvidence.ts';
+import {MAX_SCREENSHOT_BYTES,validateScreenshot,spotReviewPayload,derivativeReviewPayload,reviewOperationKey,reflectionReviewIds,orderedReviewMessages,reviewDestinationId} from '../src/services/reviewEvidence.ts';
 const key=reviewOperationKey();
 test('PNG upload rejects non-PNG and oversized buffers before transport',()=>{
  const png=new Uint8Array(24);png.set([137,80,78,71,13,10,26,10]);assert.equal(validateScreenshot(png),png);
@@ -21,3 +21,5 @@ test('derivative identity, all evidence slices and cursor survive review creatio
 
 test('weekly review links only use explicit review identities',()=>{assert.deepEqual(reflectionReviewIds({id:900,patterns:[{review_ids:[1,2,-1,'3']},{review_id:2},{review_id:4}]}),[1,2,4]);});
 test('review messages merge chronologically without duplicate evidence pages',()=>{assert.deepEqual(orderedReviewMessages([{id:4},{id:2},{id:3},{id:2}]),[{id:2},{id:3},{id:4}]);});
+
+test('review notifications open the exact owner-checked review, never a conflicting subject',()=>{assert.equal(reviewDestinationId({subject_type:'trade_review',subject_id:'91',evidence:{review_id:91}}),91);assert.equal(reviewDestinationId({subject_type:'trade_review',subject_id:'92',evidence:{review_id:91}}),undefined);assert.equal(reviewDestinationId({subject_type:'report',subject_id:'91'}),undefined);assert.equal(reviewDestinationId({subject_type:'trade_review',subject_id:'1.5'}),undefined);});

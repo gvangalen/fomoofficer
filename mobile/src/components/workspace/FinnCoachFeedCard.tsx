@@ -7,6 +7,7 @@ import { useFinnOverlay } from '../../contexts/FinnOverlayContext';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { coachFeedApi, type MobileCoachFeedItem } from '../../services/tradamindApi';
 import { coachFeedDiscussionPrompt, coachFeedQuoteCurrency } from '../../services/coachFeedDiscussion';
+import { reviewDestinationId } from '../../services/reviewEvidence';
 import { visibleCoachFeedItems } from '../../services/coachFeedVisibility';
 import { useAuth } from '../../auth/AuthProvider';
 import type { MainTabParamList } from '../../navigation/MainTabNavigator';
@@ -88,6 +89,7 @@ export function FinnCoachFeedCard() {
         onViewReport={(item) => {
           void coachFeedApi.mark(item.id, 'read').then(refresh).catch(() => {});
           navigation.navigate('Report', {
+            tradeReviewId: reviewDestinationId(item),
             reportDate: item.evidence?.report_date,
             reportType: item.evidence?.report_type,
           });

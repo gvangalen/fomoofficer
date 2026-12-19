@@ -551,7 +551,7 @@ function ProfileCard({ colors, labels, user }: { colors: PreferenceColors; label
     <CardShell emphasis="primary">
       <View style={styles.profileRow}>
         <View style={[styles.avatarLarge, { backgroundColor: colors.surfaceMuted, borderColor: theme.colors.accent }]}>
-          <Text style={styles.avatarLargeText}>{initials}</Text>
+          <Text style={[styles.avatarLargeText,{color:colors.text}]}>{initials}</Text>
         </View>
         <View style={styles.profileCopy}>
           <Text style={[styles.profileName, { color: colors.text }]}>{fullName}</Text>

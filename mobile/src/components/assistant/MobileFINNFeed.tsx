@@ -8,6 +8,7 @@ import { translate } from '../../i18n';
 import type { AppLanguage } from '../../preferences/AppPreferencesProvider';
 import type { MobileCoachFeedItem } from '../../services/tradamindApi';
 import { formatCoachFeedInstant } from '../../services/coachFeedTime';
+import { reviewDestinationId } from '../../services/reviewEvidence';
 import { triggerHaptic } from '../../utils/haptics';
 
 type Props = {
@@ -51,13 +52,13 @@ export function MobileFINNFeed({ events, onArchive, onDiscuss, onViewReport, onT
             <View style={styles.actions}>
               <Pressable onPress={async () => {
                 await triggerHaptic('selection');
-                if (item.event_type.endsWith('_report_ready')) {
+                if (item.event_type.endsWith('_report_ready') || reviewDestinationId(item)) {
                   onViewReport(item);
                 } else {
                   onDiscuss(item);
                 }
               }} accessibilityRole="button">
-                <Text style={styles.link}>{translate(language, item.event_type.endsWith('_report_ready') ? 'finn.feedViewReport' : 'finn.feedDiscuss')}</Text>
+                <Text style={styles.link}>{reviewDestinationId(item) ? language==='nl'?'Open tradereview':language==='de'?'Trade-Review öffnen':'Open trade review' : translate(language, item.event_type.endsWith('_report_ready') ? 'finn.feedViewReport' : 'finn.feedDiscuss')}</Text>
               </Pressable>
               {item.event_type.endsWith('_report_ready') &&
                ['benchmark_unavailable', 'benchmark_available'].includes(item.evidence?.attention_kind || '') ? (

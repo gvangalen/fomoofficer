@@ -37,7 +37,7 @@ the copied native cache file is removed even after invalid/aborted selection.
 
 ## Validation for this batch
 
-- TypeScript check passed; 105 mobile tests passed.
+- TypeScript check passed; 106 mobile tests passed.
 - Expo lint passed with 0 errors and 80 warnings.
 - Web, iOS and Android Expo exports passed. A signed generic iOS Release
   build with Xcode 27.2 and strict codesign verification passed; the temporary
@@ -65,7 +65,7 @@ transport. Native screenshot cache cleanup is covered through the actual picker
 service with a mocked platform; protected PNG transport is covered through the
 actual API client, including token refresh and size rejection.
 
-Latest local advanced batch: 105/105 mobile tests, TypeScript, Expo lint
+Latest local advanced batch: 106/106 mobile tests, TypeScript, Expo lint
 (0 errors/80 warnings), all three Expo exports, a signed generic iOS Release
 build and strict codesign verification passed. Independent synthetic QA accepted
 Spot attestations, raw PNG rejection/upload/download/delete, Bybit exact episode
@@ -76,7 +76,20 @@ retry window. Architecture and Security reported no remaining scoped blocker.
 The advanced build was installed over the existing app on the connected iPhone
 17 Pro (iOS 27.2.1). Launch succeeded and the physical screen showed the retained
 account session, Live Portfolio valuation and history with glass navigation.
-Remote Mac taps returned a Device Hub input error; additional native navigation
-and file-picker checks require observed on-phone input and are not implied by
-that installation result. No actual import attestations, admin edits or orders
+After raising the Device Hub window, remote taps and text input worked. Native
+checks observed Analyse with BTC/EUR data/chart, Bots and own details, saved
+Plans and Strategies, Profile, report history/daily content and authorized AI
+admin data. A harmless CFO test was typed and sent; its reply was observed: the
+assistant was reachable and would perform no action. Native screenshot selection
+for a real review and real import persistence remain untested. No actual import attestations, admin edits or orders
 were executed on the user's account.
+
+The physical check also found low-contrast modal close/profile-initial text and
+missing horizontal padding on strategy/admin screens; these were corrected. A
+chat ScrollView ref was attached so new messages can actually scroll into view.
+Trade-review feed/push destinations retain the validated review identity instead
+of opening a generic conversation.
+
+Documentation reality: docs/agents/qa.md still calls mobile automated tests
+undefined; mobile/package.json actually defines test:chat. Validation used that
+verified existing command, as also documented in the Build entry points.
