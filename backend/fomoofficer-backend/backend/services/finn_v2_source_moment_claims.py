@@ -1861,3 +1861,259 @@ def current_source_moments_supported(
         ):
             return reject("portfolio_read_clock_mismatch")
     return True
+
+
+def verified_score_read_comparison(
+    *, question: str, current: tuple[dict[str, Any], ...], previous: dict | None,
+    uses_previous_response: bool, owner_user_id: int | None, conversation_id: str | None,
+    turn_contract: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Compare two distinct owner-verified reads without making old data current."""
+    from backend.services.asset_catalog_service import (
+        DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions,
+        positive_trading_pair_mentions, excluded_trading_pair_mentions,
+    )
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    from backend.services.finn_v2_verified_turn_context import project_verified_turn
+    previous = previous or {}
+    if (type(owner_user_id) is not int or owner_user_id <= 0 or not conversation_id
+            or type(previous.get('owner_user_id')) is not int
+            or previous.get('owner_user_id') != owner_user_id
+            or previous.get('conversation_id') != conversation_id
+            or previous.get('read_focus_is_immediate') is not True
+            or previous.get('terminal_status') != 'completed'
+            or not uses_previous_response
+            or not re.search(r'\b(?:verander\w*|gewijzigd|anders|changed|different)\b', question, re.I)
+            or _DATE_ONLY.search(question)
+            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b|\b\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\b",question,re.I)
+            or re.search(r'\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|gestern|morgen|straks|volgende|toekomst\w*|tomorrow|next|future|heropen\w*)\b|\bweer\s+open\b',question,re.I)):
+        return None
+    facts=FinnV2RequestPreprocessorService().preprocess(message=question)
+    if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
+            or set(facts.explicit_entities) & {'bot','portfolio','profile','report','watchlist'}
+            or re.search(r"\b(?:besluit\w*|beslissing\w*|voorstel\w*|order\w*|decision\w*)\b",question,re.I)):
+        return None
+    from backend.services.finn_v2_turn_contract import _requested_fields, requests_comparison
+    score_subject=bool(re.search(r"\b(?:score\w*|benchmark\w*)\b",question,re.I))
+    situation_subject=bool(re.search(r"\b(?:situatie|situation|lage)\b",question,re.I)
+                           and re.search(r"\b(?:plan|setup|strategie|strategy)\b",question,re.I))
+    if (not (score_subject or situation_subject)
+            or set(_requested_fields(question)) - {'asset'}
+            or requests_comparison(question)
+            or (turn_contract or {}).get('answer_type') in {'compare','weigh','list'}):
+        return None
+    prior=project_verified_turn(previous)
+    if not prior:
+        return None
+    def snapshot(rows):
+        projections=[]
+        checked_instants=[]
+        for item in rows:
+            if item.get('scope')!='read_asset_scores':
+                continue
+            data=item.get('data')
+            clock=item.get('score_temporality') or {}
+            if (item.get('status')!='completed' or not isinstance(data,dict) or not isinstance(clock,dict)
+                    or data.get('source_status')!='available'
+                    or clock.get('kind')!='last_available_snapshot'
+                    or clock.get('policy_status')!='available'
+                    or clock.get('source_clock_valid') is not True):
+                return None
+            asset,quote,market,pair=(data.get(key) for key in ('symbol','quote_currency','market_id','pair'))
+            if not isinstance(asset,str) or not isinstance(quote,str) or not isinstance(pair,str):
+                return None
+            if item.get('asset') not in {None,asset}:
+                return None
+            catalog=DEFAULT_ASSET_CATALOG.get(asset) or {}
+            bound = ((catalog.get('asset_class')=='crypto' and quote in {'EUR','USDT'}
+                      and type(market) is int and market>0)
+                     or (catalog.get('asset_class') in {'stock','etf'} and market is None
+                         and quote==catalog.get('quote_currency')))
+            if not catalog or pair!=f'{asset}/{quote}' or not bound:
+                return None
+            value=data.get('benchmark_score')
+            try:
+                numeric=Decimal(str(value))
+            except InvalidOperation:
+                return None
+            if type(value) not in {int,float} or not numeric.is_finite() or not 0<=numeric<=100:
+                return None
+            statuses=data.get('component_source_status') or {}
+            reported=data.get('reported_scores') or {}
+            if not isinstance(statuses,dict) or not isinstance(reported,dict):
+                return None
+            for key in ('market_score','macro_score','technical_score'):
+                component=reported.get(key)
+                if statuses.get(key)!='fresh' or type(component) not in {int,float}:
+                    return None
+                component_number=Decimal(str(component))
+                if not component_number.is_finite() or not 0<=component_number<=100:
+                    return None
+            checked=_score_instant(clock.get('checked_at'))
+            if checked is None:
+                return None
+            checked_instants.append(checked)
+            oldest=_score_instant(data.get('oldest_indicator_source_observed_at'))
+            if oldest is None or oldest>checked or oldest!=_score_instant(clock.get('oldest_indicator_source_observed_at')):
+                return None
+            projection={key:data.get(key) for key in ('symbol','quote_currency','market_id','pair',
+                'benchmark_score','benchmark_weights','reported_scores','component_source_status',
+                'component_source_observed_at','indicator_evidence','as_of','oldest_indicator_source_observed_at')}
+            if projections and projection!=projections[0]:
+                return None
+            projections.append(projection)
+        if not projections:
+            return None
+        return {**projections[0], '_checked_min':min(checked_instants), '_checked_max':max(checked_instants)}
+    before=snapshot(prior['evidence']); after=snapshot(current)
+    if before is None or after is None or after['_checked_min'] <= before['_checked_max']:
+        return None
+    if any(before[key]!=after[key] for key in ('symbol','quote_currency','market_id','pair')):
+        return None
+    named=positive_catalog_symbol_mentions(question)
+    pairs=positive_trading_pair_mentions(question)
+    identity=(after['symbol'],after['quote_currency'])
+    if ((named and named!={after['symbol']}) or (pairs and pairs!={identity})
+            or identity in excluded_trading_pair_mentions(question)):
+        return None
+    def setup_ids(rows, score):
+        ids=set()
+        for item in rows:
+            if item.get('scope')!='read_active_setup' or item.get('status')!='completed':
+                continue
+            data=item.get('data')
+            value=data.get('setup_id') if isinstance(data,dict) else None
+            if (type(value) is not int or value<=0 or item.get('asset') not in {None,score['symbol']}
+                    or any(data.get(key)!=score[key] for key in ('symbol','quote_currency','market_id'))
+                    or (score['market_id'] is not None and type(data.get('market_id')) is not int)
+                    or (data.get('pair') or f"{data.get('symbol')}/{data.get('quote_currency')}")!=score['pair']):
+                return set()
+            ids.add(value)
+        return ids
+    old_setups=setup_ids(prior['evidence'],before); new_setups=setup_ids(current,after)
+    def plan_version(rows, ids, score):
+        if len(ids)!=1:
+            return None
+        selected=next(iter(ids))
+        setups=[{key:value for key,value in item['data'].items() if key not in {'setups','setup_count'}}
+                for item in rows if item.get('scope')=='read_active_setup'
+                and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+                and item['data'].get('setup_id')==selected]
+        strategies=[]
+        for item in rows:
+            if item.get('scope')!='read_linked_strategy' or item.get('status')!='completed':
+                continue
+            data=item.get('data')
+            if (not isinstance(data,dict) or type(data.get('setup_id')) is not int
+                    or data['setup_id']!=selected or item.get('asset') not in {None,score['symbol']}
+                    or any(data.get(key)!=score[key] for key in ('symbol','quote_currency','market_id'))
+                    or (score['market_id'] is not None and type(data.get('market_id')) is not int)
+                    or (data.get('pair') or f"{data.get('symbol')}/{data.get('quote_currency')}")!=score['pair']):
+                return None
+            strategies.append({key:value for key,value in data.items() if key!='market_price_comparison'})
+        if (not setups or not strategies or any(row!=setups[0] for row in setups)
+                or any(row!=strategies[0] for row in strategies)
+                or type(strategies[0].get('strategy_id')) is not int
+                or strategies[0]['strategy_id']<=0):
+            return None
+        return setups[0],strategies[0]
+    old_plan=plan_version(prior['evidence'],old_setups,before); new_plan=plan_version(current,new_setups,after)
+    same_plan = len(old_setups)==1 and old_setups==new_setups and old_plan is not None and old_plan==new_plan
+    # Source agreement never authorizes selecting another requested object.
+    # Explicit names/IDs also need the existing current turn's resolved target.
+    contract=turn_contract or {}
+    targets=contract.get('targets') or []
+    if targets and (any(not isinstance(row,dict) or type(row.get('setup_id')) is not int for row in targets)
+                    or {row['setup_id'] for row in targets} != new_setups):
+        return None
+    plan_subject=bool(re.search(r"\b(?:plan|setup|strategie|strategy)\b",question,re.I))
+    if plan_subject:
+        if re.search(r"\b(?:ander\w*|tweede|alternatie\w*|other|another|zweite\w*)\s+(?:plan|setup|strategie|strategy)\b",question,re.I):
+            return None
+        numeric=list(re.finditer(r"\b(setup|plan|strategie|strategy)\s*#?\s*(\d+)\b",question,re.I))
+        quoted=list(re.finditer(r"\b(setup|plan|strategie|strategy)\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']",question,re.I))
+        setup_name=(new_plan[0].get('name') if new_plan else '') or ''
+        strategy_name=(new_plan[1].get('name') if new_plan else '') or ''
+        strategy_id=new_plan[1].get('strategy_id') if new_plan else None
+        known_names=[name for name in (setup_name,strategy_name) if isinstance(name,str) and name.strip()]
+        named_matches=[match for name in known_names for match in re.finditer(
+            rf"(?<!\w){re.escape(name)}(?!\w)",question,re.I)]
+        explicit=bool(numeric or quoted or named_matches)
+        if explicit:
+            if not targets or new_plan is None:
+                return None
+            for match in numeric:
+                expected=strategy_id if match[1].casefold() in {'strategie','strategy'} else next(iter(new_setups))
+                if int(match[2])!=expected:
+                    return None
+            for match in quoted:
+                expected=strategy_name if match[1].casefold() in {'strategie','strategy'} else setup_name
+                if ' '.join(match[2].casefold().split())!=' '.join(expected.casefold().split()):
+                    return None
+            focus=contract.get('focused_strategy_id')
+            if focus is not None and (type(focus) is not int or focus!=strategy_id):
+                return None
+    # Affirmatively consume the complete single-subject request. Finding one
+    # matching source is not proof that an extra/excluded selection was read.
+    # More complex questions retain their ordinary resolver/coach route.
+    if any(marker in question.casefold() for marker in ('__target__','__instrument__')):
+        return None
+    normalized=question
+    spans=[]
+    if plan_subject:
+        for match in sorted(numeric+quoted+named_matches,key=lambda match:(match.start(),-(match.end()-match.start()))):
+            if any(left<=match.start() and match.end()<=right for left,right in spans):
+                continue
+            spans.append((match.start(),match.end()))
+        for left,right in sorted(spans,reverse=True):
+            normalized=normalized[:left]+' __target__ '+normalized[right:]
+        if not spans:
+            prefix=rf"(?:{re.escape(after['symbol'])}(?:/{re.escape(after['quote_currency'])})?[- ]?)?"
+            normalized=re.sub(
+                r"\b(?:mijn|dit|dat|die|deze|hetzelfde|dezelfde|my|this|that|same)\s+"+prefix+
+                r"(?:plan|setup|strategie|strategy)\b",' __target__ ',normalized,flags=re.I)
+    catalog=DEFAULT_ASSET_CATALOG[after['symbol']]
+    aliases=[after['pair'],after['symbol'],catalog.get('display_name') or '',*(catalog.get('aliases') or [])]
+    for alias in sorted((value for value in aliases if value),key=len,reverse=True):
+        normalized=re.sub(rf"(?<!\w){re.escape(alias)}(?!\w)",'__instrument__',normalized,flags=re.I)
+    # Read-only instructions are constraints, not another requested subject.
+    normalized=re.sub(
+        r"(?:[.!?;]\s*)?(?:lees alleen|read only)(?:\s*[;,]\s*(?:wijzig niets|verander niets))?[.!?]*\s*$",
+        '',normalized,flags=re.I)
+    normalized=' '.join(normalized.casefold().split()).strip(' .!?;')
+    normalized=re.sub(r'\s+([,:;?!])',r'\1',normalized)
+    target=r"(?:(?:mijn|my|de|het|the)\s+)?(?:(?:plan|setup|strategie|strategy)\s+)?__target__"
+    subject=r"(?:(?:de|die|deze|mijn|the|that|my)\s+)?(?:__instrument__[- ]?)?(?:score|benchmark(?:score)?|situatie|situation)"
+    predicate=r"(?:nu |now |al |nog |inmiddels )?(?:veranderd|gewijzigd|anders|changed|different)"
+    intro=r"(?:en nu[,;]? |and now[,;]? )?"
+    direct=rf"{intro}(?:hoe |how )?(?:is|zijn|has) {subject} {predicate}(?: (?:voor|bij|in|van|for) {target})?"
+    preposed=rf"{intro}(?:voor|bij|for) {target}[,:]? (?:is|zijn|has) {subject} {predicate}"
+    if not re.fullmatch(rf"(?:{direct}|{preposed})",normalized,re.I):
+        return None
+    if plan_subject and normalized.count('__target__')!=1:
+        return None
+    return {'pair':after['pair'],'symbol':after['symbol'],'market_id':after['market_id'],
+            'before':before,'after':after,'setup_id':next(iter(new_setups)) if same_plan else None,
+            'previous_run_id':prior['run_id']}
+
+
+def render_verified_score_read_comparison(comparison: dict[str, Any], *, user_time_zone: str | None = None) -> str:
+    """Only this typed projection may attest a prior/current numeric comparison."""
+    from backend.services.finn_v2_coach_source_fallback import _source_moment
+    def number(value):
+        return format(Decimal(str(value)).normalize(),'f').replace('.',',')
+    before,after=comparison['before'],comparison['after']
+    old,new=before['benchmark_score'],after['benchmark_score']
+    pair=comparison['pair']
+    if old!=new:
+        text=f'De gelezen benchmarkscore voor {pair} veranderde van {number(old)} in de vorige uitlezing naar {number(new)} in deze uitlezing.'
+    else:
+        text=f'De gelezen benchmarkscore voor {pair} bleef {number(new)} in deze twee uitlezingen; dat bewijst niet dat de hele marktsituatie gelijk bleef.'
+    if before['oldest_indicator_source_observed_at']==after['oldest_indicator_source_observed_at']:
+        text+=' De oudste indicatorbron heeft in beide uitlezingen hetzelfde bronmoment; dat betekent niet dat alle onderdelen ongewijzigd zijn.'
+    else:
+        old_at=_source_moment(before['oldest_indicator_source_observed_at'],user_time_zone)
+        new_at=_source_moment(after['oldest_indicator_source_observed_at'],user_time_zone)
+        text+=f' De oudste indicatorbron was {old_at} bij de vorige uitlezing en is {new_at} bij deze uitlezing.'
+    text+=' Deze scorevergelijking bewijst op zichzelf geen nieuwe botbeoordeling of uitgevoerde order.'
+    return text

@@ -1241,6 +1241,20 @@ def portfolio_cost_wording_gap(answer: str, evidence: tuple[dict[str, Any], ...]
     return None
 
 
+
+def _account_snapshot_facts(data):
+    # Repeating the same snapshot at a later read time is not a new balance.
+    facts = {key:value for key,value in data.items() if key not in {"read_at", "read_at_utc", "read_at_amsterdam"}}
+    bots = data.get("bots")
+    if (facts.get("environment") is None and data.get("valuation_available") is True
+            and "paper_bot_portfolio_valuation" in (data.get("covered_scopes") or [])
+            and isinstance(bots, list) and bots
+            and all(isinstance(bot, dict) and bot.get("is_live") is False for bot in bots)
+            and not data.get("broker_holdings")
+            and (data.get("global") or {}).get("currency") == "EUR"):
+        facts["environment"] = "paper"
+    return facts
+
 def render_account_portfolio_source_fallback(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
     user_time_zone: str | None = None,
@@ -1258,7 +1272,7 @@ def render_account_portfolio_source_fallback(
     sources = [item for item in evidence if item.get("scope") == "read_portfolio"
                and item.get("status") == "completed" and not item.get("asset")
                and isinstance(item.get("data"), dict)]
-    if not sources:
+    if not sources or any(_account_snapshot_facts(row["data"]) != _account_snapshot_facts(sources[-1]["data"]) for row in sources):
         return None
     portfolio = sources[-1]["data"]
     bots = portfolio.get("bots")
@@ -1284,11 +1298,38 @@ def render_account_portfolio_source_fallback(
         lines.append(f"De Paper-portefeuille is uitgelezen op {at}.")
     profiles = [item["data"] for item in evidence if item.get("scope") == "read_profile"
                 and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
-    if profiles and isinstance(profiles[-1].get("portfolio_goal"), str):
+    if profiles and all(row == profiles[-1] for row in profiles) and isinstance(profiles[-1].get("portfolio_goal"), str):
         import json
         goal = " ".join(profiles[-1]["portfolio_goal"].split())[:400]
         if goal:
             lines.append("Je opgeslagen portefeuilledoel is " + json.dumps(goal, ensure_ascii=False) + ".")
+    from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+    account_coaching = account_portfolio_coaching_request(question)
+    if account_coaching:
+        from backend.services.finn_v2_profile_readback import _NL_VALUES
+        stable_profile = profiles[-1] if profiles and all(row == profiles[-1] for row in profiles) else None
+        profile = (stable_profile or {}).get("trader_profile") or {}
+        labels = list(dict.fromkeys(
+            str(_NL_VALUES[value]) for field in ("trader_types", "risk_profiles", "primary_timeframes")
+            for value in (profile.get(field) if isinstance(profile.get(field), list) else [])
+            if isinstance(value, str) and value in _NL_VALUES
+        )) if isinstance(profile, dict) else []
+        if labels:
+            lines.append("Je opgeslagen profiel noemt " + ", ".join(labels) + ".")
+        elif not stable_profile:
+            lines.append("Je opgeslagen profiel kan ik in deze uitlezing niet eenduidig bevestigen; ik vul je voorkeuren niet in.")
+        else:
+            lines.append("In deze profieluitlezing is geen handelsstijl of risicovoorkeur beschikbaar.")
+        if cash > value:
+            lines.append("Je Paper-verdeling ligt nu vooral in kas, tegenover minder geld in open posities.")
+        elif value > cash:
+            lines.append("Je Paper-verdeling ligt nu vooral in open posities, tegenover een kleinere kaspositie.")
+        else:
+            lines.append("Kas en open positiewaarde zijn in deze Paper-uitlezing gelijk.")
+        lines.append("Voor jouw plancontrole moeten de voorwaarden van de gekozen Paper-bot naast die voorkeuren staan; "
+                     "de rekeningtotalen alleen bewijzen niet welk plan daarbij past.")
+        lines.append("Wil je eerst de voorwaarden van één Paper-bot aan je profiel toetsen, "
+                     "of de gewenste verdeling tussen kas en posities bespreken?")
     if len(bots) == 1:
         bot = bots[0]
         asset = str(bot.get("symbol") or "").upper()
@@ -1319,9 +1360,62 @@ def render_account_portfolio_source_fallback(
                     lines.append("De valuta van de opgeslagen prijsniveaus is niet bevestigd; "
                                  "die niveaus vergelijk ik daarom niet met actuele koersen.")
                 return "\n".join(lines)
+    if account_coaching:
+        return "\n".join(lines)
     lines.append("Welke bot of welk plan wil je verder bekijken?")
     return "\n".join(lines)
 
+
+
+def account_portfolio_coaching_gap(*, question, evidence, answer):
+    """A complete Paper total is not the whole requested personal interpretation."""
+    from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+    if not account_portfolio_coaching_request(question):
+        return None
+    portfolios = [item["data"] for item in evidence if item.get("scope") == "read_portfolio"
+                  and item.get("status") == "completed" and not item.get("asset")
+                  and isinstance(item.get("data"), dict)]
+    if not portfolios or any(row.get("environment") not in {None, "paper"} for row in portfolios):
+        return None
+    # This additional interpretation contract needs a complete valued account.
+    # Older bounded cash/budget reads retain their existing answer contract.
+    if any(row.get("valuation_available") is not True
+           or "paper_bot_portfolio_valuation" not in (row.get("covered_scopes") or [])
+           or any(_number((row.get("global") or {}).get(key)) is None for key in (
+               "total_equity", "cash_balance", "current_position_value", "invested_value"))
+           for row in portfolios):
+        return None
+    from backend.services.finn_v2_profile_readback import _NL_VALUES
+    profiles = [item["data"] for item in evidence if item.get("scope") == "read_profile"
+                and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    stable = profiles[-1] if profiles and all(row == profiles[-1] for row in profiles) else {}
+    profile = stable.get("trader_profile") or {}
+    labels = [str(_NL_VALUES[value]).casefold() for field in ("trader_types", "risk_profiles", "primary_timeframes")
+              for value in (profile.get(field) if isinstance(profile.get(field), list) else [])
+              if isinstance(value, str) and value in _NL_VALUES
+              ] if isinstance(profile, dict) else []
+    text = answer.casefold()
+    goal = stable.get("portfolio_goal")
+    personal_fact = any(label in text for label in labels) or (
+        isinstance(goal, str) and goal.strip() and goal.casefold() in text)
+    if not personal_fact and (labels or goal or not re.search(r"profiel[^.!?]{0,100}(?:uitlezing|beschikbaar|bevestigen)", text)):
+        return "account_preference_interpretation_missing"
+    if any(_account_snapshot_facts(row) != _account_snapshot_facts(portfolios[-1]) for row in portfolios):
+        return "account_snapshot_conflict"
+    totals=portfolios[-1].get("global") or {}
+    cash=_number(totals.get("cash_balance"))
+    value=_number(totals.get("current_position_value"))
+    if cash is None or value is None:
+        return "account_distribution_unverified"
+    cash_value, position_value = Decimal(cash.replace(",", ".")), Decimal(value.replace(",", "."))
+    relation = ("vooral in kas" if cash_value > position_value else
+                "vooral in open posities" if position_value > cash_value else
+                "kas en open positiewaarde zijn in deze paper-uitlezing gelijk")
+    distribution = relation in text
+    plan_check = re.search(r"(?:toets|controleer|vergelijk|voorwaarden)[^.!?]{0,120}(?:profiel|voorkeur|plan)|(?:profiel|voorkeur)[^.!?]{0,120}(?:toets|controleer|vergelijk|voorwaarden)", text)
+    if not distribution or not plan_check:
+        return "account_plan_interpretation_missing"
+    return None
 
 def render_selected_setup_read_recovery(*, question, evidence, contract, locale="nl", user_time_zone=None):
     """Rebuild an exact owner-read setup-name choice; never reuse rejected prose."""

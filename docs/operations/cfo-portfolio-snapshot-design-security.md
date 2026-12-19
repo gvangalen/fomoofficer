@@ -1,0 +1,22 @@
+# Security design check — portfolio coaching and last-available score
+
+Read-only review of the sanitized live QA report for `b786fc883` and the public score/portfolio service paths. I did not read protected raw runs, secrets, or production data; I did not edit code or run provider/live QA. The live report's 42/45 result is independent QA evidence, not my measurement.
+
+## A. Portfolio answer must retain requested coaching
+
+The Paper portfolio totals in case 23 are correct, but the answer drops the explicit plan/preference part. Treat the turn as a multi-domain read contract: current Paper portfolio plus owner-bound profile and complete saved-plan inventory. Read and state these independently. When multiple plans fit the asset or no bot-to-plan relationship is proved, do not choose a default plan or infer suitability from cash/position value. A bounded answer can say which profile preference is saved, that the portfolio is mostly cash with the verified position amount, that several plan types are saved, and name one concrete next check or ask which plan/bot should be assessed. Do not turn a profile label into a trade recommendation or claim that a registered cost proves an original purchase. If profile or inventory reads are unavailable, say precisely which part was not verified rather than presenting balances as the entire answer. The recovered answer must pass the existing owner/entity, source-time, price/cost, turn-contract, and no-action gates.
+
+## B. BTC/USDT score availability needs source reconciliation
+
+`ScoreToolAdapter.execute` calls `FinnSharedContextService.benchmark_for_asset`, which calls `SetupMarketMatchService.for_asset`; `ExactMarketWorkspaceService` also calls the same assessment for the exact market. That shared implementation suggests a score should agree for the same owner, exact `market_id`, quote, source row, weights/config, and read time. It does not prove that the two live requests saw the same version. The sanitized QA report lacks raw selectors, tool projections and eligibility status for cases 38/40, so the cause is unproven.
+
+Measure, in a controlled local reproduction, the exact owner and BTC/USDT market ID, selected `daily_scores` row identity/report_date/calculated_at, benchmark weights and config revision, `source_status`, each `component_source_status`, source observed-at timestamps, and read/response times on both Analyse and CFO paths. Verify that the UI is showing the same response version rather than an older cached panel. Compare at the exact pair and market; never fall back to BTC/EUR or a base-asset row. A newer quote or checked_at does not make old indicator readings current.
+
+There are two distinct claims to support:
+
+1. **Currently eligible score:** retain the existing all-three-components fresh policy and exact owner/pair/market source checks. Only this can feed setup eligibility or automation.
+2. **Last available stored snapshot:** a non-null historical number may be shown only under an explicit, independently verified snapshot contract: same owner and exact market, complete component values and weights, identifiable source row/version and original observation moments, and proof the stored total corresponds to those saved components and policy at that snapshot. Label its date and oldest source. Do not let this historical snapshot satisfy current-age checks or imply a present trading signal. A raw `daily_scores` number without that provenance is insufficient.
+
+If the current CFO read has an unavailable score while a distinct Analyse surface shows an older48.3 snapshot, describe that as a read/version discrepancy, if both sources are actually read and identified. Say `in deze uitlezing kan ik de totaalscore niet bevestigen`, not `er bestaat geen totaalscore`. Do not assert that Analyse's number is verified by CFO unless its exact owner/market/row/weights/source identity has been compared. A two-pair comparison can state the supported EUR snapshot and the bounded USDT uncertainty separately, without inventing a USDT total or converting the EUR value. Preserve source-time and currentness guards and explain which component/policy prevented current eligibility.
+
+No new source should authorize an order, weaken age policy, or turn a score into personalized buy advice. The full candidate needs controlled local tests for same-version agreement, deliberately stale UI/read versions, wrong market/quote/owner, incomplete component evidence, changed weights/config, and a one-pair-unavailable comparison before independent live QA.

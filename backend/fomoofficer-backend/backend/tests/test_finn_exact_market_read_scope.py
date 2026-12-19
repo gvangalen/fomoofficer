@@ -13,29 +13,31 @@ from backend.services.finn_v2_tool_adapters.asset_tool_adapter import AssetToolA
 from backend.services.finn_v2_tool_adapters.indicator_tool_adapter import IndicatorToolAdapter
 
 
-def _reader(setups, indicator_scopes=()):
+def _reader(setups, indicator_scopes=(), markets=()):
     service = FinnV2ToolExecutionService.__new__(FinnV2ToolExecutionService)
     service.resolver = SimpleNamespace(setups=SimpleNamespace(
         get_all_setups=AsyncMock(return_value=setups)))
     class Result:
         def fetchall(self):
             return [(value,) for value in indicator_scopes]
+        def scalars(self):
+            return SimpleNamespace(first=lambda:markets[0] if markets else None)
     service.session = SimpleNamespace(execute=AsyncMock(return_value=Result()))
     return service
 
 
 def test_saved_pair_setup_scopes_score_reads_to_its_market():
-    service = _reader([])
+    service = _reader([], markets=[SimpleNamespace(id=73,asset_symbol="ETH",quote_currency="EUR")])
     scope = asyncio.run(service._resolve_read_market_scope(
         user_id=7, asset="ETH", selector={}, run=None,
         shared_state={"setup": {"symbol": "ETH", "market_id": 73,
                                 "quote_currency": "EUR"}}))
     assert scope == {"market_id": 73, "quote_currency": "EUR"}
-    service.session.execute.assert_not_awaited()
+    service.session.execute.assert_awaited_once()
 
 
 def test_explicit_saved_setup_outranks_a_different_page_quote():
-    service = _reader([])
+    service = _reader([], markets=[SimpleNamespace(id=73,asset_symbol="BTC",quote_currency="EUR")])
     scope = asyncio.run(service._resolve_read_market_scope(
         user_id=7, asset="BTC", selector={"setup_id": 9},
         run=SimpleNamespace(workspace_hints_json={"symbol": "BTC",

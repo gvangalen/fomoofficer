@@ -1045,6 +1045,18 @@ class FinnV2ToolExecutionService:
                 quote = stock_source_quote
             if requested_quote and quote != requested_quote:
                 raise LookupError("market_quote_mismatch")
+            if market_id is not None:
+                if type(market_id) is not int or market_id <= 0:
+                    raise LookupError("market_pair_not_supported")
+                result = await self.session.execute(select(TradingMarket).where(
+                    TradingMarket.id == market_id,
+                    TradingMarket.is_active.is_(True),
+                    TradingMarket.venue == "BINANCE",
+                ).limit(1))
+                market = result.scalars().first()
+                if (market is None or str(market.asset_symbol or "").upper() != asset
+                        or str(market.quote_currency or "").upper() != quote):
+                    raise LookupError("market_pair_not_supported")
             return {"market_id": int(market_id) if market_id is not None else None,
                     "quote_currency": quote}
 
