@@ -31,6 +31,9 @@ from backend.services.finn_v2_run_service import _minimal_read_answer
     'De positie kostte bij aanschaf €10.',
     'De positie is destijds voor €10 verworven.',
     'Je betaalde bij de aankoop van deze positie €10.',
+    'Het is onbekend of de beurs open is, want de positie is oorspronkelijk voor €10 aangeschaft.',
+    'It is unknown whether the exchange is open, because the position was purchased for €10.',
+    'Het is niet bewezen dat de beurs open is, dus de positie is voor €10 gekocht.',
 ])
 def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim):
     rows = evidence()
@@ -55,6 +58,7 @@ def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim
     'Er is een afzonderlijke uitgevoerde Paper-aankoop vastgelegd. De geregistreerde kostprijs is €10.',
     'Je hebt in een afzonderlijke trade 0,1 SOL gekocht. De huidige kostprijs is €10.',
     'Ik kan niet bevestigen voor hoeveel deze positie is gekocht.',
+    'I cannot confirm whether you bought this position for €10.',
     'De oorspronkelijke aankoop is niet bewezen.',
     'Als je deze positie voor €10 hebt gekocht, is €8 nu minder waard.',
     'If you bought this position for €10, its current €8 value is lower.',

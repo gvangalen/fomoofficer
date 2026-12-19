@@ -122,3 +122,14 @@ Absence of a gap does not attest historical execution. Existing evidence,
 fact/time/turn checks, full provider regression and independent content QA
 remain mandatory. No actual failed case, rubric or hard failure is waived
 by documenting that scope. No687 provider or production action occurred.
+
+General source QA f42a4ed01 retained one known controller P2: uncertainty
+about exchange opening (“Het is onbekend of de beurs open is, want ...”)
+still exempted an affirmative acquisition. Its report is retained as
+`cfo-excluded-pair-source-qa-f42a4ed01.md`; source Security/Architecture's
+scoped clearance did not waive that independent finding. Three new red
+NL/EN/causal-conjunction cases reproduced it. The uncertainty/check exception
+now requires the subordinate predicate itself to be an acquisition subject
+with the recognized amount/auxiliary syntax, not arbitrary content after
+“of/whether”. Legitimate NL/EN acquisition uncertainty remains valid.
+Focused328 passed; source rereview and all fresh gates remain required.

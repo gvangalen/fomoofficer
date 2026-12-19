@@ -1200,6 +1200,13 @@ def portfolio_cost_wording_gap(answer: str, evidence: tuple[dict[str, Any], ...]
         r"[^.!?;\n]{0,40}\b(?:was|is|bedroeg|cost)\b[^.!?;\n]{0,40}(?:€|\$|\d)",
     )]
     resumed_subject = rf"(?:de|deze|die|the|this|that|your|je|jouw|uw)\s+(?:[\w-]+\s+){{0,2}}{subject}\b"
+    acquisition_prefix = (
+        rf"(?:(?:je|jij|u|you|we|they)\s+)?"
+        rf"(?:(?:de|deze|die|the|this|that|your|je|jouw|uw)\s+)?{subject}\b"
+        r"(?:\s+(?:voor|for|tegen|at)\s+(?:(?:€|\$|EUR|USD|USDT)\s*)?\d[\d.,]*)?"
+        r"\s*(?:(?:hebt|had|heeft|is|was|were|have|has)\s*)?$"
+    )
+    reverse_prefix = r"(?:you|we|they|he|she)\s+(?:(?:have|had|has)\s+)?$"
     for clause in re.split(
         rf"(?<=[.!?])\s+|[;\n]+|(?<!\d):|:(?!\d)|\b(?:maar|but|however|aber|doch|echter)\b|"
         rf"(?:,\s*|\b(?:en|and|und)\s+)(?={resumed_subject})", plain, flags=re.I,
@@ -1214,12 +1221,9 @@ def portfolio_cost_wording_gap(answer: str, evidence: tuple[dict[str, Any], ...]
             prefix = clause[offset:end]
             hypothetical = re.match(
                 rf"^\s*(?:als|if|stel(?:\s+dat)?|suppose(?:\s+that)?)\s+"
-                rf"(?:(?:je|jij|u|you|we|they)\s+)?"
-                rf"(?:(?:de|deze|die|the|this|that|your|je|jouw|uw)\s+)?{subject}\b"
-                r"(?:\s+(?:voor|for|tegen|at)\s+(?:(?:€|\$|EUR|USD|USDT)\s*)?\d[\d.,]*)?"
-                r"\s*(?:(?:hebt|had|heeft|is|was|were|have|has)\s*)?$",
+                rf"{acquisition_prefix}",
                 prefix, re.I,
-            ) or re.match(r"^\s*(?:if|suppose(?:\s+that)?)\s+(?:you|we|they|he|she)\s+(?:(?:have|had|has)\s+)?$", prefix, re.I)
+            ) or re.match(rf"^\s*(?:if|suppose(?:\s+that)?)\s+{reverse_prefix}", prefix, re.I)
             # Uncertainty must govern this acquisition proposition. A prior
             # unrelated unknown or an earlier uncertain purchase is no waiver
             # for a later positive assertion, even in the same sentence.
@@ -1227,9 +1231,10 @@ def portfolio_cost_wording_gap(answer: str, evidence: tuple[dict[str, Any], ...]
                 r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|vastgesteld|bevestigen|vaststellen)|"
                 r"geen\s+(?:bewijs|bevestiging)|onbekend|onduidelijk|unknown|unproven|"
                 r"no\s+(?:proof|evidence)|cannot\s+(?:confirm|establish))\b"
-                r"[^.!?;\n]{0,80}\b(?:of|dat|voor\s+hoeveel|wanneer|whether|if|that|when|how\s+much)\b"
-                r"[^.!?;\n]{0,120}$", prefix, re.I,
-            ) or re.search(r"\b(?:controleer|check|verify)\s+(?:eerst\s+)?(?:of|whether)\b[^.!?;\n]{0,120}$", prefix, re.I)
+                rf"\s+(?:of|dat|voor\s+hoeveel|wanneer|whether|if|that|when|how\s+much)\s+"
+                rf"(?:{acquisition_prefix}|{reverse_prefix})", prefix, re.I,
+            ) or re.search(rf"\b(?:controleer|check|verify)\s+(?:eerst\s+)?(?:of|whether)\s+"
+                           rf"(?:{acquisition_prefix}|{reverse_prefix})", prefix, re.I)
             if not hypothetical and not uncertain:
                 return "portfolio_position_acquisition_unverified"
             offset = claim.end()
