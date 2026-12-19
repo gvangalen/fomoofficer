@@ -862,3 +862,46 @@ def test_dated_selection_does_not_sanitize_an_answer_missing_the_selected_subjec
     incomplete = answer.split('. ', 1)[1]
     assert repair_score_source_clause(incomplete, rows+(setup,), question=name,
         user_time_zone='Europe/Amsterdam', selected_setup_id=31) == incomplete
+
+
+def compact_source_range_fixture():
+    name, setup, _, rows = dated_name_score_repair_fixture()
+    field = 'De indicatorgegevens hiervoor zijn van 17 december 2026, tussen **01:00 en 01:18 CET**.'
+    answer = f'Je setup {name} heeft geen opgeslagen scorefilter. De laatst beschikbare BTC/EUR-benchmarkscore is 41,7. {field} Controleer de opgeslagen instapregels.'
+    return name, setup, rows, answer, field
+
+
+def test_compact_indicator_range_repairs_only_one_attested_source_field():
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, rows, answer, field = compact_source_range_fixture()
+    repaired = repair_score_source_clause(answer, rows+(setup,), question=name,
+        user_time_zone='Europe/Amsterdam', selected_setup_id=31)
+    expected = answer.replace(field, 'De oudste indicatorbron voor BTC/EUR: 2026-12-17 01:00:00 CET.')
+    assert repaired == expected
+    assert current_source_moments_supported(repaired, rows+(setup,), question=name)
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text=answer, tool_trace=({'result':{'results':rows+(setup,)}},), uses_previous_response=False,
+        turn_contract={'question':name, 'targets':[{'setup_id':31, 'name':name,
+            'evidence':{'symbol':'BTC'}, 'strategy':{}, 'asset_alias_unique':True}]}))
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    result = _minimal_read_answer(message=name, prepared=prepared, user_time_zone='Europe/Amsterdam')
+    assert result.status == 'completed' and result.text.startswith(expected)
+    assert current_source_moments_supported(result.text, rows+(setup,), question=name)
+    assert 'bronmomenten onderbouwen' not in result.text
+
+
+@pytest.mark.parametrize('change', ['advice','component','quote','report','second','historical','unattested','sibling','markdown'])
+def test_compact_source_repair_never_erases_other_claims_or_uses_ambiguous_source(change):
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, rows, answer, field = compact_source_range_fixture()
+    if change == 'advice': answer = answer.replace(' CET**.', ' CET**, koop nu.')
+    if change == 'component': answer = answer.replace('indicatorgegevens hiervoor', 'technische indicatorgegevens')
+    if change == 'quote': answer = answer.replace('indicatorgegevens hiervoor', 'koersgegevens')
+    if change == 'report': answer = answer.replace('indicatorgegevens hiervoor', 'rapportgegevens')
+    if change == 'second': answer = answer.replace(field, field+' '+field)
+    if change == 'historical': name += ': wat was de score gisteren?'
+    if change == 'unattested': rows[0]['score_temporality']['source_clock_valid'] = False
+    if change == 'sibling': rows[0]['data']['pair'] = 'BTC/USDT'; rows[0]['data']['quote_currency'] = 'USDT'
+    if change == 'markdown': answer = answer.replace(field, '**'+field+'**')
+    assert repair_score_source_clause(answer, rows+(setup,), question=name,
+        user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer

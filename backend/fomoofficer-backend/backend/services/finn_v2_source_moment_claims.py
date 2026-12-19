@@ -1279,6 +1279,36 @@ def repair_score_source_clause(
         elif marker.group(0).startswith("op "):
             replacement = "; " + replacement
         spans.append((first, last, replacement))
+    # A model may summarize component clocks as one compact source range.
+    # The verifier intentionally does not bless its unbound endpoints. Replace
+    # only a complete source-only field with the attested oldest observation;
+    # do not discard component claims, advice or another clock in that field.
+    for clause in re.finditer(r"[^.!?\n;]+[.!?]?", plain):
+        field = clause.group(0).strip()
+        header = re.fullmatch(
+            r"(?:De\s+)?(?:indicatorgegevens|indicatorbronnen|bronwaarnemingen|indicatorwaarnemingen)"
+            r"(?:\s+hiervoor)?\s+zijn\s+van\s+(.+)", field, re.I,
+        )
+        if not header:
+            continue
+        body = header[1]
+        date = _DATE_ONLY.match(body)
+        if date is None or not re.fullmatch(
+            r",?\s*(?:tussen\s+)?\d{1,2}:\d{2}(?::\d{2})?\s*(?:en|tot|[–—-])\s*"
+            r"\d{1,2}:\d{2}(?::\d{2})?\s*(?:UTC|CET|CEST)\.?", body[date.end():], re.I,
+        ):
+            continue
+        start = clause.start() + len(clause.group(0)) - len(clause.group(0).lstrip())
+        end = clause.start() + len(clause.group(0).rstrip())
+        if not any(start >= plain.find(context) and end <= plain.find(context)+len(context)
+                   for context in contexts if plain.find(context) >= 0):
+            continue
+        first, last = offsets[start], offsets[end-1]+1
+        original = answer[first:last]
+        if ((first and answer[first-1] in "*`") or (last < len(answer) and answer[last] in "*`")
+                or original.count("**") % 2 or original.count("`") % 2):
+            continue
+        spans.append((first, last, f"De oudste indicatorbron voor {pair}: {moment}."))
     if len(spans) != 1:
         return answer
     first, last, replacement = spans[0]
