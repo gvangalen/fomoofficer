@@ -920,3 +920,34 @@ def test_score_source_alias_cannot_hide_wrong_utc_behind_correct_cet(label,rever
     assert not current_source_moments_supported(answer,rows,question='Wat betekent mijn AAPL/USD-plan?')
     assert current_source_moments_supported(answer.replace('01:00 UTC','00:00 UTC'),rows,
                                           question='Wat betekent mijn AAPL/USD-plan?')
+
+
+@pytest.mark.parametrize('pointer', ['Die bron','Deze bron','Die meting','That source'])
+def test_score_snapshot_freshness_cannot_be_promoted_through_source_pronoun(pointer):
+    rows=score_evidence(pair='SOL/USDT')
+    answer=f'De laatst beschikbare SOL/USDT-benchmarkscore is 41,7. De oudste indicatorbron is van 17 december 2026 om 01:00 CET. {pointer} is als actueel geverifieerd.'
+    assert not current_source_moments_supported(answer,rows,question='Wat is de laatst beschikbare SOL/USDT-score?')
+    assert current_source_moments_supported(answer.replace('is als actueel geverifieerd','is niet als actueel geverifieerd'),rows,
+                                          question='Wat is de laatst beschikbare SOL/USDT-score?')
+
+
+def test_score_source_pointer_does_not_capture_a_separately_named_quote_source():
+    from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported
+    rows=score_evidence(pair='SOL/USDT')
+    answer='De laatst beschikbare SOL/USDT-benchmarkscore is 41,7; oudste indicatorbron 17 december 2026 om 01:00 CET. De koersbron is afzonderlijk opgehaald. Die bron is actueel.'
+    assert score_snapshot_claims_supported(answer,rows)
+    assert score_snapshot_claims_supported('De laatst beschikbare SOL/USDT-benchmarkscore is 41,7; oudste indicatorbron 17 december 2026 om 01:00 CET. Is die bron actueel?',rows)
+    assert score_snapshot_claims_supported('De laatst beschikbare SOL/USDT-benchmarkscore is 41,7; oudste indicatorbron 17 december 2026 om 01:00 CET. Controleer of die bron actueel is.',rows)
+
+
+def test_two_pair_score_sources_do_not_interpret_clock_seconds_as_score_values():
+    first=score_evidence(pair='SOL/EUR',oldest='2026-12-17T00:00:50+00:00')
+    first[0]['data']['benchmark_score']=50
+    second=score_evidence(pair='SOL/USDT',oldest='2026-12-17T00:00:50+00:00')
+    answer=('SOL/EUR en SOL/USDT zijn afzonderlijke handelsparen. '
+            'De gelezen paaranalyse voor SOL/EUR heeft benchmarkscore 50/100; '
+            'oudste indicatorbron 2026-12-17 01:00:50 CET. '
+            'De gelezen paaranalyse voor SOL/USDT heeft benchmarkscore 41,7/100; '
+            'oudste indicatorbron 2026-12-17 01:00:50 CET.')
+    assert current_source_moments_supported(answer,first+second,
+        question='Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score?',typed_recovery=True)

@@ -888,11 +888,15 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                     continue
             except InvalidOperation:
                 continue
+            # Source clocks and dates are never benchmark values, including
+            # while attributing source claims across two quoted markets.
+            if any(span.start() <= number.start() and number.end() <= span.end()
+                   for pattern in (_DATED_MOMENT, _REPORT_CLOCK, _DATE_ONLY,
+                                   re.compile(r"\b\d{1,2}[-/]\d{1,2}[-/]20\d{2}\b"))
+                   for span in pattern.finditer(sentence)):
+                continue
             if assertion_only:
                 before, after = sentence[:number.start()], sentence[number.end():]
-                if any(span.start() <= number.start() and number.end() <= span.end()
-                       for pattern in (_DATED_MOMENT, _REPORT_CLOCK, _DATE_ONLY, re.compile(r"\b\d{1,2}[-/]\d{1,2}[-/]20\d{2}\b")) for span in pattern.finditer(sentence)):
-                    continue
                 if re.search(r"\b(?:niet|geen|not|no|nicht|kein)(?:\s+(?:meer|langer|longer))?\s*$", before, re.I):
                     continue
                 score_words = list(re.finditer(rf"\b{_SCORE_NOUN}\b", before, re.I))
@@ -1045,7 +1049,19 @@ def score_snapshot_claims_supported(
     if not rows:
         return True
     plain = answer.replace("*", "").replace("`", "")
+    score_subject = False
     for sentence in re.split(r"(?<=[.!?])\s+|\n+|;\s*", plain):
+        # A following "that source" still qualifies the score snapshot. A
+        # separately named quote/report/portfolio source resets that pointer.
+        # This is validation text only: never rewrite the delivered answer.
+        if re.search(rf"\b{_SCORE_NOUN}\b", sentence, re.I):
+            score_subject = True
+        elif re.search(r"\b(?:koers\w*|quote|prijs\w*|portefeuille\w*|portfolio|rapport\w*|report|kas|cash|botbesluit|order\w*)\b", sentence, re.I):
+            score_subject = False
+        if score_subject:
+            sentence = re.sub(r"\b(?:die|deze|dit|dat|de|this|that|the|diese\w*)\s+"
+                              r"(?:bron(?:nen)?|meting|waarneming|snapshot|source|measurement|observation)\b",
+                              "scorebron", sentence, flags=re.I)
         for claim in _SCORE_CURRENT.finditer(sentence):
             prefix = sentence[max(0, claim.start()-100):claim.start()]
             # Preparatory checks, missing-current explanations and hypothetical
@@ -1055,8 +1071,8 @@ def score_snapshot_claims_supported(
             if re.search(r"\b(?:controleer|herbereken|wacht op|check|recalculate|prüfe|berechne)\b[^.!?;]{0,80}$", prefix, re.I):
                 continue
             suffix = sentence[claim.start():]
-            if re.search(r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"
-                         r"not\s+(?:proven|known|verified|available|current|fresh)|nicht\s+(?:belegt|bekannt|verfügbar))\b", suffix, re.I):
+            if re.search(r"\b(?:niet\s+(?:als\s+)?(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"
+                         r"not\s+(?:as\s+)?(?:proven|known|verified|available|current|fresh)|nicht\s+(?:belegt|bekannt|verfügbar))\b", suffix, re.I):
                 continue
             if (re.match(r"^\s*(?:is|zijn|wat|welke|hoe|voldoet|wil je|kun je|does|would|which|how|ist|sind|wie|welche)\b",
                          sentence, re.I) and sentence.rstrip().endswith("?")) or re.search(r"\b(?:als|if|wenn)\b", prefix, re.I):

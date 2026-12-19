@@ -653,3 +653,111 @@ def test_pure_temporal_setup_label_does_not_make_a_current_score_question(label)
     contract['targets'][0]['name']=contract['question']=label
     answer=render_selected_setup_source_recovery(evidence,contract)
     assert '41,7' not in answer
+
+
+def continued_single_setup_fixture(pair='AAPL/USD'):
+    evidence,contract=selected_plan(pair);row=evidence[0]['data'];scores=deepcopy(score_evidence(pair=pair))
+    scores[0]['data']['market_id']=row['market_id']
+    inventory={'scope':'read_saved_setup_inventory','status':'completed','data':{
+        'complete':True,'setup_count':1,'asset_filter':row['symbol'],'quote_currency_filter':row['quote_currency'],
+        'timeframe_filter':None,'setups':[deepcopy(row)]}}
+    previous={'owner_user_id':7,'read_focus_is_immediate':True,'terminal_status':'completed',
+        'user_message':f'Wat betekent mijn {pair}-plan? Lees alleen.',
+        'tool_trace':({'result':{'results':[evidence[0]]}},)}
+    return inventory,{'status':'completed','results':list(evidence+scores)},previous
+
+
+@pytest.mark.parametrize('pair', ['BTC/EUR','ETH/USDT','AAPL/USD'])
+def test_singular_scope_re_reads_the_only_exact_owner_setup_and_keeps_followup(pair):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor,_coaching_plan_for_question
+    from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+    inventory,detail,previous=continued_single_setup_fixture(pair);calls=[]
+    async def reads(call):
+        calls.append(call)
+        return {'status':'completed','results':[inventory]} if len(calls)==1 else detail
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-plan',model_led_coach=True)
+    front.reads=reads
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl',workspace_hints={'time_zone':'Europe/Amsterdam'}))
+    assert [c.name for c in calls]==['get_saved_setup_inventory','get_active_plan_and_strategy']
+    assert calls[1].inputs=={'setup_id':77,'asset':pair.split('/')[0],'quote_currency':pair.split('/')[1]}
+    assert all(c.operation_id is None for c in calls)
+    assert result.response.answer_kind=='selected_setup_read' and pair in result.response.text
+    verified=_minimal_read_answer(message='je opgeslagen setup',prepared=result,user_time_zone='Europe/Amsterdam')
+    assert verified.status=='completed' and '41,7' in verified.text
+    assert '41,7' in result.response.text and '2026-12-17 01:00:00 CET' in result.response.text
+    view={'owner_user_id':7,'read_focus_is_immediate':True,'terminal_status':'completed',
+          'terminal_kind':result.response.answer_kind,'user_message':'je opgeslagen setup',
+          'answer':result.response.text,'tool_trace':result.response.tool_trace,'turn_contract':result.response.turn_contract}
+    assert verified_selected_setup(view)==(77,inventory['data']['setups'][0]['name'])
+    plan=_coaching_plan_for_question('Is die score nu een actuele meting en voldoe ik daarmee aan mijn koopzone?',
+                                   view,named_asset_count=0,read_only=True,owner_id=7)
+    assert plan and {'setup','score'}<=set(plan.topics)
+    assert {'read_active_setup','read_asset_scores'}<=set(plan.read_tools)
+    assert plan.personal_plan_advice is True
+    assert _coaching_plan_for_question('Is die score nu een actuele meting en voldoe ik daarmee aan mijn koopzone?',
+                                   view,named_asset_count=0,read_only=False,owner_id=7) is None
+
+
+@pytest.mark.parametrize('bad', ['multiple','partial','count','filter','timeframe','symbol','market','bool_id'])
+def test_single_scope_never_selects_from_partial_or_conflicting_inventory(bad):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    inventory,detail,previous=continued_single_setup_fixture();data=inventory['data'];calls=[]
+    if bad=='multiple':data['setups'].append(deepcopy(data['setups'][0]));data['setup_count']=2
+    if bad=='partial':data['complete']=False
+    if bad=='count':data['setup_count']=True
+    if bad=='filter':data['quote_currency_filter']='EUR'
+    if bad=='timeframe':data['timeframe_filter']='4H'
+    if bad=='symbol':data['setups'][0]['symbol']='MSFT'
+    if bad=='market':data['setups'][0]['market_id']=999
+    if bad=='bool_id':data['setups'][0]['setup_id']=True
+    async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]}
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-negative',model_led_coach=True);front.reads=reads
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
+    assert len(calls)==1 and result.response.answer_kind=='saved_setup_collection'
+
+
+@pytest.mark.parametrize('field,value', [('name','Changed'),('setup_id',78),('market_id',22),('quote_currency','EUR'),('timeframe','1D')])
+def test_single_scope_does_not_promote_a_changed_detail_read(field,value):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    inventory,detail,previous=continued_single_setup_fixture();detail['results'][0]['data'][field]=value;calls=[]
+    async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]} if len(calls)==1 else detail
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='changed-single',model_led_coach=True);front.reads=reads
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
+    assert len(calls)==2 and result.response.answer_kind=='saved_setup_collection'
+
+
+@pytest.mark.parametrize('bad', ['owner','stale'])
+def test_sole_setup_read_requires_current_owner_and_immediate_focus(bad):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    inventory,detail,previous=continued_single_setup_fixture();calls=[];sentinel=object()
+    if bad=='owner':previous['owner_user_id']=8
+    if bad=='stale':previous['read_focus_is_immediate']=False
+    async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]}
+    async def normal(**kwargs):return sentinel
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='foreign-single',model_led_coach=True)
+    front.reads=reads;front._run=normal
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
+    assert result is sentinel and not calls
+
+
+def test_cursorless_selected_read_restores_only_same_owner_conversation_and_active_subject():
+    from backend.services.finn_v2_run_service import _trusted_latest_factual_response
+    inventory,detail,previous=continued_single_setup_fixture();row=detail['results'][0]['data']
+    state={'terminal_status':'completed','verified_setup_subject':{'owner_id':7,'setup_id':77,'name':row['name'],'symbol':'AAPL'},
+           'terminal_response':{'content':f"Je setup {row['name']} hoort bij AAPL/USD."},
+           'responses_exchange':{'answer_kind':'selected_setup_read','tool_trace':[{'result':detail}]}}
+    contract=SimpleNamespace(user_id=7,conversation_id='owned',run_id='stored-selected',state_json=state)
+    restored=_trusted_latest_factual_response(contract,user_id=7,conversation_id='owned')
+    assert restored and restored['response_id'] is None
+    assert restored['terminal_kind']=='selected_setup_read' and restored['verified_setup_subject']['setup_id']==77
+    assert _trusted_latest_factual_response(contract,user_id=8,conversation_id='owned') is None
+    assert _trusted_latest_factual_response(contract,user_id=7,conversation_id='foreign') is None
+    for bad in ('status','subject','name','bool_id','inventory_only'):
+        changed=deepcopy(state)
+        if bad=='status':changed['terminal_status']='unavailable'
+        if bad=='subject':changed['verified_setup_subject']['owner_id']=8
+        if bad=='name':changed['responses_exchange']['tool_trace'][0]['result']['results'][0]['data']['name']='Different'
+        if bad=='bool_id':changed['responses_exchange']['tool_trace'][0]['result']['results'][0]['data']['setup_id']=True
+        if bad=='inventory_only':changed['responses_exchange']['tool_trace']=[{'result':{'results':[inventory]}}]
+        contract.state_json=changed
+        assert _trusted_latest_factual_response(contract,user_id=7,conversation_id='owned') is None

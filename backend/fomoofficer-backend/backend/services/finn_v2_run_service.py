@@ -302,15 +302,24 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
                 if isinstance(row, dict)))
     from backend.services.finn_v2_bot_read_continuity import bot_subject_from_trace
     verified_bot = bot_subject_from_trace(trace) is not None
+    answer_kind = exchange.get("answer_kind")
+    selected_read_subject = verified_subject and any(
+        item.get("scope") == "read_active_setup" and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict)
+        and type(item["data"].get("setup_id")) is int and item["data"]["setup_id"] == setup_id
+        and item["data"].get("name") == subject.get("name")
+        for call in trace if isinstance(call, dict)
+        for item in (call.get("result") or {}).get("results") or [] if isinstance(item, dict)
+    )
     if (state.get("terminal_status") != "completed"
-            or exchange.get("answer_kind") != "factual_source"
-            or not (len(comparisons) == 1 or verified_subject or verified_bot)):
+            or not ((answer_kind == "factual_source" and (len(comparisons) == 1 or verified_subject or verified_bot))
+                    or (answer_kind == "selected_setup_read" and selected_read_subject))):
         return None
     return {
         "run_id": prior_contract.run_id, "owner_user_id": user_id,
         "response_id": None,
         "answer": dict(state.get("terminal_response") or {}).get("content"),
-        "terminal_kind": "factual_source", "terminal_status": "completed",
+        "terminal_kind": answer_kind, "terminal_status": "completed",
         "tool_trace": trace, "turn_contract": exchange.get("turn_contract"),
         **({"verified_setup_subject": dict(subject)} if verified_subject else {}),
     }
@@ -2784,7 +2793,7 @@ def _guided_read_recovery(
     if facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent:
         return answer
     if getattr(prepared.response, "answer_kind", None) not in {
-        "free_text", "selected_portfolio_plan_read",
+        "free_text", "selected_portfolio_plan_read", "selected_setup_read",
     }:
         return answer
     plan = (getattr(prepared.response, "turn_contract", None) or {}).get(
@@ -6952,9 +6961,9 @@ class FinnV2RunService:
                             elif (
                                 _minimal_read_answers_enabled()
                                 and (prepared.response.model_led_coach
-                                     or prepared.response.answer_kind == "selected_portfolio_plan_read")
+                                     or prepared.response.answer_kind in {"selected_portfolio_plan_read", "selected_setup_read"})
                                 and prepared.response.answer_kind in {
-                                    "free_text", "selected_portfolio_plan_read",
+                                    "free_text", "selected_portfolio_plan_read", "selected_setup_read",
                                 }
                                 and prepared.response.text.strip()
                             ):
