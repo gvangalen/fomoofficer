@@ -120,7 +120,8 @@ def generate_report_pdf(self, snapshot_id: int):
                 logger.info("⏳ Waiting for print-ready marker…")
 
                 page.wait_for_selector(
-                    "[data-print-ready='true']",
+                    "#print-ready",
+                    state="attached",
                     timeout=PRINT_TIMEOUT,
                 )
 
