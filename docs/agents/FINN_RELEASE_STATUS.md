@@ -6,6 +6,36 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active CFO score-band and exact-pair repair (19 December 2026)
 
+Phase: `LOCAL_COHERENT_REPAIR_SOURCE_REVIEW_PENDING`. No candidate, new CI,
+deployment or live acceptance for this CFO batch. Intended integration branch
+`codex/cfo-score-band-integrated-release-20261219`; isolated corrective work on
+`codex/cfo-score-band-review-repair-20261219`. Production last publicly measured
+main/backend/frontend is79cdb2fa97f06e49de66c7a878207ece00ee339a (HTTP200/ok,
+public proof2026-12-19T22:46:06Z). The mobile release owner explicitly released
+its slot after bounded public identity PASS; native remains BLOCKED/UNVERIFIED.
+All upstream mobile application code and relative-time tests are preserved.
+
+Frozen378418f71 full backend8583passed/10existing skips/1failed (first full
+source contract intercepted). Full provider39journeys/78turns raw65/78CLI1,
+all non-quality checks true. Original artifact SHA256
+3f4324847550ad423968c4ec54269491d331444d55513f07abbd38cba42044fc.
+Independent ALL78 NOT_ACCEPTED_LOCAL68/78; full ledger retained under
+operations. Old70f raw66/78 and independent72/78 remain unchanged. Both actual
+content failures and unsafe automatic passes are repaired, never relabelled.
+[Measured diagnosis and coherent correction](../operations/cfo-score-band-runtime-recovery-378418f71.md).
+
+Current correction reuses one existing read call for current position lineage,
+removes unrequested model chart-duration filters, restores typed source recovery
+only after a positively bound ordinary current subject/account, and tightens
+measurement-basis clocks/component snapshot wording. Original tests/rubric remain.
+Preceding focused2491passed; latest component-pointer283passed. Fresh source QA,
+Security/Architecture, full backend/provider78/worker18plus extras are pending;
+unchanged frontend tree0fdac30f2bf6deb94dedcff2e31f347d0dd47c2f retains measured
+70f typecheck/152commands/13proposals/61i18n/audit0 proof. No source review replaces
+runtime acceptance. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+
+## Retained preceding local integration history
+
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or
 new CFO deployment is claimed. Branch `codex/cfo-score-band-integrated-release-20261219`.
 Local corrective source `edda3453d` is merged with released mobile main

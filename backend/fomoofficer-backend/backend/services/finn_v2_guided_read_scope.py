@@ -409,8 +409,7 @@ def render_setup_inventory_source_question(evidence, contract, *, locale="nl", u
                 return parent_prefix + checked
             lo, hi = (_number(parent.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
             if lo is not None and hi is not None:
-                parent_prefix += (f"Controleer eerst of de eigen benchmark van {parent['pair']} "
-                                  f"aan de opgeslagen scoreband {lo}–{hi} voldoet. ")
+                parent_prefix += (f"Dat plan heeft een opgeslagen scoreband {lo}–{hi}. ")
     return (parent_prefix + f"Je hebt meerdere opgeslagen {asset}-setups: {names}{rest}. "
             "Welke setup wil je met je positie vergelijken? Dan controleer ik eerst de instap- en risicoregels van dat plan.")
 

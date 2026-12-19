@@ -3323,6 +3323,7 @@ class FinnResponsesFrontDoor:
     ) -> FinnResponsesFrontDoorResult:
         named_personal_assets = mentioned_catalog_symbols(message)
         if hasattr(self, "reads"):
+            self.reads.position_plan_request = None
             self.reads.named_personal_asset = (
                 next(iter(named_personal_assets)) if len(named_personal_assets) == 1 else None
             )
@@ -6075,15 +6076,20 @@ class FinnResponsesFrontDoor:
         }
         plan_pair = _explicit_personal_plan_pair(message)
         from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
-        position_plan_request = bool(
-            coach_plan and {"setup", "portfolio"}.issubset(coach_plan.topics)
-            and current_position_plan_request(message)
-        )
+        if (is_read_only_turn and not pending_operation and coach_plan
+                and {"setup", "portfolio"}.issubset(coach_plan.topics)
+                and plan_pair and current_position_plan_request(message)):
+            # Server-owned request scope; never a model argument or page hint.
+            # The normal read call resolves the position's current parent
+            # before reading its plan, without a separate response route.
+            self.reads.position_plan_request = {
+                "message": message, "asset": plan_pair[0], "quote": plan_pair[1],
+            }
         if (is_read_only_turn and not pending_operation and not resuming_clarification
                 and coach_plan and coach_plan.personal_plan_advice
-                and (position_plan_request or not (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message, allow_other_domains=True)))
+                and not (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message, allow_other_domains=True))
                 and "portfolio" in coach_plan.topics
-                and (position_plan_request or re.search(r"\b(?:trade\s*plan|handels\s*plan)\b", message, re.I)
+                and (re.search(r"\b(?:trade\s*plan|handels\s*plan)\b", message, re.I)
                      or ("profile" in coach_plan.topics
                          and re.search(r"\b(?:plan|setup|strategie)\b", message, re.I)))
                 and len(mentioned_assets) == 1 and plan_pair is not None
@@ -6116,13 +6122,7 @@ class FinnResponsesFrontDoor:
                 "arguments": preflight_call.inputs,
                 "result": preflight_read,
             },)
-            from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
-            position_parent = (position_plan_inventory_target(
-                message, preflight_read, asset=asset, quote=quote,
-            ) if position_plan_request and not portfolio_plan_choice_name else None)
-            if position_parent:
-                portfolio_plan_choice_id = position_parent["setup_id"]
-            ambiguity = (None if portfolio_plan_choice_name or position_parent else
+            ambiguity = (None if portfolio_plan_choice_name else
                          verified_ambiguous_plan_answer(
                              coach_plan, message, tool_trace=preflight_trace, locale=locale,
                          ))
@@ -6161,8 +6161,6 @@ class FinnResponsesFrontDoor:
                                                or row.get("market_id") is not None
                                                or row.get("pair") != f"{asset}/{quote}")))]
             selected_setup_name = explicitly_named_setup(message, exact_rows)
-            if position_parent:
-                selected_setup_name = True
             if portfolio_plan_choice_name:
                 selected_rows = [row for row in exact_rows
                                  if safe_setup_choice_name(str(row.get("name") or "")).casefold()
@@ -6170,7 +6168,7 @@ class FinnResponsesFrontDoor:
                 if len(selected_rows) == 1 and type(selected_rows[0].get("setup_id")) is int:
                     portfolio_plan_choice_id = selected_rows[0]["setup_id"]
                 selected_setup_name = portfolio_plan_choice_id is not None
-            elif (not position_parent and "profile" in coach_plan.topics and len(exact_rows) == 1
+            elif ("profile" in coach_plan.topics and len(exact_rows) == 1
                     and not pair_unknown_rows and type(exact_rows[0].get("setup_id")) is int):
                 # With one exact saved plan the user has already selected it
                 # by instrument; keep this personal answer on the same
@@ -6235,12 +6233,11 @@ class FinnResponsesFrontDoor:
                 profile_requested = "profile" in coach_plan.topics
                 selected_call = replace(
                     selected_base,
-                    inputs={**(position_parent or {}), "setup_id": portfolio_plan_choice_id,
+                    inputs={"setup_id": portfolio_plan_choice_id,
                             "asset": asset, "quote_currency": quote,
                             "environment": "paper"},
-                    read_tools=tuple(dict.fromkeys((*selected_base.read_tools, "read_portfolio",
-                                *(("read_profile",) if profile_requested else ()),
-                                *(coach_plan.read_tools if position_parent else ())))),
+                    read_tools=(*selected_base.read_tools, "read_portfolio",
+                                *(("read_profile",) if profile_requested else ())),
                     primary_read_tools=("read_active_setup", "read_portfolio",
                                         *(("read_profile",) if profile_requested else ())),
                     personal_context_reads=("read_portfolio",
@@ -7724,6 +7721,14 @@ class FinnResponsesFrontDoor:
                     from backend.services.finn_v2_bot_decision_advice_contract import requested_bot_environment
                     explicit_environment = requested_bot_environment(message)
                     bundled_inputs = dict(call.inputs)
+                    # A model/page chart duration cannot narrow the owner's
+                    # saved-plan inventory. Only a duration written by this
+                    # user belongs to the current plan question.
+                    user_timeframe = FinnV2SetupInputCatalog.explicit_chart_timeframe_from_text(message)
+                    if user_timeframe:
+                        bundled_inputs["timeframe"] = user_timeframe
+                    else:
+                        bundled_inputs.pop("timeframe", None)
                     if explicit_environment in {"paper", "live"}:
                         bundled_inputs["environment"] = explicit_environment
                     if not mentioned_assets and (coach_plan.personal_plan_advice

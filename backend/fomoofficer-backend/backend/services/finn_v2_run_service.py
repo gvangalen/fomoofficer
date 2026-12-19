@@ -2513,7 +2513,10 @@ def _minimal_read_answer(
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
     def source_bound_coach_recovery(*, score_condition_subject: bool = False,
                                     hypothetical_score: Decimal | None = None,
-                                    hypothetical_minimum: Decimal | None = None) -> FinnResponsesVerifiedAnswer | None:
+                                    hypothetical_minimum: Decimal | None = None,
+                                    ordinary_subject=None) -> FinnResponsesVerifiedAnswer | None:
+        recovery_evidence = ordinary_subject[1] if ordinary_subject else current_evidence
+        recovery_setup_id = ordinary_subject[0] if ordinary_subject else selected_setup_id
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
@@ -2525,30 +2528,31 @@ def _minimal_read_answer(
         if not effective_coach_plan:
             from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
             recovered = render_selected_setup_read_recovery(
-                question=message, evidence=current_evidence,
+                question=message, evidence=recovery_evidence,
                 contract=getattr(prepared.response, "turn_contract", None),
                 locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
             )
             if recovered:
                 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
                 contract = getattr(prepared.response, "turn_contract", None) or {}
-                if (portfolio_cost_wording_gap(recovered, current_evidence) is None
-                        and current_source_moments_supported(recovered, current_evidence,
+                if (portfolio_cost_wording_gap(recovered, recovery_evidence) is None
+                        and current_source_moments_supported(recovered, recovery_evidence,
                             question=message, typed_recovery=True, user_time_zone=user_time_zone)
-                        and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
-                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, current_evidence, user_message=message)
-                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
+                        and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
+                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, recovery_evidence, user_message=message)
+                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
                         and turn_contract_gap(contract, recovered, typed_recovery=True) is None):
-                    return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
+                    return FinnResponsesVerifiedAnswer("completed", recovered, None, recovery_evidence)
         # A saved-setup clarification reaches this layer as the user's short
         # choice (the setup name). The front door has already revalidated the
         # original pair question and selected setup ID in this turn.
         question = (getattr(prepared.response, "verification_message", None) or message
                     if selected_setup_id is not None else message)
         assets = mentioned_catalog_symbols(question)
-        if not assets and not effective_coach_plan:
+        from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+        if not assets and account_portfolio_coaching_request(question):
             recovered = render_account_portfolio_source_fallback(
-                question=question, evidence=current_evidence,
+                question=question, evidence=recovery_evidence,
                 locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
             )
             if recovered:
@@ -2556,22 +2560,22 @@ def _minimal_read_answer(
                 from backend.services.finn_v2_turn_contract import turn_contract_gap
                 contract = getattr(prepared.response, "turn_contract", None)
                 from backend.services.finn_v2_coach_source_fallback import account_portfolio_coaching_gap
-                if (account_portfolio_coaching_gap(question=question, evidence=current_evidence, answer=recovered) is None
-                    and portfolio_cost_wording_gap(recovered, current_evidence) is None
+                if (account_portfolio_coaching_gap(question=question, evidence=recovery_evidence, answer=recovered) is None
+                    and portfolio_cost_wording_gap(recovered, recovery_evidence) is None
                     and current_source_moments_supported(
-                        recovered, current_evidence, question=question, typed_recovery=True,
+                        recovered, recovery_evidence, question=question, typed_recovery=True,
                         user_time_zone=user_time_zone,
-                    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
+                    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
                         and FinnResponsesAnswerVerifier._saved_entity_type_supported(
-                            recovered, current_evidence, user_message=question)
-                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
+                            recovered, recovery_evidence, user_message=question)
+                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
                         and (not contract or turn_contract_gap(contract, recovered, typed_recovery=True) is None)):
-                    return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
+                    return FinnResponsesVerifiedAnswer("completed", recovered, None, recovery_evidence)
         if not assets and effective_coach_plan:
             targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
             target_ids = {row.get("setup_id") for row in targets if isinstance(row, dict)}
             selected = {(row["data"].get("setup_id"), str(row["data"].get("symbol") or "").upper())
-                        for row in current_evidence if row.get("scope") == "read_active_setup"
+                        for row in recovery_evidence if row.get("scope") == "read_active_setup"
                         and row.get("status") == "completed" and isinstance(row.get("data"), dict)
                         and type(row["data"].get("setup_id")) is int
                         and row["data"]["setup_id"] in target_ids}
@@ -2583,23 +2587,23 @@ def _minimal_read_answer(
         topics = tuple(effective_coach_plan.get("topics") or ())
         recovered = render_coach_source_fallback(
             asset=asset, topics=topics,
-            evidence=current_evidence, question=question, user_time_zone=user_time_zone,
-            selected_setup_id=selected_setup_id,
+            evidence=recovery_evidence, question=question, user_time_zone=user_time_zone,
+            selected_setup_id=recovery_setup_id,
             hypothetical_score=hypothetical_score,
             hypothetical_minimum=hypothetical_minimum,
         )
         if recovered and not coach_source_coverage_gap(
-            asset=asset, topics=topics, evidence=current_evidence,
+            asset=asset, topics=topics, evidence=recovery_evidence,
             answer=recovered, question=question, user_time_zone=user_time_zone,
-            selected_setup_id=selected_setup_id,
+            selected_setup_id=recovery_setup_id,
         ):
             from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-            if (portfolio_cost_wording_gap(recovered, current_evidence) is None
-                    and current_source_moments_supported(recovered, current_evidence, question=question,
+            if (portfolio_cost_wording_gap(recovered, recovery_evidence) is None
+                    and current_source_moments_supported(recovered, recovery_evidence, question=question,
                     typed_recovery=True, user_time_zone=user_time_zone)
-                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, current_evidence, user_message=question)
-                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
-                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, recovery_evidence, user_message=question)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
                     and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, recovered,
                                          typed_recovery=True) is None):
                 return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
@@ -2646,6 +2650,28 @@ def _minimal_read_answer(
         if subject_verified and str(getattr(prepared, "locale", "nl")).lower().startswith("nl"):
             if recovered := source_bound_coach_recovery(score_condition_subject=True):
                 return replace(recovered, reason="saved_score_condition_recovered")
+        if (request_facts.action_polarity in {"read", "evaluate"}
+                and not request_facts.financial_execution_intent
+                and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
+            from backend.services.finn_v2_coach_evidence_plan import (
+                ordinary_coach_recovery_subject, account_portfolio_coaching_request,
+            )
+            contract = getattr(prepared.response, "turn_contract", None) or {}
+            continued_id = None
+            if (previous.get("owner_user_id") == owner_user_id and type(owner_user_id) is int
+                    and owner_user_id > 0 and conversation_id
+                    and previous.get("conversation_id") == conversation_id):
+                from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+                prior_target = verified_selected_setup(previous)
+                continued_id = prior_target[0] if prior_target else None
+            proof = ordinary_coach_recovery_subject(
+                message, contract, current_evidence,
+                tool_trace=tuple(getattr(prepared.response, "tool_trace", ()) or ()),
+                continued_setup_id=continued_id,
+            ) if coach_plan.get("personal_plan_advice") else None
+            if proof or (not mentioned_catalog_symbols(message) and account_portfolio_coaching_request(message)):
+                if recovered := source_bound_coach_recovery(ordinary_subject=proof):
+                    return replace(recovered, reason="coach_score_condition_source_recovered")
         question = {
             "en": "Which saved plan should I check against its complete score range?",
             "de": "Welchen gespeicherten Plan soll ich mit seinem vollständigen Score-Bereich prüfen?",

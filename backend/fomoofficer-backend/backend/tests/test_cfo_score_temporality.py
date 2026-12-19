@@ -1089,3 +1089,23 @@ def test_attached_infinitive_cannot_attest_a_completed_current_score_check(claim
     answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert answer.text != text
     assert claim not in answer.text
+
+
+@pytest.mark.parametrize("pair,market",[("MSFT/USD",None),("SOL/EUR",22),("BTC/USDT",21)])
+@pytest.mark.parametrize("phrase",["gebaseerd op metingen","op basis van waarnemingen","based on measurements"])
+def test_correct_oldest_footer_cannot_mask_a_wrong_measurement_basis_zone(pair,market,phrase):
+    rows=time_only_score_read(pair,market)
+    prefix=f"De laatst beschikbare {pair}-score is 41,7, {phrase} van 17 december 2026 om "
+    footer=". De oudste indicatorbron voor die score is van 2026-12-17 01:00:54 CET."
+    for correct in ("00:00:54 UTC","01:00:54 CET","00:00 UTC","01:00 CET"):
+        assert current_source_moments_supported(prefix+correct+footer,rows,question=f"Wat betekent mijn {pair}-plan?")
+    for wrong in ("01:00:54 UTC","00:00:54 CET","01:00 UTC","00:00 CET"):
+        assert not current_source_moments_supported(prefix+wrong+footer,rows,question=f"Wat betekent mijn {pair}-plan?")
+
+
+@pytest.mark.parametrize("pointer",["De drie onderdelen","Die onderdelen","Alle componenten","The three components"])
+def test_component_policy_snapshot_is_not_newly_verified_via_a_parts_pointer(pointer):
+    rows=score_evidence(pair="SOL/EUR")
+    answer=f"De SOL/EUR-score is 41,7. {pointer} zijn als actueel geverifieerd. De oudste indicatorbron is van 17 december 2026 om 01:00 CET."
+    assert not current_source_moments_supported(answer,rows,question="Wat is de SOL/EUR-score?")
+    assert current_source_moments_supported(answer.replace("zijn als actueel geverifieerd","zijn niet als actueel geverifieerd"),rows,question="Wat is de SOL/EUR-score?")

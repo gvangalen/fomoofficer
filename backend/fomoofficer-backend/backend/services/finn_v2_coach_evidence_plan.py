@@ -1557,3 +1557,130 @@ def verified_coach_benchmark(message: str, tool_trace: tuple[dict[str, Any], ...
                 and math.isfinite(value) and 0 <= value <= 100):
             scores.add(float(value))
     return next(iter(scores)) if len(scores) == 1 else None
+
+def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
+                                    evidence: tuple[dict[str, Any], ...], *,
+                                    tool_trace: tuple[dict[str, Any], ...] = (),
+                                    continued_setup_id: int | None = None):
+    """Prove current source identity independently of rejected model prose.
+
+    This is a read-recovery boundary, not a new advisory route. All object
+    references must be bound; an owner inventory's default is not authority
+    for an unknown/other target. The caller retains every final answer guard.
+    """
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _bot_row
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    facts=FinnV2RequestPreprocessorService().preprocess(message=question)
+    coach=contract.get('coach_evidence_plan') or {}
+    if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
+            or not coach.get('personal_plan_advice')
+            or not set(coach.get('topics') or ()).intersection({'setup','bot','portfolio'})):
+        return None
+    targets = contract.get('targets') or []
+    if len(targets) != 1 or not isinstance(targets[0], dict):
+        return None
+    target = targets[0]; sid = target.get('setup_id')
+    if type(sid) is not int or sid <= 0 or '__cfo_subject__' in question.casefold():
+        return None
+    asset = str((target.get('evidence') or {}).get('symbol') or '').upper()
+    assets = mentioned_catalog_symbols(question)
+    if assets != {asset} and not (not assets and continued_setup_id == sid):
+        return None
+    scoped = exact_pair_read_evidence(evidence, asset, question)
+    if scoped is None:
+        return None
+    setups = [r['data'] for r in scoped if r.get('scope') == 'read_active_setup'
+              and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
+    if not setups or any(r != setups[0] for r in setups) or setups[0].get('setup_id') != sid or setups[0].get('name') != target.get('name'):
+        return None
+    for item in evidence:
+        row=item.get('data')
+        if (item.get('status')=='completed' and item.get('scope') in {
+                'read_active_asset','read_active_setup','read_linked_strategy','read_asset_scores','read_market_snapshot'}
+                and isinstance(row,dict) and row.get('symbol')==asset
+                and row.get('pair')==setups[0].get('pair')
+                and (row.get('market_id') != setups[0].get('market_id')
+                     or type(row.get('market_id')) is not type(setups[0].get('market_id')))):
+            return None
+    if verified_coach_benchmark(question, ({'result': {'results': list(scoped)}},)) is None:
+        return None
+    topics = tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ())
+    if not _selected_setup_sources_match(scoped, asset, question, topics, sid):
+        return None
+    strategies = [r['data'] for r in scoped if r.get('scope') == 'read_linked_strategy'
+                  and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
+    if (not strategies or any(r != strategies[0] for r in strategies)
+            or type(strategies[0].get('strategy_id')) is not int or strategies[0]['strategy_id'] <= 0
+            or strategies[0].get('setup_id') != sid
+            or any(strategies[0].get(k) != setups[0].get(k) for k in ('symbol','pair','quote_currency','market_id'))):
+        return None
+    q = ' '.join(question.casefold().split())
+    # Numeric/hypothetical interpretation belongs to the existing complete
+    # score-condition request projection, never this ordinary-coach recovery.
+    if re.search(r'\b(?:score|benchmark(?:score)?)\s+(?:(?:van|is|vanaf|bij|minstens)\s+)?\d|'
+                 r'\b(?:vanaf|bij|minstens)\s+\d|\bals\b[^.!?]*\b(?:score|benchmark)',q,re.I):
+        return None
+    bound = 0
+    explicit = False
+    def mark(match):
+        nonlocal bound
+        before = q[max(0,match.start()-55):match.start()]
+        if re.search(r'\b(?:niet|geen|zonder|behalve|ander\w*|not|no|other)\s+(?:(?:de|het|mijn|huidige|opgeslagen)\s+)*$',before,re.I):
+            return match.group(0)
+        bound += 1
+        return ' __cfo_subject__ '
+    # Owned names/IDs are explicit only when the entire noun reference ends
+    # at a normal predicate or delimiter. Unmatched literal tails stay visible.
+    tail = r'(?=\s*(?:[?!.;:,]|$)|\s+(?:en|of|voor|bij|in|op|met|nu|dan|volgen|doen|aanpassen|toetsen|controleren|voldoet|past|valt|is|staat|heeft|had|kocht|koopt|toont|zegt|wacht|niet)\b)'
+    bindings = [('plan', sid, target.get('name')), ('setup',sid,target.get('name')),
+                ('strategie',strategies[0]['strategy_id'],strategies[0].get('name'))]
+    bot_requested = bool(re.search(r'\b(?:\w*bot|botvoorstel)\b',q))
+    if bot_requested:
+        bot = _bot_row(question,scoped,asset)
+        if (not bot or bot.get('setup_id') != sid
+                or bot.get('strategy_id') != strategies[0]['strategy_id']):
+            return None
+        bindings.append(('bot',bot.get('bot_id'),bot.get('name')))
+    for kind,identity,name in bindings:
+        if isinstance(name,str) and name:
+            pattern=rf'(?<!\w)(?:(?:{kind})\s+)?{re.escape(name.casefold())}(?!\w){tail}'
+            before=bound;q=re.sub(pattern,mark,q);explicit |= bound > before
+        if type(identity) is int and identity > 0:
+            before=bound;q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit |= bound > before
+    meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
+    aliases=[asset,setups[0].get('pair'),meta.get('display_name'),*meta.get('aliases',[])]
+    aliases='|'.join(re.escape(a.casefold()) for a in sorted({str(a) for a in aliases if a},key=len,reverse=True))
+    generic=(rf'\b(?:mijn|ons|onze|dit|deze)\s+(?:(?:opgeslagen|gekozen|huidige|bevestigde)\s+)?'
+             rf'(?:(?:{aliases})[-\s]+)?(?:handelsplan|tradeplan|plan|setup|strategie|Paper[-\s]?bot|weekbot|botvoorstel|bot)\b{tail}')
+    q=re.sub(generic,mark,q,flags=re.I)
+    if (not bound or re.search(r'\b(?:\w*plan\w*|setups?|strategi\w*|\w*bot\w*)\b',q,re.I)
+            or _DATE_ONLY.search(q) or re.search(r'\b(?:'+_MONTH_PATTERN+r')\b|\b(?:19|20)\d{2}\b',q,re.I)
+            or re.search(r'\b(?:vorig\w*|afgelopen|gisteren|historisch\w*|yesterday|previous|draft|concept\w*|Live)\b',q,re.I)):
+        return None
+    residual=re.sub(r'\b(?:kocht|koopt)\b[^.!?]{0,80}\bniet\b|\bniets\s+gekocht\b|'
+                    r'\bgeen\s+(?:Paper[-\s]?)?order(?:s)?(?:\s+geplaatst)?\b',' ',q,flags=re.I)
+    selected_pair=str(setups[0].get('pair') or '').casefold()
+    residual=re.sub(r'\b(?:niet|geen|zonder)\s+(?P<pair>[a-z][a-z0-9]*/(?:eur|usd|usdt))\b',
+                    lambda m: m.group(0) if m['pair']==selected_pair else ' ',residual,flags=re.I)
+    if re.search(r'\b(?:niet|geen|zonder|behalve|ander\w*|alternati\w*|other|except|maar)\b|'
+                 r'\bof\s+(?:dit|dat|die|een\s+ander)\b',residual,re.I):
+        return None
+    inventories=[r['data'] for r in scoped if r.get('scope')=='read_saved_setup_inventory'
+                 and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
+    if not explicit and continued_setup_id != sid:
+        if (not inventories or any(r != inventories[0] for r in inventories)
+                or inventories[0].get('complete') is not True
+                or inventories[0].get('asset_filter') not in (None,asset)
+                or inventories[0].get('timeframe_filter') is not None):
+            return None
+        matching=[r for r in inventories[0].get('setups') or [] if isinstance(r,dict)
+                  and r.get('symbol')==asset and r.get('pair')==setups[0].get('pair')]
+        if len(matching)!=1 or matching[0].get('setup_id')!=sid:
+            return None
+        for call in tool_trace:
+            args=call.get('arguments') or {}
+            if args.get('setup_ids'):
+                return None  # A filtered singleton does not prove a unique generic plan.
+    return sid, tuple(scoped)

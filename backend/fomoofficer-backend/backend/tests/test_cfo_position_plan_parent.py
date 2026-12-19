@@ -66,23 +66,85 @@ def test_parent_selection_refuses_missing_ambiguous_or_conflicting_proof(bad):
     assert target(reads,message) is None
 
 
-def test_frontdoor_reads_position_parent_and_bot_decision_before_answering():
-    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+def parent_executor(reads=None, *, changed_scope=None):
+    from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
+    from types import SimpleNamespace
+    source=reads or parent_reads()
+    projections={row["scope"]:row for row in source["results"]}
+    parent=parent_reads()["results"][1]["data"]["setups"][1]
+    common={key:parent[key] for key in ("symbol","pair","quote_currency","market_id")}
+    projections.update({
+        "read_active_setup":dict(data=parent),
+        "read_linked_strategy":dict(data=dict(common,setup_id=77,strategy_id=12)),
+        "read_linked_bot":dict(data=dict(common,setup_id=77,strategy_id=12,bot_id=31,is_live=False)),
+        "read_bot_status":dict(data=dict(bot_id=31,is_live=False)),
+        "read_asset_scores":dict(data=dict(common,benchmark_score=50,as_of="2026-12-19")),
+        "read_market_snapshot":dict(data=dict(common,price=80)),
+        "read_review_history":dict(data=dict(latest_bot_decisions=[dict(bot_id=31,is_live=False)])),
+    })
     calls=[]
-    async def reads(call):
-        calls.append(call)
-        if "read_saved_setup_inventory" in call.read_tools and "setup_id" not in call.inputs:
-            return parent_reads()
-        return {"status":"unavailable","results":[]}
-    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id="position-parent",model_led_coach=True)
-    front.reads=reads
-    result=asyncio.run(front.run(message="Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.",instructions="Read only.",locale="nl",conversation_context={},verified_asset=None))
-    assert len(calls)==2
-    assert calls[1].inputs==dict(asset="BTC",quote_currency="EUR",environment="paper",setup_id=77,strategy_id=12,bot_id=31)
-    assert "read_review_history" in calls[1].read_tools
-    assert result.response.answer_kind=="selected_portfolio_plan_read"
-    assert len(result.response.tool_trace)==2
-    assert result.proposal_analysis is None
+    async def execute_tool(**kwargs):
+        calls.append(kwargs)
+        row=projections.get(kwargs["tool_name"],dict(data={}))
+        data=deepcopy(row["data"])
+        if changed_scope==kwargs["tool_name"]:data["setup_id"]=88
+        success=row.get("status","completed")=="completed"
+        return SimpleNamespace(result=data,success=success,as_of=None,selector=kwargs["selector"],
+            availability="available" if success else "unavailable",freshness_status="fresh",
+            source="owner_fixture",asset="BTC",error_codes=[] if success else ["fixture_unavailable"])
+    executor=FinnResponsesReadExecutor(session=object(),user_id=7,run_id="position-source")
+    executor.reads=SimpleNamespace(execute_tool=execute_tool)
+    executor.named_personal_asset="BTC";executor.named_personal_pair="BTC/EUR"
+    executor.position_plan_request=dict(asset="BTC",quote="EUR",message="Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.")
+    return executor,calls
+
+
+def test_frontdoor_reads_position_parent_and_bot_decision_before_answering():
+    # The same normal source call retains its full contract. The real owner
+    # prelude runs before any default/newest setup can be resolved.
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    from dataclasses import replace
+    executor,calls=parent_executor()
+    call=FinnResponsesToolCatalog().validate("get_active_plan_and_strategy",dict(asset="BTC",quote_currency="USDT"))
+    call=replace(call,inputs=dict(asset="BTC",quote_currency="USDT",setup_id=78),
+        read_tools=(*call.read_tools,"read_review_history"))
+    result=asyncio.run(executor(call))
+    assert [row["tool_name"] for row in calls[:3]]==["read_active_asset","read_saved_setup_inventory","read_portfolio"]
+    assert sum(row["tool_name"]=="read_portfolio" for row in calls)==1
+    assert all(row["user_id"]==7 for row in calls)
+    bound=[row for row in calls if row["tool_name"] in {"read_active_setup","read_linked_strategy","read_review_history"}]
+    assert len(bound)==3
+    assert all(row["selector"]["setup_id"]==77 and row["selector"]["strategy_id"]==12
+        and row["selector"]["bot_id"]==31 and row["selector"]["quote_currency"]=="EUR" for row in bound)
+    assert result["position_plan_resolution"]["status"]=="resolved_current_parent"
+    assert result["turn_request"]["target_ids"]==[77]
+    assert {"read_active_setup","read_asset_scores","read_market_snapshot"} <= {r["scope"] for r in result["results"]}
+
+
+@pytest.mark.parametrize("bad",["incomplete","multiple","unavailable"])
+def test_same_call_never_reads_newest_setup_when_position_parent_is_unproved(bad):
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    source=parent_reads()
+    if bad=="incomplete":source["results"][1]["data"]["complete"]=False
+    if bad=="multiple":source["results"][2]["data"]["bots"].append(dict(source["results"][2]["data"]["bots"][0],bot_id=32))
+    if bad=="unavailable":source["results"][2]["status"]="unavailable"
+    executor,calls=parent_executor(source)
+    result=asyncio.run(executor(FinnResponsesToolCatalog().validate("get_active_plan_and_strategy",dict(asset="BTC",quote_currency="EUR"))))
+    assert not any(row["tool_name"] in {"read_active_setup","read_linked_strategy","read_linked_bot","read_bot_status"} for row in calls)
+    assert result["status"]=="partial"
+    assert result["position_plan_resolution"]["status"]=="unresolved"
+    assert not result.get("turn_request")
+    assert any(row["reason"]=="position_plan_parent_unresolved" for row in result["results"])
+
+
+@pytest.mark.parametrize("scope",["read_active_setup","read_linked_strategy","read_linked_bot"])
+def test_same_call_parent_drift_is_unavailable_not_completed_evidence(scope):
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    executor,calls=parent_executor(changed_scope=scope)
+    result=asyncio.run(executor(FinnResponsesToolCatalog().validate("get_active_plan_and_strategy",dict(asset="BTC",quote_currency="EUR"))))
+    row=next(row for row in result["results"] if row["scope"]==scope)
+    assert row["status"]=="unavailable" and row["data"] is None
+    assert row["reason"]=="position_plan_parent_changed"
 
 
 @pytest.mark.parametrize("subject",["mijn andere plan","een nieuwe setup","my other strategy","een onbekend plan","mijn tweede plan",

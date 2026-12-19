@@ -1079,6 +1079,13 @@ def score_snapshot_claims_supported(
             sentence = re.sub(r"\b(?:die|deze|dit|dat|de|this|that|the|diese\w*)\s+"
                               r"(?:bron(?:nen)?|meting|waarneming|snapshot|source|measurement|observation)\b",
                               "scorebron", sentence, flags=re.I)
+        if score_subject:
+            # "The three parts" after a score is still its source snapshot,
+            # not evidence that each component was newly measured. A named
+            # quote/report/account subject above resets this pointer.
+            sentence = re.sub(r"\b(?:de|die|deze|alle|the|these|all)\s+"
+                              r"(?:(?:drie|3|three)\s+)?(?:onderdelen|componenten|components|parts)\b",
+                              "scorebron", sentence, flags=re.I)
         for claim in _SCORE_CURRENT.finditer(sentence):
             prefix = sentence[max(0, claim.start()-100):claim.start()]
             # Preparatory checks, missing-current explanations and hypothetical
@@ -1144,6 +1151,30 @@ def score_snapshot_claims_supported(
             }
             for clocks in component_clocks.values():
                 clocks.discard(None)
+            # A correct oldest-source footer cannot validate a separately
+            # asserted basis timestamp in the score sentence. "Based on
+            # measurements" describes contributing observations, not the
+            # report/read clock or all components at one shared instant.
+            basis_clocks = {expected}
+            basis_clocks.update(at for clocks in component_clocks.values() for at in clocks)
+            for basis in re.finditer(
+                r"\b(?:gebaseerd\s+op|op\s+basis\s+van|based\s+on)\s+"
+                r"(?:de\s+)?(?:metingen|waarnemingen|measurements|observations)\b", text, re.I,
+            ):
+                clause = re.split(r"(?<=[.!?])\s+|\n+|;", text[basis.end():], maxsplit=1)[0]
+                dated = list(_DATED_MOMENT.finditer(clause))
+                if any(not (claimed := _claimed_moment(m.group(0)))
+                       or not any(_same_moment(claimed, at) for at in basis_clocks) for m in dated):
+                    return reject("score_measurement_basis_clock_mismatch")
+                for clock in _REPORT_CLOCK.finditer(clause):
+                    if any(m.start() <= clock.start() and clock.end() <= m.end() for m in dated):
+                        continue
+                    zone = clock["zone"].upper()
+                    if not any((local := at if zone == "UTC" else at.astimezone(_AMSTERDAM)).tzname() == zone
+                               and local.hour == int(clock["hour"]) and local.minute == int(clock["minute"])
+                               and (clock["second"] is None or local.second == int(clock["second"]))
+                               for at in basis_clocks):
+                        return reject("score_measurement_basis_clock_mismatch")
             source_alias = _SCORE_SOURCE_ALIAS
             source_subject = rf"(?:(?:de|the)\s+)?(?:{source_alias}|scores?|benchmark|macro|markt|market|technisch\w*|technical)\b"
             # Validate component/source statements independently from an
