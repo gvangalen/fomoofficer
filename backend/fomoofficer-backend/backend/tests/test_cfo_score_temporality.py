@@ -905,3 +905,18 @@ def test_compact_source_repair_never_erases_other_claims_or_uses_ambiguous_sourc
     if change == 'markdown': answer = answer.replace(field, '**'+field+'**')
     assert repair_score_source_clause(answer, rows+(setup,), question=name,
         user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
+
+
+@pytest.mark.parametrize('label', ['scorebron','scorebronnen','benchmarkscorebron','benchmarkscorebronnen'])
+@pytest.mark.parametrize('reverse', [False,True])
+def test_score_source_alias_cannot_hide_wrong_utc_behind_correct_cet(label,reverse):
+    rows=score_evidence(pair='AAPL/USD');rows[0]['data']['market_id']=None
+    rows[0]['data']['indicator_evidence']={key:{'reading':{'score':20,'source_observed_at':OLDEST}}
+                                          for key in ('macro','market','technical')}
+    wrong=f'De {label} zijn van 17 december 2026 om 01:00 UTC.'
+    oldest='De oudste indicatorbron is van 17 december 2026 om 01:00 CET.'
+    sentence=' '.join((oldest,wrong) if reverse else (wrong,oldest))
+    answer=f'De gelezen benchmarkscore voor AAPL/USD is 41,7. {sentence}'
+    assert not current_source_moments_supported(answer,rows,question='Wat betekent mijn AAPL/USD-plan?')
+    assert current_source_moments_supported(answer.replace('01:00 UTC','00:00 UTC'),rows,
+                                          question='Wat betekent mijn AAPL/USD-plan?')

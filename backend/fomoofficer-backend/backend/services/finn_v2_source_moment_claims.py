@@ -1092,7 +1092,7 @@ def score_snapshot_claims_supported(
             }
             for clocks in component_clocks.values():
                 clocks.discard(None)
-            source_alias = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens)"
+            source_alias = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:benchmark)?scorebron(?:nen)?)"
             source_subject = rf"(?:(?:de|the)\s+)?(?:{source_alias}|scores?|benchmark|macro|markt|market|technisch\w*|technical)\b"
             # Validate component/source statements independently from an
             # oldest-source statement, even when joined in one sentence.
@@ -1104,8 +1104,8 @@ def score_snapshot_claims_supported(
             )
             for clause in clauses:
                 if not (re.search(rf"\b(?:scores?|benchmark|macro|markt|market|technisch\w*|technical|{source_alias})\b", clause, re.I)
-                        and re.search(r"\b(?:gemeten|waargenomen|measured|observed|(?:indicator)?bron(?:nen)?|"
-                                      r"bronwaarnemingen|indicatorwaarnemingen|indicatorgegevens)\b", clause, re.I)
+                        and re.search(rf"\b(?:gemeten|waargenomen|measured|observed|(?:indicator)?bron(?:nen)?|"
+                                      rf"{source_alias})\b", clause, re.I)
                         and not re.search(OLDEST_SCORE_SOURCE_MARKER, clause, re.I)):
                     continue
                 # A compact time range does not independently bind both
