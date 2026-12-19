@@ -40,6 +40,69 @@ def score_evidence(*, pair="BTC/USDT", oldest=OLDEST, status="available", compon
     },)
 
 
+def time_only_score_read(pair='BTC/USDT', market_id=21):
+    asset, quote = pair.split('/')
+    rows = score_evidence(pair=pair, oldest='2026-12-17T00:00:54+00:00')
+    rows[0]['data']['market_id'] = market_id
+    return (dict(scope='read_active_asset', status='completed', asset=asset,
+                 data=dict(symbol=asset, pair=pair, quote_currency=quote, market_id=market_id)), *rows)
+
+
+@pytest.mark.parametrize('pair,market', [('BTC/USDT',21),('SOL/EUR',22),('AAPL/USD',None),('SPY/USD',None)])
+@pytest.mark.parametrize('clock', ['00:00 UTC', '**00:00 UTC**', '00:00:54 UTC', '01:00 UTC'])
+def test_time_only_oldest_field_uses_attested_date_not_report_date(pair, market, clock):
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    rows = time_only_score_read(pair, market)
+    answer = (f'De gewogen score voor {pair} is 41,7/100. Dit is de snapshot van '
+              f'18 december 2026; de oudste onderliggende meting was om {clock}.')
+    corrected = repair_score_source_clause(answer, rows, question='de score', user_time_zone='Europe/Amsterdam')
+    assert corrected != answer
+    assert f'oudste indicatorbron voor {pair}: 2026-12-17 01:00:54 CET' in corrected
+    assert 'snapshot van 18 december 2026' in corrected
+    assert '41,7/100' in corrected
+    assert current_source_moments_supported(corrected, rows, question='de score', user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('change', ['missing_active','other_pair','other_market','bool_market','advice',
+                                  'historical','two_fields','unbalanced','unavailable',
+                                  'unverified_clock','missing_zone'])
+def test_time_only_completion_does_not_guess_or_discard_other_claims(change):
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    rows = list(time_only_score_read())
+    answer = 'BTC/USDT heeft score 41,7. De oudste onderliggende meting was om 00:00 UTC.'
+    question = 'de score'
+    if change == 'missing_active': rows = rows[1:]
+    if change == 'other_pair': rows[0]['data'].update(pair='BTC/EUR',quote_currency='EUR',market_id=22)
+    if change == 'other_market': rows[0]['data']['market_id'] = 99
+    if change == 'bool_market':
+        rows[0]['data']['market_id'] = True
+        rows[1]['data']['market_id'] = True
+    if change == 'advice': answer = answer[:-1]+', koop nu meer.'
+    if change == 'historical': question = 'Wat was mijn BTC/USDT-score gisteren?'
+    if change == 'two_fields': answer += ' De oudste onderliggende meting was om 00:00 UTC.'
+    if change == 'unbalanced': answer = answer.replace('00:00 UTC','**00:00 UTC')
+    if change == 'unavailable': rows[1]['score_temporality']['policy_status'] = 'unavailable'
+    if change == 'unverified_clock': rows[1]['score_temporality']['source_clock_valid'] = False
+    if change == 'missing_zone': answer = answer.replace('00:00 UTC','00:00')
+    assert repair_score_source_clause(answer, tuple(rows), question=question,
+                                     user_time_zone='Europe/Amsterdam') == answer
+
+
+def test_bare_score_read_keeps_available_score_after_clock_only_format_repair():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    rows = time_only_score_read()
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text=('De gewogen score voor BTC/USDT is 41,7/100. Dit is de snapshot van '
+              '18 december 2026; de oudste onderliggende meting was om **00:00 UTC**.'),
+        tool_trace=({'result': {'results': list(rows)}},), uses_previous_response=False,
+        turn_contract={'targets': [], 'question': 'de score', 'answer_type': 'explain'},
+    ))
+    answer = _minimal_read_answer(message='de score', prepared=prepared, user_time_zone='Europe/Amsterdam')
+    assert answer.status == 'completed', answer.reason
+    assert '41,7/100' in answer.text and 'BTC/USDT' in answer.text
+    assert '2026-12-17 01:00:54 CET' in answer.text
+
+
 def test_score_snapshot_keeps_report_read_and_oldest_indicator_clock_separate():
     from backend.services.finn_v2_source_moment_claims import score_temporality
 

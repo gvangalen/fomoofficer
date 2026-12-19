@@ -17,3 +17,10 @@ After browser cases, run only the existing `auth_preflight` then `existing_run_t
 No main merge or deployment during official QA. No business mutations, fixture creation, bot activation, proposal confirmation or orders. Finish the agreed supported matrix even after a content failure and issue one terminal verdict with a sanitized report and checksum.
 
 The local 58-turn matrix is not a supported controlled-production fixture manifest. Full production58, inaccessible fresh browser-owner raw run/selector/order fields, and unseeded outages/conflicts/positive Live cases remain UNTESTED. Protected existing-owner transport evidence does not establish those separate facts. Acceptance applies only to actual measured supported scope.
+
+
+Additional saved-level unit regression: when price currency is unconfirmed,
+entry/stop/target numbers must not acquire EUR/USD/USDT units from a fixed
+contribution, market quote or portfolio cash. Known contribution and quote
+amounts may keep their verified units. Check the useful plan explanation and
+currency-confirmation next step, including parenthesized level notation.

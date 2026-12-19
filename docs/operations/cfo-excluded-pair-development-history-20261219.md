@@ -133,3 +133,26 @@ now requires the subordinate predicate itself to be an acquisition subject
 with the recognized amount/auxiliary syntax, not arbitrary content after
 “of/whether”. Legitimate NL/EN acquisition uncertainty remains valid.
 Focused328 passed; source rereview and all fresh gates remain required.
+
+
+## ee70c30ab — retained local NOT_ACCEPTED, two bounded failures
+
+Full backend: 7,783 passed / 10 existing skips. Canonical full action command:
+18/18 plus registry and confirmed-runtime checks, exit 0. Real provider: 30
+journeys / 58 turns, 53 raw rubric passes, 57/58 technical terminal checks.
+Independent all-turn review: **56/58 accepted, NOT_ACCEPTED LOCAL**. See the
+unmodified `cfo-excluded-pair-qa-local-ee70c30ab.md`. Provider artifact SHA256:
+`088d16fd9969b19741f94971c1c08afa801470455147a5e6187ec67ab1ba3d93`.
+
+The first failed answer used the correct oldest source clock without its date;
+it became unavailable. The second attached EUR units to parenthesized saved
+entry/stop/target values whose price currency is unconfirmed, despite saying
+that currency was unconfirmed. Neither failure is waived by an automated pass.
+
+The next source batch normalizes a pure source-clock field only from exact
+attested pair/market evidence and removes parenthesized invented units only
+when their field values exactly match one completed unconfirmed strategy.
+Other unsupported unit wording remains rejected. Existing source, identity,
+price, profile and turn-contract checks still apply. The actual retained
+answers now complete in local in-memory replay; these diagnostics do not
+replace a fresh provider matrix or independent content/live QA.

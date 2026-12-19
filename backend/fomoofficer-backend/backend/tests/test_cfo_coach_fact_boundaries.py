@@ -138,11 +138,73 @@ def evidence():
 @pytest.mark.parametrize('claim',[
     'De opgeslagen prijsniveaus zijn €100 entry, €70 stop en €120 doel, maar hun valuta is niet bevestigd.',
     'Je entry is €100.', 'Je stop is 70 EUR.', 'Het koersdoel is USD 120.',
+    'De opgeslagen instap (€100), stop (€70) en doel (€120) hebben geen bevestigde prijsvaluta.',
+    'De entry (100 EUR) heeft geen bevestigde prijsvaluta.',
+    'De instap ligt op ongeveer €100.',
+    'Het doel is circa 120 USD.',
 ])
 def test_cash_currency_does_not_confirm_strategy_price_units(claim):
     assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(claim,evidence())
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(
         'Je entry is 100 en je stop 70; de prijsvaluta is niet bevestigd.',evidence())
+
+
+@pytest.mark.parametrize('claim', [
+    'De instap (100), stop (70) en doel (120) hebben geen bevestigde prijsvaluta. De bijdrage is €10.',
+    'Je entry is 100; de huidige quote is €80.',
+    'Je stop is 70. Er staat €240 cash in de portefeuille.',
+    'Het doel is 120; de geregistreerde kostprijs is €10.',
+])
+def test_known_amounts_do_not_assign_units_to_separate_saved_levels(claim):
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(claim, evidence())
+
+
+@pytest.mark.parametrize('claim', [
+    'De opgeslagen instap (€100), stop (€70) en doel (€120) hebben geen bevestigde prijsvaluta.',
+    'De entry (100 EUR), stop-loss (USD 70) en target ($120) zijn opgeslagen.',
+])
+def test_parenthesized_unknown_units_are_removed_only_from_verified_level_values(claim):
+    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence())
+    assert repaired != claim
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(repaired, evidence())
+    assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' in repaired
+    assert '(100)' in repaired and '(70)' in repaired and '(120)' in repaired
+
+
+@pytest.mark.parametrize('claim', [
+    'De instap (€999) is opgeslagen.',
+    'De bijdrage (€100) is opgeslagen.',
+    'De huidige quote (€100) is beschikbaar.',
+    'De kostprijs (€100) is geregistreerd.',
+    'De instap (€100 USD) is opgeslagen.',
+])
+def test_parenthesized_repair_preserves_unmatched_values_and_separate_amounts(claim):
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence()) == claim
+
+
+@pytest.mark.parametrize('change', ['missing', 'confirmed', 'conflicting', 'not_completed'])
+def test_parenthesized_repair_requires_one_completed_unconfirmed_strategy(change):
+    rows = list(deepcopy(evidence()))
+    strategy = next(item for item in rows if item['scope'] == 'read_linked_strategy')
+    if change == 'missing': rows.remove(strategy)
+    if change == 'confirmed': strategy['data']['price_currency_status'] = 'confirmed'
+    if change == 'conflicting':
+        other = deepcopy(strategy); other['data']['entry'] = 999; rows.append(other)
+    if change == 'not_completed': strategy['status'] = 'unavailable'
+    claim = 'De instap (€100) is opgeslagen.'
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows) == claim
+
+
+def test_selected_setup_explanation_keeps_facts_without_invented_parenthesized_units():
+    raw = ('Voor Eigen plan is de instap (€100), stop (€70) en doel (€120) opgeslagen. '
+           'De portefeuille bevat €240 cash en de kostprijs is €10; de prijsvaluta is niet bevestigd.')
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text=raw, tool_trace=({'result': {'results': list(evidence())}},),
+        uses_previous_response=False, turn_contract=None))
+    answer = _minimal_read_answer(message='Eigen plan', prepared=prepared, user_time_zone='Europe/Amsterdam')
+    assert answer.status == 'completed', answer.reason
+    assert 'instap (100)' in answer.text and 'stop (70)' in answer.text and 'doel (120)' in answer.text
+    assert '€240 cash' in answer.text and 'kostprijs is €10' in answer.text
 
 
 @pytest.mark.parametrize('clock,valid',[

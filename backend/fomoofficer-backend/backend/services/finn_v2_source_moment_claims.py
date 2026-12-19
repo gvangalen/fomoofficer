@@ -1267,13 +1267,46 @@ def repair_score_source_clause(
     spans = []
     markers = r"\b(?:(?:de\s+)?" + OLDEST_SCORE_SOURCE_MARKER + r"|(?:op\s+basis\s+van\s+)?bronmetingen\s+van)\b"
     for marker in re.finditer(markers, plain, re.I):
-        sentence = re.split(r"(?<=[.!?])\s+|\n+|;", plain[marker.start():], maxsplit=1)[0][:200]
+        full_sentence = re.split(r"(?<=[.!?])\s+|\n+|;", plain[marker.start():], maxsplit=1)[0]
+        sentence = full_sentence[:200]
         if not any(marker.start() >= plain.find(context) and marker.start() < plain.find(context)+len(context)
                    for context in contexts if plain.find(context) >= 0):
             continue
         if re.search(r"\b(?:koers|quote|prijs|uitgelezen|opgehaald|read|report|rapport)\b", sentence, re.I):
             continue
         dates = list(_DATED_MOMENT.finditer(sentence))
+        if not dates:
+            # Normalize a pure oldest-source clock from the attested source,
+            # never from the report/read date. A bare score read has no saved
+            # setup to recover through, so minute-only source prose must not
+            # hide an otherwise available, owner-resolved score.
+            field = re.fullmatch(
+                rf"(?:de\s+)?{OLDEST_SCORE_SOURCE_MARKER}(?:\s+voor\s+{re.escape(pair)})?"
+                rf"\s*(?::\s*|(?:(?:was|is)\s+)?(?:om\s+)?)"
+                rf"(?P<clock>{_REPORT_CLOCK.pattern})\.?", sentence, re.I,
+            )
+            boundary = max(plain.rfind(mark, 0, marker.start()) for mark in '.!?;\n') + 1
+            if field is None or len(full_sentence) > 200 or plain[boundary:marker.start()].strip():
+                continue
+            from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+            scoped = exact_pair_read_evidence(evidence, pair.split('/')[0], pair)
+            active = [row for row in evidence if row.get('scope') == 'read_active_asset'
+                      and row.get('status') == 'completed' and isinstance(row.get('data'), dict)]
+            if scoped is None or not active or any(
+                not any(row is candidate for candidate in scoped) for row in active
+            ):
+                continue
+            if any(type(row['data'].get('market_id')) is not type(_market)
+                   or row['data'].get('market_id') != _market for row in active):
+                continue
+            end = marker.start() + len(sentence)
+            first, last = offsets[marker.start()], offsets[end-1]+1
+            original = answer[first:last]
+            if ((first and answer[first-1] in '*`') or (last < len(answer) and answer[last] in '*`')
+                    or original.count('**') % 2 or original.count('`') % 2):
+                continue
+            spans.append((first, last, f'De oudste indicatorbron voor {pair}: {moment}.'))
+            continue
         if len(dates) != 1:
             continue
         date = dates[0]

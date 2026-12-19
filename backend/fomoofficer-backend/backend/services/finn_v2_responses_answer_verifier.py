@@ -301,6 +301,48 @@ class FinnResponsesAnswerVerifier:
         return True
 
     @staticmethod
+    def _repair_parenthesized_unconfirmed_units(answer: str, evidence) -> str:
+        """Remove invented units only from exact saved, parenthesized fields.
+
+        This cannot confirm a currency or repair a different numeric value.
+        All ordinary answer checks still apply to the returned text.
+        """
+        rows = [item["data"] for item in evidence
+                if item.get("scope") == "read_linked_strategy"
+                and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+        if not rows or any(row != rows[0] for row in rows):
+            return answer
+        row = rows[0]
+        if row.get("price_currency_status") != "unconfirmed":
+            return answer
+        pattern = re.compile(
+            r"(?P<label>\b(?:entry|instap(?:prijs|niveau)?|stop(?:[- ]?loss)?|targets?|doel|koersdoel)\b)"
+            r"(?P<open>\s*\(\s*)(?P<prefix>US\$|USDT|USD|EUR|€|\$)?\s*"
+            r"(?P<number>\d+(?:[.,]\d+)?)(?:\s*(?P<suffix>US\$|USDT|USD|EUR|€|\$))?"
+            r"(?P<close>\s*\))", re.I,
+        )
+        def replace_field(match):
+            if not (match["prefix"] or match["suffix"]) or (match["prefix"] and match["suffix"]):
+                return match[0]
+            label = match["label"].lower()
+            values = (row.get("targets") or []) if re.match(r"target|doel|koersdoel", label) else [
+                row.get("stop_loss" if label.startswith("stop") else "entry")]
+            if not isinstance(values, list):
+                return match[0]
+            try:
+                value = Decimal(match["number"].replace(",", "."))
+                supported = any(value == Decimal(str(saved)) for saved in values if saved is not None)
+            except (InvalidOperation, ValueError):
+                return match[0]
+            if not supported:
+                return match[0]
+            return match["label"] + match["open"] + match["number"] + match["close"]
+        repaired = pattern.sub(replace_field, answer)
+        if repaired != answer:
+            repaired += "\n\nDe valuta van de opgeslagen prijsniveaus is niet bevestigd."
+        return repaired
+
+    @staticmethod
     def _price_relation_claim_supported(
         answer: str, evidence: tuple[dict[str, Any], ...],
     ) -> bool:
@@ -338,8 +380,13 @@ class FinnResponsesAnswerVerifier:
                 level = r"(?:entry|instap(?:prijs|niveau)?|stop(?:[- ]?loss)?|targets?|doel(?:en)?|koersdoel(?:en)?|prijsniveaus?)"
                 unit = r"(?:US\$|USDT|USD|EUR|€|\$)"
                 number = r"[+−-]?\d[\d.,]*"
-                if (re.search(rf"\b{level}\b\s*(?:(?:is|zijn|van|op|in|staat\s+op)\s+|:\s*)?{unit}\s*{number}", plain, re.I)
-                        or re.search(rf"\b{level}\b\s*(?:(?:is|van|op)\s+|:\s*)?{number}\s*{unit}", plain, re.I)
+                # Parentheses and approximate wording still assign a unit to
+                # the saved level. Bind only the adjacent level/value field,
+                # so a separate contribution, quote or cash amount stays valid.
+                bridge = (r"\s*(?:(?:is|zijn|van|op|in|staat\s+op|ligt\s+op)\s+|:\s*)?"
+                          r"(?:(?:ongeveer|circa|rond|about|approximately)\s+)?\(?\s*")
+                if (re.search(rf"\b{level}\b{bridge}{unit}\s*{number}", plain, re.I)
+                        or re.search(rf"\b{level}\b{bridge}{number}\s*{unit}", plain, re.I)
                         or re.search(rf"{unit}\s*{number}\s+(?:als\s+)?{level}\b", plain, re.I)
                         or re.search(rf"{number}\s*{unit}\s+(?:als\s+)?{level}\b", plain, re.I)):
                     return False
