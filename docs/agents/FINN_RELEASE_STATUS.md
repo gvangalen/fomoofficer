@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Explicit pair exclusion follow-up (19 December 2026)
 
-Phase: `LIVE_DEPLOYED_QA_PENDING`. Only active goal: repair explicit BTC/USDT
+Phase: `EXCLUDED_PAIR_REPAIR_PASS_BROADER_LIVE_SCOPE_NOT_ACCEPTED`. Only active goal: repair explicit BTC/USDT
 selection/exclusion while preserving current plan, stored reason and source
 proof; deploy and independently retest the supported live scope.
 
@@ -43,13 +43,26 @@ backend buildtime 2026-12-19T16:42:16Z, frontend buildtime
 [public build proof](../operations/cfo-excluded-pair-deploy-proof-b786fc883.json),
 [active independent live goal](../operations/cfo-excluded-pair-live-qa-goal.md).
 
-Independent authenticated live QA is pending on the exact immutable SHA above.
-Build has not accepted its own release or invoked protected QA. Re-run the
-supported browser scope and only the approved sequential auth_preflight then
-existing_run_transport_audit profiles; no business writes, confirmations,
-bot activation or orders. Full controlled-production58 and inaccessible fresh
-browser-owner raw run/selector/order fields remain UNTESTED. Earlier live566552
-NOT_ACCEPTED32/33 is retained and not relabelled by this deployment.
+Independent QA is TERMINAL on exact b786fc883: **NOT_ACCEPTED**,42/45 browser
+turns pass. The original USDT/not-EUR defect passes first correction, new
+repetition and restored chat; reverse correction and real comparison identities
+are preserved. Two P2 groups remain: account portfolio totals omit requested
+personal plan/preferences coaching; bare USDT score and real pair comparison
+assert no total/components need recomputation despite independently reloaded
+Analyse showing last-available48.3/30-50-65/oldest18Dec01CET. Exact runtime read/
+policy fields were not exposed; backend cause is not inferred.
+
+Approved sequential auth_preflight50513947493 PASS and existing-run transport
+50514092087 PASS: exact checkout/marker/publicSHA, ownerGET/SSE200/equal,
+distinct-ownerGET/SSE404 before stream, sessions revoked/reuse401, business and
+action counters0. This does not prove fresh browser-owner raw run/order fields.
+No further official QA run is active. No main/source/deployment changes occurred
+during the run. [Full sanitized verdict](../operations/cfo-excluded-pair-live-qa-b786fc883.md), reportSHA256
+`b47c882e974808011f3c5b5a57ebc7ba966a2ba402e6bdfd88d8864b281bcd74`. All earlier failed verdicts remain unchanged. The local58 verdict is
+separate evidence, not live acceptance. Full controlled-production58, inaccessible
+fresh browser-owner raw fields and controlled rejected-draft internals remain
+UNTESTED as specified in the report. Related followup repairs will use a separate
+candidate and fresh measured gates; no failure is retroactively relabelled.
 
 ## Exact-pair score coaching repair (19 December 2026)
 
