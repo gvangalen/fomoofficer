@@ -199,3 +199,11 @@ entry remained reachable. Existing 106 tests, TypeScript, Expo lint (0 errors /
 80 warnings), all platform exports, native Release and strict codesign passed.
 The updated native build could not be installed: CoreDevice 4016 still blocks
 the device connectivity/service assertions. No physical icon check is claimed.
+
+## Real backend follow-up
+
+The subsequent functional batch adds direct guarded order preview/confirmation,
+Live preflight, bot reassessment/backtests and both broker settings. It also
+corrects Expo's test API host binding. See [REAL_BACKEND_PARITY.md](./REAL_BACKEND_PARITY.md)
+for real API/data-persistence evidence, independent acceptance and device limits;
+the earlier intercepted-response checks above remain synthetic evidence.
