@@ -4,6 +4,48 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Exact-pair score coaching repair (19 December 2026)
+
+Phase: `LOCAL_VALIDATION`.
+Only active goal: user explicitly requested fixing the first-turnUSDT/EUR
+score mismatch from terminal liveQA8c432, full validation, deployment and
+independent re-QA. Branch `codex/cfo-exact-pair-score-20261219`, base
+main/live `8c432937b17f4c276c2f0936cefac4e751fbd044`.
+Implemented shared exact pair/market read selection in coaching render and
+coverage, user-written pair precedence for market-only model calls, explicit
+score-pair/value provenance checks, and complete guards before typed recovery
+returns. Account profile/portfolio reads remain account-wide. Exact current
+pair also filters saved decision facts without inferring an unbound bot pair.
+A broad outlook cannot replace the personal plan-advice contract.
+
+Pure source reproduction failed4/4 before repair (BTC both quote directions,
+SOL andETH). Baseline provider probe failed0/2accepted: its first answer read
+the correctUSDTscore but replaced required advice with an outlook; the second
+asked an unnecessary pair question. This is retained as a distinct development
+finding, not claimed as reproduction of the exact first live score mismatch.
+After repair, targeted real provider8/8 passed across BTC EUR->USDT and reverse,
+SOL EUR->USDT, ETH USDT->EUR. Focused runtime1,463 tests passed before the last
+parser regressions; latest exact-pair/source-focused103 passed. Frontend
+current typecheck,151commands,13proposals, build and high audit0 passed; its
+source/export is restored unchanged. Development Security/Architecture source
+reviews report no remaining scoped blocker. Final source/backend/provider52,
+action18, independent LOCAL content review, CI/deploy/liveQA remain pending.
+Old44turns and thresholds are unchanged;8 new turns are added.
+Artifacts `/tmp/cfo-exact-pair-baseline-unit.log`,
+`/tmp/cfo-exact-pair-provider-baseline.json`,
+`/tmp/cfo-exact-pair-provider-dev-1.json`,
+`/tmp/cfo-exact-pair-runtime-dev.log`, `/tmp/cfo-exact-pair-frontend.log`
+retain development evidence; none substitutes for final-source release gates.
+No deployment or production acceptance is claimed. Build uses
+only the sanitized failing-case handoff in
+`docs/operations/cfo-plan-source-live-qa-8c432937b.md`; no protected fixture
+or QA-exclusive data access. Reproduce in loopback fixtures, retain exact
+pair/market/source binding through selection, verification and typed recovery,
+and test other assets and both quote directions. Preserve previous44turns,
+original EUR/AAPL repairs, owner and action guards. No new skips, weaker
+thresholds or production business writes. Independent QA remains the existing
+QA Agent; official live testing begins only after verified final deployment.
+
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
 Phase: `TARGETED_REPAIRS_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.

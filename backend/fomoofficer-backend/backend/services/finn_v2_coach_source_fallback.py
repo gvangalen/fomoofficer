@@ -119,6 +119,53 @@ def _requested_pair_scope(question: str, asset: str) -> tuple[str | None, bool]:
     return next(iter(pairs), None), True
 
 
+def exact_pair_read_evidence(
+    evidence: tuple[dict[str, Any], ...], asset: str, question: str,
+) -> tuple[dict[str, Any], ...] | None:
+    """Select an explicit instrument without quote-filtering account context.
+
+    This is selection of real completed rows, never a new/fabricated read.
+    A later sibling-quote read cannot supersede the requested market.
+    """
+    pair, valid = _requested_pair_scope(question, asset)
+    if not valid:
+        return None
+    if pair is None:
+        return evidence
+    quote = pair.split("/", 1)[1]
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    crypto = catalog.get("asset_class") == "crypto"
+    scopes = {"read_active_asset", "read_active_setup", "read_linked_strategy",
+              "read_asset_scores", "read_setup_market_matches", "read_market_snapshot", "read_linked_bot"}
+    def matches(item):
+        data = item.get("data")
+        if not isinstance(data, dict):
+            return False
+        symbol = str(data.get("symbol") or item.get("asset") or "").upper()
+        if (symbol != asset or str(data.get("quote_currency") or "").upper() != quote
+                or (crypto and str(data.get("pair") or "").upper() != pair)
+                or (not crypto and data.get("pair") not in (None, pair))):
+            return False
+        market = data.get("market_id")
+        return (type(market) is int and market > 0) if crypto else (
+            catalog.get("asset_class") in {"stock", "etf"} and market is None
+            and quote == str(catalog.get("quote_currency") or "").upper())
+    candidates = [row for row in evidence if row.get("scope") in scopes
+                  and row.get("status") == "completed" and matches(row)]
+    # The owned saved plan determines the venue. Without one, require one
+    # unambiguous resolved market instead of choosing a venue by read order.
+    anchors = [row for row in candidates if row.get("scope") == "read_active_setup"]
+    if not anchors:
+        anchors = [row for row in candidates if row.get("scope") == "read_active_asset"] or candidates
+    markets = {row["data"].get("market_id") for row in anchors}
+    if len(markets) > 1:
+        return None
+    market = next(iter(markets)) if markets else None
+    return tuple(row for row in evidence if row.get("scope") not in scopes
+                 or row.get("status") == "completed" and matches(row)
+                 and row["data"].get("market_id") == market)
+
+
 def _selected_setup_sources_match(
     evidence: tuple[dict[str, Any], ...], asset: str, question: str,
     topics: tuple[str, ...], selected_setup_id: int,
@@ -471,18 +518,27 @@ def coach_source_coverage_gap(
     selected_setup_id: int | None = None,
 ) -> str | None:
     """Check that a broad answer includes the saved reason and bot cash it read."""
+    original_evidence = evidence
     if selected_setup_id is not None and not _selected_setup_sources_match(
         evidence, asset, question, topics, selected_setup_id,
     ):
         return "selected_setup_sources_mismatch"
+    scoped = exact_pair_read_evidence(evidence, asset, question)
+    if scoped is None:
+        return "requested_market_scope_conflict"
+    evidence = scoped
+    from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
+    if not requested_score_pair_supported(answer, original_evidence, question=question):
+        return "requested_score_pair_conflict"
     bound_bot = _requires_bound_bot(question, topics)
     if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
         return "bot_evidence_ambiguous"
     selected_bot = _bot_row(question, evidence, asset) if bound_bot else None
     linked_bot_ids = (_selected_setup_bot_ids(evidence, asset, selected_setup_id)
                       if selected_setup_id is not None else None)
-    selected_pair = (str(_rows(evidence, "read_active_setup", asset)[0].get("pair") or "").upper()
-                     if selected_setup_id is not None else None)
+    selected_pair = _requested_pair_scope(question, asset)[0] or (
+        str(_rows(evidence, "read_active_setup", asset)[0].get("pair") or "").upper()
+        if selected_setup_id is not None else None)
     if (selected_setup_id is not None and bound_bot and
             (selected_bot is None or selected_bot.get("bot_id") not in linked_bot_ids)):
         return "selected_setup_bot_mismatch"
@@ -654,14 +710,19 @@ def render_coach_source_fallback(
         evidence, asset, question, topics, selected_setup_id,
     ):
         return None
+    scoped = exact_pair_read_evidence(evidence, asset, question)
+    if scoped is None:
+        return None
+    evidence = scoped
     bound_bot = _requires_bound_bot(question, topics)
     if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
         return None
     selected_bot = _bot_row(question, evidence, asset) if bound_bot else None
     linked_bot_ids = (_selected_setup_bot_ids(evidence, asset, selected_setup_id)
                       if selected_setup_id is not None else None)
-    selected_pair = (str(_rows(evidence, "read_active_setup", asset)[0].get("pair") or "").upper()
-                     if selected_setup_id is not None else None)
+    selected_pair = _requested_pair_scope(question, asset)[0] or (
+        str(_rows(evidence, "read_active_setup", asset)[0].get("pair") or "").upper()
+        if selected_setup_id is not None else None)
     if (selected_setup_id is not None and bound_bot and
             (selected_bot is None or selected_bot.get("bot_id") not in linked_bot_ids)):
         return None
@@ -749,11 +810,14 @@ def render_coach_source_fallback(
             if score:
                 source = scores[0].get("oldest_indicator_source_observed_at")
                 at = _source_moment(source, user_time_zone)
-                lines.append(f"- Benchmarkscore: {score} volgens de gelezen scorebron"
+                score_pair = scores[0].get("pair") or f"{asset}/{scores[0].get('quote_currency') or '?'}"
+                lines.append(f"- Benchmarkscore voor {score_pair}: {score} volgens de gelezen scorebron"
                              + (f"; oudste indicatorbron {at}." if at else "; bronmoment onbekend."))
                 verified = True
             else:
-                lines.append("- Benchmarkscore: geen verifieerbare actuele score uitgelezen.")
+                requested_pair = _requested_pair_scope(question, asset)[0]
+                subject = f" voor {requested_pair}" if requested_pair else ""
+                lines.append(f"- Benchmarkscore{subject}: geen verifieerbare score uitgelezen.")
         elif topic == "bot":
             history = _rows(evidence, "read_review_history", asset)
             decisions = [row for data in history for row in data.get("latest_bot_decisions") or []

@@ -7421,6 +7421,15 @@ class FinnResponsesFrontDoor:
                     call = replace(call, inputs={
                         **call.inputs, "asset": asset, "quote_currency": quote,
                     })
+                explicit_market_pair = _explicit_personal_plan_pair(message)
+                if (explicit_market_pair and call.operation_id is None and not multiple_targets
+                        and call.name in {"get_current_asset_scores", "get_setup_market_matches",
+                            "get_market_snapshot", "get_forward_returns", "get_indicator_snapshot",
+                            "get_current_technical_snapshot", "get_personal_asset_outlook"}):
+                    # The user's instrument also owns market-only reads. A
+                    # model quote or selected page cannot select its sibling.
+                    call = replace(call, inputs={**call.inputs,
+                        "asset": explicit_market_pair[0], "quote_currency": explicit_market_pair[1]})
                 inventory_pair = getattr(self.reads, "named_personal_pair", None)
                 if (call.name == "get_saved_setup_inventory" and inventory_pair
                         and not multiple_targets):
@@ -9750,7 +9759,10 @@ class FinnResponsesFrontDoor:
         if is_read_only_turn and workspace_hints.get("feed_draft_edited") is not True:
             result = _complete_selected_strategy_advice(result, feed_evidence, locale)
             result = _complete_selected_plan_status(result, feed_evidence, locale)
-        if is_read_only_turn and result.answer_kind == "free_text":
+        if (is_read_only_turn and result.answer_kind == "free_text"
+                and not (coach_plan and coach_plan.personal_plan_advice)):
+            # A broad outlook is supporting evidence, not a replacement for
+            # the already-required personal plan/decision coaching contract.
             for trace_item in reversed(result.tool_trace):
                 if trace_item.get("name") != "get_personal_asset_outlook":
                     continue

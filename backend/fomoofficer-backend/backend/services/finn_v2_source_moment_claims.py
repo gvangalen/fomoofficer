@@ -814,7 +814,7 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
 _SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|s)?|Bewertung|Scorekomponenten)"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
-    rf"(?:(?:geverifieerde|verified|verified current)\s+)?{_SCORE_NOUN}\b|"
+    rf"(?:(?:geverifieerde|verified|verified current)\s+)?(?:[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)[- ]+)?{_SCORE_NOUN}\b|"
     rf"\b{_SCORE_NOUN}\b[^.!?\n;]{{0,100}}\b(?:actueel|vers|fresh|current|aktuell|frisch)\b",
     re.I,
 )
@@ -853,7 +853,7 @@ def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
     return pairs
 
 
-def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambiguous: bool = False) -> list[str] | None:
+def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambiguous: bool = False, assertion_only: bool = False) -> list[str] | None:
     """One numeric/pair parser for score verification and source completion."""
     positive_trading_pair_mentions = score_positive_pair_mentions
     plain = text.replace("*", "").replace("`", "")
@@ -877,6 +877,44 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                     continue
             except InvalidOperation:
                 continue
+            if assertion_only:
+                before, after = sentence[:number.start()], sentence[number.end():]
+                if any(span.start() <= number.start() and number.end() <= span.end()
+                       for pattern in (_DATED_MOMENT, _REPORT_CLOCK, _DATE_ONLY, re.compile(r"\b\d{1,2}[-/]\d{1,2}[-/]20\d{2}\b")) for span in pattern.finditer(sentence)):
+                    continue
+                if re.search(r"\b(?:niet|geen|not|no|nicht|kein)(?:\s+(?:meer|langer|longer))?\s*$", before, re.I):
+                    continue
+                score_words = list(re.finditer(rf"\b{_SCORE_NOUN}\b", before, re.I))
+                if not score_words:
+                    if not re.match(r"\s+(?:is|was|als|as)\s+(?:(?:de|the|je|your|a|an)\s+)?(?:(?:actuele|current)\s+)?(?:benchmark(?:score)?|score)\b", after, re.I):
+                        continue
+                else:
+                    word = score_words[-1]
+                    tail = before[word.end():]
+                    current_tail = re.search(r"\b(?:nu|now|vandaag|today)\s*(?:(?:is|staat|=)\s*)?$", tail, re.I)
+                    if (not word.group(0).lower().startswith("benchmark") and re.search(
+                            r"\b(?:macro|markt|market|technisch\w*|technical|rsi|macd|component|indicator|deel)[ -]*$",
+                            before[:word.start()], re.I)):
+                        continue
+                    if re.search(r"\b(?:kas|cash|prijs|koers|price|cost|kosten|kostprijs|budget|bedrag|amount|"
+                                 r"weging|weight|macro|markt|market|technisch\w*|technical|deelscores|componenten)\b|€", tail, re.I):
+                        continue
+                    if (re.search(r"\d|/\s*$", tail) and not current_tail):
+                        continue
+                    if (re.search(r"\b(?:eerder|voorheen|historisch\w*|previously|earlier|historical)\b", before, re.I)
+                            and not current_tail):
+                        continue
+                    if (re.search(r"\bwas\b", tail, re.I) and re.search(r"\b(?:nu|now)\b", after, re.I)):
+                        continue
+                # Saved bounds are conditions, not observations of a score.
+                if (re.search(r"\d\s*(?:[–—-]|tot|to)\s*$", before, re.I)
+                        or re.match(r"\s*(?:[–—-]|tot|to)\s*\d", after, re.I)):
+                    continue
+                condition = re.split(r";|,\s+|\b(?:maar|but)\b", before, flags=re.I)[-1]
+                if re.search(r"\b(?:vraagt|vereist|verlangt|requires?|minimum|maxim(?:um|aal)|"
+                             r"ondergrens|bovengrens|koopgrens|drempel|threshold)\b"
+                             r"(?:(?!\b(?:is|was|bedraagt|gelezen|measured|available)\b)[^;.!?]){0,80}$", condition, re.I):
+                    continue
             clause = sentence[:number.start()].rsplit(";", 1)[-1]
             raw_preceding = list(re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", clause, re.I))
             if raw_preceding and re.search(r"\b(?:niet|geen|not|no|nicht)\s*$",
@@ -898,6 +936,62 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
             contexts.append(plain if len(named_pairs) <= 1 else sentence + (
                 " " + following if following and (not next_pairs or next_pairs == {pair}) else ""))
     return contexts
+
+
+def requested_score_pair_supported(
+    answer: str, evidence: tuple[dict[str, Any], ...], *, question: str | None = None,
+) -> bool:
+    """An unlabelled score answers the requested pair, never the page pair."""
+    pairs = score_positive_pair_mentions(question or "")
+    if len(pairs) != 1:
+        return True
+    pair = next(iter(pairs))
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    selected = exact_pair_read_evidence(evidence, pair[0], question or "") or ()
+    def score_row(row):
+        data = row.get("data") or {}
+        return (row.get("status") == "completed" and row.get("scope") in {
+            "read_asset_scores", "read_setup_market_matches"} and isinstance(data, dict)
+            and type(data.get("benchmark_score")) in {int, float}
+            and 0 <= data["benchmark_score"] <= 100)
+    values = {row["data"]["benchmark_score"] for row in selected if score_row(row)}
+    historical_only = (re.search(r"\b(?:historisch\w*|vorige|afgelopen|gisteren|yesterday|historical|previous)\b", question or "", re.I)
+        and not re.search(r"\b(?:nu|vandaag|laatst\w*|now|current|today|latest)\b", question or "", re.I))
+    if not historical_only:
+        plain = answer.replace("*", "").replace("`", "")
+        claimed_values = {float(match[0].replace(",", ".")) for match in re.finditer(
+            r"(?<![\d.,])\d+(?:[.,]\d+)?(?!\d|[.,]\d)", plain)}
+        for value in claimed_values:
+            contexts = score_claim_contexts(plain, value, pair, assertion_only=True)
+            if (contexts is None or contexts) and value not in values:
+                return False
+    other_asserted = False
+    for row in evidence:
+        if not score_row(row):
+            continue
+        value = row["data"]["benchmark_score"]
+        if row not in selected and value not in values:
+            contexts = score_claim_contexts(answer, value, pair, assertion_only=True)
+            if contexts is None or contexts:
+                return False
+        data = row["data"]
+        source_pair = str(data.get("symbol") or "").upper(), str(data.get("quote_currency") or "").upper()
+        if source_pair != pair and score_claim_contexts(answer, value, source_pair,
+                                                       ambiguous=True, assertion_only=True):
+            other_asserted = True
+    if other_asserted:
+        target_asserted = any(score_claim_contexts(answer, value, pair,
+            ambiguous=True, assertion_only=True) for value in values)
+        missing_target = any(
+            pair in score_positive_pair_mentions(clause)
+            and re.search(r"\b(?:benchmark(?:score)?|score|scorebron)\b", clause, re.I)
+            and re.search(r"\b(?:onbekend|ontbreekt|unavailable|unknown|"
+                          r"geen\s+(?:verifieerbare\s+)?(?:score|benchmark|scorebron)|"
+                          r"niet\s+(?:geverifieerd|beschikbaar|uitgelezen))\b", clause, re.I)
+            for clause in re.split(r"(?<=[.!?])\s+|\n+|;|\b(?:maar|but)\b", answer, flags=re.I))
+        if not target_asserted and not missing_target:
+            return False
+    return True
 
 
 def score_snapshot_claims_supported(
@@ -1131,6 +1225,8 @@ def current_source_moments_supported(
             diagnostics.append(rule)
         return False
 
+    if not requested_score_pair_supported(answer, evidence, question=question):
+        return reject("score_requested_pair_mismatch")
     if not score_snapshot_claims_supported(answer, evidence, diagnostics=diagnostics):
         return False
 

@@ -2410,6 +2410,7 @@ def _minimal_read_answer(
                 ) is None)):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
     def source_bound_coach_recovery() -> FinnResponsesVerifiedAnswer | None:
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
             render_account_portfolio_source_fallback,
@@ -2462,7 +2463,15 @@ def _minimal_read_answer(
             answer=recovered, question=question, user_time_zone=user_time_zone,
             selected_setup_id=selected_setup_id,
         ):
-            return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            if (current_source_moments_supported(recovered, current_evidence, question=question,
+                    typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, current_evidence, user_message=question)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
+                    and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, recovered,
+                                         typed_recovery=True) is None):
+                return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
 
     if selected_setup_id is not None:
