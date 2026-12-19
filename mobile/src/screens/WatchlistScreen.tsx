@@ -3839,6 +3839,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     fontWeight: '700',
   },
   watchlistAssetBlock: {
+    flexBasis: '55%',
+    flexGrow: 1,
     alignItems: 'center',
     flexDirection: 'row',
     flexShrink: 1,
@@ -3851,6 +3853,8 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     width: 10,
   },
   watchlistAssetText: {
+    flexShrink: 1,
+    minWidth: 0,
     gap: 2,
   },
   watchlistChange: {
@@ -3910,6 +3914,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     width: 30,
   },
   watchlistMetricBlock: {
+    flexShrink: 0,
     alignItems: 'flex-end',
     minWidth: 72,
   },
@@ -3923,6 +3928,7 @@ phoneCfoButtonText: { flex: 1, color: '#2856F5', fontSize: 15, fontWeight: '600'
     marginLeft: 12,
   },
   watchlistRow: {
+    flexWrap: 'wrap',
     alignItems: 'center',
     borderBottomWidth: 1,
     flexDirection: 'row',
