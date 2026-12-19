@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Exact-pair score coaching repair (19 December 2026)
 
-Phase: `LOCAL_REPAIR_AFTER_RED_VALIDATION`.
+Phase: `LOCAL_VALIDATION`.
 Only active goal: user explicitly requested fixing the first-turnUSDT/EUR
 score mismatch from terminal liveQA8c432, full validation, deployment and
 independent re-QA. Branch `codex/cfo-exact-pair-score-20261219`, base
@@ -46,6 +46,23 @@ unchanged current-turn validation and existing typed source recovery.
 All five captured local drafts recover to completed source-bound answers in
 `/tmp/cfo-exact-pair-five-replay-dev.json`; seven new pure regressions and full
 focused308pass in `/tmp/cfo-exact-pair-focused17.log`. Full final gates pending.
+Development sourcefa9ea374e fullbackend/provider were interrupted after
+independent Security found same-sentence wrongUTC+correctCET clock masking;
+logs and partialprovider output retained as incomplete, never counted green.
+IndependentQA five-replay review also found lostAAPL alternative-band topic.
+Local followup segments component/oldest claims independently, preserves the
+proven45–60 alternative and currentbot90–100 parent in resumed comparison,
+and applies the same comparison requirement to coverage. Generic owner
+reference requires question-end or end-of-input (not colon/comma) andrequiresoneownermatchingbot plus
+sameIDdecisionread; multiplebots/unknownfollowingliteral are negative cases.
+Focused310 passed with bothclockorders and alternative-topic/ambiguity gates;
+unknown literal names aftercolon/comma/period/semicolon remain negative cases.
+Independent workingdelta Security/Architecture/QA review foundno remaining
+scoped blocker; allfive capturedreplays contentaccepted byQA. These are not
+fullmatrix or production acceptance.
+All five captureddrafts complete in `/tmp/cfo-exact-pair-five-replay-dev2.json`.
+Fresh finalsource full gates and independent contentQA remain pending.
+
 
 Frozen development attempt9f0874331 completed full backend with five failures
 and public provider52 with49raw passes; no technical matrix failures, three

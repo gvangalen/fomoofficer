@@ -318,6 +318,11 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str) ->
         r"(?=\s+(?:toont|kocht|koopt|heeft|had|zegt|wacht|staat|is|en|voor|niet)|[.,!?;:]|$)",
         question, re.I,
     )
+    # A resumed "my plan and bot" question is the same owner reference;
+    # only a completed question/end keeps a following literal from being ignored.
+    generic = generic or re.search(
+        r"\bmijn\s+(?:plan|setup)\s+en\s+bot\b(?=\s*(?:\?|$))", question, re.I,
+    )
     if generic and len(matching) == 1:
         bot = matching[0]
         histories = _rows(evidence, "read_review_history", asset)
@@ -437,9 +442,15 @@ def _bot_evidence_consistent(
     return True
 
 
+
+_ALTERNATIVE_PLAN = re.compile(
+    r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup|scoreband|scoregrens|scorevoorwaarden)\b", re.I,
+)
+
 def _requires_bound_bot(question: str, topics: tuple[str, ...]) -> bool:
     return "bot" in topics and (
         asks_about_bot_decision(question)
+        or ("setup" in topics and bool(_ALTERNATIVE_PLAN.search(question)))
         or (set(topics) == {"setup", "bot"} and asks_about_bot_plan_lineage(question))
         or ("portfolio" in topics and bool(re.search(
             r"\b(?:bot[-\s]?status|botbudget|budgetlimiet|botbudgetlimiet|paper[-\s]?holdbesluit)\b",
@@ -560,7 +571,7 @@ def coach_source_coverage_gap(
             (selected_bot is None or selected_bot.get("bot_id") not in linked_bot_ids)):
         return "selected_setup_bot_mismatch"
     if ("setup" in topics and selected_bot is not None
-            and re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I)):
+            and _ALTERNATIVE_PLAN.search(question)):
         alternatives = _verified_alternative_plans(evidence, asset, question, selected_bot)
         if len(alternatives) == 1:
             alternative = alternatives[0]
@@ -579,8 +590,7 @@ def coach_source_coverage_gap(
                 return "requested_alternative_plan_missing"
             if comparable:
                 for paragraph in answer.split("\n"):
-                    about_alternative = (name.casefold() in paragraph.casefold() or re.search(
-                        r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", paragraph, re.I))
+                    about_alternative = (name.casefold() in paragraph.casefold() or _ALTERNATIVE_PLAN.search(paragraph))
                     if about_alternative and _unqualified_saved_conditions_denied(paragraph):
                         return "saved_alternative_conditions_denied"
         elif not re.search(
@@ -784,7 +794,7 @@ def render_coach_source_fallback(
                 strategy_name = str(selected_bot.get("strategy_name") or "").strip()
                 if (setup_name and strategy_name and selected_bot.get("strategy_id") is not None):
                     lines.append(f"- Plan: deze bot is gekoppeld aan setup ‘{setup_name}’ en strategie ‘{strategy_name}’.")
-                    if re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I):
+                    if _ALTERNATIVE_PLAN.search(question):
                         alternatives = _verified_alternative_plans(evidence, asset, question, selected_bot)
                         if len(alternatives) == 1:
                             alternative = alternatives[0]
@@ -1131,7 +1141,7 @@ def render_verified_bot_plan_comparison(
             or facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent
             or not {"setup", "bot"} <= set(topics)
             or set(topics) - {"profile", "setup", "score", "bot", "portfolio", "quote"}
-            or not re.search(r"\bander\w*\b[^.!?]{0,40}\b(?:plan|setup)\b", question, re.I)
+            or not _ALTERNATIVE_PLAN.search(question)
             or re.search(r"\b(?:concept\s*setup|concept\s*strategie|draft)\b", question, re.I)
             or not personal_trading_decision_request(question, named_asset_count=1, read_only=True)):
         return None

@@ -691,6 +691,8 @@ def test_source_policy_does_not_attest_current_component_measurements(claim):
 
 @pytest.mark.parametrize('claim', [
     'De score 41,7 hoort bij de bronwaarnemingen van 17 december 2026 om 01:00 UTC.',
+    'De score 41,7 hoort bij bronwaarnemingen van 17 december 2026 om 01:00 UTC en de oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00 CET.',
+    'De BTC/USDT-score is 41,7; de oudste indicatorbron is van 17 december 2026 om 01:00 CET en de bronwaarnemingen zijn van 17 december 2026 om 01:00 UTC.',
     'De beschikbare score is 41,7 op basis van indicatorbronnen van 17 december 2026 om 01:00–01:20 UTC.',
     'De score 41,7 gebruikt indicatorbronnen van 17 december 2026 om 01:00–00:00 UTC.',
 ])

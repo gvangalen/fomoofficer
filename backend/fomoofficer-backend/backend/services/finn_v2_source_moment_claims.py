@@ -1089,8 +1089,18 @@ def score_snapshot_claims_supported(
             }
             for clocks in component_clocks.values():
                 clocks.discard(None)
-            for clause in re.split(r"(?<=[.!?])\s+|\n+|;", text):
-                if not (re.search(r"\b(?:scores?|benchmark|macro|markt|market|technisch\w*|technical)\b", clause, re.I)
+            source_alias = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens)"
+            source_subject = rf"(?:(?:de|the)\s+)?(?:{source_alias}|scores?|benchmark|macro|markt|market|technisch\w*|technical)\b"
+            # Validate component/source statements independently from an
+            # oldest-source statement, even when joined in one sentence.
+            # A correct oldest-source suffix must not mask another clock.
+            clauses = re.split(
+                rf"(?<=[.!?])\s+|\n+|;|(?=\b{OLDEST_SCORE_SOURCE_MARKER}\b)|"
+                rf"\s+(?:en|and)\s+(?={source_subject})|,\s*(?={source_subject})",
+                text, flags=re.I,
+            )
+            for clause in clauses:
+                if not (re.search(rf"\b(?:scores?|benchmark|macro|markt|market|technisch\w*|technical|{source_alias})\b", clause, re.I)
                         and re.search(r"\b(?:gemeten|waargenomen|measured|observed|(?:indicator)?bron(?:nen)?|"
                                       r"bronwaarnemingen|indicatorwaarnemingen|indicatorgegevens)\b", clause, re.I)
                         and not re.search(OLDEST_SCORE_SOURCE_MARKER, clause, re.I)):
