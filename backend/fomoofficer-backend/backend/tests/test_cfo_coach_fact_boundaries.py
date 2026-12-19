@@ -196,7 +196,7 @@ def test_parenthesized_repair_requires_one_completed_unconfirmed_strategy(change
 
 
 def test_selected_setup_explanation_keeps_facts_without_invented_parenthesized_units():
-    raw = ('Voor Eigen plan is de instap (€100), stop (€70) en doel (€120) opgeslagen. '
+    raw = ('Voor Eigen plan. De instap (€100), stop (€70) en doel (€120) zijn opgeslagen. '
            'De portefeuille bevat €240 cash en de kostprijs is €10; de prijsvaluta is niet bevestigd.')
     prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
         text=raw, tool_trace=({'result': {'results': list(evidence())}},),
@@ -267,6 +267,32 @@ def test_parenthesized_repair_refuses_foreign_question_even_when_prose_is_generi
     claim = 'De instap (€100) is opgeslagen.'
     contract = {'targets': [{'setup_id': 9}], 'question': question}
     assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), contract) == claim
+
+
+@pytest.mark.parametrize('relation', [
+    'de koers is €80 en ligt onder je instap (€100), dus je hebt nog ruimte tot het koersdoel (€120)',
+    'de instap (€100) is hoger dan de koers van €80',
+    'de instap (€100) biedt korting ten opzichte van de koers',
+    'de instap (€100) is opgeslagen, dus koop nu',
+])
+def test_unit_normalization_never_launders_a_price_comparison_or_advice(relation):
+    raw = 'Voor Eigen plan: ' + relation + '.'
+    contract = {'question': 'Wat betekent mijn SOL/EUR-plan? Lees alleen.',
+                'targets': [{'setup_id': 9, 'name': 'Eigen plan'}]}
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(raw, evidence(), contract) == raw
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text=raw, tool_trace=({'result': {'results': list(evidence())}},),
+        uses_previous_response=False, turn_contract=contract))
+    answer = _minimal_read_answer(message=contract['question'], prepared=prepared, user_time_zone='Europe/Amsterdam')
+    assert answer.status != 'completed' or '€100' not in answer.text
+    assert relation.replace('€100', '100').replace('€120', '120') not in answer.text
+
+
+def test_score_fraction_does_not_block_descriptive_unknown_unit_repair():
+    raw = 'De instap (€100) is opgeslagen. De score voor SOL/EUR is 50/100.'
+    fixed = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(
+        raw, evidence(), {'targets': [{'setup_id': 9}]})
+    assert fixed.startswith('De instap (100) is opgeslagen. De score voor SOL/EUR is 50/100.')
 
 
 @pytest.mark.parametrize('clock,valid',[

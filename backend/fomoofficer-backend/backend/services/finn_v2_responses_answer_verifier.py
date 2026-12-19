@@ -338,7 +338,8 @@ class FinnResponsesAnswerVerifier:
         for subject in (answer, str((contract or {}).get("question") or "")):
             if (mentioned_catalog_symbols(subject) - {str(setup["symbol"]).upper()}
                     or any(pair.upper() != str(setup["pair"]).upper() for pair in re.findall(
-                        r"\b[A-Z0-9]+/[A-Z0-9]+\b", subject, re.I))):
+                        r"\b[A-Z0-9]+/[A-Z0-9]+\b", subject, re.I)
+                           if any(char.isalpha() for char in pair))):
                 return answer
         from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
         scoped = exact_pair_read_evidence(tuple(evidence), setup["symbol"], setup["pair"])
@@ -355,8 +356,25 @@ class FinnResponsesAnswerVerifier:
         # unit may be normalized. Leave quoted wording byte-for-byte intact.
         quoted_spans = [(m.start(), m.end()) for m in re.finditer(
             r'"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|\'[^\'\n]*\'', answer)]
+        # Normalize only an isolated descriptive list, never a sentence
+        # asserting a quote/level relation. Removing a unit cannot make an
+        # unknown-unit level comparable with a current market quote.
+        boundaries = [m.end() for m in re.finditer(r"[.!?](?=\s|$)|\n", answer)]
+        def descriptive_field_sentence(match):
+            start = max((pos for pos in boundaries if pos <= match.start()), default=0)
+            end = min((pos for pos in boundaries if pos >= match.end()), default=len(answer))
+            sentence = pattern.sub("LEVEL", answer[start:end]).strip()
+            return re.fullmatch(
+                r"(?:(?:De|Je|Jouw)\s+)?(?:opgeslagen\s+)?LEVEL"
+                r"(?:\s*(?:,|en)\s*LEVEL)*\s+"
+                r"(?:hebben\s+geen\s+bevestigde\s+prijsvaluta|"
+                r"heeft\s+geen\s+bevestigde\s+prijsvaluta|zijn\s+opgeslagen|is\s+opgeslagen)"
+                r"(?:,\s*dus\s+ik\s+kan\s+ze\s+niet\s+betrouwbaar\s+met\s+die\s+quote\s+vergelijken)?[.!?]?",
+                sentence, re.I,
+            ) is not None
         def replace_field(match):
-            if any(start <= match.start() < end for start, end in quoted_spans):
+            if (any(start <= match.start() < end for start, end in quoted_spans)
+                    or not descriptive_field_sentence(match)):
                 return match[0]
             if not (match["prefix"] or match["suffix"]) or (match["prefix"] and match["suffix"]):
                 return match[0]

@@ -203,3 +203,22 @@ the repair's letter-leading quote scan. The next batch refuses all raw
 alphanumeric slash tokens in both question and answer, with retained
 regressions. Focused temporal/fact tests pass. No provider/production run on
 this blocked revision. Interrupted backend run is not a release gate.
+
+
+## 3fa3cf07f — retained semantic normalization blocker
+
+Independent source QA reproduced an unsafe dependency: stripping units could
+leave a directional quote-versus-entry comparison intact although the level
+currency remained unknown. Its source reports on993/5cd/3fa are retained;
+identity-only fixes did not close this finding. The raw all-alphanumeric pair
+scan also conservatively mistook50/100 for an instrument. No provider or
+production run was performed; interrupted backend is not a gate.
+
+The next source batch permits normalization only in a complete isolated
+plain descriptive field-list sentence with a fixed storage/unknown-currency
+predicate. Comparisons, price relations and advice in that sentence are not
+normalized and remain rejected by the existing verifier/recovery. The
+actual failed provider sentence remains eligible and replays completed.
+Wholly numeric slash ratios are excluded from instrument checks; numeric-
+leading token1INCH remains checked. Added the exact valid-target/same-pair
+controller failure and related comparisons plus fraction-preservation tests.
