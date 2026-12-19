@@ -6,29 +6,50 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Explicit pair exclusion follow-up (19 December 2026)
 
-Phase: `READY_FOR_CI`; no new deployment/live acceptance claimed.
-Branch `codex/cfo-excluded-pair-selection-20261219`, base live566552e83.
-Frozen source/export `db3e52d38f70ff134cbc356cc1b6798077acbb8b`. Existing positive-pair semantics now govern
-source-only score recovery and question headers; real comparisons remain.
-Source clocks and registered cost stay evidence-bound. Rejected unknown-unit
-plan prose is discarded and rebuilt only for an exact fresh selected-name
-read with current owner parent/instrument proof. All post-verifiers remain.
-No model-text unit normalization, new action/auth/storage/ops capability,
-removed public matrix cases or relaxed quality thresholds.
+Phase: `LIVE_DEPLOYED_QA_PENDING`. Only active goal: repair explicit BTC/USDT
+selection/exclusion while preserving current plan, stored reason and source
+proof; deploy and independently retest the supported live scope.
 
-Measured local gates: backend 8056/10 existing skips, provider58
-all technical checks true/raw55/58 retained and independent all58 content
-verdict; fresh action18/18 plus registry/migration/confirmed Smart/calendar;
-unchanged frontend typecheck/152commands/13proposals/build/audit0/export.
-Independent source QA/Security/Architecture: no scoped blocker. Earlier failed
-and interrupted development remains retained; no retroactive acceptance.
+PR [#1787](https://github.com/gvangalen/fomoofficer/pull/1787), branch
+`codex/cfo-excluded-pair-selection-20261219`, evidence-only candidate
+`b874180dd4440283836dbf7988943a833c1e2afc`; tested application/export
+`db3e52d38f70ff134cbc356cc1b6798077acbb8b`.
+Merged main/backend/frontend: `b786fc883876abc33af72345a2277f114d88cee3`. Application/config/export trees match
+the tested source; this evidence branch changes documentation only.
 
-[Measured validation](../operations/cfo-excluded-pair-local-validation-db3e52d38.md),
-[Independent live goal](../operations/cfo-excluded-pair-live-qa-goal.md).
-Prior live566552 remains NOT_ACCEPTED32/33. Complete CI, last AutoDeploy and
-public SHA proof before independent QA owns the new exact-SHA live goal.
-Unsupported full controlled-production58 and inaccessible fresh browser-owner
-raw run fields remain UNTESTED.
+Measured local gates: backend8056pass/10existing skips; provider30journeys/58turns
+all technical checks true, raw55/58 and CLIexit1 preserved, independent all58
+content ACCEPTED_LOCAL under unchanged six-axis/no-zero/no-hard-failure rubric;
+fresh action18/18 plus registry28, migration and confirmed Smart/calendar checks,
+broker/Live/production calls0. Unchanged frontend typecheck/152commands/13proposals/
+build/audit0/export. Source QA/Security/Architecture: no scoped blockers;
+656 focused regressions pass. One non-blocking read-contract wording P3 remains
+recorded, not claimed repaired. Earlier failed/interrupted reports remain unchanged.
+
+Exact-head CI50510434178 and main CI50511511936 completed success,
+all5jobs each. Backend canonical suites passed first attempt on both; each CI
+reported8053passed/13skipped, while local reported8056/10. Prior CI50481505082
+already reported13skipped; no new skip/xfail was added. Optional real-provider CI
+steps were skipped; the measured local provider58 above is the provider evidence.
+Last Auto Deploy50512396909 completed success. No newer pending deploy
+was observed before handoff. At 2026-12-19T16:44:12.631864+00:00, Build measured Git main
+and both public HTTP200 surfaces at exact `b786fc883`, backend statusok;
+backend buildtime 2026-12-19T16:42:16Z, frontend buildtime
+2026-12-19T16:42:16Z.
+
+[Local validation](../operations/cfo-excluded-pair-local-validation-db3e52d38.md),
+[independent local58](../operations/cfo-excluded-pair-qa-local-db3e52d38.md),
+[CI/deploy evidence](../operations/cfo-excluded-pair-ci-proof-b786fc883.json),
+[public build proof](../operations/cfo-excluded-pair-deploy-proof-b786fc883.json),
+[active independent live goal](../operations/cfo-excluded-pair-live-qa-goal.md).
+
+Independent authenticated live QA is pending on the exact immutable SHA above.
+Build has not accepted its own release or invoked protected QA. Re-run the
+supported browser scope and only the approved sequential auth_preflight then
+existing_run_transport_audit profiles; no business writes, confirmations,
+bot activation or orders. Full controlled-production58 and inaccessible fresh
+browser-owner raw run/selector/order fields remain UNTESTED. Earlier live566552
+NOT_ACCEPTED32/33 is retained and not relabelled by this deployment.
 
 ## Exact-pair score coaching repair (19 December 2026)
 

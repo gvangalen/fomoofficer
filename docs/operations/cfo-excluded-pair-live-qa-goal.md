@@ -1,3 +1,9 @@
+# Active immutable deployment for this QA handoff
+
+Exact live SHA `b786fc883876abc33af72345a2277f114d88cee3` (PR1787). Build public proof: `cfo-excluded-pair-deploy-proof-b786fc883.json`;
+CI/deploy proof: `cfo-excluded-pair-ci-proof-b786fc883.json`. Treat the following goal as active only
+for this SHA; no deployment/main changes during official QA.
+
 # Independent live QA goal — explicit pair exclusions
 
 Activate only after Build supplies the final immutable main/backend/frontend SHA, successful last CI/Auto Deploy and public HTTP/SHA evidence. The earlier 566552e83 live verdict remains NOT_ACCEPTED (32/33); do not relabel it.
