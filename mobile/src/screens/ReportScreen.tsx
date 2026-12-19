@@ -237,7 +237,7 @@ export function ReportScreen() {
         </>
       ) : null}
 
-      <TradeReviewList key={user?.id} />
+      <TradeReviewList key={`${user?.id}:${route.params?.tradeReviewId||0}`} initialReviewId={route.params?.tradeReviewId}/>
     </ScreenContainer>
   );
 }

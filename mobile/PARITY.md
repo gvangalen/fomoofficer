@@ -1,7 +1,6 @@
 # Mobile trader pages
 
-This preview uses the existing authenticated product APIs. The scope is normal
-trader pages; administrator tools are not included. It is not a production or
+This preview uses the existing authenticated product APIs. The scope includes trader pages and role-protected administrator tools. It is not a production or
 store release.
 
 | Page | Available in the mobile client |
@@ -12,7 +11,8 @@ store release.
 | Strategies | Saved strategy list/details, create/edit/delete, fixed sizing and custom curves, entry/stop/targets, stale-edit checks |
 | Bots | Capital/status filters, existing configuration and risk acknowledgement controls, own decision reasons and recent trades, new-bot entry through CFO |
 | CFO | Updates only on this page, conversation history/new conversation, global contextual chat, restored pending proposals, explicit review/confirm/cancel of supported planning actions |
-| Reports | Daily/weekly/monthly/quarterly views, saved report dates, explicit generation with owner-bound status polling, authenticated PDF download/share, trade-review details, stored analysis, notes and confirmed lessons |
+| Reports | Daily/weekly/monthly/quarterly views, saved report dates, explicit generation with owner-bound status polling, authenticated PDF download/share, trade-review detail/dialogue, source chart with bounded polling, evidence/plan facts, stored analysis and explicit refresh, review-bound CFO messages with history, private PNG screenshots, notes/confirmed lessons, completed-week reflections and review links, Spot import and Bybit derivative episode import |
+| Admin | AI statistics and FINN overview, system health/telemetry/runtime, paged user search/plan filters/usage and explicitly confirmed plan/quota/status edits, filtered logs and explicit log analysis; fresh owner/admin check plus server authorization |
 | Profile | Full trader profile groups and context, timezone, account language/appearance, portfolio allocation editor and Live/Paper cash alerts, existing broker/push/account controls |
 
 Custom Smart DCA uses the backend's canonical five benchmark zones and step
@@ -22,15 +22,22 @@ plan save does not activate a bot or submit an order. General custom curves use
 the existing market-score contract. The server still enforces ownership and
 execution controls; client confirmation is an additional review boundary.
 
-The mobile proposal allowlist does not enable manual Live orders, Live bot
-activation or portfolio rebalance execution. Advanced exchange-review import,
-review screenshot upload, dedicated review dialogue and administrator workflows
-are not replicated here. These are explicit remaining parity gaps, rather than
-buttons that silently redirect to unrelated actions.
+The mobile proposal allowlist supports the existing planning/profile/asset and
+trade-plan adapters, with explicit confirmation and a freshly checked snapshot.
+It does not bypass server execution flags or enable manual Live orders, Live bot
+activation or portfolio rebalance through the chat. Existing direct bot controls
+retain their risk acknowledgements. No real financial action is part of UI QA.
+
+Exchange reviews use exact imported fill IDs, separate closure and same-account
+attestations, and a stable operation key on retry. Bybit reviews preserve the
+server episode identity, source/category/position and evidence cursor; the user
+attests closure, rather than the app declaring a verified zero position. A PNG
+is chosen explicitly, capped at 3 MiB and sent as authenticated raw image bytes;
+the copied native cache file is removed even after invalid/aborted selection.
 
 ## Validation for this batch
 
-- TypeScript check passed; 93 mobile tests passed.
+- TypeScript check passed; 105 mobile tests passed.
 - Expo lint passed with 0 errors and 80 warnings.
 - Web, iOS and Android Expo exports passed. A signed generic iOS Release
   build with Xcode 27.2 and strict codesign verification passed; the temporary
@@ -46,8 +53,30 @@ buttons that silently redirect to unrelated actions.
 - Security re-review accepted the refetched-proposal validation. Architecture
   re-review accepted the owner-bound portfolio history and canonical DCA curve.
 
-A signed generic iOS Release build can be prepared without the phone. Physical
-keyboard/scroll/share behavior on this batch, real backend persistence/provider
-responses, Android native runtime, push delivery and store distribution are not
-proven by mocks or bundle exports. The user took the iPhone away during this
-batch; no device access or production mutations were attempted.
+Physical iPhone installation/navigation evidence is recorded separately from
+synthetic tests. Real exchange attestation writes, admin edits, provider content,
+Android native runtime, push delivery and store distribution are not proven by
+mocks or bundle exports. No production financial or admin mutations are part of
+this validation.
+
+Advanced parity validation adds independent read-only Security/Architecture review,
+320px synthetic report/review navigation and explicit Spot import attestation
+transport. Native screenshot cache cleanup is covered through the actual picker
+service with a mocked platform; protected PNG transport is covered through the
+actual API client, including token refresh and size rejection.
+
+Latest local advanced batch: 105/105 mobile tests, TypeScript, Expo lint
+(0 errors/80 warnings), all three Expo exports, a signed generic iOS Release
+build and strict codesign verification passed. Independent synthetic QA accepted
+Spot attestations, raw PNG rejection/upload/download/delete, Bybit exact episode
+identity and retry-key reuse after a simulated 503, hidden non-admin navigation
+and server-403 clearing. Chart failure backoff matches the server's five-minute
+retry window. Architecture and Security reported no remaining scoped blocker.
+
+The advanced build was installed over the existing app on the connected iPhone
+17 Pro (iOS 27.2.1). Launch succeeded and the physical screen showed the retained
+account session, Live Portfolio valuation and history with glass navigation.
+Remote Mac taps returned a Device Hub input error; additional native navigation
+and file-picker checks require observed on-phone input and are not implied by
+that installation result. No actual import attestations, admin edits or orders
+were executed on the user's account.

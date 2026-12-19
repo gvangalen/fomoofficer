@@ -46,3 +46,13 @@ test('PDF failures preserve API error messages instead of parsing them as a file
   const { api } = client(async () => response({ status: 404, json: { detail: 'Report not available' } }));
   await assert.rejects(api.bytes('/api/report/daily/export/pdf'), /Report not available/);
 });
+test('PNG upload sends unchanged raw bytes with normal auth refresh, not JSON',async()=>{
+ const bytes=new Uint8Array([137,80,78,71,13,10,26,10]);const calls=[];
+ const {api}=client(async(url,options)=>{calls.push({url,options});if(url.endsWith('/api/auth/refresh'))return response({json:{access_token:'synthetic-new'}});return response({status:options.headers.Authorization==='Bearer synthetic-old'?401:200});});
+ await api.request('/api/bot/trade-reviews/91/screenshot',{method:'PUT',rawBody:bytes,contentType:'image/png'});
+ assert.equal(calls.length,3);for(const call of [calls[0],calls[2]]){assert.equal(call.options.headers['Content-Type'],'image/png');assert.deepEqual([...new Uint8Array(call.options.body)],[...bytes]);assert.ok(!call.url.includes('synthetic-'));}
+});
+test('PNG download enforces its own 3MB limit even when length is missing',async()=>{
+ const {api}=client(async()=>response({bytes:new Uint8Array(3*1024*1024+1),length:null}));
+ await assert.rejects(api.request('/api/bot/trade-reviews/91/screenshot',{responseType:'bytes',accept:'image/png',maxResponseBytes:3*1024*1024}),e=>e.status===413);
+});

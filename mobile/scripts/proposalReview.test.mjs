@@ -46,7 +46,7 @@ test('manual trade plan review needs complete risk and cannot execute', () => {
 });
 
 test('mobile chat enables reviewed planning operations but keeps Live execution unavailable', () => {
-  for (const operation_type of ['create_setup','update_setup','create_strategy','create_bot','create_manual_trade_plan']) {
+  for (const operation_type of ['save_trader_profile','select_asset','save_trade_plan','create_setup','update_setup','create_strategy','create_bot','create_manual_trade_plan']) {
     assert.equal(mobileChatProposalAllowed({operation_type}),true);
   }
   for (const operation_type of ['manual_order','activate_live_bot','portfolio_rebalance','unknown_action']) {

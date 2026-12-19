@@ -1,6 +1,7 @@
 import type { FinnV2ProposalSummary } from './tradamindApi';
 
 const mobileChatOperations = new Set([
+  'save_trader_profile', 'select_asset', 'save_trade_plan',
   'create_setup', 'update_setup', 'delete_setup', 'create_strategy', 'update_strategy', 'delete_strategy',
   'create_bot', 'update_bot', 'delete_bot', 'deactivate_bot', 'activate_paper_bot', 'create_manual_trade_plan',
   'watchlist_add', 'watchlist_remove', 'create_indicator_configuration', 'update_indicator_configuration', 'delete_indicator_configuration',

@@ -69,6 +69,10 @@ export const API_BASE_URL = resolveApiBaseUrl();
 
 export type ApiRequestOptions = {
   responseType?: 'bytes';
+  rawBody?: Uint8Array;
+  contentType?: 'image/png';
+  accept?: 'image/png';
+  maxResponseBytes?: number;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Record<string, string | number | boolean | undefined | null>;
@@ -128,11 +132,11 @@ class APIClient {
       const locale = await getStoredAppLanguage();
       const csrfToken = webCsrfToken();
       const response = await fetch(this.buildUrl(path, options.query), {
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        body: options.rawBody ? options.rawBody.slice().buffer as ArrayBuffer : options.body === undefined ? undefined : JSON.stringify(options.body),
         credentials: USE_COOKIE_CREDENTIALS ? 'include' : 'omit',
         headers: {
-          Accept: options.responseType === 'bytes' ? 'application/pdf' : 'application/json',
-          'Content-Type': 'application/json',
+          Accept: options.accept || (options.responseType === 'bytes' ? 'application/pdf' : 'application/json'),
+          'Content-Type': options.contentType || 'application/json',
           'X-Locale': locale,
           'X-Tradamind-Client': 'mobile-expo',
           ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
@@ -142,12 +146,13 @@ class APIClient {
         signal: controller.signal,
       });
 
-      if (response.ok && options.responseType === 'bytes' && Number(response.headers.get('content-length')) > 20 * 1024 * 1024) {
+      if (response.ok && options.responseType === 'bytes' && Number(response.headers.get('content-length')) > (options.maxResponseBytes ?? 20 * 1024 * 1024)) {
         controller.abort(); throw new ApiError('PDF exceeds the download size limit', 413);
       }
       const payload = response.ok && options.responseType === 'bytes'
         ? new Uint8Array(await response.arrayBuffer()) : await this.parseResponse(response);
 
+      if (payload instanceof Uint8Array && payload.byteLength > (options.maxResponseBytes ?? 20 * 1024 * 1024)) throw new ApiError('Download exceeds the size limit', 413);
       if (!response.ok) {
         if (response.status === 401 && !didRetry && !options.skipRefresh && refreshToken) {
           const refreshed = await this.refreshAccessToken();
