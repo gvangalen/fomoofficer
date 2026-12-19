@@ -762,3 +762,95 @@ def test_labelled_integer_score_remains_supported_when_clock_seconds_equal_score
     assert current_source_moments_supported(
         answer, rows+(collection,), question=f'Wat betekent mijn {pair}-positie voor mijn plan? Gebruik de score.',
         typed_recovery=True, user_time_zone='Europe/Amsterdam')
+
+
+def dated_name_score_repair_fixture():
+    name = 'Rustige BTC dagkoop 27 nov'
+    row = {'scope':'read_active_setup', 'status':'completed', 'data':{
+        'setup_id':31, 'name':name, 'symbol':'BTC', 'pair':'BTC/EUR',
+        'quote_currency':'EUR', 'market_id':22}}
+    answer = 'De laatst beschikbare BTC/EUR-benchmarkscore is 41,7; oudste indicatorbron 17 december 2026 om 02:00 CET.'
+    return name, row, answer, score_evidence(pair='BTC/EUR')
+
+
+def test_exact_owned_setup_name_date_is_not_a_historical_score_request():
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    repaired = repair_score_source_clause(answer, rows+(setup,), question=name,
+                                          user_time_zone='Europe/Amsterdam', selected_setup_id=31)
+    assert repaired != answer
+    assert '2026-12-17 01:00:00 CET' in repaired
+    assert current_source_moments_supported(repaired, rows+(setup,), question=name)
+
+
+@pytest.mark.parametrize('bad_id', [None, True, 0, '31', 31.0])
+def test_dated_name_cannot_bypass_temporal_guard_without_exact_owned_setup_id(bad_id):
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    setup['data']['setup_id'] = bad_id
+    assert repair_score_source_clause(answer, rows+(setup,), question=name,
+                                     user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
+
+
+def test_dated_setup_label_does_not_override_real_historical_question_or_ambiguity():
+    from copy import deepcopy
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    for question in (f'Wat was de score bij {name} op 27 november?',
+                     f'{name}: wat was de score gisteren?'):
+        assert repair_score_source_clause(answer, rows+(setup,), question=question,
+                                         user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
+    duplicate = deepcopy(setup); duplicate['data']['setup_id'] = 32
+    assert repair_score_source_clause(answer, rows+(setup,duplicate), question=name,
+                                     user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
+    historical_answer = answer.replace('laatst beschikbare', 'historische')
+    assert repair_score_source_clause(historical_answer, rows+(setup,), question=name,
+                                     user_time_zone='Europe/Amsterdam', selected_setup_id=31) == historical_answer
+
+
+def test_dated_name_requires_verified_choice_context_and_non_temporal_label():
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    assert repair_score_source_clause(answer, rows+(setup,), question=name,
+                                     user_time_zone='Europe/Amsterdam') == answer
+    for selected in (None, True, 32, '31'):
+        assert repair_score_source_clause(answer, rows+(setup,), question=name,
+            user_time_zone='Europe/Amsterdam', selected_setup_id=selected) == answer
+    setup['data']['name'] = '27 nov'
+    assert repair_score_source_clause(answer, rows+(setup,), question='27 nov',
+        user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
+
+
+def test_minimal_read_uses_verified_setup_target_for_a_dated_name_selection():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text=answer, tool_trace=({'result':{'results':rows+(setup,)}},), uses_previous_response=False,
+        turn_contract={'question':name, 'targets':[{'setup_id':31, 'name':name,
+            'evidence':{'symbol':'BTC'}, 'strategy':{}, 'asset_alias_unique':True}]},
+    ))
+    result = _minimal_read_answer(message=name, prepared=prepared, user_time_zone='Europe/Amsterdam')
+    assert result.status == 'completed'
+    assert '2026-12-17 01:00:00 CET' in result.text
+    assert '02:00 CET' not in result.text
+
+
+@pytest.mark.parametrize('mismatch', ['quote', 'market'])
+def test_dated_selection_cannot_repair_a_sibling_market_source(mismatch):
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    if mismatch == 'quote':
+        rows = score_evidence(pair='BTC/USDT')
+        answer = answer.replace('BTC/EUR', 'BTC/USDT')
+    else:
+        rows[0]['data']['market_id'] = 999
+    assert repair_score_source_clause(answer, rows+(setup,), question=name,
+        user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
+
+
+def test_dated_selection_rejects_an_incomplete_competing_setup_projection():
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    malformed = {'scope':'read_active_setup', 'status':'completed', 'data':None}
+    assert repair_score_source_clause(answer, rows+(malformed,setup), question=name,
+        user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer

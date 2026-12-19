@@ -1160,18 +1160,49 @@ def score_snapshot_claims_supported(
 
 def repair_score_source_clause(
     answer: str, evidence: tuple[dict[str, Any], ...], *, user_time_zone: str | None = None,
-    question: str | None = None,
+    question: str | None = None, selected_setup_id: int | None = None,
 ) -> str:
     """After rejection, replace one proven score-source field, never advice.
 
     A read/report/quote clock is not this field. Ambiguous source selections
     stay rejected. The caller must rerun the complete fact/time checks.
     """
-    if (_DATE_ONLY.search(question or "")
-            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", question or "", re.I)
+    temporal_question = question or ""
+    selected_score_scope = None
+    # A server-verified saved-object selection can contain a date in its
+    # label. It is not a request for a historical score. Exact full-label
+    # equality and the selected current owner ID are both required.
+    if type(selected_setup_id) is int and selected_setup_id > 0:
+        names = {(row["data"].get("setup_id"), " ".join(row["data"]["name"].split()).casefold())
+                 for row in evidence if row.get("scope") == "read_active_setup"
+                 and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                 and type(row["data"].get("setup_id")) is int
+                 and isinstance(row["data"].get("name"), str)}
+        normalized = " ".join(temporal_question.split()).casefold()
+        label_words = _DATE_ONLY.sub(" ", normalized)
+        label_words = re.sub(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", " ", label_words, flags=re.I)
+        label_words = re.sub(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b", " ", label_words, flags=re.I)
+        if names == {(selected_setup_id, normalized)} and re.search(r"[a-z]", label_words, re.I):
+            from backend.services.finn_v2_coach_source_fallback import (
+                exact_pair_read_evidence, _selected_setup_sources_match,
+            )
+            subject_rows = [row for row in evidence if row.get("scope") == "read_active_setup"
+                            and row.get("status") == "completed"]
+            subject = next((row["data"] for row in subject_rows
+                            if isinstance(row.get("data"), dict)), {})
+            asset = str(subject.get("symbol") or "").upper()
+            pair = str(subject.get("pair") or "").upper()
+            scoped = exact_pair_read_evidence(evidence, asset, pair) if pair.startswith(f"{asset}/") else None
+            if (scoped is not None
+                    and all(any(row is candidate for candidate in scoped) for row in subject_rows)
+                    and _selected_setup_sources_match(evidence, asset, question or "", ("setup",), selected_setup_id)):
+                temporal_question = ""
+                selected_score_scope = scoped
+    if (_DATE_ONLY.search(temporal_question)
+            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", temporal_question, re.I)
             or re.search(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b",
-                         question or "", re.I)
-            or re.search(r"\b(?:historisch\w*|historical|vorige|previous)\b[^.!?\n]{0,80}\b(?:score|benchmark)\b",
+                         temporal_question, re.I)
+            or re.search(r"\b(?:historisch\w*|historical|vorige|previous)\b[^.!?\n]{0,80}\b(?:score\w*|benchmark\w*)\b",
                          answer, re.I)):
         return answer
     from backend.services.finn_v2_coach_source_fallback import _source_moment
@@ -1180,6 +1211,8 @@ def repair_score_source_clause(
     requested_pairs = positive_trading_pair_mentions(question or "")
     candidates = {}
     for item in evidence:
+        if selected_score_scope is not None and not any(item is row for row in selected_score_scope):
+            continue
         data = item.get("data") or {}
         context = item.get("score_temporality") or {}
         value = data.get("benchmark_score")

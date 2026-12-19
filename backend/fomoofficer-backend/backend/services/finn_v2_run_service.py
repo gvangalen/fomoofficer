@@ -2581,7 +2581,18 @@ def _minimal_read_answer(
         text, current_evidence, question=message,
         user_time_zone=user_time_zone,
     ):
-        corrected = repair_score_source_clause(text, current_evidence, user_time_zone=user_time_zone, question=message)
+        source_targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
+        source_subject_id = None
+        if len(source_targets) == 1 and isinstance(source_targets[0], dict):
+            source_subject = source_targets[0]
+            if (type(source_subject.get("setup_id")) is int
+                    and isinstance(source_subject.get("name"), str)
+                    and " ".join(source_subject["name"].split()).casefold() == " ".join(message.split()).casefold()):
+                source_subject_id = source_subject["setup_id"]
+        corrected = repair_score_source_clause(
+            text, current_evidence, user_time_zone=user_time_zone, question=message,
+            selected_setup_id=source_subject_id,
+        )
         if corrected != text and current_source_moments_supported(
             corrected, current_evidence, question=message, user_time_zone=user_time_zone,
         ):
