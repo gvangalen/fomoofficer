@@ -817,7 +817,7 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
 
 
 _SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
-_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:benchmark)?scorebron(?:nen)?)"
+_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:onderliggende\s+)?(?:benchmark)?score(?:bron(?:nen)?|meting(?:en)?|waarneming(?:en)?))"
 _SCORE_TIME_SUBJECT = rf"(?:{_SCORE_NOUN}|{_SCORE_SOURCE_ALIAS}|(?:component|deel)(?:scores?|bronnen))"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
@@ -1071,6 +1071,20 @@ def score_snapshot_claims_supported(
             if re.search(r"\b(?:geen|niet|no|not|keine?|nicht)\b[^.!?;]{0,80}$", prefix, re.I):
                 continue
             if re.search(r"\b(?:controleer|herbereken|wacht op|check|recalculate|prüfe|berechne)\b[^.!?;]{0,80}$", prefix, re.I):
+                continue
+            # A requested future check is not an assertion that a current
+            # observation already exists. Bind the infinitive directly to
+            # the preceding adjective+score subject; never exempt a finite
+            # assertion such as "the current score is 50" elsewhere.
+            infinitive = re.match(
+                r"\s+(?:(?:opnieuw|erneut)\s+)?(?:te\s+(?:controleren|herberekenen|vergelijken)|"
+                r"to\s+(?:(?:be\s+)?(?:checked|rechecked|recalculated|verified)|check|recheck|recalculate)|"
+                r"zu\s+(?:prüfen|überprüfen|berechnen))\b", sentence[claim.end():], re.I)
+            if (re.match(r"^(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\b",
+                         claim.group(0), re.I) and infinitive
+                    and not re.search(r"\b(?:is|zijn|was|waren|heeft|hebben|blijkt|bedraagt|toont|meldt|leest|"
+                                      r"are|has|have|were|reads|shows|ist|sind|war)\b",
+                                      sentence[claim.end()+infinitive.end():], re.I)):
                 continue
             suffix = sentence[claim.start():]
             if re.search(r"\b(?:niet\s+(?:als\s+)?(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"

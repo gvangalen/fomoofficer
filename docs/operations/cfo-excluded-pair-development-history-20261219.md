@@ -309,3 +309,49 @@ or later absence, duplicate rows and Live conflicts now suppress the current
 parent fact. Controller negatives verify the fact is not reintroduced during
 guided recovery. The actual original coherent snapshot still replays with its
 known parent and independent decision/score/position facts. Focused493 pass.
+
+
+## 1625cb4cb — full content55/58 and action17/18 retained, no deployment
+
+Backend7893/10existing skips exit0. Provider58 every technical check true,
+raw50/58 CLIexit1, independent all58 content55/58 NOT_ACCEPTED. Artifact SHA256
+`b77fd07350c9b129c02763cb4e0308208926c00562b03056d57a709012b2cbfc`.
+The parent/pair fixes passed in these actual answers. Three P2 remain: a
+saved-style question was replaced by a score choice because a proposed check
+was treated as an asserted current observation; `scoremeting` and underlying
+`scoremetingen` UTC body claims escaped observation-time checks beside correct
+CET footers. Reports and original grades remain unchanged.
+
+Fresh action matrix17/18 exit1, retained independently as
+`/tmp/cfo-excluded-pair-action-1625cb4cb-first-failed.json` (SHA256
+`12161d4be14bd8fc575a9b09ebd4f2737192e700cce046bf789fd0423bb7f1f9`).
+The strategy update itself succeeded/idempotent; its subsequent fresh owner
+read contained120EUR but the model attached invented EUR to unconfirmed
+levels. The guard correctly rejected it; a useful current readback was absent.
+Registry/remaining confirmed checks did not run after the failed command.
+
+The next source batch handles all four measured defects together:
+
+- Shared observation-source noun family covers scoremeting(en) and underlying
+  score measurements, with the same time/currentness proof. Numeric score
+  attribution/policy/market selection is unchanged; all labels are checked
+  across crypto, stock and ETF fixtures in both footer orders.
+- A directly attached preparatory infinitive is not a new observation claim.
+  Finite assertions and separate current claims remain rejected. If an unsafe
+  score assertion would otherwise erase a style question, the existing fresh
+  profile/inventory renderer supplies known style and plan facts without
+  asserting a new measurement.
+- A rejected factual amount/update-read question may use one fresh exact
+  selected setup+strategy configuration read. It renders current120EUR and
+  bare saved levels when relevant, never rewrites model text or invents a
+  market pair for an unbound legacy strategy. Amount/currency/entity/time/
+  price/turn guards all rerun. No action metadata is used to infer a previous
+  value or unchanged fields; the response explicitly qualifies current-only
+  state. Verified immediate before/after provenance remains outside this path.
+
+Independent design notes required these boundaries. Current-only fallback was
+chosen rather than reusing the weaker legacy previous-action string-ID rule.
+Focused612 tests pass. Actual retained style, both contradicted-clock answers,
+and confirmed strategy-readback replay completed correctly in memory; no
+provider or production claim is made by those diagnostic replays. All public
+58 cases/action18 contracts and acceptance criteria remain unchanged.

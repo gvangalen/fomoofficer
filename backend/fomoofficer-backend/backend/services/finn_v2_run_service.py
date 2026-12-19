@@ -2152,6 +2152,23 @@ def _minimal_read_answer(
                                if (item.get("data", {}).get("symbol"), item.get("data", {}).get("quote_currency"),
                                    item.get("data", {}).get("market_id")) not in refreshed)
         if not score_snapshot_claims_supported(text, score_evidence):
+            # A rejected score claim must not erase a separately answerable
+            # style question. Reuse the existing fresh profile/inventory view;
+            # it makes no claim that a new score observation occurred.
+            from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            from backend.services.finn_v2_turn_contract import turn_contract_gap
+            contract = getattr(prepared.response, "turn_contract", None) or {}
+            profile_readback = render_profile_plan_source_recovery(
+                current_evidence, contract, locale=getattr(prepared, "locale", "nl"),
+            )
+            if (profile_readback and current_source_moments_supported(profile_readback, current_evidence,
+                    question=message, typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(profile_readback, current_evidence, user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(profile_readback, current_evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(profile_readback, current_evidence)
+                    and turn_contract_gap(contract, profile_readback, typed_recovery=True) is None):
+                return FinnResponsesVerifiedAnswer("completed", profile_readback, "profile_plan_source_recovery", current_evidence)
             question = {
                 "nl": "Wil je de laatst beschikbare score met zijn oorspronkelijke bronmoment bespreken, of eerst een nieuwe scoremeting laten controleren?",
                 "en": "Would you like to discuss the last available score with its original source time, or check a new score measurement first?",
@@ -2693,6 +2710,24 @@ def _minimal_read_answer(
             "profile_presence_conflicts_with_source", evidence,
         )
     if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
+        from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+        current_readback = (render_strategy_configuration_source_readback(
+            question=message, evidence=current_evidence,
+            contract=getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"),
+        ) if getattr(prepared, "proposal_analysis", None) is None else None)
+        if (current_readback and current_source_moments_supported(current_readback, current_evidence,
+                question=message, typed_recovery=True, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(current_readback, current_evidence, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(current_readback, current_evidence)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(current_readback, current_evidence)
+                and FinnResponsesAnswerVerifier._amounts_supported(answer=current_readback,
+                    message=message, previous_answer="", evidence=current_evidence)
+                and FinnResponsesAnswerVerifier._currency_units_supported(answer=current_readback,
+                    message=message, previous_answer="", evidence=current_evidence)
+                and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {},
+                                      current_readback, typed_recovery=True) is None):
+            return FinnResponsesVerifiedAnswer("completed", current_readback, "saved_strategy_current_readback", current_evidence)
         from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
         partial = render_profile_plan_source_recovery(
             current_evidence, getattr(prepared.response, "turn_contract", None),

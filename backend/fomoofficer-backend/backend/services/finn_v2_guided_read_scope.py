@@ -980,3 +980,90 @@ def narrowed_read_question(original: str, scope: str, locale: str) -> str | None
     return {"nl": f"Wat zegt {subject}{suffix}? Lees alleen.",
             "en": f"What does {subject}{f' for {pair}' if pair else ''} say? Read only.",
             "de": f"Was sagt {subject}{f' für {pair}' if pair else ''}? Nur lesen."}[language]
+
+
+def render_strategy_configuration_source_readback(*, question, evidence, contract, locale='nl'):
+    """Rebuild a factual configuration read; current state is not a change log."""
+    if not str(locale).lower().startswith('nl') or not isinstance(contract, Mapping):
+        return None
+    if (not re.search(r'\bstrateg(?:ie|y)\b', question, re.I)
+            or not re.search(r'\b(?:opgeslagen|huidige|basisinleg|basisbedrag|veranderd|gewijzigd)\b', question, re.I)
+            or re.search(r'\b(?:koop\w*|verkoop\w*|bijkoop\w*|wachten|geschikt\w*|past|veilig\w*|advies|buy|sell)\b', question, re.I)):
+        return None
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    request = FinnV2RequestPreprocessorService().preprocess(message=question)
+    if request.action_polarity not in {'read','evaluate'} or request.financial_execution_intent:
+        return None
+    asks_amount = bool(re.search(r'\b(?:basisinleg|basisbedrag|inlegbedrag)\b', question, re.I))
+    asks_change = bool(re.search(r'\b(?:zojuist|net)\b', question, re.I)
+                       and re.search(r'\b(?:veranderd|gewijzigd)\b', question, re.I))
+    if not asks_amount and not asks_change:
+        return None
+    targets = contract.get('targets') or []
+    if (len(targets) != 1 or not isinstance(targets[0], Mapping)
+            or type(targets[0].get('setup_id')) is not int or targets[0]['setup_id'] <= 0):
+        return None
+    target = targets[0]
+    completed = [item for item in evidence if item.get('status') == 'completed' and isinstance(item.get('data'), Mapping)]
+    setups = [item['data'] for item in completed if item.get('scope') == 'read_active_setup']
+    strategies = [item['data'] for item in completed if item.get('scope') == 'read_linked_strategy']
+    if (not setups or not strategies or any(row != setups[0] for row in setups)
+            or any(row != strategies[0] for row in strategies)):
+        return None
+    setup, strategy = setups[0], strategies[0]
+    if (any(type(row.get('setup_id')) is not int or row['setup_id'] != target['setup_id']
+            or row.get('market_id') is not None and (type(row['market_id']) is not int or row['market_id'] <= 0)
+            for row in setups)
+            or any(type(row.get('setup_id')) is not int or row['setup_id'] != target['setup_id']
+                   or type(row.get('strategy_id')) is not int or row['strategy_id'] <= 0
+                   or row.get('market_id') is not None and (type(row['market_id']) is not int or row['market_id'] <= 0)
+                   for row in strategies)):
+        return None
+    if (type(setup.get('setup_id')) is not int or setup['setup_id'] != target['setup_id']
+            or type(strategy.get('setup_id')) is not int or strategy['setup_id'] != setup['setup_id']
+            or type(strategy.get('strategy_id')) is not int or strategy['strategy_id'] <= 0
+            or setup.get('name') != target.get('name')
+            or not isinstance(setup.get('name'), str) or not isinstance(strategy.get('name'), str)
+            or not 0 < len(setup['name']) <= 100 or not 0 < len(strategy['name']) <= 100
+            or not setup.get('symbol')
+            or any(strategy.get(key) != setup.get(key) for key in ('symbol','pair','quote_currency','market_id'))
+            or type(setup.get('market_id')) is bool or type(strategy.get('market_id')) is bool):
+        return None
+    target_facts = target.get('evidence') or {}
+    if not isinstance(target_facts, Mapping) or type(target_facts.get('market_id')) is bool or any(
+            key in target_facts and target_facts[key] != setup.get(key)
+            for key in ('symbol','pair','quote_currency','market_id')):
+        return None
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+    assets = mentioned_catalog_symbols(question)
+    pairs = positive_trading_pair_mentions(question)
+    if ((assets and assets != {str(setup['symbol']).upper()})
+            or pairs and pairs != {tuple(str(setup.get('pair') or '').upper().split('/'))}):
+        return None
+    # A legacy unbound instrument is sufficient for its saved configuration,
+    # never for an inferred quote/venue or a current market-price comparison.
+    amount = _number(strategy.get('base_amount'))
+    currency = strategy.get('currency')
+    if amount is None or Decimal(amount.replace(',', '.')) < 0 or currency not in {'EUR','USD','USDT'}:
+        return None
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+    text = (f"De opnieuw uitgelezen strategie ‘{safe_setup_choice_name(strategy['name'])}’ "
+            f"bij setup ‘{safe_setup_choice_name(setup['name'])}’ heeft een opgeslagen basisinleg van {amount} {currency}.")
+    levels = []
+    for key,label in (('entry','instap'),('stop_loss','stop')):
+        value = _number(strategy.get(key))
+        if value is not None: levels.append(f'{label} {value}')
+    targets_values = strategy.get('targets')
+    if isinstance(targets_values, list) and 0 < len(targets_values) <= 10:
+        numbers = [_number(value) for value in targets_values]
+        if all(value is not None for value in numbers): levels.append('doelen ' + ', '.join(numbers))
+    if levels and asks_change:
+        text += ' De opgeslagen prijsniveaus zijn: ' + '; '.join(levels) + '.'
+        if strategy.get('price_currency_status') == 'unconfirmed':
+            text += ' De valuta van deze prijsniveaus is niet bevestigd; de inlegvaluta staat daarvan los.'
+        elif strategy.get('price_currency_status') == 'confirmed' and strategy.get('price_currency') in {'EUR','USD','USDT'}:
+            text += f" De opgeslagen prijsvaluta is {strategy['price_currency']}."
+    if re.search(r'\b(?:veranderd|gewijzigd|gelijk)\b', question, re.I):
+        text += (' Dit zijn de huidige opgeslagen waarden. Voor een vergelijking met de eerdere situatie '
+                 'is ook de eerdere configuratie nodig.')
+    return text

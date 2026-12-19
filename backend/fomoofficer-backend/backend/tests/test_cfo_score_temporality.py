@@ -985,19 +985,21 @@ def test_compact_source_repair_never_erases_other_claims_or_uses_ambiguous_sourc
         user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
 
 
-@pytest.mark.parametrize('label', ['scorebron','scorebronnen','benchmarkscorebron','benchmarkscorebronnen','metingen eronder','onderliggende metingen'])
+@pytest.mark.parametrize('pair', ['BTC/USDT','SOL/EUR','AAPL/USD','SPY/USD'])
+@pytest.mark.parametrize('label', ['scorebron','scorebronnen','benchmarkscorebron','benchmarkscorebronnen','metingen eronder','onderliggende metingen','scoremeting','scoremetingen','onderliggende scoremetingen','benchmarkscoremetingen'])
 @pytest.mark.parametrize('reverse', [False,True])
-def test_score_source_alias_cannot_hide_wrong_utc_behind_correct_cet(label,reverse):
-    rows=score_evidence(pair='AAPL/USD');rows[0]['data']['market_id']=None
+def test_score_source_alias_cannot_hide_wrong_utc_behind_correct_cet(label,reverse,pair):
+    rows=score_evidence(pair=pair)
+    if pair.split("/")[0] in {"AAPL","SPY"}:rows[0]["data"]["market_id"]=None
     rows[0]['data']['indicator_evidence']={key:{'reading':{'score':20,'source_observed_at':OLDEST}}
                                           for key in ('macro','market','technical')}
     wrong=f'De {label} zijn van 17 december 2026 om 01:00 UTC.'
     oldest='De oudste indicatorbron is van 17 december 2026 om 01:00 CET.'
     sentence=' '.join((oldest,wrong) if reverse else (wrong,oldest))
-    answer=f'De gelezen benchmarkscore voor AAPL/USD is 41,7. {sentence}'
-    assert not current_source_moments_supported(answer,rows,question='Wat betekent mijn AAPL/USD-plan?')
+    answer=f'De gelezen benchmarkscore voor {pair} is 41,7. {sentence}'
+    assert not current_source_moments_supported(answer,rows,question=f'Wat betekent mijn {pair}-plan?')
     assert current_source_moments_supported(answer.replace('01:00 UTC','00:00 UTC'),rows,
-                                          question='Wat betekent mijn AAPL/USD-plan?')
+                                          question=f'Wat betekent mijn {pair}-plan?')
 
 
 @pytest.mark.parametrize('pointer', ['Die bron','Deze bron','Die meting','That source'])
@@ -1032,7 +1034,7 @@ def test_two_pair_score_sources_do_not_interpret_clock_seconds_as_score_values()
 
 
 @pytest.mark.parametrize('label', ['indicatorbronnen','indicatorwaarnemingen','indicatorgegevens','indicatoren','onderliggende indicatoren','bronwaarnemingen',
-                                  'scorebronnen','benchmarkscorebronnen','metingen eronder','onderliggende metingen','componentscores','deelscores','componentbronnen'])
+                                  'scorebronnen','benchmarkscorebronnen','metingen eronder','onderliggende metingen','scoremeting','scoremetingen','onderliggende scoremetingen','benchmarkscoremetingen','componentscores','deelscores','componentbronnen'])
 @pytest.mark.parametrize('prefix', [False,True])
 def test_score_and_component_source_labels_share_the_snapshot_freshness_boundary(label,prefix):
     rows=score_evidence(pair='BTC/USDT')
@@ -1041,3 +1043,28 @@ def test_score_and_component_source_labels_share_the_snapshot_freshness_boundary
     assert not current_source_moments_supported(base+claim,rows,question='Wat is de laatst beschikbare BTC/USDT-score?')
     assert current_source_moments_supported(base+f'De {label} zijn beleidsmatig beschikbaar, geen nieuwe meting.',rows,
                                           question='Wat is de laatst beschikbare BTC/USDT-score?')
+
+
+@pytest.mark.parametrize('instruction', [
+    'De volgende stap is eerst de actuele SOL/EUR-score te controleren.',
+    'De volgende stap is eerst de actuele SOL/EUR-score opnieuw te controleren.',
+    'Het gaat erom de huidige SOL/EUR-score te herberekenen.',
+    'The next step is for the current SOL/EUR score to be checked.',
+    'Die nächste Aufgabe ist, den aktuellen SOL/EUR-Score erneut zu prüfen.',
+])
+def test_future_score_check_is_not_a_claim_of_a_current_observation(instruction):
+    rows=score_evidence(pair='SOL/EUR')
+    base='De laatst beschikbare SOL/EUR-score was 41,7; oudste indicatorbron 17 december 2026 om 01:00 CET. '
+    assert current_source_moments_supported(base+instruction,rows,question='Waarom past dat bij mijn handelsstijl?')
+    assert not current_source_moments_supported(base+instruction+' De actuele SOL/EUR-score is 41,7.',rows,
+        question='Waarom past dat bij mijn handelsstijl?')
+
+
+def test_post_subject_preparatory_wording_does_not_waive_a_real_current_score_assertion():
+    rows=score_evidence(pair='SOL/EUR')
+    for answer in ('De actuele SOL/EUR-score is 41,7 en moet nog worden gecontroleerd.',
+                   'De actuele SOL/EUR-score te controleren is verstandig; de actuele score is 41,7.',
+                   'De actuele SOL/EUR-score te controleren en die is 41,7.',
+                   'The current SOL/EUR score to be checked is 41.7.',
+                   'Den aktuellen SOL/EUR-Score erneut zu prüfen und er ist aktuell.'):
+        assert not current_source_moments_supported(answer,rows,question='Waarom past dat bij mijn handelsstijl?')

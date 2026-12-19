@@ -638,3 +638,99 @@ def test_unknown_current_valuation_is_explicit_not_a_zero_or_omission():
         answer=answer,question=question)=='paper_bot_position_value_eur_unavailable_unspecified'
     assert coach_source_coverage_gap(asset='SOL',topics=('portfolio',),evidence=rows,
         answer='Positie: 0,1 SOL. Botkas: €240,00. Positiewaarde niet beschikbaar.',question=question) is None
+
+
+def current_strategy_readback_fixture(asset='BTC',pair=None,market=None,currency='EUR'):
+    setup=dict(setup_id=91,name='Actueel ouderplan',symbol=asset,pair=pair,
+               quote_currency=pair.split('/')[1] if pair else None,market_id=market)
+    strategy=dict(strategy_id=92,setup_id=91,name='Huidige strategie',symbol=asset,pair=pair,
+        quote_currency=setup['quote_currency'],market_id=market,base_amount=120,currency=currency,
+        entry=100,stop_loss=90,targets=[130],price_currency=None,price_currency_status='unconfirmed')
+    rows=(dict(scope='read_active_setup',status='completed',data=setup),
+          dict(scope='read_linked_strategy',status='completed',data=strategy))
+    contract={'targets':[dict(setup_id=91,name=setup['name'],evidence={'symbol':asset})],
+              'answer_type':'explain','question':'Wat heb je zojuist veranderd en wat bleef gelijk? Controleer de opgeslagen strategie.'}
+    return rows,contract
+
+
+@pytest.mark.parametrize('asset,pair,market',[('BTC',None,None),('SOL','SOL/USDT',2),('AAPL','AAPL/USD',None),('SPY','SPY/USD',None)])
+@pytest.mark.parametrize('currency',['EUR','USD','USDT'])
+def test_current_strategy_readback_keeps_saved_amount_without_inventing_level_units_or_change_history(asset,pair,market,currency):
+    rows,contract=current_strategy_readback_fixture(asset,pair,market,currency)
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,
+        recent_action_result={'owner_user_id':999,'operation_id':'update_strategy','entity_id':'999','result_status':'succeeded','canonical_entity':{'base_amount':1}},
+        response=SimpleNamespace(text='De instap (€100) en stop (€90) bleven gelijk.',
+            tool_trace=({'result':{'results':list(rows)}},),turn_contract=contract,uses_previous_response=False))
+    answer=_minimal_read_answer(message=contract['question'],prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert f'120 {currency}' in answer.text and 'Huidige strategie' in answer.text and 'Actueel ouderplan' in answer.text
+    assert 'instap 100' in answer.text and 'stop 90' in answer.text and 'doelen 130' in answer.text
+    assert '€100' not in answer.text and '€90' not in answer.text and 'bleven gelijk' not in answer.text
+    assert '1 naar 120' not in answer.text and 'eerdere configuratie nodig' in answer.text
+    assert 'valuta van deze prijsniveaus is niet bevestigd' in answer.text
+
+
+@pytest.mark.parametrize('change',['missing_setup','missing_strategy','unavailable','other_parent','wrong_symbol','wrong_pair','wrong_quote','wrong_market',
+    'bool_parent','bool_strategy','bool_market','other_target','empty_target','multiple_targets','conflicting_read','invalid_amount','unknown_currency'])
+def test_current_strategy_readback_refuses_missing_or_ambiguous_owned_configuration(change):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2);rows=list(deepcopy(rows))
+    setup=rows[0]['data'];strategy=rows[1]['data']
+    if change=='missing_setup':rows.pop(0)
+    if change=='missing_strategy':rows.pop(1)
+    if change=='unavailable':rows[1]['status']='unavailable'
+    if change=='other_parent':strategy['setup_id']=999
+    if change=='wrong_symbol':strategy['symbol']='ETH'
+    if change=='wrong_pair':strategy['pair']='SOL/USDT'
+    if change=='wrong_quote':strategy['quote_currency']='USDT'
+    if change=='wrong_market':strategy['market_id']=3
+    if change=='bool_parent':strategy['setup_id']=True
+    if change=='bool_strategy':strategy['strategy_id']=True
+    if change=='bool_market':setup['market_id']=strategy['market_id']=True
+    if change=='other_target':contract['targets'][0]['setup_id']=999
+    if change=='empty_target':contract['targets']=[]
+    if change=='multiple_targets':contract['targets'].append(deepcopy(contract['targets'][0]))
+    if change=='conflicting_read':
+        other=deepcopy(rows[1]);other['data']['base_amount']=999;rows.append(other)
+    if change=='invalid_amount':strategy['base_amount']='NaN'
+    if change=='unknown_currency':strategy['currency']=None
+    assert render_strategy_configuration_source_readback(question=contract['question'],evidence=rows,contract=contract) is None
+
+
+@pytest.mark.parametrize('question',['Wat is de basisinleg van mijn ETH/EUR-strategie?',
+    'Wat is de basisinleg van mijn SOL/USDT-strategie?','Wat is het tijdframe van de opgeslagen strategie?',
+    'Past mijn opgeslagen strategie bij mijn risicoprofiel?','Moet ik nu kopen met mijn strategie?',
+    'Werk mijn strategie bij en zet de basisinleg op 500.'])
+def test_strategy_readback_does_not_replace_other_instrument_advice_or_mutation_question(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+
+
+def test_current_amount_question_does_not_recite_unasked_price_levels():
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture()
+    answer=render_strategy_configuration_source_readback(question='Wat is de huidige basisinleg van mijn strategie?',evidence=rows,contract=contract)
+    assert '120 EUR' in answer and 'instap' not in answer and 'doelen' not in answer
+
+
+def test_style_question_still_explains_fresh_profile_and_plan_when_model_promotes_old_score():
+    from backend.tests.test_cfo_score_temporality import score_evidence
+    rows=list(deepcopy(evidence()))
+    setup=next(item['data'] for item in rows if item['scope']=='read_active_setup')
+    inventory=dict(scope='read_saved_setup_inventory',status='completed',asset='SOL',data=dict(
+        complete=True,asset_filter='SOL',quote_currency_filter='EUR',timeframe_filter=None,setup_count=1,setups=[setup]))
+    current=[item for item in rows if item['scope'] in {'read_profile','read_portfolio'}]+[inventory]
+    contract={'question':'Waarom past dat bij mijn voorzichtige handelsstijl?','answer_type':'explain',
+        'targets':[{'setup_id':9,'name':'Eigen plan','evidence':{'symbol':'SOL'},'asset_alias_unique':True}]}
+    prior_trace=({'result':{'results':list(score_evidence(pair='SOL/EUR'))}},)
+    previous=dict(terminal_status='completed',tool_trace=prior_trace,turn_contract=contract,
+        user_message='Wat betekent mijn SOL/EUR-plan?',answer='De laatst beschikbare score was 41,7.')
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,response=SimpleNamespace(
+        text='De actuele SOL/EUR-score is 41,7 en je profiel past daar goed bij.',
+        tool_trace=({'result':{'results':current}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=contract['question'],prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+    assert 'profiel' in answer.text and 'actuele SOL/EUR-score is 41,7' not in answer.text
+    assert not answer.text.startswith('Wil je de laatst beschikbare score')
