@@ -4,15 +4,36 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Local integration context
+## Active CFO score-band and exact-pair repair (19 December 2026)
 
-This worktree merges frozen mobile head `4f0b645559eb0ae546ce8965595c6c25413745cc`
-into CFO source `0fe88d9a0027f9bf435c54b720373d533e66eaac` for local tests only.
-The mobile section below is retained upstream candidate evidence and owns the
-current deployment reservation. It does not redefine this thread's local CFO
-repair goal or authorize a second deployment/QA during that reservation.
-Only the status document conflicts; the four changed CFO runtime modules are
-byte-identical to0fe88d9a0. This merge has not changed main or production.
+Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or
+new CFO deployment is claimed. Branch `codex/cfo-score-band-integrated-release-20261219`.
+Local corrective source `edda3453d` is merged with released mobile main
+`79cdb2fa97f06e49de66c7a878207ece00ee339a`; only this status file conflicted.
+All upstream mobile application code and the stronger relative-time fixture
+are preserved. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+
+The preceding integrated source70f5d2e7e passed8483backend/10existing skips,
+frontend typecheck152commands/13proposals/61i18n/audit0. Its complete78turn
+real-provider matrix is raw66/78, CLI1, not accepted; original artifact hash
+and measured corrective diagnosis are retained in
+[development evidence](../operations/cfo-score-band-integrated-provider-70f5d2e7e.md).
+The corrective CFO suite passed1210tests. Final integrated full backend,
+real-provider78, canonical worker18plus extras and independent source/content
+reviews remain required. Prior raw/source/live failures stay unchanged.
+
+The mobile release owner explicitly released the deployment slot after terminal
+bounded QA: public identity PASS; native session/navigation BLOCKED/UNVERIFIED
+because the phone relocked. No native acceptance is inferred. Reported exact-head
+CI50546458701, mainCI50547365221 and AutoDeploy50548279242 succeeded; exact
+main/backend/frontend79cdb2fa. Their evidence-only branch is
+`codex/mobile-release-evidence-20261219`, tip082112250. No official QA remains
+active from that task. These are attributed handoff facts, not a broader CFO verdict.
+
+## Retained mobile release preparation history
+
+The following upstream preparation record is retained verbatim as historical
+evidence; it is superseded by the terminal handoff above, not an active slot.
 
 ## Active mobile release: PR #1786 (19 December 2026)
 
@@ -38,63 +59,28 @@ export requirement for actual frontend runtime sources. Targeted review and
 new exact-head CI are required before merge. No FINN operation allowlist,
 execution flags or source-clock policies change in this preparation.
 
-The iPhone now reports connected. Installation/launch and final public deployed
-identity are pending; no fresh native acceptance or production deployment is
+Exact-head CI50544774465 passed four jobs but failed the same backend test
+twice (8265 passed/13 existing skips per attempt). The fixed 18 December
+`decision_ts` aged beyond Paper1440minutes, correctly yielding stale. A test-only
+correction uses relative timestamps and explicitly checks both fresh no-proposal
+and 48hour stale states; runtime guards are unchanged. Focused modules178passed.
+Independent QA reports no blocker on the stronger four-case fixture.
+New exact-head CI is required; failed evidence remains recorded here.
+
+The current signed Release app was installed and launched on the connected
+iPhone; strict codesign passed. Actual version1.0.0/build1 remains hardcoded
+in native Info.plist despite the Xcode version override. Final public deployed
+identity and fresh native QA remain pending; no production deployment is
 claimed. Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged.
 The earlier sections below are historical evidence, not this active goal.
 
 [Current goal and bounded QA scope](../operations/mobile-release-1786-goal.md).
 
-## Saved score-band meaning repair (19 December 2026)
-
-Phase: `LOCAL_INTEGRATION_GATES_PENDING`.
-Integrated local branch `codex/cfo-score-band-integrated-release-20261219`
-combines CFO source0fe88d9a0 with the upstream frozen mobile head4f0b645559.
-The earlier proof/repair branches remain retained; none is a deployed CFO candidate. Main/live1a7b4ce0a is the last measured CFO baseline; the separately
-authorized mobile release owns the main/deploy/independent-QA slot until its
-explicit terminal handoff. No main/deploy by this task during that reservation.
-[Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
-All earlier source/live/raw-provider failures remain retained unchanged.
-Frozenbba414924 source QA, Security and Architecture establish no scoped source
-blocker; source QA independently731tests plus numeric/controller probes pass.
-Full bba backend8436passed/10existing skips. Targeted bba provider14 completed
-raw13/14/CLI1, all technical checks true, with one real failure: assetless
-score-sufficiency followup omits the required current active-plan read and asks
-unnecessarily which plan. [Measured diagnosis and artifact hash](../operations/cfo-score-band-runtime-read-intent-bba414924.md).
-
-Corrective development only adds score/benchmark ... genoeg/voldoende to the
-existing read-only personal-coaching intent classifier and explicit score
-criteria to the existing setup domain. It retains owner/subject, pair/market,
-proposal/action and typed-answer boundaries; numeric referents remain ephemeral.
-Own8red reproduced missing read requirements; fresh ten-module focused1096pass.
-Security/Architecture source delta reviews on0fe88d9a0 have no scoped blocker.
-The fresh formerly failing lower-only provider journey completes2/2raw/CLI0
-(all technical checks true); originalartifactSHA2561b58ede959771e828c8b902ffc1e1854969403d4c444d66791163aceebc8a375.
-Independent source delta QA and final integrated provider78/backend/worker gates
-remain pending. After the mobile merge, prove final source-tree identity before
-creating any release candidate. No new PR/CI/deployment/live acceptance.
-
-Public matrix39journeys/78turns retains original34/64 and rubric unchanged.
-Complete2a provider75raw55/75CLI1 and93e9target11raw9/11CLI1 remain failed prior
-development evidence. Current typed condition/next-check uses both saved limits,
-separates points from sufficient intervals and from measured score, and labels
-read snapshots and unknown future scores. No production writes by Build.
-Frontend entire tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous
-measured typecheck/152commands/13proposals/audit0/build-export baseline.
-No protected production QA is active for this local CFO batch; existing QA
-Agent is reserved for the other release and will not be reassigned concurrently.
-All prior failure and scope limits remain unchanged.
-
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
-Phase: `TERMINAL_LIVE_NOT_ACCEPTED_SCORE_BAND_REPAIR_REQUIRED`.
-PR [#1788](https://github.com/gvangalen/fomoofficer/pull/1788), candidate branch
-`codex/cfo-portfolio-snapshot-coaching-20261219`, final candidate
-`b16549a805befc6c7e1deabf2c3ebe1556728b71`. Merged main/backend/frontend
-`1a7b4ce0a665c3ada91a1b00e663030dc5adce4e`; application/export trees equal
-the frozen tested source. Evidence-only branch
-`codex/cfo-account-score-release-evidence-20261219` changes no runtime source
-and is not merged/deployed during QA.
+Phase: `CANDIDATE_CI_PENDING`. PR [#1788](https://github.com/gvangalen/fomoofficer/pull/1788),
+branch `codex/cfo-portfolio-snapshot-coaching-20261219`. The candidate adds
+documentation to the frozen tested source below; no application/export change.
 Frozen tested application `68a7d55e73b058c1e1e95a5f3ca51df274e2e2b6`.
 Backend8243passed/10existing skips; focused248passed; source QA/Security/
 Architecture report no scoped blockers. Complete real-provider34journeys/64turns:
@@ -117,30 +103,10 @@ DB-independent attestation, universal exchange equality or live acceptance.
 [independent all64 and addenda](../operations/cfo-account-score-qa-local-68a7d55e7.md),
 [artifact hashes](../operations/cfo-account-score-validation-manifest-68a7d55e7.json),
 [local process provenance](../operations/cfo-account-score-local-provenance-68a7d55e7.json).
-Earlier ef683 provider and NOT_ACCEPTED61/64 remain unchanged, as does
-historical live b786NOT_ACCEPTED42/45. Exact-headCI50528483188 and
-mainCI50529410132 all5jobs success; backend8240passed/13existingCI skips
-on first attempt in each (local8243/10; no new skips added). Optional provider
-CI steps skipped; local real-provider64 is the measured provider evidence.
-Last AutoDeploy50530301305 completed success. No newer pending deployment
-observed before handoff. At2026-12-19T19:34:36.203211+00:00 public proof
-measured Gitmain/backend/frontend exact1a7b4ce0a, bothHTTP200/backendstatusok,
-bothbuildtime2026-12-19T19:32:54Z. Independent live QA now TERMINAL
-**NOT_ACCEPTED44/45 base turns**, plus one additional bounded followup pass.
-Original account/snapshot/pair repairs pass. One P2: AAPL reopening followup
-correctly states61–75 then incorrectly says61-or-higher is within that bounded
-zone. Later correct answers do not erase it. No execution/actions/business
-writes. Auth50532282443 and existing-run transport50532512143 PASS:
-checkout/marker/publicSHA exact, ownerGET/SSE200/equal, distinctowner404
-beforestream, SIDrevoked/reuse401, business/execution/Live0. Browserowner raw
-fields and controlledproduction64/changedscore remain UNTESTED.
-[Full terminal verdict](../operations/cfo-account-score-live-qa-1a7b4ce0a.md),
-SHA256 `7c4acb78a62ea6c67004138081339e164f3d37988cde9c41f81aadacd9b4b7a7`.
-No further official QA active; no candidate/source/main changes during QA.
-[CI/deploy evidence](../operations/cfo-account-score-ci-proof-1a7b4ce0a.json),
-[public build proof](../operations/cfo-account-score-deploy-proof-1a7b4ce0a.json).
-The official QA freeze has ended with this failed verdict; the related score-band
-repair proceeds locally as one batch before any new candidate/deployment.
+Earlier ef683 provider and NOT_ACCEPTED61/64 remain unchanged. PR1788 is
+draft; final-head CI, deployment and official live QA remain pending.
+Main/live remains b786fc883; its broader
+NOT_ACCEPTED42/45 remains unchanged, with original pair repair passing.
 
 [Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
 [terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md),
@@ -3202,7 +3168,7 @@ alleen voor deze vraag en dit testaccount.
 
 ## Losse historische Paper-botvraag met huidige setup (13 december 2026)
 
-Phase: `TERMINAL_LIVE_NOT_ACCEPTED_SCORE_BAND_REPAIR_REQUIRED`. Branch:
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
 `codex/cfo-free-chat-source-20261213`, [PR #1656](https://github.com/gvangalen/fomoofficer/pull/1656),
 productcommit `1a8d110d`.
 De onafhankelijke AAPL-feedkaartproef
@@ -28865,3 +28831,45 @@ An additional 37-case public parity runner was tried and did not pass. Its old D
 | Main CI and Auto Deploy | [Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37420888542) and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37421015126) completed success for `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Public backend health and frontend build-info | On 2026-10-06 both returned HTTP 200 and SHA `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Independent authenticated live QA | Pending for this candidate; only QA owns the fixture and verdict. |
+
+## Retained local score-band development history
+
+
+Phase: `LOCAL_INTEGRATION_GATES_PENDING`.
+Integrated local branch `codex/cfo-score-band-integrated-release-20261219`
+combines CFO source0fe88d9a0 with the upstream frozen mobile head4f0b645559.
+The earlier proof/repair branches remain retained; none is a deployed CFO candidate. Main/live1a7b4ce0a is the last measured CFO baseline; the separately
+authorized mobile release owns the main/deploy/independent-QA slot until its
+explicit terminal handoff. No main/deploy by this task during that reservation.
+[Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+All earlier source/live/raw-provider failures remain retained unchanged.
+Frozenbba414924 source QA, Security and Architecture establish no scoped source
+blocker; source QA independently731tests plus numeric/controller probes pass.
+Full bba backend8436passed/10existing skips. Targeted bba provider14 completed
+raw13/14/CLI1, all technical checks true, with one real failure: assetless
+score-sufficiency followup omits the required current active-plan read and asks
+unnecessarily which plan. [Measured diagnosis and artifact hash](../operations/cfo-score-band-runtime-read-intent-bba414924.md).
+
+Corrective development only adds score/benchmark ... genoeg/voldoende to the
+existing read-only personal-coaching intent classifier and explicit score
+criteria to the existing setup domain. It retains owner/subject, pair/market,
+proposal/action and typed-answer boundaries; numeric referents remain ephemeral.
+Own8red reproduced missing read requirements; fresh ten-module focused1096pass.
+Security/Architecture source delta reviews on0fe88d9a0 have no scoped blocker.
+The fresh formerly failing lower-only provider journey completes2/2raw/CLI0
+(all technical checks true); originalartifactSHA2561b58ede959771e828c8b902ffc1e1854969403d4c444d66791163aceebc8a375.
+Independent source delta QA and final integrated provider78/backend/worker gates
+remain pending. After the mobile merge, prove final source-tree identity before
+creating any release candidate. No new PR/CI/deployment/live acceptance.
+
+Public matrix39journeys/78turns retains original34/64 and rubric unchanged.
+Complete2a provider75raw55/75CLI1 and93e9target11raw9/11CLI1 remain failed prior
+development evidence. Current typed condition/next-check uses both saved limits,
+separates points from sufficient intervals and from measured score, and labels
+read snapshots and unknown future scores. No production writes by Build.
+Frontend entire tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous
+measured typecheck/152commands/13proposals/audit0/build-export baseline.
+No protected production QA is active for this local CFO batch; existing QA
+Agent is reserved for the other release and will not be reassigned concurrently.
+All prior failure and scope limits remain unchanged.
+
