@@ -816,7 +816,7 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
     }
 
 
-_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|s)?|Bewertung|Scorekomponenten)"
+_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
     rf"(?:(?:geverifieerde|verified|verified current)\s+)?(?:[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)[- ]+)?{_SCORE_NOUN}\b|"
@@ -841,7 +841,10 @@ def score_evidence_for_followup(current: tuple[dict[str, Any], ...], previous: d
              in {"completed", "clarification_required"} else None)
     return scores + tuple(item for item in (prior or {}).get("evidence", [])
                           if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
-                          and identity(item) not in refreshed)
+                          and identity(item) not in refreshed
+                          and isinstance(item.get("data"), dict)
+                          and type(item["data"].get("benchmark_score")) in {int, float}
+                          and 0 <= item["data"]["benchmark_score"] <= 100)
 
 
 def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
@@ -1088,9 +1091,16 @@ def score_snapshot_claims_supported(
                 clocks.discard(None)
             for clause in re.split(r"(?<=[.!?])\s+|\n+|;", text):
                 if not (re.search(r"\b(?:scores?|benchmark|macro|markt|market|technisch\w*|technical)\b", clause, re.I)
-                        and re.search(r"\b(?:gemeten|waargenomen|measured|observed|bron(?:nen)?)\b", clause, re.I)
+                        and re.search(r"\b(?:gemeten|waargenomen|measured|observed|(?:indicator)?bron(?:nen)?|"
+                                      r"bronwaarnemingen|indicatorwaarnemingen|indicatorgegevens)\b", clause, re.I)
                         and not re.search(OLDEST_SCORE_SOURCE_MARKER, clause, re.I)):
                     continue
+                # A compact time range does not independently bind both
+                # endpoints to component observations. Use the typed summary
+                # instead of blessing the range through its last clock only.
+                if re.search(r"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[–—-]|tot|to|en|and)\s*"
+                             r"\d{1,2}:\d{2}(?::\d{2})?\b", clause, re.I):
+                    return reject("score_component_source_range_unverified")
                 named = [name for name, pattern in (
                     ("macro", r"\bmacro\b"), ("market", r"\b(?:markt|market)\b"),
                     ("technical", r"\b(?:technisch\w*|technical)\b"),

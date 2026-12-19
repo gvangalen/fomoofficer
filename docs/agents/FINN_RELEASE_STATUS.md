@@ -31,6 +31,22 @@ source/export is restored unchanged. Development Security/Architecture source
 reviews report no remaining scoped blocker. Final source/backend/provider52,
 action18, independent LOCAL content review, CI/deploy/liveQA remain pending.
 Old44turns and thresholds are unchanged;8 new turns are added.
+Frozen development sourcebef39e9f4 completed full backend7601passed/10existing
+skips and canonical action18/18 with zero broker orders/Live/prodconnections.
+Full provider52 raw48/52, alltechnicalchecks true; independent QA reviewed
+all52 and rejected5 (47/52): two UTC/CET contradictions, two source-eligibility
+promotions, one ETH exact-score followup replaced with a redundant choice.
+Report `/tmp/cfo-exact-pair-qa-local-bef39e9f4.md` retains individual raw-grade
+adjudications and all5 failures; no deployment. These successful technical
+runs do not make that source accepted. New local repairs cover source-clock
+aliases/ranges and score-source eligibility wording. The ETH root cause is
+an inherited non-score match-collection row triggering a prior-score guard;
+only actual bounded numeric score observations are now retained there, with
+unchanged current-turn validation and existing typed source recovery.
+All five captured local drafts recover to completed source-bound answers in
+`/tmp/cfo-exact-pair-five-replay-dev.json`; seven new pure regressions and full
+focused308pass in `/tmp/cfo-exact-pair-focused17.log`. Full final gates pending.
+
 Frozen development attempt9f0874331 completed full backend with five failures
 and public provider52 with49raw passes; no technical matrix failures, three
 content failures retained. SourceQA also found the history-word exemption

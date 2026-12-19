@@ -677,3 +677,60 @@ def test_multiline_score_number_requires_actual_oldest_source():
                                   'De benchmarkscore is 41.7. Daarmee haal je de band niet.'])
 def test_score_followed_by_sentence_punctuation_still_requires_source(claim):
     assert not current_source_moments_supported(claim, score_evidence())
+
+
+@pytest.mark.parametrize('claim', [
+    'De scorebron bevestigt dat de componenten actueel geverifieerd zijn.',
+    'De scorebronnen zijn als actueel geverifieerd bij het uitlezen.',
+])
+def test_source_policy_does_not_attest_current_component_measurements(claim):
+    answer = ('De laatst beschikbare BTC/USDT-benchmarkscore is 41,7. '
+              'De oudste indicatorbron is van 17 december 2026 om 01:00 CET. ' + claim)
+    assert not current_source_moments_supported(answer, score_evidence(), question='Mijn BTC/USDT-score?')
+
+
+@pytest.mark.parametrize('claim', [
+    'De score 41,7 hoort bij de bronwaarnemingen van 17 december 2026 om 01:00 UTC.',
+    'De beschikbare score is 41,7 op basis van indicatorbronnen van 17 december 2026 om 01:00–01:20 UTC.',
+    'De score 41,7 gebruikt indicatorbronnen van 17 december 2026 om 01:00–00:00 UTC.',
+])
+def test_correct_oldest_footer_cannot_validate_another_wrong_score_source_clock(claim):
+    rows = score_evidence()
+    rows[0]['data']['indicator_evidence'] = {
+        'macro': {'dxy': {'score':20, 'source_observed_at': OLDEST}},
+        'market': {'price': {'score':30, 'source_observed_at': OLDEST}},
+        'technical': {'rsi': {'score':100, 'source_observed_at': OLDEST}},
+    }
+    answer = claim + ' De oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00 CET.'
+    assert not current_source_moments_supported(answer, rows, question='Mijn BTC/USDT-score?')
+
+
+def test_non_score_match_collection_is_not_inherited_as_a_score_measurement():
+    from backend.services.finn_v2_source_moment_claims import score_evidence_for_followup
+    prior = previous_score_turn()
+    prior['tool_trace'][0]['result']['results'].append({
+        'scope':'read_setup_market_matches', 'status':'completed', 'data':{'matches':[]}})
+    rows = score_evidence_for_followup((), prior)
+    assert len(rows) == 1
+    assert rows[0]['data']['benchmark_score'] == 41.7
+
+
+def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_another_measurement():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    prior = previous_score_turn(pair='ETH/EUR')
+    prior['tool_trace'][0]['result']['results'].append({
+        'scope':'read_setup_market_matches', 'status':'completed', 'data':{'matches':[]}})
+    current = score_evidence(pair='ETH/EUR') + score_evidence(pair='ETH/USDT')
+    current[1]['data']['benchmark_score'] = 50
+    question = 'Ik bedoel ETH/EUR, niet ETH/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.'
+    prepared = SimpleNamespace(locale='nl', previous_response=prior, response=SimpleNamespace(
+        text='Voor ETH/EUR is de laatst beschikbare benchmarkscore 41,7. De oudste indicatorbron is van 17 december 2026 om 01:00 CET. De scorecomponenten zijn als actueel geverifieerd.',
+        tool_trace=({'result':{'results':current}},), uses_previous_response=True,
+        turn_contract={'targets':[], 'question':question},
+    ))
+    answer = _minimal_read_answer(message=question, prepared=prepared, user_time_zone='Europe/Amsterdam')
+    assert answer.status == 'completed'
+    assert 'ETH/EUR' in answer.text and '41,7' in answer.text
+    assert '2026-12-17 01:00:00 CET' in answer.text
+    assert 'actueel geverifieerd' not in answer.text
+    assert 'nieuwe scoremeting' not in answer.text
