@@ -10,9 +10,7 @@ import { SegmentedControl } from '../components/layout/SegmentedControl';
 import { StatusChip } from '../components/layout/StatusChip';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -188,9 +186,6 @@ export function AutomationScreen() {
         decisionResource.refresh();
       }}
     >
-      <WorkspaceHeroSection>
-        <FinnCoachFeedCard />
-      </WorkspaceHeroSection>
       <WorkflowStepsRail
         steps={[
           {

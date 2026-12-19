@@ -31,7 +31,7 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue | undefin
 
 export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>(DEFAULT_APP_LANGUAGE);
-  const [appearance, setAppearanceState] = useState<AppAppearance>('system');
+  const [appearance, setAppearanceState] = useState<AppAppearance>('light');
   const [loadingPreferences, setLoadingPreferences] = useState(true);
 
   useEffect(() => {

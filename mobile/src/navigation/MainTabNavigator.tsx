@@ -1,10 +1,11 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StyleSheet, View } from 'react-native';
 
-import { theme } from '../constants/theme';
 import { Feather } from '@expo/vector-icons';
 import { AutomationScreen } from '../screens/AutomationScreen';
 import { FloatingFinnComposer } from '../components/layout/FloatingFinnComposer';
+import { CFOScreen } from '../screens/CFOScreen';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PortfolioScreen } from '../screens/PortfolioScreen';
 import { ReportScreen } from '../screens/ReportScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
@@ -16,6 +17,7 @@ import { translate } from '../i18n';
 import { useIntelligenceContext } from '../contexts/ActiveIntelligenceContext';
 
 export type MainTabParamList = {
+  CFO: undefined;
   Watchlist: undefined;
   Setup: { notificationType?: string; symbol?: string } | undefined;
   Automation: { notificationType?: string; symbol?: string } | undefined;
@@ -30,14 +32,17 @@ export function MainTabNavigator() {
   const { appearance, language } = useAppPreferences();
   const { updateContext } = useIntelligenceContext();
   const colors = preferenceColors(appearance);
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 12);
 
   return (
     <View style={styles.shell}>
       <Tab.Navigator
-        initialRouteName="Watchlist"
+        initialRouteName="Portfolio"
         screenListeners={({ route }) => ({
           focus: () => {
             const workspace: Record<keyof MainTabParamList, string> = {
+              CFO: 'CFO',
               Watchlist: 'Analysis',
               Setup: 'My Plan',
               Automation: 'Automation',
@@ -48,36 +53,32 @@ export function MainTabNavigator() {
             updateContext({ screen: workspace[route.name] });
           },
         })}
-        screenOptions={({ route }) => ({
-          header: () => <WorkspaceHeader routeName={route.name} />,
+        screenOptions={({ route, navigation }) => ({
+          header: () => <WorkspaceHeader routeName={route.name} onOpenProfile={() => navigation.navigate('Settings')} />,
           headerStatusBarHeight: 0,
           headerStyle: {
-            height: 68,
+            height: 56 + insets.top,
           },
           tabBarActiveTintColor: colors.accent,
           tabBarInactiveTintColor: colors.textDim,
           tabBarIcon: ({ color, size }) => {
-            let iconName: "bar-chart-2" | "sliders" | "briefcase" | "file-text" | "cpu" = 'bar-chart-2';
+            let iconName: "bar-chart-2" | "sliders" | "briefcase" | "file-text" | "cpu" | "message-circle" = 'bar-chart-2';
             if (route.name === 'Watchlist') iconName = 'bar-chart-2';
             else if (route.name === 'Setup') iconName = 'sliders';
             else if (route.name === 'Automation') iconName = 'cpu';
             else if (route.name === 'Portfolio') iconName = 'briefcase';
             else if (route.name === 'Report') iconName = 'file-text';
+            else if (route.name === 'CFO') iconName = 'message-circle';
 
             return <Feather name={iconName} size={20} color={color} />;
           },
-          tabBarLabel:
-            route.name === 'Watchlist'
-              ? translate(language, 'workspace.analysis')
-              : route.name === 'Setup'
-                ? translate(language, 'workspace.myPlan')
-                : route.name === 'Automation'
-                  ? translate(language, 'workspace.automation')
-                  : route.name === 'Portfolio'
-                    ? translate(language, 'workspace.portfolio')
-                    : route.name === 'Report'
-                      ? translate(language, 'workspace.reflection')
-                      : translate(language, 'workspace.settings'),
+          tabBarLabel: route.name === 'CFO' ? 'CFO'
+            : route.name === 'Watchlist' ? translate(language, 'workspace.analysis')
+            : route.name === 'Setup' ? 'Plan'
+            : route.name === 'Automation' ? 'Bots'
+            : route.name === 'Portfolio' ? translate(language, 'workspace.portfolio')
+            : route.name === 'Report' ? translate(language, 'workspace.reflection')
+            : translate(language, 'workspace.settings'),
           tabBarLabelStyle: {
             fontSize: 10,
             fontWeight: '700',
@@ -88,8 +89,8 @@ export function MainTabNavigator() {
             backgroundColor: colors.surface,
             borderTopColor: colors.border,
             borderTopWidth: 1,
-            height: 84,
-            paddingBottom: 24,
+            height: 62 + bottomPadding,
+            paddingBottom: bottomPadding,
             paddingTop: 8,
           },
           tabBarItemStyle: {
@@ -100,11 +101,12 @@ export function MainTabNavigator() {
           },
         })}
       >
+        <Tab.Screen name="Portfolio" component={PortfolioScreen} />
         <Tab.Screen name="Watchlist" component={WatchlistScreen} />
         <Tab.Screen name="Setup" component={SetupScreen} />
         <Tab.Screen name="Automation" component={AutomationScreen} />
-        <Tab.Screen name="Portfolio" component={PortfolioScreen} />
-        <Tab.Screen name="Report" component={ReportScreen} />
+        <Tab.Screen name="CFO" component={CFOScreen} />
+        <Tab.Screen name="Report" component={ReportScreen} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
         <Tab.Screen
           name="Settings"
           component={SettingsScreen}

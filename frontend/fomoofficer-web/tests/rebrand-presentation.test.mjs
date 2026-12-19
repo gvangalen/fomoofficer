@@ -20,8 +20,10 @@ test("the public web and mobile entry points introduce CFO under the Fomo Office
   assert.match(read("../../mobile/src/services/assistantEnvelopeMapper.ts"), /Voorstel van CFO/);
   assert.match(read("../../mobile/src/components/assistant/FinnOverlaySheet.tsx"), /headerTitle[^\n]*>CFO<\/Text>/);
   assert.match(read("../../mobile/src/screens/ReportScreen.tsx"), /CFO REPORTING/);
-  assert.match(read("../../mobile/src/components/layout/WorkspaceHeader.tsx"), />CFO<\/Text>/);
-  assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), /Vraag CFO over jouw plan/);
+  assert.match(read("../../mobile/src/components/layout/WorkspaceHeader.tsx"), />Fomo Officer<\/Text>/);
+  assert.match(read("../../mobile/src/screens/CFOScreen.tsx"), />CFO<\/Text>/);
+  assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), /Open CFO-chat/);
+  assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), />CFO<\/Text>/);
   assert.match(read("../../mobile/src/screens/WatchlistScreen.tsx"), /label: 'Vraag CFO'/);
   assert.match(read("../../mobile/src/screens/AutomationScreen.tsx"), /Vraag CFO om extra botuitleg/);
   assert.doesNotMatch(read("../../mobile/src/services/finnRunPolling.ts"), /FINN run identity changed/);

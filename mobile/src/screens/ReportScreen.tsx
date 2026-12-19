@@ -9,10 +9,8 @@ import { InsightCard } from '../components/cards/InsightCard';
 import { LoadingSkeletonCard } from '../components/layout/LoadingSkeletonCard';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { StatusChip } from '../components/layout/StatusChip';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
 import { SegmentedControl } from '../components/layout/SegmentedControl';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { StatusTone, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
 import { translate, translateFinnTag } from '../i18n';
@@ -187,7 +185,6 @@ export function ReportScreen() {
       refreshing={reportResource.refreshing}
       onRefresh={reportResource.refresh}
     >
-      <WorkspaceHeroSection><FinnCoachFeedCard /></WorkspaceHeroSection>
       <WorkflowStepsRail
         steps={[
           {
