@@ -2940,7 +2940,11 @@ def _guided_read_recovery(
             "en": f"I read {first} and {second} separately, but cannot reliably combine them into one answer. Would you like me to discuss {first} or {second} first?",
             "de": f"Ich habe {first} und {second} einzeln gelesen, kann sie aber nicht verlässlich zu einer Antwort verbinden. Soll ich zuerst {first} oder {second} besprechen?",
         }[language]
-        if language == "nl" and any(fact.startswith("Volgens de opgeslagen koppeling") for fact in known):
+        if language == "nl" and any(fact.startswith("In je huidige Paper-portefeuille staat") for fact in known):
+            text = ("De huidige positie-koppeling bewijst niet welk plan dit eerdere besluit gebruikte. "
+                    "Wil je dat ik eerst de huidige regels van je opgeslagen setup controleer, "
+                    "of de herkomst van het botbesluit bespreek?")
+        elif language == "nl" and any(fact.startswith("Volgens de opgeslagen koppeling") for fact in known):
             text = ("Controleer voor een volgende stap de instapregels van deze gekoppelde setup. "
                     f"Wil je dat ik eerst {first} of {second} bespreek?")
     if known:

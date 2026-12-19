@@ -761,3 +761,57 @@ def test_cursorless_selected_read_restores_only_same_owner_conversation_and_acti
         if bad=='inventory_only':changed['responses_exchange']['tool_trace']=[{'result':{'results':[inventory]}}]
         contract.state_json=changed
         assert _trusted_latest_factual_response(contract,user_id=7,conversation_id='owned') is None
+
+
+def filtered_position_parent_reads(pair='BTC/EUR'):
+    asset,quote=pair.split('/')
+    inventory=dict(scope='read_saved_setup_inventory',status='completed',asset=asset,data=dict(
+        complete=True,asset_filter=asset,quote_currency_filter=quote,timeframe_filter='1D',setup_count=0,setups=[]))
+    bot=dict(bot_id=31,setup_id=77,strategy_id=12,setup_name='Huidig positieplan',strategy_name='Eigen strategie',
+        symbol=asset,is_live=False,position_qty=0.1,position_value_eur=8,price_quote_currency=quote)
+    portfolio=dict(scope='read_portfolio',status='completed',data=dict(environment=None,bots=[bot]))
+    decision=dict(decision_id=9,bot_id=31,symbol=asset,is_live=False,bot_pair_bound=True,pair=pair,
+        action='hold',decision_reason=SAVED,decision_at='2026-12-19T14:27:32+00:00')
+    history=dict(scope='read_review_history',status='completed',asset=asset,data=dict(latest_bot_decisions=[decision]))
+    return (inventory,portfolio,history)
+
+
+@pytest.mark.parametrize('pair',['BTC/EUR','SOL/USDT','AAPL/USD','MSFT/USD'])
+def test_filtered_inventory_retains_current_parent_and_separate_known_decision(pair):
+    from backend.services.finn_v2_guided_read_scope import known_read_facts
+    reads=filtered_position_parent_reads(pair)
+    facts=known_read_facts(f'Wat betekent mijn {pair}-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.',
+        reads,'nl','Europe/Amsterdam')
+    text=' '.join(facts)
+    assert 'Huidig positieplan' in text and 'hold' in text and SAVED in text and '15:27:32 CET' in text
+    assert 'beperkt tot één tijdsframe' in text and 'tegenstrijdige bronnen' not in text
+    assert 'geen uitgevoerde order of historische koppeling' in text
+    assert current_source_moments_supported(text,reads,question=f'Mijn {pair}-positie',typed_recovery=True,user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('change',['wrong_pair','unbound','live','bool_bot','other_symbol','empty_name','missing_strategy',
+    'zero_position','control_name','other_environment','conflicting_portfolio','quote_filter','count','market','multiple_decisions'])
+def test_filtered_inventory_does_not_invent_parent_or_decision_links(change):
+    from backend.services.finn_v2_guided_read_scope import known_read_facts
+    reads=list(deepcopy(filtered_position_parent_reads()))
+    inventory,portfolio,history=reads;bot=portfolio['data']['bots'][0];decision=history['data']['latest_bot_decisions'][0]
+    if change=='wrong_pair':decision['pair']='BTC/USDT'
+    if change=='unbound':decision['bot_pair_bound']=False
+    if change=='live':bot['is_live']=True
+    if change=='bool_bot':bot['bot_id']=True;decision['bot_id']=True
+    if change=='other_symbol':bot['symbol']='ETH'
+    if change=='empty_name':bot['setup_name']=''
+    if change=='missing_strategy':bot['strategy_id']=None
+    if change=='zero_position':bot['position_qty']=0
+    if change=='control_name':bot['setup_name']='bad\nname'
+    if change=='other_environment':portfolio['data']['environment']='live'
+    if change=='conflicting_portfolio':
+        other=deepcopy(portfolio);other['data']['bots'][0]['setup_name']='Ander plan';reads.append(other)
+    if change=='quote_filter':inventory['data']['quote_currency_filter']='USDT'
+    if change=='count':inventory['data']['setup_count']=9
+    if change=='market':bot['market_id']=999
+    if change=='multiple_decisions':
+        other=deepcopy(decision);other['decision_id']=10;history['data']['latest_bot_decisions'].append(other)
+    text=' '.join(known_read_facts('Wat betekent mijn BTC/EUR-positie voor mijn plan en het botbesluit?',reads,'nl'))
+    assert 'In je huidige Paper-portefeuille staat' not in text
+    assert 'Een afzonderlijk opgeslagen Paper-besluit' not in text

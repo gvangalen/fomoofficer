@@ -267,3 +267,28 @@ comparison logic. New wrong-UTC/correct-CET both-order, correct-clock and
 currentness regressions plus an assetless controller recovery cover the
 retained phrasing. Actual failed provider followup replays completed with
 verified source/plan facts; the contradictory UTC sentence is discarded.
+
+
+## 57fceb43d — all technical gates; independent content57/58 retained
+
+Backend7867/10existing skips exit0, provider58 every technical assertion true,
+raw53/58 CLIexit1, action18/18 plus registry/migration/confirmedSmart+calendar
+exit0. Independent all58 content: NOT_ACCEPTED57/58, report retained unchanged.
+Provider SHA256 `e0bb32f9855455c3140a8776d4b98fe906e3ee6f57c9435c04c7e51310515726`.
+The AAPL wrong-UTC body no longer occurs. The sole new P2 is the first
+score-free-position question: known current portfolio parent and separate
+stored hold/reason/time were suppressed by a generic source-conflict choice.
+The actual inventory is timeframe-filtered1D; its empty result is not an
+unfiltered contradiction of the portfolio's current4H parent record.
+
+The next source batch preserves these independent completed owner-read facts
+when the same-pair history has one bound Paper decision and its exact held
+bot has one coherent current named parent. It states current membership only,
+not the historical decision's setup or a fill. Filtered completeness is
+qualified as such; actual conflicts/foreign/unbound/Live/boolean/zero-position
+sources do not supply this fact. The final question targets the missing
+historical relationship. No guessed timeframe is promoted to an unfiltered
+inventory and no unknown plan thresholds are invented. The actual retained
+first response replays with plan, hold/time/reason,50/source and8EUR value.
+Focused486 tests pass, including4catalog instruments and15negative boundaries.
+No deployment occurred; earlier local/live verdicts remain failures.

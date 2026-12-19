@@ -453,6 +453,14 @@ def known_read_facts(
             and (data.get("setup_count") is None or data["setup_count"] == len(data["setups"]))
             for data in inventory_reads
         )
+        inventory_filtered = bool(inventory_reads) and all(
+            data == inventory_reads[0] and data.get("complete") is True
+            and data.get("asset_filter") in {None, pair.split("/")[0]}
+            and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
+            and isinstance(data.get("timeframe_filter"), str) and bool(data["timeframe_filter"])
+            and isinstance(data.get("setups"), list)
+            and (data.get("setup_count") is None or data["setup_count"] == len(data["setups"]))
+            for data in inventory_reads)
         inventories = [entry for entry in inventory_reads[0]["setups"]
                        if isinstance(entry, Mapping) and str(entry.get("pair") or "").upper() == pair
                        and type(entry.get("setup_id")) is int] if inventory_consistent else []
@@ -514,7 +522,9 @@ def known_read_facts(
                   and isinstance(data.get("name"), str)
                   and 0 < len(data["name"].strip()) <= 100
                   and not re.search(r"[\x00-\x1f\x7f]", data["name"])}
-        if inventory_reads and not inventory_consistent:
+        if inventory_filtered:
+            pass  # Explain this limit after the independently known facts.
+        elif inventory_reads and not inventory_consistent:
             facts.append(f"De gelezen setupinventaris voor {pair} is niet eenduidig; ik kies geen plan uit tegenstrijdige bronnen.")
         elif len(inventory_ids) > 1 and not any(
             str(entry.get("name") or "").strip().casefold() in message.casefold()
@@ -528,6 +538,46 @@ def known_read_facts(
             facts.append(f"Voor {pair} zijn {len(setups)} verschillende opgeslagen setups gelezen; ik kies er niet één zonder koppeling.")
         if linked_fact:
             facts.append(linked_fact)
+        elif inventory_filtered and len(decisions) == 1:
+            # A filtered inventory cannot negate the portfolio's current
+            # recorded parent. State that record and the separate decision;
+            # never infer the decision's historical plan from membership now.
+            decision = decisions[0]
+            linked = [bot for item in rows if item.get("scope") == "read_portfolio"
+                      and item["data"].get("environment") in {None, "paper"}
+                      for bot in item["data"].get("bots") or []
+                      if isinstance(bot, Mapping) and bot.get("is_live") is False
+                      and type(bot.get("bot_id")) is int
+                      and bot["bot_id"] == decision.get("bot_id")]
+            if (type(decision.get("bot_id")) is int and linked
+                    and all(bot == linked[0] for bot in linked)):
+                bot = linked[0]
+                name = bot.get("setup_name")
+                quantity = bot.get("position_qty")
+                matching = (str(bot.get("symbol") or "").upper() == pair.split("/")[0]
+                    and type(bot.get("setup_id")) is int and bot["setup_id"] > 0
+                    and type(bot.get("strategy_id")) is int and bot["strategy_id"] > 0
+                    and isinstance(name, str) and 0 < len(name.strip()) <= 100
+                    and not re.search(r"[\x00-\x1f\x7f]", name)
+                    and type(quantity) in {int,float} and math.isfinite(quantity) and quantity > 0
+                    and all(not bot.get(key) or str(bot[key]).upper() == pair for key in ("pair","trading_pair"))
+                    and (not bot.get("quote_currency") or str(bot["quote_currency"]).upper() == pair.split("/")[1])
+                    and (bot.get("market_id") is None or type(bot["market_id"]) is int
+                         and decision.get("market_id") == bot["market_id"]))
+                if matching:
+                    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+                    facts.append(f"In je huidige Paper-portefeuille staat deze {pair.split('/')[0]}-positie "
+                                 f"bij setup ‘{safe_setup_choice_name(name)}’ en bot {bot['bot_id']}.")
+                    from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
+                    reason = bounded_decision_reason(decision.get("decision_reason"))
+                    moment = _source_moment(decision.get("decision_at"), user_time_zone)
+                    action = decision.get("action")
+                    if reason and moment and action in {"hold","buy","sell"}:
+                        facts.append(f"Een afzonderlijk opgeslagen Paper-besluit van bot {bot['bot_id']} "
+                                     f"voor {pair} is {action} van {moment}, met beslisreden: ‘{reason}’. "
+                                     "Dit bewijst geen uitgevoerde order of historische koppeling aan de huidige setup.")
+        if inventory_filtered:
+            facts.append(f"De gelezen plannen voor {pair} zijn beperkt tot één tijdsframe; dit dekt niet alle plannen voor je positie.")
         scores = {(float(data["benchmark_score"]), str(
             data.get("oldest_indicator_source_observed_at") or ""
         )) for item in rows if item.get("scope") == "read_asset_scores"
