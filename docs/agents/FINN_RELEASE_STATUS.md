@@ -28,8 +28,18 @@ export requirement for actual frontend runtime sources. Targeted review and
 new exact-head CI are required before merge. No FINN operation allowlist,
 execution flags or source-clock policies change in this preparation.
 
-The iPhone now reports connected. Installation/launch and final public deployed
-identity are pending; no fresh native acceptance or production deployment is
+Exact-head CI50544774465 passed four jobs but failed the same backend test
+twice (8265 passed/13 existing skips per attempt). The fixed 18 December
+`decision_ts` aged beyond Paper1440minutes, correctly yielding stale. A test-only
+correction uses relative timestamps and explicitly checks both fresh no-proposal
+and 48hour stale states; runtime guards are unchanged. Focused modules178passed.
+Independent QA reports no blocker on the stronger four-case fixture.
+New exact-head CI is required; failed evidence remains recorded here.
+
+The current signed Release app was installed and launched on the connected
+iPhone; strict codesign passed. Actual version1.0.0/build1 remains hardcoded
+in native Info.plist despite the Xcode version override. Final public deployed
+identity and fresh native QA remain pending; no production deployment is
 claimed. Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged.
 The earlier sections below are historical evidence, not this active goal.
 
