@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import math
+from decimal import Decimal
 from collections.abc import Mapping
 from typing import Any
 
@@ -49,7 +50,7 @@ def _read_asset_mentions(message: str) -> set[str]:
 
 def render_selected_setup_source_recovery(
     evidence: tuple[dict[str, Any], ...], contract: dict[str, Any] | None,
-    *, locale: str = "nl",
+    *, locale: str = "nl", user_time_zone: str | None = None,
 ) -> str | None:
     """Keep an exact owner-read plan useful when supplemental clocks fail.
 
@@ -96,7 +97,6 @@ def render_selected_setup_source_recovery(
                       "No benchmark score filter is saved for this setup.",
                       "Für dieses Setup ist kein Benchmark-Scorefilter gespeichert.")[index])
     elif lo is not None and hi is not None:
-        from decimal import Decimal
         if not 0 <= Decimal(lo.replace(",", ".")) <= Decimal(hi.replace(",", ".")) <= 100:
             return None
         lines.append((f"De opgeslagen benchmarkscoreband is {lo}–{hi}.",
@@ -106,6 +106,98 @@ def render_selected_setup_source_recovery(
         lines.append(("De opgeslagen benchmarkscorevoorwaarde is niet volledig.",
                       "The saved benchmark score condition is incomplete.",
                       "Die gespeicherte Benchmark-Scorebedingung ist unvollständig.")[index])
+    # A rejected model clock does not make the completed source read unknown.
+    # Reuse the same selected-market renderer, then verify the entire typed
+    # answer. Never carry any part of the rejected model prose into recovery.
+    source_question = str((contract or {}).get("question") or "")
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
+    label_words = _DATE_ONLY.sub(" ", row["name"])
+    label_words = re.sub(r"\b\d{1,2}\s*(?:" + _MONTH_PATTERN + r")\b", " ", label_words, flags=re.I)
+    label_words = re.sub(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b", " ", label_words, flags=re.I)
+    temporal_question = ("" if re.search(r"[a-z]", label_words, re.I)
+                         and " ".join(source_question.split()).casefold()
+                         == " ".join(row["name"].split()).casefold() else source_question)
+    historical_question = bool(
+        (" ".join(source_question.split()).casefold() == " ".join(row["name"].split()).casefold()
+         and not re.search(r"[a-z]", label_words, re.I))
+        or _DATE_ONLY.search(temporal_question)
+        or re.search(r"\b\d{1,2}\s*(?:" + _MONTH_PATTERN + r")\b", temporal_question, re.I)
+        or re.search(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|toen|destijds|"
+                     r"yesterday|previous|historical|last week|then|gestern|damals)\b", temporal_question, re.I)
+    )
+    if index == 0 and source_question and not historical_question:
+        from backend.services.finn_v2_coach_source_fallback import (
+            render_coach_source_fallback, coach_source_coverage_gap, exact_pair_read_evidence, _rows,
+        )
+        from backend.services.finn_v2_coach_evidence_plan import verified_coach_benchmark
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        topics = ("setup", "score")
+        scoped = exact_pair_read_evidence(evidence, asset, pair)
+        score_reads = [item for item in scoped or () if item.get("scope") == "read_asset_scores"
+                       and item.get("status") == "completed"]
+        attested = bool(score_reads) and all(
+            isinstance(item.get("score_temporality"), dict)
+            and item["score_temporality"].get("policy_status") == "available"
+            and item["score_temporality"].get("source_clock_valid") is True
+            and item["score_temporality"].get("oldest_indicator_source_observed_at")
+            for item in score_reads
+        )
+        recovered = render_coach_source_fallback(
+            asset=asset, topics=topics, evidence=scoped or (), question=pair,
+            user_time_zone=user_time_zone, selected_setup_id=identity,
+        )
+        if attested and recovered and verified_coach_benchmark(pair, ({"result":{"results":list(evidence)}},)) is not None:
+            details = list(lines)
+            details.append("Dit is de laatst beschikbare momentopname, geen continue live meting.")
+            next_control = None
+            if row.get("setup_type") == "dca":
+                frequency = {"daily":"dagelijks", "weekly":"wekelijks", "monthly":"maandelijks"}.get(row.get("dca_frequency"))
+                if frequency:
+                    details.append(f"De opgeslagen DCA-frequentie is {frequency}.")
+                    if lo is None and hi is None:
+                        next_control = "Volgende controle: toets de opgeslagen DCA-instellingen en het bedrag bij deze setup."
+            strategies = _rows(scoped or (), "read_linked_strategy", asset)
+            strategy = strategies[0] if len(strategies) == 1 else {}
+            if type(strategy.get("setup_id")) is int and strategy["setup_id"] == identity:
+                amount = _number(strategy.get("base_amount"))
+                currency = strategy.get("currency")
+                if (strategy.get("execution_mode") == "fixed" and amount is not None
+                        and Decimal(amount.replace(",", ".")) > 0 and currency in {"EUR","USD","USDT"}):
+                    details.append(f"Het opgeslagen vaste strategiebedrag is {amount} {currency}.")
+                bots = _rows(scoped or (), "read_linked_bot", asset)
+                if len(bots) == 1:
+                    bot = bots[0]
+                    if (type(bot.get("bot_id")) is int and bot["bot_id"] > 0
+                            and type(bot.get("setup_id")) is int and bot["setup_id"] == identity
+                            and type(strategy.get("strategy_id")) is int and strategy["strategy_id"] > 0
+                            and type(bot.get("strategy_id")) is int and bot["strategy_id"] == strategy["strategy_id"]
+                            and bot.get("symbol") == asset and bot.get("pair") == pair
+                            and bot.get("quote_currency") == pair.split("/")[1]
+                            and type(bot.get("market_id")) is type(row.get("market_id"))
+                            and bot.get("market_id") == row.get("market_id")
+                            and bot.get("is_live") is False):
+                        state = {"paused":"gepauzeerd", "active":"actief"}.get(bot.get("operational_status"))
+                        mode = " in handmatige modus" if bot.get("mode") == "manual" else ""
+                        if state and bot.get("is_active") is (bot.get("operational_status") == "active"):
+                            details.append(f"De gekoppelde Paper-bot staat {state}{mode}; dit bewijst geen uitgevoerde order.")
+                if strategy.get("price_currency_status") == "unconfirmed":
+                    details.append("De valuta van de opgeslagen prijsniveaus is niet bevestigd. Bevestig die voordat je deze niveaus met een koers vergelijkt.")
+                    next_control = "Volgende controle: bevestig eerst de valuta van de opgeslagen prijsniveaus voordat je die met een koers vergelijkt."
+            if next_control:
+                recovered = recovered.rsplit("\n", 1)[0] + "\n" + next_control
+            candidate = " ".join(details) + "\n" + recovered
+            if (not coach_source_coverage_gap(asset=asset, topics=topics, evidence=scoped or (),
+                    answer=candidate, question=pair, user_time_zone=user_time_zone, selected_setup_id=identity)
+                    and current_source_moments_supported(candidate, evidence,
+                        question=str((contract or {}).get("question") or ""), typed_recovery=True,
+                        user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(candidate, evidence, user_message=pair)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(candidate, evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(candidate, evidence)
+                    and turn_contract_gap(contract or {}, candidate, typed_recovery=True) is None):
+                return candidate
     lines.append((
         "De actuele marktvergelijking kan ik nog niet met betrouwbare bronmomenten onderbouwen. "
         "Wil je eerst de opgeslagen instapregels bespreken of een eventuele botkoppeling controleren?",

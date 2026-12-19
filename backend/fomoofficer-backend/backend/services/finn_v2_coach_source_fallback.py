@@ -254,7 +254,7 @@ def _selected_setup_sources_match(
             if (not isinstance(row, dict) or row.get("market_id") != market_id
                     or str(row.get("symbol") or "").upper() != asset
                     or (asset_class == "crypto" and str(row.get("pair") or "").upper() != pair)
-                    or (asset_class in {"stock", "etf"} and row.get("pair") is not None)
+                    or (asset_class in {"stock", "etf"} and row.get("pair") not in (None, pair))
                     or str(row.get("quote_currency") or "").upper() != pair.split("/", 1)[1]):
                 return False
     if "portfolio" in topics:
@@ -1038,7 +1038,7 @@ def render_coach_source_fallback(
                          f"{selected_pair} beschikbaar is. Vergelijk die dan met de instap- "
                          f"en risicoregels van deze setup{risk}{behavior}.")
         else:
-            lines.append("Volgende stap: vergelijk de actuele benchmark met de voorwaarden van deze "
+            lines.append("Volgende stap: vergelijk de gelezen benchmark met de voorwaarden van deze "
                          "opgeslagen setup voordat je een Paper-bot of aankoop overweegt.")
     elif re.search(r"\b(?:vervolgstap|wat\s+(?:doe|moet|kan)\s+ik)\b", question, re.I):
         if "valuta" in reason.casefold() and "koersniv" in reason.casefold():

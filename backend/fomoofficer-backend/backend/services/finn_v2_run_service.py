@@ -2607,7 +2607,7 @@ def _minimal_read_answer(
         from backend.services.finn_v2_guided_read_scope import render_selected_setup_source_recovery
         partial = render_selected_setup_source_recovery(
             current_evidence, getattr(prepared.response, "turn_contract", None),
-            locale=getattr(prepared, "locale", "nl"),
+            locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
         ) or render_source_moment_partial(
             question=message, evidence=current_evidence,
             locale=getattr(prepared, "locale", "nl"),

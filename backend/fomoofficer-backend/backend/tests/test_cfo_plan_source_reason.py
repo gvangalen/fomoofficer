@@ -93,8 +93,10 @@ def test_invalid_model_source_clock_on_dated_setup_name_recovers_from_exact_read
     result=_minimal_read_answer(message=contract['question'],prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert result.status=='completed'
     assert contract['targets'][0]['name'] in result.text
-    assert 'bronmomenten onderbouwen' in result.text
-    assert '41,7' not in result.text
+    assert 'bronmomenten onderbouwen' not in result.text
+    assert '41,7' in result.text and '2026-12-17 01:00:00 CET' in result.text
+    assert '19:10 UTC' not in result.text
+    assert 'geen benchmarkscorefilter' in result.text
     assert current_source_moments_supported(result.text,evidence,question=contract['question'],typed_recovery=True)
 
 
@@ -518,3 +520,136 @@ def test_setup_only_fallback_retains_oldest_source_when_comparing_a_read_score()
         question='Ik bedoel mijn BTC/EUR-plan, niet BTC/USDT. Wat is nu de eerste controle?',user_time_zone='Europe/Amsterdam')
     assert '41,7' in text and '2026-12-17 01:00:00 CET' in text
     assert current_source_moments_supported(text,e)
+
+
+@pytest.mark.parametrize('pair', ['BTC/EUR','ETH/USDT','SOL/EUR','AAPL/USD','MSFT/USD'])
+@pytest.mark.parametrize('explicit_stock_pair', [False,True])
+def test_selected_recovery_uses_attested_exact_score_instead_of_denial(pair,explicit_stock_pair):
+    evidence,contract=selected_plan(pair); score=deepcopy(score_evidence(pair=pair))
+    if pair.split('/')[0] not in {'AAPL','MSFT'}:
+        evidence[0]['data']['market_id']=score[0]['data']['market_id']
+    if pair.split('/')[0] in {'AAPL','MSFT'}:
+        score[0]['data']['market_id']=None
+        if not explicit_stock_pair:score[0]['data']['pair']=None
+    evidence+=score
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert contract['targets'][0]['name'] in answer and pair in answer
+    assert '41,7' in answer and '2026-12-17 01:00:00 CET' in answer
+    assert 'bronmomenten onderbouwen' not in answer
+    assert 'geen benchmarkscorefilter' in answer
+    assert current_source_moments_supported(answer,evidence,question=contract['question'],typed_recovery=True)
+
+
+@pytest.mark.parametrize('bad', ['absent','unavailable','unattested','clock','quote','market'])
+def test_selected_recovery_does_not_invent_a_missing_or_conflicting_score(bad):
+    evidence,contract=selected_plan();scores=deepcopy(score_evidence(pair='BTC/EUR'))
+    if bad=='unavailable':scores[0]['status']='unavailable'
+    if bad=='unattested':scores[0]['score_temporality']['policy_status']='unavailable'
+    if bad=='clock':scores[0]['score_temporality']['source_clock_valid']=False
+    if bad=='quote':scores[0]['data']['pair']='BTC/USDT';scores[0]['data']['quote_currency']='USDT'
+    if bad=='market':scores[0]['data']['market_id']=999
+    if bad!='absent':evidence+=scores
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert contract['targets'][0]['name'] in answer
+    assert '41,7' not in answer and 'bronmomenten onderbouwen' in answer
+
+
+def selected_recovery_linked_fixture():
+    evidence,contract=selected_plan();evidence[0]['data'].update(setup_type='dca',dca_frequency='daily')
+    strategy={'scope':'read_linked_strategy','status':'completed','data':dict(
+        setup_id=77,strategy_id=12,name='Linked strategy',symbol='BTC',pair='BTC/EUR',
+        quote_currency='EUR',market_id=22,execution_mode='fixed',base_amount=10,
+        currency='EUR',price_currency_status='unconfirmed')}
+    bot={'scope':'read_linked_bot','status':'completed','data':dict(
+        setup_id=77,strategy_id=12,bot_id=31,symbol='BTC',pair='BTC/EUR',quote_currency='EUR',
+        market_id=22,is_live=False,is_active=False,operational_status='paused',mode='manual')}
+    return evidence+score_evidence(pair='BTC/EUR')+(strategy,bot),contract
+
+
+def test_selected_recovery_preserves_dca_amount_and_exact_paused_paper_link():
+    evidence,contract=selected_recovery_linked_fixture()
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert 'dagelijks' in answer and '10 EUR' in answer
+    assert 'Paper-bot staat gepauzeerd in handmatige modus' in answer
+    assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' in answer
+    assert '41,7' in answer and 'geen benchmarkscorefilter' in answer
+    assert current_source_moments_supported(answer,evidence,question=contract['question'],typed_recovery=True)
+
+
+@pytest.mark.parametrize('bad', ['parent','strategy','bool_market','quote','live','state'])
+def test_selected_recovery_never_invents_a_bot_parent_or_state(bad):
+    evidence,contract=selected_recovery_linked_fixture();bot=evidence[-1]['data']
+    if bad=='parent':bot['setup_id']=78
+    if bad=='strategy':bot['strategy_id']=True
+    if bad=='bool_market':bot['market_id']=True;evidence[0]['data']['market_id']=1;evidence[1]['data']['market_id']=1;evidence[-2]['data']['market_id']=1
+    if bad=='quote':bot['quote_currency']='USDT'
+    if bad=='live':bot['is_live']=True
+    if bad=='state':bot['is_active']=True
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert 'Paper-bot staat gepauzeerd' not in answer
+
+
+def test_selected_recovery_runs_price_and_turn_contract_checks(monkeypatch):
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+    evidence,contract=selected_recovery_linked_fixture()
+    monkeypatch.setattr(FinnResponsesAnswerVerifier,'_price_relation_claim_supported',staticmethod(lambda *_:False))
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer
+
+
+@pytest.mark.parametrize('question', ['Wat was de score gisteren?','Wat was de score op 7 december?', 'Hoe stond de score toen?'])
+def test_selected_recovery_never_substitutes_current_read_for_historical_question(question):
+    evidence,contract=selected_recovery_linked_fixture();contract['question']=question
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer and 'bronmomenten onderbouwen' in answer
+
+
+@pytest.mark.parametrize('check', ['entity','profile','turn'])
+def test_selected_recovery_requires_all_postrender_guards(monkeypatch,check):
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+    import backend.services.finn_v2_turn_contract as tc
+    evidence,contract=selected_recovery_linked_fixture()
+    if check=='turn':monkeypatch.setattr(tc,'turn_contract_gap',lambda *a,**k:'missing_required_fact')
+    else:
+        method={'entity':'_saved_entity_type_supported','profile':'_profile_presence_claim_supported'}[check]
+        monkeypatch.setattr(FinnResponsesAnswerVerifier,method,staticmethod(lambda *a,**k:False))
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer
+
+
+@pytest.mark.parametrize('bad_quote', [None,'EUR','USDT'])
+def test_stock_score_without_pair_still_requires_exact_catalog_quote(bad_quote):
+    evidence,contract=selected_plan('AAPL/USD');scores=deepcopy(score_evidence(pair='AAPL/USD'))
+    scores[0]['data'].update(pair=None,market_id=None,quote_currency=bad_quote)
+    answer=render_selected_setup_source_recovery(evidence+scores,contract)
+    assert '41,7' not in answer
+
+
+def test_selected_recovery_requires_temporal_attestation_not_just_raw_source_status():
+    evidence,contract=selected_recovery_linked_fixture();del evidence[1]['score_temporality']
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer and '10 EUR' not in answer
+    assert 'bronmomenten onderbouwen' in answer
+
+
+@pytest.mark.parametrize('bad', ['pair','market','quote','symbol'])
+def test_selected_recovery_omits_strategy_facts_from_another_instrument(bad):
+    evidence,contract=selected_recovery_linked_fixture();strategy=evidence[-2]['data']
+    strategy['name']='Conflicting sibling strategy'
+    if bad=='pair':strategy['pair']='BTC/USDT'
+    if bad=='market':strategy['market_id']=999
+    if bad=='quote':strategy['quote_currency']='USDT'
+    if bad=='symbol':strategy['symbol']='ETH'
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '10 EUR' not in answer
+    assert 'Conflicting sibling strategy' not in answer
+    assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' not in answer
+    assert 'Paper-bot staat gepauzeerd' not in answer
+
+
+@pytest.mark.parametrize('label', ['27 november','27nov','27-11','2026-12-17','gisteren'])
+def test_pure_temporal_setup_label_does_not_make_a_current_score_question(label):
+    evidence,contract=selected_recovery_linked_fixture(); evidence[0]['data']['name']=label
+    contract['targets'][0]['name']=contract['question']=label
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer
