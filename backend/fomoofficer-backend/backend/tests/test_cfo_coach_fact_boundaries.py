@@ -781,3 +781,29 @@ def test_current_strategy_readback_accepts_matching_explicit_and_focused_identit
     contract.update(question=question,focused_setup_id=91,focused_strategy_id=92)
     contract['targets'][0]['strategy_id']=92
     assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+@pytest.mark.parametrize('reference', ['“Andere strategie”','Andere strategie',"'Andere strategie'",
+    'genaamd Andere strategie','met de naam “Andere strategie”'])
+def test_current_strategy_readback_refuses_a_different_explicit_strategy_name(reference):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question=f'Wat is de huidige basisinleg van mijn strategie {reference}?'
+    contract['question']=question
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text
+
+
+@pytest.mark.parametrize('reference', ['“Huidige strategie”','Huidige strategie',
+    'genaamd Huidige strategie','met de naam “Huidige strategie”'])
+def test_current_strategy_readback_accepts_the_exact_current_strategy_name(reference):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question=f'Wat is de huidige basisinleg van mijn strategie {reference}?'
+    contract['question']=question
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)

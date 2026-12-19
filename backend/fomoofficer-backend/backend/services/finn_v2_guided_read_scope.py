@@ -1043,6 +1043,23 @@ def render_strategy_configuration_source_readback(*, question, evidence, contrac
             or contract.get('focused_setup_id') is not None and (
                 type(contract['focused_setup_id']) is not int or contract['focused_setup_id'] != setup['setup_id'])):
         return None
+    # This fallback handles a single current configuration, not arbitrary
+    # named/composite requests. An explicit name must identify this source;
+    # unknown trailing references belong to the normal resolver/clarification.
+    def normalized_name(value):
+        return ' '.join(value.strip(' \t\n,.:;!?\"\'“”‘’`').casefold().split()) if isinstance(value, str) else None
+    source_name = normalized_name(strategy['name'])
+    named_constraints = [value for value in (contract.get('focused_strategy_name'),
+        target.get('strategy_name'), target_facts.get('strategy_name')) if value is not None]
+    if any(normalized_name(value) != source_name for value in named_constraints):
+        return None
+    for mention in re.finditer(r'\b(?:strategie|strategy)\b', question, re.I):
+        tail = re.split(r'[.!?;]', question[mention.end():], maxsplit=1)[0].strip()
+        tail = re.sub(r'^(?:genaamd|met\s+de\s+naam|named)\s+', '', tail, flags=re.I)
+        if (tail and normalized_name(tail) != source_name
+                and not re.fullmatch(r'(?:(?:id|nummer|nr\.?)\s*[:#]?\s*|#\s*)?\d+', tail, re.I)
+                and normalized_name(tail) is not None and normalized_name(tail) != ''):
+            return None
     from backend.services.asset_catalog_service import (
         mentioned_catalog_symbols, positive_trading_pair_mentions, excluded_trading_pair_mentions,
     )

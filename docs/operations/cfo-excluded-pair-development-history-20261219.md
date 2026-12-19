@@ -386,3 +386,16 @@ exit2. Their logs/artifacts remain /tmp/cfo-excluded-pair-*-fbf04b193.*.
 Followup requires positive preparatory framing, checks all current strategy
 identity constraints, and reuses shared direct-exclusion token grammar to
 refuse an excluded or unbound selected instrument. No cases/rubric removed.
+
+## Named-strategy followup before full gates
+
+Source d8e had no blocker in its reviewed increment; before starting complete
+gates Build additionally reproduced a clearly different named strategy being
+replaced by the selected current one in the new current-configuration fallback.
+Example over the public fixture: “Wat is de huidige basisinleg van mijn
+strategie ‘Andere strategie’?” returned ‘Huidige strategie’120EUR.
+The fallback is now limited to unqualified/current matching identity or an
+exact matching stated name/ID. Unknown trailing named/composite references
+remain with the normal resolver/clarification path. This adds no read/action.
+Matching and mismatching quoted/unquoted named helper/controller cases pass
+within641 focused tests. No complete d8e provider/backend gate was started.
