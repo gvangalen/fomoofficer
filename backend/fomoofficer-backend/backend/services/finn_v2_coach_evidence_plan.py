@@ -1568,7 +1568,7 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     references must be bound; an owner inventory's default is not authority
     for an unknown/other target. The caller retains every final answer guard.
     """
-    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
     from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _bot_row
     from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
     from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
@@ -1616,14 +1616,18 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             or strategies[0].get('setup_id') != sid
             or any(strategies[0].get(k) != setups[0].get(k) for k in ('symbol','pair','quote_currency','market_id'))):
         return None
+    # Reuse the already reviewed whole-request position proof rather than
+    # treating its source-read suffix (e.g. botbesluit) as a second object.
+    from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
+    position_target=position_plan_inventory_target(question,{'results':list(scoped)},
+        asset=asset,quote=str(setups[0].get('quote_currency') or ''))
+    if (position_target and position_target['setup_id']==sid
+            and position_target['strategy_id']==strategies[0]['strategy_id']):
+        return sid,tuple(scoped)
     q = ' '.join(question.casefold().split())
-    # Numeric/hypothetical interpretation belongs to the existing complete
-    # score-condition request projection, never this ordinary-coach recovery.
-    if re.search(r'\b(?:score|benchmark(?:score)?)\s+(?:(?:van|is|vanaf|bij|minstens)\s+)?\d|'
-                 r'\b(?:vanaf|bij|minstens)\s+\d|\bals\b[^.!?]*\b(?:score|benchmark)',q,re.I):
-        return None
     bound = 0
-    explicit = False
+    explicit_id = False
+    named_references = []
     def mark(match):
         nonlocal bound
         before = q[max(0,match.start()-55):match.start()]
@@ -1633,51 +1637,100 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
         return ' __cfo_subject__ '
     # Owned names/IDs are explicit only when the entire noun reference ends
     # at a normal predicate or delimiter. Unmatched literal tails stay visible.
-    tail = r'(?=\s*(?:[?!.;:,]|$)|\s+(?:en|of|voor|bij|in|op|met|nu|dan|volgen|doen|aanpassen|toetsen|controleren|voldoet|past|valt|is|staat|heeft|had|kocht|koopt|toont|zegt|wacht|niet)\b)'
+    tail = (r'(?=\s*(?:[?!.;]|$)|\s*,\s*(?:niet|en|of|wat|hoe|waarom|gebruik|lees|nu|dan)\b|'
+            r'\s+(?:en|of|voor|bij|in|op|met|nu|dan|volgen|doen|aanpassen|toetsen|controleren|voldoet|past|valt|is|staat|heeft|had|kocht|koopt|toont|zegt|wacht|niet)\b)')
     bindings = [('plan', sid, target.get('name')), ('setup',sid,target.get('name')),
                 ('strategie',strategies[0]['strategy_id'],strategies[0].get('name'))]
     bot_requested = bool(re.search(r'\b(?:\w*bot|botvoorstel)\b',q))
     if bot_requested:
-        bot = _bot_row(question,scoped,asset)
+        bot = _bot_row(question,scoped,asset,selected_setup_id=sid)
         if (not bot or bot.get('setup_id') != sid
                 or bot.get('strategy_id') != strategies[0]['strategy_id']):
             return None
         bindings.append(('bot',bot.get('bot_id'),bot.get('name')))
     for kind,identity,name in bindings:
         if isinstance(name,str) and name:
-            pattern=rf'(?<!\w)(?:(?:{kind})\s+)?{re.escape(name.casefold())}(?!\w){tail}'
-            before=bound;q=re.sub(pattern,mark,q);explicit |= bound > before
+            literal=re.escape(name.casefold())
+            named=rf'(?:{literal}|“{literal}”|‘{literal}’|\"{literal}\"|\'{literal}\')'
+            pattern=rf'(?<!\w)(?:(?:{kind})\s+)?{named}(?!\w){tail}'
+            before=bound;q=re.sub(pattern,mark,q)
+            if bound > before:named_references.append((kind,identity,name))
         if type(identity) is int and identity > 0:
-            before=bound;q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit |= bound > before
+            before=bound;q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit_id |= bound > before
     meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
     aliases=[asset,setups[0].get('pair'),meta.get('display_name'),*meta.get('aliases',[])]
     aliases='|'.join(re.escape(a.casefold()) for a in sorted({str(a) for a in aliases if a},key=len,reverse=True))
     generic=(rf'\b(?:mijn|ons|onze|dit|deze)\s+(?:(?:opgeslagen|gekozen|huidige|bevestigde)\s+)?'
              rf'(?:(?:{aliases})[-\s]+)?(?:handelsplan|tradeplan|plan|setup|strategie|Paper[-\s]?bot|weekbot|botvoorstel|bot)\b{tail}')
+    coordinated=(rf'\bmijn\s+(?:(?:{aliases})[-\s]+)?(?:plan|setup)\s+en\s+'
+                 rf'(?:mijn\s+)?(?:botvoorstel|bot|strategie)\b{tail}')
+    q=re.sub(coordinated,mark,q,flags=re.I)
     q=re.sub(generic,mark,q,flags=re.I)
+    # Remove owned labels/IDs before interpreting a number as a requested
+    # score scenario. Numeric meaning still belongs to the existing complete
+    # condition projection, never to this ordinary-current recovery.
+    if re.search(r'\b(?:score|benchmark(?:score)?)\b[^.!?;]{0,30}\d|'
+                 r'\b(?:vanaf|bij|minstens)\s+\d|\bals\b[^.!?]*\b(?:score|benchmark)',q,re.I):
+        return None
     if (not bound or re.search(r'\b(?:\w*plan\w*|setups?|strategi\w*|\w*bot\w*)\b',q,re.I)
             or _DATE_ONLY.search(q) or re.search(r'\b(?:'+_MONTH_PATTERN+r')\b|\b(?:19|20)\d{2}\b',q,re.I)
             or re.search(r'\b(?:vorig\w*|afgelopen|gisteren|historisch\w*|yesterday|previous|draft|concept\w*|Live)\b',q,re.I)):
         return None
     residual=re.sub(r'\b(?:kocht|koopt)\b[^.!?]{0,80}\bniet\b|\bniets\s+gekocht\b|'
                     r'\bgeen\s+(?:Paper[-\s]?)?order(?:s)?(?:\s+geplaatst)?\b',' ',q,flags=re.I)
+    if any(char in residual for char in '\"\'“”‘’'):
+        return None  # Every quoted object label must have bound an owned name.
     selected_pair=str(setups[0].get('pair') or '').casefold()
     residual=re.sub(r'\b(?:niet|geen|zonder)\s+(?P<pair>[a-z][a-z0-9]*/(?:eur|usd|usdt))\b',
                     lambda m: m.group(0) if m['pair']==selected_pair else ' ',residual,flags=re.I)
+    # A corrective referent is a whole identity clause, not ignorable prose
+    # after a generic pointer. Accept only the already bound object; unknown
+    # literal names after punctuation must remain a resolver question.
+    for clause in re.split(r'[.!?;]\s*',residual):
+        naming=r'(?:genaamd|named|called|naam(?:\s+is)?|name\s+is|ik\s+noem(?:\s+(?:het|dit))?)'
+        correction=r'(?:ik\s+bedoel|bedoel\s+ik|ik\s+heb\s+het\s+over|het\s+gaat\s+om)'
+        if re.search(rf'\b(?:{correction}|{naming})\b',clause,re.I):
+            if not re.fullmatch(rf'\s*(?:(?:ik\s+bedoel|ik\s+heb\s+het\s+over|het\s+gaat\s+om|{naming})\s+'
+                                r'(?:(?:mijn|de|het)\s+)?__cfo_subject__|'
+                                r'(?:met\s+)?__cfo_subject__\s+bedoel\s+ik)\s*[, ]*',clause,re.I):
+                return None
     if re.search(r'\b(?:niet|geen|zonder|behalve|ander\w*|alternati\w*|other|except|maar)\b|'
                  r'\bof\s+(?:dit|dat|die|een\s+ander)\b',residual,re.I):
         return None
     inventories=[r['data'] for r in scoped if r.get('scope')=='read_saved_setup_inventory'
                  and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
-    if not explicit and continued_setup_id != sid:
+    if not explicit_id and continued_setup_id != sid:
         if (not inventories or any(r != inventories[0] for r in inventories)
                 or inventories[0].get('complete') is not True
                 or inventories[0].get('asset_filter') not in (None,asset)
                 or inventories[0].get('timeframe_filter') is not None):
             return None
         matching=[r for r in inventories[0].get('setups') or [] if isinstance(r,dict)
-                  and r.get('symbol')==asset and r.get('pair')==setups[0].get('pair')]
-        if len(matching)!=1 or matching[0].get('setup_id')!=sid:
+                  and r.get('symbol')==asset
+                  and (not positive_trading_pair_mentions(question) or r.get('pair')==setups[0].get('pair'))]
+        if (not positive_trading_pair_mentions(question)
+                and inventories[0].get('quote_currency_filter') is not None):
+            return None  # A page/model-selected quote cannot prove asset-wide uniqueness.
+        if named_references:
+            # Names are not globally unique keys. Resolve all supplied owned
+            # labels against the complete requested inventory, then require
+            # one parent and one child identity inside that parent.
+            candidates={row.get('setup_id') for row in matching}
+            for kind,identity,name in named_references:
+                def matching_ids(row):
+                    if kind in {'plan','setup'}:
+                        return [row.get('setup_id')] if row.get('name')==name else []
+                    field='linked_strategies' if kind=='strategie' else 'linked_bots'
+                    key='strategy_id' if kind=='strategie' else 'bot_id'
+                    return [child.get(key) for child in row.get(field) or []
+                            if isinstance(child,dict) and child.get('name')==name]
+                candidates &= {row.get('setup_id') for row in matching if matching_ids(row)}
+                chosen=[row for row in matching if row.get('setup_id')==sid]
+                if len(chosen)!=1 or matching_ids(chosen[0]) != [identity]:
+                    return None
+            if candidates != {sid}:
+                return None
+        elif len(matching)!=1 or matching[0].get('setup_id')!=sid:
             return None
         for call in tool_trace:
             args=call.get('arguments') or {}

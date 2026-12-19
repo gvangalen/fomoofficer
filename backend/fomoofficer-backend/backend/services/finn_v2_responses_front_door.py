@@ -8836,7 +8836,20 @@ class FinnResponsesFrontDoor:
                         call.answer_mode
                         if call.answer_mode != "list" or explicit_list else None
                     )
-                    if resolved_setup_ids or verified_answer_mode:
+                    position_resolution = read_result.get("position_plan_resolution") or {}
+                    if position_resolution.get("status") == "resolved_current_parent":
+                        parent_id = position_resolution.get("setup_id")
+                        proved_request = read_result.get("turn_request") or {}
+                        if (type(parent_id) is not int or parent_id <= 0
+                                or proved_request.get("target_ids") != [parent_id]
+                                or (resolved_setup_ids and set(resolved_setup_ids) != {parent_id})):
+                            return {"status": "unavailable", "reason": "position_plan_selection_conflict",
+                                    "results": []}
+                        # A model's collection answer mode cannot erase a
+                        # current owner parent already proved in this call.
+                        read_result["turn_request"] = {**proved_request,
+                            "target_ids": [parent_id], "answer_type": "explain"}
+                    elif resolved_setup_ids or verified_answer_mode:
                         read_result["turn_request"] = {
                             "target_ids": resolved_setup_ids,
                             **({"answer_type": verified_answer_mode} if verified_answer_mode else {}),

@@ -383,12 +383,14 @@ class FinnResponsesReadExecutor:
             "results": results,
         }
         if position_scope:
+            parent_changed = any(row.get("reason") == "position_plan_parent_changed" for row in results)
             output["position_plan_resolution"] = {
-                "status": "resolved_current_parent" if position_parent else "unresolved",
+                "status": ("parent_changed" if parent_changed else "resolved_current_parent"
+                           if position_parent else "unresolved"),
                 **(position_parent or {}),
                 "historical_order_pair_proven": False,
             }
-            if position_parent:
+            if position_parent and not parent_changed:
                 output["turn_request"] = {"target_ids": [position_parent["setup_id"]],
                     "focused_setup_id": position_parent["setup_id"],
                     "focused_strategy_id": position_parent["strategy_id"], "answer_type": "explain"}

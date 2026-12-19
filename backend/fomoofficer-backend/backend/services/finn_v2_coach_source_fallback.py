@@ -285,13 +285,45 @@ def _selected_setup_bot_ids(
             and type(bot.get("bot_id")) is int}
 
 
-def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str) -> dict[str, Any] | None:
+def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str,
+             *, selected_setup_id: int | None = None) -> dict[str, Any] | None:
     portfolios = _rows(evidence, "read_portfolio", asset)
     bots = portfolios[0].get("bots") or [] if portfolios else []
     active_requested = bool(re.search(r"\bactieve\s+" + re.escape(asset) + r"\s+Paper[-\s]?bot\b", question, re.I))
     matching = [bot for bot in bots if isinstance(bot, dict) and bot.get("is_live") is False
                 and (not active_requested or bot.get("is_active") is True)
                 and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset]
+    if selected_setup_id is not None:
+        if not _selected_setup_sources_match(evidence, asset, question, (), selected_setup_id):
+            return None
+        strategies = _rows(evidence, "read_linked_strategy", asset)
+        linked = _rows(evidence, "read_linked_bot", asset)
+        if (len(strategies) != 1 or len(linked) != 1
+                or type(strategies[0].get("strategy_id")) is not int
+                or linked[0].get("setup_id") != selected_setup_id
+                or linked[0].get("strategy_id") != strategies[0]["strategy_id"]
+                or type(strategies[0].get("setup_id")) is not int
+                or strategies[0]["setup_id"] != selected_setup_id
+                or strategies[0]["strategy_id"] <= 0
+                or type(linked[0].get("setup_id")) is not int
+                or type(linked[0].get("strategy_id")) is not int
+                or type(linked[0].get("bot_id")) is not int or linked[0]["bot_id"] <= 0
+                or linked[0].get("is_live") is not False):
+            return None
+        setup = _rows(evidence, "read_active_setup", asset)[0]
+        if any((row.get("symbol") not in (None, asset)
+                or row.get("pair") not in (None, setup.get("pair"))
+                or row.get("quote_currency") not in (None, setup.get("quote_currency"))
+                or (row.get("market_id") is not None
+                    and (row["market_id"] != setup.get("market_id")
+                         or type(row["market_id"]) is not type(setup.get("market_id")))))
+               for row in (*strategies, *linked)):
+            return None
+        matching = [bot for bot in matching
+                    if type(bot.get("setup_id")) is int and bot["setup_id"] == selected_setup_id
+                    and type(bot.get("strategy_id")) is int
+                    and bot["strategy_id"] == strategies[0]["strategy_id"]
+                    and type(bot.get("bot_id")) is int and bot["bot_id"] == linked[0].get("bot_id")]
     requested_pair, valid_scope = _requested_pair_scope(question, asset)
     if not valid_scope:
         return None
@@ -323,6 +355,18 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str) ->
     generic = generic or re.search(
         r"\bmijn\s+(?:plan|setup)\s+en\s+bot\b(?=\s*(?:\?|$))", question, re.I,
     )
+    generic = generic or re.search(
+        rf"\bmijn\s+(?:(?:{aliases})(?:/(?:EUR|USD|USDT))?[-\s]+)?"
+        r"(?:plan|setup)\s+en\s+(?:mijn\s+)?bot(?:voorstel)?\b"
+        r"(?=\s*(?:[?!.;]|$))", question, re.I,
+    )
+    if selected_setup_id is not None:
+        from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
+        setup = _rows(evidence, "read_active_setup", asset)[0]
+        parent = position_plan_inventory_target(question, {"results": list(evidence)}, asset=asset,
+                                                quote=str(setup.get("quote_currency") or ""))
+        generic = generic or bool(parent and parent["setup_id"] == selected_setup_id
+                                  and len(matching) == 1 and parent["bot_id"] == matching[0].get("bot_id"))
     if generic and len(matching) == 1:
         bot = matching[0]
         histories = _rows(evidence, "read_review_history", asset)
@@ -396,8 +440,9 @@ def _bot_status_fact(
 
 def _bot_evidence_consistent(
     question: str, evidence: tuple[dict[str, Any], ...], asset: str,
+    *, selected_setup_id: int | None = None,
 ) -> bool:
-    bot = _bot_row(question, evidence, asset)
+    bot = _bot_row(question, evidence, asset, selected_setup_id=selected_setup_id)
     if bot is None or bot.get("bot_id") is None:
         return False
     if asks_about_bot_plan_lineage(question) and not asks_about_bot_decision(question):
@@ -540,6 +585,27 @@ def _unqualified_saved_conditions_denied(paragraph: str) -> bool:
     return False
 
 
+def _setup_has_no_score_filter(setup: dict[str, Any]) -> bool:
+    condition = setup.get("saved_market_condition") or {}
+    return bool(isinstance(condition, dict) and condition.get("kind") == "none"
+                and condition.get("effect") == "no_score_filter"
+                and all(setup.get(key) is None for key in (
+                    "min_benchmark_score", "max_benchmark_score", "min_market_score", "max_market_score",
+                    "min_macro_score", "max_macro_score", "min_technical_score", "max_technical_score")))
+
+
+def _setup_execution_fact_lines(setup: dict[str, Any], strategy: dict[str, Any]) -> list[str]:
+    lines = []
+    frequency = {"daily": "dagelijkse", "weekly": "wekelijkse", "monthly": "maandelijkse"}.get(setup.get("dca_frequency"))
+    if setup.get("dca_trigger_mode") == "calendar" and frequency:
+        lines.append(f"- Dit is kalender-DCA met een {frequency} planning.")
+    amount, currency = _number(strategy.get("base_amount")), strategy.get("currency")
+    if (strategy.get("execution_mode") == "fixed" and amount is not None
+            and Decimal(amount.replace(",", ".")) > 0 and currency in {"EUR", "USD", "USDT"}):
+        lines.append(f"- Het opgeslagen vaste bedrag is {amount} {currency}.")
+    return lines
+
+
 def coach_source_coverage_gap(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     answer: str, question: str = "", user_time_zone: str | None = None,
@@ -559,9 +625,9 @@ def coach_source_coverage_gap(
     if not requested_score_pair_supported(answer, original_evidence, question=question):
         return "requested_score_pair_conflict"
     bound_bot = _requires_bound_bot(question, topics)
-    if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
+    if bound_bot and not _bot_evidence_consistent(question, evidence, asset, selected_setup_id=selected_setup_id):
         return "bot_evidence_ambiguous"
-    selected_bot = _bot_row(question, evidence, asset) if bound_bot else None
+    selected_bot = _bot_row(question, evidence, asset, selected_setup_id=selected_setup_id) if bound_bot else None
     linked_bot_ids = (_selected_setup_bot_ids(evidence, asset, selected_setup_id)
                       if selected_setup_id is not None else None)
     selected_pair = _requested_pair_scope(question, asset)[0] or (
@@ -747,9 +813,9 @@ def render_coach_source_fallback(
         return None
     evidence = scoped
     bound_bot = _requires_bound_bot(question, topics)
-    if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
+    if bound_bot and not _bot_evidence_consistent(question, evidence, asset, selected_setup_id=selected_setup_id):
         return None
-    selected_bot = _bot_row(question, evidence, asset) if bound_bot else None
+    selected_bot = _bot_row(question, evidence, asset, selected_setup_id=selected_setup_id) if bound_bot else None
     linked_bot_ids = (_selected_setup_bot_ids(evidence, asset, selected_setup_id)
                       if selected_setup_id is not None else None)
     selected_pair = _requested_pair_scope(question, asset)[0] or (
@@ -838,12 +904,7 @@ def render_coach_source_fallback(
                 strategy = (f"; gekoppelde strategie ‘{linked[0]['name']}’"
                             if len(linked) == 1 and linked[0].get("name") else "")
                 lines.append(f"- Plan: opgeslagen setup ‘{name}’{band}{strategy}.")
-                condition = setup.get("saved_market_condition") or {}
-                if (isinstance(condition,dict) and condition.get("kind")=="none"
-                        and condition.get("effect")=="no_score_filter"
-                        and all(setup.get(key) is None for key in (
-                            "min_benchmark_score","max_benchmark_score","min_market_score","max_market_score",
-                            "min_macro_score","max_macro_score","min_technical_score","max_technical_score"))):
+                if _setup_has_no_score_filter(setup):
                     no_score_filter_setup = setup
                     lines.append("- Deze setup heeft geen opgeslagen scorefilter; toets de overige instap- en risicoregels van dit plan.")
                 verified = True
@@ -1169,10 +1230,17 @@ def render_coach_source_fallback(
             next_label = "Volgende stap" if selected_setup_id is not None and "profile" not in topics else "Volgende controle"
             lines[-1] = (f"{next_label}: lees een verse {pair}-benchmark en toets die aan "
                          f"{low}–{high}, samen met de overige voorwaarden van deze setup.")
+    if len(setups) == 1 and _setup_has_no_score_filter(setups[0]):
+        no_score_filter_setup = setups[0]
     if no_score_filter_setup is not None:
+        saved_strategies = [row for row in _rows(evidence, "read_linked_strategy", asset)
+                            if row.get("setup_id") == no_score_filter_setup.get("setup_id")]
+        for fact in _setup_execution_fact_lines(no_score_filter_setup,
+                                                saved_strategies[0] if len(saved_strategies) == 1 else {}):
+            lines.insert(-1, fact)
         known_pair = str(no_score_filter_setup.get("pair") or asset)
         lines[0] = f"Je gelezen {known_pair}-setup heeft geen opgeslagen scorefilter."
-        lines[-1] = "Volgende controle: bekijk de opgeslagen instap- en risicoregels van deze setup; een scoregrens is hier geen opgeslagen instapvoorwaarde."
+        lines[-1] = "Volgende controle: bekijk de opgeslagen uitvoering en botstatus, samen met de overige instap- en risicoregels; een scoregrens is hier geen opgeslagen instapvoorwaarde."
     if any("Die order is niet aan dit voorstel gekoppeld" in line for line in lines):
         lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
                      "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")
@@ -1513,20 +1581,12 @@ def render_selected_setup_read_recovery(*, question, evidence, contract, locale=
         return None
     # Replace the generic closing check with the actual saved condition.
     body = body.split("\nVolgende stap:", 1)[0]
-    condition = setup.get("saved_market_condition") or {}
-    no_filter = (condition.get("kind") == "none" and condition.get("effect") == "no_score_filter"
-                 and all(setup.get(key) is None for key in (
-                     "min_benchmark_score", "max_benchmark_score", "min_market_score", "max_market_score",
-                     "min_macro_score", "max_macro_score", "min_technical_score", "max_technical_score")))
+    no_filter = _setup_has_no_score_filter(setup)
     if no_filter:
         body += "\n- Deze setup heeft geen opgeslagen scorefilter."
-    frequency = {"daily": "dagelijkse", "weekly": "wekelijkse", "monthly": "maandelijkse"}.get(setup.get("dca_frequency"))
-    if setup.get("dca_trigger_mode") == "calendar" and frequency:
-        body += f"\n- Dit is kalender-DCA met een {frequency} planning."
-    amount = _number(strategy.get("base_amount"))
-    currency = strategy.get("currency")
-    if amount is not None and Decimal(amount.replace(",", ".")) > 0 and currency in {"EUR", "USD", "USDT"}:
-        body += f"\n- Het opgeslagen vaste bedrag is {amount} {currency}." if strategy.get("execution_mode") == "fixed" else ""
+    for fact in _setup_execution_fact_lines(setup, strategy):
+        if fact not in body:
+            body += "\n" + fact
     unknown_units = strategy.get("price_currency_status") == "unconfirmed"
     if unknown_units:
         body += "\n- De valuta van de opgeslagen prijsniveaus is niet bevestigd; ik vergelijk die niet met de actuele koers."

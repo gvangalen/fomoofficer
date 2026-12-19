@@ -42,6 +42,8 @@ def test_ordinary_current_question_rebuilds_existing_typed_answer_after_bad_mode
     'Wat betekent mijn SOL/EUR-score voor mijn andere plan?',
     'Wat betekent mijn SOL/EUR-score voor mijn andere SOL/EUR-plan?',
     'Wat betekent mijn SOL/EUR-score voor mijn plan Onbekend?',
+    'Wat betekent mijn SOL/EUR-score voor mijn plan: Groei?',
+    'Wat betekent mijn SOL/EUR-score voor mijn plan, Groei?',
     'Wat betekent mijn SOL/EUR-score voor setup X?',
     'Wat betekent mijn SOL/EUR-score voor plan Groei?',
     'Wat betekent mijn SOL/EUR-score voor mijn plan in 2025?',
@@ -105,3 +107,113 @@ def test_coach_inventory_timeframe_is_user_owned_not_model_or_page(written,expec
         instructions=front._model_led_instructions("nl"),conversation_context={},verified_asset="SOL"))
     assert calls
     assert calls[0].inputs.get("timeframe")==expected
+
+
+@pytest.mark.parametrize('quote_filter',[None,'EUR'])
+def test_implicit_asset_reference_cannot_choose_one_of_different_quote_plans(quote_filter):
+    q='Wat zou jij doen met mijn SOL-plan? Lees alleen.'
+    rows=current_rows();inv=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')
+    inv['quote_currency_filter']=quote_filter
+    if quote_filter is None:
+        inv['setups'].append(dict(inv['setups'][0],setup_id=10,name='Andere USDT strategie',
+            pair='SOL/USDT',quote_currency='USDT',market_id=2));inv['setup_count']=2
+    assert ordinary_coach_recovery_subject(q,contract(q),tuple(rows)) is None
+
+
+@pytest.mark.parametrize('asset,quote,market',[('BTC','EUR',2),('SOL','USDT',3),('AAPL','USD',None)])
+def test_coordinated_plan_and_bot_proposal_uses_one_proved_current_parent(asset,quote,market):
+    q=f'Wat zou jij doen met mijn {asset}/{quote}-plan en botvoorstel? Lees alleen.'
+    rows=current_rows()
+    for r in rows:
+        data=r['data']
+        if r['scope'] in {'read_active_asset','read_active_setup','read_linked_strategy','read_asset_scores','read_linked_bot'}:
+            data.update(symbol=asset,pair=f'{asset}/{quote}',quote_currency=quote,market_id=market)
+            if r['scope']=='read_active_asset' and market is None:data['pair']=None
+            r['asset']=asset
+        if r['scope']=='read_portfolio':
+            data['bots'][0].update(symbol=asset,name='Eigen bot')
+        if r['scope']=='read_saved_setup_inventory':
+            data['asset_filter']=asset;data['quote_currency_filter']=quote
+            data['setups'][0].update(symbol=asset,pair=f'{asset}/{quote}',quote_currency=quote,market_id=market)
+    rows.append(dict(scope='read_review_history',status='completed',asset=asset,data=dict(latest_bot_decisions=[dict(
+        bot_id=7,symbol=asset,pair=f'{asset}/{quote}',is_live=False,bot_pair_bound=True,action='hold',
+        decision_at='2026-12-18T13:12:22+00:00',decision_reason='Opgeslagen voorwaarden passen niet.')])) )
+    c=contract(q);c['targets'][0]['evidence']['symbol']=asset;c['coach_evidence_plan']['topics']=['setup','score','bot']
+    assert ordinary_coach_recovery_subject(q,c,tuple(rows))
+    prepared=SimpleNamespace(response=SimpleNamespace(text='Bij score 50 of hoger valt je score binnen de opgeslagen band 90–100.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result.reason
+    assert result.reason=='coach_score_condition_source_recovered'
+    assert '90–100' in result.text and '50' in result.text and 'Eigen plan' in result.text
+
+
+@pytest.mark.parametrize('q',[
+    'Wat zou jij doen met mijn SOL/EUR-plan, genaamd Groei? Lees alleen.',
+    'Wat zou jij doen met mijn SOL/EUR-plan, “Groei”? Lees alleen.',
+    'Wat zou jij doen met mijn SOL/EUR-plan? Ik bedoel Groei. Lees alleen.',
+    'Wat zou jij doen met mijn SOL/EUR-plan? Genaamd Groei. Lees alleen.',
+    'Wat zou jij doen met mijn SOL/EUR-plan? Called Growth. Lees alleen.',
+])
+def test_unknown_apposition_or_correction_never_recovers_an_unsolicited_current_plan(q):
+    rows=current_rows();c=contract(q)
+    assert ordinary_coach_recovery_subject(q,c,tuple(rows)) is None
+    prepared=SimpleNamespace(response=SimpleNamespace(text='Bij score 50 of hoger valt je score binnen de opgeslagen band 90–100.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert result.status=='clarification_required'
+    assert result.reason!='coach_score_condition_source_recovered'
+
+
+@pytest.mark.parametrize('reference',['Ik bedoel Eigen plan.','Ik bedoel “Eigen plan”.','Ik heb het over mijn Eigen plan.'])
+def test_an_explicit_owned_correction_still_binds_the_exact_current_subject(reference):
+    q=f'Wat zou jij doen met mijn SOL/EUR-plan? {reference} Lees alleen.'
+    assert ordinary_coach_recovery_subject(q,contract(q),tuple(current_rows()))
+
+
+def test_a_duplicate_name_across_quotes_is_not_an_explicit_parent_identity():
+    q='Wat zou jij doen met mijn SOL-plan? Ik bedoel Eigen plan. Lees alleen.'
+    rows=current_rows();inv=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')
+    inv['quote_currency_filter']=None
+    inv['setups'].append(dict(inv['setups'][0],setup_id=10,pair='SOL/USDT',quote_currency='USDT',market_id=2));inv['setup_count']=2
+    assert ordinary_coach_recovery_subject(q,contract(q),tuple(rows)) is None
+
+
+def test_complete_current_position_source_recovers_score_free_meaning_with_an_unrelated_plan():
+    q='Wat betekent mijn SOL/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.'
+    rows=current_rows();parent=next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    parent.update(min_benchmark_score=None,max_benchmark_score=None,setup_type='dca',dca_frequency='daily',dca_trigger_mode='calendar',
+        saved_market_condition=dict(kind='none',effect='no_score_filter'))
+    inv=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')
+    inv['setups'][0]=dict(parent,linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],
+        linked_strategies=[dict(strategy_id=11,name='Eigen strategie')])
+    inv['setups'].append(dict(inv['setups'][0],setup_id=10,name='Ander plan',linked_bots=[],linked_strategies=[]));inv['setup_count']=2
+    next(r['data'] for r in rows if r['scope']=='read_portfolio')['environment']='paper'
+    next(r['data'] for r in rows if r['scope']=='read_linked_strategy').update(base_amount=10,execution_mode='fixed',currency='EUR')
+    next(r['data'] for r in rows if r['scope']=='read_linked_bot').update(symbol='SOL',quote_currency='EUR',mode='manual',is_active=False,operational_status='paused')
+    rows.append(dict(scope='read_review_history',status='completed',asset='SOL',data=dict(latest_bot_decisions=[dict(
+        bot_id=7,symbol='SOL',pair='SOL/EUR',is_live=False,bot_pair_bound=True,action='hold',
+        decision_at='2026-12-18T13:12:22+00:00',decision_reason='Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.')])) )
+    c=contract(q);c['coach_evidence_plan']['topics']=['setup','score','bot','portfolio']
+    assert ordinary_coach_recovery_subject(q,c,tuple(rows))
+    prepared=SimpleNamespace(response=SimpleNamespace(text='De score moet minstens 90 zijn om binnen je band te vallen.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result.reason
+    assert result.reason=='coach_score_condition_source_recovered'
+    assert 'geen opgeslagen scorefilter' in result.text
+    assert 'dagelijkse' in result.text and '10 EUR' in result.text
+    assert '90–100' not in result.text
+
+
+
+def test_named_score_free_setup_does_not_repeat_saved_execution_amount():
+    from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
+    rows=current_rows();setup=next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    setup.update(min_benchmark_score=None,max_benchmark_score=None,setup_type='dca',dca_frequency='daily',dca_trigger_mode='calendar',saved_market_condition=dict(kind='none',effect='no_score_filter'))
+    next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')['setups']=[dict(setup)]
+    next(r['data'] for r in rows if r['scope']=='read_linked_strategy').update(base_amount=10,execution_mode='fixed',currency='EUR')
+    text=render_selected_setup_read_recovery(question='Eigen plan',evidence=tuple(rows),contract=contract('Eigen plan'),user_time_zone='Europe/Amsterdam')
+    assert text
+    assert text.count('Het opgeslagen vaste bedrag is 10 EUR.')==1
+    assert text.count('kalender-DCA met een dagelijkse planning')==1
