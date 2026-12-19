@@ -3,6 +3,23 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { explicitQuestionPairs } from "../lib/finnAssetIsolation.js";
 
+test("CFO question label follows explicit pair corrections without hiding real comparisons", () => {
+  for (const [question, expected] of [
+    ["Ik bedoel BTC/USDT, niet BTC/EUR. Wat is de score?", ["BTC/USDT"]],
+    ["BTC/EUR, niet BTC/USDT.", ["BTC/EUR"]],
+    ["SOL/USDT, niet SOL/EUR.", ["SOL/USDT"]],
+    ["AAPL/USD, not MSFT/USD.", ["AAPL/USD"]],
+    ["Vergelijk BTC/EUR en BTC/USDT, niet handelen.", ["BTC/EUR", "BTC/USDT"]],
+    ["Niet BTC/EUR. Lees alleen.", []],
+  ]) {
+    assert.deepEqual(explicitQuestionPairs([
+      { role: "user", text: "De score van BTC/EUR?" },
+      { role: "assistant", text: "EUR score." },
+      { role: "user", text: question },
+    ], ["BTC", "SOL", "AAPL", "MSFT"]), expected);
+  }
+});
+
 test("CFO distinguishes explicitly named question pairs from page context", () => {
   assert.deepEqual(explicitQuestionPairs([
     { role: "user", text: "Wat vind je van SOL/EUR?" },
