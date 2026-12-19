@@ -347,3 +347,34 @@ def test_same_condition_projection_works_without_a_coach_phrase_classifier():
     result=_minimal_read_answer(message=question,prepared=prepared,owner_user_id=7,conversation_id='conv-7')
     assert result.status=='completed' and result.reason=='saved_score_condition_projected'
     assert '61–75' in result.text and '36,7' in result.text
+
+
+@pytest.mark.parametrize('claim',[
+ 'Bij score 61–75 valt die niet binnen je opgeslagen scorezone.',
+ 'Als de score tussen 61 en 75 ligt, voldoet die niet aan je scorevoorwaarde.',
+ 'Als de score tussen 61 en 75 ligt, voldoet hij aan de koopzone en de huidige score voldoet ook.',
+])
+@pytest.mark.parametrize('asset,quote,market',[('AAPL','USD',None),('SOL','EUR',1),('SPY','USD',None)])
+def test_ordinary_plan_answer_does_not_deliver_reviewed_contradiction(claim,asset,quote,market):
+ draft=(f'Voor je opgeslagen plan Eigen plan ({asset}/{quote}) is de laatst beschikbare '
+        'benchmarkscore 36,7; die ligt onder je opgeslagen ondergrens van 61. '+claim+
+        ' Controleer bij de volgende scoremeting of de score onder de ondergrens van 61 '
+        'blijft en bekijk de volledige band 61–75.')
+ result=answer_for(draft,range_rows(asset,quote,market),'Leg mijn opgeslagen plan uit. Lees alleen.')
+ assert claim not in result.text
+
+@pytest.mark.parametrize('a,b,gap',[(61,75,True),(55,61,True),(75,80,True),(55,60,False),(76,80,False)])
+def test_negative_range_requires_disjoint_inclusive_interval(a,b,gap):
+ result=saved_score_condition_claim_gap(f'Bij score {a}–{b} valt die niet binnen je opgeslagen scorezone.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))
+ assert bool(result)==gap
+
+
+@pytest.mark.parametrize('point,expected_gap',[(70,True),(76,False)])
+@pytest.mark.parametrize('predicate',['valt buiten de opgeslagen scorezone','is niet geschikt voor mijn plan'])
+def test_score_fit_and_polarity_use_the_same_predicate(point,expected_gap,predicate):
+    gap=saved_score_condition_claim_gap(f'Een score van {point} {predicate}.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))
+    assert bool(gap)==expected_gap
+
+
+def test_unfulfilled_hypothetical_cannot_be_called_fulfilled():
+    assert saved_score_condition_claim_gap('Als de score 76 is, dan is de scorevoorwaarde vervuld.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))

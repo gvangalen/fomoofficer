@@ -361,10 +361,10 @@ def saved_score_condition_claim_gap(
     fit = re.compile(
         r"\b(?:binnen|inside|within)\b[^;.!?\n]{0,65}\b(?:zone|band|range|koopzone|scorezone)\b|"
         r"\b(?:voldoet|voldoen|satisf(?:y|ies)|meets?|eligible|qualifies|genug|ausreichend|erfüllt|"
-        r"genoeg|voldoende|sufficient|enough|geschikt|goed)\b|"
+        r"genoeg|voldoende|sufficient|enough|geschikt|goed|vervuld|fulfilled|satisfied)\b|"
         r"\b(?:past|fits?|passt)\b[^;.!?\n]{0,55}\b(?:plan|setup|zone|range|band)\b|"
         r"\b(?:kan|mag|kunt|can|may|darf|kann)\b[^;.!?\n]{0,70}\b(?:kopen|bijkopen|instappen|buy|kaufen)\b", re.I)
-    outside = re.compile(r"\b(?:buiten|outside)\b[^;.!?\n]{0,65}\b(?:zone|band|range|scorevoorwaarde)\b", re.I)
+    outside = re.compile(r"\b(?:buiten|outside)\b[^;.!?\n]{0,65}\b(?:zone|band|range|scorevoorwaarde|scorezone|koopzone|scoreband)\b", re.I)
     score_word = re.compile(r"\b(?:score|benchmark|scorezone|koopzone|scoreband)\w*\b", re.I)
     bridge = r"(?:\s+(?:(?:een|a|einen?)\s+)?(?:benchmark)?score(?:\s+(?:van|of|von))?)?\s*"
     operations = (
@@ -482,7 +482,10 @@ def saved_score_condition_claim_gap(
             )
             necessity = any(re.fullmatch(form,proof,re.I) for form in necessary_forms)
             predicates = list(fit.finditer(clause))
-            if (len(predicates)>1 and any(start>predicates[0].end() for start,_ in comparison_spans)):
+            if (len(predicates)>1 and (conditional or any(
+                    start>predicates[0].end() for start,_ in comparison_spans))):
+                # A hypothetical antecedent cannot authorize a separate current
+                # assertion later in the same clause. Each needs its own proof.
                 return 'score_condition_compound_predicates_unverified'
         points = [Decimal(m['n']) for m in re.finditer(
             rf"\b(?:score(?:\s+(?:van|of|von))?|bij|at|bei)\s+(?P<n>{number})", remaining, re.I)]
@@ -514,7 +517,10 @@ def saved_score_condition_claim_gap(
         outside_match = outside.search(remaining)
         outside_negative = bool(outside_match and not re.search(
             r"\b(?:niet|not|nicht)\s*$", remaining[:outside_match.start()],re.I))
-        negative_fit = outside_negative or bool(re.search(
+        negated_predicate = any(re.search(
+            r"\b(?:niet|not|nicht)\s+(?:(?:meer|langer|yet|longer)\s+)?$",
+            remaining[:match.start()], re.I) for match in fit.finditer(remaining))
+        negative_fit = outside_negative or negated_predicate or bool(re.search(
             r"\b(?:niet|not|nicht)\s+(?:aan|bij|binnen|inside|within|eligible|genoeg|voldoende|meet|satisfy)\b|"
             r"\b(?:voldoet|voldoen|meets?|satisfies|erfüllt)\s+(?:(?:nu|dan|nog|mijn\s+score|de\s+score)\s+)?(?:niet|not|nicht)\b", remaining, re.I))
         if negative_fit and len(list(fit.finditer(clause))) > 1:
@@ -531,9 +537,13 @@ def saved_score_condition_claim_gap(
                     return 'score_condition_negative_interval_conflict'
             elif not subset(claimed,allowed):
                 return 'score_condition_interval_conflict'
+        variable_rule = conditional or bool(comparisons) or bool(re.match(
+            r"\s*(?:een|elke|iedere|a|any|each)\s+(?:benchmark)?score\b",clause,re.I))
         for interval in ranges:
             if not subset(interval,domain):
                 return 'score_condition_bounds_invalid'
+            if negative_fit and variable_rule and nonempty(intersect((allowed,interval))):
+                return 'score_condition_negative_interval_conflict'
             if not negative_fit and not subset(interval,allowed):
                 return 'score_condition_interval_conflict'
         if evaluation and not necessity:
@@ -542,7 +552,6 @@ def saved_score_condition_claim_gap(
                     return 'score_condition_point_conflict'
             # Printing the correct band never proves that the CURRENT score
             # meets it. Only a genuine conditional/quantified rule avoids this.
-            variable_rule = conditional or bool(comparisons) or bool(re.match(r"\s*(?:een|elke|iedere|a|any|each)\s+(?:benchmark)?score\b",clause,re.I))
             if not variable_rule:
                 if current_score is None:
                     return 'score_condition_current_fit_unverified'

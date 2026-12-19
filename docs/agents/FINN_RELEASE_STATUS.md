@@ -6,19 +6,29 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Saved score-band meaning repair (19 December 2026)
 
-Phase: `SOURCE_REVIEW_PENDING`. Branch `codex/cfo-plan-score-band-proof-20261219`.
-Main/live1a7b4ce0a remains unchanged. Prior official QA is terminal, no active
-protected run. One related P2 in a reopening followup drops upper75 from a
-saved61–75 condition. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
-Measured corrective development slice617passed. Original failure reproduced for
-AAPL/SOL/SPY. Initial independent source reviews on68efb527a were NOT CLEARED;
-their unchanged reports are retained under docs/operations/cfo-score-band-*-68efb527a.md.
-Corrective code covers their reported findings and directly projects verified
-score-condition answers from the existing current-source renderer. Both band
-limits remain enforced. This is awaiting fresh independent source review.
-All64 existing provider cases/rubric remain; expanded39journeys/75turns are not
-yet executed on this revision. Full backend/provider/worker gates pending.
-No new candidate/CI/deployment or live acceptance yet.
+Phase: `LOCAL_CORRECTIVE_REPAIR_AFTER_SOURCE_QA_REJECTION`.
+Primary branch `codex/cfo-plan-score-band-proof-20261219` remains frozen at
+2a441aeba for the running complete75-turn provider measurement. Isolated
+corrective development branch `codex/cfo-score-band-review-repair-20261219`
+shares that base but changes no loaded API/worker source during the measurement.
+Main/live1a7b4ce0a is unchanged; no official protected QA is active for this batch.
+[Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+Initial68ef source rejection is retained. On2a441 source Security and Architecture
+have no scoped blocker, but independent QA is **NOT_ACCEPTED_SOURCE**: negative
+range overlap and hypothetical/current compound assertions survive ordinary
+plan-answer delivery. Exact reports retained under cfo-score-band-*-2a441aeba.md.
+Own red regressions12fail/2pass reproduced those findings. Isolated corrective
+code now has636focused tests passing; source clearance remains pending.
+Full frozen2a441 backend:8341passed/1failed/10existing skips. The failed
+no-proposal fixture uses18December, now aged beyond the Paper freshness limit;
+corrective test uses relative time and explicitly covers fresh and48hour-stale
+states,174module tests pass. Production freshness behavior is unchanged.
+Frontend typecheck/152commands/13proposals/audit0 passed on2a441; entire frontend
+tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous tested baseline.
+All64 original provider cases/rubric retained; full39journeys/75turns measurement
+is running on2a441 and has already shown unnecessary score-band clarification
+on broader position/coaching questions. No provider acceptance claimed.
+No candidate/CI/deployment or new live acceptance. Worker gate not yet rerun.
 All prior failure and scope limits remain unchanged.
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
