@@ -8,7 +8,7 @@ import { manualOrderApi } from '../../services/manualOrderApi';
 import { orderReviewReady, reviewedOrderPayload, type OrderIntent, type OrderPreview } from '../../services/manualOrderReview';
 import { botUpdateErrorMessage } from '../../services/botRiskAcknowledgement';
 import { readOrderRecovery, saveOrderRecovery, clearOrderRecovery } from '../../services/manualOrderStorage';
-import { acquireManualOrder, releaseManualOrder } from '../../services/manualOrderCoordinator';
+import { acquireManualOrder, releaseManualOrder, acquireBrowserManualOrder } from '../../services/manualOrderCoordinator';
 import { terminalManualOrder, parsePendingManualOrder, type PendingManualOrder } from '../../services/manualOrderRecovery';
 import { AppButton } from '../buttons/AppButton';
 
@@ -105,7 +105,9 @@ export function ManualOrderPanel({ bot, onUpdated }: { bot: Bot; onUpdated: () =
     lock.current = true; setBusy(true); setError(null);
     const run = generation.current;
     if (!acquireManualOrder(recoveryKey)) {lock.current=false;setBusy(false);setError('Een andere orderbeoordeling voor deze bot loopt nog.');return;}
+    let releaseBrowser = () => {};
     try {
+      releaseBrowser = await acquireBrowserManualOrder(recoveryKey);
       const existing = await readOrderRecovery(recoveryKey);
       if (existing) {setPending(parsePendingManualOrder(existing));setReview(null);throw new Error('De vorige order moet eerst definitief worden gecontroleerd.');}
       if (Date.now() - review.at > 60000) throw new Error('Beoordeling verlopen. Vraag een nieuwe preview aan.');
@@ -131,14 +133,22 @@ export function ManualOrderPanel({ bot, onUpdated }: { bot: Bot; onUpdated: () =
       onUpdated();
     } catch (e) {
       if (alive.current && run === generation.current) { setError(`${botUpdateErrorMessage(e)} Controleer eerst Alle trades voordat je opnieuw een order beoordeelt.`); setReview(null); }
-    } finally { releaseManualOrder(recoveryKey); lock.current = false; if (alive.current) setBusy(false); }
+    } finally { releaseBrowser(); releaseManualOrder(recoveryKey); lock.current = false; if (alive.current) setBusy(false); }
   }
   async function checkPending() {
     if (lock.current || !pending) return;
+    if (!acquireManualOrder(recoveryKey)) return;
     lock.current = true; setBusy(true); setError(null);
+    let releaseBrowser = () => {};
     try {
+      releaseBrowser = await acquireBrowserManualOrder(recoveryKey);
       const state = await manualOrderApi.status(bot.id, pending.idempotencyKey);
       if (state.found && terminalManualOrder(state.status)) {
+        const stored = await readOrderRecovery(recoveryKey);
+        if (stored && parsePendingManualOrder(stored).idempotencyKey !== pending.idempotencyKey) {
+          if (alive.current) setPending(parsePendingManualOrder(stored));
+          return;
+        }
         await clearOrderRecovery(recoveryKey);
         if (alive.current) {setPending(null);intentKey.current=null;setResult(state);onUpdated();}
       } else if (alive.current) {
@@ -147,16 +157,17 @@ export function ManualOrderPanel({ bot, onUpdated }: { bot: Bot; onUpdated: () =
         setPending(waiting);setResult(state);onUpdated();
       }
     } catch (e) {if(alive.current)setError(botUpdateErrorMessage(e));}
-    finally {lock.current=false;if(alive.current)setBusy(false);}
+    finally {releaseBrowser();releaseManualOrder(recoveryKey);lock.current=false;if(alive.current)setBusy(false);}
   }
   async function assess() {
     if (lock.current || pending || !recoveryReady) return;
     lock.current = true; setBusy(true); setError(null); setAssessmentPrompt(false);
     const run = ++generation.current;
     if (!acquireManualOrder(recoveryKey)) {lock.current=false;setBusy(false);return;}
-    try { const existing=await readOrderRecovery(recoveryKey);if(existing){setPending(parsePendingManualOrder(existing));throw new Error('Controleer eerst de vorige order.');} await freshBot(); const response = await manualOrderApi.assess(bot.id, bot.isLive); if (bot.isLive && response.status !== 'assessment_only_no_order') throw new Error('Onverwachte beoordelingsstatus; controleer de bot.'); if (alive.current && run === generation.current) { setResult(response); onUpdated(); } }
+    let releaseBrowser=()=>{};
+    try { releaseBrowser=await acquireBrowserManualOrder(recoveryKey); const existing=await readOrderRecovery(recoveryKey);if(existing){setPending(parsePendingManualOrder(existing));throw new Error('Controleer eerst de vorige order.');} await freshBot(); const response = await manualOrderApi.assess(bot.id, bot.isLive); if (bot.isLive && response.status !== 'assessment_only_no_order') throw new Error('Onverwachte beoordelingsstatus; controleer de bot.'); if (alive.current && run === generation.current) { setResult(response); onUpdated(); } }
     catch (e) { if (alive.current && run === generation.current) setError(botUpdateErrorMessage(e)); }
-    finally { releaseManualOrder(recoveryKey); lock.current = false; if (alive.current) setBusy(false); }
+    finally { releaseBrowser(); releaseManualOrder(recoveryKey); lock.current = false; if (alive.current) setBusy(false); }
   }
   const cash = record(review?.preview.portfolio_cash_context);
   const guards = record(review?.preview.live_order_guardrails || review?.preview.guardrails);

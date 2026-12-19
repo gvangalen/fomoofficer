@@ -7,3 +7,15 @@ export function acquireManualOrder(key: string) {
   return true;
 }
 export function releaseManualOrder(key: string) { active.delete(key); }
+
+/** Native needs the process mutex; web also needs a cross-tab exclusive lock. */
+export async function acquireBrowserManualOrder(key: string): Promise<() => void> {
+  if (typeof document === 'undefined') return () => {};
+  if (typeof navigator === 'undefined' || !navigator.locks) throw new Error('Veilige ordervergrendeling is niet beschikbaar in deze browser.');
+  return new Promise((resolve, reject) => {
+    navigator.locks.request(key, {ifAvailable: true}, lock => {
+      if (!lock) {reject(new Error('Een order voor deze bot wordt in een ander venster verwerkt.'));return;}
+      return new Promise<void>(release => resolve(release));
+    }).catch(reject);
+  });
+}

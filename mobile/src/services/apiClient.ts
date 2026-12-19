@@ -33,11 +33,11 @@ function webCsrfToken(): string | null {
 }
 
 declare const process: {
-  env?: Record<string, string | undefined>;
+  env: Record<string, string | undefined>;
 };
 
-const configuredApiBaseUrl = process.env?.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
-const forceRemoteDevApi = process.env?.EXPO_PUBLIC_DEV_REMOTE_API === '1';
+const configuredApiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+const forceRemoteDevApi = process.env.EXPO_PUBLIC_DEV_REMOTE_API === '1';
 
 function isRemoteProductionUrl(value: string | undefined) {
   if (!value) return false;
