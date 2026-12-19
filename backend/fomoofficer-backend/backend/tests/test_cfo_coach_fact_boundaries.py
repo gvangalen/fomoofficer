@@ -207,6 +207,36 @@ def test_selected_setup_explanation_keeps_facts_without_invented_parenthesized_u
     assert '€240 cash' in answer.text and 'kostprijs is €10' in answer.text
 
 
+@pytest.mark.parametrize('quoted', ['"entry (€100)"', '“entry (€100)”', "'entry (€100)'", '‘entry (€100)’'])
+def test_parenthesized_unit_repair_preserves_quoted_user_data(quoted):
+    claim = 'Je opgeslagen portefeuilledoel is ' + quoted + '.'
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence()) == claim
+
+
+def test_parenthesized_unit_repair_preserves_attributed_goal_and_repairs_separate_claim():
+    import json
+    rows = deepcopy(evidence()); rows[0]['data']['portfolio_goal'] = 'entry (€100)'
+    attributed = 'Je opgeslagen portefeuilledoel is ' + json.dumps(rows[0]['data']['portfolio_goal']) + '.'
+    claim = attributed + ' De instap (€100) is opgeslagen.'
+    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows)
+    assert repaired.startswith(attributed + ' De instap (100)')
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(repaired, rows)
+
+
+@pytest.mark.parametrize('change', ['missing_setup', 'other_setup', 'other_pair', 'other_market', 'bool_market', 'target_mismatch'])
+def test_parenthesized_unit_repair_requires_selected_parent_instrument(change):
+    rows = list(deepcopy(evidence())); contract = {'targets': [{'setup_id': 9}]}
+    setup = next(item for item in rows if item['scope'] == 'read_active_setup')
+    if change == 'missing_setup': rows.remove(setup)
+    if change == 'other_setup': setup['data']['setup_id'] = 999
+    if change == 'other_pair': setup['data']['pair'] = 'SOL/USDT'
+    if change == 'other_market': setup['data']['market_id'] = 99
+    if change == 'bool_market': setup['data']['market_id'] = True
+    if change == 'target_mismatch': contract['targets'][0]['setup_id'] = 999
+    claim = 'De instap (€100) is opgeslagen.'
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, contract) == claim
+
+
 @pytest.mark.parametrize('clock,valid',[
     ('18 december 2026 om 14:22:22 CET',True),
     ('18 december 2026 om 13:22:22 UTC',True),

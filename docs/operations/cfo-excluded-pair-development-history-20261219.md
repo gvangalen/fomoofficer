@@ -156,3 +156,19 @@ Other unsupported unit wording remains rejected. Existing source, identity,
 price, profile and turn-contract checks still apply. The actual retained
 answers now complete in local in-memory replay; these diagnostics do not
 replace a fresh provider matrix or independent content/live QA.
+
+
+## a3105162e — source review blocked before provider run
+
+Time-only clock review found no scoped blocker. Security and Architecture
+found that parenthesized-unit normalization could alter quoted user data or
+use a same-number strategy belonging to another selected parent. Their
+reports are retained unmodified. The full backend run was interrupted after
+source changes; it is not an immutable-source release gate. No fresh provider
+or production run was started on this revision.
+
+Next batch requires one matching active setup and linked strategy with exact
+setup/symbol/pair/market identity, matching explicit turn target, and retains
+all quoted text. Wrong-parent, wrong-market, missing-parent and literal-goal
+regressions are added. Actual retained failing provider answer still replays
+completed with verified units removed only from its selected saved fields.

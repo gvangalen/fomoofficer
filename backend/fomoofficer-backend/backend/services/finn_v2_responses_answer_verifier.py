@@ -301,7 +301,7 @@ class FinnResponsesAnswerVerifier:
         return True
 
     @staticmethod
-    def _repair_parenthesized_unconfirmed_units(answer: str, evidence) -> str:
+    def _repair_parenthesized_unconfirmed_units(answer: str, evidence, contract=None) -> str:
         """Remove invented units only from exact saved, parenthesized fields.
 
         This cannot confirm a currency or repair a different numeric value.
@@ -315,13 +315,40 @@ class FinnResponsesAnswerVerifier:
         row = rows[0]
         if row.get("price_currency_status") != "unconfirmed":
             return answer
+        setups = [item["data"] for item in evidence
+                  if item.get("scope") == "read_active_setup" and item.get("status") == "completed"
+                  and isinstance(item.get("data"), dict)]
+        if not setups or any(setup != setups[0] for setup in setups):
+            return answer
+        setup = setups[0]
+        if (type(setup.get("setup_id")) is not int or setup["setup_id"] <= 0
+                or row.get("setup_id") != setup["setup_id"]
+                or any(row.get(key) != setup.get(key) for key in ("symbol", "pair", "market_id"))
+                or not setup.get("symbol") or not setup.get("pair")
+                or type(row.get("market_id")) is bool or type(setup.get("market_id")) is bool):
+            return answer
+        targets = (contract or {}).get("targets") or []
+        if targets and (len(targets) != 1 or not isinstance(targets[0], dict)
+                        or targets[0].get("setup_id") != setup["setup_id"]):
+            return answer
+        from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+        scoped = exact_pair_read_evidence(tuple(evidence), setup["symbol"], setup["pair"])
+        if scoped is None or any(item not in scoped for item in evidence
+                                if item.get("scope") in {"read_active_setup", "read_linked_strategy"}):
+            return answer
         pattern = re.compile(
             r"(?P<label>\b(?:entry|instap(?:prijs|niveau)?|stop(?:[- ]?loss)?|targets?|doel|koersdoel)\b)"
             r"(?P<open>\s*\(\s*)(?P<prefix>US\$|USDT|USD|EUR|€|\$)?\s*"
             r"(?P<number>\d+(?:[.,]\d+)?)(?:\s*(?P<suffix>US\$|USDT|USD|EUR|€|\$))?"
             r"(?P<close>\s*\))", re.I,
         )
+        # Quoted user goals and entity labels are data, not a field whose
+        # unit may be normalized. Leave quoted wording byte-for-byte intact.
+        quoted_spans = [(m.start(), m.end()) for m in re.finditer(
+            r'"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|\'[^\'\n]*\'', answer)]
         def replace_field(match):
+            if any(start <= match.start() < end for start, end in quoted_spans):
+                return match[0]
             if not (match["prefix"] or match["suffix"]) or (match["prefix"] and match["suffix"]):
                 return match[0]
             label = match["label"].lower()

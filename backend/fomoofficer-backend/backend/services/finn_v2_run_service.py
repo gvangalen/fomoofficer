@@ -2674,7 +2674,9 @@ def _minimal_read_answer(
             }.get(language, "Dit antwoord klopt niet met je opgeslagen profiel."),
             "profile_presence_conflicts_with_source", evidence,
         )
-    text = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(text, evidence)
+    text = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(
+        text, evidence, getattr(prepared.response, "turn_contract", None),
+    )
     if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
         from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
         partial = render_profile_plan_source_recovery(
