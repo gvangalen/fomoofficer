@@ -123,27 +123,23 @@ POSITION_PLAN_READS = ("read_active_setup", "read_linked_strategy", "read_asset_
 
 
 def current_position_plan_request(message: str) -> bool:
-    """Current position lineage, excluding a different target or dated state."""
-    from backend.services.finn_v2_bot_decision_advice_contract import requested_bot_environment
-    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
-    return bool(
-        re.search(r"\b(?:mijn|my|mein\w*)\b", message, re.I)
-        and re.search(r"\b(?:positie|position)\b", message, re.I)
-        and requested_bot_environment(message) not in {"live", "ambiguous"}
-        and not re.search(r"\blive\b", message, re.I)
-        and not _DATE_ONLY.search(message)
-        and not re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", message, re.I)
-        and not re.search(
-            r"[\"'‘’“”]|\b(?:genaamd|named|called|heet|vergelijk|compare|alle|"
-            r"(?:bot)?voorstel|proposal|draft|concept\w*|historisch\w*|historical|"
-            r"gisteren|yesterday|gestern|vroeger|eerder|toen|vorige|afgelopen|previous|last|"
-            r"betekende|was|waren|hield|had|held|op\s+(?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag))\b|"
-            r"\b(?:setup|strategie|strategy|bot|plan)\s*(?:id\s*|#\s*)?\d+|"
-            r"\b(?:ander\w*|other|alternativ\w*|nieuw\w*|new|onbekend\w*|unknown|"
-            r"tweede|derde|second|third)\s+(?:(?:opgeslagen|saved)\s+)?"
-            r"(?:plan|setup|strategie|strategy|bot)\b|"
-            r"\b(?:plan|setup|strategie|strategy|bot)\s+(?:met\s+(?:de\s+)?naam)\b",
-            message, re.I))
+    """Prove the whole current-position subject before implicit parent choice.
+
+    This is deliberately affirmative: arbitrary tails, historical qualifiers,
+    other/named plans and instructions remain on the normal model/read route.
+    No inventory default may stand in for an unrecognized subject.
+    """
+    pair = r"[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)"
+    position = (rf"mijn\s+(?:(?:huidige|actuele)\s+)?(?:Paper[-\s]+)?"
+                rf"(?:{pair}[-\s]+positie|positie\s+in\s+{pair})")
+    own_plan = (rf"mijn\s+(?:opgeslagen\s+)?(?:{pair}[-\s]+)?"
+                r"(?:(?:trade|handels)[-\s]*)?plan")
+    subject = rf"(?:wat\s+(?:betekent|zegt)|hoe\s+past)\s+{position}\s+(?:voor|over|bij|binnen)\s+{own_plan}"
+    scope = (r"(?:(?:de|het|mijn)\s+)?(?:(?:actuele|huidige)\s+)?"
+             r"(?:benchmark(?:score)?|score|botbesluit|botstatus|profiel|koers|Paper[-\s]+positie)")
+    instruction = (rf"(?:lees\s+alleen|(?:gebruik|betrek|controleer)\s+"
+                   rf"{scope}(?:(?:\s+en\s+|,\s*){scope})*)")
+    return re.fullmatch(rf"\s*{subject}(?:\s*[?!.;]\s*{instruction})*\s*[?!.]?\s*", message, re.I) is not None
 
 
 def position_plan_inventory_target(message: str, result: dict, *, asset: str, quote: str) -> dict | None:

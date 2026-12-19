@@ -102,3 +102,42 @@ def test_position_does_not_override_an_explicit_different_or_unknown_target(subj
 ])
 def test_current_parent_cannot_answer_a_historical_live_or_separately_selected_target(message):
     assert target(parent_reads(),message) is None
+
+
+PARENT_SCOPE_REJECTIONS = [
+    "Wat betekent mijn BTC/EUR-positie in 2025 voor mijn plan?",
+    "Wat betekent mijn BTC/EUR-positie in december voor mijn plan?",
+    "Wat betekent mijn BTC/EUR-positie vorig jaar voor mijn plan?",
+    "Wat betekent mijn BTC/EUR-positie voor een niet bestaand plan?",
+    "Wat betekent mijn BTC/EUR-positie voor mijn andere BTC/EUR-plan?",
+    "Wat betekent mijn BTC/EUR-positie voor het alternatieve BTC/EUR-plan?",
+    "Wat betekent mijn BTC/EUR-positie voor mijn tweede BTC/EUR-plan?",
+    "Wat betekent mijn BTC/EUR-positie voor mijn plan Onbekend?",
+    "Wat betekent mijn BTC/EUR-positie voor setup X?",
+    "Wat betekent mijn BTC/EUR-positie voor een plan dat ik nog niet heb?",
+]
+
+@pytest.mark.parametrize("message",PARENT_SCOPE_REJECTIONS)
+def test_parent_scope_never_defaults_an_unrecognized_whole_subject(message):
+    assert target(parent_reads(),message) is None
+
+
+@pytest.mark.parametrize("message",PARENT_SCOPE_REJECTIONS)
+def test_frontdoor_does_not_take_over_a_different_or_historical_subject(message,monkeypatch):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    from backend.services.finn_v2_responses_loop import FinnResponsesLoop,FinnResponsesResult
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    # Keep the existing model/read route available; this test asserts only
+    # that the new implicit-parent preflight cannot preempt that route.
+    monkeypatch.setattr(FinnResponsesLoop,"run",AsyncMock(return_value=FinnResponsesResult(text="Bronkeuze nodig.",response_id="normal-route",tool_trace=())))
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id="unrecognized-parent",model_led_coach=True)
+    front.relevance_guard=SimpleNamespace(is_relevant=AsyncMock(return_value=True),requested_action_contract=AsyncMock(return_value=None))
+    calls=[]
+    async def reads(call):
+        calls.append(call)
+        return parent_reads()
+    front.reads=reads
+    result=asyncio.run(front.run(message=message,instructions="Read only.",locale="nl",conversation_context={},verified_asset=None))
+    assert result.response.answer_kind!="selected_portfolio_plan_read"
+    assert not any(call.inputs.get("setup_id")==77 for call in calls)

@@ -30,6 +30,14 @@ main/backend/frontend79cdb2fa. Their evidence-only branch is
 `codex/mobile-release-evidence-20261219`, tip082112250. No official QA remains
 active from that task. These are attributed handoff facts, not a broader CFO verdict.
 
+7e7d9d75e source review was NOT CLEARED (Security and Architecture):
+historical/year/month and alternate/unknown subject variants could select the
+current position parent. Reports are retained under docs/operations. Its full
+backend gate was interrupted, exit2 after4949passed/6skipped, before provider.
+Corrective source replaces negative keyword scope with affirmative whole-subject
+matching;63position-parent tests pass. No earlier failure is retroactively cleared.
+Fresh frozen-source reviews and final full runtime gates remain pending.
+
 ## Retained mobile release preparation history
 
 The following upstream preparation record is retained verbatim as historical

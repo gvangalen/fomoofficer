@@ -44,3 +44,19 @@ mobile main `79cdb2fa97f06e49de66c7a878207ece00ee339a` must be preserved during
 final local integration. Its public identity passed bounded QA; native acceptance
 remains blocked/unverified by the relocked phone. The mobile deploy slot has
 explicitly been released; this alone does not clear a CFO candidate.
+
+Follow-up integrated source7e7d9d75e was NOT CLEARED by independent Security
+and Architecture: a negative-word guard still allowed year/month-only historical
+references and inserted-pair/unknown plan subjects to select current lineage.
+Both original source reports are retained alongside this note. Build interrupted
+the now-obsolete full backend gate after4949passed/6skipped, exit2, before any
+new provider matrix or candidate. No terminal full-suite pass is claimed for7e7d.
+
+The corrective selector now requires an affirmative whole current-position-to-
+own-plan question, optionally followed by bounded source-read instructions.
+Arbitrary other/named/unknown/historical subject tails stay on the normal
+model/read route. This is intentionally a bounded read-selection extension,
+not a claim that every phrasing or historical state is supported. All63focused
+position-parent tests pass, including actual FrontDoor exclusions for the
+independently reported variants. Fresh source review and full runtime gates are
+still required on the corrected frozen source.
