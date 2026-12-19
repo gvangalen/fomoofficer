@@ -1241,6 +1241,11 @@ def portfolio_cost_wording_gap(answer: str, evidence: tuple[dict[str, Any], ...]
     return None
 
 
+
+def _account_snapshot_facts(data):
+    # Repeating the same snapshot at a later read time is not a new balance.
+    return {key:value for key,value in data.items() if key != "read_at"}
+
 def render_account_portfolio_source_fallback(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
     user_time_zone: str | None = None,
@@ -1258,7 +1263,7 @@ def render_account_portfolio_source_fallback(
     sources = [item for item in evidence if item.get("scope") == "read_portfolio"
                and item.get("status") == "completed" and not item.get("asset")
                and isinstance(item.get("data"), dict)]
-    if not sources or any(row["data"] != sources[-1]["data"] for row in sources):
+    if not sources or any(_account_snapshot_facts(row["data"]) != _account_snapshot_facts(sources[-1]["data"]) for row in sources):
         return None
     portfolio = sources[-1]["data"]
     bots = portfolio.get("bots")
@@ -1363,6 +1368,14 @@ def account_portfolio_coaching_gap(*, question, evidence, answer):
                   and isinstance(item.get("data"), dict)]
     if not portfolios or any(row.get("environment") not in {None, "paper"} for row in portfolios):
         return None
+    # This additional interpretation contract needs a complete valued account.
+    # Older bounded cash/budget reads retain their existing answer contract.
+    if any(row.get("valuation_available") is not True
+           or "paper_bot_portfolio_valuation" not in (row.get("covered_scopes") or [])
+           or any(_number((row.get("global") or {}).get(key)) is None for key in (
+               "total_equity", "cash_balance", "current_position_value", "invested_value"))
+           for row in portfolios):
+        return None
     from backend.services.finn_v2_profile_readback import _NL_VALUES
     profiles = [item["data"] for item in evidence if item.get("scope") == "read_profile"
                 and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
@@ -1378,7 +1391,7 @@ def account_portfolio_coaching_gap(*, question, evidence, answer):
         isinstance(goal, str) and goal.strip() and goal.casefold() in text)
     if not personal_fact and (labels or goal or not re.search(r"profiel[^.!?]{0,100}(?:uitlezing|beschikbaar|bevestigen)", text)):
         return "account_preference_interpretation_missing"
-    if any(row != portfolios[-1] for row in portfolios):
+    if any(_account_snapshot_facts(row) != _account_snapshot_facts(portfolios[-1]) for row in portfolios):
         return "account_snapshot_conflict"
     totals=portfolios[-1].get("global") or {}
     cash=_number(totals.get("cash_balance"))

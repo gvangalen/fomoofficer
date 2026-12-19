@@ -13,8 +13,10 @@ interpretation and factual last-available score answer coverage, retaining
 current eligibility and exact-market guards. Production raw score divergence
 cause remains UNTESTED. Local focused283pass, eligibility policy49pass and
 review-fix slice123pass; initial failing reproductions and intermediate
-regressions retained. Development full backend and independent source reviews
-are in progress. Public provider matrix retains prior58 and adds5 turns. No
+regressions retained. First development backend retained8111pass/10skip/4fail. The two market fixture
+and two incomplete cash/budget regressions were repaired; focused repair68pass.
+Source Security/Architecture cleared d576d1e1d; followup source review pending.
+Fresh full gates are required on the corrected freeze. Public provider matrix retains prior58 and adds5 turns. No
 new candidate, deployment or live acceptance claimed. No official QA active.
 
 [Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),

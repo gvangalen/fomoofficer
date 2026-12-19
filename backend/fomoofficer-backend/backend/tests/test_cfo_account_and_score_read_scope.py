@@ -223,3 +223,13 @@ def test_single_bot_account_coaching_includes_whole_account_interpretation():
         user_time_zone='Europe/Amsterdam')
     assert result.status=='completed',result
     assert 'vooral in kas' in result.text and 'voorkeuren' in result.text
+
+
+def test_repeated_same_complete_snapshot_can_have_a_later_read_time():
+    rows=multi_bot_account_evidence()
+    repeated=deepcopy(rows[1]);repeated['data']['read_at']='2026-12-19T18:00:00+00:00';rows.append(repeated)
+    result=_minimal_read_answer(message=ACCOUNT_QUESTION,
+        prepared=prepared_answer('Je portefeuille heeft €240 kas. Welke bot wil je bekijken?',rows,ACCOUNT_QUESTION),
+        user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result
+    assert 'vooral in kas' in result.text
