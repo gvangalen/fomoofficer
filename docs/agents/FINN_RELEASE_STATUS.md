@@ -6,18 +6,18 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
-Phase: `LOCAL_REPAIR`. Branch `codex/cfo-portfolio-snapshot-coaching-20261219`,
-base application/main/live b786fc883876abc33af72345a2277f114d88cee3 plus docs-only
-terminal evidence45d01f63b. Current batch repairs personal Paper-account
-interpretation and factual last-available score answer coverage, retaining
-current eligibility and exact-market guards. Production raw score divergence
-cause remains UNTESTED. Local focused283pass, eligibility policy49pass and
-review-fix slice123pass; initial failing reproductions and intermediate
-regressions retained. First development backend retained8111pass/10skip/4fail. The two market fixture
-and two incomplete cash/budget regressions were repaired; focused repair68pass.
-Source Security/Architecture cleared d576d1e1d; followup source review pending.
-Fresh full gates are required on the corrected freeze. Public provider matrix retains prior58 and adds5 turns. No
-new candidate, deployment or live acceptance claimed. No official QA active.
+Phase: `LOCAL_REPAIR`. Branch `codex/cfo-portfolio-snapshot-coaching-20261219`.
+Latest frozen development source ef683f703009752fa5b65fa469eececc7678dd61:
+backend8138pass/10existing skips, source QA/Security/Architecture cleared;
+provider34journeys/64turns every technical check true, raw57/64/CLIexit1 retained.
+Independent all64 content review: NOT_ACCEPTED61/64, three failures in two
+related account/coaching comparison families. [Full local verdict](../operations/cfo-account-score-qa-local-ef683f703.md).
+Current corrective batch normalizes only proven Paper snapshot equivalence
+and adds separately verified immediate-prior/current score comparison; local
+pre-freeze slice191pass. New source review/full gates remain pending. Initial
+failed/interrupted evidence remains retained. No new PR/deployment/live
+acceptance or official QA run. Main/live remains b786fc883; its broader
+NOT_ACCEPTED42/45 remains unchanged, with original pair repair passing.
 
 [Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
 [terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md).

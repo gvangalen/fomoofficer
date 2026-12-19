@@ -253,6 +253,7 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     return {
         "run_id": prior_contract.run_id,
         "owner_user_id": prior_contract.user_id,
+        "conversation_id": prior_contract.conversation_id,
         "response_id": (
             cursor["response_id"]
             if exchange.get("response_id_reusable", True)
@@ -317,6 +318,7 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
         return None
     return {
         "run_id": prior_contract.run_id, "owner_user_id": user_id,
+        "conversation_id": prior_contract.conversation_id,
         "response_id": None,
         "answer": dict(state.get("terminal_response") or {}).get("content"),
         "terminal_kind": answer_kind, "terminal_status": "completed",
@@ -2095,6 +2097,7 @@ def _minimal_read_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
     user_time_zone: str | None = None,
     _legacy_historical_test: bool = False,
+    owner_user_id: int | None = None, conversation_id: str | None = None,
 ) -> FinnResponsesVerifiedAnswer:
     """Keep the model's wording; check only a concrete saved-object type error."""
     current_evidence = tuple(
@@ -2123,6 +2126,55 @@ def _minimal_read_answer(
             if isinstance(item, dict)
         )
     text = prepared.response.text.strip()
+    from backend.services.finn_v2_source_moment_claims import (
+        verified_score_read_comparison, render_verified_score_read_comparison,
+    )
+    comparison = verified_score_read_comparison(
+        question=message, current=current_evidence, previous=previous,
+        uses_previous_response=prepared.response.uses_previous_response,
+        owner_user_id=owner_user_id, conversation_id=conversation_id,
+    ) if getattr(prepared, "proposal_analysis", None) is None else None
+    if comparison and str(getattr(prepared, "locale", "nl")).lower().startswith("nl"):
+        from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+        from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
+        plan_question = bool(re.search(r"\b(?:plan|setup|strategie|strategy)\b", message, re.I))
+        body = (render_coach_source_fallback(
+            asset=comparison["symbol"], topics=("setup", "score") if plan_question else ("score",),
+            evidence=current_evidence, question=message, user_time_zone=user_time_zone,
+            selected_setup_id=comparison["setup_id"] if plan_question else None,
+        ) if not plan_question or comparison["setup_id"] is not None else None)
+        if not body:
+            body = render_source_moment_partial(
+                question=f"Wat is de laatst beschikbare benchmarkscore voor {comparison['pair']}?",
+                evidence=tuple(item for item in current_evidence if item.get("scope") in {
+                    "read_active_asset", "read_asset_scores"}),
+                locale=getattr(prepared, "locale", "nl"), require_facts=True,
+            )
+            if body and plan_question:
+                body += " Welk plan wil je hieraan toetsen?"
+        if body:
+            # Validate the current body with current evidence only. A dedicated
+            # typed comparison above proves the prior value; it never becomes
+            # a competing current score in the generic factual verifier.
+            shadow = FinnResponsesFrontDoorResult(
+                response=replace(prepared.response, text=body, uses_previous_response=False),
+                proposal_analysis=None, previous_response=None, locale=getattr(prepared, "locale", "nl"),
+            )
+            current_answer = _minimal_read_answer(
+                message=message, prepared=shadow, user_time_zone=user_time_zone,
+                owner_user_id=owner_user_id, conversation_id=conversation_id,
+            )
+            if current_answer.status in {"completed", "clarification_required"}:
+                prefix = render_verified_score_read_comparison(comparison, user_time_zone=user_time_zone)
+                return replace(current_answer, text=prefix + "\n\n" + current_answer.text,
+                    reason="score_read_comparison", evidence=current_evidence, used_previous_response=True,
+                    rejection_details={"score_read_comparison": {
+                        "pair": comparison["pair"], "previous_run_id": comparison["previous_run_id"],
+                        "previous_score": comparison["before"]["benchmark_score"],
+                        "current_score": comparison["after"]["benchmark_score"],
+                        "previous_oldest": comparison["before"]["oldest_indicator_source_observed_at"],
+                        "current_oldest": comparison["after"]["oldest_indicator_source_observed_at"],
+                    }})
     from backend.services.finn_v2_source_moment_partial import (
         factual_score_answer_needs_recovery, render_source_moment_partial,
     )
@@ -3476,6 +3528,9 @@ class FinnV2RunService:
                    and answer.rejection_details
                    and isinstance(answer.rejection_details.get("gap"), str)
                    and re.fullmatch(r"[a-z_]+(?::[a-z_]+)?", answer.rejection_details["gap"]) else {}),
+                **({"score_read_comparison": answer.rejection_details["score_read_comparison"]}
+                   if answer.reason == "score_read_comparison" and answer.rejection_details
+                   and isinstance(answer.rejection_details.get("score_read_comparison"), dict) else {}),
                 **({"provider_response_id": response_id}
                    if reasoning_source != "owner_scoped_account_projection" else
                    {"answer_boundary": "owner_scoped_account_bundle"}),
@@ -7093,6 +7148,7 @@ class FinnV2RunService:
                                 answer = _minimal_read_answer(
                                     message=message, prepared=prepared,
                                     user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
+                                    owner_user_id=user_id, conversation_id=conversation_id,
                                 )
                             elif _simple_coach_experiment_enabled() and prepared.response.text.strip():
                                 answer, final_response_id, revised_text = await _simple_coach_experiment_answer(
@@ -7188,6 +7244,7 @@ class FinnV2RunService:
                                     answer = _minimal_read_answer(
                                         message=message, prepared=prepared,
                                         user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
+                                        owner_user_id=user_id, conversation_id=conversation_id,
                                     )
                                 elif _simple_coach_experiment_enabled():
                                     answer, final_response_id, revised_text = await _simple_coach_experiment_answer(

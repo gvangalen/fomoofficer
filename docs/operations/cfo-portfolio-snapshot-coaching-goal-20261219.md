@@ -37,3 +37,23 @@ applicable, realprovider and canonicalworker action18+extras before a new
 candidate/CI/deploy. Independent QA owns the new exactSHA live matrix and
 approved protected profiles, with the prior failures preserved. No unsupported
 controlledproduction58 or freshbrowserrawfields claimed by inference.
+
+## Related measured development regressions
+
+Complete frozen ef683f703 provider64 retained raw57/64/CLIexit1, all technical
+checks true. Independent review of all64: NOT_ACCEPTED61/64, three failed
+turns in two families: equivalent complete Paper account reads differ only
+in environment null versus paper; immediate same-pair followup reads score50
+then25 but denies an evidenced change because the oldest component clock is
+unchanged. Retain all original answers/rubric; the next freeze must close these
+without treating a prior score as current or inventing a measurement/order.
+
+Normalize account environment only for comparison and only where each read
+independently proves complete Paper/all-bots-False/no-broker/EUR valuation.
+Compare the immediate owner/conversation-bound verified previous score with
+the current exact score separately; current-source eligibility and guards keep
+using only current evidence. Current plan meaning requires independently
+matching parent proof; missing parent proof yields score facts and a targeted
+question. A changed score is distinct from a new underlying indicator observation,
+a changed oldest source clock, a bot decision or an order. All64 public cases,
+thresholds, owner/execution checks and next fresh gates remain required.

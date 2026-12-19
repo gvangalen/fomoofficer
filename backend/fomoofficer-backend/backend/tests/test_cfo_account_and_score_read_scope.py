@@ -309,3 +309,32 @@ def test_pair_exclusion_does_not_remove_an_unresolved_positive_bare_asset():
     rows=unavailable_exact_score('SOL/EUR')
     question='Vergelijk de SOL/EUR-score met AAPL, niet BTC/USDT. Lees alleen.'
     assert factual_score_read_pairs(question,rows) is None
+
+
+@pytest.mark.parametrize('multi_bot',[False,True])
+def test_implicit_and_explicit_complete_paper_snapshots_are_equivalent(multi_bot):
+    rows=multi_bot_account_evidence() if multi_bot else deepcopy(list(coach_evidence()))
+    rows[1]['data']['environment']=None
+    rows[1]['data'].update(read_at_utc='2026-12-19T18:00:11+00:00',read_at_amsterdam='2026-12-19 19:00:11 CET')
+    later=deepcopy(rows[1]);later['data'].update(environment='paper',read_at='2026-12-19T18:00:12+00:00',
+        read_at_utc='2026-12-19T18:00:12+00:00',read_at_amsterdam='2026-12-19 19:00:12 CET');rows.append(later)
+    result=_minimal_read_answer(message=ACCOUNT_QUESTION,
+        prepared=prepared_answer('Je portefeuille heeft €240 kas. Welke bot wil je bekijken?',rows,ACCOUNT_QUESTION),user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result
+    assert 'vooral in kas' in result.text and 'swing' in result.text.casefold()
+
+
+@pytest.mark.parametrize('change',['live','mixed_bots','unknown_bot','broker','missing_coverage','missing_valuation','different_amount','different_source'])
+def test_implicit_paper_snapshot_equivalence_requires_independent_paper_proof(change):
+    from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+    rows=multi_bot_account_evidence();original=rows[1]['data'];original['environment']=None
+    explicit=deepcopy(original);explicit['environment']='paper'
+    if change=='live':original['environment']='live'
+    if change=='mixed_bots':original['bots'][0]['is_live']=True
+    if change=='unknown_bot':original['bots'][0].pop('is_live')
+    if change=='broker':original['broker_holdings']=[{'symbol':'BTC'}]
+    if change=='missing_coverage':original['covered_scopes']=[]
+    if change=='missing_valuation':original['valuation_available']=False
+    if change=='different_amount':original['global']['cash_balance']=239
+    if change=='different_source':original['valuation_as_of']='2026-12-19T18:01:00+00:00'
+    assert _account_snapshot_facts(original)!=_account_snapshot_facts(explicit)

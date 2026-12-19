@@ -1861,3 +1861,145 @@ def current_source_moments_supported(
         ):
             return reject("portfolio_read_clock_mismatch")
     return True
+
+
+def verified_score_read_comparison(
+    *, question: str, current: tuple[dict[str, Any], ...], previous: dict | None,
+    uses_previous_response: bool, owner_user_id: int | None, conversation_id: str | None,
+) -> dict[str, Any] | None:
+    """Compare two distinct owner-verified reads without making old data current."""
+    from backend.services.asset_catalog_service import (
+        DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions,
+        positive_trading_pair_mentions, excluded_trading_pair_mentions,
+    )
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    from backend.services.finn_v2_verified_turn_context import project_verified_turn
+    previous = previous or {}
+    if (type(owner_user_id) is not int or owner_user_id <= 0 or not conversation_id
+            or type(previous.get('owner_user_id')) is not int
+            or previous.get('owner_user_id') != owner_user_id
+            or previous.get('conversation_id') != conversation_id
+            or previous.get('read_focus_is_immediate') is not True
+            or previous.get('terminal_status') != 'completed'
+            or not uses_previous_response
+            or not re.search(r'\b(?:verander\w*|gewijzigd|anders|changed|different)\b', question, re.I)
+            or _DATE_ONLY.search(question)
+            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b|\b\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\b",question,re.I)
+            or re.search(r'\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|gestern)\b',question,re.I)):
+        return None
+    facts=FinnV2RequestPreprocessorService().preprocess(message=question)
+    if facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent:
+        return None
+    prior=project_verified_turn(previous)
+    if not prior:
+        return None
+    def snapshot(rows):
+        projections=[]
+        checked_instants=[]
+        for item in rows:
+            if item.get('scope')!='read_asset_scores':
+                continue
+            data=item.get('data')
+            clock=item.get('score_temporality') or {}
+            if (item.get('status')!='completed' or not isinstance(data,dict) or not isinstance(clock,dict)
+                    or data.get('source_status')!='available'
+                    or clock.get('kind')!='last_available_snapshot'
+                    or clock.get('policy_status')!='available'
+                    or clock.get('source_clock_valid') is not True):
+                return None
+            asset,quote,market,pair=(data.get(key) for key in ('symbol','quote_currency','market_id','pair'))
+            if not isinstance(asset,str) or not isinstance(quote,str) or not isinstance(pair,str):
+                return None
+            catalog=DEFAULT_ASSET_CATALOG.get(asset) or {}
+            bound = ((catalog.get('asset_class')=='crypto' and quote in {'EUR','USDT'}
+                      and type(market) is int and market>0)
+                     or (catalog.get('asset_class') in {'stock','etf'} and market is None
+                         and quote==catalog.get('quote_currency')))
+            if not catalog or pair!=f'{asset}/{quote}' or not bound:
+                return None
+            value=data.get('benchmark_score')
+            try:
+                numeric=Decimal(str(value))
+            except InvalidOperation:
+                return None
+            if type(value) not in {int,float} or not numeric.is_finite() or not 0<=numeric<=100:
+                return None
+            statuses=data.get('component_source_status') or {}
+            reported=data.get('reported_scores') or {}
+            if not isinstance(statuses,dict) or not isinstance(reported,dict):
+                return None
+            for key in ('market_score','macro_score','technical_score'):
+                component=reported.get(key)
+                if statuses.get(key)!='fresh' or type(component) not in {int,float}:
+                    return None
+                component_number=Decimal(str(component))
+                if not component_number.is_finite() or not 0<=component_number<=100:
+                    return None
+            checked=_score_instant(clock.get('checked_at'))
+            if checked is None:
+                return None
+            checked_instants.append(checked)
+            oldest=_score_instant(data.get('oldest_indicator_source_observed_at'))
+            if oldest is None or oldest>checked or oldest!=_score_instant(clock.get('oldest_indicator_source_observed_at')):
+                return None
+            projection={key:data.get(key) for key in ('symbol','quote_currency','market_id','pair',
+                'benchmark_score','benchmark_weights','reported_scores','component_source_status',
+                'component_source_observed_at','indicator_evidence','as_of','oldest_indicator_source_observed_at')}
+            if projections and projection!=projections[0]:
+                return None
+            projections.append(projection)
+        if not projections:
+            return None
+        return {**projections[0], '_checked_min':min(checked_instants), '_checked_max':max(checked_instants)}
+    before=snapshot(prior['evidence']); after=snapshot(current)
+    if before is None or after is None or after['_checked_min'] <= before['_checked_max']:
+        return None
+    if any(before[key]!=after[key] for key in ('symbol','quote_currency','market_id','pair')):
+        return None
+    named=positive_catalog_symbol_mentions(question)
+    pairs=positive_trading_pair_mentions(question)
+    identity=(after['symbol'],after['quote_currency'])
+    if ((named and named!={after['symbol']}) or (pairs and pairs!={identity})
+            or identity in excluded_trading_pair_mentions(question)):
+        return None
+    def setup_ids(rows, score):
+        ids=set()
+        for item in rows:
+            if item.get('scope')!='read_active_setup' or item.get('status')!='completed':
+                continue
+            data=item.get('data')
+            value=data.get('setup_id') if isinstance(data,dict) else None
+            if (type(value) is not int or value<=0
+                    or any(data.get(key)!=score[key] for key in ('symbol','quote_currency','market_id'))
+                    or (score['market_id'] is not None and type(data.get('market_id')) is not int)
+                    or (data.get('pair') or f"{data.get('symbol')}/{data.get('quote_currency')}")!=score['pair']):
+                return set()
+            ids.add(value)
+        return ids
+    old_setups=setup_ids(prior['evidence'],before); new_setups=setup_ids(current,after)
+    same_plan = len(old_setups)==1 and old_setups==new_setups
+    return {'pair':after['pair'],'symbol':after['symbol'],'market_id':after['market_id'],
+            'before':before,'after':after,'setup_id':next(iter(new_setups)) if same_plan else None,
+            'previous_run_id':prior['run_id']}
+
+
+def render_verified_score_read_comparison(comparison: dict[str, Any], *, user_time_zone: str | None = None) -> str:
+    """Only this typed projection may attest a prior/current numeric comparison."""
+    from backend.services.finn_v2_coach_source_fallback import _source_moment
+    def number(value):
+        return format(Decimal(str(value)).normalize(),'f').replace('.',',')
+    before,after=comparison['before'],comparison['after']
+    old,new=before['benchmark_score'],after['benchmark_score']
+    pair=comparison['pair']
+    if old!=new:
+        text=f'De gelezen benchmarkscore voor {pair} veranderde van {number(old)} in de vorige uitlezing naar {number(new)} in deze uitlezing.'
+    else:
+        text=f'De gelezen benchmarkscore voor {pair} bleef {number(new)} in deze twee uitlezingen; dat bewijst niet dat de hele marktsituatie gelijk bleef.'
+    if before['oldest_indicator_source_observed_at']==after['oldest_indicator_source_observed_at']:
+        text+=' De oudste indicatorbron heeft in beide uitlezingen hetzelfde bronmoment; dat betekent niet dat alle onderdelen ongewijzigd zijn.'
+    else:
+        old_at=_source_moment(before['oldest_indicator_source_observed_at'],user_time_zone)
+        new_at=_source_moment(after['oldest_indicator_source_observed_at'],user_time_zone)
+        text+=f' De oudste indicatorbron was {old_at} bij de vorige uitlezing en is {new_at} bij deze uitlezing.'
+    text+=' Deze scorevergelijking bewijst op zichzelf geen nieuwe botbeoordeling of uitgevoerde order.'
+    return text
