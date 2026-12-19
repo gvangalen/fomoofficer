@@ -1,0 +1,80 @@
+# Fomo Officer mobile preview
+
+Portfolio, Analyse and CFO use the existing authenticated APIs. Live is the
+initial portfolio view; Paper remains selectable. The floating CFO button stays
+available across pages, and the CFO tab shows saved updates and opens the same
+conversation. Profile settings remain accessible through the avatar.
+
+## Local checks
+
+Use Node 22 (EAS profiles pin 22.23.5), then run from `mobile/`:
+
+```sh
+npm ci
+npm run typecheck
+npm run test:chat
+npm run lint
+npm run smoke:web
+npm run smoke:ios
+npm run smoke:android
+```
+
+The platform smoke commands export JavaScript bundles; they do not compile
+signed native applications. Installation applies a fingerprint-guarded adapter
+for Expo CLI 54.0.28 and tar 8.1.9. This retains the security override and makes
+Expo's template extraction compatible with tar's async input API. If the CLI or
+source fingerprint changes, installation fails rather than silently patching
+unknown code. Extraction and containment tests run in `test:chat`.
+
+## Builds for physical phones
+
+EAS is not linked to an account/project in this checkout. Choose the existing
+Expo team/project and authenticate interactively; do not commit credentials.
+
+```sh
+npx eas-cli login
+npx eas-cli init
+npx eas-cli build --profile preview-device --platform android
+npx eas-cli device:create
+npx eas-cli build --profile preview-device --platform ios
+```
+
+`preview-device` produces an internal Android APK and an iOS device build.
+iOS requires Apple signing and registered test devices. Follow the generated
+EAS installation links. These builds connect to `https://fomoofficer.com` and
+use normal account authentication. They are not App Store submissions.
+
+## iOS Simulator build
+
+An unsigned Release simulator build has been compiled with Xcode 27.2 and
+CocoaPods. Local output, when retained, is
+`.local-builds/FomoOfficer-ios-simulator.zip`; this is **not an iPhone IPA**.
+With generated iOS files and pods available:
+
+```sh
+EXPO_PUBLIC_API_BASE_URL=https://fomoofficer.com xcodebuild \
+  -workspace ios/FomoOfficer.xcworkspace -scheme FomoOfficer \
+  -configuration Release -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath /tmp/fomo-mobile-design-ios-build \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+Expo 54's simulator launcher did not locate the Simulator app on this host's
+Xcode installation; the direct Xcode build succeeded. Native iPhone execution
+and Android Gradle compilation have not been verified.
+
+## Data and validation limits
+
+The API does not expose a reliable daily return or a complete EUR valuation
+for each broker asset. Portfolio therefore shows unavailable daily return and
+a reconciled cash/invested chart instead of invented asset percentages.
+Analysis formats prices in the selected market's actual quote currency. CFO
+uses that selected pair on Analyse; Portfolio and CFO open without an implied
+asset. Account changes reset the workspace and conversation draft.
+
+Isolated browser checks at 390×844 and 320×740 use intercepted synthetic API
+responses, never embedded demo data or production credentials. They cover
+Live/Paper navigation, positive EUR analysis, contextual chat payloads,
+neutral Portfolio/CFO chat, settings, reports, account-switch clearing and
+horizontal overflow. Native bundle compilation does not replace device UI QA.

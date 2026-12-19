@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { useApiResource } from '../hooks/useApiResource';
 import { translate } from '../i18n';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
-import { intelligenceApi, type PortfolioOverviewBot, type PortfolioOverviewResponse } from '../services/tradamindApi';
+import { intelligenceApi, type PortfolioOverviewResponse } from '../services/tradamindApi';
 import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 
 type Environment = 'paper' | 'live';
@@ -20,7 +20,8 @@ export function PortfolioScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const colors = preferenceColors(appearance);
   const { openFinn } = useFinnOverlay();
-  const [environment, setEnvironment] = useState<Environment>('paper');
+  const [environment, setEnvironment] = useState<Environment>('live');
+  const [period, setPeriod] = useState<1 | 7 | 30 | 'all'>(30);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>('positions');
   const [trades, setTrades] = useState<Trade[]>([]);
@@ -32,7 +33,9 @@ export function PortfolioScreen() {
   const history = useApiResource({ fallbackData: null, fetcher: fetchHistory });
   // Keep responses bound to their requested environment during fast tab changes.
   const historyPoints = !overview.error && !history.error && history.data?.environment === environment
-    ? history.data.points : [];
+    ? history.data.points.filter((point) => isKnown(point.equity_eur) && Number.isFinite(Date.parse(point.ts)))
+      .filter((point) => period === 'all' || Date.parse(point.ts) >= Date.now() - period * 86400000)
+      .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts)) : [];
   const data = !overview.error && overview.data?.data?.environment === environment
     ? overview.data.data : null;
   const bots = data?.bots ?? [];
@@ -69,11 +72,11 @@ export function PortfolioScreen() {
 
   return <ScreenContainer refreshing={overview.refreshing || history.refreshing}
     onRefresh={() => { overview.refresh(); history.refresh(); }}>
-    <FinnCoachFeedCard />
+    <View style={styles.page}>
     <View style={styles.header}>
-      <Text style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
       <View style={[styles.switch, { borderColor: colors.border }]}>
-        {(['paper', 'live'] as Environment[]).map((item) => <Pressable key={item}
+        {(['live', 'paper'] as Environment[]).map((item) => <Pressable key={item}
           accessibilityRole="button" accessibilityState={{ selected: environment === item }}
           onPress={() => setEnvironment(item)} style={[styles.switchButton, environment === item && { backgroundColor: colors.accent }]}>
           <Text style={{ color: environment === item ? '#fff' : colors.text }}>{label(item)}</Text>
@@ -81,34 +84,59 @@ export function PortfolioScreen() {
       </View>
     </View>
     {environment === 'paper' && <Text style={[styles.note, { color: colors.textDim }]}>{label('paperMoney')}</Text>}
-    {environment === 'live' && data?.exchange_name && <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('brokerAccount')}: {data.exchange_name}</Text>
-      {data.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
-      <Text style={{ color: colors.text }}>{label('availableCash')}: {money(data.available_cash_eur)}</Text>
-      {isKnown(data.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
-        <Text style={{ color: colors.text }}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
+    {environment === 'live' && data?.exchange_name && <View style={styles.brokerLine}>
+      <View style={styles.statusDot} />
+      <Text style={[styles.small, { color: colors.textDim }]}>{label('brokerAccount')} · {data.exchange_name}</Text>
     </View>}
     {overview.error && <Text style={[styles.notice, { color: colors.danger }]}>{label('loadError')}</Text>}
     {status && <Text style={[styles.notice, { color: colors.warning }]}>{status}</Text>}
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={styles.metricGrid}>
-        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} />
-        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} />
-        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} />
-        <Metric label={label('result')} value={money(result)} colors={colors} />
-      </View>
+      <Text style={[styles.eyebrow, { color: colors.textDim }]}>{label('total')}</Text>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.equity, { color: colors.text }]}>{money(valuationAvailable ? global?.total_equity : null)}</Text>
       <Text style={[styles.small, { color: colors.textDim }]}>{label('readAt')}: {time(data?.read_at) ?? label('unknown')}</Text>
       {data?.valuation_as_of && <Text style={[styles.small, { color: colors.textDim }]}>{label('asOf')}: {time(data.valuation_as_of)}</Text>}
     </View>
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('history')}</Text>
       <Text style={[styles.small, { color: colors.textDim }]}>{label('historyHint')}</Text>
+      <View style={styles.periods}>{([1, 7, 30, 'all'] as const).map((value) => <Pressable key={value}
+        onPress={() => setPeriod(value)} accessibilityRole="button" accessibilityState={{ selected: period === value }}
+        style={[styles.periodButton, period === value && styles.periodSelected]}>
+        <Text style={{ color: period === value ? '#2563EB' : colors.textDim, fontSize: 12, fontWeight: '700' }}>
+          {value === 'all' ? translate(language, 'portfolio.filter.all') : `${value}D`}
+        </Text>
+      </Pressable>)}</View>
       {historyPoints.length > 0 ? <PortfolioLine points={historyPoints}
-        width={Math.max(220, windowWidth - 72)} color={colors.accent} label={label('history')} locale={locale} />
+        width={Math.max(220, windowWidth - 80)} color={colors.accent} label={label('history')} locale={locale} />
         : <Text style={[styles.notice, { color: colors.textDim }]}>{overview.error || history.error ? label('historyError')
           : environment === 'live' ? label('liveHistoryPending') : label('noHistory')}</Text>}
       {environment === 'live' && historyPoints.length === 1 && <Text style={[styles.notice, { color: colors.textDim }]}>{label('firstLiveHistoryPoint')}</Text>}
     </View>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.visibleAllocation')}</Text>
+      <PortfolioAllocation cash={valuationAvailable ? global?.cash_balance : null}
+        invested={valuationAvailable ? global?.current_position_value : null}
+        total={valuationAvailable ? global?.total_equity : null}
+        cashLabel={label('cash')} investedLabel={label('positions')} unknown={label('unknown')} money={money} colors={colors} locale={locale} />
+    </View>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
+      <View style={styles.dailyRow}>
+        <Text style={[styles.small, { color: colors.textDim }]}>{translate(language, 'portfolio.today')}</Text>
+        <Text style={[styles.dailyValue, { color: colors.textDim }]}>—</Text>
+        <Text style={[styles.small, { color: colors.textDim }]}>{label('unknown')}</Text>
+      </View>
+      <View style={[styles.metricGrid, { borderColor: colors.border }]}>
+        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} />
+        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} />
+        <Metric label={label('result')} value={money(result)} colors={colors} />
+        {environment === 'live' && <Metric label={label('availableCash')} value={money(data?.available_cash_eur)} colors={colors} />}
+      </View>
+      {environment === 'live' && isKnown(data?.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
+        <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
+      {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
+    </View>
+    <FinnCoachFeedCard />
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('byBot')}</Text>
       {environment === 'live' && <Text style={[styles.small, { color: colors.textDim }]}>{label('liveRowsHint')}</Text>}
@@ -116,6 +144,7 @@ export function PortfolioScreen() {
         <Text style={[styles.notice, { color: colors.textDim }]}>{label('noBots')}</Text>}
       {bots.map((bot) => <Pressable key={bot.bot_id} onPress={() => { setSelectedId(bot.bot_id); setDetailTab('positions'); }}
         style={[styles.botRow, { borderColor: colors.border }]} accessibilityRole="button" accessibilityLabel={`${label('details')}: ${bot.name ?? bot.symbol}`}>
+        <View style={styles.assetBadge}><Text style={styles.assetBadgeText}>{(bot.symbol || '·').slice(0, 1)}</Text></View>
         <View style={styles.botName}><Text style={[styles.botTitle, { color: colors.text }]}>{bot.name || bot.symbol}</Text>
           <Text style={[styles.small, { color: colors.textDim }]}>{bot.symbol} · {label(environment)}</Text>
           {bot.valuation_status === 'unverified_ledger' &&
@@ -151,17 +180,18 @@ export function PortfolioScreen() {
       {detailTab === 'limits' && <View style={styles.detail}><Text style={{ color: colors.text }}>{label('budget')}: {money(selected.budget_total_eur)}</Text>
         <Text style={{ color: colors.textDim }}>{label('budgetHint')}</Text></View>}
       <Pressable onPress={() => openFinn({ prefill: `Bespreek mijn opgeslagen ${environment === 'live' ? 'Live' : 'Paper'}-botportfolio ${selected.name || selected.symbol}. Leg de bekende bedragen en ontbrekende gegevens uit.`,
-        source: 'portfolio-bot', symbol: selected.symbol || undefined })} accessibilityRole="button" style={styles.finnButton}>
+        source: 'portfolio-bot', symbol: selected.symbol || null, quoteCurrency: null })} accessibilityRole="button" style={styles.finnButton}>
         <Text style={{ color: colors.accent, fontWeight: '700' }}>{label('discuss')}</Text>
       </Pressable>
     </View>}
+    </View>
   </ScreenContainer>;
 }
 
 function PortfolioLine({ points, width, color, label, locale }: {
   points: { ts: string; equity_eur: number }[]; width: number; color: string; label: string; locale: string;
 }) {
-  const height = 150;
+  const height = 110;
   const values = points.map((point) => point.equity_eur);
   const minimum = Math.min(...values);
   const maximum = Math.max(...values);
@@ -180,8 +210,9 @@ function PortfolioLine({ points, width, color, label, locale }: {
     current.push(point);
   });
   if (current.length > 1) segments.push(current.map((item) => `${x(item)},${y(item)}`).join(' '));
-  return <View style={{ marginTop: 20 }}>
+  return <View style={{ marginTop: 8 }}>
     <Svg width={width} height={height} accessibilityLabel={label}>
+      {[0.2, 0.5, 0.8].map((fraction) => <Line key={fraction} x1={0} x2={width} y1={height * fraction} y2={height * fraction} stroke="#E9EEF6" strokeDasharray="3 5" />)}
       {segments.map((segment, index) => <Polyline key={index} points={segment} fill="none" stroke={color} strokeWidth={2} />)}
       {points.map((point, index) => <Circle key={index} cx={x(point)} cy={y(point)} r={points.length === 1 ? 5 : 2} fill={color} />)}
     </Svg>
@@ -192,24 +223,80 @@ function PortfolioLine({ points, width, color, label, locale }: {
   </View>;
 }
 
+function PortfolioAllocation({ cash, invested, total, cashLabel, investedLabel, unknown, money, colors, locale }: {
+  cash: number | null | undefined; invested: number | null | undefined; total: number | null | undefined;
+  cashLabel: string; investedLabel: string; unknown: string; locale: string;
+  money: (value: number | null | undefined) => string; colors: ReturnType<typeof preferenceColors>;
+}) {
+  const available = isKnown(cash) && cash >= 0 && isKnown(invested) && invested >= 0 && isKnown(total) && total > 0
+    && Math.abs(cash + invested - total) <= Math.max(0.02, total * 0.000001);
+  const slices = available ? [
+    { label: investedLabel, value: invested!, color: '#2563EB' },
+    { label: cashLabel, value: cash!, color: '#142341' },
+  ] : [];
+  const circumference = 2 * Math.PI * 48;
+  let offset = 0;
+  const percent = (value: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value);
+  return <View style={styles.allocation}>
+    <View style={styles.ring} accessibilityLabel={available ? slices.map((slice) => `${slice.label}: ${percent(slice.value / total!)}`).join(', ') : unknown}>
+      <Svg width={128} height={128}>
+        <Circle cx={64} cy={64} r={48} stroke="#E9EEF6" strokeWidth={19} fill="none" />
+        {slices.map((slice) => {
+          const fraction = slice.value / total!;
+          const dashOffset = -offset * circumference;
+          offset += fraction;
+          return fraction > 0 && <Circle key={slice.label} cx={64} cy={64} r={48} stroke={slice.color} strokeWidth={19} fill="none"
+            strokeDasharray={`${fraction * circumference} ${circumference}`} strokeDashoffset={dashOffset} rotation={-90} origin="64,64" />;
+        })}
+      </Svg>
+      <View pointerEvents="none" style={styles.ringCenter}><Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{available ? '100%' : '—'}</Text></View>
+    </View>
+    <View style={styles.legend}>{available ? slices.map((slice) => <View key={slice.label} style={styles.legendItem}>
+      <View style={styles.legendTitle}><View style={[styles.legendDot, { backgroundColor: slice.color }]} />
+        <Text style={{ color: colors.textDim, fontSize: 12 }}>{slice.label}</Text></View>
+      <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{percent(slice.value / total!)}</Text>
+      <Text style={{ color: colors.textDim, fontSize: 12 }}>{money(slice.value)}</Text>
+    </View>) : <Text style={{ color: colors.textDim }}>{unknown}</Text>}</View>
+  </View>;
+}
+
 function Metric({ label, value, colors }: { label: string; value: string; colors: ReturnType<typeof preferenceColors> }) {
   return <View style={styles.metric}><Text style={[styles.small, { color: colors.textDim }]}>{label}</Text>
     <Text style={[styles.metricValue, { color: colors.text }]}>{value}</Text></View>;
 }
 
 const styles = StyleSheet.create({
+  page: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  brokerLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 14 },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#94A3B8' },
+  eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
+  equity: { fontSize: 40, fontWeight: '700', letterSpacing: -1.5, marginTop: 8 },
+  dailyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 22 },
+  dailyValue: { fontSize: 13, fontWeight: '600' },
+  periods: { flexDirection: 'row', marginTop: 18, gap: 8 },
+  periodButton: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: 9, borderRadius: 8 },
+  periodSelected: { backgroundColor: '#EEF4FF' },
+  allocation: { flexDirection: 'row', alignItems: 'center', gap: 24, marginTop: 12 },
+  ring: { width: 128, height: 128 },
+  ringCenter: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  legend: { flex: 1, gap: 16 },
+  legendItem: { gap: 4 },
+  legendTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
   header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  title: { fontSize: 28, fontWeight: '700' },
-  switch: { borderWidth: 1, borderRadius: 12, flexDirection: 'row', padding: 3 },
-  switchButton: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 9 },
+  title: { flexShrink: 1, fontSize: 30, fontWeight: '700', letterSpacing: -0.8 },
+  switch: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', padding: 3 },
+  switchButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 7 },
   note: { fontSize: 12, marginTop: 10, marginBottom: 16 },
-  card: { borderRadius: 18, borderWidth: 1, padding: 18, marginBottom: 16 },
-  metricGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  card: { borderRadius: 16, borderWidth: 1, padding: 20, marginBottom: 16 },
+  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, paddingTop: 18 },
   metric: { width: '50%', paddingBottom: 16 },
-  metricValue: { fontSize: 21, fontWeight: '700', marginTop: 4 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
+  metricValue: { fontSize: 18, fontWeight: '700', marginTop: 4 },
+  sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 8 },
   small: { fontSize: 12 },
   notice: { fontSize: 13, marginTop: 16, lineHeight: 20 },
+  assetBadge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF4FF' },
+  assetBadgeText: { color: '#2563EB', fontWeight: '700', fontSize: 17 },
   botRow: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, paddingVertical: 14, gap: 12 },
   botName: { flex: 1 }, botValue: { alignItems: 'flex-end' }, botTitle: { fontSize: 14, fontWeight: '600' },
   tabs: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', marginTop: 14 },

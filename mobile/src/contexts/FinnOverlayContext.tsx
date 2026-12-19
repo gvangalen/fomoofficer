@@ -14,7 +14,7 @@ type FinnOverlayParams = {
   feedItemId?: string;
   prefill?: string;
   source?: string;
-  symbol?: string;
+  symbol?: string | null;
   quoteCurrency?: string | null;
 };
 

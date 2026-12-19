@@ -27,7 +27,8 @@
         "backgroundColor": "#111B33"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.fomoofficer.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"

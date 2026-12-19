@@ -1,3 +1,4 @@
+import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -31,7 +32,7 @@ type FinnOverlaySheetProps = {
   onClose: () => void;
   prefill?: string;
   source?: string;
-  symbol?: string;
+  symbol?: string | null;
   quoteCurrency?: string | null;
   query: string;
   onQueryChange: Dispatch<SetStateAction<string>>;
@@ -53,7 +54,7 @@ function renderAssistantText(value: string) {
 export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const { context, updateContext } = useIntelligenceContext();
+  const { context } = useIntelligenceContext();
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -98,7 +99,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
     setPendingFeedItemId(feedItemId);
   }, [feedItemId]);
 
-  const activeSymbol = symbol || context.asset;
+  const { symbol: activeSymbol, quoteCurrency: activeQuote } = resolveFinnOverlayScope(context, { symbol, quoteCurrency });
   const activeTimeframe = String(context.timeframe || '1D').toUpperCase();
   const activeWorkspace = context.screen || context.page || 'Analysis';
   const workspaceLabels: Record<string, Parameters<typeof translate>[1]> = {
@@ -109,25 +110,19 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
     Reflection: 'workspace.reflection',
     Settings: 'workspace.settings',
   };
-  const contextInstrument = feedItemId && quoteCurrency ? `${activeSymbol}/${quoteCurrency}` : activeSymbol;
-  const contextLine = `${workspaceLabels[activeWorkspace] ? translate(language, workspaceLabels[activeWorkspace]) : activeWorkspace} · ${contextInstrument}`;
+  const contextInstrument = activeSymbol ? activeQuote ? `${activeSymbol}/${activeQuote}` : activeSymbol : null;
+  const contextLine = `${workspaceLabels[activeWorkspace] ? translate(language, workspaceLabels[activeWorkspace]) : activeWorkspace}${contextInstrument ? ` · ${contextInstrument}` : ''}`;
 
   const apiContext = useMemo(
     () => ({
-      page_type: 'FINN',
+      page_type: activeWorkspace,
       symbol: activeSymbol,
-      quote_currency: quoteCurrency || (activeSymbol === context.asset ? context.quoteCurrency : null),
+      quote_currency: activeQuote,
       timeframe: activeTimeframe,
       ...(pendingFeedItemId ? { feed_item_id: pendingFeedItemId } : {}),
     }),
-    [activeSymbol, activeTimeframe, context.asset, context.quoteCurrency, pendingFeedItemId, quoteCurrency],
+    [activeSymbol, activeQuote, activeTimeframe, activeWorkspace, pendingFeedItemId],
   );
-
-  useEffect(() => {
-    if (symbol && symbol !== context.asset) {
-      updateContext({ asset: symbol, screen: activeWorkspace });
-    }
-  }, [activeWorkspace, context.asset, symbol, updateContext]);
 
   useEffect(() => {
     if (prefill) {
@@ -135,7 +130,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
       return;
     }
     if (contextMetric) {
-      setQuery(`Explain ${contextMetric} for ${activeSymbol}.`);
+      setQuery(`Explain ${contextMetric}${activeSymbol ? ` for ${activeSymbol}` : ''}.`);
     }
   }, [activeSymbol, contextMetric, prefill, setQuery]);
 

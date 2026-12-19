@@ -1,87 +1,42 @@
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../auth/AuthProvider';
-import { theme } from '../../constants/theme';
 import type { MainTabParamList } from '../../navigation/MainTabNavigator';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
-import { useIntelligenceContext } from '../../contexts/ActiveIntelligenceContext';
 import { translate, type TranslationKey } from '../../i18n';
 
 type WorkspaceHeaderProps = {
   routeName: keyof MainTabParamList;
+  onOpenProfile: () => void;
 };
 
-const ROUTE_META: Record<
-  keyof MainTabParamList,
-  { labelKey: TranslationKey }
-> = {
-  Watchlist: {
-    labelKey: 'workspace.analysis',
-  },
-  Setup: {
-    labelKey: 'workspace.myPlan',
-  },
-  Automation: {
-    labelKey: 'workspace.automation',
-  },
-  Portfolio: {
-    labelKey: 'workspace.portfolio',
-  },
-  Report: {
-    labelKey: 'workspace.reflection',
-  },
-  Settings: {
-    labelKey: 'workspace.settings',
-  },
+const ROUTE_LABELS: Record<keyof MainTabParamList, TranslationKey | null> = {
+  Watchlist: 'workspace.analysis', Setup: 'workspace.myPlan', Automation: 'workspace.automation',
+  Portfolio: 'workspace.portfolio', Report: 'workspace.reflection', Settings: 'workspace.settings', CFO: null,
 };
 
-export function WorkspaceHeader({ routeName }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ routeName, onOpenProfile }: WorkspaceHeaderProps) {
   const insets = useSafeAreaInsets();
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const { user } = useAuth();
-  const { context } = useIntelligenceContext();
-  const routeMeta = ROUTE_META[routeName];
-  const label = translate(language, routeMeta.labelKey);
+  const labelKey = ROUTE_LABELS[routeName];
+  const label = labelKey ? translate(language, labelKey) : 'CFO';
   const initials = userInitials(user?.first_name, user?.last_name, user?.email);
-  const glassBackground = appearance === 'light' ? 'rgba(251, 252, 255, 0.64)' : 'rgba(9, 14, 26, 0.72)';
-  const glassBorder = appearance === 'light' ? 'rgba(20, 35, 65, 0.04)' : 'rgba(226, 232, 240, 0.05)';
-  const glassShadow = appearance === 'light' ? 'rgba(20, 35, 65, 0.02)' : 'rgba(2, 6, 23, 0.18)';
-
-  return (
-    <View
-      style={[
-        styles.container,
-        {
-          backgroundColor: glassBackground,
-          borderBottomColor: glassBorder,
-          paddingTop: Math.max(insets.top - 14, 4),
-          shadowColor: glassShadow,
-        },
-      ]}
-    >
-      <View style={styles.topRow}>
-        <View style={styles.identityBlock}>
-          <View style={styles.logo}>
-            <Text style={styles.logoText}>C</Text>
-          </View>
-          <View style={styles.copyBlock}>
-            <Text style={[styles.brand, { color: colors.text }]}>CFO</Text>
-            <Text style={[styles.contextLine, { color: colors.textDim }]}>
-              {label.toUpperCase()} · {context.asset}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.actions}>
-          <View style={[styles.avatar, { backgroundColor: 'transparent', borderColor: colors.border }]}>
-            <Text style={[styles.avatarText, { color: colors.text }]}>{initials}</Text>
-          </View>
-        </View>
+  return <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+    <View style={styles.row}>
+      <Image source={require('../../../assets/fomoofficer-icon.png')} style={styles.logo} accessible={false} />
+      <View style={styles.identity}>
+        <Text style={[styles.brand, { color: colors.text }]}>Fomo Officer</Text>
+        <Text style={[styles.context, { color: colors.textDim }]}>{label}</Text>
       </View>
+      <Pressable onPress={onOpenProfile} accessibilityRole="button" accessibilityLabel={translate(language, 'workspace.settings')}
+        style={({ pressed }) => [styles.profileButton, pressed && styles.pressed]}>
+        <View style={styles.avatar}><Text style={styles.avatarText}>{initials}</Text></View>
+      </Pressable>
     </View>
-  );
+  </View>;
 }
 
 function userInitials(firstName?: string | null, lastName?: string | null, email?: string | null) {
@@ -92,74 +47,14 @@ function userInitials(firstName?: string | null, lastName?: string | null, email
 }
 
 const styles = StyleSheet.create({
-  actions: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-  },
-  avatar: {
-    alignItems: 'center',
-    borderRadius: theme.radius.pill,
-    borderWidth: 1,
-    height: 34,
-    justifyContent: 'center',
-    width: 34,
-  },
-  avatarText: {
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  brand: {
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: -0.1,
-  },
-  container: {
-    borderBottomWidth: 0.5,
-    gap: 0,
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: 6,
-    paddingTop: 0,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: Platform.OS === 'ios' ? 1 : 0,
-    shadowRadius: 10,
-  },
-  contextLine: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 1.1,
-    marginTop: 0,
-    textTransform: 'uppercase',
-  },
-  copyBlock: {
-    flex: 1,
-  },
-  identityBlock: {
-    alignItems: 'center',
-    flex: 1,
-    flexDirection: 'row',
-    gap: 8,
-  },
-  logo: {
-    alignItems: 'center',
-    backgroundColor: theme.colors.accent,
-    borderRadius: 9,
-    height: 30,
-    justifyContent: 'center',
-    width: 30,
-  },
-  logoText: {
-    color: '#ffffff',
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  pressed: {
-    opacity: 0.84,
-    transform: [{ scale: 0.98 }],
-  },
-  topRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: theme.spacing.xs,
-  },
+  container: { borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20 },
+  row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  identity: { flex: 1 },
+  logo: { width: 30, height: 30, resizeMode: 'contain' },
+  brand: { fontSize: 17, fontWeight: '700', letterSpacing: -0.5 },
+  context: { fontSize: 10, marginTop: 1 },
+  profileButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#EEF4FF', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#2555BB', fontSize: 13, fontWeight: '700' },
+  pressed: { opacity: 0.7 },
 });
