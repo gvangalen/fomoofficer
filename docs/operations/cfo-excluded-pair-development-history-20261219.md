@@ -222,3 +222,28 @@ actual failed provider sentence remains eligible and replays completed.
 Wholly numeric slash ratios are excluded from instrument checks; numeric-
 leading token1INCH remains checked. Added the exact valid-target/same-pair
 controller failure and related comparisons plus fraction-preservation tests.
+
+
+## c957df052 — cross-sentence dependency; text normalization removed
+
+Source review reproduced the remaining two-sentence unknown-unit comparison
+(including “daaronder”). Per-sentence eligibility could not make the entire
+model draft reliable. No provider/full backend/production run on this source.
+
+The next implementation removes model-text unit normalization entirely.
+The original strengthened unit guard rejects the draft. Existing shared typed
+coach rendering is reused for an exact current owner-read setup-name choice
+with a single integer contract target and exact parent/instrument evidence.
+The rejected wording is discarded, including any subsequent anaphoric
+comparison or advice. Known no-score-filter/calendar/contribution facts,
+unknown level units, separately bound Paper status and recognized stored
+reason/time are rendered from completed current reads. All complete-answer
+source/fact/entity/profile/turn verifiers remain mandatory.
+
+The abandoned normalization helper tests are replaced by actual controller
+and typed-recovery contract tests carrying the same rejected comparisons,
+wrong-parent/instrument/target/boolean/conflict scenarios and preserved user
+data boundaries. The public58 provider matrix and its thresholds are
+unchanged. This is removal of unsafe production functionality, not waiver of
+a failing gate. Actual retained ee70 provider answer replays completed using
+typed plan/score/status/decision facts with separate verified clocks.

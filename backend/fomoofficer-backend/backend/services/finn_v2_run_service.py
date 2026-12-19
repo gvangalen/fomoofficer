@@ -2424,6 +2424,24 @@ def _minimal_read_answer(
             coach_source_coverage_gap, render_coach_source_fallback,
             render_account_portfolio_source_fallback, portfolio_cost_wording_gap,
         )
+        if not coach_plan:
+            from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
+            recovered = render_selected_setup_read_recovery(
+                question=message, evidence=current_evidence,
+                contract=getattr(prepared.response, "turn_contract", None),
+                locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+            )
+            if recovered:
+                from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+                contract = getattr(prepared.response, "turn_contract", None) or {}
+                if (portfolio_cost_wording_gap(recovered, current_evidence) is None
+                        and current_source_moments_supported(recovered, current_evidence,
+                            question=message, typed_recovery=True, user_time_zone=user_time_zone)
+                        and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
+                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, current_evidence, user_message=message)
+                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
+                        and turn_contract_gap(contract, recovered, typed_recovery=True) is None):
+                    return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
         # A saved-setup clarification reaches this layer as the user's short
         # choice (the setup name). The front door has already revalidated the
         # original pair question and selected setup ID in this turn.
@@ -2674,9 +2692,6 @@ def _minimal_read_answer(
             }.get(language, "Dit antwoord klopt niet met je opgeslagen profiel."),
             "profile_presence_conflicts_with_source", evidence,
         )
-    text = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(
-        text, evidence, getattr(prepared.response, "turn_contract", None),
-    )
     if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
         from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
         partial = render_profile_plan_source_recovery(

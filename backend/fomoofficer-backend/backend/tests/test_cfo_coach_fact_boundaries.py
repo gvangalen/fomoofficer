@@ -159,140 +159,132 @@ def test_known_amounts_do_not_assign_units_to_separate_saved_levels(claim):
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(claim, evidence())
 
 
-@pytest.mark.parametrize('claim', [
+def selected_choice_contract():
+    return {'question': 'Eigen plan', 'targets': [{'setup_id': 9, 'name': 'Eigen plan',
+            'evidence': {'symbol': 'SOL'}}]}
+
+
+def selected_choice_recovery(rows=None, contract=None, question='Eigen plan'):
+    from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
+    return render_selected_setup_read_recovery(question=question,
+        evidence=evidence() if rows is None else rows,
+        contract=selected_choice_contract() if contract is None else contract,
+        user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('raw', [
     'De opgeslagen instap (€100), stop (€70) en doel (€120) hebben geen bevestigde prijsvaluta.',
-    'De entry (100 EUR), stop-loss (USD 70) en target ($120) zijn opgeslagen.',
+    'Voor Eigen plan: de koers is €80 en ligt onder je instap (€100), dus je hebt nog ruimte tot het koersdoel (€120).',
+    'De instap (€100) is opgeslagen. De koers van €80 ligt daaronder.',
+    'De instap (€100) is opgeslagen. De koers is €80 en ligt onder de instap.',
+    'De instap (€100) is hoger dan de koers van €80.',
+    'De instap (€100) biedt korting ten opzichte van de koers.',
+    'De instap (€100) is opgeslagen, dus koop nu.',
 ])
-def test_parenthesized_unknown_units_are_removed_only_from_verified_level_values(claim):
-    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), {"targets": [{"setup_id": 9}]})
-    assert repaired != claim
-    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(repaired, evidence())
-    assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' in repaired
-    assert '(100)' in repaired and '(70)' in repaired and '(120)' in repaired
-
-
-@pytest.mark.parametrize('claim', [
-    'De instap (€999) is opgeslagen.',
-    'De bijdrage (€100) is opgeslagen.',
-    'De huidige quote (€100) is beschikbaar.',
-    'De kostprijs (€100) is geregistreerd.',
-    'De instap (€100 USD) is opgeslagen.',
-])
-def test_parenthesized_repair_preserves_unmatched_values_and_separate_amounts(claim):
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), {"targets": [{"setup_id": 9}]}) == claim
-
-
-@pytest.mark.parametrize('change', ['missing', 'confirmed', 'conflicting', 'not_completed'])
-def test_parenthesized_repair_requires_one_completed_unconfirmed_strategy(change):
-    rows = list(deepcopy(evidence()))
-    strategy = next(item for item in rows if item['scope'] == 'read_linked_strategy')
-    if change == 'missing': rows.remove(strategy)
-    if change == 'confirmed': strategy['data']['price_currency_status'] = 'confirmed'
-    if change == 'conflicting':
-        other = deepcopy(strategy); other['data']['entry'] = 999; rows.append(other)
-    if change == 'not_completed': strategy['status'] = 'unavailable'
-    claim = 'De instap (€100) is opgeslagen.'
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, {"targets": [{"setup_id": 9}]}) == claim
-
-
-def test_selected_setup_explanation_keeps_facts_without_invented_parenthesized_units():
-    raw = ('Voor Eigen plan. De instap (€100), stop (€70) en doel (€120) zijn opgeslagen. '
-           'De portefeuille bevat €240 cash en de kostprijs is €10; de prijsvaluta is niet bevestigd.')
+def test_selected_setup_recovery_rebuilds_facts_without_reusing_unsafe_model_relations(raw):
     prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
         text=raw, tool_trace=({'result': {'results': list(evidence())}},),
-        uses_previous_response=False, turn_contract={'targets': [{'setup_id': 9, 'name': 'Eigen plan'}]}))
+        uses_previous_response=False, turn_contract=selected_choice_contract()))
     answer = _minimal_read_answer(message='Eigen plan', prepared=prepared, user_time_zone='Europe/Amsterdam')
     assert answer.status == 'completed', answer.reason
-    assert 'instap (100)' in answer.text and 'stop (70)' in answer.text and 'doel (120)' in answer.text
-    assert '€240 cash' in answer.text and 'kostprijs is €10' in answer.text
+    for known in ('Eigen plan', '90–100', '50', 'valuta van de opgeslagen prijsniveaus is niet bevestigd'):
+        assert known in answer.text
+    for unsupported in ('€100', '€70', '€120', 'daaronder', 'korting', 'koop nu', 'ligt onder de instap'):
+        assert unsupported not in answer.text
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(answer.text, evidence())
 
 
-@pytest.mark.parametrize('quoted', ['"entry (€100)"', '“entry (€100)”', "'entry (€100)'", '‘entry (€100)’'])
-def test_parenthesized_unit_repair_preserves_quoted_user_data(quoted):
-    claim = 'Je opgeslagen portefeuilledoel is ' + quoted + '.'
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), {"targets": [{"setup_id": 9}]}) == claim
-
-
-def test_parenthesized_unit_repair_preserves_attributed_goal_and_repairs_separate_claim():
-    import json
-    rows = deepcopy(evidence()); rows[0]['data']['portfolio_goal'] = 'entry (€100)'
-    attributed = 'Je opgeslagen portefeuilledoel is ' + json.dumps(rows[0]['data']['portfolio_goal']) + '.'
-    claim = attributed + ' De instap (€100) is opgeslagen.'
-    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, {"targets": [{"setup_id": 9}]})
-    assert repaired.startswith(attributed + ' De instap (100)')
-    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(repaired, rows)
-
-
-@pytest.mark.parametrize('change', ['missing_setup', 'other_setup', 'other_pair', 'other_market', 'bool_market', 'target_mismatch'])
-def test_parenthesized_unit_repair_requires_selected_parent_instrument(change):
-    rows = list(deepcopy(evidence())); contract = {'targets': [{'setup_id': 9}]}
+@pytest.mark.parametrize('change', ['missing_setup','other_setup','other_pair','other_market','bool_market',
+    'missing_strategy','other_strategy_parent','bool_strategy_parent','conflicting_strategy','not_completed'])
+def test_selected_setup_recovery_requires_exact_completed_parent_and_instrument(change):
+    rows = list(deepcopy(evidence()))
     setup = next(item for item in rows if item['scope'] == 'read_active_setup')
+    strategy = next(item for item in rows if item['scope'] == 'read_linked_strategy')
     if change == 'missing_setup': rows.remove(setup)
     if change == 'other_setup': setup['data']['setup_id'] = 999
-    if change == 'other_pair': setup['data']['pair'] = 'SOL/USDT'
-    if change == 'other_market': setup['data']['market_id'] = 99
+    if change == 'other_pair': strategy['data']['pair'] = 'SOL/USDT'
+    if change == 'other_market': strategy['data']['market_id'] = 99
     if change == 'bool_market': setup['data']['market_id'] = True
-    if change == 'target_mismatch': contract['targets'][0]['setup_id'] = 999
-    claim = 'De instap (€100) is opgeslagen.'
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, contract) == claim
+    if change == 'missing_strategy': rows.remove(strategy)
+    if change == 'other_strategy_parent': strategy['data']['setup_id'] = 999
+    if change == 'bool_strategy_parent': strategy['data']['setup_id'] = True
+    if change == 'conflicting_strategy':
+        other = deepcopy(strategy); other['data']['entry'] = 999; rows.append(other)
+    if change == 'not_completed': strategy['status'] = 'unavailable'
+    assert selected_choice_recovery(rows) is None
 
 
-@pytest.mark.parametrize('contract', [None, {}, {'targets': []}, {'targets': [{'setup_id': True}]}, {'targets': [{'setup_id': 9}, {'setup_id': 10}]}])
-def test_parenthesized_repair_requires_one_explicit_selected_target(contract):
-    claim = 'De instap (€100) is opgeslagen.'
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), contract) == claim
+@pytest.mark.parametrize('contract', [{}, {'targets': []}, {'targets': [{'setup_id': True}]},
+    {'targets': [{'setup_id': 9}, {'setup_id': 10}]},
+    {'question': 'Mijn BTC/EUR-plan?', 'targets': [{'setup_id': 9, 'name': 'Eigen plan', 'evidence': {'symbol': 'SOL'}}]}])
+def test_selected_setup_recovery_requires_one_exact_current_name_choice(contract):
+    assert selected_choice_recovery(contract=contract) is None
 
 
-@pytest.mark.parametrize('claim', ['De BTC/USDT instap (€100) is opgeslagen.', 'De AAPL instap (€100) is opgeslagen.', 'De SOL/USDC instap (€100) is opgeslagen.', 'De SOL/JPY instap (€100) is opgeslagen.', 'De SOL/1INCH instap (€100) is opgeslagen.'])
-def test_parenthesized_repair_refuses_other_explicit_instrument(claim):
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(
-        claim, evidence(), {'targets': [{'setup_id': 9}]}) == claim
+@pytest.mark.parametrize('question', ['Mijn BTC/EUR-plan?', 'Mijn SOL/USDC-plan?', 'Mijn SOL/JPY-plan?', 'Mijn SOL/1INCH-plan?', 'Mijn AAPL-plan?'])
+def test_selected_setup_recovery_does_not_replace_another_instrument_question(question):
+    assert selected_choice_recovery(question=question) is None
 
 
-@pytest.mark.parametrize('field', ['strategy', 'target'])
-def test_parenthesized_repair_rejects_boolean_parent_ids_at_one(field):
+@pytest.mark.parametrize('goal', ['entry (€100)', '“entry (€100)”', 'instap (€100) is opgeslagen. De koers ligt daaronder.'])
+def test_recovery_does_not_transform_or_reinterpret_quoted_profile_data(goal):
+    rows = list(deepcopy(evidence())); rows[0]['data']['portfolio_goal'] = goal
+    original = deepcopy(rows[0]['data'])
+    answer = selected_choice_recovery(rows)
+    assert answer and '€100' not in answer
+    assert rows[0]['data'] == original
+
+
+
+@pytest.mark.parametrize('asset,quote,market', [('BTC','EUR',2),('SOL','USDT',3),('AAPL','USD',None),('SPY','USD',None)])
+def test_selected_setup_source_recovery_uses_catalog_identity_not_a_hardcoded_asset(asset,quote,market):
+    rows = list(deepcopy(evidence()))
+    for item in rows:
+        if item.get('asset') == 'SOL': item['asset'] = asset
+        row = item['data']
+        if 'symbol' in row: row['symbol'] = asset
+        if 'pair' in row: row['pair'] = f'{asset}/{quote}'
+        if 'quote_currency' in row: row['quote_currency'] = quote
+        if 'market_id' in row: row['market_id'] = market
+    contract = selected_choice_contract(); contract['targets'][0]['evidence']['symbol'] = asset
+    answer = selected_choice_recovery(rows,contract)
+    assert answer and f'{asset}/{quote}' in answer and '50' in answer
+
+
+def calendar_choice_evidence():
     rows = list(deepcopy(evidence()))
     setup = next(item['data'] for item in rows if item['scope'] == 'read_active_setup')
+    setup.update(min_benchmark_score=None,max_benchmark_score=None,dca_trigger_mode='calendar',dca_frequency='daily',
+        saved_market_condition={'kind':'none','effect':'no_score_filter','purchase_guaranteed':False})
     strategy = next(item['data'] for item in rows if item['scope'] == 'read_linked_strategy')
-    setup['setup_id'] = strategy['setup_id'] = 1
-    contract = {'targets': [{'setup_id': 1}]}
-    if field == 'strategy': strategy['setup_id'] = True
-    else: contract['targets'][0]['setup_id'] = True
-    claim = 'De instap (€100) is opgeslagen.'
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, contract) == claim
+    strategy.update(base_amount=10,currency='EUR',execution_mode='fixed')
+    next(item['data'] for item in rows if item['scope'] == 'read_linked_bot').update(symbol='SOL',quote_currency='EUR')
+    rows.append(dict(scope='read_bot_status',status='completed',asset='SOL',data=dict(
+        bot_id=7,is_live=False,operational_status='paused',read_at='2026-12-18T13:22:22+00:00',
+        latest_decision=dict(action='hold',decision_at='2026-12-18T13:00:00+00:00',
+            decision_reason='Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.'))))
+    return rows
 
 
-@pytest.mark.parametrize('question', ['Mijn BTC/EUR-plan?', 'Mijn SOL/USDC-plan?', 'Mijn SOL/JPY-plan?', 'Mijn AAPL-plan?', 'Mijn SOL/1INCH-plan?'])
-def test_parenthesized_repair_refuses_foreign_question_even_when_prose_is_generic(question):
-    claim = 'De instap (€100) is opgeslagen.'
-    contract = {'targets': [{'setup_id': 9}], 'question': question}
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), contract) == claim
+def test_calendar_choice_recovery_preserves_known_amount_schedule_bot_reason_and_separate_clocks():
+    rows = calendar_choice_evidence(); answer = selected_choice_recovery(rows)
+    for fact in ('geen opgeslagen scorefilter','dagelijkse planning','10 EUR','gepauzeerd','hold',
+                 '14:22:22 CET','14:00:00 CET','setupvoorwaarden','niet een gevulde order'):
+        assert fact in answer
+    assert '€100' not in answer and 'vergelijk de gelezen benchmark met de voorwaarden' not in answer
+    assert current_source_moments_supported(answer,rows,question='Eigen plan',typed_recovery=True,user_time_zone='Europe/Amsterdam')
 
 
-@pytest.mark.parametrize('relation', [
-    'de koers is €80 en ligt onder je instap (€100), dus je hebt nog ruimte tot het koersdoel (€120)',
-    'de instap (€100) is hoger dan de koers van €80',
-    'de instap (€100) biedt korting ten opzichte van de koers',
-    'de instap (€100) is opgeslagen, dus koop nu',
-])
-def test_unit_normalization_never_launders_a_price_comparison_or_advice(relation):
-    raw = 'Voor Eigen plan: ' + relation + '.'
-    contract = {'question': 'Wat betekent mijn SOL/EUR-plan? Lees alleen.',
-                'targets': [{'setup_id': 9, 'name': 'Eigen plan'}]}
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(raw, evidence(), contract) == raw
-    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
-        text=raw, tool_trace=({'result': {'results': list(evidence())}},),
-        uses_previous_response=False, turn_contract=contract))
-    answer = _minimal_read_answer(message=contract['question'], prepared=prepared, user_time_zone='Europe/Amsterdam')
-    assert answer.status != 'completed' or '€100' not in answer.text
-    assert relation.replace('€100', '100').replace('€120', '120') not in answer.text
-
-
-def test_score_fraction_does_not_block_descriptive_unknown_unit_repair():
-    raw = 'De instap (€100) is opgeslagen. De score voor SOL/EUR is 50/100.'
-    fixed = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(
-        raw, evidence(), {'targets': [{'setup_id': 9}]})
-    assert fixed.startswith('De instap (100) is opgeslagen. De score voor SOL/EUR is 50/100.')
+@pytest.mark.parametrize('change',['other_bot','live','bool_bot','conflicting_status'])
+def test_calendar_choice_does_not_inherit_foreign_or_conflicting_bot_status(change):
+    rows = calendar_choice_evidence(); status = rows[-1]
+    if change == 'other_bot': status['data']['bot_id'] = 999
+    if change == 'live': status['data']['is_live'] = True
+    if change == 'bool_bot': status['data']['bot_id'] = True
+    if change == 'conflicting_status':
+        other=deepcopy(status);other['data']['operational_status']='active';rows.append(other)
+    answer = selected_choice_recovery(rows)
+    assert answer and 'gepauzeerd' not in answer and 'hold op' not in answer
 
 
 @pytest.mark.parametrize('clock,valid',[

@@ -1321,3 +1321,95 @@ def render_account_portfolio_source_fallback(
                 return "\n".join(lines)
     lines.append("Welke bot of welk plan wil je verder bekijken?")
     return "\n".join(lines)
+
+
+def render_selected_setup_read_recovery(*, question, evidence, contract, locale="nl", user_time_zone=None):
+    """Rebuild an exact owner-read setup-name choice; never reuse rejected prose."""
+    if not str(locale).lower().startswith("nl") or not isinstance(contract, dict):
+        return None
+    targets = contract.get("targets") or []
+    if (len(targets) != 1 or not isinstance(targets[0], dict)
+            or type(targets[0].get("setup_id")) is not int or targets[0]["setup_id"] <= 0):
+        return None
+    target = targets[0]
+    name = target.get("name")
+    if (not isinstance(name, str) or question.strip().casefold() != name.strip().casefold()
+            or str(contract.get("question") or question).strip().casefold() != question.strip().casefold()):
+        return None
+    asset = str((target.get("evidence") or {}).get("symbol") or "").upper()
+    setups = _rows(evidence, "read_active_setup", asset)
+    strategies = _rows(evidence, "read_linked_strategy", asset)
+    if len(setups) != 1 or len(strategies) != 1 or setups[0].get("name") != name:
+        return None
+    setup, strategy = setups[0], strategies[0]
+    if any(item.get("data") != expected for scope, expected in (
+            ("read_active_setup", setup), ("read_linked_strategy", strategy))
+           for item in evidence if item.get("scope") == scope and item.get("status") == "completed"):
+        return None
+    if (type(strategy.get("market_id")) is bool
+            or type(strategy.get("setup_id")) is not int or strategy["setup_id"] != target["setup_id"]
+            or type(strategy.get("strategy_id")) is not int
+            or any(strategy.get(key) != setup.get(key) for key in ("symbol", "pair", "market_id"))
+            or not _selected_setup_sources_match(evidence, asset, question, ("setup", "score"), target["setup_id"])):
+        return None
+    scoped = exact_pair_read_evidence(evidence, asset, str(setup.get("pair") or ""))
+    if scoped is None or any(item not in scoped for item in evidence
+                            if item.get("scope") in {"read_active_setup", "read_linked_strategy", "read_asset_scores"}):
+        return None
+    body = render_coach_source_fallback(asset=asset, topics=("setup", "score"), evidence=scoped,
+        question=question, user_time_zone=user_time_zone, selected_setup_id=target["setup_id"])
+    if not body:
+        return None
+    # Replace the generic closing check with the actual saved condition.
+    body = body.split("\nVolgende stap:", 1)[0]
+    condition = setup.get("saved_market_condition") or {}
+    no_filter = (condition.get("kind") == "none" and condition.get("effect") == "no_score_filter"
+                 and all(setup.get(key) is None for key in (
+                     "min_benchmark_score", "max_benchmark_score", "min_market_score", "max_market_score",
+                     "min_macro_score", "max_macro_score", "min_technical_score", "max_technical_score")))
+    if no_filter:
+        body += "\n- Deze setup heeft geen opgeslagen scorefilter."
+    frequency = {"daily": "dagelijkse", "weekly": "wekelijkse", "monthly": "maandelijkse"}.get(setup.get("dca_frequency"))
+    if setup.get("dca_trigger_mode") == "calendar" and frequency:
+        body += f"\n- Dit is kalender-DCA met een {frequency} planning."
+    amount = _number(strategy.get("base_amount"))
+    currency = strategy.get("currency")
+    if amount is not None and Decimal(amount.replace(",", ".")) > 0 and currency in {"EUR", "USD", "USDT"}:
+        body += f"\n- Het opgeslagen vaste bedrag is {amount} {currency}." if strategy.get("execution_mode") == "fixed" else ""
+    unknown_units = strategy.get("price_currency_status") == "unconfirmed"
+    if unknown_units:
+        body += "\n- De valuta van de opgeslagen prijsniveaus is niet bevestigd; ik vergelijk die niet met de actuele koers."
+    linked = _rows(scoped, "read_linked_bot", asset)
+    statuses = _rows(scoped, "read_bot_status", asset)
+    paused = False
+    if len(linked) == len(statuses) == 1:
+        bot, status = linked[0], statuses[0]
+        consistent = all(item.get("data") == expected for scope, expected in (
+            ("read_linked_bot", bot), ("read_bot_status", status))
+            for item in scoped if item.get("scope") == scope and item.get("status") == "completed")
+        if (consistent and type(bot.get("bot_id")) is int and type(status.get("bot_id")) is int
+                and bot["bot_id"] == status["bot_id"] and bot.get("is_live") is False
+                and status.get("is_live") is False and type(bot.get("setup_id")) is int
+                and bot["setup_id"] == target["setup_id"] and type(bot.get("strategy_id")) is int
+                and bot["strategy_id"] == strategy["strategy_id"]
+                and all(bot.get(key) == setup.get(key) for key in ("symbol", "pair", "market_id"))):
+            status_name = {"paused": "gepauzeerd", "active": "actief"}.get(status.get("operational_status"))
+            at = _source_moment(status.get("read_at"), user_time_zone)
+            if status_name and at:
+                body += f"\n- Botstatus: de Paper-bot staat {status_name}, uitgelezen op {at}."
+                paused = status_name == "gepauzeerd"
+            decision = status.get("latest_decision") or {}
+            when = _source_moment(decision.get("decision_at"), user_time_zone)
+            action = decision.get("action")
+            from backend.services.finn_v2_source_moment_partial import _safe_reason
+            reason = _safe_reason(decision.get("decision_reason"))
+            if action in {"hold", "buy", "sell"} and when and reason:
+                body += f"\n- Het opgeslagen besluit was {action} op {when}, omdat {reason}. Dit beschrijft dat besluit, niet een gevulde order."
+    if unknown_units:
+        body += ("\nVolgende stap: controleer of de bot gepauzeerd moet blijven en bevestig de valuta van de opgeslagen prijsniveaus."
+                 if paused else "\nVolgende stap: bevestig de valuta van de opgeslagen prijsniveaus voordat je ze met de actuele koers vergelijkt.")
+    elif no_filter:
+        body += "\nVolgende stap: controleer de opgeslagen uitvoeringsplanning en huidige botstatus."
+    else:
+        body += "\nVolgende stap: vergelijk de gelezen benchmark met de opgeslagen voorwaarden van deze setup."
+    return body
