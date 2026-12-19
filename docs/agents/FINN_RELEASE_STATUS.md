@@ -4,14 +4,170 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Portfolio coaching / last-available snapshot followup (19 December 2026)
+
+Phase: `CANDIDATE_CI_PENDING`. PR [#1788](https://github.com/gvangalen/fomoofficer/pull/1788),
+branch `codex/cfo-portfolio-snapshot-coaching-20261219`. The candidate adds
+documentation to the frozen tested source below; no application/export change.
+Frozen tested application `68a7d55e73b058c1e1e95a5f3ca51df274e2e2b6`.
+Backend8243passed/10existing skips; focused248passed; source QA/Security/
+Architecture report no scoped blockers. Complete real-provider34journeys/64turns:
+all technical checks true, raw56/64/CLIexit1 retained; independent unchanged
+six-axis all64 review **ACCEPTED_LOCAL64/64**, eight raw rejections individually
+adjudicated. Canonical worker action gate exit0:18/18 plus registry28, Smart
+migration/confirmed runtime/replay and calendar confirmed runtime/replay pass;
+broker orders/Live calls/production connections0. Unchanged frontend tree
+`84669b5878a7e60407ef5f6bfce62a9091762c9b` retains measured typecheck,
+152commands/13proposals/audit0 and prior build/export at e02cebf7.
+
+Additional cursor diagnostic retains failed optional typed-provenance/exact-text
+harness assertions; independent artifact addenda find no demonstrated content
+blocker. Actual third request/owner/conversation, immediate second-run envelope
+reference, delivered terminal, third exchange-core/source-footer relationship
+and nonreusable prior/current cursors are separately exported. This is not a
+DB-independent attestation, universal exchange equality or live acceptance.
+
+[Local validation](../operations/cfo-account-score-local-validation-68a7d55e7.md),
+[independent all64 and addenda](../operations/cfo-account-score-qa-local-68a7d55e7.md),
+[artifact hashes](../operations/cfo-account-score-validation-manifest-68a7d55e7.json),
+[local process provenance](../operations/cfo-account-score-local-provenance-68a7d55e7.json).
+Earlier ef683 provider and NOT_ACCEPTED61/64 remain unchanged. PR1788 is
+draft; final-head CI, deployment and official live QA remain pending.
+Main/live remains b786fc883; its broader
+NOT_ACCEPTED42/45 remains unchanged, with original pair repair passing.
+
+[Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
+[terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md),
+[next live scope](../operations/cfo-account-score-live-qa-goal.md).
+All earlier pass/fail/UNTESTED boundaries remain unchanged. Eligibility,
+source age/configuration/owner/pair/market and execution guards remain.
+
+## Explicit pair exclusion follow-up (19 December 2026)
+
+Phase: `EXCLUDED_PAIR_REPAIR_PASS_BROADER_LIVE_SCOPE_NOT_ACCEPTED`. Only active goal: repair explicit BTC/USDT
+selection/exclusion while preserving current plan, stored reason and source
+proof; deploy and independently retest the supported live scope.
+
+PR [#1787](https://github.com/gvangalen/fomoofficer/pull/1787), branch
+`codex/cfo-excluded-pair-selection-20261219`, evidence-only candidate
+`b874180dd4440283836dbf7988943a833c1e2afc`; tested application/export
+`db3e52d38f70ff134cbc356cc1b6798077acbb8b`.
+Merged main/backend/frontend: `b786fc883876abc33af72345a2277f114d88cee3`. Application/config/export trees match
+the tested source; this evidence branch changes documentation only.
+
+Measured local gates: backend8056pass/10existing skips; provider30journeys/58turns
+all technical checks true, raw55/58 and CLIexit1 preserved, independent all58
+content ACCEPTED_LOCAL under unchanged six-axis/no-zero/no-hard-failure rubric;
+fresh action18/18 plus registry28, migration and confirmed Smart/calendar checks,
+broker/Live/production calls0. Unchanged frontend typecheck/152commands/13proposals/
+build/audit0/export. Source QA/Security/Architecture: no scoped blockers;
+656 focused regressions pass. One non-blocking read-contract wording P3 remains
+recorded, not claimed repaired. Earlier failed/interrupted reports remain unchanged.
+
+Exact-head CI50510434178 and main CI50511511936 completed success,
+all5jobs each. Backend canonical suites passed first attempt on both; each CI
+reported8053passed/13skipped, while local reported8056/10. Prior CI50481505082
+already reported13skipped; no new skip/xfail was added. Optional real-provider CI
+steps were skipped; the measured local provider58 above is the provider evidence.
+Last Auto Deploy50512396909 completed success. No newer pending deploy
+was observed before handoff. At 2026-12-19T16:44:12.631864+00:00, Build measured Git main
+and both public HTTP200 surfaces at exact `b786fc883`, backend statusok;
+backend buildtime 2026-12-19T16:42:16Z, frontend buildtime
+2026-12-19T16:42:16Z.
+
+[Local validation](../operations/cfo-excluded-pair-local-validation-db3e52d38.md),
+[independent local58](../operations/cfo-excluded-pair-qa-local-db3e52d38.md),
+[CI/deploy evidence](../operations/cfo-excluded-pair-ci-proof-b786fc883.json),
+[public build proof](../operations/cfo-excluded-pair-deploy-proof-b786fc883.json),
+[active independent live goal](../operations/cfo-excluded-pair-live-qa-goal.md).
+
+Independent QA is TERMINAL on exact b786fc883: **NOT_ACCEPTED**,42/45 browser
+turns pass. The original USDT/not-EUR defect passes first correction, new
+repetition and restored chat; reverse correction and real comparison identities
+are preserved. Two P2 groups remain: account portfolio totals omit requested
+personal plan/preferences coaching; bare USDT score and real pair comparison
+assert no total/components need recomputation despite independently reloaded
+Analyse showing last-available48.3/30-50-65/oldest18Dec01CET. Exact runtime read/
+policy fields were not exposed; backend cause is not inferred.
+
+Approved sequential auth_preflight50513947493 PASS and existing-run transport
+50514092087 PASS: exact checkout/marker/publicSHA, ownerGET/SSE200/equal,
+distinct-ownerGET/SSE404 before stream, sessions revoked/reuse401, business and
+action counters0. This does not prove fresh browser-owner raw run/order fields.
+No further official QA run is active. No main/source/deployment changes occurred
+during the run. [Full sanitized verdict](../operations/cfo-excluded-pair-live-qa-b786fc883.md), reportSHA256
+`b47c882e974808011f3c5b5a57ebc7ba966a2ba402e6bdfd88d8864b281bcd74`. All earlier failed verdicts remain unchanged. The local58 verdict is
+separate evidence, not live acceptance. Full controlled-production58, inaccessible
+fresh browser-owner raw fields and controlled rejected-draft internals remain
+UNTESTED as specified in the report. Related followup repairs will use a separate
+candidate and fresh measured gates; no failure is retroactively relabelled.
+
+## Exact-pair score coaching repair (19 December 2026)
+
+Phase: `FIRST_TURN_REPAIR_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
+Only active goal: fix the first-turn BTC/USDT question using a BTC/EUR score,
+preserve prior selected-plan/bot reasoning, fully validate/deploy/retest.
+Branch `codex/cfo-exact-pair-score-20261219`; base main/live
+`8c432937b17f4c276c2f0936cefac4e751fbd044`.
+Frozen application source `a144888197c9a3f30c6766f5071b51a76b570025`; evidence-only candidate commit follows.
+
+Shared exact asset/quote/market selection binds score rendering, coverage,
+model market reads and early typed recovery. Profile/portfolio remain
+account-wide; saved unbound bot/decision facts do not acquire a pair from
+the page. Current numeric-score/source-clock checks validate score-source aliases and distinguish plan bands,
+numeric ratios and component clocks. A dated setup label is not a historical
+score request only with exact server-selected identity/market/name proof.
+One complete compact source-only range field can be replaced with its single
+attested oldest observation, followed by all source/fact/turn checks. A rejected
+model clock no longer hides a valid selected-setup score: the existing typed
+recovery reuses exact source rendering with full attestation, instrument,
+parent, historical-question and postrender guards. Sole-setup scope reads now
+resolve through a fresh owner read and retain the verified subject without a
+provider cursor. Snapshot pronouns and date/clock digits stay separately
+checked.
+
+Measured final gates: backend **7735 pass/10existing skips**, provider52
+all technical assertions true (rawquality50/52), independent localcontent
+**52/52**, fresh action18/18 plus registry/migration/confirmedSmart+calendarDCA.
+Current-task unchanged frontend typecheck/151commands/13proposals/build/audit0
+passed. Source QA/Security/Architecture: no scoped blockers. No production,
+Live or broker actions. No removed cases, lower thresholds or new skips.
+
+[Measured local evidence](../operations/cfo-exact-pair-local-validation-a14488819.md),
+[retained development history](../operations/cfo-exact-pair-development-history-20261219.md),
+[independent live goal](../operations/cfo-exact-pair-live-qa-goal.md).
+PR #1785 merged as `566552e83e4e1b5d9dbe10ec25af9a801ac3032d`.
+Exact-head CI50481505082 and main CI50482409721 passed all five jobs;
+backend canonical suite passed on its first attempt in both. Optional CI
+provider steps were skipped; the measured real-provider52 local evidence
+above remains the provider gate. Auto Deploy50483146218 succeeded.
+At2026-12-19T11:45:41Z Build measured main/backend/frontend exact566552e83,
+both public HTTP200, backend statusok, both buildtimes2026-12-19T11:43:24Z.
+[Public deployment proof](../operations/cfo-exact-pair-deploy-proof-566552e83.json).
+Merged application/config trees match the frozen a144 source exactly.
+Independent QA completed33 browser turns:32 passed, original firstUSDT
+question and refresh/repeat/reverse/otherasset passed. Auth50484394524 and
+existing-run transport50484551841 passed sequentially, businesswrites0;
+ownerGET/SSE200 exactterminal envelopes and otherowner404/revoke/reuse401.
+Overall supported scope is NOT_ACCEPTED: explicit correction 'BTC/USDT,
+niet BTC/EUR' still emits both correctly labelled scored analyses instead
+of excludingEUR. This is separate from the repaired firstturn score swap.
+[Terminal live report](../operations/cfo-exact-pair-live-qa-566552e83.md),
+SHA256 `231f40162fcdc5fd35009fe4905ad8b50128a70a8807c10aefafb3a04497362d`. Independent final identity2026-12-19T12:01:33Z
+remained exact566552e83; actualAutoDeploysuccess and laterduplicate skipped,
+nonepending. OfficialQAterminal; preserve this failure in the next focused
+correction and do not infer hidden backend cause from the browser report. Build does not invoke
+protected QA or inspect its fixture. The full controlled-production52-fixture
+matrix remains unsupported/UNTESTED; local success does not waive it.
+
 ## Existing plan source and saved decision reason repair (18 December 2026)
 
-Phase: `READY_FOR_CI`.
-Only active goal: user requested both live830a findings repaired, complete
-local validation, deployment and independent re-QA. Branch
+Phase: `TARGETED_REPAIRS_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
+Completed requested repair cycle: user requested both live830a findings
+repaired, complete local validation, deployment and independent re-QA. Branch
 `codex/cfo-plan-source-reason-20261218`, base main/live
-`830a69144b37c11412d3bf5371857192a685fa5f`. Previous live QA is terminal
-NOT_ACCEPTED for broad scope; new production acceptance is pending.
+`830a69144b37c11412d3bf5371857192a685fa5f`. Previous live QA and the new live QA are terminal NOT_ACCEPTED for broad
+coaching scope; the two specifically requested repairs pass measured live flows.
 Frozen application source: `51d2ec8f1b2f786961fab85397c01375a3805c51`.
 Subsequent commits contain only status/review evidence; application trees
 remain identical to this source.
@@ -64,8 +220,43 @@ Evidence:
 Earlier development failures and the433 raw38/44/independent42/44 rejection
 are retained under `/tmp/cfo-plan-source-*`; they are not final gates. No
 prior journey, question, threshold or case was removed. Original live handoff
-is `docs/operations/cfo-score-live-qa-830a6914.md`. CI/deployment/new live QA
-are not yet measured. Build will verify only final public SHA/health after
+is `docs/operations/cfo-score-live-qa-830a6914.md`. PR#1784 exact-head CI50403839786 passed all5 jobs and was merged as
+`8c432937b17f4c276c2f0936cefac4e751fbd044`. Build verified the merged
+backend/frontend/mobile trees are identical to frozen51d2 application source.
+MainCI50405348924 passed all5 jobs; AutoDeploy50406599002 succeeded.
+At2026-12-18T23:03:36Z Build measured main/backend/frontend exact
+`8c432937b17f4c276c2f0936cefac4e751fbd044`, both public HTTP200, backend
+statusok; backend/frontend buildtime2026-12-18T23:01:19Z. Public proof:
+`docs/operations/cfo-plan-source-deploy-proof-8c432937b.json`, SHA256
+`035994dc6bb8f6b36c486305c76daa65c5f5b3720b16498a13f468727021d31c`. Build performs no authenticated production runtime tests.
+The existing independent QA Agent completed the unchanged live goal:
+`docs/operations/cfo-plan-source-live-qa-goal.md`.30 browser chat turns were
+executed through the existing authenticated test profile. The exact selected
+score-free EUR setup explanation and refreshed AAPL saved-decision-cause
+flows pass. Auth50408263585 and existing-run transport50408541401 both PASS,
+run sequentially with manifestnone/flagsfalse; both bounded sessions revoked,
+no business/confirmation/execution/Live writes. These protected-owner transport
+results do not prove fresh browser-owner raw transport/order fields.
+Overall supported live scope remains NOT_ACCEPTED: first explicitUSDT plan
+question on anEURpage places unlabelledEUR36.7/oldest18Dec00:59:59 beside a
+USDTplan. Subsequent exactUSDTreads and visibleAnalyse show41.7/oldest17Dec
+01:00CET. Later correct responses do not turn that first answer into a pass.
+QA cannot infer the inaccessible backend selector/fallback cause; the exact
+question, context and visible answer are preserved in
+`docs/operations/cfo-plan-source-live-qa-8c432937b.md`, SHA256
+`ed27e0fe400ee5eac250e1da9c7bbcc761b286a78eb6050496598022ad7d6547`. This remainingP2 is not waived by local44/44 or source reviews.
+Final independent identity at2026-12-18T23:15:33Z remained exact8c432,
+both publicHTTP200/statusok, no newer pending main deploy. Official QA is
+terminal; no further repair candidate or QA cycle was started automatically.
+The immutable goal includes both exact failed flows with refresh/restore,
+prior supported regression scope, owner/pair/source boundaries, and existing
+protected auth/transport profiles sequentially with business-write flagsfalse.
+Full controlled production fixtures and different browser-owner raw transport
+fields remain outside unsupported runner capabilities and must be marked
+UNTESTED rather than inferred.
+Evidence/status updates stay on separate branch
+`codex/cfo-plan-source-evidence-20261218`, without changing main or triggering
+another production deployment. CI/deployment/new live QA are distinct gates. Build will verify only final public SHA/health after
 Auto Deploy, then hand the agreed authenticated scope to the existing QA
 Agent. No production business writes or Live actions belong to this goal.
 

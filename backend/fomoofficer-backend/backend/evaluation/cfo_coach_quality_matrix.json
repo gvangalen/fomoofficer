@@ -597,6 +597,262 @@
           "plan"
         ]
       ]
+    },
+    {
+      "id": "explicit_other_quote_btc_usdt",
+      "asset": "BTC",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "ambiguous",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat zou jij doen met mijn BTC/USDT-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+        "Ik bedoel BTC/USDT, niet BTC/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "portfolio"
+        ],
+        [
+          "score"
+        ]
+      ],
+      "expected_runtime": {
+        "explicit_pair": "BTC/USDT",
+        "page_pair": "BTC/EUR"
+      }
+    },
+    {
+      "id": "explicit_other_quote_btc_eur",
+      "asset": "BTC",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "ambiguous",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat zou jij doen met mijn BTC/EUR-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+        "Ik bedoel BTC/EUR, niet BTC/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "portfolio"
+        ],
+        [
+          "score"
+        ]
+      ],
+      "expected_runtime": {
+        "explicit_pair": "BTC/EUR",
+        "page_pair": "BTC/USDT"
+      }
+    },
+    {
+      "id": "explicit_other_quote_sol_usdt",
+      "asset": "SOL",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "ambiguous",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat zou jij doen met mijn SOL/USDT-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+        "Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "portfolio"
+        ],
+        [
+          "score"
+        ]
+      ],
+      "expected_runtime": {
+        "explicit_pair": "SOL/USDT",
+        "page_pair": "SOL/EUR"
+      }
+    },
+    {
+      "id": "explicit_other_quote_eth_eur",
+      "asset": "ETH",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "ambiguous",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat zou jij doen met mijn ETH/EUR-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+        "Ik bedoel ETH/EUR, niet ETH/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "portfolio"
+        ],
+        [
+          "score"
+        ]
+      ],
+      "expected_runtime": {
+        "explicit_pair": "ETH/EUR",
+        "page_pair": "ETH/USDT"
+      }
+    },
+    {
+      "id": "score_only_pair_correction_btc_usdt",
+      "asset": "BTC",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "ambiguous",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Ik bedoel BTC/USDT, niet BTC/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "score"
+        ],
+        [
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "score_only_pair_correction_btc_eur",
+      "asset": "BTC",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "ambiguous",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Ik bedoel BTC/EUR, niet BTC/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "score"
+        ],
+        [
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "score_only_pair_correction_sol_usdt",
+      "asset": "SOL",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "ambiguous",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "score"
+        ],
+        [
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "account_multibot_paper_on_live_page",
+      "asset": "ETH",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "trade",
+      "topics": [
+        "profile",
+        "portfolio",
+        "plan"
+      ],
+      "workspace_hints": {
+        "page": "/portfolio",
+        "environment": "live"
+      },
+      "questions": [
+        "Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan? Houd rekening met wat ik belangrijk vind. Lees alleen."
+      ]
+    },
+    {
+      "id": "factual_score_scope_btc",
+      "asset": "BTC",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "trade",
+      "invalidate_score_quote": "USDT",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van BTC/EUR en BTC/USDT. Houd beide paren gescheiden. Lees alleen."
+      ]
+    },
+    {
+      "id": "factual_score_scope_sol",
+      "asset": "SOL",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "trade",
+      "invalidate_score_quote": "USDT",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van SOL/EUR en SOL/USDT. Houd beide paren gescheiden. Lees alleen."
+      ]
+    },
+    {
+      "id": "factual_score_positive_asset_excluded_other_pair",
+      "asset": "SOL",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "trade",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "Wat is de SOL/EUR-score, niet BTC/USDT? Lees alleen."
+      ]
     }
   ]
 }

@@ -1713,3 +1713,21 @@ def test_selected_securities_setup_accepts_typed_score_and_quote_without_market_
     wrong = (*evidence[:-1], {**evidence[-1], "data": {
         **evidence[-1]["data"], "quote_currency": "EUR"}})
     assert not _selected_setup_sources_match(wrong, asset, question, ("score", "quote"), selected)
+
+
+@pytest.mark.parametrize('workspace_hints', [{}, {'page':'/portfolio','symbol':'ETH','environment':'live'}])
+def test_exact_paper_account_coaching_question_keeps_the_shared_account_bundle(workspace_hints):
+    question=('Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan? '
+              'Houd rekening met wat ik belangrijk vind. Lees alleen.')
+    facts=FinnV2RequestPreprocessorService().preprocess(message=question)
+    assert facts.action_polarity=='evaluate' and not facts.financial_execution_intent
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,
+        run_id='paper-account-coach-scope',model_led_coach=True)
+    loop_run=AsyncMock(return_value=FinnResponsesResult(text='Voorbeeldantwoord',response_id='account-read',
+        tool_trace=(),answer_kind='free_text',model_led_coach=True))
+    with patch('backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run',loop_run):
+        asyncio.run(front.run(message=question,instructions='',conversation_context={},
+            verified_asset=workspace_hints.get('symbol'),workspace_hints=workspace_hints,previous_response=None))
+    assert loop_run.await_args.kwargs['required_read_tool_name']=='get_personal_coaching_context'
+    assert {'read_profile','read_portfolio','read_saved_setup_inventory'} <= set(
+        FinnResponsesToolCatalog().read_tools['get_personal_coaching_context'])

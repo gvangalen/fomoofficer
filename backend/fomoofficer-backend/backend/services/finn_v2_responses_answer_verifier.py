@@ -338,8 +338,13 @@ class FinnResponsesAnswerVerifier:
                 level = r"(?:entry|instap(?:prijs|niveau)?|stop(?:[- ]?loss)?|targets?|doel(?:en)?|koersdoel(?:en)?|prijsniveaus?)"
                 unit = r"(?:US\$|USDT|USD|EUR|€|\$)"
                 number = r"[+−-]?\d[\d.,]*"
-                if (re.search(rf"\b{level}\b\s*(?:(?:is|zijn|van|op|in|staat\s+op)\s+|:\s*)?{unit}\s*{number}", plain, re.I)
-                        or re.search(rf"\b{level}\b\s*(?:(?:is|van|op)\s+|:\s*)?{number}\s*{unit}", plain, re.I)
+                # Parentheses and approximate wording still assign a unit to
+                # the saved level. Bind only the adjacent level/value field,
+                # so a separate contribution, quote or cash amount stays valid.
+                bridge = (r"\s*(?:(?:is|zijn|van|op|in|staat\s+op|ligt\s+op)\s+|:\s*)?"
+                          r"(?:(?:ongeveer|circa|rond|about|approximately)\s+)?\(?\s*")
+                if (re.search(rf"\b{level}\b{bridge}{unit}\s*{number}", plain, re.I)
+                        or re.search(rf"\b{level}\b{bridge}{number}\s*{unit}", plain, re.I)
                         or re.search(rf"{unit}\s*{number}\s+(?:als\s+)?{level}\b", plain, re.I)
                         or re.search(rf"{number}\s*{unit}\s+(?:als\s+)?{level}\b", plain, re.I)):
                     return False

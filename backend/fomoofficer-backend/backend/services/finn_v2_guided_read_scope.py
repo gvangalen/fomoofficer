@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import math
+from decimal import Decimal
 from collections.abc import Mapping
 from typing import Any
 
@@ -49,7 +50,7 @@ def _read_asset_mentions(message: str) -> set[str]:
 
 def render_selected_setup_source_recovery(
     evidence: tuple[dict[str, Any], ...], contract: dict[str, Any] | None,
-    *, locale: str = "nl",
+    *, locale: str = "nl", user_time_zone: str | None = None,
 ) -> str | None:
     """Keep an exact owner-read plan useful when supplemental clocks fail.
 
@@ -96,7 +97,6 @@ def render_selected_setup_source_recovery(
                       "No benchmark score filter is saved for this setup.",
                       "Für dieses Setup ist kein Benchmark-Scorefilter gespeichert.")[index])
     elif lo is not None and hi is not None:
-        from decimal import Decimal
         if not 0 <= Decimal(lo.replace(",", ".")) <= Decimal(hi.replace(",", ".")) <= 100:
             return None
         lines.append((f"De opgeslagen benchmarkscoreband is {lo}–{hi}.",
@@ -106,6 +106,98 @@ def render_selected_setup_source_recovery(
         lines.append(("De opgeslagen benchmarkscorevoorwaarde is niet volledig.",
                       "The saved benchmark score condition is incomplete.",
                       "Die gespeicherte Benchmark-Scorebedingung ist unvollständig.")[index])
+    # A rejected model clock does not make the completed source read unknown.
+    # Reuse the same selected-market renderer, then verify the entire typed
+    # answer. Never carry any part of the rejected model prose into recovery.
+    source_question = str((contract or {}).get("question") or "")
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
+    label_words = _DATE_ONLY.sub(" ", row["name"])
+    label_words = re.sub(r"\b\d{1,2}\s*(?:" + _MONTH_PATTERN + r")\b", " ", label_words, flags=re.I)
+    label_words = re.sub(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b", " ", label_words, flags=re.I)
+    temporal_question = ("" if re.search(r"[a-z]", label_words, re.I)
+                         and " ".join(source_question.split()).casefold()
+                         == " ".join(row["name"].split()).casefold() else source_question)
+    historical_question = bool(
+        (" ".join(source_question.split()).casefold() == " ".join(row["name"].split()).casefold()
+         and not re.search(r"[a-z]", label_words, re.I))
+        or _DATE_ONLY.search(temporal_question)
+        or re.search(r"\b\d{1,2}\s*(?:" + _MONTH_PATTERN + r")\b", temporal_question, re.I)
+        or re.search(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|toen|destijds|"
+                     r"yesterday|previous|historical|last week|then|gestern|damals)\b", temporal_question, re.I)
+    )
+    if index == 0 and source_question and not historical_question:
+        from backend.services.finn_v2_coach_source_fallback import (
+            render_coach_source_fallback, coach_source_coverage_gap, exact_pair_read_evidence, _rows,
+        )
+        from backend.services.finn_v2_coach_evidence_plan import verified_coach_benchmark
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        topics = ("setup", "score")
+        scoped = exact_pair_read_evidence(evidence, asset, pair)
+        score_reads = [item for item in scoped or () if item.get("scope") == "read_asset_scores"
+                       and item.get("status") == "completed"]
+        attested = bool(score_reads) and all(
+            isinstance(item.get("score_temporality"), dict)
+            and item["score_temporality"].get("policy_status") == "available"
+            and item["score_temporality"].get("source_clock_valid") is True
+            and item["score_temporality"].get("oldest_indicator_source_observed_at")
+            for item in score_reads
+        )
+        recovered = render_coach_source_fallback(
+            asset=asset, topics=topics, evidence=scoped or (), question=pair,
+            user_time_zone=user_time_zone, selected_setup_id=identity,
+        )
+        if attested and recovered and verified_coach_benchmark(pair, ({"result":{"results":list(evidence)}},)) is not None:
+            details = list(lines)
+            details.append("Dit is de laatst beschikbare momentopname, geen continue live meting.")
+            next_control = None
+            if row.get("setup_type") == "dca":
+                frequency = {"daily":"dagelijks", "weekly":"wekelijks", "monthly":"maandelijks"}.get(row.get("dca_frequency"))
+                if frequency:
+                    details.append(f"De opgeslagen DCA-frequentie is {frequency}.")
+                    if lo is None and hi is None:
+                        next_control = "Volgende controle: toets de opgeslagen DCA-instellingen en het bedrag bij deze setup."
+            strategies = _rows(scoped or (), "read_linked_strategy", asset)
+            strategy = strategies[0] if len(strategies) == 1 else {}
+            if type(strategy.get("setup_id")) is int and strategy["setup_id"] == identity:
+                amount = _number(strategy.get("base_amount"))
+                currency = strategy.get("currency")
+                if (strategy.get("execution_mode") == "fixed" and amount is not None
+                        and Decimal(amount.replace(",", ".")) > 0 and currency in {"EUR","USD","USDT"}):
+                    details.append(f"Het opgeslagen vaste strategiebedrag is {amount} {currency}.")
+                bots = _rows(scoped or (), "read_linked_bot", asset)
+                if len(bots) == 1:
+                    bot = bots[0]
+                    if (type(bot.get("bot_id")) is int and bot["bot_id"] > 0
+                            and type(bot.get("setup_id")) is int and bot["setup_id"] == identity
+                            and type(strategy.get("strategy_id")) is int and strategy["strategy_id"] > 0
+                            and type(bot.get("strategy_id")) is int and bot["strategy_id"] == strategy["strategy_id"]
+                            and bot.get("symbol") == asset and bot.get("pair") == pair
+                            and bot.get("quote_currency") == pair.split("/")[1]
+                            and type(bot.get("market_id")) is type(row.get("market_id"))
+                            and bot.get("market_id") == row.get("market_id")
+                            and bot.get("is_live") is False):
+                        state = {"paused":"gepauzeerd", "active":"actief"}.get(bot.get("operational_status"))
+                        mode = " in handmatige modus" if bot.get("mode") == "manual" else ""
+                        if state and bot.get("is_active") is (bot.get("operational_status") == "active"):
+                            details.append(f"De gekoppelde Paper-bot staat {state}{mode}; dit bewijst geen uitgevoerde order.")
+                if strategy.get("price_currency_status") == "unconfirmed":
+                    details.append("De valuta van de opgeslagen prijsniveaus is niet bevestigd. Bevestig die voordat je deze niveaus met een koers vergelijkt.")
+                    next_control = "Volgende controle: bevestig eerst de valuta van de opgeslagen prijsniveaus voordat je die met een koers vergelijkt."
+            if next_control:
+                recovered = recovered.rsplit("\n", 1)[0] + "\n" + next_control
+            candidate = " ".join(details) + "\n" + recovered
+            if (not coach_source_coverage_gap(asset=asset, topics=topics, evidence=scoped or (),
+                    answer=candidate, question=pair, user_time_zone=user_time_zone, selected_setup_id=identity)
+                    and current_source_moments_supported(candidate, evidence,
+                        question=str((contract or {}).get("question") or ""), typed_recovery=True,
+                        user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(candidate, evidence, user_message=pair)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(candidate, evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(candidate, evidence)
+                    and turn_contract_gap(contract or {}, candidate, typed_recovery=True) is None):
+                return candidate
     lines.append((
         "De actuele marktvergelijking kan ik nog niet met betrouwbare bronmomenten onderbouwen. "
         "Wil je eerst de opgeslagen instapregels bespreken of een eventuele botkoppeling controleren?",
@@ -361,6 +453,14 @@ def known_read_facts(
             and (data.get("setup_count") is None or data["setup_count"] == len(data["setups"]))
             for data in inventory_reads
         )
+        inventory_filtered = bool(inventory_reads) and all(
+            data == inventory_reads[0] and data.get("complete") is True
+            and data.get("asset_filter") in {None, pair.split("/")[0]}
+            and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
+            and isinstance(data.get("timeframe_filter"), str) and bool(data["timeframe_filter"])
+            and isinstance(data.get("setups"), list)
+            and (data.get("setup_count") is None or data["setup_count"] == len(data["setups"]))
+            for data in inventory_reads)
         inventories = [entry for entry in inventory_reads[0]["setups"]
                        if isinstance(entry, Mapping) and str(entry.get("pair") or "").upper() == pair
                        and type(entry.get("setup_id")) is int] if inventory_consistent else []
@@ -422,7 +522,9 @@ def known_read_facts(
                   and isinstance(data.get("name"), str)
                   and 0 < len(data["name"].strip()) <= 100
                   and not re.search(r"[\x00-\x1f\x7f]", data["name"])}
-        if inventory_reads and not inventory_consistent:
+        if inventory_filtered:
+            pass  # Explain this limit after the independently known facts.
+        elif inventory_reads and not inventory_consistent:
             facts.append(f"De gelezen setupinventaris voor {pair} is niet eenduidig; ik kies geen plan uit tegenstrijdige bronnen.")
         elif len(inventory_ids) > 1 and not any(
             str(entry.get("name") or "").strip().casefold() in message.casefold()
@@ -436,6 +538,50 @@ def known_read_facts(
             facts.append(f"Voor {pair} zijn {len(setups)} verschillende opgeslagen setups gelezen; ik kies er niet één zonder koppeling.")
         if linked_fact:
             facts.append(linked_fact)
+        elif inventory_filtered and len(decisions) == 1:
+            # A filtered inventory cannot negate the portfolio's current
+            # recorded parent. State that record and the separate decision;
+            # never infer the decision's historical plan from membership now.
+            decision = decisions[0]
+            portfolio_reads = [item["data"] for item in rows if item.get("scope") == "read_portfolio"
+                               and item["data"].get("environment") in {None, "paper"}]
+            # Keep empty and contrary same-bot observations until validation.
+            # Filtering Live/bool rows first would hide a conflicting snapshot.
+            snapshots = [[bot for bot in data.get("bots") or [] if isinstance(bot, Mapping)
+                          and bot.get("bot_id") == decision.get("bot_id")]
+                         for data in portfolio_reads]
+            linked = [bot for snapshot in snapshots for bot in snapshot]
+            if (type(decision.get("bot_id")) is int and decision["bot_id"] > 0 and linked
+                    and all(len(snapshot) == 1 and type(snapshot[0].get("bot_id")) is int
+                            and snapshot[0].get("is_live") is False for snapshot in snapshots)
+                    and all(bot == linked[0] for bot in linked)):
+                bot = linked[0]
+                name = bot.get("setup_name")
+                quantity = bot.get("position_qty")
+                matching = (str(bot.get("symbol") or "").upper() == pair.split("/")[0]
+                    and type(bot.get("setup_id")) is int and bot["setup_id"] > 0
+                    and type(bot.get("strategy_id")) is int and bot["strategy_id"] > 0
+                    and isinstance(name, str) and 0 < len(name.strip()) <= 100
+                    and not re.search(r"[\x00-\x1f\x7f]", name)
+                    and type(quantity) in {int,float} and math.isfinite(quantity) and quantity > 0
+                    and all(not bot.get(key) or str(bot[key]).upper() == pair for key in ("pair","trading_pair"))
+                    and (not bot.get("quote_currency") or str(bot["quote_currency"]).upper() == pair.split("/")[1])
+                    and (bot.get("market_id") is None or type(bot["market_id"]) is int
+                         and decision.get("market_id") == bot["market_id"]))
+                if matching:
+                    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+                    facts.append(f"In je huidige Paper-portefeuille staat deze {pair.split('/')[0]}-positie "
+                                 f"bij setup ‘{safe_setup_choice_name(name)}’ en bot {bot['bot_id']}.")
+                    from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
+                    reason = bounded_decision_reason(decision.get("decision_reason"))
+                    moment = _source_moment(decision.get("decision_at"), user_time_zone)
+                    action = decision.get("action")
+                    if reason and moment and action in {"hold","buy","sell"}:
+                        facts.append(f"Een afzonderlijk opgeslagen Paper-besluit van bot {bot['bot_id']} "
+                                     f"voor {pair} is {action} van {moment}, met beslisreden: ‘{reason}’. "
+                                     "Dit bewijst geen uitgevoerde order of historische koppeling aan de huidige setup.")
+        if inventory_filtered:
+            facts.append(f"De gelezen plannen voor {pair} zijn beperkt tot één tijdsframe; dit dekt niet alle plannen voor je positie.")
         scores = {(float(data["benchmark_score"]), str(
             data.get("oldest_indicator_source_observed_at") or ""
         )) for item in rows if item.get("scope") == "read_asset_scores"
@@ -834,3 +980,131 @@ def narrowed_read_question(original: str, scope: str, locale: str) -> str | None
     return {"nl": f"Wat zegt {subject}{suffix}? Lees alleen.",
             "en": f"What does {subject}{f' for {pair}' if pair else ''} say? Read only.",
             "de": f"Was sagt {subject}{f' für {pair}' if pair else ''}? Nur lesen."}[language]
+
+
+def render_strategy_configuration_source_readback(*, question, evidence, contract, locale='nl'):
+    """Rebuild a factual configuration read; current state is not a change log."""
+    if not str(locale).lower().startswith('nl') or not isinstance(contract, Mapping):
+        return None
+    if (not re.search(r'\bstrateg(?:ie|y)\b', question, re.I)
+            or not re.search(r'\b(?:opgeslagen|huidige|basisinleg|basisbedrag|veranderd|gewijzigd)\b', question, re.I)
+            or re.search(r'\b(?:koop\w*|verkoop\w*|bijkoop\w*|wachten|geschikt\w*|past|veilig\w*|advies|buy|sell)\b', question, re.I)):
+        return None
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    request = FinnV2RequestPreprocessorService().preprocess(message=question)
+    if request.action_polarity not in {'read','evaluate'} or request.financial_execution_intent:
+        return None
+    asks_amount = bool(re.search(r'\b(?:basisinleg|basisbedrag|inlegbedrag)\b', question, re.I))
+    asks_change = bool(re.search(r'\b(?:zojuist|net)\b', question, re.I)
+                       and re.search(r'\b(?:veranderd|gewijzigd)\b', question, re.I))
+    if not asks_amount and not asks_change:
+        return None
+    targets = contract.get('targets') or []
+    if (len(targets) != 1 or not isinstance(targets[0], Mapping)
+            or type(targets[0].get('setup_id')) is not int or targets[0]['setup_id'] <= 0):
+        return None
+    target = targets[0]
+    completed = [item for item in evidence if item.get('status') == 'completed' and isinstance(item.get('data'), Mapping)]
+    setups = [item['data'] for item in completed if item.get('scope') == 'read_active_setup']
+    strategies = [item['data'] for item in completed if item.get('scope') == 'read_linked_strategy']
+    if (not setups or not strategies or any(row != setups[0] for row in setups)
+            or any(row != strategies[0] for row in strategies)):
+        return None
+    setup, strategy = setups[0], strategies[0]
+    if (any(type(row.get('setup_id')) is not int or row['setup_id'] != target['setup_id']
+            or row.get('market_id') is not None and (type(row['market_id']) is not int or row['market_id'] <= 0)
+            for row in setups)
+            or any(type(row.get('setup_id')) is not int or row['setup_id'] != target['setup_id']
+                   or type(row.get('strategy_id')) is not int or row['strategy_id'] <= 0
+                   or row.get('market_id') is not None and (type(row['market_id']) is not int or row['market_id'] <= 0)
+                   for row in strategies)):
+        return None
+    if (type(setup.get('setup_id')) is not int or setup['setup_id'] != target['setup_id']
+            or type(strategy.get('setup_id')) is not int or strategy['setup_id'] != setup['setup_id']
+            or type(strategy.get('strategy_id')) is not int or strategy['strategy_id'] <= 0
+            or setup.get('name') != target.get('name')
+            or not isinstance(setup.get('name'), str) or not isinstance(strategy.get('name'), str)
+            or not 0 < len(setup['name']) <= 100 or not 0 < len(strategy['name']) <= 100
+            or not setup.get('symbol')
+            or any(strategy.get(key) != setup.get(key) for key in ('symbol','pair','quote_currency','market_id'))
+            or type(setup.get('market_id')) is bool or type(strategy.get('market_id')) is bool):
+        return None
+    target_facts = target.get('evidence') or {}
+    if not isinstance(target_facts, Mapping) or type(target_facts.get('market_id')) is bool or any(
+            key in target_facts and target_facts[key] != setup.get(key)
+            for key in ('symbol','pair','quote_currency','market_id')):
+        return None
+    requested_ids = {int(value) for value in re.findall(
+        r'\b(?:strategie|strategy)(?:[\s_-]+(?:id|nummer|nr\.?))?\s*[:#]?\s*(\d+)\b', question, re.I)}
+    focused_ids = [value for value in (contract.get('focused_strategy_id'), target.get('strategy_id'),
+                                      target_facts.get('strategy_id')) if value is not None]
+    if ((requested_ids and requested_ids != {strategy['strategy_id']})
+            or any(type(value) is not int or value != strategy['strategy_id'] for value in focused_ids)
+            or contract.get('focused_setup_id') is not None and (
+                type(contract['focused_setup_id']) is not int or contract['focused_setup_id'] != setup['setup_id'])):
+        return None
+    # Unlike the primary resolver, this post-verification fallback does not
+    # interpret arbitrary named/composite prose. The complete factual request
+    # must identify the current configuration; no unparsed reference is absent.
+    def normalized_name(value):
+        return ' '.join(value.casefold().split()) if isinstance(value, str) else None
+    source_name = normalized_name(strategy['name'])
+    named_constraints = [value for value in (contract.get('focused_strategy_name'),
+        target.get('strategy_name'), target_facts.get('strategy_name')) if value is not None]
+    if not source_name or any(normalized_name(value) != source_name for value in named_constraints):
+        return None
+    literal = re.escape(source_name)
+    named = rf"(?:‘{literal}’|“{literal}”|\"{literal}\"|'{literal}'|`{literal}`|{literal})"
+    identity = rf"(?:id\s*[:#]?\s*|nummer\s*|nr\.?\s*|#\s*)?{strategy['strategy_id']}"
+    reference = (rf"(?:(?:mijn|de|deze|die)\s+)?(?:"
+        rf"(?:(?:huidige|opgeslagen|gekoppelde|gekozen)\s+)*strategie|"
+        rf"strategie\s+{identity}|strategie\s+(?:(?:genaamd|met de naam)\s+)?{named}|{named})")
+    plain_question = ' '.join(question.casefold().split())
+    amount_read = (rf"(?:wat is|hoeveel is|toon|lees|controleer)\s+(?:(?:de|mijn)\s+)?"
+        rf"(?:(?:huidige|opgeslagen)\s+)?(?:basisinleg|basisbedrag|inlegbedrag)\s+(?:van|voor)\s+"
+        rf"{reference}[.!?]*(?:\s+lees alleen[.!?]*)?")
+    current_after_change_read = (rf"wat heb je (?:zojuist|net) (?:veranderd|gewijzigd)"
+        rf"(?: en wat bleef gelijk)?\?\s*(?:controleer|lees|toon)\s+{reference}[.!?]*")
+    if not re.fullmatch(amount_read if asks_amount else current_after_change_read, plain_question):
+        return None
+    from backend.services.asset_catalog_service import (
+        mentioned_catalog_symbols, positive_trading_pair_mentions, excluded_trading_pair_mentions,
+    )
+    selected_pair = tuple(str(setup.get('pair') or '').upper().split('/'))
+    excluded_pairs = excluded_trading_pair_mentions(question)
+    if excluded_pairs and (len(selected_pair) != 2 or selected_pair in excluded_pairs):
+        return None
+    assets = mentioned_catalog_symbols(question)
+    pairs = positive_trading_pair_mentions(question)
+    if ((assets and assets != {str(setup['symbol']).upper()})
+            or pairs and pairs != {tuple(str(setup.get('pair') or '').upper().split('/'))}):
+        return None
+    # A legacy unbound instrument is sufficient for its saved configuration,
+    # never for an inferred quote/venue or a current market-price comparison.
+    amount = _number(strategy.get('base_amount'))
+    currency = strategy.get('currency')
+    if amount is None or Decimal(amount.replace(',', '.')) < 0 or currency not in {'EUR','USD','USDT'}:
+        return None
+    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+    text = (f"De opnieuw uitgelezen strategie ‘{safe_setup_choice_name(strategy['name'])}’ "
+            f"bij setup ‘{safe_setup_choice_name(setup['name'])}’ heeft een opgeslagen basisinleg van {amount} {currency}.")
+    if asks_change:
+        text = ('Uit deze actuele uitlezing kan ik niet vaststellen of en welke strategie zojuist is gewijzigd. ' + text)
+    levels = []
+    for key,label in (('entry','instap'),('stop_loss','stop')):
+        value = _number(strategy.get(key))
+        if value is not None: levels.append(f'{label} {value}')
+    targets_values = strategy.get('targets')
+    if isinstance(targets_values, list) and 0 < len(targets_values) <= 10:
+        numbers = [_number(value) for value in targets_values]
+        if all(value is not None for value in numbers): levels.append('doelen ' + ', '.join(numbers))
+    if levels and asks_change:
+        text += ' De opgeslagen prijsniveaus zijn: ' + '; '.join(levels) + '.'
+        if strategy.get('price_currency_status') == 'unconfirmed':
+            text += ' De valuta van deze prijsniveaus is niet bevestigd; de inlegvaluta staat daarvan los.'
+        elif strategy.get('price_currency_status') == 'confirmed' and strategy.get('price_currency') in {'EUR','USD','USDT'}:
+            text += f" De opgeslagen prijsvaluta is {strategy['price_currency']}."
+    if re.search(r'\b(?:veranderd|gewijzigd|gelijk)\b', question, re.I):
+        text += (' Dit zijn de huidige opgeslagen waarden. Voor een vergelijking met de eerdere situatie '
+                 'is ook de eerdere configuratie nodig.')
+    return text

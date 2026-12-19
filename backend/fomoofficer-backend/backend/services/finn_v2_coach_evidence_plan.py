@@ -91,6 +91,17 @@ def personal_coach_decision_request(message: str, *, read_only: bool) -> bool:
         and _PERSONAL_PLAN_ADVICE.search(message)
     )
 
+
+def account_portfolio_coaching_request(message: str, *, read_only: bool = True) -> bool:
+    """Account interpretation is personal context, not a page-asset plan choice."""
+    if (not read_only or mentioned_catalog_symbols(message)
+            or not re.search(r"\b(?:portefeuille|portfolio)\b", message, re.I)
+            or not personal_coach_decision_request(message, read_only=read_only)):
+        return False
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    return facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent
+
 _NARROW_PLAN_CHECK_QUESTION = re.compile(
     r"wat kan ik (?:nu )?(?:concreet )?(?:"
     r"controleren (?:bij|in|voor) mijn (?:opgeslagen )?[\w/-]+-?(?:plan|setup)|"
@@ -1045,8 +1056,12 @@ def verified_coach_benchmark(message: str, tool_trace: tuple[dict[str, Any], ...
     for row in rows:
         data = row["data"]
         value = data.get("benchmark_score")
+        source_pair = str(data.get("pair") or "").upper()
+        if (catalog.get("asset_class") in {"stock", "etf"} and data.get("pair") is None
+                and data.get("quote_currency") == catalog.get("quote_currency")):
+            source_pair = f"{data.get('symbol')}/{data.get('quote_currency')}".upper()
         if (row.get("scope") == "read_asset_scores" and data.get("source_status") == "available"
-                and str(data.get("pair") or "").upper() == pair and data.get("market_id") == market
+                and source_pair == pair and data.get("market_id") == market
                 and str(data.get("symbol") or "").upper() == symbol
                 and isinstance(value, (int, float)) and not isinstance(value, bool)
                 and math.isfinite(value) and 0 <= value <= 100):

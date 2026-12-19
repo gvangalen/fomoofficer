@@ -1,0 +1,7 @@
+# Architecture review — f42a4ed0156ced7c6286530a14e0a2625ebd5a2b
+
+Read-only review of the incremental delta from `687db9719a6f543760da03e48a6eea43669b8f6f` in `/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer`. No provider, production, or protected fixture checks by Architecture.
+
+No remaining scoped source blocker. The hypothetical exception now requires a direct acquisition proposition after `Als/If`, rather than arbitrary text after a position subject. A condition about registration or current value no longer waives a purchase asserted as its consequence. The new colon split still handles nonnumeric asides; genuine acquisition hypotheticals, questions, and locally bound uncertainty remain allowed. The helper is now named `portfolio_cost_wording_gap` and returns a bounded wording reason or `None`, which accurately avoids treating the absence of a match as proof of purchase lineage. The existing typed recovery and evidence, fact, time, and turn checks are unchanged.
+
+I inspected the exact source/tests diff and exercised the pure helper locally. Both earlier conditional-consequent counterexamples return `portfolio_position_acquisition_unverified`; Dutch and English direct purchase hypotheticals return `None`; an explicit paid-for-position claim is flagged. The parent's focused run reports 324 passed. This is source clearance for the changed boundary, not acceptance of all possible natural-language claims. Fresh full gates and independent live QA remain required; prior NOT_ACCEPTED evidence stays in force until then.

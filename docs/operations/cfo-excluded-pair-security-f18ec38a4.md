@@ -1,0 +1,11 @@
+# Security source review — f18ec38a4a4705a39a6b1e9c9c6d98ae6aa50f21
+
+Read-only review of the focused delta from `c957df05268b007142f19bed04dec0e35da05e73`, including the preceding [cross-sentence blocker](/tmp/cfo-excluded-pair-security-c957df052.md). **Result: no remaining scoped Security blocker found** in this source change. No edits, provider calls, production requests or protected QA access were performed.
+
+The model-text parenthesized-unit repair is removed. An unconfirmed saved price unit therefore remains subject to the existing price guard, and an unsafe quote/entry comparison is not made acceptable by deleting `€` from just one sentence. The new fallback discards the rejected prose and renders a new answer from current completed reads.
+
+`render_selected_setup_read_recovery` requires a single exact positive integer target, the full selected setup name as both current question and contract question, one coherent completed active setup and linked strategy, matching strategy parent, symbol, pair and market, plus the shared selected-source and exact-pair read checks. It adds only typed no-filter, calendar cadence, fixed amount, unconfirmed price-unit warning and a separately bound Paper bot status/saved reason with source clocks. It states that a saved decision is not a filled order. The fallback runs only for this exact selected-name read and the caller reruns source-time, price, saved-entity, profile, portfolio-cost and turn-contract checks before returning it. No execution/auth/storage scope is added.
+
+I inspected the new unsafe-model-prose, wrong parent/market/target, foreign instrument, quoted profile data, calendar amount and Paper status tests. I did not independently run Build's reported 292 focused passes or its retained-answer replay. Full backend/provider gates and independent live QA remain separate acceptance evidence; prior failed reports remain relevant development history.
+
+Minor robustness note, not a Security blocker: `saved_market_condition` is treated as a mapping without an explicit type check. If malformed storage can supply a truthy non-mapping value, this fallback could fail closed by exception rather than return a useful typed answer.
