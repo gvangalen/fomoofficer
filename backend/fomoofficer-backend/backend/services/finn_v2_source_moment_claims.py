@@ -2039,25 +2039,6 @@ def verified_score_read_comparison(
         named_matches=[match for name in known_names for match in re.finditer(
             rf"(?<!\w){re.escape(name)}(?!\w)",question,re.I)]
         explicit=bool(numeric or quoted or named_matches)
-        all_quotes=re.findall(r"[\"“‘']([^\"”’']+)[\"”’']",question)
-        if any(' '.join(label.casefold().split()) not in {
-                ' '.join(name.casefold().split()) for name in known_names} for label in all_quotes):
-            return None
-        without_names=question
-        for name in sorted(known_names,key=len,reverse=True):
-            without_names=re.sub(re.escape(name),' ',without_names,flags=re.I)
-        if len(re.findall(r"\b(?:setup|plan|strategie|strategy)\b",without_names,re.I))>1:
-            return None  # Multi-parent requests keep the normal comparison resolver.
-        references=numeric+quoted+named_matches
-        generic_parent=re.search(r"\b(?:setup|plan|strategie|strategy)\b",question,re.I)
-        first_end=min((match.end() for match in references),default=generic_parent.end() if generic_parent else None)
-        if first_end is not None and re.search(r"\b(?:en|and|of|or|versus|vs|tegenover|maar|but|niet|not|geen|zonder|without|behalve|except|excluding)\b",question[first_end:],re.I):
-            return None
-        negated=lambda match:bool(re.search(
-            r"\b(?:niet|not|geen|zonder|without|kein\w*)\s+(?:(?:voor|for|bij|für|fur)\s+)?(?:(?:setup|plan|strategie|strategy)\s+)?[\"“‘']?\s*$",
-            question[max(0,match.start()-48):match.start()],re.I))
-        if any(negated(match) for match in numeric+quoted+named_matches):
-            return None
         if explicit:
             if not targets or new_plan is None:
                 return None
@@ -2072,17 +2053,45 @@ def verified_score_read_comparison(
             focus=contract.get('focused_strategy_id')
             if focus is not None and (type(focus) is not int or focus!=strategy_id):
                 return None
-        else:
-            from backend.services.finn_v2_verified_setup_reference import references_selected_setup
-            if not references_selected_setup(question,after['symbol']):
-                return None
-            # A bare conversational pointer is not a free-form object name.
-            for mention in re.finditer(r"\b(?:plan|setup|strategie|strategy)\b",question,re.I):
-                tail=question[mention.end():].lstrip()
-                if tail and tail[0].isalnum() and not re.match(
-                        r"(?:verander\w*|gewijzigd|anders|changed|different|nu|now|en|and|of|or|"
-                        r"volgens|bij|met|voor|in|als|if|sinds|since|wanneer|when)\b",tail,re.I):
-                    return None
+    # Affirmatively consume the complete single-subject request. Finding one
+    # matching source is not proof that an extra/excluded selection was read.
+    # More complex questions retain their ordinary resolver/coach route.
+    if any(marker in question.casefold() for marker in ('__target__','__instrument__')):
+        return None
+    normalized=question
+    spans=[]
+    if plan_subject:
+        for match in sorted(numeric+quoted+named_matches,key=lambda match:(match.start(),-(match.end()-match.start()))):
+            if any(left<=match.start() and match.end()<=right for left,right in spans):
+                continue
+            spans.append((match.start(),match.end()))
+        for left,right in sorted(spans,reverse=True):
+            normalized=normalized[:left]+' __target__ '+normalized[right:]
+        if not spans:
+            prefix=rf"(?:{re.escape(after['symbol'])}(?:/{re.escape(after['quote_currency'])})?[- ]?)?"
+            normalized=re.sub(
+                r"\b(?:mijn|dit|dat|die|deze|hetzelfde|dezelfde|my|this|that|same)\s+"+prefix+
+                r"(?:plan|setup|strategie|strategy)\b",' __target__ ',normalized,flags=re.I)
+    catalog=DEFAULT_ASSET_CATALOG[after['symbol']]
+    aliases=[after['pair'],after['symbol'],catalog.get('display_name') or '',*(catalog.get('aliases') or [])]
+    for alias in sorted((value for value in aliases if value),key=len,reverse=True):
+        normalized=re.sub(rf"(?<!\w){re.escape(alias)}(?!\w)",'__instrument__',normalized,flags=re.I)
+    # Read-only instructions are constraints, not another requested subject.
+    normalized=re.sub(
+        r"(?:[.!?;]\s*)?(?:lees alleen|read only)(?:\s*[;,]\s*(?:wijzig niets|verander niets))?[.!?]*\s*$",
+        '',normalized,flags=re.I)
+    normalized=' '.join(normalized.casefold().split()).strip(' .!?;')
+    normalized=re.sub(r'\s+([,:;?!])',r'\1',normalized)
+    target=r"(?:(?:mijn|my|de|het|the)\s+)?(?:(?:plan|setup|strategie|strategy)\s+)?__target__"
+    subject=r"(?:(?:de|die|deze|mijn|the|that|my)\s+)?(?:__instrument__[- ]?)?(?:score|benchmark(?:score)?|situatie|situation)"
+    predicate=r"(?:nu |now |al |nog |inmiddels )?(?:veranderd|gewijzigd|anders|changed|different)"
+    intro=r"(?:en nu[,;]? |and now[,;]? )?"
+    direct=rf"{intro}(?:hoe |how )?(?:is|zijn|has) {subject} {predicate}(?: (?:voor|bij|in|van|for) {target})?"
+    preposed=rf"{intro}(?:voor|bij|for) {target}[,:]? (?:is|zijn|has) {subject} {predicate}"
+    if not re.fullmatch(rf"(?:{direct}|{preposed})",normalized,re.I):
+        return None
+    if plan_subject and normalized.count('__target__')!=1:
+        return None
     return {'pair':after['pair'],'symbol':after['symbol'],'market_id':after['market_id'],
             'before':before,'after':after,'setup_id':next(iter(new_setups)) if same_plan else None,
             'previous_run_id':prior['run_id']}

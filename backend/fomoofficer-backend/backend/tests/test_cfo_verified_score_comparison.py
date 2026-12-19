@@ -343,3 +343,33 @@ def test_a_resolved_partial_target_cannot_mask_composite_or_excluded_selection(q
 ])
 def test_generic_parent_reference_also_requires_complete_single_selection(question):
     assert comparison(question=question) is None
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score veranderd voor setup 9, die ik uitsluit? Lees alleen.',
+    'Is de score veranderd voor setup 9 naast AnderPlan? Lees alleen.',
+    'Is de score veranderd voor AnderPlan naast setup 9? Lees alleen.',
+    'Is de score veranderd voor mijn plan met uitzondering van Eigen plan? Lees alleen.',
+])
+def test_affirmative_whole_request_proof_refuses_unconsumed_selection_relation(question):
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text='Welk plan bedoel je?',
+        response_id='draft',tool_trace=({'result':{'results':comparison_rows()}},),uses_previous_response=True,
+        turn_contract={'targets':[{'setup_id':9}]}),proposal_analysis=None,previous_response=prior_response(),locale='nl')
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam',
+        owner_user_id=7,conversation_id='conv-7')
+    assert 'van 50' not in answer.text and '90–100' not in answer.text
+    assert 'Eigen plan' not in answer.text and 'Wacht met bijkopen' not in answer.text
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score veranderd voor mijn plan? Lees alleen.',
+    'Voor mijn plan: is de score veranderd? Lees alleen.',
+    'Is de SOL/EUR-score veranderd voor mijn plan? Lees alleen.',
+    'En nu, is de situatie veranderd voor mijn plan?',
+])
+def test_affirmative_complete_single_subject_request_keeps_known_followups(question):
+    assert comparison(question=question)
+
+
+def test_user_text_cannot_supply_internal_reference_placeholders():
+    assert comparison(question='Is de score veranderd voor __target__?') is None
