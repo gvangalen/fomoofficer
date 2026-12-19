@@ -2133,6 +2133,7 @@ def _minimal_read_answer(
         question=message, current=current_evidence, previous=previous,
         uses_previous_response=prepared.response.uses_previous_response,
         owner_user_id=owner_user_id, conversation_id=conversation_id,
+        turn_contract=getattr(prepared.response, "turn_contract", None),
     ) if getattr(prepared, "proposal_analysis", None) is None else None
     if comparison and str(getattr(prepared, "locale", "nl")).lower().startswith("nl"):
         from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback

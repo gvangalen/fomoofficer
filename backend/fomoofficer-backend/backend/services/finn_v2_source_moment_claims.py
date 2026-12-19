@@ -1866,6 +1866,7 @@ def current_source_moments_supported(
 def verified_score_read_comparison(
     *, question: str, current: tuple[dict[str, Any], ...], previous: dict | None,
     uses_previous_response: bool, owner_user_id: int | None, conversation_id: str | None,
+    turn_contract: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """Compare two distinct owner-verified reads without making old data current."""
     from backend.services.asset_catalog_service import (
@@ -1885,10 +1886,19 @@ def verified_score_read_comparison(
             or not re.search(r'\b(?:verander\w*|gewijzigd|anders|changed|different)\b', question, re.I)
             or _DATE_ONLY.search(question)
             or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b|\b\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\b",question,re.I)
-            or re.search(r'\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|gestern)\b',question,re.I)):
+            or re.search(r'\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|gestern|morgen|straks|volgende|toekomst\w*|tomorrow|next|future|heropen\w*)\b|\bweer\s+open\b',question,re.I)):
         return None
     facts=FinnV2RequestPreprocessorService().preprocess(message=question)
-    if facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent:
+    if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
+            or set(facts.explicit_entities) & {'bot','portfolio','profile','report','watchlist'}
+            or re.search(r"\b(?:besluit\w*|beslissing\w*|voorstel\w*|order\w*|decision\w*)\b",question,re.I)):
+        return None
+    from backend.services.finn_v2_turn_contract import _requested_fields
+    score_subject=bool(re.search(r"\b(?:score\w*|benchmark\w*)\b",question,re.I))
+    situation_subject=bool(re.search(r"\b(?:situatie|situation|lage)\b",question,re.I)
+                           and re.search(r"\b(?:plan|setup|strategie|strategy)\b",question,re.I))
+    if (not (score_subject or situation_subject)
+            or set(_requested_fields(question)) - {'asset'}):
         return None
     prior=project_verified_turn(previous)
     if not prior:
@@ -1909,6 +1919,8 @@ def verified_score_read_comparison(
                 return None
             asset,quote,market,pair=(data.get(key) for key in ('symbol','quote_currency','market_id','pair'))
             if not isinstance(asset,str) or not isinstance(quote,str) or not isinstance(pair,str):
+                return None
+            if item.get('asset') not in {None,asset}:
                 return None
             catalog=DEFAULT_ASSET_CATALOG.get(asset) or {}
             bound = ((catalog.get('asset_class')=='crypto' and quote in {'EUR','USDT'}
@@ -1969,7 +1981,7 @@ def verified_score_read_comparison(
                 continue
             data=item.get('data')
             value=data.get('setup_id') if isinstance(data,dict) else None
-            if (type(value) is not int or value<=0
+            if (type(value) is not int or value<=0 or item.get('asset') not in {None,score['symbol']}
                     or any(data.get(key)!=score[key] for key in ('symbol','quote_currency','market_id'))
                     or (score['market_id'] is not None and type(data.get('market_id')) is not int)
                     or (data.get('pair') or f"{data.get('symbol')}/{data.get('quote_currency')}")!=score['pair']):
@@ -1977,7 +1989,7 @@ def verified_score_read_comparison(
             ids.add(value)
         return ids
     old_setups=setup_ids(prior['evidence'],before); new_setups=setup_ids(current,after)
-    def plan_version(rows, ids):
+    def plan_version(rows, ids, score):
         if len(ids)!=1:
             return None
         selected=next(iter(ids))
@@ -1985,18 +1997,76 @@ def verified_score_read_comparison(
                 for item in rows if item.get('scope')=='read_active_setup'
                 and item.get('status')=='completed' and isinstance(item.get('data'),dict)
                 and item['data'].get('setup_id')==selected]
-        strategies=[{key:value for key,value in item['data'].items() if key!='market_price_comparison'}
-                    for item in rows if item.get('scope')=='read_linked_strategy'
-                    and item.get('status')=='completed' and isinstance(item.get('data'),dict)
-                    and item['data'].get('setup_id')==selected]
+        strategies=[]
+        for item in rows:
+            if item.get('scope')!='read_linked_strategy' or item.get('status')!='completed':
+                continue
+            data=item.get('data')
+            if (not isinstance(data,dict) or type(data.get('setup_id')) is not int
+                    or data['setup_id']!=selected or item.get('asset') not in {None,score['symbol']}
+                    or any(data.get(key)!=score[key] for key in ('symbol','quote_currency','market_id'))
+                    or (score['market_id'] is not None and type(data.get('market_id')) is not int)
+                    or (data.get('pair') or f"{data.get('symbol')}/{data.get('quote_currency')}")!=score['pair']):
+                return None
+            strategies.append({key:value for key,value in data.items() if key!='market_price_comparison'})
         if (not setups or not strategies or any(row!=setups[0] for row in setups)
                 or any(row!=strategies[0] for row in strategies)
                 or type(strategies[0].get('strategy_id')) is not int
                 or strategies[0]['strategy_id']<=0):
             return None
         return setups[0],strategies[0]
-    old_plan=plan_version(prior['evidence'],old_setups); new_plan=plan_version(current,new_setups)
+    old_plan=plan_version(prior['evidence'],old_setups,before); new_plan=plan_version(current,new_setups,after)
     same_plan = len(old_setups)==1 and old_setups==new_setups and old_plan is not None and old_plan==new_plan
+    # Source agreement never authorizes selecting another requested object.
+    # Explicit names/IDs also need the existing current turn's resolved target.
+    contract=turn_contract or {}
+    targets=contract.get('targets') or []
+    if targets and (any(not isinstance(row,dict) or type(row.get('setup_id')) is not int for row in targets)
+                    or {row['setup_id'] for row in targets} != new_setups):
+        return None
+    plan_subject=bool(re.search(r"\b(?:plan|setup|strategie|strategy)\b",question,re.I))
+    if plan_subject:
+        if re.search(r"\b(?:ander\w*|tweede|alternatie\w*|other|another|zweite\w*)\s+(?:plan|setup|strategie|strategy)\b",question,re.I):
+            return None
+        numeric=list(re.finditer(r"\b(setup|plan|strategie|strategy)\s*#?\s*(\d+)\b",question,re.I))
+        quoted=list(re.finditer(r"\b(setup|plan|strategie|strategy)\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']",question,re.I))
+        setup_name=(new_plan[0].get('name') if new_plan else '') or ''
+        strategy_name=(new_plan[1].get('name') if new_plan else '') or ''
+        strategy_id=new_plan[1].get('strategy_id') if new_plan else None
+        known_names=[name for name in (setup_name,strategy_name) if isinstance(name,str) and name.strip()]
+        named_matches=[match for name in known_names for match in re.finditer(
+            rf"(?<!\w){re.escape(name)}(?!\w)",question,re.I)]
+        explicit=bool(numeric or quoted or named_matches)
+        negated=lambda match:bool(re.search(
+            r"\b(?:niet|not|geen|zonder|without|kein\w*)\s+(?:(?:setup|plan|strategie|strategy)\s+)?[\"“‘']?\s*$",
+            question[max(0,match.start()-48):match.start()],re.I))
+        if any(negated(match) for match in numeric+quoted+named_matches):
+            return None
+        if explicit:
+            if not targets or new_plan is None:
+                return None
+            for match in numeric:
+                expected=strategy_id if match[1].casefold() in {'strategie','strategy'} else next(iter(new_setups))
+                if int(match[2])!=expected:
+                    return None
+            for match in quoted:
+                expected=strategy_name if match[1].casefold() in {'strategie','strategy'} else setup_name
+                if ' '.join(match[2].casefold().split())!=' '.join(expected.casefold().split()):
+                    return None
+            focus=contract.get('focused_strategy_id')
+            if focus is not None and (type(focus) is not int or focus!=strategy_id):
+                return None
+        else:
+            from backend.services.finn_v2_verified_setup_reference import references_selected_setup
+            if not references_selected_setup(question,after['symbol']):
+                return None
+            # A bare conversational pointer is not a free-form object name.
+            for mention in re.finditer(r"\b(?:plan|setup|strategie|strategy)\b",question,re.I):
+                tail=question[mention.end():].lstrip()
+                if tail and tail[0].isalnum() and not re.match(
+                        r"(?:verander\w*|gewijzigd|anders|changed|different|nu|now|en|and|of|or|"
+                        r"volgens|bij|met|voor|in|als|if|sinds|since|wanneer|when)\b",tail,re.I):
+                    return None
     return {'pair':after['pair'],'symbol':after['symbol'],'market_id':after['market_id'],
             'before':before,'after':after,'setup_id':next(iter(new_setups)) if same_plan else None,
             'previous_run_id':prior['run_id']}

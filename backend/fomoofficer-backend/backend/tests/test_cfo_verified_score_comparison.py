@@ -220,3 +220,97 @@ def test_comparison_clarification_keeps_visible_and_pending_question_equal(monke
     assert answer.clarification['question']==answer.text and answer.clarification['reason']==answer.reason
     assert answer.clarification['choices']==['A','B'] and 'van 50' in answer.text
     assert answer.reason=='old_rule_choice'  # The existing choice can still be resumed.
+
+
+@pytest.mark.parametrize('change',['symbol','quote','pair','market','boolean_market','parent','root_asset'])
+def test_same_wrong_instrument_strategy_in_both_turns_cannot_prove_plan_fit(change):
+    previous=prior_response();current=comparison_rows()
+    for rows in (previous['tool_trace'][0]['result']['results'],current):
+        item=next(r for r in rows if r['scope']=='read_linked_strategy');data=item['data']
+        if change=='symbol':data['symbol']='BTC'
+        if change=='quote':data['quote_currency']='USDT'
+        if change=='pair':data['pair']='SOL/USDT'
+        if change=='market':data['market_id']=999
+        if change=='boolean_market':data['market_id']=True
+        if change=='parent':data['setup_id']=999
+        if change=='root_asset':item['asset']='BTC'
+    context=comparison(current,previous)
+    assert context and context['setup_id'] is None
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text='Er is niets veranderd.',
+        response_id='draft',tool_trace=({'result':{'results':current}},),uses_previous_response=True,
+        turn_contract={'targets':[]}),proposal_analysis=None,previous_response=previous,locale='nl')
+    answer=_minimal_read_answer(message=QUESTION,prepared=prepared,user_time_zone='Europe/Amsterdam',
+        owner_user_id=7,conversation_id='conv-7')
+    assert answer.status in {'completed','clarification_required'},answer
+    assert 'van 50' in answer.text and 'naar 25' in answer.text
+    assert '90–100' not in answer.text and 'niet vervuld' not in answer.text
+
+
+def test_score_root_asset_must_agree_with_score_data():
+    current=comparison_rows();next(r for r in current if r['scope']=='read_asset_scores')['asset']='BTC'
+    assert comparison(current) is None
+
+
+@pytest.mark.parametrize('question',[
+    'Is de situatie veranderd voor setup 999? Lees alleen.',
+    'Is de score veranderd voor mijn andere plan? Lees alleen.',
+    'Is de score veranderd voor mijn strategie “Andere strategie”? Lees alleen.',
+    'Is het laatste besluit van bot 999 veranderd? Lees alleen.',
+    'Is de score veranderd voor setup Eigen plan, niet setup 9? Lees alleen.',
+])
+def test_other_requested_object_cannot_be_replaced_by_shared_source_plan(question):
+    current=comparison_rows()
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text='Welk plan bedoel je?',
+        response_id='draft',tool_trace=({'result':{'results':current}},),uses_previous_response=True,
+        turn_contract={'targets':[]}),proposal_analysis=None,previous_response=prior_response(),locale='nl')
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam',
+        owner_user_id=7,conversation_id='conv-7')
+    assert 'van 50' not in answer.text and '90–100' not in answer.text
+    assert 'Eigen plan' not in answer.text and 'Wacht met bijkopen' not in answer.text
+
+
+@pytest.mark.parametrize('question',[
+    'Is de situatie veranderd voor setup 9? Lees alleen.',
+    'Is de score veranderd voor setup “Eigen plan”? Lees alleen.',
+    'Is de score veranderd voor mijn strategie “Eigen strategie”? Lees alleen.',
+    'Is de score veranderd voor strategie 11? Lees alleen.',
+])
+@pytest.mark.parametrize('resolved',[False,True])
+def test_matching_explicit_object_requires_the_current_resolved_target(question,resolved):
+    current=comparison_rows()
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text='Welk plan bedoel je?',
+        response_id='draft',tool_trace=({'result':{'results':current}},),uses_previous_response=True,
+        turn_contract={'targets':[{'setup_id':9}]} if resolved else {'targets':[]}),
+        proposal_analysis=None,previous_response=prior_response(),locale='nl')
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam',
+        owner_user_id=7,conversation_id='conv-7')
+    if resolved:
+        assert answer.status=='completed',answer
+        assert 'van 50' in answer.text and 'naar 25' in answer.text
+    else:
+        assert 'van 50' not in answer.text and '90–100' not in answer.text
+
+
+def test_conflicting_current_target_cannot_be_replaced_by_prior_plan():
+    assert verified_score_read_comparison(question=QUESTION,current=tuple(comparison_rows()),previous=prior_response(),
+        uses_previous_response=True,owner_user_id=7,conversation_id='conv-7',turn_contract={'targets':[{'setup_id':999}]}) is None
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score veranderd voor mijn plan AnderPlan? Lees alleen.',
+    'Is mijn stop-loss veranderd?', 'Zijn de kosten veranderd?',
+    'Is de score veranderd en wat betekent dat voor mijn stop-loss?',
+    'Is de score veranderd en wat is mijn positieomvang nu?',
+    'Is de situatie veranderd voor mijn plan en hoeveel kas heb ik?',
+])
+def test_score_comparison_does_not_replace_other_requested_fields_or_unresolved_names(question):
+    assert comparison(question=question) is None
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score morgen anders voor mijn plan?',
+    'Verandert die score als de beurs weer open is?',
+    'Is de score volgende week anders?',
+])
+def test_current_read_comparison_cannot_answer_a_future_score_request(question):
+    assert comparison(question=question) is None
