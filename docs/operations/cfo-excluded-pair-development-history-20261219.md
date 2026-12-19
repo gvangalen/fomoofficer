@@ -76,3 +76,21 @@ registered-cost language. Focused309 tests passed; the actual retained
 account answer recovers248total/240cash/8value/10cost, known goal, boundSOL/EUR
 plan/50score/source and next check in a local in-memory replay with no writes.
 Fresh complete gates and independent content/live QA remain separate.
+
+Source review of5b26cc270 found a blocker before a provider run/deployment:
+an earlier “niet bewezen” / “unproven” could exempt a later positive purchase
+after “maar” / “but” or a resumed proposition. Security and Architecture
+independently reproduced it. Their reports are retained as
+`cfo-excluded-pair-security-5b26cc270.md` and
+`cfo-excluded-pair-architecture-5b26cc270.md`. Five new regressions failed
+before the correction. The obsolete backend command was interrupted; the
+5b provider58 was not started and no5b production action occurred.
+
+The boundary now separates contrastive/resumed propositions, checks every
+matched acquisition rather than just the first, and binds an uncertainty
+operator to that acquisition with an explicit subordinate question. An
+unrelated unknown, an earlier uncertain purchase or a later correct caveat
+does not waive a positive assertion. Genuine clarification questions remain
+questions. Focused314 tests passed; the same existing typed recovery and
+full source/fact/time/turn guards remain the only successful answer path.
+Rereview and fresh complete gates remain required before deployment.

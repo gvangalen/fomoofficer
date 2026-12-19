@@ -17,6 +17,11 @@ from backend.services.finn_v2_run_service import _minimal_read_answer
     'De oorspronkelijke aankoop van je positie was €10.',
     'De positie is voor €10 aangeschaft, maar het aankoop-paar is onbekend.',
     'Het orderpaar is onbekend. Je hebt je SOL-positie voor €10 gekocht.',
+    'Het is niet bewezen, maar de positie is oorspronkelijk voor €10 gekocht.',
+    'The acquisition is unproven, but the position was purchased for €10.',
+    'Ik kan niet bevestigen voor hoeveel deze positie is gekocht, maar de positie is voor €10 gekocht.',
+    'Ik kan niet bevestigen voor hoeveel deze positie is gekocht, de positie is voor €10 gekocht.',
+    'Het orderpaar is onbekend en de positie is voor €10 gekocht.',
 ])
 def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim):
     rows = evidence()

@@ -1191,24 +1191,39 @@ def portfolio_cost_claim_supported(answer: str, evidence: tuple[dict[str, Any], 
                                rf"[‘'“\"]{re.escape(name)}[’'”\"]", "", plain, flags=re.I)
     subject = r"(?:positie(?:s)?|position(?:s)?|bezit|holdings?)"
     purchase = r"(?:aangeschaft|aangekocht|gekocht|kocht|betaald|bought|purchased|acquired|paid|gekauft|erworben|bezahlt)"
-    for clause in re.split(r"(?<=[.!?])\s+|[;\n]+", plain):
-        claim = (re.search(rf"\b{subject}\b[^.!?;\n]{{0,160}}?\b(?P<purchase>{purchase})\b", clause, re.I)
-                 or re.search(rf"\b(?P<purchase>{purchase})\b[^.!?;\n]{{0,80}}?\b{subject}\b", clause, re.I)
-                 or re.search(r"\b(?:oorspronkelijke|initial|original)\s+(?:aankoop|purchase)\b"
-                              r"[^.!?;\n]{0,40}\b(?:was|is|bedroeg|cost)\b[^.!?;\n]{0,40}(?:€|\$|\d)", clause, re.I))
-        if claim is None:
+    patterns = [re.compile(pattern, re.I) for pattern in (
+        rf"\b{subject}\b[^.!?;\n]{{0,160}}?\b(?P<purchase>{purchase})\b",
+        rf"\b(?P<purchase>{purchase})\b[^.!?;,\n]{{0,80}}?\b{subject}\b",
+        r"\b(?:oorspronkelijke|initial|original)\s+(?:aankoop|purchase)\b"
+        r"[^.!?;\n]{0,40}\b(?:was|is|bedroeg|cost)\b[^.!?;\n]{0,40}(?:€|\$|\d)",
+    )]
+    resumed_subject = rf"(?:de|deze|die|the|this|that|your|je|jouw|uw)\s+(?:[\w-]+\s+){{0,2}}{subject}\b"
+    for clause in re.split(
+        rf"(?<=[.!?])\s+|[;\n]+|\b(?:maar|but|however|aber|doch|echter)\b|"
+        rf"(?:,\s*|\b(?:en|and|und)\s+)(?={resumed_subject})", plain, flags=re.I,
+    ):
+        if (re.match(r"\s*(?:als|stel\b|if|suppose|hypothetisch)\b", clause, re.I)
+                or clause.rstrip().endswith("?") and re.match(
+                    r"\s*(?:heb|hebt|heeft|had|is|was|have|has|did|were|hast|ist)\b", clause, re.I)):
             continue
-        prefix = clause[:claim.start("purchase") if "purchase" in claim.re.groupindex else claim.end()]
-        if (clause.rstrip().endswith("?")
-                or re.match(r"\s*(?:als|stel\b|if|suppose|hypothetisch)\b", clause, re.I)
-                or re.search(r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|vastgesteld)|"
-                             r"geen\s+(?:bewijs|bevestiging)|onbekend|onduidelijk|"
-                             r"niet\s+(?:bevestigen|vaststellen)|unknown|unproven|"
-                             r"no\s+(?:proof|evidence)|cannot\s+(?:confirm|establish)|"
-                             r"(?:controleer|check|verify)\s+(?:eerst\s+)?(?:of|whether)|"
-                             r"zou(?:den)?|would|could)\b", prefix, re.I)):
-            continue
-        return False
+        offset = 0
+        while matches := [match for pattern in patterns if (match := pattern.search(clause, offset))]:
+            claim = min(matches, key=lambda match: (match.start(), match.end()))
+            end = claim.start("purchase") if "purchase" in claim.re.groupindex else claim.end()
+            prefix = clause[offset:end]
+            # Uncertainty must govern this acquisition proposition. A prior
+            # unrelated unknown or an earlier uncertain purchase is no waiver
+            # for a later positive assertion, even in the same sentence.
+            uncertain = re.search(
+                r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|vastgesteld|bevestigen|vaststellen)|"
+                r"geen\s+(?:bewijs|bevestiging)|onbekend|onduidelijk|unknown|unproven|"
+                r"no\s+(?:proof|evidence)|cannot\s+(?:confirm|establish))\b"
+                r"[^.!?;\n]{0,80}\b(?:of|dat|voor\s+hoeveel|wanneer|whether|if|that|when|how\s+much)\b"
+                r"[^.!?;\n]{0,120}$", prefix, re.I,
+            ) or re.search(r"\b(?:controleer|check|verify)\s+(?:eerst\s+)?(?:of|whether)\b[^.!?;\n]{0,120}$", prefix, re.I)
+            if not uncertain:
+                return False
+            offset = claim.end()
     return True
 
 
