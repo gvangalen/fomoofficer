@@ -317,9 +317,13 @@ def test_account_answer_recovers_verified_values_without_unconfirmed_price_units
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(answer.text,evidence())
 
 
-def test_assetless_followup_recovers_after_wrong_utc_score_clock():
+@pytest.mark.parametrize('draft', [
+    'De score is opnieuw gecontroleerd op 18 december 2026 om 14:22:22 UTC.',
+    'De benchmarkscore voor SOL/EUR is 50. De metingen eronder dateren van 18 december 2026 om 14:02:08 UTC. De oudste indicatorbron is van 18 december 2026 om 14:02:08 CET.',
+])
+def test_assetless_followup_recovers_after_wrong_utc_score_clock(draft):
     prepared=SimpleNamespace(locale='nl',previous_response=None,response=SimpleNamespace(
-        text='De score is opnieuw gecontroleerd op 18 december 2026 om 14:22:22 UTC.',
+        text=draft,
         tool_trace=({'result':{'results':list(evidence())}},),uses_previous_response=False,
         turn_contract={'targets':[dict(setup_id=9,name='Eigen plan')],
             'coach_evidence_plan':dict(topics=['setup','score'],personal_plan_advice=True)}))

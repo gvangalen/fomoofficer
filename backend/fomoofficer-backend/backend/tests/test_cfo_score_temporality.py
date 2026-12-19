@@ -985,7 +985,7 @@ def test_compact_source_repair_never_erases_other_claims_or_uses_ambiguous_sourc
         user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
 
 
-@pytest.mark.parametrize('label', ['scorebron','scorebronnen','benchmarkscorebron','benchmarkscorebronnen'])
+@pytest.mark.parametrize('label', ['scorebron','scorebronnen','benchmarkscorebron','benchmarkscorebronnen','metingen eronder','onderliggende metingen'])
 @pytest.mark.parametrize('reverse', [False,True])
 def test_score_source_alias_cannot_hide_wrong_utc_behind_correct_cet(label,reverse):
     rows=score_evidence(pair='AAPL/USD');rows[0]['data']['market_id']=None
@@ -1032,7 +1032,7 @@ def test_two_pair_score_sources_do_not_interpret_clock_seconds_as_score_values()
 
 
 @pytest.mark.parametrize('label', ['indicatorbronnen','indicatorwaarnemingen','indicatorgegevens','indicatoren','onderliggende indicatoren','bronwaarnemingen',
-                                  'scorebronnen','benchmarkscorebronnen','componentscores','deelscores','componentbronnen'])
+                                  'scorebronnen','benchmarkscorebronnen','metingen eronder','onderliggende metingen','componentscores','deelscores','componentbronnen'])
 @pytest.mark.parametrize('prefix', [False,True])
 def test_score_and_component_source_labels_share_the_snapshot_freshness_boundary(label,prefix):
     rows=score_evidence(pair='BTC/USDT')

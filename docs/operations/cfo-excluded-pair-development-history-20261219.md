@@ -247,3 +247,23 @@ data boundaries. The public58 provider matrix and its thresholds are
 unchanged. This is removal of unsafe production functionality, not waiver of
 a failing gate. Actual retained ee70 provider answer replays completed using
 typed plan/score/status/decision facts with separate verified clocks.
+
+
+## f18ec38a4 — full local gates; retained content57/58 NOT_ACCEPTED
+
+Backend7858 passed/10existing skips, canonical action18/18 plus registry28,
+Smart migration and confirmed Smart/calendar runtime/replay all exit0.
+Provider58 all technical checks true, raw56/58 (CLIexit1 retained), independent
+all58 content57/58 NOT_ACCEPTED. Artifact SHA256:
+`a1fb3bcf5d0d2e5940ab2e9343a2a46593bb369de0328081574e39688b307ef1`.
+Raw selected-history rejections individually accepted, but a separate automatic
+AAPL pass rejected: “De metingen eronder dateren van” names an incorrect UTC
+observation beside a correct CET footer. No deployment occurred.
+
+The next source batch classifies referential underlying measurements through
+the existing shared score-source temporal/freshness alias boundary. It does
+not change numeric-score parsing, instrument selection, source policy or
+comparison logic. New wrong-UTC/correct-CET both-order, correct-clock and
+currentness regressions plus an assetless controller recovery cover the
+retained phrasing. Actual failed provider followup replays completed with
+verified source/plan facts; the contradictory UTC sentence is discarded.
