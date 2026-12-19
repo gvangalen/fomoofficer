@@ -182,3 +182,14 @@ multiple or boolean target IDs, requires exact integer strategy parent ID,
 and refuses explicit other instruments in the answer. Regression tests cover
 same-number foreign instruments and the True-equals-1 edge. No provider or
 production run was performed on the blocked source. Reports retained.
+
+
+## 993bbcaa1 — all explicit quote tokens and question scope
+
+Source review found that an unsupported slash quote could evade the
+EUR/USD/USDT-only refusal, and generic prose did not itself expose a foreign
+instrument in contract.question. The next batch checks all explicit slash
+pairs and catalog assets in both request contract and answer before unit
+normalization. USDC/JPY and generic-prose foreign-question negatives added.
+Reports retained. Backend interrupted after review, not a release gate;
+no provider or production run on this blocked source.

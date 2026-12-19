@@ -333,10 +333,13 @@ class FinnResponsesAnswerVerifier:
                 or type(targets[0].get("setup_id")) is not int
                 or targets[0].get("setup_id") != setup["setup_id"]):
             return answer
-        if (mentioned_catalog_symbols(answer) - {str(setup["symbol"]).upper()}
-                or any(pair.upper() != str(setup["pair"]).upper() for pair in re.findall(
-                    r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", answer, re.I))):
-            return answer
+        # Refuse normalization when either the request or the prose names
+        # another instrument, including unsupported quote currencies.
+        for subject in (answer, str((contract or {}).get("question") or "")):
+            if (mentioned_catalog_symbols(subject) - {str(setup["symbol"]).upper()}
+                    or any(pair.upper() != str(setup["pair"]).upper() for pair in re.findall(
+                        r"\b[A-Z][A-Z0-9]*/[A-Z][A-Z0-9]*\b", subject, re.I))):
+                return answer
         from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
         scoped = exact_pair_read_evidence(tuple(evidence), setup["symbol"], setup["pair"])
         if scoped is None or any(item not in scoped for item in evidence
