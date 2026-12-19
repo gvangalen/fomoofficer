@@ -198,7 +198,7 @@ export function AutomationScreen() {
         <View style={styles.automationBotsHeader}>
           <Text style={{color:colors.text,fontSize:18,fontWeight:'600'}}>Bots</Text>
           <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'automation-new', symbol: null, quoteCurrency: null, prefill: translate(language, 'automation.emptyPrompt') })} style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Text style={styles.automationNewBotLink}>+ {translate(language, 'automation.newBot')}</Text>
+            <Text style={styles.automationNewBotLink}>{translate(language, 'automation.newBot')}</Text>
           </Pressable>
         </View>
         <Text style={{ color: colors.textMuted }}>{configsResource.loading ? 'Bots laden…' : configsResource.error ? 'Aantallen tijdelijk niet beschikbaar' : `${bots.length} bots · ${activeBots.length} actief · ${liveBots.length} Live`}</Text>
