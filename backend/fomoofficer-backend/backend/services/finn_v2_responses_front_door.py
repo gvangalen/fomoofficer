@@ -523,6 +523,10 @@ def _personal_coaching_context_request(message: str, *, read_only: bool) -> bool
     """Require verified owner context for broad, personal coaching questions."""
     if not read_only:
         return False
+    from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+    if (account_portfolio_coaching_request(message, read_only=read_only)
+            and re.search(r"\b(?:plan|handelsplan|tradeplan|strategie|strategy)\b", message, re.I)):
+        return True
     named_assets = mentioned_catalog_symbols(message)
     if named_assets:
         # A question about lessons is still a memory question when it names

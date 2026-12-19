@@ -2123,6 +2123,24 @@ def _minimal_read_answer(
             if isinstance(item, dict)
         )
     text = prepared.response.text.strip()
+    from backend.services.finn_v2_source_moment_partial import (
+        factual_score_answer_needs_recovery, render_source_moment_partial,
+    )
+    if getattr(prepared, "proposal_analysis", None) is None and factual_score_answer_needs_recovery(message, current_evidence, text):
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        partial = render_source_moment_partial(question=message, evidence=current_evidence,
+            locale=getattr(prepared, "locale", "nl"), require_facts=True)
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        if (partial and current_source_moments_supported(partial, current_evidence, question=message,
+                typed_recovery=True, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(partial, current_evidence, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(partial, current_evidence)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(partial, current_evidence)
+                and FinnResponsesAnswerVerifier._amounts_supported(answer=partial, message=message, previous_answer="", evidence=current_evidence)
+                and FinnResponsesAnswerVerifier._currency_units_supported(answer=partial, message=message, previous_answer="", evidence=current_evidence)
+                and turn_contract_gap(contract, partial, typed_recovery=True) is None):
+            return FinnResponsesVerifiedAnswer("completed", partial, "score_read_scope_partial", current_evidence)
     from backend.services.finn_v2_guided_read_scope import (
         complete_score_source_moments, render_setup_inventory_source_question, known_read_facts,
     )
@@ -2474,7 +2492,9 @@ def _minimal_read_answer(
                 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
                 from backend.services.finn_v2_turn_contract import turn_contract_gap
                 contract = getattr(prepared.response, "turn_contract", None)
-                if (portfolio_cost_wording_gap(recovered, current_evidence) is None
+                from backend.services.finn_v2_coach_source_fallback import account_portfolio_coaching_gap
+                if (account_portfolio_coaching_gap(question=question, evidence=current_evidence, answer=recovered) is None
+                    and portfolio_cost_wording_gap(recovered, current_evidence) is None
                     and current_source_moments_supported(
                         recovered, current_evidence, question=question, typed_recovery=True,
                         user_time_zone=user_time_zone,
@@ -2531,6 +2551,17 @@ def _minimal_read_answer(
               "Een kostprijs alleen bewijst geen aankoop. Wil je dat ik de portefeuille of de aankoopgeschiedenis verder controleer?")
         return FinnResponsesVerifiedAnswer(
             "clarification_required", clarification, "portfolio_acquisition_unverified", current_evidence,
+        )
+
+    from backend.services.finn_v2_coach_source_fallback import account_portfolio_coaching_gap
+    if account_portfolio_coaching_gap(question=message, evidence=current_evidence, answer=text):
+        if recovered := source_bound_coach_recovery():
+            return recovered
+        return FinnResponsesVerifiedAnswer(
+            "clarification_required",
+            "Ik kan je Paper-verdeling en opgeslagen voorkeuren in deze uitlezing niet samen verifiëren. "
+            "Wil je eerst je actuele Paper-portefeuille of je opgeslagen handelsprofiel controleren?",
+            "account_coaching_sources_unverified", current_evidence,
         )
 
     if selected_setup_id is not None:
@@ -3500,6 +3531,22 @@ class FinnV2RunService:
             )
         contract_before_terminal = await self.runtime_contracts.get_for_run(run_id=run_id)
         exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
+        if (minimal_source_boundary and exchange.get("answer")
+                and exchange.get("response_id_reusable", True)
+                and exchange["answer"].strip() != answer.text.strip()):
+            # A typed replacement is the delivered truth. The provider cursor
+            # still contains the rejected draft and must not seed a follow-up.
+            contract_before_terminal = await self.runtime_contracts.record_responses_exchange(
+                run_id=run_id, user_id=user_id,
+                response_id=exchange["response_id"],
+                supersedes_response_id=exchange["response_id"],
+                tool_trace=list(exchange.get("tool_trace") or []), answer=answer.text,
+                answer_kind=exchange.get("answer_kind"),
+                uses_previous_response=bool(exchange.get("uses_previous_response")),
+                response_id_reusable=False,
+                turn_contract=exchange.get("turn_contract"),
+            )
+            exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
         subject: dict[str, Any] | None = None
         if status == "completed" and (not model_only_experiment or persist_owner_bound_subject):
             current_view = {

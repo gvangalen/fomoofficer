@@ -91,6 +91,17 @@ def personal_coach_decision_request(message: str, *, read_only: bool) -> bool:
         and _PERSONAL_PLAN_ADVICE.search(message)
     )
 
+
+def account_portfolio_coaching_request(message: str, *, read_only: bool = True) -> bool:
+    """Account interpretation is personal context, not a page-asset plan choice."""
+    if (not read_only or mentioned_catalog_symbols(message)
+            or not re.search(r"\b(?:portefeuille|portfolio)\b", message, re.I)
+            or not personal_coach_decision_request(message, read_only=read_only)):
+        return False
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    return facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent
+
 _NARROW_PLAN_CHECK_QUESTION = re.compile(
     r"wat kan ik (?:nu )?(?:concreet )?(?:"
     r"controleren (?:bij|in|voor) mijn (?:opgeslagen )?[\w/-]+-?(?:plan|setup)|"

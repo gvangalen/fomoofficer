@@ -149,6 +149,98 @@ def _multi_bot_decision_partial(
     return "\n\n".join(lines)
 
 
+
+def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
+    """Resolve only an instrument-bound factual score read, never plan advice."""
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, excluded_trading_pair_mentions
+    facts = FinnV2RequestPreprocessorService().preprocess(message=question)
+    if (facts.action_polarity != "read" or facts.financial_execution_intent or facts.guidance_requested
+            or set(facts.explicit_entities) & {"portfolio", "plan", "setup", "strategy", "bot", "profile", "report"}
+            or not re.search(r"\b(?:score\w*|benchmark\w*)\b", question, re.I)
+            or re.search(r"\b(?:wat is een|wat betekent een|definieer|definition|weging\w*|configur\w*)\b", question, re.I)):
+        return None
+    pairs = {f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(question)}
+    excluded = {f"{base}/{quote}" for base, quote in excluded_trading_pair_mentions(question)}
+    if pairs & excluded:
+        return None
+    completed = [item for item in evidence if item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+    scores = [item["data"] for item in completed if item.get("scope") == "read_asset_scores"]
+    def identity(row):
+        asset, quote, market = row.get("symbol"), row.get("quote_currency"), row.get("market_id")
+        pair = row.get("pair")
+        catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+        if not catalog or not isinstance(pair, str) or not _PAIR.fullmatch(pair):
+            return None
+        bound = (type(market) is int and market > 0) or (
+            market is None and catalog.get("asset_class") in {"stock", "etf"}
+            and quote == catalog.get("quote_currency"))
+        return (asset, quote, market, pair) if bound and pair == f"{asset}/{quote}" else None
+    if not pairs:
+        if _PAIR.search(question):
+            return None  # An explicitly excluded subject is not absent.
+        active = [item["data"] for item in completed if item.get("scope") == "read_active_asset"]
+        subject = _single(active)
+        subject_identity = identity(subject) if subject else None
+        if (not subject_identity or subject_identity[3] in excluded
+                or any(identity(row) != subject_identity for row in active)):
+            return None
+        matching = [row for row in scores if identity(row) == subject_identity]
+        if not matching or len(matching) != len(scores) or _single(matching) is None:
+            return None
+        pairs = {subject_identity[3]}
+    for pair in pairs:
+        current = [row for row in scores if row.get("pair") == pair]
+        if (not current or _single(current) is None or identity(current[0]) is None
+                or any(identity(row) != identity(current[0]) for row in current)):
+            return None
+    return pairs
+
+
+
+def _coherent_unavailable_score(data: dict[str, Any]) -> bool:
+    if (data.get('source_status') not in {'missing_scores','invalid_weights','stale_sources','unverified_scores'}
+            or 'benchmark_score' not in data or data['benchmark_score'] is not None):
+        return False
+    statuses=data.get('component_source_status')
+    scores=data.get('reported_scores')
+    if not isinstance(statuses, dict) or not isinstance(scores, dict):
+        return False
+    keys=('market_score','macro_score','technical_score')
+    allowed={'fresh','missing_score','unverified','stale_source','score_rebuild_pending'}
+    return all(statuses.get(key) in allowed and key in scores
+               and ((_score(scores[key]) is not None and type(scores[key]) is not bool)
+                    if statuses[key]=='fresh' else scores[key] is None) for key in keys) and (
+        data['source_status']=='invalid_weights' or any(statuses[key]!='fresh' for key in keys))
+
+def has_unverified_factual_score_read(question: str, evidence) -> bool:
+    pairs = factual_score_read_pairs(question, evidence)
+    return bool(pairs and any(item.get("scope") == "read_asset_scores" and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict) and item["data"].get("pair") in pairs
+        and _coherent_unavailable_score(item["data"]) for item in evidence))
+
+
+def factual_score_answer_needs_recovery(question: str, evidence, answer: str) -> bool:
+    """A factual read must expose each verified benchmark, not deny its existence."""
+    pairs = factual_score_read_pairs(question, evidence)
+    if not pairs:
+        return False
+    if has_unverified_factual_score_read(question, evidence):
+        return True
+    from backend.services.finn_v2_source_moment_claims import score_claim_contexts
+    for pair in pairs:
+        data = _single([item['data'] for item in evidence
+                        if item.get('scope') == 'read_asset_scores'
+                        and item.get('status') == 'completed'
+                        and isinstance(item.get('data'), dict)
+                        and item['data'].get('pair') == pair])
+        value = _score(data.get('benchmark_score')) if data else None
+        if value is not None and not score_claim_contexts(
+                answer, float(value.replace(',', '.')), tuple(pair.split('/')),
+                ambiguous=len(pairs) > 1, assertion_only=True):
+            return True
+    return False
+
 def render_source_moment_partial(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
     require_facts: bool = False,
@@ -168,8 +260,12 @@ def render_source_moment_partial(
         len(pairs) == 1 and mentioned_pairs - pairs
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", question, re.I)
     )
-    if len(assets) < 2 and len(pairs) < 2 and not score_pair_correction:
+    factual_pairs = factual_score_read_pairs(question, evidence)
+    if len(assets) < 2 and len(pairs) < 2 and not score_pair_correction and not factual_pairs:
         return None
+    if factual_pairs:
+        pairs = factual_pairs
+        assets = {pair.split("/", 1)[0] for pair in pairs}
     completed = [item for item in evidence if item.get("status") == "completed"
                  and isinstance(item.get("data"), dict)]
     if not completed:
@@ -342,7 +438,8 @@ def render_source_moment_partial(
         market_id = data.get("market_id")
         if pair in pairs:
             valid = (data.get("source_status") == "available" and score is not None
-                     and type(market_id) is int and market_id > 0)
+                     and ((type(market_id) is int and market_id > 0)
+                          or (factual_pairs and pair in factual_pairs and market_id is None)))
             pair_score_rows.setdefault(pair, set()).add((market_id, score) if valid else None)
     for pair, values in (sorted(pair_score_rows.items()) if asks_report or asks_scores else ()):
         if len(values) == 1 and None not in values:
@@ -358,6 +455,48 @@ def render_source_moment_partial(
             lines.append(f"De gelezen paaranalyse voor {pair} heeft benchmarkscore {score}/100; "
                          f"laatst beschikbare momentopname, {boundary}.")
             source_fact_count += 1
+    unavailable_pairs = []
+    for pair in sorted(pairs) if factual_pairs else ():
+        source_rows = [item["data"] for item in completed if item.get("scope") == "read_asset_scores"
+                       and item["data"].get("pair") == pair]
+        data = _single(source_rows)
+        if data is None or not _coherent_unavailable_score(data):
+            continue
+        statuses = data.get("component_source_status") or {}
+        if not isinstance(statuses, dict):
+            continue
+        labels = {"market_score": "markt", "macro_score": "macro", "technical_score": "technisch"}
+        known = {"score_rebuild_pending": "score moet worden bijgewerkt", "stale_source": "bron te oud",
+                 "missing_score": "score ontbreekt", "unknown": "bronstatus onbekend", "unverified": "niet geverifieerd"}
+        details = [f"{label}: {known.get(statuses.get(key), 'niet geverifieerd in deze uitlezing')}"
+                   for key, label in labels.items() if statuses.get(key) != "fresh"]
+        line = f"Voor {pair} kan ik de volledige benchmark in deze uitlezing niet verifiëren."
+        if details:
+            line += " " + "; ".join(details) + "."
+        if data.get("source_status") == "invalid_weights":
+            line += " De benchmarkwegingen zijn in deze uitlezing niet geverifieerd."
+        reported = data.get("reported_scores") or {}
+        for key, label in labels.items():
+            value = _score(reported.get(key)) if isinstance(reported, dict) and statuses.get(key) == "fresh" else None
+            if value is not None:
+                line += f" De geverifieerde {label}-score in deze uitlezing is {value}/100."
+                component = key.removesuffix("_score")
+                clocks = (data.get("component_source_observed_at") or {}).get(component) or {}
+                from backend.services.finn_v2_coach_source_fallback import _source_moment
+                from backend.services.finn_v2_source_moment_claims import _score_instant
+                instants = [_score_instant(moment) for moment in clocks.values()] if isinstance(clocks, dict) else []
+                oldest = (_source_moment(min(instants), "Europe/Amsterdam")
+                          if instants and all(moment is not None for moment in instants) else None)
+                if oldest:
+                    line += f" De oudste geverifieerde {label}-bron is {oldest}."
+                else:
+                    line += f" Het bronmoment van de {label}-score is in deze uitlezing niet geverifieerd."
+        lines.append(line)
+        source_fact_count += 1
+        unavailable_pairs.append(pair)
+    if unavailable_pairs:
+        lines.append("Wil je dat ik de indicatorbronnen voor " + " en ".join(unavailable_pairs) + " gericht opnieuw controleer?")
+
     if verified_bot_plan or unbound_parent_plan:
         low = _score(setup.get("min_benchmark_score"))
         high = _score(setup.get("max_benchmark_score"))

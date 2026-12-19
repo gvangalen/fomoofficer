@@ -4,6 +4,24 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Portfolio coaching / last-available snapshot followup (19 December 2026)
+
+Phase: `LOCAL_REPAIR`. Branch `codex/cfo-portfolio-snapshot-coaching-20261219`,
+base application/main/live b786fc883876abc33af72345a2277f114d88cee3 plus docs-only
+terminal evidence45d01f63b. Current batch repairs personal Paper-account
+interpretation and factual last-available score answer coverage, retaining
+current eligibility and exact-market guards. Production raw score divergence
+cause remains UNTESTED. Local focused283pass, eligibility policy49pass and
+review-fix slice123pass; initial failing reproductions and intermediate
+regressions retained. Development full backend and independent source reviews
+are in progress. Public provider matrix retains prior58 and adds5 turns. No
+new candidate, deployment or live acceptance claimed. No official QA active.
+
+[Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
+[terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md).
+All prior pass/fail/UNTESTED boundaries remain unchanged. Current eligibility,
+source age/configuration/owner/pair/market and execution guards must remain.
+
 ## Explicit pair exclusion follow-up (19 December 2026)
 
 Phase: `EXCLUDED_PAIR_REPAIR_PASS_BROADER_LIVE_SCOPE_NOT_ACCEPTED`. Only active goal: repair explicit BTC/USDT

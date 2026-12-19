@@ -2049,3 +2049,36 @@ def test_worker_dispatch_keeps_the_created_contract_attached_to_the_same_run(mon
         ("lifecycle", run.id, 7),
         ("completed", "dispatch-worker-1"),
     ]
+
+
+def test_typed_replacement_invalidates_provider_cursor_but_retains_delivered_facts():
+    from backend.services.finn_v2_run_service import _trusted_cursor_previous_response
+    run=SimpleNamespace(id='typed-score',conversation_id='conversation-1',trace_id='trace-1',
+        user_id=7,status='planned',message='de score',client_context_json={})
+    service=FinnV2RunService.__new__(FinnV2RunService)
+    service.runs=SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=run),update_status=AsyncMock())
+    raw={'response_id':'provider-draft','answer':'Er is geen totaalscore.',
+        'response_id_reusable':True,'answer_kind':'free_text','tool_trace':[],'turn_contract':{}}
+    contract=SimpleNamespace(state_json={'responses_exchange':raw},run_id=run.id,
+        user_id=7,conversation_id=run.conversation_id)
+    async def replace_exchange(**kwargs):
+        contract.state_json['responses_exchange']=dict(kwargs)
+        return contract
+    service.runtime_contracts=SimpleNamespace(get_for_run=AsyncMock(return_value=contract),
+        record_responses_exchange=AsyncMock(side_effect=replace_exchange),
+        record_verified_setup_subject=AsyncMock(),
+        materialize_terminal=AsyncMock(return_value=SimpleNamespace(terminal_projection_json={})))
+    service.traces=SimpleNamespace(append_event=AsyncMock())
+    service.conversations=SimpleNamespace(set_responses_cursor=AsyncMock())
+    service._trace_payload=lambda *_a,**_k:{}
+    service._commit_session_if_possible=AsyncMock()
+    delivered='Voor BTC/USDT kan ik de benchmark in deze uitlezing niet verifiëren.'
+    asyncio.run(service.complete_responses_read(run_id=run.id,user_id=7,response_id='provider-draft',
+        answer=FinnResponsesVerifiedAnswer('completed',delivered,'score_read_scope_partial',()),
+        locale='nl',minimal_source_boundary=True))
+    assert contract.state_json['responses_exchange']['response_id_reusable'] is False
+    assert contract.state_json['responses_exchange']['answer']==delivered
+    contract.state_json.update(terminal_status='completed',terminal_response={'content':delivered})
+    prior=_trusted_cursor_previous_response(contract,{'response_id':'provider-draft','locale':'nl'},
+        user_id=7,conversation_id=run.conversation_id,locale='nl')
+    assert prior['response_id'] is None and prior['answer']==delivered

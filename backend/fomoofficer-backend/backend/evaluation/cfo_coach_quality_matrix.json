@@ -791,6 +791,55 @@
           "score"
         ]
       ]
+    },
+    {
+      "id": "account_multibot_paper_on_live_page",
+      "asset": "ETH",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "trade",
+      "topics": [
+        "profile",
+        "portfolio",
+        "plan"
+      ],
+      "workspace_hints": {
+        "page": "/portfolio",
+        "environment": "live"
+      },
+      "questions": [
+        "Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan? Houd rekening met wat ik belangrijk vind. Lees alleen."
+      ]
+    },
+    {
+      "id": "factual_score_scope_btc",
+      "asset": "BTC",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "trade",
+      "invalidate_score_quote": "USDT",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van BTC/EUR en BTC/USDT. Houd beide paren gescheiden. Lees alleen."
+      ]
+    },
+    {
+      "id": "factual_score_scope_sol",
+      "asset": "SOL",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "trade",
+      "invalidate_score_quote": "USDT",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van SOL/EUR en SOL/USDT. Houd beide paren gescheiden. Lees alleen."
+      ]
     }
   ]
 }

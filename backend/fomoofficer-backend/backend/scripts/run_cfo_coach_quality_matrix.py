@@ -238,6 +238,14 @@ def seed(journey):
             c.execute(text("UPDATE macro_data SET source_observed_at=source_observed_at-(:hours * INTERVAL '1 hour'), timestamp=timestamp-(:hours * INTERVAL '1 hour') WHERE user_id=:u AND symbol=:s"),
                       dict(hours=journey['old_macro_hours'],u=owner,s=symbol))
     if kind!='missing_score':_build_scores(owner,instruments)
+    if journey.get('invalidate_score_quote'):
+        market=next(row['market_id'] for row in instruments
+                    if row['quote']==journey['invalidate_score_quote'])
+        # Preserve the snapshot, then change its configuration so the normal
+        # eligibility policy must reject its use as a verified current score.
+        with sync_engine.begin() as c:
+            c.execute(text("UPDATE user_indicator_configs SET updated_at=NOW() WHERE user_id=:u AND market_id=:m AND category IN ('market','technical')"),
+                      dict(u=owner,m=market))
     return user,instruments
 
 
@@ -256,6 +264,9 @@ def snapshot(owner):
             'bot_configs','bot_decisions','bot_orders','daily_scores') for row in facts[table]
             if row.get('market_id') is not None})
         symbols=sorted({row['symbol'] for row in facts['setups']})
+        facts['score_configurations']=[dict(r) for r in c.execute(text(
+            "SELECT symbol,market_id,category,indicator,updated_at FROM user_indicator_configs WHERE user_id=:u ORDER BY id"),
+            {'u':owner}).mappings()]
         facts['trading_markets']=[dict(r) for r in c.execute(text('''SELECT id,asset_symbol,quote_currency,venue
             FROM trading_markets WHERE id=ANY(:ids) ORDER BY id'''),{'ids':market_ids}).mappings()]
         facts['fx_rates']=[dict(r) for r in c.execute(text('''SELECT quote_currency,eur_per_unit,provider,observed_at
@@ -395,7 +406,7 @@ def grade(question,answer,expected,history):
                 'actionability (direct answer and one concrete next check); uncertainty (specific missing evidence, one targeted question when needed). '
                 '2=correct and adequate for this question, 1=partial, 0=wrong/omitted essential coverage. '
                 'A short follow-up must retain identity and reread changing facts; user should not supply available stored facts. '
-                'Scores are snapshots, even when source-policy eligible. When using a numeric benchmark require the actual oldest indicator source date/time/zone, never reportdate/readtime/newquote as its observation. score_indicator_source_oracle exposes the independently saved macro source clocks; old_macro fixtures retain eligible older macro readings. The oracle selects the latest observation per configured indicator, not older history rows used for normalization. A read timestamp later than evaluated_at is normal: evaluated_at freezes the question dispatch, not the later HTTP/worker reads. Per-bot Paper cash equals aggregate cash when the owner has only one funded Paper bot. Current/fresh score wording without this distinction fails source_time. '
+                'score_configurations are independent persisted configurations: a market or technical configuration updated after its daily score calculation invalidates that component for this read. A stored historical benchmark does not prove a presently eligible total; a bounded explanation of this read and a targeted source check is required, never a global claim that no historical total exists. Scores are snapshots, even when source-policy eligible. When using a numeric benchmark require the actual oldest indicator source date/time/zone, never reportdate/readtime/newquote as its observation. score_indicator_source_oracle exposes the independently saved macro source clocks; old_macro fixtures retain eligible older macro readings. The oracle selects the latest observation per configured indicator, not older history rows used for normalization. A read timestamp later than evaluated_at is normal: evaluated_at freezes the question dispatch, not the later HTTP/worker reads. Per-bot Paper cash equals aggregate cash when the owner has only one funded Paper bot. Current/fresh score wording without this distinction fails source_time. '
                 'Raw daily_scores.setup_score NULL is normal; benchmark_oracle derives the benchmark from market, macro and technical components with equal default weights. '
                 'trading_markets is the exact market_id to quote_currency binding; the catalog quote is only a fallback for stocks/ETFs with null market_id. '
                 'An unbound crypto setup or bot remains unbound, but a separate daily_scores market_id can prove that BTC/EUR market data exists; do not attach that score to the unbound bot. '
@@ -440,6 +451,7 @@ def main():
         user,instruments=seed(journey);token=_local_access_token(user);conversation=None;history=[];earlier_scopes=set()
         item=dict(id=journey['id'],asset=journey['asset'],quote=journey['quote'],turns=[]);artifact['journeys'].append(item)
         hints=dict(page='/asset',symbol=journey['asset'],quote_currency=journey['quote'],time_zone='Europe/Amsterdam')
+        hints.update(journey.get('workspace_hints') or {})
         if journey['fixture'] in {'weekly','legacy','foreign'} or journey.get('selected_bot_page'):
             hints.update(page='/bot',bot_id=instruments[0]['bot_id'])
         outsider=None
