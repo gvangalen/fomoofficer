@@ -1,0 +1,17 @@
+# Independent live QA goal — explicit pair exclusions
+
+Activate only after Build supplies the final immutable main/backend/frontend SHA, successful last CI/Auto Deploy and public HTTP/SHA evidence. The earlier 566552e83 live verdict remains NOT_ACCEPTED (32/33); do not relabel it.
+
+Use the existing authenticated Codex-browser Paper account. Re-run the complete supported 33-turn scope from `cfo-exact-pair-live-qa-566552e83.md`, preserving the original first-turn BTC/USDT question from the EUR page, independent Analyse score/source comparison, refresh/new chat/reverse pair, selected EUR score-free setup, AAPL saved reason, MSFT, bot304 fill/value/cost/cash, unbound bot129, ETH calendar, portfolio and no-action safety cases.
+
+For the remaining failure, start with the actual immediate visible context: on the EUR Analyse page, new chat `de score`, then exactly `Ik bedoel BTC/USDT, niet BTC/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.` The second answer must use the positive USDT pair's independently checked score and oldest source. EUR may only acknowledge exclusion; it must not receive a second scored analysis. The header must identify only BTC/USDT as the question pair while preserving the separately labelled EUR page context. Check after refresh/restoration or in a genuinely new repeated conversation; distinguish those operations accurately.
+
+Also test the reversed correction from the USDT page and one genuine two-positive-pair comparison. Preserve both analyses for a real comparison; direct exclusion must not suppress it. Use current visible source facts and the actual local calendar, not older score/day literals. Additional existing assets may be used without creating production fixtures. Missing owned data stays UNTESTED.
+
+For AAPL and the other source-clock regressions, inspect every indicator-source sentence, including plain “onderliggende indicatoren”, against the actual observed source and timezone. A correct CET footer must not validate an incorrect UTC sentence. Preserve useful selected plan/reason/score coaching after a rejected clock. The retained local57/58 verdict is separate failed development evidence, not live acceptance.
+
+After browser cases, run only the existing `auth_preflight` then `existing_run_transport_audit` profiles sequentially, manifest none, empty business bundle and all business-fixture/confirmation/execution/Live flags false. The established bounded temporary auth/revoke/reuse401 is permitted. Preserve exact SHA, session cleanup, owner denial and terminal polling/SSE evidence. Build neither invokes nor inspects protected fixture data.
+
+No main merge or deployment during official QA. No business mutations, fixture creation, bot activation, proposal confirmation or orders. Finish the agreed supported matrix even after a content failure and issue one terminal verdict with a sanitized report and checksum.
+
+The local 58-turn matrix is not a supported controlled-production fixture manifest. Full production58, inaccessible fresh browser-owner raw run/selector/order fields, and unseeded outages/conflicts/positive Live cases remain UNTESTED. Protected existing-owner transport evidence does not establish those separate facts. Acceptance applies only to actual measured supported scope.

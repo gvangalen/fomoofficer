@@ -695,6 +695,8 @@ def test_source_policy_does_not_attest_current_component_measurements(claim):
     'De BTC/USDT-score is 41,7; de oudste indicatorbron is van 17 december 2026 om 01:00 CET en de bronwaarnemingen zijn van 17 december 2026 om 01:00 UTC.',
     'De beschikbare score is 41,7 op basis van indicatorbronnen van 17 december 2026 om 01:00–01:20 UTC.',
     'De score 41,7 gebruikt indicatorbronnen van 17 december 2026 om 01:00–00:00 UTC.',
+    'De BTC/USDT-score is 41,7. De onderliggende indicatoren zijn van 17 december 2026, 01:00 UTC.',
+    'De BTC/USDT-score is 41,7. De indicatoren zijn van 17 december 2026, 01:00 UTC; de koersnotering is van 17 december 2026, 02:00 CET.',
 ])
 def test_correct_oldest_footer_cannot_validate_another_wrong_score_source_clock(claim):
     rows = score_evidence()
@@ -705,6 +707,19 @@ def test_correct_oldest_footer_cannot_validate_another_wrong_score_source_clock(
     }
     answer = claim + ' De oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00 CET.'
     assert not current_source_moments_supported(answer, rows, question='Mijn BTC/USDT-score?')
+
+
+@pytest.mark.parametrize('clock', ['17 december 2026, 00:00 UTC', '17 december 2026, 01:00 CET'])
+@pytest.mark.parametrize('label', ['indicatoren', 'onderliggende indicatoren'])
+def test_plain_indicator_source_clock_accepts_only_the_equivalent_observation(clock, label):
+    rows = score_evidence()
+    rows[0]['data']['indicator_evidence'] = {
+        name: {'measurement': {'score': 20, 'source_observed_at': OLDEST}}
+        for name in ('macro', 'market', 'technical')
+    }
+    answer = (f'De BTC/USDT-score is 41,7. De {label} zijn van {clock}. '
+              'De oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00 CET.')
+    assert current_source_moments_supported(answer, rows, question='Mijn BTC/USDT-score?')
 
 
 def test_non_score_match_collection_is_not_inherited_as_a_score_measurement():
@@ -953,7 +968,7 @@ def test_two_pair_score_sources_do_not_interpret_clock_seconds_as_score_values()
         question='Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score?',typed_recovery=True)
 
 
-@pytest.mark.parametrize('label', ['indicatorbronnen','indicatorwaarnemingen','indicatorgegevens','bronwaarnemingen',
+@pytest.mark.parametrize('label', ['indicatorbronnen','indicatorwaarnemingen','indicatorgegevens','indicatoren','onderliggende indicatoren','bronwaarnemingen',
                                   'scorebronnen','benchmarkscorebronnen','componentscores','deelscores','componentbronnen'])
 @pytest.mark.parametrize('prefix', [False,True])
 def test_score_and_component_source_labels_share_the_snapshot_freshness_boundary(label,prefix):
