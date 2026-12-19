@@ -6,7 +6,9 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
-Phase: `LOCAL_VALIDATED_AWAITING_CI`. Branch `codex/cfo-portfolio-snapshot-coaching-20261219`.
+Phase: `CANDIDATE_CI_PENDING`. PR [#1788](https://github.com/gvangalen/fomoofficer/pull/1788),
+branch `codex/cfo-portfolio-snapshot-coaching-20261219`. The candidate adds
+documentation to the frozen tested source below; no application/export change.
 Frozen tested application `68a7d55e73b058c1e1e95a5f3ca51df274e2e2b6`.
 Backend8243passed/10existing skips; focused248passed; source QA/Security/
 Architecture report no scoped blockers. Complete real-provider34journeys/64turns:
@@ -29,8 +31,9 @@ DB-independent attestation, universal exchange equality or live acceptance.
 [independent all64 and addenda](../operations/cfo-account-score-qa-local-68a7d55e7.md),
 [artifact hashes](../operations/cfo-account-score-validation-manifest-68a7d55e7.json),
 [local process provenance](../operations/cfo-account-score-local-provenance-68a7d55e7.json).
-Earlier ef683 provider and NOT_ACCEPTED61/64 remain unchanged. No new PR,
-CI/deployment or official live QA yet. Main/live remains b786fc883; its broader
+Earlier ef683 provider and NOT_ACCEPTED61/64 remain unchanged. PR1788 is
+draft; final-head CI, deployment and official live QA remain pending.
+Main/live remains b786fc883; its broader
 NOT_ACCEPTED42/45 remains unchanged, with original pair repair passing.
 
 [Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
