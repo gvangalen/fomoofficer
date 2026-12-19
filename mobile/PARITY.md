@@ -138,3 +138,47 @@ returned error 4016 because the connected iPhone did not grant the required
 service/connectivity assertion. An unlock/reconnect request is pending. The
 older physical check above must not be treated as acceptance of this build.
 No main merge or production deployment was performed.
+
+
+## All-page follow-through
+
+Application source 328b8f75e0fb24ccd654fe2cdda64ca92f11fd55 adds the
+page-specific desktop composition across every native route, rather than
+accepting the shared frame as proof of parity. Independent QA accepted the
+following synthetic 390/320px matrix; unchanged-route evidence from c9996d370
+was retained and the later Admin/palette/refresh differences were re-exported
+and checked on exact 328b8f75e.
+
+| Page | Measured scope |
+| --- | --- |
+| Portfolio | Prior paired desktop comparison, frame/proposal/metrics/history; no regression |
+| Analyse | Score band, four asset-wide historical horizons, matrix/year selection, readable dark heatmap |
+| Plan | Desktop intro/advice, one empty plans state, plan detail/editor reachable |
+| Strategies | Two KPI cards, searchable overview, list/detail/editor and separate creation card |
+| Bots | Filters/selected details, All trades pagination 0→50→refresh 0, explicit unknown environments |
+| CFO | Feed/conversations/chat reachable, existing native navigation retained |
+| Reports | Desktop header, dark CFO review introduction, reviews before report sections |
+| Profile | Account/subscription cards and summary before editing; Cancel restores snapshot with zero PATCH; Save emits one synthetic PATCH |
+| Admin AI | Dashboard headings, measured KPIs, distributions and named data tables |
+| Admin Telemetry | Named metrics/tables; private prompts remain hidden even under Details |
+| Admin Users | Structured searchable/filterable user table and guarded editor |
+| Admin Logs | Level/source choices, CFO issues, privacy-hidden messages; two synthetic analyses preserve logs/issues |
+| Login / chat | Existing desktop-derived rendering retained |
+
+Regular-user testing observed no admin link and zero admin API calls. There
+were no page errors or horizontal document overflow in the matrix. Security
+review accepted c9996d370 and follow-up 3081d2959/328b8f75e: no new execution,
+authentication or owner boundary was introduced. Telemetry generic Details
+cannot bypass the prompt privacy gate; raw log.message is not displayed.
+
+Build validation on final application source passed: TypeScript, 106/106
+existing tests, Expo lint (0 errors/80 warnings), all three platform exports,
+signed native Release, and strict codesign verification. Physical installation
+still fails with CoreDevice 4016, so these results do not assert physical iPhone
+or Android runtime acceptance or pixel identity. Desktop Bot/Profile/Strategy
+comparisons used source structure where the mock desktop session entered
+onboarding. A small nonblocking Admin AI heading wrap remains on 320px.
+
+The review gallery contains only synthetic screenshots and is stored outside
+the repository. No production API calls/writes, actual account edits, imports,
+financial actions, main merges or production deployments were performed.
