@@ -62,6 +62,19 @@ scoped blocker; allfive capturedreplays contentaccepted byQA. These are not
 fullmatrix or production acceptance.
 All five captureddrafts complete in `/tmp/cfo-exact-pair-five-replay-dev2.json`.
 Fresh finalsource full gates and independent contentQA remain pending.
+Frozen development source1f8493eca completed backend7610pass/10existing skips,
+fullaction18/18 plusmigration/confirmedSmart+calendarDCA, and52providerturns
+alltechnicalchecks true (raw48/52). IndependentQA readall52 andaccepted51/52:
+all8newcross-pairturnsand5previousrepairs pass; soleP2score-freefirstturnomits
+available50/oldest09:38:50CET. Report `/tmp/cfo-exact-pair-qa-local-1f8493eca.md`
+isretained. Rootpurecounterexample: genericmentions parserreturned50/100
+as a tradingpair; repeated50inclclockseconds plusALLmatchcollectionfalsely
+made alabelledBTC/EURscore ambiguous. Newscore-onlypairparse drops numeric
+ratios, preservinggenuinetickers(including1INCH),unknownquotesforhigherlayer
+rejection,andmultipleactualpairs.6baselineunitfailuresretained. Repaired
+capturedreplay includes50andoriginalclock, not aredundantnewmeasurementchoice.
+No deployment; freshfinalsourcegatesremainrequired.
+
 
 
 Frozen development attempt9f0874331 completed full backend with five failures

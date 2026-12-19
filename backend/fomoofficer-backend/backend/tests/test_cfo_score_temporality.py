@@ -736,3 +736,29 @@ def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_anot
     assert '2026-12-17 01:00:00 CET' in answer.text
     assert 'actueel geverifieerd' not in answer.text
     assert 'nieuwe scoremeting' not in answer.text
+
+
+@pytest.mark.parametrize('text,expected', [
+    ('50/100', set()),
+    ('BTC/EUR 50/100', {('BTC','EUR')}),
+    ('ETH/EUR, niet ETH/USDT; 50/100', {('ETH','EUR')}),
+    ('1INCH/EUR 50/100', {('1INCH','EUR')}),
+    ('BTC/JPY 50/100', {('BTC','JPY')}),
+    ('BTC/EUR en ETH/USDT 50/100', {('BTC','EUR'), ('ETH','USDT')}),
+])
+def test_score_scale_fraction_is_not_a_trading_pair(text, expected):
+    from backend.services.finn_v2_source_moment_claims import score_positive_pair_mentions
+    assert score_positive_pair_mentions(text) == expected
+
+
+@pytest.mark.parametrize('pair', ['BTC/EUR', 'ETH/USDT'])
+def test_labelled_integer_score_remains_supported_when_clock_seconds_equal_score(pair):
+    rows = score_evidence(pair=pair, oldest='2026-12-17T00:00:50+00:00')
+    rows[0]['data']['benchmark_score'] = 50
+    collection = {'scope':'read_setup_market_matches', 'status':'completed',
+                  'data':{'symbol':'ALL', 'pair':None, 'quote_currency':None,
+                          'market_id':None, 'benchmark_score':None, 'matches':[]}}
+    answer = f'Laatst gelezen score voor {pair}: 50/100; oudste indicatorbron 2026-12-17 01:00:50 CET.'
+    assert current_source_moments_supported(
+        answer, rows+(collection,), question=f'Wat betekent mijn {pair}-positie voor mijn plan? Gebruik de score.',
+        typed_recovery=True, user_time_zone='Europe/Amsterdam')

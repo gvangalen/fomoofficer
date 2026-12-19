@@ -851,7 +851,10 @@ def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
     """For score provenance, a later direct exclusion supersedes an old mention."""
     from backend.services.asset_catalog_service import positive_trading_pair_mentions
     text = str(value or "")
-    pairs = positive_trading_pair_mentions(text)
+    # The general mention parser also accepts ratios such as 50/100.
+    # Score scales are not instruments and cannot make a labelled source ambiguous.
+    pairs = {(base, quote) for base, quote in positive_trading_pair_mentions(text)
+             if re.fullmatch(r"[A-Z0-9]*[A-Z][A-Z0-9]*", base)}
     for match in re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", text, re.I):
         pair = match[1].upper(), match[2].upper()
         if re.search(r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s*$", text[:match.start()], re.I):
