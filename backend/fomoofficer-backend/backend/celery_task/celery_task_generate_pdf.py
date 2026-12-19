@@ -33,19 +33,20 @@ def _build_print_url(token: str) -> str:
 
 def _update_snapshot_status(conn, snapshot_id, *, status,
                             pdf_url=None, file_size=None, generation_ms=None):
+    # Snapshot status describes committed content. PDF progress must never
+    # revoke that readiness: the print route reads the same protected snapshot.
     with conn.cursor() as cur:
         cur.execute(
             """
             UPDATE report_snapshots
             SET
-                status = %s,
                 pdf_generated = %s,
                 pdf_url = COALESCE(%s, pdf_url),
                 file_size = COALESCE(%s, file_size),
                 generation_ms = COALESCE(%s, generation_ms)
             WHERE id = %s
             """,
-            (status, status == "ready", pdf_url, file_size, generation_ms, snapshot_id),
+            (status == "ready", pdf_url, file_size, generation_ms, snapshot_id),
         )
 
 # =========================================================
