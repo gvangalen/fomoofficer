@@ -6,23 +6,38 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
-Phase: `LOCAL_REPAIR`. Branch `codex/cfo-portfolio-snapshot-coaching-20261219`.
-Latest frozen development source ef683f703009752fa5b65fa469eececc7678dd61:
-backend8138pass/10existing skips, source QA/Security/Architecture cleared;
-provider34journeys/64turns every technical check true, raw57/64/CLIexit1 retained.
-Independent all64 content review: NOT_ACCEPTED61/64, three failures in two
-related account/coaching comparison families. [Full local verdict](../operations/cfo-account-score-qa-local-ef683f703.md).
-Current corrective batch normalizes only proven Paper snapshot equivalence
-and adds separately verified immediate-prior/current score comparison; local
-pre-freeze slice191pass. New source review/full gates remain pending. Initial
-failed/interrupted evidence remains retained. No new PR/deployment/live
-acceptance or official QA run. Main/live remains b786fc883; its broader
+Phase: `LOCAL_VALIDATED_AWAITING_CI`. Branch `codex/cfo-portfolio-snapshot-coaching-20261219`.
+Frozen tested application `68a7d55e73b058c1e1e95a5f3ca51df274e2e2b6`.
+Backend8243passed/10existing skips; focused248passed; source QA/Security/
+Architecture report no scoped blockers. Complete real-provider34journeys/64turns:
+all technical checks true, raw56/64/CLIexit1 retained; independent unchanged
+six-axis all64 review **ACCEPTED_LOCAL64/64**, eight raw rejections individually
+adjudicated. Canonical worker action gate exit0:18/18 plus registry28, Smart
+migration/confirmed runtime/replay and calendar confirmed runtime/replay pass;
+broker orders/Live calls/production connections0. Unchanged frontend tree
+`84669b5878a7e60407ef5f6bfce62a9091762c9b` retains measured typecheck,
+152commands/13proposals/audit0 and prior build/export at e02cebf7.
+
+Additional cursor diagnostic retains failed optional typed-provenance/exact-text
+harness assertions; independent artifact addenda find no demonstrated content
+blocker. Actual third request/owner/conversation, immediate second-run envelope
+reference, delivered terminal, third exchange-core/source-footer relationship
+and nonreusable prior/current cursors are separately exported. This is not a
+DB-independent attestation, universal exchange equality or live acceptance.
+
+[Local validation](../operations/cfo-account-score-local-validation-68a7d55e7.md),
+[independent all64 and addenda](../operations/cfo-account-score-qa-local-68a7d55e7.md),
+[artifact hashes](../operations/cfo-account-score-validation-manifest-68a7d55e7.json),
+[local process provenance](../operations/cfo-account-score-local-provenance-68a7d55e7.json).
+Earlier ef683 provider and NOT_ACCEPTED61/64 remain unchanged. No new PR,
+CI/deployment or official live QA yet. Main/live remains b786fc883; its broader
 NOT_ACCEPTED42/45 remains unchanged, with original pair repair passing.
 
 [Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
-[terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md).
-All prior pass/fail/UNTESTED boundaries remain unchanged. Current eligibility,
-source age/configuration/owner/pair/market and execution guards must remain.
+[terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md),
+[next live scope](../operations/cfo-account-score-live-qa-goal.md).
+All earlier pass/fail/UNTESTED boundaries remain unchanged. Eligibility,
+source age/configuration/owner/pair/market and execution guards remain.
 
 ## Explicit pair exclusion follow-up (19 December 2026)
 
