@@ -399,3 +399,16 @@ exact matching stated name/ID. Unknown trailing named/composite references
 remain with the normal resolver/clarification path. This adds no read/action.
 Matching and mismatching quoted/unquoted named helper/controller cases pass
 within641 focused tests. No complete d8e provider/backend gate was started.
+
+## Literal quoted names and unfamiliar request forms
+
+Independent source QA onaae still rejected quoted possessive names and separate
+name corrections; Architecture also found punctuation-distinct quoted names
+could collapse. Both reports are retained. The next local correction preserves
+literal quoted content with canonical case/spacing normalization only, enforces
+all quoted subjects against the current source/parent, and sends unfamiliar
+corrections/composite references to the normal resolver. A punctuation-distinct
+name cannot become the selected name. Matching literal names (including their
+punctuation), known current reads and typed numeric identities remain covered.
+652 focused tests and all four retained failure replays pass. No complete gates
+or new production deployment were started on the rejected intermediate source.

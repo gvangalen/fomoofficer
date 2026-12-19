@@ -807,3 +807,50 @@ def test_current_strategy_readback_accepts_the_exact_current_strategy_name(refer
     question=f'Wat is de huidige basisinleg van mijn strategie {reference}?'
     contract['question']=question
     assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+@pytest.mark.parametrize('name', ['Huidige strategie!','Huidige strategie.','Huidige strategie;','Huidige strategie?',
+    'Huidige strategie:'])
+def test_current_strategy_readback_preserves_punctuation_inside_explicit_quoted_identity(name):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question=f'Wat is de huidige basisinleg van mijn strategie “{name}”?'
+    contract['question']=question
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    rows=list(deepcopy(rows));rows[1]['data']['name']=name
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+def test_current_strategy_readback_does_not_normalize_away_contract_name_punctuation():
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract['focused_strategy_name']='Huidige strategie!'
+    assert render_strategy_configuration_source_readback(question='Wat is de huidige basisinleg van mijn strategie?',
+        evidence=rows,contract=contract) is None
+
+
+@pytest.mark.parametrize('question', [
+    'Wat is de huidige basisinleg van mijn ‘Andere strategie’?',
+    'Wat is de huidige basisinleg van mijn strategie? Ik bedoel ‘Andere strategie’.',
+    'Wat is de huidige basisinleg van mijn Andere strategie?',
+    'Wat is de huidige basisinleg van mijn strategie? Ik bedoel Andere strategie.',
+])
+def test_current_strategy_readback_does_not_ignore_possessive_names_or_separate_corrections(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract.update(question=question,focused_strategy_id=92)
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text
+
+
+def test_current_strategy_readback_accepts_the_exact_quoted_possessive_subject():
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question='Wat is de huidige basisinleg van mijn ‘Huidige strategie’?'
+    contract['question']=question
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)

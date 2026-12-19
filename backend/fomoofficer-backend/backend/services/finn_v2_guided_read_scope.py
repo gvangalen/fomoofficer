@@ -1047,19 +1047,54 @@ def render_strategy_configuration_source_readback(*, question, evidence, contrac
     # named/composite requests. An explicit name must identify this source;
     # unknown trailing references belong to the normal resolver/clarification.
     def normalized_name(value):
-        return ' '.join(value.strip(' \t\n,.:;!?\"\'“”‘’`').casefold().split()) if isinstance(value, str) else None
+        return ' '.join(value.casefold().split()) if isinstance(value, str) else None
     source_name = normalized_name(strategy['name'])
+    # A quoted subject or a separate correction is not an absent selector.
+    # This narrow recovery does not resolve unfamiliar names or corrections.
+    if re.search(r'\b(?:ik\s+bedoel|in\s+plaats\s+van|i\s+mean|correctie)\b', question, re.I):
+        return None
+    quoted_names = list(re.finditer(r'“([^”]*)”|‘([^’]*)’|"([^"]*)"|\'([^\']*)\'|`([^`]*)`', question))
+    permitted_names = {normalized_name(strategy['name']), normalized_name(setup['name'])}
+    if any(normalized_name(next(value for value in match.groups() if value is not None)) not in permitted_names
+           for match in quoted_names):
+        return None
     named_constraints = [value for value in (contract.get('focused_strategy_name'),
         target.get('strategy_name'), target_facts.get('strategy_name')) if value is not None]
     if any(normalized_name(value) != source_name for value in named_constraints):
         return None
+    consumed_until = 0
     for mention in re.finditer(r'\b(?:strategie|strategy)\b', question, re.I):
-        tail = re.split(r'[.!?;]', question[mention.end():], maxsplit=1)[0].strip()
-        tail = re.sub(r'^(?:genaamd|met\s+de\s+naam|named)\s+', '', tail, flags=re.I)
-        if (tail and normalized_name(tail) != source_name
-                and not re.fullmatch(r'(?:(?:id|nummer|nr\.?)\s*[:#]?\s*|#\s*)?\d+', tail, re.I)
-                and normalized_name(tail) is not None and normalized_name(tail) != ''):
+        if mention.start() < consumed_until or any(match.start() <= mention.start() < match.end() for match in quoted_names):
+            continue
+        prefix = question[:mention.start()].rstrip()
+        if prefix and not re.search(r'\b(?:mijn|de|die|deze|opgeslagen|huidige|gekozen|gekoppelde)\s*$', prefix, re.I):
             return None
+        raw_tail = question[mention.end():]
+        tail = raw_tail.lstrip()
+        offset = mention.end() + len(raw_tail) - len(tail)
+        label = re.match(r'^(?:genaamd|met\s+de\s+naam|named)\s+', tail, re.I)
+        if label:
+            offset += label.end()
+            tail = tail[label.end():]
+        closing_quote = {'“':'”', '‘':'’', '"':'"', "'":"'", '`':'`'}.get(tail[:1])
+        if closing_quote:
+            quote_end = tail.find(closing_quote, 1)
+            if quote_end < 0 or normalized_name(tail[1:quote_end]) != source_name:
+                return None
+            consumed_until = offset + quote_end + 1
+            remainder = tail[quote_end+1:]
+            if remainder and not re.match(r'^\s*(?:[.!?;]|$)', remainder):
+                return None
+            continue
+        # Keep punctuation in unquoted names. Only an unambiguous question
+        # delimiter or an empty noun-ending clause is outside the identity.
+        tail = re.split(r'[?;]', tail, maxsplit=1)[0].strip()
+        if not tail or re.fullmatch(r'[.!]+', tail):
+            continue
+        if (normalized_name(tail) != source_name
+                and not re.fullmatch(r'(?:(?:id|nummer|nr\.?)\s*[:#]?\s*|#\s*)?\d+', tail, re.I)):
+            return None
+        consumed_until = offset + len(tail)
     from backend.services.asset_catalog_service import (
         mentioned_catalog_symbols, positive_trading_pair_mentions, excluded_trading_pair_mentions,
     )
