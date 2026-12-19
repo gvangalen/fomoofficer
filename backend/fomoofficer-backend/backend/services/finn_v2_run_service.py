@@ -302,15 +302,24 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
                 if isinstance(row, dict)))
     from backend.services.finn_v2_bot_read_continuity import bot_subject_from_trace
     verified_bot = bot_subject_from_trace(trace) is not None
+    answer_kind = exchange.get("answer_kind")
+    selected_read_subject = verified_subject and any(
+        item.get("scope") == "read_active_setup" and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict)
+        and type(item["data"].get("setup_id")) is int and item["data"]["setup_id"] == setup_id
+        and item["data"].get("name") == subject.get("name")
+        for call in trace if isinstance(call, dict)
+        for item in (call.get("result") or {}).get("results") or [] if isinstance(item, dict)
+    )
     if (state.get("terminal_status") != "completed"
-            or exchange.get("answer_kind") != "factual_source"
-            or not (len(comparisons) == 1 or verified_subject or verified_bot)):
+            or not ((answer_kind == "factual_source" and (len(comparisons) == 1 or verified_subject or verified_bot))
+                    or (answer_kind == "selected_setup_read" and selected_read_subject))):
         return None
     return {
         "run_id": prior_contract.run_id, "owner_user_id": user_id,
         "response_id": None,
         "answer": dict(state.get("terminal_response") or {}).get("content"),
-        "terminal_kind": "factual_source", "terminal_status": "completed",
+        "terminal_kind": answer_kind, "terminal_status": "completed",
         "tool_trace": trace, "turn_contract": exchange.get("turn_contract"),
         **({"verified_setup_subject": dict(subject)} if verified_subject else {}),
     }
@@ -2410,6 +2419,7 @@ def _minimal_read_answer(
                 ) is None)):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
     def source_bound_coach_recovery() -> FinnResponsesVerifiedAnswer | None:
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
             render_account_portfolio_source_fallback,
@@ -2462,7 +2472,15 @@ def _minimal_read_answer(
             answer=recovered, question=question, user_time_zone=user_time_zone,
             selected_setup_id=selected_setup_id,
         ):
-            return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            if (current_source_moments_supported(recovered, current_evidence, question=question,
+                    typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, current_evidence, user_message=question)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
+                    and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, recovered,
+                                         typed_recovery=True) is None):
+                return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
 
     if selected_setup_id is not None:
@@ -2572,7 +2590,18 @@ def _minimal_read_answer(
         text, current_evidence, question=message,
         user_time_zone=user_time_zone,
     ):
-        corrected = repair_score_source_clause(text, current_evidence, user_time_zone=user_time_zone, question=message)
+        source_targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
+        source_subject_id = None
+        if len(source_targets) == 1 and isinstance(source_targets[0], dict):
+            source_subject = source_targets[0]
+            if (type(source_subject.get("setup_id")) is int
+                    and isinstance(source_subject.get("name"), str)
+                    and " ".join(source_subject["name"].split()).casefold() == " ".join(message.split()).casefold()):
+                source_subject_id = source_subject["setup_id"]
+        corrected = repair_score_source_clause(
+            text, current_evidence, user_time_zone=user_time_zone, question=message,
+            selected_setup_id=source_subject_id,
+        )
         if corrected != text and current_source_moments_supported(
             corrected, current_evidence, question=message, user_time_zone=user_time_zone,
         ):
@@ -2587,7 +2616,7 @@ def _minimal_read_answer(
         from backend.services.finn_v2_guided_read_scope import render_selected_setup_source_recovery
         partial = render_selected_setup_source_recovery(
             current_evidence, getattr(prepared.response, "turn_contract", None),
-            locale=getattr(prepared, "locale", "nl"),
+            locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
         ) or render_source_moment_partial(
             question=message, evidence=current_evidence,
             locale=getattr(prepared, "locale", "nl"),
@@ -2764,7 +2793,7 @@ def _guided_read_recovery(
     if facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent:
         return answer
     if getattr(prepared.response, "answer_kind", None) not in {
-        "free_text", "selected_portfolio_plan_read",
+        "free_text", "selected_portfolio_plan_read", "selected_setup_read",
     }:
         return answer
     plan = (getattr(prepared.response, "turn_contract", None) or {}).get(
@@ -6932,9 +6961,9 @@ class FinnV2RunService:
                             elif (
                                 _minimal_read_answers_enabled()
                                 and (prepared.response.model_led_coach
-                                     or prepared.response.answer_kind == "selected_portfolio_plan_read")
+                                     or prepared.response.answer_kind in {"selected_portfolio_plan_read", "selected_setup_read"})
                                 and prepared.response.answer_kind in {
-                                    "free_text", "selected_portfolio_plan_read",
+                                    "free_text", "selected_portfolio_plan_read", "selected_setup_read",
                                 }
                                 and prepared.response.text.strip()
                             ):

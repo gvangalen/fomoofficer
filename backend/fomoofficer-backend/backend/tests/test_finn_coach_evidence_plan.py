@@ -1915,6 +1915,34 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
     assert "holdbesluit is een beoordeling, geen uitgevoerde order" in answer
     assert "AAPL alternatief" in answer and "scoreband 45–60" in answer
     assert "die band bestuurt deze bot niet" in answer
+    # A resumed comparison can refer to the other score band without
+    # repeating its asset or setup name. Keep the same proven parent join.
+    follow_question = "En wat betekent dit voor mijn plan en bot? Waarom gebruikt hij niet die andere scoreband? Lees alleen."
+    follow_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=evidence, question=follow_question, user_time_zone="Europe/Amsterdam")
+    assert follow_answer and "AAPL alternatief" in follow_answer
+    assert "scoreband 45–60" in follow_answer
+    assert "die band bestuurt deze bot niet" in follow_answer
+    missing_alternative = "\n".join(line for line in follow_answer.splitlines()
+                                    if "AAPL alternatief" not in line)
+    assert coach_source_coverage_gap(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=evidence, question=follow_question, answer=missing_alternative,
+        user_time_zone="Europe/Amsterdam") == "requested_alternative_plan_missing"
+    ambiguous = deepcopy(evidence)
+    ambiguous[4]["data"]["bots"].append({
+        **ambiguous[4]["data"]["bots"][0], "bot_id": 88, "name": "Andere AAPL bot"})
+    assert render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=ambiguous, question=follow_question) is None
+    assert render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"), evidence=evidence,
+        question="Mijn plan en bot OnbekendeNaam: waarom niet die andere scoreband? Lees alleen.") is None
+    for separator in (":", ",", ".", ";"):
+        assert render_coach_source_fallback(
+            asset="AAPL", topics=("setup", "score", "bot", "portfolio"), evidence=evidence,
+            question=f"Mijn plan en bot{separator} OnbekendeNaam, waarom niet die andere scoreband? Lees alleen.") is None
 
     unlinked = deepcopy(evidence)
     unlinked[-1]["data"]["latest_bot_decisions"][0]["decision_id"] = 8
@@ -1928,6 +1956,15 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
     assert "historische handelspaar van die aankoop is niet vastgelegd" in fill_answer
     assert "huidige waardering bewijst dat paar niet" in fill_answer
     assert "nu €8,00 waard tegenover €10,00 kostprijs" in fill_answer
+    # Mentioning an unbound historical purchase pair must not make the
+    # current saved bot-decision clock require a closed-trade dossier.
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    assert current_source_moments_supported(
+        fill_answer, unlinked, question=fill_question, typed_recovery=True,
+        user_time_zone="Europe/Amsterdam")
+    assert not current_source_moments_supported(
+        fill_answer.replace("13:09:27 CET", "11:09:27 CET"), unlinked,
+        question=fill_question, typed_recovery=True, user_time_zone="Europe/Amsterdam")
     unlinked[-1]["data"]["paper_fills"][0]["bot_id"] = 88
     foreign_fill = render_coach_source_fallback(asset="AAPL",topics=("bot","portfolio"),
         evidence=unlinked,question=fill_question,user_time_zone="Europe/Amsterdam")

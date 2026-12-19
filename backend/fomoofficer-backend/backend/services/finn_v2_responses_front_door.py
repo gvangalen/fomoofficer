@@ -314,7 +314,7 @@ def _recent_smart_dca_review_target(
 
 def _coaching_plan_for_question(
     message: str, previous_response: Mapping[str, Any] | None, *,
-    named_asset_count: int, read_only: bool,
+    named_asset_count: int, read_only: bool, owner_id: int | None = None,
 ) -> CoachEvidencePlan | None:
     plan = coach_evidence_plan(
         message, named_asset_count=named_asset_count, read_only=read_only,
@@ -324,6 +324,13 @@ def _coaching_plan_for_question(
         # advice follow-up. Neither a page default nor prior free text binds it.
         subject = verified_selected_setup(previous_response)
         prior = (previous_response.get("turn_contract") or {}).get("coach_evidence_plan") or {}
+        score_plan_followup = bool(
+            type(owner_id) is int and owner_id > 0 and previous_response.get("owner_user_id") == owner_id
+            and re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I)
+            and re.search(r"\b(?:koopzone|koopgrens|scorevoorwaarde\w*|instapvoorwaarde\w*|scoreband|bronmoment\w*|indicatorbron|meting)\b", message, re.I)
+            and (references_selected_setup(message) or re.search(r"\b(?:die|deze|dit|dat)\s+(?:score|benchmark)\b", message, re.I))
+            and not re.search(r"\b(?:niet|geen|not|no|nicht|kein\w*)\s+(?:mijn|dit|die|deze|my|this|that)\s+(?:plan|setup|strategie)\b", message, re.I)
+        )
         proposal_followup = bool(previous_response.get("terminal_kind") == "factual_source"
             and re.search(r"\btrade[-\s]?knop\b", message, re.I)
             and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", message, re.I))
@@ -331,9 +338,9 @@ def _coaching_plan_for_question(
             plan = CoachEvidencePlan(topics=("setup", "bot", "portfolio"),
                 read_tools=PERSONAL_DECISION_READS, next_step_required=True, personal_plan_advice=True)
         elif (plan is None and subject and previous_response.get("read_focus_is_immediate") is True
-                and (prior.get("personal_plan_advice") is True
+                and (score_plan_followup or prior.get("personal_plan_advice") is True
                      or re.search(r"\b(?:mijn|dit|dat|die|deze)\s+(?:plan|setup|strategie)\b", message, re.I))
-                and (personal_coach_decision_request(message, read_only=True)
+                and (score_plan_followup or personal_coach_decision_request(message, read_only=True)
                      or (len(message) <= 250 and re.match(r"\s*(?:en|dan|daarmee|daarna)\b", message, re.I)
                          and re.search(r"\b(?:score\w*|koopzone|koopgrens|plan|wachten|veranderd)\b", message, re.I)))):
             # A referential “what does this mean for my plan?” may introduce
@@ -357,7 +364,7 @@ def _coaching_plan_for_question(
                 # Explaining an existing bot/plan relationship is factual.
                 # It retains the evidence contract without requiring an
                 # imperative trading recommendation in an otherwise good reply.
-                next_step_required=not lineage_explanation,
+                next_step_required=not (lineage_explanation or score_plan_followup),
                 personal_plan_advice=not lineage_explanation,
             )
     simple_profile_portfolio = (
@@ -3170,6 +3177,66 @@ class FinnResponsesFrontDoor:
             except Exception:
                 logger.exception("FINN continued pair setup inventory unavailable")
                 read = {"status": "unavailable", "results": []}
+            inventory_trace = {"name": call.name, "arguments": call.inputs,
+                               "status": read.get("status", "unavailable"), "result": read}
+            inventory_rows = [item["data"] for item in read.get("results") or []
+                              if isinstance(item, dict) and item.get("scope") == "read_saved_setup_inventory"
+                              and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+            if (previous and previous.get("owner_user_id") == self.user_id
+                    and previous.get("read_focus_is_immediate") is True
+                    and inventory_rows and all(data == inventory_rows[0] for data in inventory_rows)):
+                inventory = inventory_rows[0]
+                entries = inventory.get("setups")
+                if (read.get("status") == "completed" and inventory.get("complete") is True
+                        and type(inventory.get("setup_count")) is int and inventory["setup_count"] == 1
+                        and isinstance(entries, list) and len(entries) == 1 and isinstance(entries[0], dict)
+                        and inventory.get("asset_filter") in {None, asset}
+                        and inventory.get("quote_currency_filter") in {None, quote}
+                        and inventory.get("timeframe_filter") is None):
+                    entry = entries[0]
+                    entry_pair = str(entry.get("pair") or "").upper()
+                    entry_quote = str(entry.get("quote_currency") or "").upper()
+                    meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
+                    market = entry.get("market_id")
+                    valid_market = ((meta.get("asset_class") == "crypto" and type(market) is int and market > 0
+                                     and entry_quote in {"EUR", "USDT"})
+                                    or (meta.get("asset_class") in {"stock", "etf"} and market is None
+                                        and entry_quote == meta.get("quote_currency")))
+                    if (type(entry.get("setup_id")) is int and entry["setup_id"] > 0
+                            and isinstance(entry.get("name"), str) and entry["name"].strip()
+                            and entry.get("symbol") == asset and entry_pair == f"{asset}/{entry_quote}"
+                            and (quote is None or entry_quote == quote) and valid_market):
+                        selected_call = replace(FinnResponsesToolCatalog().validate(
+                            "get_active_plan_and_strategy", {"asset": asset, "quote_currency": entry_quote}),
+                            inputs={"setup_id": entry["setup_id"], "asset": asset, "quote_currency": entry_quote})
+                        try:
+                            selected_read = await self.reads(selected_call)
+                        except Exception:
+                            logger.exception("FINN sole continued setup read failed")
+                            selected_read = {"status": "unavailable", "results": []}
+                        detail = [item["data"] for item in selected_read.get("results") or []
+                                  if isinstance(item, dict) and item.get("scope") == "read_active_setup"
+                                  and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+                        identity_fields = ("setup_id", "name", "symbol", "pair", "quote_currency", "market_id")
+                        if (selected_read.get("status") == "completed" and detail
+                                and all(all(type(row.get(key)) is type(entry.get(key)) and row.get(key) == entry.get(key)
+                                            for key in identity_fields)
+                                        and (not entry.get("timeframe") or row.get("timeframe") == entry["timeframe"])
+                                        for row in detail)):
+                            trace = (inventory_trace, {"name": selected_call.name, "arguments": selected_call.inputs,
+                                     "status": selected_read.get("status"), "result": selected_read})
+                            contract = build_turn_contract(message=message, tool_trace=trace, answer_type="explain")
+                            from backend.services.finn_v2_guided_read_scope import render_selected_setup_source_recovery
+                            evidence = tuple(item for part in trace for item in part["result"].get("results") or []
+                                             if isinstance(item, dict))
+                            answer = render_selected_setup_source_recovery(evidence, contract, locale=locale,
+                                user_time_zone=(kwargs.get("workspace_hints") or {}).get("time_zone"))
+                            if answer:
+                                return FinnResponsesFrontDoorResult(FinnResponsesResult(
+                                    text=answer, response_id=f"continued-single-setup-{self.run_id}", tool_trace=trace,
+                                    answer_kind="selected_setup_read", turn_contract=contract,
+                                    model_led_coach=False, response_id_reusable=False,
+                                ), None, previous, locale=locale)
             return FinnResponsesFrontDoorResult(FinnResponsesResult(
                 text="Verified saved setup context.",
                 response_id=f"continued-pair-setups-{self.run_id}",
@@ -5995,7 +6062,7 @@ class FinnResponsesFrontDoor:
         )
         coach_plan = _coaching_plan_for_question(
             message, previous_response,
-            named_asset_count=len(mentioned_assets), read_only=is_read_only_turn,
+            named_asset_count=len(mentioned_assets), read_only=is_read_only_turn, owner_id=self.user_id,
         )
         mentioned_pairs = {
             (asset.upper(), quote.upper())
@@ -7421,6 +7488,15 @@ class FinnResponsesFrontDoor:
                     call = replace(call, inputs={
                         **call.inputs, "asset": asset, "quote_currency": quote,
                     })
+                explicit_market_pair = _explicit_personal_plan_pair(message)
+                if (explicit_market_pair and call.operation_id is None and not multiple_targets
+                        and call.name in {"get_current_asset_scores", "get_setup_market_matches",
+                            "get_market_snapshot", "get_forward_returns", "get_indicator_snapshot",
+                            "get_current_technical_snapshot", "get_personal_asset_outlook"}):
+                    # The user's instrument also owns market-only reads. A
+                    # model quote or selected page cannot select its sibling.
+                    call = replace(call, inputs={**call.inputs,
+                        "asset": explicit_market_pair[0], "quote_currency": explicit_market_pair[1]})
                 inventory_pair = getattr(self.reads, "named_personal_pair", None)
                 if (call.name == "get_saved_setup_inventory" and inventory_pair
                         and not multiple_targets):
@@ -9750,7 +9826,10 @@ class FinnResponsesFrontDoor:
         if is_read_only_turn and workspace_hints.get("feed_draft_edited") is not True:
             result = _complete_selected_strategy_advice(result, feed_evidence, locale)
             result = _complete_selected_plan_status(result, feed_evidence, locale)
-        if is_read_only_turn and result.answer_kind == "free_text":
+        if (is_read_only_turn and result.answer_kind == "free_text"
+                and not (coach_plan and coach_plan.personal_plan_advice)):
+            # A broad outlook is supporting evidence, not a replacement for
+            # the already-required personal plan/decision coaching contract.
             for trace_item in reversed(result.tool_trace):
                 if trace_item.get("name") != "get_personal_asset_outlook":
                     continue

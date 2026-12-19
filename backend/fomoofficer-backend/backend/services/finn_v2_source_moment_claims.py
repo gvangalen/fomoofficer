@@ -310,7 +310,12 @@ def _bot_decision_clocks_supported(
     historical_decision, historical_unsafe = _one_requested_paper_exit_decision(
         evidence, question=question, answer=answer, user_time_zone=user_time_zone,
     )
-    if historical_unsafe and re.search(
+    historical_decision_claim = bool(re.search(
+        r"\b(?:afgesloten|gesloten\s+trade|dossier\s*#|trade[- ]?reflectie|"
+        r"weekreflectie|(?:uitstap|exit)[- ]?besliss\w*|historisch\w*\s+(?:bot)?besluit\w*)\b",
+        f"{question or ''}\n{answer}", re.I,
+    ))
+    if historical_unsafe and historical_decision_claim and re.search(
         r"\b(?:(?:bot)?besluit\w*|(?:bot)?besliss\w*|"
         r"(?:uitstap|exit)[- ]?besliss\w*|(?:bot)?beoordel\w*)\b",
         answer, re.I,
@@ -811,11 +816,13 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
     }
 
 
-_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|s)?|Bewertung|Scorekomponenten)"
+_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
+_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:benchmark)?scorebron(?:nen)?)"
+_SCORE_TIME_SUBJECT = rf"(?:{_SCORE_NOUN}|{_SCORE_SOURCE_ALIAS}|(?:component|deel)(?:scores?|bronnen))"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
-    rf"(?:(?:geverifieerde|verified|verified current)\s+)?{_SCORE_NOUN}\b|"
-    rf"\b{_SCORE_NOUN}\b[^.!?\n;]{{0,100}}\b(?:actueel|vers|fresh|current|aktuell|frisch)\b",
+    rf"(?:(?:geverifieerde|verified|verified current)\s+)?(?:[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)[- ]+)?{_SCORE_TIME_SUBJECT}\b|"
+    rf"\b{_SCORE_TIME_SUBJECT}\b[^.!?\n;]{{0,100}}\b(?:actueel|vers|fresh|current|aktuell|frisch)\b",
     re.I,
 )
 
@@ -836,14 +843,20 @@ def score_evidence_for_followup(current: tuple[dict[str, Any], ...], previous: d
              in {"completed", "clarification_required"} else None)
     return scores + tuple(item for item in (prior or {}).get("evidence", [])
                           if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
-                          and identity(item) not in refreshed)
+                          and identity(item) not in refreshed
+                          and isinstance(item.get("data"), dict)
+                          and type(item["data"].get("benchmark_score")) in {int, float}
+                          and 0 <= item["data"]["benchmark_score"] <= 100)
 
 
 def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
     """For score provenance, a later direct exclusion supersedes an old mention."""
     from backend.services.asset_catalog_service import positive_trading_pair_mentions
     text = str(value or "")
-    pairs = positive_trading_pair_mentions(text)
+    # The general mention parser also accepts ratios such as 50/100.
+    # Score scales are not instruments and cannot make a labelled source ambiguous.
+    pairs = {(base, quote) for base, quote in positive_trading_pair_mentions(text)
+             if re.fullmatch(r"[A-Z0-9]*[A-Z][A-Z0-9]*", base)}
     for match in re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", text, re.I):
         pair = match[1].upper(), match[2].upper()
         if re.search(r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s*$", text[:match.start()], re.I):
@@ -853,7 +866,7 @@ def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
     return pairs
 
 
-def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambiguous: bool = False) -> list[str] | None:
+def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambiguous: bool = False, assertion_only: bool = False) -> list[str] | None:
     """One numeric/pair parser for score verification and source completion."""
     positive_trading_pair_mentions = score_positive_pair_mentions
     plain = text.replace("*", "").replace("`", "")
@@ -877,6 +890,61 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                     continue
             except InvalidOperation:
                 continue
+            # Source clocks and dates are never benchmark values, including
+            # while attributing source claims across two quoted markets.
+            if any(span.start() <= number.start() and number.end() <= span.end()
+                   for pattern in (_DATED_MOMENT, _REPORT_CLOCK, _DATE_ONLY,
+                                   re.compile(r"\b\d{1,2}[-/]\d{1,2}[-/]20\d{2}\b"))
+                   for span in pattern.finditer(sentence)):
+                continue
+            if assertion_only:
+                before, after = sentence[:number.start()], sentence[number.end():]
+                if re.search(r"\b(?:niet|geen|not|no|nicht|kein)(?:\s+(?:meer|langer|longer))?\s*$", before, re.I):
+                    continue
+                score_words = list(re.finditer(rf"\b{_SCORE_NOUN}\b", before, re.I))
+                if not score_words:
+                    if not re.match(r"\s+(?:is|was|als|as)\s+(?:(?:de|the|je|your|a|an)\s+)?(?:(?:actuele|current)\s+)?(?:benchmark(?:score)?|score)\b", after, re.I):
+                        continue
+                else:
+                    word = score_words[-1]
+                    tail = before[word.end():]
+                    current_tail = re.search(r"\b(?:nu|now|vandaag|today)\s*(?:(?:is|staat|=)\s*)?$", tail, re.I)
+                    if (not word.group(0).lower().startswith("benchmark") and re.search(
+                            r"\b(?:macro|markt|market|technisch\w*|technical|rsi|macd|component|indicator|deel)[ -]*$",
+                            before[:word.start()], re.I)):
+                        continue
+                    if re.search(r"\b(?:kas|cash|prijs|koers|price|cost|kosten|kostprijs|budget|bedrag|amount|"
+                                 r"weging|weight|macro|markt|market|technisch\w*|technical|deelscores|componenten)\b|€", tail, re.I):
+                        continue
+                    if (re.search(r"\d|/\s*$", tail) and not current_tail):
+                        continue
+                    if (re.search(r"\b(?:eerder|voorheen|historisch\w*|previously|earlier|historical)\b", before, re.I)
+                            and not current_tail):
+                        continue
+                    if (re.search(r"\bwas\b", tail, re.I) and re.search(r"\b(?:nu|now)\b", after, re.I)):
+                        continue
+                # Only a stated plan condition can make a numeric range a
+                # saved bound; a claimed measured interval still needs proof.
+                condition_prefix = re.split(r";|,\s+|\b(?:maar|but|en|and|terwijl|while)\b", before, flags=re.I)[-1]
+                saved_bound = bool(re.search(
+                    r"\b(?:vraagt|vereist|verlangt|requires?|minimum|maxim(?:um|aal)|"
+                    r"ondergrens|bovengrens|koopgrens|drempel|threshold|voorwaarde\w*|"
+                    r"scoreband|bandbreedte|toets)\b|\bcontroleer\b[^;.!?]*\bof\b|\b(?:setup|plan)\b[^;.!?]*\b(?:staat|geldt)\b",
+                    condition_prefix, re.I))
+                # A saved "between X and Y" band is not an observed score.
+                if saved_bound and (re.search(r"\b(?:tussen|between)\s*$", before, re.I)
+                        and re.match(r"\s+(?:en|and)\s+\d", after, re.I)
+                        or re.search(r"\b(?:tussen|between)\s+\d+(?:[.,]\d+)?\s+(?:en|and)\s*$", before, re.I)):
+                    continue
+                # Saved bounds are conditions, not observations of a score.
+                if saved_bound and (re.search(r"\d\s*(?:[–—-]|tot|to)\s*$", before, re.I)
+                        or re.match(r"\s*(?:[–—-]|tot|to)\s*\d", after, re.I)):
+                    continue
+                condition = re.split(r";|,\s+|\b(?:maar|but|en|and|terwijl|while)\b", before, flags=re.I)[-1]
+                if re.search(r"\b(?:vraagt|vereist|verlangt|requires?|minimum|maxim(?:um|aal)|"
+                             r"ondergrens|bovengrens|koopgrens|drempel|threshold)\b"
+                             r"(?:(?!\b(?:is|was|bedraagt|gelezen|measured|available)\b)[^;.!?]){0,80}$", condition, re.I):
+                    continue
             clause = sentence[:number.start()].rsplit(";", 1)[-1]
             raw_preceding = list(re.finditer(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", clause, re.I))
             if raw_preceding and re.search(r"\b(?:niet|geen|not|no|nicht)\s*$",
@@ -898,6 +966,61 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
             contexts.append(plain if len(named_pairs) <= 1 else sentence + (
                 " " + following if following and (not next_pairs or next_pairs == {pair}) else ""))
     return contexts
+
+
+def requested_score_pair_supported(
+    answer: str, evidence: tuple[dict[str, Any], ...], *, question: str | None = None,
+) -> bool:
+    """An unlabelled score answers the requested pair, never the page pair."""
+    pairs = score_positive_pair_mentions(question or "")
+    if len(pairs) != 1:
+        return True
+    pair = next(iter(pairs))
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    selected = exact_pair_read_evidence(evidence, pair[0], question or "") or ()
+    def score_row(row):
+        data = row.get("data") or {}
+        return (row.get("status") == "completed" and row.get("scope") in {
+            "read_asset_scores", "read_setup_market_matches"} and isinstance(data, dict)
+            and type(data.get("benchmark_score")) in {int, float}
+            and 0 <= data["benchmark_score"] <= 100)
+    values = {row["data"]["benchmark_score"] for row in selected if score_row(row)}
+    # History words about a plan do not exempt a current score assertion.
+    # Genuine historical score clauses are excluded by score_claim_contexts.
+    plain = answer.replace("*", "").replace("`", "")
+    claimed_values = {float(match[0].replace(",", ".")) for match in re.finditer(
+        r"(?<![\d.,])\d+(?:[.,]\d+)?(?!\d|[.,]\d)", plain)}
+    for value in claimed_values:
+        contexts = score_claim_contexts(plain, value, pair, assertion_only=True)
+        if (contexts is None or contexts) and value not in values:
+            return False
+    other_asserted = False
+    for row in evidence:
+        if not score_row(row):
+            continue
+        value = row["data"]["benchmark_score"]
+        if row not in selected and value not in values:
+            contexts = score_claim_contexts(answer, value, pair, assertion_only=True)
+            if contexts is None or contexts:
+                return False
+        data = row["data"]
+        source_pair = str(data.get("symbol") or "").upper(), str(data.get("quote_currency") or "").upper()
+        if source_pair != pair and score_claim_contexts(answer, value, source_pair,
+                                                       ambiguous=True, assertion_only=True):
+            other_asserted = True
+    if other_asserted:
+        target_asserted = any(score_claim_contexts(answer, value, pair,
+            ambiguous=True, assertion_only=True) for value in values)
+        missing_target = any(
+            pair in score_positive_pair_mentions(clause)
+            and re.search(r"\b(?:benchmark(?:score)?|score|scorebron)\b", clause, re.I)
+            and re.search(r"\b(?:onbekend|ontbreekt|unavailable|unknown|"
+                          r"geen\s+(?:verifieerbare\s+)?(?:score|benchmark|scorebron)|"
+                          r"niet\s+(?:geverifieerd|beschikbaar|uitgelezen))\b", clause, re.I)
+            for clause in re.split(r"(?<=[.!?])\s+|\n+|;|\b(?:maar|but)\b", answer, flags=re.I))
+        if not target_asserted and not missing_target:
+            return False
+    return True
 
 
 def score_snapshot_claims_supported(
@@ -928,7 +1051,19 @@ def score_snapshot_claims_supported(
     if not rows:
         return True
     plain = answer.replace("*", "").replace("`", "")
+    score_subject = False
     for sentence in re.split(r"(?<=[.!?])\s+|\n+|;\s*", plain):
+        # A following "that source" still qualifies the score snapshot. A
+        # separately named quote/report/portfolio source resets that pointer.
+        # This is validation text only: never rewrite the delivered answer.
+        if re.search(rf"\b{_SCORE_TIME_SUBJECT}\b", sentence, re.I):
+            score_subject = True
+        elif re.search(r"\b(?:koers\w*|quote|prijs\w*|portefeuille\w*|portfolio|rapport\w*|report|kas|cash|botbesluit|order\w*)\b", sentence, re.I):
+            score_subject = False
+        if score_subject:
+            sentence = re.sub(r"\b(?:die|deze|dit|dat|de|this|that|the|diese\w*)\s+"
+                              r"(?:bron(?:nen)?|meting|waarneming|snapshot|source|measurement|observation)\b",
+                              "scorebron", sentence, flags=re.I)
         for claim in _SCORE_CURRENT.finditer(sentence):
             prefix = sentence[max(0, claim.start()-100):claim.start()]
             # Preparatory checks, missing-current explanations and hypothetical
@@ -938,8 +1073,8 @@ def score_snapshot_claims_supported(
             if re.search(r"\b(?:controleer|herbereken|wacht op|check|recalculate|prüfe|berechne)\b[^.!?;]{0,80}$", prefix, re.I):
                 continue
             suffix = sentence[claim.start():]
-            if re.search(r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"
-                         r"not\s+(?:proven|known|verified|available|current|fresh)|nicht\s+(?:belegt|bekannt|verfügbar))\b", suffix, re.I):
+            if re.search(r"\b(?:niet\s+(?:als\s+)?(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"
+                         r"not\s+(?:as\s+)?(?:proven|known|verified|available|current|fresh)|nicht\s+(?:belegt|bekannt|verfügbar))\b", suffix, re.I):
                 continue
             if (re.match(r"^\s*(?:is|zijn|wat|welke|hoe|voldoet|wil je|kun je|does|would|which|how|ist|sind|wie|welche)\b",
                          sentence, re.I) and sentence.rstrip().endswith("?")) or re.search(r"\b(?:als|if|wenn)\b", prefix, re.I):
@@ -975,11 +1110,28 @@ def score_snapshot_claims_supported(
             }
             for clocks in component_clocks.values():
                 clocks.discard(None)
-            for clause in re.split(r"(?<=[.!?])\s+|\n+|;", text):
-                if not (re.search(r"\b(?:scores?|benchmark|macro|markt|market|technisch\w*|technical)\b", clause, re.I)
-                        and re.search(r"\b(?:gemeten|waargenomen|measured|observed|bron(?:nen)?)\b", clause, re.I)
+            source_alias = _SCORE_SOURCE_ALIAS
+            source_subject = rf"(?:(?:de|the)\s+)?(?:{source_alias}|scores?|benchmark|macro|markt|market|technisch\w*|technical)\b"
+            # Validate component/source statements independently from an
+            # oldest-source statement, even when joined in one sentence.
+            # A correct oldest-source suffix must not mask another clock.
+            clauses = re.split(
+                rf"(?<=[.!?])\s+|\n+|;|(?=\b{OLDEST_SCORE_SOURCE_MARKER}\b)|"
+                rf"\s+(?:en|and)\s+(?={source_subject})|,\s*(?={source_subject})",
+                text, flags=re.I,
+            )
+            for clause in clauses:
+                if not (re.search(rf"\b(?:scores?|benchmark|macro|markt|market|technisch\w*|technical|{source_alias})\b", clause, re.I)
+                        and re.search(rf"\b(?:gemeten|waargenomen|measured|observed|(?:indicator)?bron(?:nen)?|"
+                                      rf"{source_alias})\b", clause, re.I)
                         and not re.search(OLDEST_SCORE_SOURCE_MARKER, clause, re.I)):
                     continue
+                # A compact time range does not independently bind both
+                # endpoints to component observations. Use the typed summary
+                # instead of blessing the range through its last clock only.
+                if re.search(r"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:[–—-]|tot|to|en|and)\s*"
+                             r"\d{1,2}:\d{2}(?::\d{2})?\b", clause, re.I):
+                    return reject("score_component_source_range_unverified")
                 named = [name for name, pattern in (
                     ("macro", r"\bmacro\b"), ("market", r"\b(?:markt|market)\b"),
                     ("technical", r"\b(?:technisch\w*|technical)\b"),
@@ -1026,18 +1178,51 @@ def score_snapshot_claims_supported(
 
 def repair_score_source_clause(
     answer: str, evidence: tuple[dict[str, Any], ...], *, user_time_zone: str | None = None,
-    question: str | None = None,
+    question: str | None = None, selected_setup_id: int | None = None,
 ) -> str:
     """After rejection, replace one proven score-source field, never advice.
 
     A read/report/quote clock is not this field. Ambiguous source selections
     stay rejected. The caller must rerun the complete fact/time checks.
     """
-    if (_DATE_ONLY.search(question or "")
-            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", question or "", re.I)
+    temporal_question = question or ""
+    selected_score_scope = None
+    # A server-verified saved-object selection can contain a date in its
+    # label. It is not a request for a historical score. Exact full-label
+    # equality and the selected current owner ID are both required.
+    if type(selected_setup_id) is int and selected_setup_id > 0:
+        names = {(row["data"].get("setup_id"), " ".join(row["data"]["name"].split()).casefold())
+                 for row in evidence if row.get("scope") == "read_active_setup"
+                 and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                 and type(row["data"].get("setup_id")) is int
+                 and isinstance(row["data"].get("name"), str)}
+        normalized = " ".join(temporal_question.split()).casefold()
+        label_words = _DATE_ONLY.sub(" ", normalized)
+        label_words = re.sub(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", " ", label_words, flags=re.I)
+        label_words = re.sub(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b", " ", label_words, flags=re.I)
+        named_answer = " ".join(answer.replace("*", "").replace("`", "").split()).casefold()
+        if (names == {(selected_setup_id, normalized)} and normalized in named_answer
+                and re.search(r"[a-z]", label_words, re.I)):
+            from backend.services.finn_v2_coach_source_fallback import (
+                exact_pair_read_evidence, _selected_setup_sources_match,
+            )
+            subject_rows = [row for row in evidence if row.get("scope") == "read_active_setup"
+                            and row.get("status") == "completed"]
+            subject = next((row["data"] for row in subject_rows
+                            if isinstance(row.get("data"), dict)), {})
+            asset = str(subject.get("symbol") or "").upper()
+            pair = str(subject.get("pair") or "").upper()
+            scoped = exact_pair_read_evidence(evidence, asset, pair) if pair.startswith(f"{asset}/") else None
+            if (scoped is not None
+                    and all(any(row is candidate for candidate in scoped) for row in subject_rows)
+                    and _selected_setup_sources_match(evidence, asset, question or "", ("setup",), selected_setup_id)):
+                temporal_question = ""
+                selected_score_scope = scoped
+    if (_DATE_ONLY.search(temporal_question)
+            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", temporal_question, re.I)
             or re.search(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b",
-                         question or "", re.I)
-            or re.search(r"\b(?:historisch\w*|historical|vorige|previous)\b[^.!?\n]{0,80}\b(?:score|benchmark)\b",
+                         temporal_question, re.I)
+            or re.search(r"\b(?:historisch\w*|historical|vorige|previous)\b[^.!?\n]{0,80}\b(?:score\w*|benchmark\w*)\b",
                          answer, re.I)):
         return answer
     from backend.services.finn_v2_coach_source_fallback import _source_moment
@@ -1046,6 +1231,8 @@ def repair_score_source_clause(
     requested_pairs = positive_trading_pair_mentions(question or "")
     candidates = {}
     for item in evidence:
+        if selected_score_scope is not None and not any(item is row for row in selected_score_scope):
+            continue
         data = item.get("data") or {}
         context = item.get("score_temporality") or {}
         value = data.get("benchmark_score")
@@ -1110,6 +1297,36 @@ def repair_score_source_clause(
         elif marker.group(0).startswith("op "):
             replacement = "; " + replacement
         spans.append((first, last, replacement))
+    # A model may summarize component clocks as one compact source range.
+    # The verifier intentionally does not bless its unbound endpoints. Replace
+    # only a complete source-only field with the attested oldest observation;
+    # do not discard component claims, advice or another clock in that field.
+    for clause in re.finditer(r"[^.!?\n;]+[.!?]?", plain):
+        field = clause.group(0).strip()
+        header = re.fullmatch(
+            r"(?:De\s+)?(?:indicatorgegevens|indicatorbronnen|bronwaarnemingen|indicatorwaarnemingen)"
+            r"(?:\s+hiervoor)?\s+zijn\s+van\s+(.+)", field, re.I,
+        )
+        if not header:
+            continue
+        body = header[1]
+        date = _DATE_ONLY.match(body)
+        if date is None or not re.fullmatch(
+            r",?\s*(?:tussen\s+)?\d{1,2}:\d{2}(?::\d{2})?\s*(?:en|tot|[–—-])\s*"
+            r"\d{1,2}:\d{2}(?::\d{2})?\s*(?:UTC|CET|CEST)\.?", body[date.end():], re.I,
+        ):
+            continue
+        start = clause.start() + len(clause.group(0)) - len(clause.group(0).lstrip())
+        end = clause.start() + len(clause.group(0).rstrip())
+        if not any(start >= plain.find(context) and end <= plain.find(context)+len(context)
+                   for context in contexts if plain.find(context) >= 0):
+            continue
+        first, last = offsets[start], offsets[end-1]+1
+        original = answer[first:last]
+        if ((first and answer[first-1] in "*`") or (last < len(answer) and answer[last] in "*`")
+                or original.count("**") % 2 or original.count("`") % 2):
+            continue
+        spans.append((first, last, f"De oudste indicatorbron voor {pair}: {moment}."))
     if len(spans) != 1:
         return answer
     first, last, replacement = spans[0]
@@ -1131,6 +1348,8 @@ def current_source_moments_supported(
             diagnostics.append(rule)
         return False
 
+    if not requested_score_pair_supported(answer, evidence, question=question):
+        return reject("score_requested_pair_mismatch")
     if not score_snapshot_claims_supported(answer, evidence, diagnostics=diagnostics):
         return False
 

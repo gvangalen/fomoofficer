@@ -1045,8 +1045,12 @@ def verified_coach_benchmark(message: str, tool_trace: tuple[dict[str, Any], ...
     for row in rows:
         data = row["data"]
         value = data.get("benchmark_score")
+        source_pair = str(data.get("pair") or "").upper()
+        if (catalog.get("asset_class") in {"stock", "etf"} and data.get("pair") is None
+                and data.get("quote_currency") == catalog.get("quote_currency")):
+            source_pair = f"{data.get('symbol')}/{data.get('quote_currency')}".upper()
         if (row.get("scope") == "read_asset_scores" and data.get("source_status") == "available"
-                and str(data.get("pair") or "").upper() == pair and data.get("market_id") == market
+                and source_pair == pair and data.get("market_id") == market
                 and str(data.get("symbol") or "").upper() == symbol
                 and isinstance(value, (int, float)) and not isinstance(value, bool)
                 and math.isfinite(value) and 0 <= value <= 100):

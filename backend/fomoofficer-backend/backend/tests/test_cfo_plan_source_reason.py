@@ -93,8 +93,10 @@ def test_invalid_model_source_clock_on_dated_setup_name_recovers_from_exact_read
     result=_minimal_read_answer(message=contract['question'],prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert result.status=='completed'
     assert contract['targets'][0]['name'] in result.text
-    assert 'bronmomenten onderbouwen' in result.text
-    assert '41,7' not in result.text
+    assert 'bronmomenten onderbouwen' not in result.text
+    assert '41,7' in result.text and '2026-12-17 01:00:00 CET' in result.text
+    assert '19:10 UTC' not in result.text
+    assert 'geen benchmarkscorefilter' in result.text
     assert current_source_moments_supported(result.text,evidence,question=contract['question'],typed_recovery=True)
 
 
@@ -518,3 +520,244 @@ def test_setup_only_fallback_retains_oldest_source_when_comparing_a_read_score()
         question='Ik bedoel mijn BTC/EUR-plan, niet BTC/USDT. Wat is nu de eerste controle?',user_time_zone='Europe/Amsterdam')
     assert '41,7' in text and '2026-12-17 01:00:00 CET' in text
     assert current_source_moments_supported(text,e)
+
+
+@pytest.mark.parametrize('pair', ['BTC/EUR','ETH/USDT','SOL/EUR','AAPL/USD','MSFT/USD'])
+@pytest.mark.parametrize('explicit_stock_pair', [False,True])
+def test_selected_recovery_uses_attested_exact_score_instead_of_denial(pair,explicit_stock_pair):
+    evidence,contract=selected_plan(pair); score=deepcopy(score_evidence(pair=pair))
+    if pair.split('/')[0] not in {'AAPL','MSFT'}:
+        evidence[0]['data']['market_id']=score[0]['data']['market_id']
+    if pair.split('/')[0] in {'AAPL','MSFT'}:
+        score[0]['data']['market_id']=None
+        if not explicit_stock_pair:score[0]['data']['pair']=None
+    evidence+=score
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert contract['targets'][0]['name'] in answer and pair in answer
+    assert '41,7' in answer and '2026-12-17 01:00:00 CET' in answer
+    assert 'bronmomenten onderbouwen' not in answer
+    assert 'geen benchmarkscorefilter' in answer
+    assert current_source_moments_supported(answer,evidence,question=contract['question'],typed_recovery=True)
+
+
+@pytest.mark.parametrize('bad', ['absent','unavailable','unattested','clock','quote','market'])
+def test_selected_recovery_does_not_invent_a_missing_or_conflicting_score(bad):
+    evidence,contract=selected_plan();scores=deepcopy(score_evidence(pair='BTC/EUR'))
+    if bad=='unavailable':scores[0]['status']='unavailable'
+    if bad=='unattested':scores[0]['score_temporality']['policy_status']='unavailable'
+    if bad=='clock':scores[0]['score_temporality']['source_clock_valid']=False
+    if bad=='quote':scores[0]['data']['pair']='BTC/USDT';scores[0]['data']['quote_currency']='USDT'
+    if bad=='market':scores[0]['data']['market_id']=999
+    if bad!='absent':evidence+=scores
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert contract['targets'][0]['name'] in answer
+    assert '41,7' not in answer and 'bronmomenten onderbouwen' in answer
+
+
+def selected_recovery_linked_fixture():
+    evidence,contract=selected_plan();evidence[0]['data'].update(setup_type='dca',dca_frequency='daily')
+    strategy={'scope':'read_linked_strategy','status':'completed','data':dict(
+        setup_id=77,strategy_id=12,name='Linked strategy',symbol='BTC',pair='BTC/EUR',
+        quote_currency='EUR',market_id=22,execution_mode='fixed',base_amount=10,
+        currency='EUR',price_currency_status='unconfirmed')}
+    bot={'scope':'read_linked_bot','status':'completed','data':dict(
+        setup_id=77,strategy_id=12,bot_id=31,symbol='BTC',pair='BTC/EUR',quote_currency='EUR',
+        market_id=22,is_live=False,is_active=False,operational_status='paused',mode='manual')}
+    return evidence+score_evidence(pair='BTC/EUR')+(strategy,bot),contract
+
+
+def test_selected_recovery_preserves_dca_amount_and_exact_paused_paper_link():
+    evidence,contract=selected_recovery_linked_fixture()
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert 'dagelijks' in answer and '10 EUR' in answer
+    assert 'Paper-bot staat gepauzeerd in handmatige modus' in answer
+    assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' in answer
+    assert '41,7' in answer and 'geen benchmarkscorefilter' in answer
+    assert current_source_moments_supported(answer,evidence,question=contract['question'],typed_recovery=True)
+
+
+@pytest.mark.parametrize('bad', ['parent','strategy','bool_market','quote','live','state'])
+def test_selected_recovery_never_invents_a_bot_parent_or_state(bad):
+    evidence,contract=selected_recovery_linked_fixture();bot=evidence[-1]['data']
+    if bad=='parent':bot['setup_id']=78
+    if bad=='strategy':bot['strategy_id']=True
+    if bad=='bool_market':bot['market_id']=True;evidence[0]['data']['market_id']=1;evidence[1]['data']['market_id']=1;evidence[-2]['data']['market_id']=1
+    if bad=='quote':bot['quote_currency']='USDT'
+    if bad=='live':bot['is_live']=True
+    if bad=='state':bot['is_active']=True
+    answer=render_selected_setup_source_recovery(evidence,contract,user_time_zone='Europe/Amsterdam')
+    assert 'Paper-bot staat gepauzeerd' not in answer
+
+
+def test_selected_recovery_runs_price_and_turn_contract_checks(monkeypatch):
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+    evidence,contract=selected_recovery_linked_fixture()
+    monkeypatch.setattr(FinnResponsesAnswerVerifier,'_price_relation_claim_supported',staticmethod(lambda *_:False))
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer
+
+
+@pytest.mark.parametrize('question', ['Wat was de score gisteren?','Wat was de score op 7 december?', 'Hoe stond de score toen?'])
+def test_selected_recovery_never_substitutes_current_read_for_historical_question(question):
+    evidence,contract=selected_recovery_linked_fixture();contract['question']=question
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer and 'bronmomenten onderbouwen' in answer
+
+
+@pytest.mark.parametrize('check', ['entity','profile','turn'])
+def test_selected_recovery_requires_all_postrender_guards(monkeypatch,check):
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+    import backend.services.finn_v2_turn_contract as tc
+    evidence,contract=selected_recovery_linked_fixture()
+    if check=='turn':monkeypatch.setattr(tc,'turn_contract_gap',lambda *a,**k:'missing_required_fact')
+    else:
+        method={'entity':'_saved_entity_type_supported','profile':'_profile_presence_claim_supported'}[check]
+        monkeypatch.setattr(FinnResponsesAnswerVerifier,method,staticmethod(lambda *a,**k:False))
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer
+
+
+@pytest.mark.parametrize('bad_quote', [None,'EUR','USDT'])
+def test_stock_score_without_pair_still_requires_exact_catalog_quote(bad_quote):
+    evidence,contract=selected_plan('AAPL/USD');scores=deepcopy(score_evidence(pair='AAPL/USD'))
+    scores[0]['data'].update(pair=None,market_id=None,quote_currency=bad_quote)
+    answer=render_selected_setup_source_recovery(evidence+scores,contract)
+    assert '41,7' not in answer
+
+
+def test_selected_recovery_requires_temporal_attestation_not_just_raw_source_status():
+    evidence,contract=selected_recovery_linked_fixture();del evidence[1]['score_temporality']
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer and '10 EUR' not in answer
+    assert 'bronmomenten onderbouwen' in answer
+
+
+@pytest.mark.parametrize('bad', ['pair','market','quote','symbol'])
+def test_selected_recovery_omits_strategy_facts_from_another_instrument(bad):
+    evidence,contract=selected_recovery_linked_fixture();strategy=evidence[-2]['data']
+    strategy['name']='Conflicting sibling strategy'
+    if bad=='pair':strategy['pair']='BTC/USDT'
+    if bad=='market':strategy['market_id']=999
+    if bad=='quote':strategy['quote_currency']='USDT'
+    if bad=='symbol':strategy['symbol']='ETH'
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '10 EUR' not in answer
+    assert 'Conflicting sibling strategy' not in answer
+    assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' not in answer
+    assert 'Paper-bot staat gepauzeerd' not in answer
+
+
+@pytest.mark.parametrize('label', ['27 november','27nov','27-11','2026-12-17','gisteren'])
+def test_pure_temporal_setup_label_does_not_make_a_current_score_question(label):
+    evidence,contract=selected_recovery_linked_fixture(); evidence[0]['data']['name']=label
+    contract['targets'][0]['name']=contract['question']=label
+    answer=render_selected_setup_source_recovery(evidence,contract)
+    assert '41,7' not in answer
+
+
+def continued_single_setup_fixture(pair='AAPL/USD'):
+    evidence,contract=selected_plan(pair);row=evidence[0]['data'];scores=deepcopy(score_evidence(pair=pair))
+    scores[0]['data']['market_id']=row['market_id']
+    inventory={'scope':'read_saved_setup_inventory','status':'completed','data':{
+        'complete':True,'setup_count':1,'asset_filter':row['symbol'],'quote_currency_filter':row['quote_currency'],
+        'timeframe_filter':None,'setups':[deepcopy(row)]}}
+    previous={'owner_user_id':7,'read_focus_is_immediate':True,'terminal_status':'completed',
+        'user_message':f'Wat betekent mijn {pair}-plan? Lees alleen.',
+        'tool_trace':({'result':{'results':[evidence[0]]}},)}
+    return inventory,{'status':'completed','results':list(evidence+scores)},previous
+
+
+@pytest.mark.parametrize('pair', ['BTC/EUR','ETH/USDT','AAPL/USD'])
+def test_singular_scope_re_reads_the_only_exact_owner_setup_and_keeps_followup(pair):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor,_coaching_plan_for_question
+    from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+    inventory,detail,previous=continued_single_setup_fixture(pair);calls=[]
+    async def reads(call):
+        calls.append(call)
+        return {'status':'completed','results':[inventory]} if len(calls)==1 else detail
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-plan',model_led_coach=True)
+    front.reads=reads
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl',workspace_hints={'time_zone':'Europe/Amsterdam'}))
+    assert [c.name for c in calls]==['get_saved_setup_inventory','get_active_plan_and_strategy']
+    assert calls[1].inputs=={'setup_id':77,'asset':pair.split('/')[0],'quote_currency':pair.split('/')[1]}
+    assert all(c.operation_id is None for c in calls)
+    assert result.response.answer_kind=='selected_setup_read' and pair in result.response.text
+    verified=_minimal_read_answer(message='je opgeslagen setup',prepared=result,user_time_zone='Europe/Amsterdam')
+    assert verified.status=='completed' and '41,7' in verified.text
+    assert '41,7' in result.response.text and '2026-12-17 01:00:00 CET' in result.response.text
+    view={'owner_user_id':7,'read_focus_is_immediate':True,'terminal_status':'completed',
+          'terminal_kind':result.response.answer_kind,'user_message':'je opgeslagen setup',
+          'answer':result.response.text,'tool_trace':result.response.tool_trace,'turn_contract':result.response.turn_contract}
+    assert verified_selected_setup(view)==(77,inventory['data']['setups'][0]['name'])
+    plan=_coaching_plan_for_question('Is die score nu een actuele meting en voldoe ik daarmee aan mijn koopzone?',
+                                   view,named_asset_count=0,read_only=True,owner_id=7)
+    assert plan and {'setup','score'}<=set(plan.topics)
+    assert {'read_active_setup','read_asset_scores'}<=set(plan.read_tools)
+    assert plan.personal_plan_advice is True
+    assert _coaching_plan_for_question('Is die score nu een actuele meting en voldoe ik daarmee aan mijn koopzone?',
+                                   view,named_asset_count=0,read_only=False,owner_id=7) is None
+
+
+@pytest.mark.parametrize('bad', ['multiple','partial','count','filter','timeframe','symbol','market','bool_id'])
+def test_single_scope_never_selects_from_partial_or_conflicting_inventory(bad):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    inventory,detail,previous=continued_single_setup_fixture();data=inventory['data'];calls=[]
+    if bad=='multiple':data['setups'].append(deepcopy(data['setups'][0]));data['setup_count']=2
+    if bad=='partial':data['complete']=False
+    if bad=='count':data['setup_count']=True
+    if bad=='filter':data['quote_currency_filter']='EUR'
+    if bad=='timeframe':data['timeframe_filter']='4H'
+    if bad=='symbol':data['setups'][0]['symbol']='MSFT'
+    if bad=='market':data['setups'][0]['market_id']=999
+    if bad=='bool_id':data['setups'][0]['setup_id']=True
+    async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]}
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-negative',model_led_coach=True);front.reads=reads
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
+    assert len(calls)==1 and result.response.answer_kind=='saved_setup_collection'
+
+
+@pytest.mark.parametrize('field,value', [('name','Changed'),('setup_id',78),('market_id',22),('quote_currency','EUR'),('timeframe','1D')])
+def test_single_scope_does_not_promote_a_changed_detail_read(field,value):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    inventory,detail,previous=continued_single_setup_fixture();detail['results'][0]['data'][field]=value;calls=[]
+    async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]} if len(calls)==1 else detail
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='changed-single',model_led_coach=True);front.reads=reads
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
+    assert len(calls)==2 and result.response.answer_kind=='saved_setup_collection'
+
+
+@pytest.mark.parametrize('bad', ['owner','stale'])
+def test_sole_setup_read_requires_current_owner_and_immediate_focus(bad):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    inventory,detail,previous=continued_single_setup_fixture();calls=[];sentinel=object()
+    if bad=='owner':previous['owner_user_id']=8
+    if bad=='stale':previous['read_focus_is_immediate']=False
+    async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]}
+    async def normal(**kwargs):return sentinel
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='foreign-single',model_led_coach=True)
+    front.reads=reads;front._run=normal
+    result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
+    assert result is sentinel and not calls
+
+
+def test_cursorless_selected_read_restores_only_same_owner_conversation_and_active_subject():
+    from backend.services.finn_v2_run_service import _trusted_latest_factual_response
+    inventory,detail,previous=continued_single_setup_fixture();row=detail['results'][0]['data']
+    state={'terminal_status':'completed','verified_setup_subject':{'owner_id':7,'setup_id':77,'name':row['name'],'symbol':'AAPL'},
+           'terminal_response':{'content':f"Je setup {row['name']} hoort bij AAPL/USD."},
+           'responses_exchange':{'answer_kind':'selected_setup_read','tool_trace':[{'result':detail}]}}
+    contract=SimpleNamespace(user_id=7,conversation_id='owned',run_id='stored-selected',state_json=state)
+    restored=_trusted_latest_factual_response(contract,user_id=7,conversation_id='owned')
+    assert restored and restored['response_id'] is None
+    assert restored['terminal_kind']=='selected_setup_read' and restored['verified_setup_subject']['setup_id']==77
+    assert _trusted_latest_factual_response(contract,user_id=8,conversation_id='owned') is None
+    assert _trusted_latest_factual_response(contract,user_id=7,conversation_id='foreign') is None
+    for bad in ('status','subject','name','bool_id','inventory_only'):
+        changed=deepcopy(state)
+        if bad=='status':changed['terminal_status']='unavailable'
+        if bad=='subject':changed['verified_setup_subject']['owner_id']=8
+        if bad=='name':changed['responses_exchange']['tool_trace'][0]['result']['results'][0]['data']['name']='Different'
+        if bad=='bool_id':changed['responses_exchange']['tool_trace'][0]['result']['results'][0]['data']['setup_id']=True
+        if bad=='inventory_only':changed['responses_exchange']['tool_trace']=[{'result':{'results':[inventory]}}]
+        contract.state_json=changed
+        assert _trusted_latest_factual_response(contract,user_id=7,conversation_id='owned') is None
