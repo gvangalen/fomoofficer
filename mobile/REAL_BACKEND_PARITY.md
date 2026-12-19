@@ -73,6 +73,47 @@ The following `5d54615aa` changes only a duplicated localized new-bot prefix.
 - Independent Security and Architecture found no scoped blocker on `df088d78a`;
   both also accepted the later opt-in local report bootstrap.
 
+## Independent real-backend results
+
+The original [matrix](qa/real-backend-2026-12-19.md), subsequent
+[fault/additional-test report](qa/real-backend-addendum-2026-12-19.md) and
+[PDF repair acceptance](qa/real-backend-resolution-2026-12-19.md) are retained
+separately. Their original SHA256 values are preserved in the later reports.
+The failed queued-PDF evidence was not overwritten with a pass.
+
+| Feature | Actually measured |
+| --- | --- |
+| Login/ownership | Real logins and current-user reads; cross-owner bot/preview denied; ordinary user admin access denied |
+| Portfolio | Real virtual cash transfer/replay, Paper buy/sell and matching persisted cash/position |
+| Analyse | Exact BTC/EUR workspace/watchlist reads; 220 provider candles on the exact chart route and 34 closed historical candles in the legacy asset-wide store |
+| Bots | Mobile Paper preview and explicit fill, buy replay without duplicate, daily DCA guard, reassessment; all three backtest scenario routes return valid results |
+| Response loss | A real Paper sell response was aborted after the backend request; pending survived reload and owner-bound `filled` status restored the UI with exactly one trade |
+| CFO | Real run returned the same Paper cash and BTC value as the portfolio at that source moment; no official production coaching matrix is implied |
+| Reports | Mobile generation/history/status/readback, authenticated valid PDF, plus a newly queued background PDF on final source |
+| Admin | All four dashboards at 390/320 px with real authenticated API reads; no admin edits |
+| Layout/navigation | Portfolio, Analyse, Plan, Strategies, Bots, CFO, Reports, Profile and admin at 390/320 px |
+
+The queued PDF test exposed a real status deadlock: the PDF task changed the
+snapshot to `generating`, while its print route required content `ready`.
+The fix commits complete content/token/expiry as ready, keeps PDF progress in
+its existing fields, waits for the current hidden print marker, and binds the
+snapshot to the saved report identity. Legacy tables without an `id` use the
+same stored-date fallback as the existing authenticated export. No public
+ready/token/expiry gate was weakened.
+
+On final source `3f195d23c`, a new normal mobile generation produced a correctly
+bound snapshot and a 142953-byte background PDF with valid magic; the separate
+authenticated PDF export returned 200. Unknown, expired and incomplete snapshot
+requests still returned 404/410/425. Security and Architecture accepted this
+source; 75 focused report regressions passed, including legacy-ID behavior.
+Old failed local jobs were retained in Redis DB0; the final hertest used DB4/5
+and separate dedicated report/FINN workers under `mobile-parity-final-`.
+
+Backtests had zero trades because historical scores were absent; the UI
+explicitly reports insufficient evidence. These checks do not validate strategy
+performance or a backtest with historical scored trades. The legacy historical
+store lacks market identity and is not evidence of exact-pair isolation.
+
 ## Known acceptance limits
 
 The physical iPhone currently reports `unavailable`; the latest build has not
@@ -82,6 +123,8 @@ execution are not proven by a signed build or bundle export. No real-money
 order was placed. A deliberately unresolved order stays blocked until server
 reconciliation; the app never guesses a safe retry from a missing response.
 
-The functional API/browser matrix and its remaining coverage limits are recorded
-below after independent QA completes. Full desktop/native equivalence must not
-be inferred from empty-state checks or from this feature inventory alone.
+Positive broker imports/fills, Live source balances, native iOS/Android gestures,
+real push delivery, real review-image selection and administrator mutations
+remain outside this measured local scope. Full desktop/native equivalence must
+not be inferred from empty states or from the feature inventory alone. All
+runtime changes remain in draft PR #1786; no production deployment occurred.
