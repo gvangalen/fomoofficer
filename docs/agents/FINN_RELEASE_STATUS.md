@@ -17,19 +17,20 @@ separate coaching repair.
 
 Merged main: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
 Exact-head CI50546458701 passed all five jobs on
-`59caf87b8137c2ac73cca648679aa02518637d7f`: backend8267passed/13existing skips.
+`59caf87b8137c2ac73cca648679aa02518637d7f`: backend 8267 passed / 13 existing skips.
 Main CI50547365221 passed all five jobs; Auto Deploy50548279242 succeeded.
-Public proof at2026-12-19T22:34:41Z: backend/frontend HTTP200, backend statusok,
-both report the exact main SHA and build time2026-12-19T22:32:16Z. No newer
-deploy is pending. Independent QA remains pending; Build verified only identity
-and availability. Independent QA reconfirmed exact public identity at22:37:50Z.
+Public proof at 2026-12-19T22:34:41Z: backend/frontend HTTP 200, backend status ok,
+both report the exact main SHA and build time 2026-12-19T22:32:16Z. No newer
+deploy is pending. Build verified only deployment identity
+and availability. Independent QA reconfirmed exact public identity at 22:37:50Z.
 The paired physical phone showed the passcode screen; no bypass, app session,
-navigation or layout pass was inferred. No production business writes occurred. Backend tree `76db6a0ccba91a1b3cb98e82543f42e5174d6996`
+navigation or layout pass was inferred. No production business writes occurred.
+Backend tree `76db6a0ccba91a1b3cb98e82543f42e5174d6996`
 and mobile tree `db69119fcbd3e92eebfa2f1561f2a19dbee96c93` match the tested head.
 
 Last application source `3f195d23ca5cbfb7d8e492a16373a2c9c52c502c`:
-canonical local backend8269passed/10existing skips; mobile111passed,
-typecheck, lint0errors/80warnings, three Expo exports, signed generic iOS
+canonical local backend 8269 passed / 10 existing skips; mobile 111 passed,
+typecheck, lint 0 errors / 80 warnings, three Expo exports, signed generic iOS
 Release and strict codesign passed. Independent Security/Architecture reported
 no scoped blocker. Real local API/worker/DB, Paper ownership/order/replay/
 response-loss/CFO/market-history/report/PDF evidence remains in `mobile/qa/`
@@ -38,15 +39,15 @@ and `mobile/REAL_BACKEND_PARITY.md`.
 Release preparation aligned deploy's frontend-test export filter with CI;
 actual frontend runtime changes still require tracked export updates. QA,
 Security and Architecture found no scoped blocker. CI50544774465 passed four
-jobs but failed the same backend test twice (8265passed/13existing skips each).
-The fixed 18December decision timestamp aged beyond Paper1440minutes, correctly
+jobs but failed the same backend test twice (8265 passed / 13 existing skips each).
+The fixed 18 December decision timestamp aged beyond Paper 1440 minutes, correctly
 yielding stale. A test-only correction uses relative timestamps and explicitly
-checks fresh no-proposal and48hour stale states; runtime guards are unchanged.
-Focused modules178passed; independent QA found no blocker. Failed CI evidence
+checks fresh no-proposal and 48-hour stale states; runtime guards are unchanged.
+Focused modules: 178 passed; independent QA found no blocker. Failed CI evidence
 is retained and superseded only by the measured successful exact-head CI.
 
 The signed Release app was installed and launched on the connected iPhone;
-strict codesign passed. Actual version1.0.0/build1 stays hardcoded in native
+strict codesign passed. Actual version 1.0.0 / build 1 stays hardcoded in native
 Info.plist despite the Xcode version override. The current JS bundle SHA256
 is `46284b3f39ed74af2c4ddc914044ddd8378bd58408b3f1957c97b4f21b8a0ebb`.
 This Personal Team development installation excludes native push and is not
