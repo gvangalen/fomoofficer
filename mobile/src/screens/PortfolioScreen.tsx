@@ -144,7 +144,7 @@ export function PortfolioScreen() {
         </Text>
       </Pressable>)}</View>
       {historyPoints.length > 0 ? <PortfolioLine points={historyPoints}
-        width={Math.max(120, windowWidth - 140)} color={colors.accent} label={label('history')} locale={locale} />
+        width={Math.max(100, windowWidth - 140)} color={colors.accent} label={label('history')} locale={locale} />
         : <Text style={[styles.notice, { color: colors.textDim }]}>{overview.error || history.error ? label('historyError')
           : environment === 'live' ? label('liveHistoryPending') : label('noHistory')}</Text>}
       {environment === 'live' && historyPoints.length === 1 && <Text style={[styles.notice, { color: colors.textDim }]}>{label('firstLiveHistoryPoint')}</Text>}
@@ -278,7 +278,7 @@ function Metric({ label, value, colors }: { label: string; value: string; colors
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 0, gap: 24 },
+  page: { paddingHorizontal: 16, paddingTop: 32, paddingBottom: 32, gap: 32 },
   holdingRow: {flexDirection:'row',borderBottomWidth:1,paddingVertical:12,gap:12},
   holdingAsset: {width:56,fontSize:14},
   holdingQuantity: {width:116,fontSize:14,fontVariant:['tabular-nums']},
