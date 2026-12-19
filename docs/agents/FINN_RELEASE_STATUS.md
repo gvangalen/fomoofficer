@@ -8,10 +8,12 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 Only active release goal in this worktree: publish PR #1786 and install its
 current signed build on the connected iPhone, per the user's explicit request.
-Phase: `MOBILE_LIVE_CANDIDATE_READY_FOR_INDEPENDENT_QA`. Independent bounded
-read-only live/native QA is being assigned in the existing QA task.
-Main/deploy slot is reserved with the score-band Build thread; its separate
-repair remains local and does not expand this goal.
+Phase: `MOBILE_DEPLOYED_INSTALLED_QA_TERMINAL_NATIVE_BLOCKED`. Independent
+bounded QA is terminal: public release identity PASS, native screen acceptance
+BLOCKED/UNVERIFIED because the phone is locked. No production QA remains active.
+Main/deploy slot is released after this terminal verdict; the score-band Build
+thread must coordinate its own later release. This goal does not accept its
+separate coaching repair.
 
 Merged main: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
 Exact-head CI50546458701 passed all five jobs on
@@ -20,7 +22,9 @@ Main CI50547365221 passed all five jobs; Auto Deploy50548279242 succeeded.
 Public proof at2026-12-19T22:34:41Z: backend/frontend HTTP200, backend statusok,
 both report the exact main SHA and build time2026-12-19T22:32:16Z. No newer
 deploy is pending. Independent QA remains pending; Build verified only identity
-and availability. Backend tree `76db6a0ccba91a1b3cb98e82543f42e5174d6996`
+and availability. Independent QA reconfirmed exact public identity at22:37:50Z.
+The paired physical phone showed the passcode screen; no bypass, app session,
+navigation or layout pass was inferred. No production business writes occurred. Backend tree `76db6a0ccba91a1b3cb98e82543f42e5174d6996`
 and mobile tree `db69119fcbd3e92eebfa2f1561f2a19dbee96c93` match the tested head.
 
 Last application source `3f195d23ca5cbfb7d8e492a16373a2c9c52c502c`:
@@ -46,14 +50,18 @@ strict codesign passed. Actual version1.0.0/build1 stays hardcoded in native
 Info.plist despite the Xcode version override. The current JS bundle SHA256
 is `46284b3f39ed74af2c4ddc914044ddd8378bd58408b3f1957c97b4f21b8a0ebb`.
 This Personal Team development installation excludes native push and is not
-App Store/TestFlight acceptance. Fresh native QA is pending. Android native,
+App Store/TestFlight acceptance. Native screen QA is blocked, not passed. Android native,
 real broker keys/imports and Live financial execution remain unverified.
 
 Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged. The
 earlier sections below are historical evidence, not this active goal.
 [Current goal and bounded QA scope](../operations/mobile-release-1786-goal.md),
 [installation evidence](../operations/mobile-release-1786-install-proof.json),
-[public deployment proof](../operations/mobile-release-1786-deploy-proof.json).
+[public deployment proof](../operations/mobile-release-1786-deploy-proof.json),
+[independent terminal QA](../operations/mobile-release-1786-independent-qa.md)
+(SHA256 `5adbba4f60e91e3238a4e947fff7537a969273822d30950ea2033103ebe86681`).
+The unlock request remains unanswered; a later phone-only check can resume
+without implying approval or triggering another deployment.
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
@@ -27702,7 +27710,9 @@ timeout, parse, or validation failures; artifact SHA-256
 The isolated provider rejection remains an operational risk; the red run is
 not counted as a passed gate. No production report or trade was created by
 Build for this follow-up.
-Build verified only the deployment identity and availability. Independent QA
+Build verified only the deployment identity and availability. Independent QA reconfirmed exact public identity at22:37:50Z.
+The paired physical phone showed the passcode screen; no bypass, app session,
+navigation or layout pass was inferred. No production business writes occurred. Independent QA
 should reuse the existing QA Agent task and the already saved report: repeat
 the exact report-versus-current-score question, confirm FINN now names the
 stored ETH score snapshot and source moments separately from newer live data,
