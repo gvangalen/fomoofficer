@@ -1977,7 +1977,26 @@ def verified_score_read_comparison(
             ids.add(value)
         return ids
     old_setups=setup_ids(prior['evidence'],before); new_setups=setup_ids(current,after)
-    same_plan = len(old_setups)==1 and old_setups==new_setups
+    def plan_version(rows, ids):
+        if len(ids)!=1:
+            return None
+        selected=next(iter(ids))
+        setups=[{key:value for key,value in item['data'].items() if key not in {'setups','setup_count'}}
+                for item in rows if item.get('scope')=='read_active_setup'
+                and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+                and item['data'].get('setup_id')==selected]
+        strategies=[{key:value for key,value in item['data'].items() if key!='market_price_comparison'}
+                    for item in rows if item.get('scope')=='read_linked_strategy'
+                    and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+                    and item['data'].get('setup_id')==selected]
+        if (not setups or not strategies or any(row!=setups[0] for row in setups)
+                or any(row!=strategies[0] for row in strategies)
+                or type(strategies[0].get('strategy_id')) is not int
+                or strategies[0]['strategy_id']<=0):
+            return None
+        return setups[0],strategies[0]
+    old_plan=plan_version(prior['evidence'],old_setups); new_plan=plan_version(current,new_setups)
+    same_plan = len(old_setups)==1 and old_setups==new_setups and old_plan is not None and old_plan==new_plan
     return {'pair':after['pair'],'symbol':after['symbol'],'market_id':after['market_id'],
             'before':before,'after':after,'setup_id':next(iter(new_setups)) if same_plan else None,
             'previous_run_id':prior['run_id']}

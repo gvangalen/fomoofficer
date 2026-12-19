@@ -2166,8 +2166,13 @@ def _minimal_read_answer(
             )
             if current_answer.status in {"completed", "clarification_required"}:
                 prefix = render_verified_score_read_comparison(comparison, user_time_zone=user_time_zone)
-                return replace(current_answer, text=prefix + "\n\n" + current_answer.text,
-                    reason="score_read_comparison", evidence=current_evidence, used_previous_response=True,
+                delivered = prefix + "\n\n" + current_answer.text
+                reason = current_answer.reason if current_answer.status == "clarification_required" else "score_read_comparison"
+                clarification = ({**(current_answer.clarification or {}),
+                    "reason": reason, "question": delivered}
+                    if current_answer.status == "clarification_required" else None)
+                return replace(current_answer, text=delivered, clarification=clarification,
+                    reason=reason, evidence=current_evidence, used_previous_response=True,
                     rejection_details={"score_read_comparison": {
                         "pair": comparison["pair"], "previous_run_id": comparison["previous_run_id"],
                         "previous_score": comparison["before"]["benchmark_score"],
@@ -3529,7 +3534,7 @@ class FinnV2RunService:
                    and isinstance(answer.rejection_details.get("gap"), str)
                    and re.fullmatch(r"[a-z_]+(?::[a-z_]+)?", answer.rejection_details["gap"]) else {}),
                 **({"score_read_comparison": answer.rejection_details["score_read_comparison"]}
-                   if answer.reason == "score_read_comparison" and answer.rejection_details
+                   if answer.used_previous_response and answer.rejection_details
                    and isinstance(answer.rejection_details.get("score_read_comparison"), dict) else {}),
                 **({"provider_response_id": response_id}
                    if reasoning_source != "owner_scoped_account_projection" else

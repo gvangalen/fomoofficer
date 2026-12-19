@@ -177,3 +177,46 @@ def test_score_comparison_and_current_plan_are_catalog_asset_agnostic(asset,quot
     assert answer.status=='completed',answer
     assert f'{asset}/{quote}' in answer.text and 'van 50' in answer.text and 'naar 25' in answer.text
     assert '90–100' in answer.text
+
+
+@pytest.mark.parametrize('change',['name','band','strategy_parent','strategy_amount','missing_strategy'])
+def test_same_setup_id_does_not_prove_same_plan_version(change):
+    previous=prior_response();current=comparison_rows()
+    setup=next(r for r in current if r['scope']=='read_active_setup')['data']
+    strategy=next(r for r in current if r['scope']=='read_linked_strategy')['data']
+    if change=='name':setup['name']='Changed plan'
+    if change=='band':setup['min_benchmark_score']=10
+    if change=='strategy_parent':strategy['strategy_id']=999
+    if change=='strategy_amount':strategy['base_amount']=20
+    if change=='missing_strategy':current=[r for r in current if r['scope']!='read_linked_strategy']
+    context=comparison(current,previous)
+    assert context and context['setup_id'] is None
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text='Er is niets veranderd.',
+        response_id='draft',tool_trace=({'result':{'results':current}},),uses_previous_response=True,
+        turn_contract={'targets':[]}),proposal_analysis=None,previous_response=previous,locale='nl')
+    answer=_minimal_read_answer(message=QUESTION,prepared=prepared,user_time_zone='Europe/Amsterdam',
+        owner_user_id=7,conversation_id='conv-7')
+    assert answer.status in {'completed','clarification_required'},answer
+    assert 'van 50' in answer.text and 'naar 25' in answer.text
+    assert 'niet vervuld' not in answer.text and 'Welk plan' in answer.text
+
+
+def test_comparison_clarification_keeps_visible_and_pending_question_equal(monkeypatch):
+    import backend.services.finn_v2_run_service as module
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+    real=module._minimal_read_answer
+    def intercept(**kwargs):
+        if kwargs['prepared'].previous_response is None:
+            return FinnResponsesVerifiedAnswer('clarification_required','Welke regel wil je toetsen?',
+                'old_rule_choice',(),clarification={'reason':'old_rule_choice','question':'Welke regel wil je toetsen?','choices':['A','B']})
+        return real(**kwargs)
+    monkeypatch.setattr(module,'_minimal_read_answer',intercept)
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text='Er is niets veranderd.',
+        response_id='draft',tool_trace=({'result':{'results':comparison_rows()}},),uses_previous_response=True,
+        turn_contract={'targets':[]}),proposal_analysis=None,previous_response=prior_response(),locale='nl')
+    answer=real(message=QUESTION,prepared=prepared,user_time_zone='Europe/Amsterdam',
+        owner_user_id=7,conversation_id='conv-7')
+    assert answer.status=='clarification_required'
+    assert answer.clarification['question']==answer.text and answer.clarification['reason']==answer.reason
+    assert answer.clarification['choices']==['A','B'] and 'van 50' in answer.text
+    assert answer.reason=='old_rule_choice'  # The existing choice can still be resumed.
