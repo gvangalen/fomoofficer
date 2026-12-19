@@ -38,7 +38,7 @@ PERSONAL_DECISION_READS = (
 _TOPICS = (
     ("profile", r"\b(?:profiel|traderstijl|traderprofiel|handelsstijl|risicoprofiel)\b",
      ("read_profile",)),
-    ("setup", r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|weging|voorwaarden|scoreband)\b",
+    ("setup", r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|weging|voorwaarden|scoreband|koopzone|scorezone|scorevoorwaarde\w*|instapvoorwaarde\w*)\b",
      ("read_active_setup", "read_linked_strategy")),
     ("score", r"\b(?:score\w*|benchmark\w*|indicator\w*)\b",
      ("read_asset_scores",)),
@@ -64,6 +64,7 @@ _ANSWER_CUES = {
 
 
 _PERSONAL_PLAN_ADVICE = re.compile(
+    r"\b(?:score\w*|benchmark\w*)\b(?:(?<=\d)\.(?=\d)|[^;.!?\n]){0,80}\b(?:genoeg|voldoende)\b|"
     r"\b(?:past|voldoet|voldoen)\b|"
     r"\b(?:wat|welke)\s+(?:is\s+)?(?:(?:nu|dan)\s+)?(?:de\s+)?"
     r"(?:(?:eerste|volgende)\s+)?(?:controle|stap|check)\b|"
@@ -216,7 +217,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
         read_only and named_asset_count == 1
         and (personal_coach_decision_request(message, read_only=read_only)
              or asks_bot_decision_advice(message, allow_other_domains=True))
-        and (re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy)\b", message, re.I)
+        and (re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|koopzone|scorezone|scorevoorwaarde\w*|instapvoorwaarde\w*|scoreband)\b", message, re.I)
              or personal_trading_decision_request(message, named_asset_count=named_asset_count, read_only=read_only))
         and (_PERSONAL_PLAN_ADVICE.search(message)
              or asks_bot_decision_advice(message, allow_other_domains=True))

@@ -532,3 +532,34 @@ def test_minimum_scenario_cannot_waive_a_measured_score_elsewhere():
     question='Is de AAPL/USD-score vanaf 61 genoeg voor mijn opgeslagen plan?'
     assert requested_score_pair_supported(scenario,rows,question=question)
     assert not requested_score_pair_supported(scenario+' De huidige AAPL/USD-score is 61.',rows,question=question)
+
+
+def previous_plan_for_sufficiency():
+ return dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
+  verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen plan'),
+  turn_contract={'coach_evidence_plan':dict(topics=['setup','score'],personal_plan_advice=True,
+   read_tools=['read_active_setup','read_linked_strategy','read_asset_scores'])})
+
+@pytest.mark.parametrize('word',['genoeg','voldoende'])
+@pytest.mark.parametrize('value',['61','61.5','61,5','vanaf 61','minstens 61','bij 61 of hoger'])
+def test_score_sufficiency_followup_re_reads_verified_saved_plan(word,value):
+ from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+ previous=previous_plan_for_sufficiency()
+ q=f'Is de score {value} {word} voor mijn opgeslagen plan? Lees alleen.'
+ plan=_coaching_plan_for_question(q,previous,named_asset_count=0,read_only=True,owner_id=7)
+ assert plan and {'setup','score'}<=set(plan.topics)
+ assert {'read_active_setup','read_linked_strategy','read_asset_scores'}<=set(plan.read_tools)
+ assert _coaching_plan_for_question(q,previous,named_asset_count=0,read_only=False,owner_id=7) is None
+ foreign=deepcopy(previous);foreign['verified_setup_subject']['owner_id']=8
+ assert _coaching_plan_for_question(q,foreign,named_asset_count=0,read_only=True,owner_id=7) is None
+
+
+@pytest.mark.parametrize('asset,pair',[('BTC','BTC/USDT'),('SOL','SOL/EUR'),('AAPL','AAPL/USD')])
+@pytest.mark.parametrize('subject',['plan','koopzone','scorevoorwaarde'])
+def test_first_score_sufficiency_question_requires_existing_plan_read_contract(asset,pair,subject):
+    from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
+    message=f'Is de {pair}-score bij 61 voldoende voor mijn opgeslagen {subject}? Lees alleen.'
+    plan=coach_evidence_plan(message,named_asset_count=1,read_only=True)
+    assert plan and {'setup','score'}<=set(plan.topics)
+    assert {'read_active_setup','read_asset_scores','read_linked_strategy'}<=set(plan.read_tools)
+    assert coach_evidence_plan(message,named_asset_count=1,read_only=False) is None

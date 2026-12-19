@@ -6,47 +6,39 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Saved score-band meaning repair (19 December 2026)
 
-Phase: `SOURCE_REVIEW_PENDING_NUMERIC_REQUEST_REFERENT_CORRECTION`.
+Phase: `LOCAL_READ_INTENT_CORRECTION_AFTER_TARGETED_RUNTIME_FAILURE`.
 Primary branch `codex/cfo-plan-score-band-proof-20261219`; isolated corrective
 branch `codex/cfo-score-band-review-repair-20261219`. Neither is a deployed
-candidate. Main/live1a7b4ce0a and earlier terminal verdicts remain unchanged.
+candidate. Main/live1a7b4ce0a is the last measured CFO baseline; the separately
+authorized mobile release owns the main/deploy/independent-QA slot until its
+explicit terminal handoff. No main/deploy by this task during that reservation.
 [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
-All68ef/2a441/41caf/93e9 source reports are retained unchanged in operations.
-On93e9 Security/Architecture have no scoped blocker, full backend8414passed/
-10existing skips. Independent source QA remains **NOT_ACCEPTED_SOURCE**:
-a numeric sufficiency request discards its point/operator before projection,
-answering the current score instead. Own12red cases reproduce it.
+All earlier source/live/raw-provider failures remain retained unchanged.
+Frozenbba414924 source QA, Security and Architecture establish no scoped source
+blocker; source QA independently731tests plus numeric/controller probes pass.
+Full bba backend8436passed/10existing skips. Targeted bba provider14 completed
+raw13/14/CLI1, all technical checks true, with one real failure: assetless
+score-sufficiency followup omits the required current active-plan read and asks
+unnecessarily which plan. [Measured diagnosis and artifact hash](../operations/cfo-score-band-runtime-read-intent-bba414924.md).
 
-Corrective development preserves the numeric referent: equality/bijN is a
-hypothetical point; vanaf/minstens/N-of-hoger is the full requested lower
-interval in0–100. The same renderer evaluates the former by inclusive point
-membership and the latter by interval inclusion, independently of measured
-score. Negative universal wording distinguishes 'not every score fits' from
-'all scores are outside'. Both request values remain ephemeral; no measured
-evidence/storage/action authority is added. Explicitly hypothetical per-number
-source classification still checks later finite measured-score assertions.
-Fresh ten-module focused slice1075passed. Full fresh backend/provider/worker
-and independent source re-review pending on this correction.
+Corrective development only adds score/benchmark ... genoeg/voldoende to the
+existing read-only personal-coaching intent classifier and explicit score
+criteria to the existing setup domain. It retains owner/subject, pair/market,
+proposal/action and typed-answer boundaries; numeric referents remain ephemeral.
+Own8red reproduced missing read requirements; fresh ten-module focused1096pass.
+Source delta review, fresh provider and final integrated backend/worker gates
+remain pending. Coordinate local integration with final mobile main SHA before
+creating any release candidate. No new PR/CI/deployment/live acceptance.
 
-Frozen2a441 complete provider75 remains raw55/75/CLI1 with all technical checks
-true, no content acceptance. [Preserved projection](../operations/cfo-score-band-development-provider-2a441aeba.json),
-originalSHA256301949e8072e3cb8cf3f1078f446369df6349b21bea8860d390e32bbdfa9c973.
-Frozen93e9 targeted provider11 completed raw9/11/CLI1; unnecessary clarifications
-closed and hypothetical point projected. Two raw rejections concern explicit
-snapshot/future uncertainty; [preserved projection](../operations/cfo-score-band-development-provider-93e9bdb91.json),
-originalSHA256c9c4733795744ef00425097569ed37cdb59d265aba9b9a2bc11b652442eb5771.
-Current renderer labels the read as the last available snapshot and distinguishes
-an unknown later assessment when a market-opening question asks about the future.
-No past automatic grade or independent verdict is relabeled.
-
-Public matrix now39journeys/78turns, retaining all original34journeys/64turns
-structurally unchanged and unchanged axes/minimum/hard-failure settings. Three
-extra point-sufficiency followups exercise below/inside/above current bands.
-Only public provenance metadata differs from baseline apart from added cases.
-Frontend typecheck/152commands/13proposals/audit0 passed on2a441; entire frontend
-tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous tested baseline.
-No new PR/CI/deployment/live acceptance. Worker gate not yet rerun. No official
-protected QA active for this local batch. No production writes by Build.
+Public matrix39journeys/78turns retains original34/64 and rubric unchanged.
+Complete2a provider75raw55/75CLI1 and93e9target11raw9/11CLI1 remain failed prior
+development evidence. Current typed condition/next-check uses both saved limits,
+separates points from sufficient intervals and from measured score, and labels
+read snapshots and unknown future scores. No production writes by Build.
+Frontend entire tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous
+measured typecheck/152commands/13proposals/audit0/build-export baseline.
+No protected production QA is active for this local CFO batch; existing QA
+Agent is reserved for the other release and will not be reassigned concurrently.
 All prior failure and scope limits remain unchanged.
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
