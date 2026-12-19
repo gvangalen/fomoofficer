@@ -33,11 +33,11 @@ function webCsrfToken(): string | null {
 }
 
 declare const process: {
-  env?: Record<string, string | undefined>;
+  env: Record<string, string | undefined>;
 };
 
-const configuredApiBaseUrl = process.env?.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
-const forceRemoteDevApi = process.env?.EXPO_PUBLIC_DEV_REMOTE_API === '1';
+const configuredApiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+const forceRemoteDevApi = process.env.EXPO_PUBLIC_DEV_REMOTE_API === '1';
 
 function isRemoteProductionUrl(value: string | undefined) {
   if (!value) return false;
@@ -68,6 +68,11 @@ function resolveApiBaseUrl() {
 export const API_BASE_URL = resolveApiBaseUrl();
 
 export type ApiRequestOptions = {
+  responseType?: 'bytes';
+  rawBody?: Uint8Array;
+  contentType?: 'image/png';
+  accept?: 'image/png';
+  maxResponseBytes?: number;
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Record<string, string | number | boolean | undefined | null>;
@@ -127,11 +132,11 @@ class APIClient {
       const locale = await getStoredAppLanguage();
       const csrfToken = webCsrfToken();
       const response = await fetch(this.buildUrl(path, options.query), {
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        body: options.rawBody ? options.rawBody.slice().buffer as ArrayBuffer : options.body === undefined ? undefined : JSON.stringify(options.body),
         credentials: USE_COOKIE_CREDENTIALS ? 'include' : 'omit',
         headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
+          Accept: options.accept || (options.responseType === 'bytes' ? 'application/pdf' : 'application/json'),
+          'Content-Type': options.contentType || 'application/json',
           'X-Locale': locale,
           'X-Tradamind-Client': 'mobile-expo',
           ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
@@ -141,8 +146,13 @@ class APIClient {
         signal: controller.signal,
       });
 
-      const payload = await this.parseResponse(response);
+      if (response.ok && options.responseType === 'bytes' && Number(response.headers.get('content-length')) > (options.maxResponseBytes ?? 20 * 1024 * 1024)) {
+        controller.abort(); throw new ApiError('PDF exceeds the download size limit', 413);
+      }
+      const payload = response.ok && options.responseType === 'bytes'
+        ? new Uint8Array(await response.arrayBuffer()) : await this.parseResponse(response);
 
+      if (payload instanceof Uint8Array && payload.byteLength > (options.maxResponseBytes ?? 20 * 1024 * 1024)) throw new ApiError('Download exceeds the size limit', 413);
       if (!response.ok) {
         if (response.status === 401 && !didRetry && !options.skipRefresh && refreshToken) {
           const refreshed = await this.refreshAccessToken();
@@ -178,6 +188,10 @@ class APIClient {
 
   get<T>(path: string, query?: ApiRequestOptions['query']) {
     return this.request<T>(path, { query });
+  }
+
+  bytes(path: string, query?: ApiRequestOptions['query']) {
+    return this.request<Uint8Array>(path, { query, responseType: 'bytes', timeoutMs: 45000 });
   }
 
   post<T>(path: string, body?: unknown, query?: ApiRequestOptions['query']) {

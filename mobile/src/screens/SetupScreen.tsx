@@ -1,3 +1,5 @@
+import { DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
+import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -18,9 +20,6 @@ import { SwipeActionRow } from '../components/rows/SwipeActionRow';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
 import { StrategyCard } from '../components/StrategyCard';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
-import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, statusTones, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -106,6 +105,7 @@ type PlanDetailState = {
 
 export function SetupScreen() {
   const route = useRoute<RouteProp<MainTabParamList, 'Setup'>>();
+  const [manualSetupId, setManualSetupId] = useState<number | null | undefined>(undefined);
   const navigation = useNavigation<any>();
   const { context, updateContext } = useIntelligenceContext();
   const { language } = useAppPreferences();
@@ -457,29 +457,7 @@ export function SetupScreen() {
         <LoadingSkeletonCard />
       ) : (
         <>
-          <WorkspaceHeroSection><FinnCoachFeedCard /></WorkspaceHeroSection>
-          <WorkflowStepsRail
-            steps={[
-              {
-                body: translate(language, 'myPlan.workflowStepSetup'),
-                icon: 'layers',
-                step: 1,
-                title: translate(language, 'myPlan.setupLabel'),
-              },
-              {
-                body: translate(language, 'myPlan.workflowStepStrategy'),
-                icon: 'target',
-                step: 2,
-                title: translate(language, 'myPlan.strategyLabel'),
-              },
-              {
-                body: translate(language, 'myPlan.workflowStepPlan'),
-                icon: 'shield',
-                step: 3,
-                title: 'Plan',
-              },
-            ]}
-          />
+          <DesktopPlanIntro onCreate={() => setManualSetupId(null)} planName={setup.id ? activePlanItem.name : undefined} hasStrategy={hasLinkedStrategy} />
           {setup.id ? <ActivePlanWorkspaceCard
             botDecision={botDecision}
             decisionState={decisionState}
@@ -490,25 +468,9 @@ export function SetupScreen() {
             onReviewBot={() => setSheet('confirm')}
             setup={setup}
             strategy={strategy}
-          /> : <InsightCard
-            label={translate(language, 'myPlan.yourPlans')}
-            title={translate(language, planItems.length > 0 ? 'myPlan.noActiveTitle' : 'myPlan.emptyTitle')}
-            body={translate(language, planItems.length > 0 ? 'myPlan.noActiveBody' : 'myPlan.emptyBody')}
-            cta={translate(language, 'myPlan.newPlan')}
-            onPress={() => openFinn({
-              prefill: `Help me create a new trading plan for ${activeAsset}.`,
-              source: 'my-plan-empty',
-              symbol: activeAsset,
-            })}
-          />}
+          /> : null}
           <AllPlansListCard
-            onCreatePlan={() =>
-              openFinn({
-                prefill: `Help me create a new trading plan for ${activeAsset}. Start with setup, then strategy, then risk rules.`,
-                source: 'my-plan-create',
-                symbol: activeAsset,
-              })
-            }
+            onCreatePlan={() => setManualSetupId(null)}
             onDeletePlan={promptPlanRemove}
             onEditPlan={editPlanItem}
             onOpenActions={openPlanActions}
@@ -518,6 +480,10 @@ export function SetupScreen() {
         </>
       )}
 
+      <BottomSheet visible={manualSetupId !== undefined} title={manualSetupId ? 'Voorwaarden en planning' : 'Nieuwe setup'} onClose={() => setManualSetupId(undefined)}>
+        {manualSetupId !== undefined ? <SavedPlanEditor kind="setup" symbol={activeAsset} quote={activeAsset === context.asset ? context.quoteCurrency : null} setupId={manualSetupId || undefined} onClose={() => setManualSetupId(undefined)} onSaved={() => { setManualSetupId(undefined); void activeSetupResource.refresh(); void topSetupsResource.refresh(); void overviewResource.refresh(); }} /> : null}
+      </BottomSheet>
+      <Pressable onPress={() => navigation.navigate('Strategy')} style={{ padding: 14 }}><Text style={{ color: '#2563EB', fontWeight: '600' }}>Opgeslagen strategieën beheren →</Text></Pressable>
       <BottomSheet visible={sheet === 'setup'} title={translate(language, 'myPlan.sheetSetupTitle')} onClose={() => setSheet(null)}>
         <SetupSheet setup={setup} />
       </BottomSheet>
@@ -564,6 +530,7 @@ export function SetupScreen() {
         title={planEditItem?.plan?.name ?? 'Plan bewerken'}
         onClose={() => setPlanEditItem(null)}
       >
+        {planEditItem ? <Pressable onPress={() => { setPlanEditItem(null); setManualSetupId(planEditItem.plan.id); }} style={{ paddingVertical: 12 }}><Text style={{ color: '#2563EB' }}>Voorwaarden en planning aanpassen →</Text></Pressable> : null}
         {planEditItem ? (
           <PlanEditSheet
             plan={planEditItem.plan}
@@ -899,7 +866,7 @@ function PlanOverviewRow({
           <Feather name={icon} size={18} color={colors.accent} />
         </View>
         <View style={styles.flexText}>
-          <Text style={[styles.planOverviewTitle, { color: colors.text }]}>{title}</Text>
+          <Text style={[styles.planOverviewTitle, { color: colors.text, flexShrink: 1 }]}>{title}</Text>
           <Text style={[styles.planOverviewDescription, { color: colors.textMuted }]} numberOfLines={1}>{description}</Text>
         </View>
       </View>
@@ -1000,7 +967,7 @@ function BestMatchingSetupCard({ setup, onPress }: { setup: SetupSummary; onPres
         await triggerHaptic('selection');
         onPress();
       }}
-      style={({ pressed }) => [pressed && styles.pressed, { paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.lg }]}
+      style={({ pressed }) => [pressed && styles.pressed, { paddingVertical: theme.spacing.md, paddingHorizontal: 0 }]}
     >
       <View style={styles.sectionTop}>
         <View style={styles.flexText}>
@@ -1151,8 +1118,8 @@ function SetupFact({ label, value }: { label: string; value: string }) {
 
   return (
     <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
-      <Text style={{ fontSize: 13, color: colors.text, fontWeight: '700' }} numberOfLines={1}>{value}</Text>
+      <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
+      <Text style={{ fontSize: 14, color: colors.text, fontWeight: '700' }} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
@@ -1317,30 +1284,30 @@ function StrategySheet({
       </Text>
       <View style={{ gap: 8, marginTop: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Entry</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.entryZone : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Entry</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.entryZone : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Targets</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Targets</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>
             {hasBackendStrategy && fallback.targets.length > 0 ? fallback.targets.join(' / ') : '—'}
           </Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Stop</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.invalidation : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Stop</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.invalidation : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>R:R</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && riskReward ? riskReward : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>R:R</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && riskReward ? riskReward : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Mode</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && mode ? mode : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Mode</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && mode ? mode : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Base</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Base</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>
             {hasBackendStrategy && Number.isFinite(baseAmount) ? formatMoney(baseAmount, 'EUR') : '—'}
           </Text>
         </View>
@@ -1776,24 +1743,24 @@ function ConfirmBotSheet({
       </Text>
       <View style={{ gap: 8, marginTop: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Context</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.botName}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Context</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.botName}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Actie</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.action}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Actie</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.action}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Impact</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.amount}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Impact</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.amount}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Vertrouwen</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.confidence}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Vertrouwen</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.confidence}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Status</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botMeta.status || 'review'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Status</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botMeta.status || 'review'}</Text>
         </View>
       </View>
       <Text style={styles.warningCopy}>Veiligheid: {botDecision.guardrail}</Text>
@@ -2326,7 +2293,7 @@ function StrategyListCard({ strat }: { strat: any }) {
       }}
     >
       <View style={{ backgroundColor: '#F1F5F9', padding: 6, borderRadius: 4, marginBottom: theme.spacing.sm }}>
-        <Text style={{ color: '#475569', fontSize: 10, fontWeight: '900', letterSpacing: 1.2 }}>
+        <Text style={{ color: '#475569', fontSize: 12, fontWeight: '700', letterSpacing: 1.2 }}>
           {strat.setup_name?.toUpperCase() || strat.name?.toUpperCase() || 'SETUP'} {'>'} {strat.name?.toUpperCase() || 'STRATEGIE'}
         </Text>
       </View>
@@ -2440,7 +2407,7 @@ const styles = StyleSheet.create({
   },
   activePlanName: {
     ...typography.cardTitle,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 3,
   },
   activePlanRows: {
@@ -2468,8 +2435,8 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.sm,
   },
   filledBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
   },
@@ -2479,8 +2446,8 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
   },
   heroMetaLabel: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2494,8 +2461,8 @@ const styles = StyleSheet.create({
   },
   heroMetaValue: {
     fontSize: 16,
-    fontWeight: '900',
-    lineHeight: 20,
+    fontWeight: '700',
+    lineHeight: 22,
   },
   todayFinnBadgeContent: {
     paddingRight: 8,
@@ -2514,8 +2481,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   planPartAction: {
-    fontSize: 9.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.35,
     marginTop: 1,
     textTransform: 'uppercase',
@@ -2531,9 +2498,9 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   planPartDescription: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-    lineHeight: 15,
+    lineHeight: 16,
   },
   planPartDivider: {
     height: 1,
@@ -2560,14 +2527,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   planPartSummary: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   planPartTitle: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
@@ -2578,8 +2545,8 @@ const styles = StyleSheet.create({
   },
   planPartValue: {
     fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 17,
+    fontWeight: '700',
+    lineHeight: 19,
   },
   primaryActionButton: {
     alignItems: 'center',
@@ -2588,12 +2555,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: theme.spacing.md,
     minHeight: 52,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   primaryActionButtonText: {
     color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -2601,8 +2568,8 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   planListBotState: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.1,
     marginTop: 4,
     textTransform: 'uppercase',
@@ -2673,13 +2640,13 @@ const styles = StyleSheet.create({
     width: 34,
   },
   planListTileLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   planListTileTitle: {
     fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 18,
+    fontWeight: '700',
+    lineHeight: 19,
     marginTop: 0,
     minWidth: 0,
     flex: 1,
@@ -2710,7 +2677,7 @@ const styles = StyleSheet.create({
   },
   planConclusionTitle: {
     ...typography.cardTitle,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 2,
   },
   planOverviewDescription: {
@@ -2733,24 +2700,24 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   planOverviewRow: {
-    alignItems: 'center',
+    alignItems: 'stretch',
     borderBottomWidth: 0.5,
-    flexDirection: 'row',
-    gap: 7,
-    paddingVertical: 7,
+    flexDirection: 'column',
+    gap: 10,
+    paddingVertical: 14,
   },
   planOverviewRight: {
-    alignItems: 'flex-end',
-    gap: 4,
-    marginLeft: 8,
-    minWidth: 112,
+    alignItems: 'flex-start',
+    gap: 7,
+    marginLeft: 35,
+    minWidth: 0,
   },
   planOverviewSummary: {
     ...typography.listRowTitle,
-    fontSize: 10.5,
-    lineHeight: 13,
-    minWidth: 82,
-    textAlign: 'right',
+    fontSize: 14,
+    lineHeight: 19,
+    minWidth: 0,
+    textAlign: 'left',
   },
   planOverviewStatusWrap: {
     alignSelf: 'flex-end',
@@ -2843,8 +2810,8 @@ const styles = StyleSheet.create({
   },
   planStaleAction: {
     color: theme.colors.warning,
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   planStaleBanner: {
     alignItems: 'center',
@@ -2852,7 +2819,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -2865,14 +2832,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   planStaleText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 17,
+    lineHeight: 19,
   },
   planListTitle: {
     fontSize: 15,
-    fontWeight: '900',
-    lineHeight: 20,
+    fontWeight: '700',
+    lineHeight: 21,
   },
   planListTitleRow: {
     alignItems: 'center',
@@ -2902,17 +2869,17 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   queueLabel: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
   },
   queueValue: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   planCheckEyebrow: {
     color: '#DBEAFE',
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2937,13 +2904,13 @@ const styles = StyleSheet.create({
   planCheckText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 19,
   },
   workflowHeroSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
     marginTop: 2,
   },
   workflowStepCopy: {
@@ -2976,8 +2943,8 @@ const styles = StyleSheet.create({
   },
   workflowStepTitle: {
     fontSize: 12,
-    fontWeight: '900',
-    lineHeight: 14,
+    fontWeight: '700',
+    lineHeight: 16,
   },
   workspaceBody: {
     fontSize: 14,
@@ -2985,16 +2952,16 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   workspaceEyebrow: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 2.2,
     textTransform: 'uppercase',
   },
   workspaceHeadline: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: -0.8,
-    lineHeight: 28,
+    lineHeight: 30,
   },
   workspaceHeadlineCompact: {
     fontSize: 19,
@@ -3022,7 +2989,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     borderWidth: 1,
     gap: theme.spacing.sm,
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 0,
     paddingHorizontal: 20,
     paddingVertical: 20,
@@ -3044,8 +3011,8 @@ const styles = StyleSheet.create({
   },
   workspaceSectionTitle: {
     fontSize: 17,
-    fontWeight: '900',
-    lineHeight: 22,
+    fontWeight: '700',
+    lineHeight: 23,
   },
   workspaceSubsectionHeader: {
     alignItems: 'center',
@@ -3065,7 +3032,7 @@ const styles = StyleSheet.create({
   botRow: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     gap: theme.spacing.md,
   },
   botIcon: {
@@ -3081,7 +3048,7 @@ const styles = StyleSheet.create({
   botIconText: {
     color: theme.colors.accent,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   botTitleBlock: {
     flex: 1,
@@ -3103,7 +3070,7 @@ const styles = StyleSheet.create({
   botMeta: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     marginTop: 6,
     textTransform: 'uppercase',
@@ -3137,7 +3104,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -3150,8 +3117,8 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   strategyListCard: {
@@ -3173,15 +3140,15 @@ const styles = StyleSheet.create({
     color: theme.colors.textDim,
     flex: 1,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   strategyCardTitle: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
-    lineHeight: 22,
+    fontWeight: '700',
+    lineHeight: 25,
   },
   strategyTypeRow: {
     alignItems: 'center',
@@ -3192,7 +3159,7 @@ const styles = StyleSheet.create({
   strategyBotState: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -3208,14 +3175,14 @@ const styles = StyleSheet.create({
   },
   strategyPlanLabel: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.3,
     textTransform: 'uppercase',
   },
   strategyPlanValue: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: theme.spacing.xs,
   },
   strategyRiskPanel: {
@@ -3233,14 +3200,14 @@ const styles = StyleSheet.create({
   strategyRiskLabel: {
     color: theme.colors.textSoft,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   strategyRiskValue: {
     color: theme.colors.white,
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   strategyRiskChips: {
@@ -3249,8 +3216,8 @@ const styles = StyleSheet.create({
   },
   strategyRiskChip: {
     borderRadius: theme.radius.pill,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     overflow: 'hidden',
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: 5,
@@ -3289,7 +3256,7 @@ const styles = StyleSheet.create({
   executionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     marginBottom: theme.spacing.xs,
     textTransform: 'uppercase',
@@ -3305,13 +3272,13 @@ const styles = StyleSheet.create({
   },
   executionStepLabel: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   executionStepValue: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   strategyExplanation: {
     backgroundColor: '#FAF5FF',
@@ -3323,7 +3290,7 @@ const styles = StyleSheet.create({
   strategyExplanationLabel: {
     color: '#8B5CF6',
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     marginBottom: theme.spacing.xs,
     textTransform: 'uppercase',
@@ -3338,7 +3305,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     marginBottom: theme.spacing.md,
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     padding: 2,
   },
   tabButton: {
@@ -3349,7 +3316,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.pill,
   },
   tabButtonText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -3370,14 +3337,14 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 24,
     marginTop: 5,
   },
   briefingCopy: {
     color: theme.colors.textMuted,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 23,
     marginTop: theme.spacing.lg,
   },
@@ -3395,8 +3362,8 @@ const styles = StyleSheet.create({
   },
   briefingMetricValue: {
     fontSize: 16,
-    fontWeight: '900',
-    lineHeight: 21,
+    fontWeight: '700',
+    lineHeight: 22,
     marginTop: 6,
   },
   compactGrid: {
@@ -3420,12 +3387,12 @@ const styles = StyleSheet.create({
   deepSection: {
     gap: theme.spacing.md,
     marginTop: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   deepSectionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 28,
   },
   driverDot: {
@@ -3437,7 +3404,7 @@ const styles = StyleSheet.create({
   driverLabel: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   driverList: {
     gap: theme.spacing.md,
@@ -3450,7 +3417,7 @@ const styles = StyleSheet.create({
   },
   driverScore: {
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
     minWidth: 34,
     textAlign: 'right',
   },
@@ -3487,26 +3454,30 @@ const styles = StyleSheet.create({
   matcherTitle: {
     color: theme.colors.text,
     fontSize: 17,
-    fontWeight: '900',
-    lineHeight: 21,
+    fontWeight: '700',
+    lineHeight: 23,
     marginTop: 5,
   },
   myPlanSection: {
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 0,
     paddingVertical: 8,
   },
   myPlanSectionHeader: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
     justifyContent: 'space-between',
   },
   myPlanSectionTitle: {
     ...typography.sectionTitle,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   newPlanLink: {
     alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   newPlanLinkText: {
     color: theme.colors.accent,
@@ -3517,7 +3488,7 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontSize: 16,
     fontWeight: '600',
-    lineHeight: 20,
+    lineHeight: 22,
     marginTop: 2,
   },
   miniMetric: {
@@ -3529,7 +3500,7 @@ const styles = StyleSheet.create({
   nextStep: {
     color: theme.colors.textSoft,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.sm,
   },
@@ -3551,7 +3522,7 @@ const styles = StyleSheet.create({
   notificationPrimaryText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -3568,7 +3539,7 @@ const styles = StyleSheet.create({
   notificationSecondaryText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -3588,7 +3559,7 @@ const styles = StyleSheet.create({
   primaryActionText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -3622,19 +3593,19 @@ const styles = StyleSheet.create({
   },
   scoreBadgeLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     marginTop: 2,
     textTransform: 'uppercase',
   },
   scoreBadgeValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   scoreLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.3,
     textTransform: 'uppercase',
   },
@@ -3655,7 +3626,7 @@ const styles = StyleSheet.create({
   },
   scoreValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 5,
   },
   sectionTop: {
@@ -3683,7 +3654,7 @@ const styles = StyleSheet.create({
   setupName: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   setupRow: {
     alignItems: 'center',
@@ -3712,23 +3683,23 @@ const styles = StyleSheet.create({
   matrixLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
   matrixNextStep: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.sm,
   },
   matrixValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   setupScore: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   sheetActions: {
     gap: theme.spacing.sm,
@@ -3746,8 +3717,8 @@ const styles = StyleSheet.create({
   },
   planDetailFinnButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   planDetailSecondaryButton: {
@@ -3759,15 +3730,15 @@ const styles = StyleSheet.create({
   },
   planDetailSecondaryButtonText: {
     fontSize: 12.5,
-    fontWeight: '800',
-    lineHeight: 15,
+    fontWeight: '700',
+    lineHeight: 17,
   },
   planEditInput: {
     borderRadius: theme.radius.card,
     borderWidth: 1,
     fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
@@ -3791,26 +3762,26 @@ const styles = StyleSheet.create({
   sheetTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 28,
   },
   warningCopy: {
     color: theme.colors.warning,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 20,
   },
   heroCard: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     marginTop: theme.spacing.md,
   },
   heroKicker: {
     color: theme.colors.accent,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   heroPill: {
     flexDirection: 'row',
@@ -3829,8 +3800,8 @@ const styles = StyleSheet.create({
   },
   heroPillText: {
     color: theme.colors.danger,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
   },
   heroStatBlock: {
@@ -3839,13 +3810,13 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
   },
   heroStatLabel: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   heroStatValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   heroCta: {
@@ -3882,12 +3853,12 @@ const styles = StyleSheet.create({
   matchBadgeScore: {
     color: '#34D399',
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   matchBadgeLabel: {
     color: '#34D399',
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     marginTop: 2,
   },
@@ -3909,26 +3880,26 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.lg,
   },
   factLabel: {
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   factValue: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   plainCard: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     marginTop: theme.spacing.md,
   },
   plainCardTitle: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 6,
-    lineHeight: 22,
+    lineHeight: 25,
   },
   plainCardSubtitle: {
     fontSize: 15,
@@ -3938,6 +3909,6 @@ const styles = StyleSheet.create({
   setupScoreOrange: {
     color: theme.colors.warning,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });

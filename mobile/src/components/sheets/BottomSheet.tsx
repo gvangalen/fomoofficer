@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { theme } from '../../constants/theme';
@@ -34,6 +34,7 @@ export function BottomSheet({
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={handleClose}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} disabled={!allowClose || !closeOnBackdropPress} onPress={handleClose} />
         <View
@@ -56,7 +57,7 @@ export function BottomSheet({
                 await triggerHaptic('selection');
                 onClose();
               }}
-              style={({ pressed }) => [styles.close, !allowClose && styles.disabled, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.close, { backgroundColor: colors.surfaceMuted }, !allowClose && styles.disabled, pressed && styles.pressed]}
             >
               <Text style={[styles.closeText, { color: colors.textSoft }]}>{labels.close}</Text>
             </Pressable>
@@ -70,6 +71,7 @@ export function BottomSheet({
           </ScrollView>
         </View>
       </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -89,7 +91,7 @@ const styles = StyleSheet.create({
   closeText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   content: {
     gap: theme.spacing.md,
@@ -134,6 +136,6 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     flex: 1,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });

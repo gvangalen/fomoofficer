@@ -64,18 +64,18 @@ const styles = StyleSheet.create({
   missing: {
     color: theme.colors.textDim,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: theme.spacing.sm,
   },
   progress: {
     color: theme.colors.accent,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   title: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: theme.spacing.md,
   },
   track: {

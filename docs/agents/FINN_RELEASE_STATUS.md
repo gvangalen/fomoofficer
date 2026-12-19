@@ -4,12 +4,53 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Local integration context
+
+This worktree merges frozen mobile head `4f0b645559eb0ae546ce8965595c6c25413745cc`
+into CFO source `0fe88d9a0027f9bf435c54b720373d533e66eaac` for local tests only.
+The mobile section below is retained upstream candidate evidence and owns the
+current deployment reservation. It does not redefine this thread's local CFO
+repair goal or authorize a second deployment/QA during that reservation.
+Only the status document conflicts; the four changed CFO runtime modules are
+byte-identical to0fe88d9a0. This merge has not changed main or production.
+
+## Active mobile release: PR #1786 (19 December 2026)
+
+Only active release goal in this worktree: publish PR #1786 and install its
+current signed build on the connected iPhone, per the user's explicit request.
+Phase: `MOBILE_RELEASE_CANDIDATE_CI_PENDING`. No production QA is active for this
+candidate yet. Main/deploy slot is reserved by agreement with the score-band
+Build thread; that separate repair remains local and does not expand this goal.
+
+Base/current verified main: `1a7b4ce0a665c3ada91a1b00e663030dc5adce4e`.
+Previously tested PR head `8366f7ee5da074966096ac1ccfb0c07948ca6f24` passed
+exact-head CI50535909073, all five jobs. Last application source
+`3f195d23ca5cbfb7d8e492a16373a2c9c52c502c`: canonical local backend8269 passed,
+10 existing skips; mobile111 passed, typecheck, lint0errors/80warnings, three
+Expo exports, signed generic iOS Release and strict codesign passed. Independent
+Security/Architecture reported no scoped blocker. Real local API/worker/DB,
+Paper ownership/order/replay/response-loss/CFO/market-history/report/PDF evidence
+is retained in `mobile/qa/` and `mobile/REAL_BACKEND_PARITY.md`.
+
+Release preparation found deploy's frontend freshness filter disagreed with CI
+for test-only changes. The candidate aligns that filter while retaining the
+export requirement for actual frontend runtime sources. Targeted review and
+new exact-head CI are required before merge. No FINN operation allowlist,
+execution flags or source-clock policies change in this preparation.
+
+The iPhone now reports connected. Installation/launch and final public deployed
+identity are pending; no fresh native acceptance or production deployment is
+claimed. Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged.
+The earlier sections below are historical evidence, not this active goal.
+
+[Current goal and bounded QA scope](../operations/mobile-release-1786-goal.md).
+
 ## Saved score-band meaning repair (19 December 2026)
 
-Phase: `LOCAL_READ_INTENT_CORRECTION_AFTER_TARGETED_RUNTIME_FAILURE`.
-Primary branch `codex/cfo-plan-score-band-proof-20261219`; isolated corrective
-branch `codex/cfo-score-band-review-repair-20261219`. Neither is a deployed
-candidate. Main/live1a7b4ce0a is the last measured CFO baseline; the separately
+Phase: `LOCAL_INTEGRATION_GATES_PENDING`.
+Integrated local branch `codex/cfo-score-band-integrated-release-20261219`
+combines CFO source0fe88d9a0 with the upstream frozen mobile head4f0b645559.
+The earlier proof/repair branches remain retained; none is a deployed CFO candidate. Main/live1a7b4ce0a is the last measured CFO baseline; the separately
 authorized mobile release owns the main/deploy/independent-QA slot until its
 explicit terminal handoff. No main/deploy by this task during that reservation.
 [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
@@ -26,8 +67,11 @@ existing read-only personal-coaching intent classifier and explicit score
 criteria to the existing setup domain. It retains owner/subject, pair/market,
 proposal/action and typed-answer boundaries; numeric referents remain ephemeral.
 Own8red reproduced missing read requirements; fresh ten-module focused1096pass.
-Source delta review, fresh provider and final integrated backend/worker gates
-remain pending. Coordinate local integration with final mobile main SHA before
+Security/Architecture source delta reviews on0fe88d9a0 have no scoped blocker.
+The fresh formerly failing lower-only provider journey completes2/2raw/CLI0
+(all technical checks true); originalartifactSHA2561b58ede959771e828c8b902ffc1e1854969403d4c444d66791163aceebc8a375.
+Independent source delta QA and final integrated provider78/backend/worker gates
+remain pending. After the mobile merge, prove final source-tree identity before
 creating any release candidate. No new PR/CI/deployment/live acceptance.
 
 Public matrix39journeys/78turns retains original34/64 and rubric unchanged.

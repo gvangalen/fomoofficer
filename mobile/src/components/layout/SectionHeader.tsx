@@ -18,10 +18,10 @@ export function SectionHeader({ label, title, description, compact = false }: Se
     <View style={[styles.container, compact && styles.compactContainer]}>
       <View style={styles.labelRow}>
         <View style={[styles.marker, compact && styles.compactMarker]} />
-        <Text style={[styles.label, compact && styles.compactLabel]}>{label}</Text>
+        <Text style={[styles.label, { color: colors.accent }, compact && styles.compactLabel]}>{label}</Text>
       </View>
       {title ? <Text style={[styles.title, { color: colors.text }, compact && styles.compactTitle]}>{title}</Text> : null}
-      {description && !compact ? <Text style={styles.description}>{description}</Text> : null}
+      {description && !compact ? <Text style={[styles.description, { color: colors.textMuted }]}>{description}</Text> : null}
     </View>
   );
 }
@@ -39,19 +39,19 @@ const styles = StyleSheet.create({
   description: {
     color: theme.colors.textDim,
     fontSize: theme.typography.body,
-    fontWeight: '600',
+    fontWeight: '400',
     lineHeight: 22,
   },
   label: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 2,
+    fontWeight: '700',
+    letterSpacing: 1,
     textTransform: 'uppercase',
   },
   compactLabel: {
-    fontSize: 10,
-    letterSpacing: 1.5,
+    fontSize: 12,
+    letterSpacing: 0.8,
   },
   labelRow: {
     alignItems: 'center',
@@ -71,12 +71,12 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.text,
     fontSize: theme.typography.screenTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0,
-    lineHeight: 36,
+    lineHeight: 34,
   },
   compactTitle: {
     fontSize: 20,
-    lineHeight: 26,
+    lineHeight: 28,
   },
 });

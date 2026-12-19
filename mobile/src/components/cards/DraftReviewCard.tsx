@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   asset: {
     color: theme.colors.text,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   confirmButton: {
     alignItems: 'center',
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   confirmText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   ghostText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   paramPill: {
     backgroundColor: theme.colors.backgroundSoft,
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   paramText: {
     color: theme.colors.textMuted,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   params: {
     flexDirection: 'row',
@@ -149,14 +149,14 @@ const styles = StyleSheet.create({
   riskLabel: {
     color: theme.colors.warning,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   title: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 27,
     marginTop: theme.spacing.md,
   },

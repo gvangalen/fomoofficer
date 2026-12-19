@@ -58,25 +58,25 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.6,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   metaLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   metaValue: {
     color: theme.colors.text,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   price: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0,
     marginTop: theme.spacing.md,
   },
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   symbol: {
     color: theme.colors.text,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
 });

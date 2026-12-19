@@ -1,0 +1,20 @@
+{
+  "nl": {
+    "sectionEyebrow": "CFO rapportage",
+    "title": "Persoonlijke CFO rapportage",
+    "description": "Alleen-lezen rapportage over je CFO-activiteit, risicochecks en beslisflows. Los van marktrapporten. Dit rapport analyseert je gebruik van CFO, niet de markt.",
+    "noReportText": "Geen rapporttekst beschikbaar."
+  },
+  "en": {
+    "sectionEyebrow": "CFO reporting",
+    "title": "Personal CFO report",
+    "description": "Read-only reporting on your CFO activity, risk checks, and decision flows. Separate from market reports. This report analyzes your use of CFO, not the market.",
+    "noReportText": "No report text available."
+  },
+  "de": {
+    "sectionEyebrow": "CFO-Berichte",
+    "title": "Persönlicher CFO-Bericht",
+    "description": "Bericht über Ihre CFO-Aktivitäten, Risikoprüfungen und Entscheidungsabläufe – nur zum Lesen. Unabhängig von Marktberichten. Dieser Bericht analysiert Ihre Nutzung von CFO, nicht den Markt.",
+    "noReportText": "Kein Berichtstext verfügbar."
+  }
+}

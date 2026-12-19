@@ -1,0 +1,53 @@
+{
+  "nl": {
+    "bots": {
+      "eyebrow": "Systeemcontrole",
+      "title": "Bots",
+      "subtitle": "Beheer je geautomatiseerde tradingstrategieën"
+    },
+    "profile": {
+      "eyebrow": "Accountlaboratorium",
+      "title": "Account & traderprofiel",
+      "subtitle": "Beheer je accountgegevens en het CFO traderprofiel dat coaching, waarschuwingen, uitleg en gedragsbegeleiding aanstuurt."
+    },
+    "report": {
+      "eyebrow": "Fomo Officer Intelligence",
+      "title": "Fomo Officer Rapporten",
+      "subtitle": "Reflecteer met CFO op je afgesloten trades en gedrag. Bekijk daaronder de marktomstandigheden."
+    }
+  },
+  "en": {
+    "bots": {
+      "eyebrow": "System control",
+      "title": "Bots",
+      "subtitle": "Manage your automated trading strategies"
+    },
+    "profile": {
+      "eyebrow": "Account laboratory",
+      "title": "Account & trader profile",
+      "subtitle": "Manage your account details and the CFO trader profile that shapes coaching, warnings, explanations, and behavioral guidance."
+    },
+    "report": {
+      "eyebrow": "Fomo Officer Intelligence",
+      "title": "Fomo Officer Reports",
+      "subtitle": "Reflect with CFO on closed trades and behavior. Explore market conditions below."
+    }
+  },
+  "de": {
+    "bots": {
+      "eyebrow": "Systemsteuerung",
+      "title": "Bots",
+      "subtitle": "Verwalte deine automatisierten Handelsstrategien"
+    },
+    "profile": {
+      "eyebrow": "Account laboratory",
+      "title": "Account & trader profile",
+      "subtitle": "Manage your account details and the CFO trader profile that shapes coaching, warnings, explanations, and behavioral guidance."
+    },
+    "report": {
+      "eyebrow": "Fomo Officer Intelligence",
+      "title": "Fomo Officer-Berichte",
+      "subtitle": "Reflektiere mit CFO über geschlossene Trades und Verhalten. Darunter findest du die Marktlage."
+    }
+  }
+}

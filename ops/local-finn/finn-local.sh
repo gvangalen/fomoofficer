@@ -55,6 +55,9 @@ case "${1:-}" in
       sleep 1
     done
     echo "local_finn_backend_start_timeout" >&2; exit 1 ;;
+  reports-schema)
+    require_env; load_env
+    (cd "$BACKEND" && PYTHONPATH=. python3 backend/scripts/bootstrap_local_report_schema.py) ;;
   health)
     curl -fsS http://127.0.0.1:18000/api/health >/dev/null; docker compose -f "$ROOT/docker-compose.finn-local.yml" ps ;;
   logs) tail -n 100 "$PID_DIR"/*.log ;;
@@ -75,5 +78,5 @@ case "${1:-}" in
     (cd "$BACKEND" && FINN_V2_REAL_SELECTOR_EVAL=1 PYTHONPATH=. python3 backend/scripts/run_finn_v2_selector_eval.py "$@") ;;
   stop) stop_local_processes; docker compose -f "$ROOT/docker-compose.finn-local.yml" down ;;
   reset) "$0" stop; docker compose -f "$ROOT/docker-compose.finn-local.yml" down -v; find "$PID_DIR" -type f -maxdepth 1 -delete 2>/dev/null || true; rmdir "$PID_DIR" 2>/dev/null || true ;;
-  *) echo "usage: $0 {start|health|logs|matrix|selector-eval|stop|reset}" >&2; exit 2 ;;
+  *) echo "usage: $0 {start|health|reports-schema|logs|matrix|selector-eval|stop|reset}" >&2; exit 2 ;;
 esac
