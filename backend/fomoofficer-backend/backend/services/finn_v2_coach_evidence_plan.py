@@ -463,7 +463,14 @@ def saved_score_condition_claim_gap(
             for match in list(re.finditer(rf"\b(?:score|benchmark)\s+(?P<n>{number})\s+(?:bereikt|haalt|reaches|erreicht)\b", remaining, re.I)):
                 add_comparison(match,'lower',True)
                 start,end=match.span(); remaining=remaining[:start]+' '*(end-start)+remaining[end:]
+        predicates = list(fit.finditer(clause))
+        if conditional and len(predicates) > 1:
+            # This temporal proof applies equally to point, range, comparator
+            # and nonnumeric antecedents. One cannot authorize a second claim.
+            return 'score_condition_compound_predicates_unverified'
         if comparisons or ranges:
+            if no_filter and check_only:
+                return 'score_condition_filter_invented'
             if '__constraint__' in clause.casefold():
                 return 'score_condition_predicate_unverified'
             proof = clause
@@ -499,6 +506,8 @@ def saved_score_condition_claim_gap(
                 return 'score_condition_compound_predicates_unverified'
         points = [Decimal(m['n']) for m in re.finditer(
             rf"\b(?:score(?:\s+(?:van|of|von))?|bij|at|bei)\s+(?P<n>{number})", remaining, re.I)]
+        if no_filter and check_only and points:
+            return 'score_condition_filter_invented'
         current_fact = (not evaluation and not conditional and not necessity and bool(re.search(
             r"\b(?:gelezen|huidige|actuele|current|read|gelesene|aktuelle)\s+(?:benchmark)?score\b|"
             r"^\s*(?:de|mijn|je|jouw|the|my|der)\s+(?:benchmark)?score\s+(?:is|ligt|staat|bedraagt|lies|ist)\b", clause,re.I)))
@@ -572,27 +581,33 @@ def saved_score_condition_claim_gap(
     return None
 
 
-def saved_score_condition_recovery_subject_matches(question: str, contract: Mapping[str, Any],
-                                                   evidence: tuple[dict[str, Any], ...]) -> bool:
+@dataclass(frozen=True)
+class SavedScoreConditionQuestion:
+    # Request provenance only; never a measured score or persisted evidence.
+    hypothetical_score: Decimal | None = None
+
+
+def saved_score_condition_question(question: str, contract: Mapping[str, Any],
+                                   evidence: tuple[dict[str, Any], ...]) -> SavedScoreConditionQuestion | None:
     """Affirm one whole condition question before typed advice takes over.
 
     This is only a scope proof for recovery, not another source/advice route.
     Extra, excluded or unrecognized subjects retain a directed clarification.
     """
     if any(marker in question.casefold() for marker in ('__target__','__instrument__')):
-        return False
+        return None
     targets=contract.get('targets') or []
     if len(targets)!=1 or not isinstance(targets[0],dict):
-        return False
+        return None
     target=targets[0];sid=target.get('setup_id')
     setups=[item['data'] for item in evidence if item.get('scope')=='read_active_setup'
             and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
     if (type(sid) is not int or sid<=0 or not setups
             or any(row.get('setup_id')!=sid or row.get('name')!=target.get('name') for row in setups)):
-        return False
+        return None
     if any(any(row.get(key)!=setups[0].get(key) for key in ('symbol','pair','market_id',
             'min_benchmark_score','max_benchmark_score')) for row in setups[1:]):
-        return False
+        return None
     q=' '.join(question.casefold().split())
     q=re.sub(r'\s*lees alleen[.!]?\s*$','',q,flags=re.I).strip(' ?.!')
     strategies=[item['data'] for item in evidence if item.get('scope')=='read_linked_strategy'
@@ -601,10 +616,10 @@ def saved_score_condition_recovery_subject_matches(question: str, contract: Mapp
            or type(row.get('setup_id')) is not int or row['setup_id']!=sid
            or any(row.get(key)!=setups[0].get(key) for key in ('symbol','pair','quote_currency','market_id'))
            for row in strategies):
-        return False
+        return None
     if strategies and any(any(row.get(key)!=strategies[0].get(key) for key in
             ('strategy_id','name','symbol','pair','quote_currency','market_id','setup_id')) for row in strategies[1:]):
-        return False
+        return None
     bindings=[('setup',sid, target.get('name')),('plan',sid,target.get('name'))]
     for item in evidence:
         row=item.get('data') or {}
@@ -625,19 +640,34 @@ def saved_score_condition_recovery_subject_matches(question: str, contract: Mapp
     aliases=[asset,pair,*meta.get('aliases',[])]
     for alias in sorted((a for a in aliases if isinstance(a,str) and a),key=len,reverse=True):
         q=re.sub(rf'(?<!\w){re.escape(alias.casefold())}(?!\w)',' __instrument__ ',q)
+    q=re.sub(r'\b(?:mijn|je|deze|dit)\s+(?:(?:opgeslagen|gekozen|huidige)\s+)?'
+             r'__instrument__\s*[- ]\s*(?:plan|setup)\b', ' __instrument__ __target__ ', q)
     q=re.sub(r'(?<=\d),(?=\d)', '.', q)
     q=' '.join(q.replace(':',' ').replace(',',' ').split())
     if q.count('__target__')!=1:
-        return False
+        return None
     prefix=r'(?:(?:en|dan)\s+)?(?:(?:(?:als|wanneer)\s+(?:de\s+)?(?:beurs|markt)\s+(?:weer\s+)?(?:open\s+is|opent)|na\s+(?:de\s+)?(?:opening|volgende\s+(?:scoremeting|meting|beoordeling)))\s+)?'
-    subject=r'(?:(?:de|die|deze|mijn)\s+)?(?:__instrument__[- ]?)?(?:score|benchmark(?:score)?)'
+    subject=r'(?:(?:de|die|deze|mijn)\s+)?(?:__instrument__\s*[- ]?\s*)?(?:score|benchmark(?:score)?)'
     temporal=r'(?:(?:dan|al|nu|nog|steeds|opnieuw)\s+)*'
-    target_ref=r'(?:(?:mijn|je|de|het)\s+)?__target__'
+    target_ref=r'(?:(?:mijn|je|de|het)\s+)?(?:__instrument__\s*[- ]?\s*)?__target__'
     forms=[rf'(?:voldoet|past)\s+{subject}\s+{temporal}(?:aan|bij)\s+{target_ref}',
            rf'(?:valt|komt|blijft)\s+{subject}\s+{temporal}(?:binnen|in)\s+{target_ref}',
            rf'is\s+{subject}\s+(?:(?:vanaf|bij|minstens)\s+)?\d+(?:[.,]\d+)?\s*(?:of\s+hoger\s+)?(?:genoeg|voldoende)\s+voor\s+{target_ref}']
-    hypothetical=rf'als\s+{subject}\s+(?:(?:later|straks)\s+)?\d+(?:[.,]\d+)?\s+(?:is|wordt)\s+(?:past|valt|voldoet)\s+(?:die|hij|de\s+score)\s+{temporal}(?:nog\s+)?(?:bij|binnen|aan)\s+{target_ref}'
-    return any(re.fullmatch(prefix+form,q,re.I) for form in forms) or re.fullmatch(hypothetical,q,re.I) is not None
+    forms.append(rf'wat\s+(?:betekent|zegt)\s+{subject}\s+(?:voor|over)\s+{target_ref}(?:\s+en\s+(?:mijn|de)\s+volgende\s+(?:controle|check))?')
+    hypothetical=rf'als\s+{subject}\s+(?:(?:later|straks)\s+)?(?P<point>\d+(?:[.,]\d+)?)\s+(?:is|wordt)\s+(?:past|valt|voldoet)\s+(?:die|hij|de\s+score)\s+{temporal}(?:nog\s+)?(?:bij|binnen|aan)\s+{target_ref}'
+    if any(re.fullmatch(prefix+form,q,re.I) for form in forms):
+        return SavedScoreConditionQuestion()
+    if match := re.fullmatch(hypothetical,q,re.I):
+        point = Decimal(match['point'].replace(',', '.'))
+        if 0 <= point <= 100:
+            return SavedScoreConditionQuestion(hypothetical_score=point)
+    return None
+
+
+def saved_score_condition_recovery_subject_matches(question: str, contract: Mapping[str, Any],
+                                                   evidence: tuple[dict[str, Any], ...]) -> bool:
+    return saved_score_condition_question(question, contract, evidence) is not None
+
 
 def saved_score_condition_answer_gap(
     *, question: str, answer: str, evidence: tuple[dict[str, Any], ...],

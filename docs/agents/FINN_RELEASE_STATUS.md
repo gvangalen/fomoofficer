@@ -6,34 +6,39 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Saved score-band meaning repair (19 December 2026)
 
-Phase: `LOCAL_CORRECTIVE_REPAIR_AFTER_SOURCE_QA_REJECTION`.
-Primary branch `codex/cfo-plan-score-band-proof-20261219` remains frozen at
-2a441aeba for the running complete75-turn provider measurement. Isolated
-corrective development branch `codex/cfo-score-band-review-repair-20261219`
-shares that base but changes no loaded API/worker source during the measurement.
-Main/live1a7b4ce0a is unchanged; no official protected QA is active for this batch.
+Phase: `SOURCE_REVIEW_PENDING_AFTER_CORRECTIVE_DEVELOPMENT`.
+Primary branch `codex/cfo-plan-score-band-proof-20261219`; isolated corrective
+branch `codex/cfo-score-band-review-repair-20261219`. Neither is a deployed
+candidate. Main/live1a7b4ce0a and earlier terminal verdicts remain unchanged.
 [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
-Initial68ef source rejection is retained. On2a441 source Security and Architecture
-have no scoped blocker, but independent QA is **NOT_ACCEPTED_SOURCE**: negative
-range overlap and hypothetical/current compound assertions survive ordinary
-plan-answer delivery. Exact reports retained under cfo-score-band-*-2a441aeba.md.
-Own red regressions12fail/2pass reproduced those findings. Isolated corrective
-code covers those findings; source clearance remains pending.
-Full frozen2a441 backend:8341passed/1failed/10existing skips. The failed
-no-proposal fixture uses18December, now aged beyond the Paper freshness limit;
-corrective test uses relative time and explicitly covers fresh and48hour-stale
-states,174module tests pass. Production freshness behavior is unchanged.
+Initial68ef,2a441 and41caf source rejections are retained unchanged in adjacent
+operations reports.41caf full backend8370passed/10existing skips. On that source
+QA still found a point/hypothetical-current compound bypass and Security found
+a no-filter numeric-check exemption. Own11red tests reproduced these. Current
+corrective code moves the temporal proof outside numeric-representation branches
+and prevents no-filter numeric next checks before observational exemptions.
+Fresh focused seven-module slice958passed. Current full backend/provider/worker
+and independent source re-review remain pending.
+
+Complete frozen2a441 provider39journeys/75turns: raw55/75, CLIexit1 retained;
+all technical checks true, content not accepted. [Sanitized measured projection](../operations/cfo-score-band-development-provider-2a441aeba.json),
+originalSHA256301949e8072e3cb8cf3f1078f446369df6349b21bea8860d390e32bbdfa9c973.
+Recorded exact synthetic local exchanges show false positives on observation
+requests, source-clock22:01 and negative-fit adverbs. Those are corrected without
+broadening recovery authority. Both band limits remain explicit in condition
+and next check. Redundant upper-bound prose was removed because it was incorrectly
+classified as a measured score; the complete saved band remains in both places.
+A proven score-meaning question now uses the same typed renderer. An ephemeral
+request point for a proven hypothetical question is evaluated separately from
+the measured score, never added to evidence or source state. The source verifier
+distinguishes that explicitly labelled occurrence and one-sided inspection
+limits from measured assertions; later measured wrong-pair/wrong-score assertions
+remain checked. Source re-review must cover these boundaries.
+
 Frontend typecheck/152commands/13proposals/audit0 passed on2a441; entire frontend
 tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous tested baseline.
-All64 original provider cases/rubric retained; full39journeys/75turns measurement
-is running on2a441 and has already shown unnecessary score-band clarification
-on broader position/coaching questions. No provider acceptance claimed. Exact synthetic local exchanges identify false
-positives on observational check requests, source clock22:01 and negative-fit
-adverbs. Corrective parsing fixes these without broadening recovery authority;
-five recorded local exchanges replay completed/reasonNone. This is in-memory
-replay, not fresh provider execution. Focused644pass before final colon boundary
-tightening; final score module126pass afterwards. Full fresh gates pending.
-No candidate/CI/deployment or new live acceptance. Worker gate not yet rerun.
+No new PR/CI/deployment/live acceptance. Worker gate not yet rerun. No official
+protected QA active for this local batch. No production writes by Build.
 All prior failure and scope limits remain unchanged.
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)

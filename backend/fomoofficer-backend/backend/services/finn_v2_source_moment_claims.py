@@ -899,6 +899,19 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                 continue
             if assertion_only:
                 before, after = sentence[:number.start()], sentence[number.end():]
+                if re.search(r"\b(?:bij|als)\s+(?:een\s+)?hypothetische\s+"
+                             r"(?:benchmark(?:score)?|score)\s+(?:van\s+)?$", before, re.I):
+                    # This occurrence is explicitly a scenario point, not a
+                    # measured score. Later current assertions remain checked
+                    # independently; the plan-condition guard proves its fit.
+                    continue
+                if (re.search(r"\b(?:controleer|toets)\b[^;.!?]{0,140}\bof\b", before, re.I)
+                        and re.search(r"\b(?:benchmark(?:score)?|score)\s+"
+                                      r"(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*"
+                                      r"(?:minstens|hoogstens|maximaal|ten\s+minste|ten\s+hoogste)\s*$", before, re.I)):
+                    # A numeric limit in an explicit inspection request is not
+                    # a measured score; later finite assertions are not waived.
+                    continue
                 if re.search(r"\b(?:niet|geen|not|no|nicht|kein)(?:\s+(?:meer|langer|longer))?\s*$", before, re.I):
                     continue
                 score_words = list(re.finditer(rf"\b{_SCORE_NOUN}\b", before, re.I))

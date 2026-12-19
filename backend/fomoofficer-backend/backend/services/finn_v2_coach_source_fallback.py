@@ -732,6 +732,7 @@ def render_coach_source_fallback(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     question: str = "", user_time_zone: str | None = None,
     selected_setup_id: int | None = None,
+    hypothetical_score: Decimal | None = None,
 ) -> str | None:
     """Compose only requested topics from completed reads of the current turn."""
     if not asset or not topics or not evidence:
@@ -1096,8 +1097,6 @@ def render_coach_source_fallback(
                                  f"{'boven' if current > high else 'op of onder'} de bovengrens")
                 lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore {condition_text}. "
                         f"De gelezen score is {_number(current)}, dus {relation_text}: de scorevoorwaarde is {met} vervuld.")
-                if values[1] is not None and high < 100:
-                    lead += f" Ook een score boven {_number(high)} valt buiten deze opgeslagen scorevoorwaarde."
                 if current < low:
                     lead = "Wacht met bijkopen volgens dit plan: " + lead
                     if re.search(r"\b(?:verkopen|uitstappen)\b", question,re.I):
@@ -1113,6 +1112,15 @@ def render_coach_source_fallback(
                     source_at = _source_moment(score.get("oldest_indicator_source_observed_at"), user_time_zone)
                     if source_at:
                         lead += f" De oudste indicatorbron voor die score is van {source_at}."
+                if hypothetical_score is not None:
+                    if (not isinstance(hypothetical_score, Decimal)
+                            or not hypothetical_score.is_finite() or not 0 <= hypothetical_score <= 100):
+                        return None
+                    relation_hyp = 'binnen' if low <= hypothetical_score <= high else 'buiten'
+                    lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore {condition_text}. "
+                            f"Bij een hypothetische score van {_number(hypothetical_score)} valt die {relation_hyp} je opgeslagen scorezone. "
+                            "Dit scenario is geen nieuwe meting. "
+                            f"De laatst gelezen benchmarkscore is {_number(current)}.")
                 lines[0] = lead
                 next_condition = (f"binnen {_number(low)}–{_number(high)} valt" if all(value is not None for value in values[:2]) else
                                   f"minstens {_number(low)} is" if values[0] is not None else

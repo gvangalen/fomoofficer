@@ -2511,7 +2511,8 @@ def _minimal_read_answer(
                     recovered, typed_recovery=True,
                 ) is None)):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
-    def source_bound_coach_recovery(*, score_condition_subject: bool = False) -> FinnResponsesVerifiedAnswer | None:
+    def source_bound_coach_recovery(*, score_condition_subject: bool = False,
+                                    hypothetical_score: Decimal | None = None) -> FinnResponsesVerifiedAnswer | None:
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
@@ -2583,6 +2584,7 @@ def _minimal_read_answer(
             asset=asset, topics=topics,
             evidence=current_evidence, question=question, user_time_zone=user_time_zone,
             selected_setup_id=selected_setup_id,
+            hypothetical_score=hypothetical_score,
         )
         if recovered and not coach_source_coverage_gap(
             asset=asset, topics=topics, evidence=current_evidence,
@@ -2603,15 +2605,17 @@ def _minimal_read_answer(
 
     from backend.services.finn_v2_coach_evidence_plan import (
         saved_score_condition_answer_gap, saved_score_condition_recovery_subject_matches,
+        saved_score_condition_question,
     )
-    condition_subject = saved_score_condition_recovery_subject_matches(
+    condition_question = saved_score_condition_question(
         message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
     )
     if (getattr(prepared, "proposal_analysis", None) is None and not inventory_question
-            and condition_subject and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
+            and condition_question is not None and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
         # For a proven score-condition request, the existing typed projection
         # owns the numeric interpretation. Free model wording is not its oracle.
-        if projected := source_bound_coach_recovery(score_condition_subject=True):
+        if projected := source_bound_coach_recovery(
+                score_condition_subject=True, hypothetical_score=condition_question.hypothetical_score):
             return replace(projected, reason="saved_score_condition_projected")
     condition_evidence = current_evidence
     if (not any(item.get("scope") == "read_active_setup" for item in current_evidence)

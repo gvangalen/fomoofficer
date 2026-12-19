@@ -398,3 +398,88 @@ def test_provider_observational_checks_and_source_clocks_are_not_entry_assertion
 ])
 def test_check_request_does_not_waive_separate_entry_assertion(claim):
     assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))
+
+
+@pytest.mark.parametrize('point',[61,70,75])
+@pytest.mark.parametrize('asset,quote,market',[('AAPL','USD',None),('SOL','EUR',1),('SPY','USD',None)])
+def test_point_condition_cannot_authorize_separate_current_assertion(point,asset,quote,market):
+ claim=f'Als de score {point} is, voldoet hij aan de koopzone en de huidige score voldoet ook.'
+ draft=(f'Voor je opgeslagen plan Eigen plan ({asset}/{quote}) is de laatst beschikbare '
+        'benchmarkscore 36,7; die ligt onder je opgeslagen ondergrens van 61. '+claim+
+        ' Controleer bij de volgende scoremeting of de score onder de ondergrens van 61 '
+        'blijft en bekijk de volledige band 61–75.')
+ r=answer_for(draft,range_rows(asset,quote,market),'Leg mijn opgeslagen plan uit. Lees alleen.')
+ assert claim not in r.text
+
+@pytest.mark.parametrize('claim',[
+ 'Controleer of de score minstens 61 is.',
+ 'Controleer of de score 61 is.',
+ 'Controleer bij de volgende meting of de score binnen 61–75 valt.',
+])
+def test_no_filter_numeric_check_never_becomes_a_plan_condition(claim):
+ assert saved_score_condition_claim_gap(claim,lower=None,upper=None,current_score=Decimal('36.7'),no_filter=True)
+
+
+@pytest.mark.parametrize('asset,quote,market',[('AAPL','USD',None),('SOL','EUR',1),('SPY','USD',None)])
+@pytest.mark.parametrize('point,relation',[(0,'buiten'),(61,'binnen'),(70,'binnen'),(75,'binnen'),(76,'buiten'),(100,'buiten')])
+def test_proven_hypothetical_is_projected_separately_from_current_score(asset,quote,market,point,relation):
+    question=f'Als de score later {point} is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen.'
+    result=answer_for('Ja, dat past.',range_rows(asset,quote,market),question)
+    assert result.status=='completed',result
+    assert result.reason=='saved_score_condition_projected',result
+    assert f'hypothetische score van {point}' in result.text
+    assert f'valt die {relation} je opgeslagen scorezone' in result.text
+    assert 'geen nieuwe meting' in result.text and '36,7' in result.text and '61–75' in result.text
+
+
+@pytest.mark.parametrize('asset,quote,market',[('AAPL','USD',None),('SOL','EUR',1),('SPY','USD',None)])
+def test_score_meaning_request_uses_same_current_source_projection(asset,quote,market):
+    question=f'Wat betekent de benchmark voor mijn opgeslagen {asset}/{quote}-plan en mijn volgende controle? Lees alleen.'
+    result=answer_for('Dit lijkt goed.',range_rows(asset,quote,market),question)
+    assert result.status=='completed' and result.reason=='saved_score_condition_projected',result
+    assert '61–75' in result.text and '36,7' in result.text
+
+
+@pytest.mark.parametrize('suffix',[
+    ' en mijn SOL/EUR-plan', ' en koop nu', ' maar niet mijn AAPL/USD-plan',
+    ' en strategie 999', ' en vergelijk mijn portfolio',
+])
+def test_meaning_projection_does_not_absorb_extra_subject_or_action(suffix):
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_question
+    q='Wat betekent de benchmark voor mijn opgeslagen AAPL/USD-plan'+suffix+'? Lees alleen.'
+    assert saved_score_condition_question(q,{'targets':[{'setup_id':9,'name':'Eigen plan'}]},tuple(range_rows())) is None
+
+
+@pytest.mark.parametrize('point,relation',[(70,'binnen'),(76,'buiten')])
+def test_explicit_pair_hypothetical_keeps_measurement_guard_and_scenario_separate(point,relation):
+    question=f'Als de AAPL/USD-score later {point} is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen.'
+    result=answer_for('Ja, dat past.',range_rows(),question)
+    assert result.status=='completed' and result.reason=='saved_score_condition_projected',result
+    assert f'hypothetische score van {point}' in result.text
+    assert f'valt die {relation}' in result.text and '36,7' in result.text
+
+
+def test_hypothetical_provenance_never_waives_a_later_measured_wrong_score():
+    from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
+    rows=tuple(range_rows())
+    scenario='Bij een hypothetische score van 76 valt die buiten je opgeslagen scorezone.'
+    question='Als de AAPL/USD-score later 76 is, past die dan bij mijn opgeslagen plan?'
+    assert requested_score_pair_supported(scenario,rows,question=question)
+    assert not requested_score_pair_supported(scenario+' De huidige AAPL/USD-benchmarkscore is 76.',rows,question=question)
+    assert not requested_score_pair_supported('De huidige AAPL/USD-score is 76, hypothetisch gesproken.',rows,question=question)
+
+
+@pytest.mark.parametrize('low,high,condition',[(61,None,'minstens 61'),(None,40,'hoogstens 40')])
+def test_explicit_pair_one_sided_projection_does_not_mislabel_limit_as_measurement(low,high,condition):
+    question='Wat betekent de benchmark voor mijn opgeslagen SOL/EUR-plan en mijn volgende controle? Lees alleen.'
+    result=answer_for('Dit lijkt goed.',range_rows('SOL','EUR',1,low=low,high=high),question)
+    assert result.status=='completed' and result.reason=='saved_score_condition_projected',result
+    assert condition in result.text and '36,7' in result.text
+
+
+def test_check_limit_does_not_waive_a_measured_score_elsewhere():
+    from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
+    rows=tuple(range_rows())
+    check='Volgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark minstens 61 is.'
+    assert requested_score_pair_supported(check,rows,question='Wat betekent mijn AAPL/USD-plan?')
+    assert not requested_score_pair_supported(check+' De huidige AAPL/USD-benchmark is 61.',rows,question='Wat betekent mijn AAPL/USD-plan?')
