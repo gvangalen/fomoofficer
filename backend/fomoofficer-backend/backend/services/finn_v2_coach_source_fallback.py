@@ -1162,6 +1162,56 @@ def render_verified_bot_plan_comparison(
     return "Welke wijziging wil je met deze twee plannen beoordelen: de scoregrens of de uitvoeringsstrategie?"
 
 
+def portfolio_cost_claim_supported(answer: str, evidence: tuple[dict[str, Any], ...]) -> bool:
+    """Current holdings/cost do not attest a position's historical acquisition.
+
+    Existing trade readbacks may describe a separately verified fill. They
+    still do not prove that the current position was originally acquired for
+    its registered cost: no current portfolio contract exposes that lineage.
+    Reject that model inference and retain typed portfolio/history readbacks.
+    """
+    if not any(item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+               and isinstance(item.get("data"), dict) for item in evidence):
+        return True
+    import json
+    plain = answer
+    for item in evidence:
+        if (item.get("scope") == "read_profile" and item.get("status") == "completed"
+                and isinstance(item.get("data"), dict)
+                and isinstance(item["data"].get("portfolio_goal"), str)):
+            goal = " ".join(item["data"]["portfolio_goal"].split())[:400]
+            plain = plain.replace("Je opgeslagen portefeuilledoel is " + json.dumps(goal, ensure_ascii=False), "")
+    plain = plain.replace("*", "").replace("`", "")
+    for item in evidence:
+        if (item.get("scope") in {"read_active_setup", "read_linked_strategy"}
+                and item.get("status") == "completed" and isinstance(item.get("data"), dict)):
+            name = " ".join(str(item["data"].get("name") or "").split()).replace("*", "").replace("`", "")
+            if name and not re.search(r"[‘’'“\"]", name):
+                plain = re.sub(rf"\b(?:setup|plan|strategie|strategy)\s+(?:genaamd\s+)?"
+                               rf"[‘'“\"]{re.escape(name)}[’'”\"]", "", plain, flags=re.I)
+    subject = r"(?:positie(?:s)?|position(?:s)?|bezit|holdings?)"
+    purchase = r"(?:aangeschaft|aangekocht|gekocht|kocht|betaald|bought|purchased|acquired|paid|gekauft|erworben|bezahlt)"
+    for clause in re.split(r"(?<=[.!?])\s+|[;\n]+", plain):
+        claim = (re.search(rf"\b{subject}\b[^.!?;\n]{{0,160}}?\b(?P<purchase>{purchase})\b", clause, re.I)
+                 or re.search(rf"\b(?P<purchase>{purchase})\b[^.!?;\n]{{0,80}}?\b{subject}\b", clause, re.I)
+                 or re.search(r"\b(?:oorspronkelijke|initial|original)\s+(?:aankoop|purchase)\b"
+                              r"[^.!?;\n]{0,40}\b(?:was|is|bedroeg|cost)\b[^.!?;\n]{0,40}(?:€|\$|\d)", clause, re.I))
+        if claim is None:
+            continue
+        prefix = clause[:claim.start("purchase") if "purchase" in claim.re.groupindex else claim.end()]
+        if (clause.rstrip().endswith("?")
+                or re.match(r"\s*(?:als|stel\b|if|suppose|hypothetisch)\b", clause, re.I)
+                or re.search(r"\b(?:niet\s+(?:bewezen|bekend|geverifieerd|vastgesteld)|"
+                             r"geen\s+(?:bewijs|bevestiging)|onbekend|onduidelijk|"
+                             r"niet\s+(?:bevestigen|vaststellen)|unknown|unproven|"
+                             r"no\s+(?:proof|evidence)|cannot\s+(?:confirm|establish)|"
+                             r"(?:controleer|check|verify)\s+(?:eerst\s+)?(?:of|whether)|"
+                             r"zou(?:den)?|would|could)\b", prefix, re.I)):
+            continue
+        return False
+    return True
+
+
 def render_account_portfolio_source_fallback(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
     user_time_zone: str | None = None,

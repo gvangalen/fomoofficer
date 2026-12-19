@@ -50,3 +50,29 @@ reason/position coaching with the correct12:56:51CET clock in an in-memory
 replay, without provider or product writes. The replay is diagnostic evidence,
 not a fresh provider or production gate. Subsequent complete gates and
 independent QA must be assessed separately; earlier failed verdicts remain.
+
+On df1b1c6ab the complete backend7748/10existing skips and fresh canonical
+action18/18 plus followup checks passed. The full58 provider run again had
+every technical check true, raw54/58. Independent QA read all58: LOCAL
+NOT_ACCEPTED57/58, retaining the account_portfolio/1 hard failure rather
+than waiving it. That answer converted registered invested cost10 into
+“De positie is oorspronkelijk voor €10 aangeschaft” without acquisition
+history. Pair corrections and the previous AAPL clock repair passed. The
+complete report is `cfo-excluded-pair-qa-local-df1b1c6ab.md`; rawartifact
+SHA256172935c72028e02a16d7665f68dc6b2442277e691e8700e0eceaa951a69de43e.
+No df candidate deployment or official live QA occurred.
+
+Three cost-to-purchase regressions reproduced the unsupported claim before
+the additional boundary. The read-only model path now rejects a position's
+unproved original-acquisition inference from current portfolio/cost data,
+and reuses the existing typed portfolio/plan recovery with all fact/time/turn
+guards. Separate verified fills remain separate facts; registered cost is
+not position-acquisition lineage. Questions and explicit uncertainty retain
+their meaning. Literal attributed profile/entity fields cannot launder an
+extra purchase claim. If a useful complete readback is unavailable, the
+existing clarification terminal asks a directed read-only question; it
+creates no proposal, action authority or transaction. Model instructions use
+registered-cost language. Focused309 tests passed; the actual retained
+account answer recovers248total/240cash/8value/10cost, known goal, boundSOL/EUR
+plan/50score/source and next check in a local in-memory replay with no writes.
+Fresh complete gates and independent content/live QA remain separate.

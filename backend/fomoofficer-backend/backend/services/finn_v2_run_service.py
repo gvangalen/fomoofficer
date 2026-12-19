@@ -2422,7 +2422,7 @@ def _minimal_read_answer(
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
-            render_account_portfolio_source_fallback,
+            render_account_portfolio_source_fallback, portfolio_cost_claim_supported,
         )
         # A saved-setup clarification reaches this layer as the user's short
         # choice (the setup name). The front door has already revalidated the
@@ -2439,7 +2439,8 @@ def _minimal_read_answer(
                 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
                 from backend.services.finn_v2_turn_contract import turn_contract_gap
                 contract = getattr(prepared.response, "turn_contract", None)
-                if (current_source_moments_supported(
+                if (portfolio_cost_claim_supported(recovered, current_evidence)
+                    and current_source_moments_supported(
                         recovered, current_evidence, question=question, typed_recovery=True,
                         user_time_zone=user_time_zone,
                     ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
@@ -2473,7 +2474,8 @@ def _minimal_read_answer(
             selected_setup_id=selected_setup_id,
         ):
             from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-            if (current_source_moments_supported(recovered, current_evidence, question=question,
+            if (portfolio_cost_claim_supported(recovered, current_evidence)
+                    and current_source_moments_supported(recovered, current_evidence, question=question,
                     typed_recovery=True, user_time_zone=user_time_zone)
                     and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, current_evidence, user_message=question)
                     and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
@@ -2482,6 +2484,19 @@ def _minimal_read_answer(
                                          typed_recovery=True) is None):
                 return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
+
+    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_claim_supported
+    if not portfolio_cost_claim_supported(text, current_evidence):
+        if recovered := source_bound_coach_recovery():
+            return recovered
+        clarification = {
+            "en": "A cost basis alone does not prove a purchase. Shall I check the portfolio or purchase history?",
+            "de": "Ein Einstandswert allein belegt keinen Kauf. Soll ich das Portfolio oder die Kaufhistorie prüfen?",
+        }.get(str(getattr(prepared, "locale", "nl")).split("-")[0].lower(),
+              "Een kostprijs alleen bewijst geen aankoop. Wil je dat ik de portefeuille of de aankoopgeschiedenis verder controleer?")
+        return FinnResponsesVerifiedAnswer(
+            "clarification_required", clarification, "portfolio_acquisition_unverified", current_evidence,
+        )
 
     if selected_setup_id is not None:
         # A saved-setup choice may still produce model prose about another bot
@@ -4821,6 +4836,9 @@ class FinnV2RunService:
                 "Continue an active guided operation with the same proposal tool and the user's answer "
                 "for its pending contract input. Never claim a change is saved before explicit "
                 "user confirmation and backend execution. Never invent prices, evidence, ownership or IDs. "
+                "Portfolio holdings and registered cost basis do not prove a historical purchase. "
+                "Describe those amounts as registered cost, not as what the position was bought for. "
+                "A separately verified fill is a separate record; do not infer its link to the current position. "
                 "When a tool returns partial, unavailable or stale data, describe only what the typed "
                 "result establishes and what is still missing. Do not infer live indicator values, "
                 "market causes, portfolio effects or a personal recommendation from generic knowledge. "

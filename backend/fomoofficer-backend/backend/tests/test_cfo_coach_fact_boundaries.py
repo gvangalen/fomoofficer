@@ -5,8 +5,87 @@ import pytest
 
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-from backend.services.finn_v2_coach_source_fallback import render_account_portfolio_source_fallback
+from backend.services.finn_v2_coach_source_fallback import (
+    render_account_portfolio_source_fallback, portfolio_cost_claim_supported,
+)
 from backend.services.finn_v2_run_service import _minimal_read_answer
+
+
+@pytest.mark.parametrize('claim', [
+    'De positie is oorspronkelijk voor €10 aangeschaft.',
+    'Je hebt je SOL-positie voor €10 gekocht.',
+    'De oorspronkelijke aankoop van je positie was €10.',
+    'De positie is voor €10 aangeschaft, maar het aankoop-paar is onbekend.',
+    'Het orderpaar is onbekend. Je hebt je SOL-positie voor €10 gekocht.',
+])
+def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim):
+    rows = evidence()
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text='Je Paper-portefeuille is €248 waard: €240 kas en €8 positiewaarde. '+claim,
+        tool_trace=({'result': {'results': list(rows)}},), uses_previous_response=False,
+        turn_contract={'targets': []},
+    ))
+    answer = _minimal_read_answer(
+        message='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?',
+        prepared=prepared, user_time_zone='Europe/Amsterdam',
+    )
+    assert answer.status == 'completed', answer.reason
+    assert claim not in answer.text
+    assert 'kostprijs' in answer.text and '€10' in answer.text
+    assert '€248' in answer.text and '€240' in answer.text and '€8' in answer.text
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+
+
+@pytest.mark.parametrize('claim', [
+    'De geregistreerde kostprijs is €10; de huidige waarde is €8.',
+    'Er is een afzonderlijke uitgevoerde Paper-aankoop vastgelegd. De geregistreerde kostprijs is €10.',
+    'Je hebt in een afzonderlijke trade 0,1 SOL gekocht. De huidige kostprijs is €10.',
+    'Ik kan niet bevestigen voor hoeveel deze positie is gekocht.',
+    'De oorspronkelijke aankoop is niet bewezen.',
+    'Als je deze positie voor €10 hebt gekocht, is €8 nu minder waard.',
+    'Heb je deze positie voor €10 gekocht?',
+    'Controleer eerst of deze positie voor €10 is gekocht.',
+])
+def test_cost_boundary_retains_state_facts_uncertainty_and_questions(claim):
+    assert portfolio_cost_claim_supported(claim, evidence())
+
+
+def test_separate_trade_or_profile_quote_cannot_launder_position_acquisition():
+    rows = list(deepcopy(evidence()))
+    rows.append(dict(scope='read_review_history', status='completed', data=dict(
+        paper_fills=[dict(bot_id=99, symbol='BTC', pair='BTC/EUR', side='buy',
+                         source='paper_orders', filled_qty=.01, filled_amount_eur=10,
+                         decision_id=None, execution_id=101)],
+    )))
+    claim = 'De positie is oorspronkelijk voor €10 aangeschaft.'
+    assert not portfolio_cost_claim_supported(claim, tuple(rows))
+    import json
+    rows[0]['data']['portfolio_goal'] = claim
+    attributed = 'Je opgeslagen portefeuilledoel is '+json.dumps(claim, ensure_ascii=False)+'.'
+    assert portfolio_cost_claim_supported(attributed, tuple(rows))
+    assert not portfolio_cost_claim_supported(attributed+' '+claim, tuple(rows))
+
+
+def test_partial_portfolio_cost_failure_asks_a_directed_question():
+    rows = (dict(scope='read_portfolio', status='completed', data={}),)
+    prepared = SimpleNamespace(locale='en', previous_response=None, response=SimpleNamespace(
+        text='You bought this position for €10.', tool_trace=({'result': {'results': list(rows)}},),
+        uses_previous_response=False, turn_contract={'targets': []},
+    ))
+    answer = _minimal_read_answer(message='How is my portfolio?', prepared=prepared)
+    assert answer.status == 'clarification_required' and answer.reason == 'portfolio_acquisition_unverified'
+    assert 'Shall I check' in answer.text and '€10' not in answer.text
+
+
+def test_verified_quoted_entity_name_is_not_a_purchase_claim_or_a_waiver():
+    rows = list(deepcopy(evidence()))
+    claim = 'De positie is oorspronkelijk voor €10 aangeschaft'
+    rows[2]['data']['name'] = claim
+    attributed = f"Plan: opgeslagen setup ‘{claim}’."
+    assert portfolio_cost_claim_supported(attributed, tuple(rows))
+    assert not portfolio_cost_claim_supported(attributed+' '+claim+'.', tuple(rows))
+    rows[2]['data']['name'] = 'x’. '+claim+'. ‘'
+    assert not portfolio_cost_claim_supported(f"setup ‘{rows[2]['data']['name']}’", tuple(rows))
 
 
 def evidence():
