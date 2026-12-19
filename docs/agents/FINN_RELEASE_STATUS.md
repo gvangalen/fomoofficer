@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Exact-pair score coaching repair (19 December 2026)
 
-Phase: `READY_FOR_CI`; no deployment or official live QA claimed.
+Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`; authenticated acceptance is pending.
 Only active goal: fix the first-turn BTC/USDT question using a BTC/EUR score,
 preserve prior selected-plan/bot reasoning, fully validate/deploy/retest.
 Branch `codex/cfo-exact-pair-score-20261219`; base main/live
@@ -38,8 +38,18 @@ Live or broker actions. No removed cases, lower thresholds or new skips.
 [Measured local evidence](../operations/cfo-exact-pair-local-validation-a14488819.md),
 [retained development history](../operations/cfo-exact-pair-development-history-20261219.md),
 [independent live goal](../operations/cfo-exact-pair-live-qa-goal.md).
-The live goal activates only after the final public Git/backend/frontend SHA
-and last successful CI/Auto Deploy are verified. Build does not invoke
+PR #1785 merged as `566552e83e4e1b5d9dbe10ec25af9a801ac3032d`.
+Exact-head CI50481505082 and main CI50482409721 passed all five jobs;
+backend canonical suite passed on its first attempt in both. Optional CI
+provider steps were skipped; the measured real-provider52 local evidence
+above remains the provider gate. Auto Deploy50483146218 succeeded.
+At2026-12-19T11:45:41Z Build measured main/backend/frontend exact566552e83,
+both public HTTP200, backend statusok, both buildtimes2026-12-19T11:43:24Z.
+[Public deployment proof](../operations/cfo-exact-pair-deploy-proof-566552e83.json).
+Merged application/config trees match the frozen a144 source exactly.
+The immutable live goal is now eligible for the existing independent QA
+Agent on this SHA; no live verdict is claimed yet. No main/deploy changes
+are permitted during the official QA execution. Build does not invoke
 protected QA or inspect its fixture. The full controlled-production52-fixture
 matrix remains unsupported/UNTESTED; local success does not waive it.
 
