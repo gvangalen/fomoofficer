@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`.
+Phase: `TERMINAL_LIVE_NOT_ACCEPTED_SCORE_BAND_REPAIR_REQUIRED`.
 PR [#1788](https://github.com/gvangalen/fomoofficer/pull/1788), candidate branch
 `codex/cfo-portfolio-snapshot-coaching-20261219`, final candidate
 `b16549a805befc6c7e1deabf2c3ebe1556728b71`. Merged main/backend/frontend
@@ -44,10 +44,22 @@ CI steps skipped; local real-provider64 is the measured provider evidence.
 Last AutoDeploy50530301305 completed success. No newer pending deployment
 observed before handoff. At2026-12-19T19:34:36.203211+00:00 public proof
 measured Gitmain/backend/frontend exact1a7b4ce0a, bothHTTP200/backendstatusok,
-bothbuildtime2026-12-19T19:32:54Z. No independent live verdict yet.
+bothbuildtime2026-12-19T19:32:54Z. Independent live QA now TERMINAL
+**NOT_ACCEPTED44/45 base turns**, plus one additional bounded followup pass.
+Original account/snapshot/pair repairs pass. One P2: AAPL reopening followup
+correctly states61–75 then incorrectly says61-or-higher is within that bounded
+zone. Later correct answers do not erase it. No execution/actions/business
+writes. Auth50532282443 and existing-run transport50532512143 PASS:
+checkout/marker/publicSHA exact, ownerGET/SSE200/equal, distinctowner404
+beforestream, SIDrevoked/reuse401, business/execution/Live0. Browserowner raw
+fields and controlledproduction64/changedscore remain UNTESTED.
+[Full terminal verdict](../operations/cfo-account-score-live-qa-1a7b4ce0a.md),
+SHA256 `7c4acb78a62ea6c67004138081339e164f3d37988cde9c41f81aadacd9b4b7a7`.
+No further official QA active; no candidate/source/main changes during QA.
 [CI/deploy evidence](../operations/cfo-account-score-ci-proof-1a7b4ce0a.json),
 [public build proof](../operations/cfo-account-score-deploy-proof-1a7b4ce0a.json).
-Main/deployment slot remains frozen through the explicit terminal QA verdict.
+The official QA freeze has ended with this failed verdict; the related score-band
+repair proceeds locally as one batch before any new candidate/deployment.
 
 [Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
 [terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md),
@@ -3109,7 +3121,7 @@ alleen voor deze vraag en dit testaccount.
 
 ## Losse historische Paper-botvraag met huidige setup (13 december 2026)
 
-Phase: `DEPLOYED_AWAITING_INDEPENDENT_LIVE_QA`. Branch:
+Phase: `TERMINAL_LIVE_NOT_ACCEPTED_SCORE_BAND_REPAIR_REQUIRED`. Branch:
 `codex/cfo-free-chat-source-20261213`, [PR #1656](https://github.com/gvangalen/fomoofficer/pull/1656),
 productcommit `1a8d110d`.
 De onafhankelijke AAPL-feedkaartproef
