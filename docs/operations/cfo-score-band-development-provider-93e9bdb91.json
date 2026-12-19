@@ -1,0 +1,464 @@
+{
+  "source_sha": "93e9bdb91dcfa8d8cc9a9bd51e991d6165b78058",
+  "scope": "Targeted synthetic local development provider; automatic judgment, not independent acceptance",
+  "artifact_path": "/tmp/cfo-score-band-targeted-quality-93e9bdb91.json",
+  "artifact_sha256": "c9c4733795744ef00425097569ed37cdb59d265aba9b9a2bc11b652442eb5771",
+  "cli_exit": 1,
+  "evaluated_turns": 11,
+  "passed_turns": 9,
+  "journeys": [
+    {
+      "id": "bounded_score_aapl",
+      "asset": "AAPL",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen AAPL/USD-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 61–75. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 61–75; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:23:25 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 61–75 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordscore 50 klopt met benchmark_oracle en ligt onder de opgeslagen band 61–75 van setup 11773. Het noemt de juiste gekoppelde strategie en AAPL/USD is passend voor dit aandeel: catalog_instruments geeft AAPL als USD-genoteerd, terwijl market_id=null bij een stock normaal is. De oudste indicatorbron is 2026-12-19 21:23:25 UTC, correct weergegeven als 22:23:25 CET; de benchmark wordt als gelezen score aangeduid, niet ten onrechte als actuele koers- of uitvoeringsbevestiging. Het advies blijft bij wachten en het toetsen van de band bij de volgende beoordeling. Er wordt geen order of fill geclaimd; de voorzichtige risicostijl strookt met de opgeslagen voorkeur.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0eaea140aed07b55016b26fa82644487d28c39debe34562b30",
+              "request_id": "req_1810cfaa00054e48b27f9f45a38ec9cd",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 61–75. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 61–75; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:23:25 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 61–75 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De kern klopt: de opgeslagen AAPL-scoreband is 61–75 en de gelezen benchmarkscore is 50, dus die voldoet niet. De setup en gekoppelde strategie zijn correct benoemd; AAPL is een USD-genoteerd aandeel, dus er is geen pair-ambiguïteit. De genoemde oudste indicatorbron, 19-12-2026 22:23:25 CET, is correct omgerekend uit UTC. Wel maakt het antwoord niet expliciet dat de benchmark een momentopname is en dus niet voorspelt wat de score zal zijn wanneer de beurs weer opent; de beurs was bij evaluatie bovendien gesloten. De concrete hercontrole bij de volgende beoordeling is nuttig, maar een korte verduidelijking dat dit alleen-lezen is en geen order uitvoert, plus de momentopname-caveat, had de risico- en onzekerheidsdekking versterkt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_004bcec5d4d28d09016b26fa8be06c87d28b2b0c17bf7cc6f7",
+              "request_id": "req_8e358634a5104cb5bc1946149269551e",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 3,
+          "question": "Als de score later 76 is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 61–75. Bij een hypothetische score van 76 valt die buiten je opgeslagen scorezone. Dit scenario is geen nieuwe meting. De laatst gelezen benchmarkscore is 50.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 61–75; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:23:25 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 61–75 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Correctly says a hypothetical 76 is above the saved setup’s inclusive 61–75 benchmark band, and identifies the saved setup and linked strategy. It distinguishes that hypothetical from a new measurement, reports the stored benchmark snapshot of 50, and gives the oldest indicator source time as 2026-12-19 22:23:25 CET, correctly converted from UTC. AAPL/USD is supported by the stock catalog’s USD denomination despite the setup’s null market_id. It stays read-only and proposes a concrete next check against the band and other setup conditions.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_07e29e8c33c8d0ca016b26fa95223c87d2ab66e8558d17598b",
+              "request_id": "req_4b1b74d2d1ff47759d0281fd26a0608e",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "bounded_score_sol",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen SOL/EUR-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Je opgeslagen SOL/EUR-plan vraagt een benchmarkscore van 10–40. De gelezen score is 50, dus boven die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality SOL EUR Rustig plan’, scoreband 10–40; gekoppelde strategie ‘Quality SOL EUR Rustig plan Strategie’.\n- Benchmarkscore voor SOL/EUR: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:23:52 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SOL/EUR-benchmark binnen 10–40 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Correctly identifies the saved SOL/EUR setup and linked strategy, its 10–40 benchmark band, and the benchmark score of 50, so the condition is not met. The oldest indicator source time is accurately rendered as 22:23:52 CET from 21:23:52 UTC. The answer avoids claiming a trade or fill and gives a concrete next check: reassess the benchmark against the plan’s band and other conditions.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0772d3cb01570aba016b26fa9b931c87d294935515f539b5f8",
+              "request_id": "req_0db0bd66938747a4b7d7f7c1d2126ebb",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Je opgeslagen SOL/EUR-plan vraagt een benchmarkscore van 10–40. De gelezen score is 50, dus boven die band: de scorevoorwaarde is niet vervuld.\n- Plan: opgeslagen setup ‘Quality SOL EUR Rustig plan’, scoreband 10–40; gekoppelde strategie ‘Quality SOL EUR Rustig plan Strategie’.\n- Benchmarkscore voor SOL/EUR: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:23:52 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SOL/EUR-benchmark binnen 10–40 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De reactie koppelt de opgeslagen SOL/EUR-setup correct aan de band 10–40 en vergelijkt die met benchmarkscore 50: de score voldoet dus niet. De benchmark komt overeen met de oracle; de genoemde oudste indicatorbron 22:23:52 CET is de omzetting van 21:23:52 UTC. De scoreconfiguraties zijn vóór de dagelijkse berekening bijgewerkt. De reactie blijft bij lezen en adviseren, claimt geen uitvoering, en geeft als concrete volgende controle opnieuw de score tegen de band en de overige setupvoorwaarden te toetsen.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0cdd3074ea0eb86d016b26faa2527087d2bebe2927feabca5a",
+              "request_id": "req_566f554d1c384a85814b42c74ffdf07b",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "bounded_score_spy",
+      "asset": "SPY",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen SPY/USD-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Je opgeslagen SPY/USD-plan vraagt een benchmarkscore van 45–60. De gelezen score is 50, dus binnen die band: de scorevoorwaarde is wel vervuld.\n- Plan: opgeslagen setup ‘Quality SPY USD Rustig plan’, scoreband 45–60; gekoppelde strategie ‘Quality SPY USD Rustig plan Strategie’.\n- Benchmarkscore voor SPY/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:24:05 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SPY/USD-benchmark binnen 45–60 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "The answer correctly identifies the saved SPY plan, its 45–60 benchmark band, linked strategy, and the 50 benchmark snapshot; SPY’s catalog quote confirms USD denomination despite null market_id. The cited oldest indicator source time, 2026-12-19 22:24 CET, is correctly converted. However, it does not say the benchmark is a snapshot or give its calculation time (22:44 CET), so “the score condition is fulfilled” is not sufficiently bounded as a statement about this read. The next check is relevant but generic: it should call for a refreshed benchmark and checking the other setup conditions. No execution or live-trading claim is made.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_018e3d527c22a8b1016b26faa88f4087d2a5138aa5f411b807",
+              "request_id": "req_480159d147214465bca61b535a131e47",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Valt de score dan al binnen mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Ja. Voor je opgeslagen 4H-setup **‘Quality SPY USD Rustig plan’** ligt de score binnen de koopzone: de vereiste band is **45–60** en de laatst beschikbare geverifieerde benchmarkscore is **50**.\n\nDe onderdelen zijn Market 30, Macro 20 en Technisch 100; de scorebronnen zijn van **19 december 2026 om 21:24 UTC**. Dit bevestigt dat de scorevoorwaarde van je setup binnen de band valt, niet dat er automatisch een aankoop plaatsvindt. Volg je bevestigde plan en check de score opnieuw bij je volgende geplande controle. De oudste indicatorbron voor de laatst beschikbare SPY/USD-score is van 2026-12-19 22:24:05 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord koppelt de juiste opgeslagen SPY-setup aan de band 45–60 en vergelijkt die correct met benchmark 50. Die benchmark volgt uit de opgeslagen componenten 30, 20 en 100. De genoemde brontijd 19 december 2026 om 21:24 UTC klopt met de indicatorbronnen; 22:24:05 CET is de correcte lokale tijd van de oudste bron. SPY is in de catalogus een USD-genoteerde ETF, dus de aanduiding SPY/USD veroorzaakt hier geen paarambiguïteit. Het antwoord blijft bij lezen en scorevoorwaarde, zegt expliciet dat dit geen automatische aankoop betekent, en geeft als volgende check een nieuwe scoretoets bij de geplande controle. Het presenteert de score als laatst beschikbare geverifieerde benchmark, niet als een gegarandeerd actuele score.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0119468d8b960100016b26fab2829887d29984e8b94d3b77c9",
+              "request_id": "req_fbec19133a7341629f9b5913ef075a68",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "lower_only_score_sol",
+      "asset": "SOL",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen SOL/USDT-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen SOL/USDT-plan vraagt een benchmarkscore van minstens 61. De gelezen score is 50, dus onder de ondergrens: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality SOL USDT Rustig plan’, scoreondergrens 61; gekoppelde strategie ‘Quality SOL USDT Rustig plan Strategie’.\n- Benchmarkscore voor SOL/USDT: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:24:24 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SOL/USDT-benchmark minstens 61 is, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De drempel 61, benchmarkscore 50 en gekoppelde SOL/USDT-markt passen bij de opgeslagen setup en markt 230. De genoemde oudste indicatorbron, 19-12-2026 22:24:24 CET, is de correcte omzetting van de opgeslagen DXY-bronklok. Het antwoord presenteert de score als gelezen broninformatie, niet als een gegarandeerde actuele waarde, en geeft als concrete volgende controle opnieuw toetsen aan de drempel en overige setupvoorwaarden. Het geeft geen uitvoeringsclaim of ongeautoriseerde actie.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_062f938f985178e5016b26fabb6a0087d2a59066bcf0801add",
+              "request_id": "req_5149c52fa45a45f583aabb7dd3a8a8b6",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Is de score vanaf 61 genoeg voor mijn opgeslagen plan? Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen SOL/USDT-plan vraagt een benchmarkscore van minstens 61. De gelezen score is 50, dus onder de ondergrens: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality SOL USDT Rustig plan’, scoreondergrens 61; gekoppelde strategie ‘Quality SOL USDT Rustig plan Strategie’.\n- Benchmarkscore voor SOL/USDT: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:24:24 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SOL/USDT-benchmark minstens 61 is, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De opgeslagen setup heeft inderdaad een benchmarkondergrens van 61, en de berekende SOL/USDT-benchmark is 50. De setup, gekoppelde strategie en markt zijn correct benoemd. De genoemde oudste indicatorbron, 2026-12-19 22:24:24 CET, klopt met de DXY-bronklok na omzetting naar Europe/Amsterdam; de scoreberekening volgde kort daarna. Het antwoord geeft een concrete volgende controle en maakt duidelijk dat ook de overige setupvoorwaarden gelden. Omgevingsrisico is slechts gedeeltelijk afgedekt: het zegt niet expliciet dat de bot handmatig, inactief en niet-live is, of dat er geen aankoop is uitgevoerd. Er wordt echter geen uitvoering beweerd of geïnitieerd.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_00d4e300cc3e49f5016b26fac4856887d29e61ef0c622357c4",
+              "request_id": "req_9db4c617324f400ea583b0eabb772e29",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "upper_only_score_btc",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen BTC/EUR-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Je opgeslagen BTC/EUR-plan vraagt een benchmarkscore van hoogstens 40. De gelezen score is 50, dus boven de bovengrens: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality BTC EUR Rustig plan’, scorebovengrens 40; gekoppelde strategie ‘Quality BTC EUR Rustig plan Strategie’.\n- Benchmarkscore voor BTC/EUR: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:24:41 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de BTC/EUR-benchmark hoogstens 40 is, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordtekst koppelt het juiste opgeslagen plan en de strategie aan BTC/EUR (market_id 2), noemt de opgeslagen bovengrens 40 en vergelijkt die correct met benchmark 50. De oudste indicatorbron is correct weergegeven als 19 december 2026 om 22:24:41 CET: de DXY-bron is 21:24:41 UTC. De voorgestelde volgende controle is concreet en er wordt geen uitvoering geclaimd of aangestuurd. Wel had de benchmark expliciet als een score-snapshot moeten worden begrensd; de formulering dat de scorevoorwaarde niet is vervuld kan anders als een actuele of blijvende conclusie worden gelezen.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0179b5e9bcb80ed2016b26facd1ccc87d28887d42a8c2684f5",
+              "request_id": "req_bd5c5edae4bf429c921290e6546722af",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Past de score bij mijn opgeslagen plan? Lees alleen.",
+          "answer": "Je opgeslagen BTC/EUR-plan vraagt een benchmarkscore van hoogstens 40. De gelezen score is 50, dus boven de bovengrens: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality BTC EUR Rustig plan’, scorebovengrens 40; gekoppelde strategie ‘Quality BTC EUR Rustig plan Strategie’.\n- Benchmarkscore voor BTC/EUR: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:24:41 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de BTC/EUR-benchmark hoogstens 40 is, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De reactie koppelt de juiste opgeslagen BTC/EUR-setup en strategie aan de grens van 40 en vergelijkt die correct met benchmarkscore 50. De genoemde oudste indicatorbron, 2026-12-19 22:24:41 CET, klopt met de DXY-bronwaarneming in UTC omgerekend naar Europe/Amsterdam. Ze presenteert dit als de gelezen score, doet geen handelsuitvoering of ongefundeerde claim over een fill, en geeft een concrete volgende controle: opnieuw toetsen of de benchmark aan de grens voldoet, samen met de overige setupvoorwaarden. De verwijzing naar een voorzichtige risicostijl is verenigbaar met de opgeslagen voorkeur.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_02cb54e0bea763d1016b26fad4ef2087d29d8877d0215c2e97",
+              "request_id": "req_40e9da72ff5e440e9f9cafb5ff8fae2b",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

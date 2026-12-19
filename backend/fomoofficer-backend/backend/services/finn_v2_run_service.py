@@ -2512,7 +2512,8 @@ def _minimal_read_answer(
                 ) is None)):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
     def source_bound_coach_recovery(*, score_condition_subject: bool = False,
-                                    hypothetical_score: Decimal | None = None) -> FinnResponsesVerifiedAnswer | None:
+                                    hypothetical_score: Decimal | None = None,
+                                    hypothetical_minimum: Decimal | None = None) -> FinnResponsesVerifiedAnswer | None:
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
@@ -2585,6 +2586,7 @@ def _minimal_read_answer(
             evidence=current_evidence, question=question, user_time_zone=user_time_zone,
             selected_setup_id=selected_setup_id,
             hypothetical_score=hypothetical_score,
+            hypothetical_minimum=hypothetical_minimum,
         )
         if recovered and not coach_source_coverage_gap(
             asset=asset, topics=topics, evidence=current_evidence,
@@ -2615,7 +2617,8 @@ def _minimal_read_answer(
         # For a proven score-condition request, the existing typed projection
         # owns the numeric interpretation. Free model wording is not its oracle.
         if projected := source_bound_coach_recovery(
-                score_condition_subject=True, hypothetical_score=condition_question.hypothetical_score):
+                score_condition_subject=True, hypothetical_score=condition_question.hypothetical_score,
+                hypothetical_minimum=condition_question.hypothetical_minimum):
             return replace(projected, reason="saved_score_condition_projected")
     condition_evidence = current_evidence
     if (not any(item.get("scope") == "read_active_setup" for item in current_evidence)

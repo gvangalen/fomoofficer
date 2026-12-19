@@ -50,7 +50,7 @@ def test_reopening_followup_cannot_turn_saved_upper_bound_into_no_upper_limit(as
     assert 'volgende' in result.text.lower()
 
 from decimal import Decimal
-from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_claim_gap
+from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_claim_gap, saved_score_condition_question
 
 
 @pytest.mark.parametrize('claim',[
@@ -483,3 +483,52 @@ def test_check_limit_does_not_waive_a_measured_score_elsewhere():
     check='Volgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark minstens 61 is.'
     assert requested_score_pair_supported(check,rows,question='Wat betekent mijn AAPL/USD-plan?')
     assert not requested_score_pair_supported(check+' De huidige AAPL/USD-benchmark is 61.',rows,question='Wat betekent mijn AAPL/USD-plan?')
+
+
+@pytest.mark.parametrize('point',[60,70,76])
+@pytest.mark.parametrize('asset,quote,market',[('AAPL','USD',None),('SOL','EUR',1),('SPY','USD',None)])
+def test_admitted_numeric_point_preserves_question_referent(point,asset,quote,market):
+ rows=range_rows(asset,quote,market,score=70)
+ q=f'Is de {asset}/{quote}-score {point} genoeg voor mijn opgeslagen plan? Lees alleen.'
+ proof=saved_score_condition_question(q,{'targets':[{'setup_id':9,'name':'Eigen plan'}]},tuple(rows))
+ assert proof.hypothetical_score==Decimal(point)
+ r=answer_for('Draft',rows,q)
+ assert r.status=='completed' and f'hypothetische score van {point}' in r.text
+
+@pytest.mark.parametrize('operator',['vanaf','minstens','bij'])
+def test_numeric_sufficient_interval_is_not_a_current_score_question(operator):
+ rows=range_rows(score=70)
+ q=f'Is de score {operator} 61 of hoger genoeg voor mijn opgeslagen plan? Lees alleen.'
+ proof=saved_score_condition_question(q,{'targets':[{'setup_id':9,'name':'Eigen plan'}]},tuple(rows))
+ assert getattr(proof,'hypothetical_minimum',None)==Decimal(61)
+
+
+@pytest.mark.parametrize('low,high,minimum,sufficient',[
+    (61,75,61,False),(61,75,76,False),(61,None,61,True),
+    (61,None,75,True),(61,None,60,False),(None,40,0,False),
+])
+def test_sufficient_minimum_question_evaluates_full_requested_interval(low,high,minimum,sufficient):
+    question=f'Is de score vanaf {minimum} genoeg voor mijn opgeslagen plan? Lees alleen.'
+    result=answer_for('Draft',range_rows(low=low,high=high,score=70),question)
+    assert result.status=='completed' and result.reason=='saved_score_condition_projected',result
+    quantifier='Elke' if sufficient else 'Niet elke'
+    assert f'{quantifier} hypothetische score vanaf {minimum}' in result.text
+    assert 'geen nieuwe meting' in result.text and '70' in result.text
+
+
+@pytest.mark.parametrize('claim,gap',[
+    ('Niet elke hypothetische score vanaf 61 valt binnen je opgeslagen scorezone.',False),
+    ('Elke hypothetische score vanaf 61 valt binnen je opgeslagen scorezone.',True),
+    ('Niet elke hypothetische score vanaf 70 valt binnen je opgeslagen scorezone.',False),
+])
+def test_negative_universal_is_not_all_values_outside_the_band(claim,gap):
+    assert bool(saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal(70)))==gap
+
+
+def test_minimum_scenario_cannot_waive_a_measured_score_elsewhere():
+    from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
+    rows=tuple(range_rows())
+    scenario='Niet elke hypothetische score vanaf 61 valt binnen je opgeslagen scorezone.'
+    question='Is de AAPL/USD-score vanaf 61 genoeg voor mijn opgeslagen plan?'
+    assert requested_score_pair_supported(scenario,rows,question=question)
+    assert not requested_score_pair_supported(scenario+' De huidige AAPL/USD-score is 61.',rows,question=question)

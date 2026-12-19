@@ -544,11 +544,18 @@ def saved_score_condition_claim_gap(
             r"\b(?:voldoet|voldoen|meets?|satisfies|erfüllt)\s+(?:(?:nu|dan|nog|dus|daarom|ook|mijn\s+score|de\s+score)\s+)?(?:niet|not|nicht)\b", remaining, re.I))
         if negative_fit and len(list(fit.finditer(clause))) > 1:
             return 'score_condition_compound_polarity_unverified'
+        negative_universal = bool(re.search(
+            r"\bniet\s+(?:elke|iedere)\s+(?:hypothetische\s+)?(?:benchmark)?score\b",clause,re.I))
+        if negative_universal and (negative_fit or not (comparisons or ranges)):
+            return 'score_condition_quantifier_unverified'
         if comparisons:
             claimed = intersect(comparisons)
             if not nonempty(claimed):
                 return 'score_condition_empty_interval'
-            if necessity:
+            if negative_universal:
+                if subset(claimed,allowed):
+                    return 'score_condition_negative_universal_conflict'
+            elif necessity:
                 if not subset(allowed,claimed):
                     return 'score_condition_necessary_constraint_conflict'
             elif negative_fit:
@@ -561,6 +568,10 @@ def saved_score_condition_claim_gap(
         for interval in ranges:
             if not subset(interval,domain):
                 return 'score_condition_bounds_invalid'
+            if negative_universal:
+                if subset(interval,allowed):
+                    return 'score_condition_negative_universal_conflict'
+                continue
             if negative_fit and variable_rule and nonempty(intersect((allowed,interval))):
                 return 'score_condition_negative_interval_conflict'
             if not negative_fit and not subset(interval,allowed):
@@ -585,6 +596,7 @@ def saved_score_condition_claim_gap(
 class SavedScoreConditionQuestion:
     # Request provenance only; never a measured score or persisted evidence.
     hypothetical_score: Decimal | None = None
+    hypothetical_minimum: Decimal | None = None
 
 
 def saved_score_condition_question(question: str, contract: Mapping[str, Any],
@@ -652,11 +664,21 @@ def saved_score_condition_question(question: str, contract: Mapping[str, Any],
     target_ref=r'(?:(?:mijn|je|de|het)\s+)?(?:__instrument__\s*[- ]?\s*)?__target__'
     forms=[rf'(?:voldoet|past)\s+{subject}\s+{temporal}(?:aan|bij)\s+{target_ref}',
            rf'(?:valt|komt|blijft)\s+{subject}\s+{temporal}(?:binnen|in)\s+{target_ref}',
-           rf'is\s+{subject}\s+(?:(?:vanaf|bij|minstens)\s+)?\d+(?:[.,]\d+)?\s*(?:of\s+hoger\s+)?(?:genoeg|voldoende)\s+voor\s+{target_ref}']
+           ]
     forms.append(rf'wat\s+(?:betekent|zegt)\s+{subject}\s+(?:voor|over)\s+{target_ref}(?:\s+en\s+(?:mijn|de)\s+volgende\s+(?:controle|check))?')
     hypothetical=rf'als\s+{subject}\s+(?:(?:later|straks)\s+)?(?P<point>\d+(?:[.,]\d+)?)\s+(?:is|wordt)\s+(?:past|valt|voldoet)\s+(?:die|hij|de\s+score)\s+{temporal}(?:nog\s+)?(?:bij|binnen|aan)\s+{target_ref}'
     if any(re.fullmatch(prefix+form,q,re.I) for form in forms):
         return SavedScoreConditionQuestion()
+    numeric = (rf'is\s+{subject}\s+(?:(?P<operator>vanaf|bij|minstens)\s+)?'
+               rf'(?P<value>\d+(?:[.,]\d+)?)(?P<higher>\s+of\s+hoger)?\s+'
+               rf'(?:genoeg|voldoende)\s+voor\s+{target_ref}')
+    if match := re.fullmatch(prefix+numeric,q,re.I):
+        value = Decimal(match['value'].replace(',', '.'))
+        if not 0 <= value <= 100:
+            return None
+        if match['operator'] in {'vanaf', 'minstens'} or match['higher']:
+            return SavedScoreConditionQuestion(hypothetical_minimum=value)
+        return SavedScoreConditionQuestion(hypothetical_score=value)
     if match := re.fullmatch(hypothetical,q,re.I):
         point = Decimal(match['point'].replace(',', '.'))
         if 0 <= point <= 100:

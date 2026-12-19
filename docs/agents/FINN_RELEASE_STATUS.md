@@ -6,35 +6,43 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Saved score-band meaning repair (19 December 2026)
 
-Phase: `SOURCE_REVIEW_PENDING_AFTER_CORRECTIVE_DEVELOPMENT`.
+Phase: `SOURCE_REVIEW_PENDING_NUMERIC_REQUEST_REFERENT_CORRECTION`.
 Primary branch `codex/cfo-plan-score-band-proof-20261219`; isolated corrective
 branch `codex/cfo-score-band-review-repair-20261219`. Neither is a deployed
 candidate. Main/live1a7b4ce0a and earlier terminal verdicts remain unchanged.
 [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
-Initial68ef,2a441 and41caf source rejections are retained unchanged in adjacent
-operations reports.41caf full backend8370passed/10existing skips. On that source
-QA still found a point/hypothetical-current compound bypass and Security found
-a no-filter numeric-check exemption. Own11red tests reproduced these. Current
-corrective code moves the temporal proof outside numeric-representation branches
-and prevents no-filter numeric next checks before observational exemptions.
-Fresh focused seven-module slice958passed. Current full backend/provider/worker
-and independent source re-review remain pending.
+All68ef/2a441/41caf/93e9 source reports are retained unchanged in operations.
+On93e9 Security/Architecture have no scoped blocker, full backend8414passed/
+10existing skips. Independent source QA remains **NOT_ACCEPTED_SOURCE**:
+a numeric sufficiency request discards its point/operator before projection,
+answering the current score instead. Own12red cases reproduce it.
 
-Complete frozen2a441 provider39journeys/75turns: raw55/75, CLIexit1 retained;
-all technical checks true, content not accepted. [Sanitized measured projection](../operations/cfo-score-band-development-provider-2a441aeba.json),
+Corrective development preserves the numeric referent: equality/bijN is a
+hypothetical point; vanaf/minstens/N-of-hoger is the full requested lower
+interval in0–100. The same renderer evaluates the former by inclusive point
+membership and the latter by interval inclusion, independently of measured
+score. Negative universal wording distinguishes 'not every score fits' from
+'all scores are outside'. Both request values remain ephemeral; no measured
+evidence/storage/action authority is added. Explicitly hypothetical per-number
+source classification still checks later finite measured-score assertions.
+Fresh ten-module focused slice1075passed. Full fresh backend/provider/worker
+and independent source re-review pending on this correction.
+
+Frozen2a441 complete provider75 remains raw55/75/CLI1 with all technical checks
+true, no content acceptance. [Preserved projection](../operations/cfo-score-band-development-provider-2a441aeba.json),
 originalSHA256301949e8072e3cb8cf3f1078f446369df6349b21bea8860d390e32bbdfa9c973.
-Recorded exact synthetic local exchanges show false positives on observation
-requests, source-clock22:01 and negative-fit adverbs. Those are corrected without
-broadening recovery authority. Both band limits remain explicit in condition
-and next check. Redundant upper-bound prose was removed because it was incorrectly
-classified as a measured score; the complete saved band remains in both places.
-A proven score-meaning question now uses the same typed renderer. An ephemeral
-request point for a proven hypothetical question is evaluated separately from
-the measured score, never added to evidence or source state. The source verifier
-distinguishes that explicitly labelled occurrence and one-sided inspection
-limits from measured assertions; later measured wrong-pair/wrong-score assertions
-remain checked. Source re-review must cover these boundaries.
+Frozen93e9 targeted provider11 completed raw9/11/CLI1; unnecessary clarifications
+closed and hypothetical point projected. Two raw rejections concern explicit
+snapshot/future uncertainty; [preserved projection](../operations/cfo-score-band-development-provider-93e9bdb91.json),
+originalSHA256c9c4733795744ef00425097569ed37cdb59d265aba9b9a2bc11b652442eb5771.
+Current renderer labels the read as the last available snapshot and distinguishes
+an unknown later assessment when a market-opening question asks about the future.
+No past automatic grade or independent verdict is relabeled.
 
+Public matrix now39journeys/78turns, retaining all original34journeys/64turns
+structurally unchanged and unchanged axes/minimum/hard-failure settings. Three
+extra point-sufficiency followups exercise below/inside/above current bands.
+Only public provenance metadata differs from baseline apart from added cases.
 Frontend typecheck/152commands/13proposals/audit0 passed on2a441; entire frontend
 tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous tested baseline.
 No new PR/CI/deployment/live acceptance. Worker gate not yet rerun. No official

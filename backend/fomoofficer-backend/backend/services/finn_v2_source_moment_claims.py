@@ -899,8 +899,9 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                 continue
             if assertion_only:
                 before, after = sentence[:number.start()], sentence[number.end():]
-                if re.search(r"\b(?:bij|als)\s+(?:een\s+)?hypothetische\s+"
-                             r"(?:benchmark(?:score)?|score)\s+(?:van\s+)?$", before, re.I):
+                if re.search(r"\b(?:(?:bij|als)\s+(?:een\s+)?hypothetische\s+"
+                             r"(?:benchmark(?:score)?|score)\s+(?:van\s+)?|"
+                             r"(?:elke|iedere)\s+hypothetische\s+(?:benchmark(?:score)?|score)\s+vanaf\s+)$", before, re.I):
                     # This occurrence is explicitly a scenario point, not a
                     # measured score. Later current assertions remain checked
                     # independently; the plan-condition guard proves its fit.

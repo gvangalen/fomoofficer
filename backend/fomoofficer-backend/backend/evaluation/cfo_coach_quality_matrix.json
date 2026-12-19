@@ -870,9 +870,14 @@
       "questions": [
         "Wat betekent de benchmark voor mijn opgeslagen AAPL/USD-plan en mijn volgende controle? Lees alleen.",
         "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
-        "Als de score later 76 is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen."
+        "Als de score later 76 is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen.",
+        "Is de score 70 genoeg voor mijn opgeslagen plan? Lees alleen."
       ],
       "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
         [
           "plan",
           "score"
@@ -902,9 +907,14 @@
       ],
       "questions": [
         "Wat betekent de benchmark voor mijn opgeslagen SOL/EUR-plan en mijn volgende controle? Lees alleen.",
-        "Voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen."
+        "Voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+        "Is de score 40 genoeg voor mijn opgeslagen plan? Lees alleen."
       ],
       "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
         [
           "plan",
           "score"
@@ -930,9 +940,14 @@
       ],
       "questions": [
         "Wat betekent de benchmark voor mijn opgeslagen SPY/USD-plan en mijn volgende controle? Lees alleen.",
-        "Valt de score dan al binnen mijn opgeslagen koopzone? Lees alleen."
+        "Valt de score dan al binnen mijn opgeslagen koopzone? Lees alleen.",
+        "Is de score 76 genoeg voor mijn opgeslagen plan? Lees alleen."
       ],
       "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
         [
           "plan",
           "score"

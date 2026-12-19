@@ -733,6 +733,7 @@ def render_coach_source_fallback(
     question: str = "", user_time_zone: str | None = None,
     selected_setup_id: int | None = None,
     hypothetical_score: Decimal | None = None,
+    hypothetical_minimum: Decimal | None = None,
 ) -> str | None:
     """Compose only requested topics from completed reads of the current turn."""
     if not asset or not topics or not evidence:
@@ -1096,7 +1097,7 @@ def render_coach_source_fallback(
                                  f"{'onder' if current < low else 'op of boven'} de ondergrens" if values[0] is not None else
                                  f"{'boven' if current > high else 'op of onder'} de bovengrens")
                 lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore {condition_text}. "
-                        f"De gelezen score is {_number(current)}, dus {relation_text}: de scorevoorwaarde is {met} vervuld.")
+                        f"De gelezen score is {_number(current)} (laatst beschikbare momentopname), dus {relation_text}: de scorevoorwaarde is {met} vervuld.")
                 if current < low:
                     lead = "Wacht met bijkopen volgens dit plan: " + lead
                     if re.search(r"\b(?:verkopen|uitstappen)\b", question,re.I):
@@ -1112,6 +1113,10 @@ def render_coach_source_fallback(
                     source_at = _source_moment(score.get("oldest_indicator_source_observed_at"), user_time_zone)
                     if source_at:
                         lead += f" De oudste indicatorbron voor die score is van {source_at}."
+                if re.search(r"\b(?:beurs|markt)\b[^;.!?]{0,40}\b(?:open|opent|opening)\b", question, re.I):
+                    lead += " Dit zegt nog niet welke score bij een latere beoordeling geldt."
+                if hypothetical_score is not None and hypothetical_minimum is not None:
+                    return None
                 if hypothetical_score is not None:
                     if (not isinstance(hypothetical_score, Decimal)
                             or not hypothetical_score.is_finite() or not 0 <= hypothetical_score <= 100):
@@ -1120,6 +1125,16 @@ def render_coach_source_fallback(
                     lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore {condition_text}. "
                             f"Bij een hypothetische score van {_number(hypothetical_score)} valt die {relation_hyp} je opgeslagen scorezone. "
                             "Dit scenario is geen nieuwe meting. "
+                            f"De laatst gelezen benchmarkscore is {_number(current)}.")
+                elif hypothetical_minimum is not None:
+                    if (not isinstance(hypothetical_minimum, Decimal)
+                            or not hypothetical_minimum.is_finite() or not 0 <= hypothetical_minimum <= 100):
+                        return None
+                    sufficient = low <= hypothetical_minimum and high == 100
+                    quantifier = 'Elke' if sufficient else 'Niet elke'
+                    lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore {condition_text}. "
+                            f"{quantifier} hypothetische score vanaf {_number(hypothetical_minimum)} valt binnen je opgeslagen scorezone. "
+                            "Dit gaat over de gevraagde ondergrens, geen nieuwe meting. "
                             f"De laatst gelezen benchmarkscore is {_number(current)}.")
                 lines[0] = lead
                 next_condition = (f"binnen {_number(low)}–{_number(high)} valt" if all(value is not None for value in values[:2]) else
