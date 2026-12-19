@@ -1,0 +1,14 @@
+{
+  "nl": {
+    "signIn": "Inloggen",
+    "loginWelcome": "Welkom terug. Ga verder met je tradingplan."
+  },
+  "en": {
+    "signIn": "Sign in",
+    "loginWelcome": "Welcome back. Continue with your trading plan."
+  },
+  "de": {
+    "signIn": "Anmelden",
+    "loginWelcome": "Willkommen zurück. Mach mit deinem Tradingplan weiter."
+  }
+}

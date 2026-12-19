@@ -1,3 +1,4 @@
+import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -57,6 +58,7 @@ export function AutomationScreen() {
   const [filter, setFilter] = useState<AutomationFilter>('all');
   const [botActionItem, setBotActionItem] = useState<AutomationBot | null>(null);
   const [botRemoveItem, setBotRemoveItem] = useState<AutomationBot | null>(null);
+  const [focusedBotId, setFocusedBotId] = useState<number | null>(null);
   const [botDetailItem, setBotDetailItem] = useState<AutomationBot | null>(null);
   const [botEditItem, setBotEditItem] = useState<AutomationBot | null>(null);
   const activeAsset = context.asset;
@@ -132,12 +134,8 @@ export function AutomationScreen() {
     Boolean(decisionResource.data);
   const visibleTopBot = topBot;
   const visibleBots = filteredBots.length > 0 ? sortAutomationBots(filteredBots, activeAsset) : [];
+  const focusedBot = visibleBots.find(bot => bot.id === focusedBotId) || visibleBots[0];
   const loading = (configsResource.loading || portfoliosResource.loading) && bots.length === 0;
-
-  async function openBot(bot: AutomationBot) {
-    await triggerHaptic('selection');
-    setBotDetailItem(bot);
-  }
 
   async function openBotActions(bot: AutomationBot) {
     await triggerHaptic('selection');
@@ -187,9 +185,10 @@ export function AutomationScreen() {
         decisionResource.refresh();
       }}
     >
+      <DesktopPageHeader page="bots" />
       <View style={[styles.automationSection, { gap: 12 }]}>
         <View style={styles.automationBotsHeader}>
-          <Text style={{ color: colors.text, fontSize: 28, fontWeight: '700' }}>Bots</Text>
+          <Text style={{color:colors.text,fontSize:18,fontWeight:'600'}}>Bots</Text>
           <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'automation-new', symbol: null, quoteCurrency: null, prefill: translate(language, 'automation.emptyPrompt') })} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={styles.automationNewBotLink}>+ {translate(language, 'automation.newBot')}</Text>
           </Pressable>
@@ -225,12 +224,15 @@ export function AutomationScreen() {
             colors={colors}
             filter={filter}
             liveCount={liveBots.length}
-            onAskFinn={openBot}
+            onAskFinn={(bot) => setFocusedBotId(bot.id)}
             onChangeFilter={setFilter}
             onDeleteBot={promptDeleteBot}
             onEditBot={editBot}
             onOpenActions={openBotActions}
           />
+          {focusedBot ? <View style={{borderWidth:1,borderColor:colors.border,borderRadius:16,padding:20}}>
+            <AutomationBotDetailSheet key={focusedBot.id} bot={focusedBot} onEdit={() => editBot(focusedBot)} onAskFinn={() => openFinn({ source: 'automation-focused-bot', symbol: focusedBot.symbol, quoteCurrency: focusedBot.quoteCurrency, prefill: `Bespreek de status van ${focusedBot.name}.` })}/>
+          </View>:null}
         </>
       ) : null}
 
@@ -1547,6 +1549,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   automationBotList: {
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    paddingHorizontal: 12,
     marginTop: theme.spacing.md,
   },
   automationBotMeta: {
@@ -1586,6 +1592,8 @@ const styles = StyleSheet.create({
     ...typography.listRowTitle,
   },
   automationBotsHeader: {
+    flexWrap: 'wrap',
+    gap: 12,
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1648,7 +1656,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   automationSection: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     paddingVertical: theme.spacing.md,
   },
   automationSummaryPill: {

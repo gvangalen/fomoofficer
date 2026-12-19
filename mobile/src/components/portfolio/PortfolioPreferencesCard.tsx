@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { useAuth } from '../../auth/AuthProvider';
@@ -6,11 +7,11 @@ import { allocationKeys, cashPreferenceKey, confirmedAllocationGoal, parseAlloca
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 type Proposal = { status: string; proposal?: Allocation & { environment: string; explanation?: string; assumptions?: string }; crypto_asset?: string };
 /** Mount keyed by account/environment. Profile hosts editor; Portfolio only confirms summaries. */
-export function PortfolioPreferencesCard(props: { environment: 'live' | 'paper'; editor?: boolean; onEdit?: () => void; cashPercent?: number | null }) {
+export function PortfolioPreferencesCard(props: { environment: 'live' | 'paper'; editor?: boolean; onEdit?: () => void; cashPercent?: number | null; allocation?: ReactNode }) {
   const { user } = useAuth();
   return <PreferencesBody key={`${user?.id}:${props.environment}:${Boolean(props.editor)}`} {...props} />;
 }
-function PreferencesBody({environment, editor=false, onEdit, cashPercent}: {environment:'live'|'paper';editor?:boolean;onEdit?:()=>void;cashPercent?:number|null}) {
+function PreferencesBody({environment, editor=false, onEdit, cashPercent, allocation}: {environment:'live'|'paper';editor?:boolean;onEdit?:()=>void;cashPercent?:number|null;allocation?:ReactNode}) {
   const { appearance, language }=useAppPreferences(); const colors=preferenceColors(appearance);
   const [goal,setGoal]=useState(''); const [draft,setDraft]=useState<Allocation|null>(null);
   const [proposal,setProposal]=useState<Proposal|null>(null); const [ready,setReady]=useState(false);
@@ -32,11 +33,11 @@ function PreferencesBody({environment, editor=false, onEdit, cashPercent}: {envi
   async function save(values:Record<string,unknown>, success:string){if(lock.current||!ready)return false;lock.current=true;setSaving(true);setError(null);setNotice('');try{await apiClient.request('/api/assistant/preferences',{method:'PATCH',body:values});if(alive.current)setNotice(success);return true;}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Opslaan mislukt.');throw e;}finally{lock.current=false;if(alive.current)setSaving(false);}}
   const confirmedTarget=parseAllocationGoal(goal);
   const button={minHeight:44,padding:12,borderRadius:12,justifyContent:'center' as const};
-  return <View style={{gap:12,padding:16,borderWidth:1,borderColor:colors.border,borderRadius:20,backgroundColor:colors.surface}}>
-    <Text style={{color:colors.text,fontSize:18,fontWeight:'700'}}>Jouw portefeuilledoel · {environment==='live'?'Live':'Paper'}</Text>
+  return <View style={{gap:12,padding:20,borderWidth:1,borderColor:colors.border,borderRadius:16,backgroundColor:colors.surface}}>
+    <Text style={{color:colors.text,fontSize:18,fontWeight:'600'}}>Jouw portefeuilledoel · {environment==='live'?'Live':'Paper'}</Text>
     {!ready&&!error?<ActivityIndicator color={colors.accent}/>:null}
     {goal?<Text style={{color:colors.text}}>{goal}</Text>:null}
-    {!goal&&draft?<><Text style={{color:colors.text}}>Voorstel van CFO op basis van je profiel en setups</Text><View style={{flexDirection:'row',gap:12}}>{allocationKeys.map(key=><View key={key} style={{flex:1}}><Text style={{color:colors.textMuted}}>{key==='stocks'?'Aandelen/ETF’s':key==='crypto'?(proposal?.crypto_asset==='BTC'?'Bitcoin':'Crypto'):'Cash'}</Text>{editor?<TextInput accessibilityLabel={`${key} percentage`} editable={!saving} keyboardType="number-pad" value={Number.isFinite(draft[key])?String(draft[key]):''} onChangeText={value=>setDraft({...draft,[key]:value===''?Number.NaN:Number(value)})} style={{...button,color:colors.text,borderWidth:1,borderColor:colors.border}}/>:<Text style={{color:colors.text,fontSize:23,fontWeight:'700'}}>{draft[key]}%</Text>}</View>)}</View></>:null}
+    {!goal&&draft?<><Text style={{color:colors.text}}>Voorstel van CFO op basis van je profiel en setups</Text><View style={{flexDirection:'row',gap:12}}>{allocationKeys.map(key=><View key={key} style={{flex:1}}><Text style={{color:colors.textMuted}}>{key==='stocks'?'Aandelen/ETF’s':key==='crypto'?(proposal?.crypto_asset==='BTC'?'Bitcoin':'Crypto'):'Cash'}</Text>{editor?<TextInput accessibilityLabel={`${key} percentage`} editable={!saving} keyboardType="number-pad" value={Number.isFinite(draft[key])?String(draft[key]):''} onChangeText={value=>setDraft({...draft,[key]:value===''?Number.NaN:Number(value)})} style={{...button,color:colors.text,borderWidth:1,borderColor:colors.border}}/>:<Text style={{color:colors.text,fontSize:24,fontWeight:'600'}}>{draft[key]}%</Text>}</View>)}</View></>:null}
     {editor&&goal&&draft?<View style={{gap:8}}>{allocationKeys.map(key=><TextInput key={key} accessibilityLabel={`${key} percentage`} editable={!saving} keyboardType="number-pad" value={Number.isFinite(draft[key])?String(draft[key]):''} onChangeText={value=>setDraft({...draft,[key]:value===''?Number.NaN:Number(value)})} style={{...button,color:colors.text,borderWidth:1,borderColor:colors.border}}/>)}</View>:null}
     {editor&&proposal?.proposal?<><Text style={{color:colors.textMuted}}>{proposal.proposal.explanation}</Text><Text style={{color:colors.textMuted}}>{proposal.proposal.assumptions}</Text></>:null}
     {!goal&&proposal&&proposal.status!=='ready'?<Text style={{color:colors.textMuted}}>CFO heeft meer profielinformatie nodig voor een passend voorstel.</Text>:null}
@@ -45,6 +46,7 @@ function PreferencesBody({environment, editor=false, onEdit, cashPercent}: {envi
     <Text style={{color:colors.textMuted}}>Een bevestigd doel geldt voor je beleggingsportefeuille. Dit plaatst geen orders.</Text>
     {cashPercent!=null?<Text style={{color:colors.text}}>Huidig cashaandeel: {cashPercent.toFixed(1)}%</Text>:null}
     {cashPercent!=null&&confirmedTarget?<Text style={{color:colors.textMuted}}>Cash wijkt {(cashPercent-confirmedTarget.cash)>=0?'+':''}{(cashPercent-confirmedTarget.cash).toFixed(1)} procentpunt af van je bevestigde doel ({confirmedTarget.cash}%).</Text>:null}
+    {allocation}
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:colors.text,flex:1}}>Cashmelding voor {environment==='live'?'Live':'Paper'}</Text><Switch disabled={!ready||saving} value={cashEnabled} onValueChange={setCashEnabled}/></View>
     <Text style={{color:colors.textMuted}}>CFO waarschuwt wanneer je cashaandeel onder jouw percentage zakt.</Text>
     {cashEnabled?<TextInput accessibilityLabel="Cashmelding onder percentage" editable={!saving} keyboardType="number-pad" placeholder="1–99%" value={cash} onChangeText={setCash} style={{...button,color:colors.text,borderWidth:1,borderColor:colors.border}}/>:null}

@@ -1,9 +1,10 @@
+import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { PaperCashTransfer } from '../components/portfolio/PaperCashTransfer';
 import { useAuth } from '../auth/AuthProvider';
 import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { ScreenContainer } from '../components/layout/ScreenContainer';
@@ -82,14 +83,15 @@ export function PortfolioScreen() {
     <View style={styles.page}>
     <View style={styles.header}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
-      <View style={[styles.switch, { borderColor: colors.border }]}>
+      <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><View style={[styles.switch, { borderColor: colors.border }]}>
         {(['live', 'paper'] as Environment[]).map((item) => <Pressable key={item}
           accessibilityRole="button" accessibilityState={{ selected: environment === item }}
           onPress={() => setEnvironment(item)} style={[styles.switchButton, environment === item && { backgroundColor: colors.accent }]}>
           <Text style={{ color: environment === item ? '#fff' : colors.text }}>{label(item)}</Text>
         </Pressable>)}
-      </View>
+      </View><Pressable accessibilityRole="button" accessibilityLabel={language==='nl'?'Portfolio vernieuwen':'Refresh portfolio'} onPress={() => { overview.refresh(); history.refresh(); }} style={{borderRadius:12,borderWidth:1,borderColor:colors.border,padding:12}}><Feather name="refresh-cw" size={18} color={colors.text}/></Pressable></View>
     </View>
+    <Text style={{ color: colors.textDim, fontSize: 14, lineHeight: 20 }}>{language === 'nl' ? 'Bekijk je brokerbezit, Paper-portefeuille en botresultaten.' : language === 'de' ? 'Brokerbestände, Paper-Portfolio und Bot-Ergebnisse.' : 'View broker holdings, your Paper portfolio and bot results.'}</Text>
     {environment === 'paper' && <Text style={[styles.note, { color: colors.textDim }]}>{label('paperMoney')}</Text>}
     {environment === 'live' && data?.exchange_name && <View style={styles.brokerLine}>
       <View style={styles.statusDot} />
@@ -97,11 +99,39 @@ export function PortfolioScreen() {
     </View>}
     {overview.error && <Text style={[styles.notice, { color: colors.danger }]}>{label('loadError')}</Text>}
     {status && <Text style={[styles.notice, { color: colors.warning }]}>{status}</Text>}
+    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings')} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.visibleAllocation')}</Text>
+      <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
+        invested={valuationAvailable ? global?.current_position_value : null}
+        total={valuationAvailable ? global?.total_equity : null}
+        cashLabel={label('cash')} investedLabel={label('positions')} unknown={label('unknown')} money={money} colors={colors} locale={locale} />
+    </View></>} />
+    <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); setTrades([]); }} />
+    {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
+      <Text style={[styles.small,{color:colors.textDim}]}>EUR-cash: {money(global?.cash_balance)}</Text>
+      {data.broker_holdings?.length ? <ScrollView horizontal showsHorizontalScrollIndicator style={{marginTop:16}}><View style={{minWidth:320}}>
+        <View style={[styles.holdingRow,{borderBottomColor:colors.border}]}><Text style={[styles.holdingAsset,{color:colors.textDim}]}>{label('asset')}</Text><Text style={[styles.holdingQuantity,{color:colors.textDim}]}>{label('quantity')}</Text><Text style={[styles.holdingValue,{color:colors.textDim}]}>{label('value')}</Text></View>
+        {data.broker_holdings.map(holding=><View key={holding.asset} style={[styles.holdingRow,{borderBottomColor:colors.borderSubtle}]}>
+          <Text style={[styles.holdingAsset,{color:colors.text,fontWeight:'600'}]}>{holding.asset}</Text><Text style={[styles.holdingQuantity,{color:colors.text}]}>{isKnown(holding.quantity)?new Intl.NumberFormat(locale,{maximumFractionDigits:8}).format(holding.quantity):'—'}</Text><Text style={[styles.holdingValue,{color:colors.text}]}>{money(holding.value_eur)}</Text>
+        </View>)}
+      </View></ScrollView>:<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
+    </View>:null}
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.eyebrow, { color: colors.textDim }]}>{label('total')}</Text>
-      <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.equity, { color: colors.text }]}>{money(valuationAvailable ? global?.total_equity : null)}</Text>
-      <Text style={[styles.small, { color: colors.textDim }]}>{label('readAt')}: {time(data?.read_at) ?? label('unknown')}</Text>
-      {data?.valuation_as_of && <Text style={[styles.small, { color: colors.textDim }]}>{label('asOf')}: {time(data.valuation_as_of)}</Text>}
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
+
+      <View style={styles.metricGrid}>
+        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} />
+        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} />
+        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} />
+        <Metric label={label('result')} value={money(result)} colors={colors} />
+      </View>
+      <Text style={[styles.small,{color:colors.textDim}]}>{label('readAt')}: {time(data?.read_at) ?? label('unknown')}</Text>
+      {data?.valuation_as_of ? <Text style={[styles.small,{color:colors.textDim}]}>{label('asOf')}: {time(data.valuation_as_of)}</Text>:null}
+      {environment === 'live' ? <Text style={[styles.small,{color:colors.textDim}]}>{label('availableCash')}: {money(data?.available_cash_eur)}</Text>:null}
+      {environment === 'live' && isKnown(data?.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
+        <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
+      {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
     </View>
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('history')}</Text>
@@ -114,44 +144,10 @@ export function PortfolioScreen() {
         </Text>
       </Pressable>)}</View>
       {historyPoints.length > 0 ? <PortfolioLine points={historyPoints}
-        width={Math.max(220, windowWidth - 80)} color={colors.accent} label={label('history')} locale={locale} />
+        width={Math.max(120, windowWidth - 140)} color={colors.accent} label={label('history')} locale={locale} />
         : <Text style={[styles.notice, { color: colors.textDim }]}>{overview.error || history.error ? label('historyError')
           : environment === 'live' ? label('liveHistoryPending') : label('noHistory')}</Text>}
       {environment === 'live' && historyPoints.length === 1 && <Text style={[styles.notice, { color: colors.textDim }]}>{label('firstLiveHistoryPoint')}</Text>}
-    </View>
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.visibleAllocation')}</Text>
-      <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
-        invested={valuationAvailable ? global?.current_position_value : null}
-        total={valuationAvailable ? global?.total_equity : null}
-        cashLabel={label('cash')} investedLabel={label('positions')} unknown={label('unknown')} money={money} colors={colors} locale={locale} />
-    </View>
-    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings')} />
-    <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); setTrades([]); }} />
-    {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
-      <Text style={[styles.small,{color:colors.textDim}]}>EUR-cash: {money(global?.cash_balance)}</Text>
-      {data.broker_holdings?.length ? data.broker_holdings.map(holding=><View key={holding.asset} style={{paddingVertical:12,borderBottomWidth:1,borderColor:colors.border}}>
-        <View style={{flexDirection:'row',justifyContent:'space-between',gap:12}}><Text style={{color:colors.text,fontWeight:'700'}}>{holding.asset}</Text><Text style={{color:colors.text}}>{money(holding.value_eur)}</Text></View>
-        <Text style={{color:colors.textDim}}>Aantal: {isKnown(holding.quantity)?new Intl.NumberFormat(locale,{maximumFractionDigits:8}).format(holding.quantity):'—'}</Text>
-      </View>):<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
-    </View>:null}
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
-      <View style={styles.dailyRow}>
-        <Text style={[styles.small, { color: colors.textDim }]}>{translate(language, 'portfolio.today')}</Text>
-        <Text style={[styles.dailyValue, { color: colors.textDim }]}>—</Text>
-        <Text style={[styles.small, { color: colors.textDim }]}>{label('unknown')}</Text>
-      </View>
-      <View style={[styles.metricGrid, { borderColor: colors.border }]}>
-        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} />
-        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} />
-        <Metric label={label('result')} value={money(result)} colors={colors} />
-        {environment === 'live' && <Metric label={label('availableCash')} value={money(data?.available_cash_eur)} colors={colors} />}
-      </View>
-      {environment === 'live' && isKnown(data?.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
-        <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
-      {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
     </View>
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('byBot')}</Text>
@@ -248,33 +244,30 @@ function PortfolioAllocation({ allocations, cash, invested, total, cashLabel, in
     && Math.abs(cash + invested - total) <= Math.max(0.02, total * 0.000001);
   const verifiedEntries = Object.entries(allocations || {}).filter(([,value])=>isKnown(value)&&value>=0);
   const exact = available && Object.values(allocations || {}).every(value=>isKnown(value)&&value>=0) && verifiedEntries.length>0 && Math.abs(verifiedEntries.reduce((sum,[,value])=>sum+value,0)-100)<0.02;
-  const palette=['#2563EB','#142341','#44a5bd','#8b9bca','#b0c1db'];
+  const palette=['#315cf5','#0f1b3d','#44a5bd','#8b9bca','#b0c1db'];
   const slices = exact ? verifiedEntries.map(([name,pct],index)=>({label:name==='Cash'?cashLabel:name,value:total!*pct/100,color:palette[index%palette.length]})) : available ? [
     { label: investedLabel, value: invested!, color: '#2563EB' },
     { label: cashLabel, value: cash!, color: '#142341' },
   ] : [];
-  const circumference = 2 * Math.PI * 48;
+  const circumference = 2 * Math.PI * 62.5;
   let offset = 0;
   const percent = (value: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value);
   return <View style={styles.allocation}>
     <View style={styles.ring} accessibilityLabel={available ? slices.map((slice) => `${slice.label}: ${percent(slice.value / total!)}`).join(', ') : unknown}>
-      <Svg width={128} height={128}>
-        <Circle cx={64} cy={64} r={48} stroke="#E9EEF6" strokeWidth={19} fill="none" />
+      <Svg width={176} height={176}>
+        <Circle cx={88} cy={88} r={62.5} stroke="#E9EEF6" strokeWidth={27} fill="none" />
         {slices.map((slice) => {
           const fraction = slice.value / total!;
           const dashOffset = -offset * circumference;
           offset += fraction;
-          return fraction > 0 && <Circle key={slice.label} cx={64} cy={64} r={48} stroke={slice.color} strokeWidth={19} fill="none"
-            strokeDasharray={`${fraction * circumference} ${circumference}`} strokeDashoffset={dashOffset} rotation={-90} origin="64,64" />;
+          return fraction > 0 && <Circle key={slice.label} cx={88} cy={88} r={62.5} stroke={slice.color} strokeWidth={27} fill="none"
+            strokeDasharray={`${fraction * circumference} ${circumference}`} strokeDashoffset={dashOffset} rotation={-90} origin="88,88" />;
         })}
       </Svg>
-      <View pointerEvents="none" style={styles.ringCenter}><Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{available ? '100%' : '—'}</Text></View>
     </View>
     <View style={styles.legend}>{available ? slices.map((slice) => <View key={slice.label} style={styles.legendItem}>
       <View style={styles.legendTitle}><View style={[styles.legendDot, { backgroundColor: slice.color }]} />
-        <Text style={{ color: colors.textDim, fontSize: 12 }}>{slice.label}</Text></View>
-      <Text style={{ color: colors.text, fontSize: 17, fontWeight: '700' }}>{percent(slice.value / total!)}</Text>
-      <Text style={{ color: colors.textDim, fontSize: 12 }}>{money(slice.value)}</Text>
+        <Text numberOfLines={1} style={{ color: colors.textDim, fontSize: 12, flex: 1 }}>{slice.label}</Text><Text style={{ color: colors.textDim, fontSize: 12 }}>{percent(slice.value / total!)}</Text></View>
     </View>) : <Text style={{ color: colors.textDim }}>{unknown}</Text>}</View>
   </View>;
 }
@@ -285,7 +278,11 @@ function Metric({ label, value, colors }: { label: string; value: string; colors
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  page: { padding: 0, gap: 24 },
+  holdingRow: {flexDirection:'row',borderBottomWidth:1,paddingVertical:12,gap:12},
+  holdingAsset: {width:56,fontSize:14},
+  holdingQuantity: {width:116,fontSize:14,fontVariant:['tabular-nums']},
+  holdingValue: {width:124,fontSize:14,textAlign:'right',fontVariant:['tabular-nums']},
   brokerLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 14 },
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#94A3B8' },
   eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
@@ -295,23 +292,23 @@ const styles = StyleSheet.create({
   periods: { flexDirection: 'row', marginTop: 18, gap: 8 },
   periodButton: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: 9, borderRadius: 8 },
   periodSelected: { backgroundColor: '#EEF4FF' },
-  allocation: { flexDirection: 'row', alignItems: 'center', gap: 24, marginTop: 12 },
-  ring: { width: 128, height: 128 },
+  allocation: { alignItems: 'center', gap: 16, marginTop: 12 },
+  ring: { width: 176, height: 176 },
   ringCenter: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
-  legend: { flex: 1, gap: 16 },
-  legendItem: { gap: 4 },
+  legend: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  legendItem: { flexBasis: '44%', flexGrow: 1, gap: 4 },
   legendTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
-  header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  title: { flexShrink: 1, fontSize: 28, fontWeight: '700', letterSpacing: -0.8 },
+  header: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16 },
+  title: { flexShrink: 1, fontSize: 30, fontWeight: '700', letterSpacing: -0.8 },
   switch: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', padding: 3 },
   switchButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 7 },
   note: { fontSize: 12, marginTop: 10, marginBottom: 16 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 16, marginBottom: 16 },
-  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, paddingTop: 18 },
-  metric: { width: '50%', paddingBottom: 16 },
-  metricValue: { fontSize: 18, fontWeight: '700', marginTop: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 20, marginBottom: 0 },
+  metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  metric: { flexBasis: '44%', flexGrow: 1, minWidth: 0 },
+  metricValue: { fontSize: 20, fontWeight: '700', marginTop: 4 },
+  sectionTitle: { fontSize: 18, fontWeight: '600', marginBottom: 8 },
   small: { fontSize: 12 },
   notice: { fontSize: 14, marginTop: 16, lineHeight: 20 },
   assetBadge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EEF4FF' },

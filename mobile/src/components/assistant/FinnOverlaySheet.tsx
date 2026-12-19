@@ -297,8 +297,7 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
       >
         <View style={styles.sheetWrap} pointerEvents="box-none">
           <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
-              <GlassBackdrop />
+            <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: appearance === 'light' ? '#FCFDFE' : colors.surface }]}>
               <View style={styles.headerIdentity}>
                 <View style={styles.logo}>
                   <Text style={styles.logoText}>F</Text>
@@ -395,8 +394,11 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
                           styles.message,
                           {
                             alignSelf: isUser ? 'flex-end' : 'stretch',
-                            backgroundColor: isUser ? colors.backgroundSoft : colors.surface,
-                            borderColor: isUser ? colors.border : 'transparent',
+                            backgroundColor: isUser ? appearance === 'light' ? '#EDF2FF' : '#172554' : 'transparent',
+                            borderColor: 'transparent',
+                            maxWidth: isUser ? '90%' : '100%',
+                            paddingHorizontal: isUser ? 16 : 0,
+                            paddingVertical: isUser ? 12 : 0,
                           },
                         ]}
                       >
@@ -484,7 +486,7 @@ const styles = StyleSheet.create({
   },
   composer: {
     alignItems: 'center',
-    borderRadius: 24,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
     flexDirection: 'row',
@@ -499,7 +501,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   feed: {
-    gap: 10,
+    gap: 24,
     paddingBottom: 20,
   },
   feedbackActions: { flexDirection: 'row', gap: 4, marginTop: 6 },
@@ -608,9 +610,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   messageText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '400',
-    lineHeight: 22,
+    lineHeight: 24,
   },
   emphasis: {
     fontWeight: '700',

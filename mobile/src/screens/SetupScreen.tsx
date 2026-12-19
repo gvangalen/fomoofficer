@@ -1,3 +1,4 @@
+import { DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
 import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
@@ -19,7 +20,6 @@ import { SwipeActionRow } from '../components/rows/SwipeActionRow';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
 import { StrategyCard } from '../components/StrategyCard';
-import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, statusTones, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -457,28 +457,7 @@ export function SetupScreen() {
         <LoadingSkeletonCard />
       ) : (
         <>
-          <WorkflowStepsRail
-            steps={[
-              {
-                body: translate(language, 'myPlan.workflowStepSetup'),
-                icon: 'layers',
-                step: 1,
-                title: translate(language, 'myPlan.setupLabel'),
-              },
-              {
-                body: translate(language, 'myPlan.workflowStepStrategy'),
-                icon: 'target',
-                step: 2,
-                title: translate(language, 'myPlan.strategyLabel'),
-              },
-              {
-                body: translate(language, 'myPlan.workflowStepPlan'),
-                icon: 'shield',
-                step: 3,
-                title: 'Plan',
-              },
-            ]}
-          />
+          <DesktopPlanIntro onCreate={() => setManualSetupId(null)} planName={setup.id ? activePlanItem.name : undefined} hasStrategy={hasLinkedStrategy} />
           {setup.id ? <ActivePlanWorkspaceCard
             botDecision={botDecision}
             decisionState={decisionState}
@@ -994,7 +973,7 @@ function BestMatchingSetupCard({ setup, onPress }: { setup: SetupSummary; onPres
         await triggerHaptic('selection');
         onPress();
       }}
-      style={({ pressed }) => [pressed && styles.pressed, { paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.lg }]}
+      style={({ pressed }) => [pressed && styles.pressed, { paddingVertical: theme.spacing.md, paddingHorizontal: 0 }]}
     >
       <View style={styles.sectionTop}>
         <View style={styles.flexText}>
@@ -2582,7 +2561,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: theme.spacing.md,
     minHeight: 52,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   primaryActionButtonText: {
     color: '#ffffff',
@@ -2846,7 +2825,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -3016,7 +2995,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     borderWidth: 1,
     gap: theme.spacing.sm,
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 0,
     paddingHorizontal: 20,
     paddingVertical: 20,
@@ -3059,7 +3038,7 @@ const styles = StyleSheet.create({
   botRow: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     gap: theme.spacing.md,
   },
   botIcon: {
@@ -3332,7 +3311,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     marginBottom: theme.spacing.md,
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     padding: 2,
   },
   tabButton: {
@@ -3414,7 +3393,7 @@ const styles = StyleSheet.create({
   deepSection: {
     gap: theme.spacing.md,
     marginTop: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   deepSectionTitle: {
     color: theme.colors.text,
@@ -3486,7 +3465,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   myPlanSection: {
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 0,
     paddingVertical: 8,
   },
@@ -3801,7 +3780,7 @@ const styles = StyleSheet.create({
   heroCard: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     marginTop: theme.spacing.md,
   },
   heroKicker: {
@@ -3919,7 +3898,7 @@ const styles = StyleSheet.create({
   plainCard: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     marginTop: theme.spacing.md,
   },
   plainCardTitle: {

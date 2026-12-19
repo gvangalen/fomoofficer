@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,11 +14,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../auth/AuthProvider';
-import { CardShell } from '../components/cards/CardShell';
 import { StatusChip } from '../components/layout/StatusChip';
 import { theme } from '../constants/theme';
 import { translate } from '../i18n';
-import { useAppPreferences } from '../preferences/AppPreferencesProvider';
+import desktopAuthCopy from '../components/workspace/desktopAuthCopy.json';
+import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import { authApi } from '../services/authApi';
 import { API_BASE_URL } from '../services/apiClient';
 import { triggerHaptic } from '../utils/haptics';
@@ -35,6 +36,9 @@ const DEV_PREFILL_PASSWORD = __DEV__ ? (
 export function LoginScreen() {
   const { error, loading, login } = useAuth();
   const { language } = useAppPreferences();
+  const colors = preferenceColors('light');
+  const styles = createStyles(colors);
+  const desktopAuth = desktopAuthCopy[language as keyof typeof desktopAuthCopy] || desktopAuthCopy.nl;
   const [healthState, setHealthState] = useState<HealthState>('checking');
   const [email, setEmail] = useState(DEV_PREFILL_EMAIL);
   const [password, setPassword] = useState(DEV_PREFILL_PASSWORD);
@@ -138,7 +142,7 @@ export function LoginScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View>
             <View style={styles.topRow}>
-              <StatusChip compact label={translate(language, 'login.mobile')} tone="accent" />
+              <Image source={require('../../assets/fomoofficer-icon.png')} style={{width:44,height:44}}/><Text style={{fontSize:24,fontWeight:'700',color:colors.text}}>Fomo Officer</Text>
               {__DEV__ ? <StatusChip
                 compact
                 label={
@@ -152,14 +156,14 @@ export function LoginScreen() {
               /> : null}
             </View>
             <Text style={styles.title}>
-              {translate(language, mode === 'login' ? 'login.title' : mode === 'register' ? 'login.registerTitle' : 'login.resetTitle')}
+              {mode === 'login' ? desktopAuth.signIn : translate(language, mode === 'register' ? 'login.registerTitle' : 'login.resetTitle')}
             </Text>
             <Text style={styles.subtitle}>
-              {translate(language, mode === 'login' ? 'login.subtitle' : mode === 'register' ? 'login.registerSubtitle' : 'login.resetSubtitle')}
+              {mode === 'login' ? desktopAuth.loginWelcome : translate(language, mode === 'register' ? 'login.registerSubtitle' : 'login.resetSubtitle')}
             </Text>
           </View>
 
-          <CardShell emphasis="primary">
+          <View>
             {mode === 'register' ? (
               <>
                 <Text style={styles.formLabel}>{translate(language, 'login.name')}</Text>
@@ -278,7 +282,7 @@ export function LoginScreen() {
               <Text style={styles.securityDivider}>·</Text>
               <Text style={styles.securityText}>{translate(language, 'login.autoRefresh')}</Text>
             </View> : null}
-          </CardShell>
+          </View>
 
           {__DEV__ ? <Text style={styles.meta}>API: {API_BASE_URL}</Text> : null}
         </ScrollView>
@@ -287,21 +291,19 @@ export function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ReturnType<typeof preferenceColors>) => StyleSheet.create({
   button: {
     alignItems: 'center',
-    backgroundColor: theme.colors.accent,
+    backgroundColor: colors.accent,
     borderRadius: theme.radius.button,
     justifyContent: 'center',
     marginTop: theme.spacing.lg,
-    minHeight: 50,
+    minHeight: 56,
   },
   buttonText: {
     color: theme.colors.white,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
+    fontSize: 16,
+    fontWeight: '600',
   },
   container: {
     flexGrow: 1,
@@ -313,14 +315,14 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   error: {
-    color: theme.colors.danger,
+    color: colors.danger,
     fontSize: theme.typography.small,
     fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.md,
   },
   status: {
-    color: theme.colors.text,
+    color: colors.text,
     fontSize: theme.typography.body,
     lineHeight: 22,
     marginTop: theme.spacing.md,
@@ -336,61 +338,59 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
   },
   linkText: {
-    color: theme.colors.accent,
+    color: colors.accent,
     fontSize: theme.typography.small,
     fontWeight: '700',
   },
   formLabel: {
-    color: theme.colors.textDim,
-    fontSize: theme.typography.label,
-    fontWeight: '700',
-    letterSpacing: 0.8,
+    color: colors.textDim,
+    fontSize: 14,
+    fontWeight: '600',
     marginBottom: theme.spacing.xs,
     marginTop: theme.spacing.md,
-    textTransform: 'uppercase',
   },
   input: {
-    backgroundColor: theme.colors.backgroundSoft,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 12,
     borderWidth: 1,
-    color: theme.colors.text,
-    fontSize: theme.typography.body,
-    fontWeight: '700',
-    minHeight: 50,
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '400',
+    minHeight: 56,
     paddingHorizontal: theme.spacing.md,
   },
   keyboard: {
     flex: 1,
   },
   meta: {
-    color: theme.colors.textDim,
+    color: colors.textDim,
     fontSize: theme.typography.small,
     fontWeight: '700',
     textAlign: 'center',
   },
   passwordInput: {
-    color: theme.colors.text,
+    color: colors.text,
     flex: 1,
-    fontSize: theme.typography.body,
-    fontWeight: '700',
-    minHeight: 50,
+    fontSize: 16,
+    fontWeight: '400',
+    minHeight: 56,
     paddingHorizontal: theme.spacing.md,
   },
   passwordRow: {
     alignItems: 'center',
-    backgroundColor: theme.colors.backgroundSoft,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
   },
   passwordToggle: {
     alignItems: 'center',
-    borderLeftColor: theme.colors.border,
+    borderLeftColor: colors.border,
     borderLeftWidth: 1,
     justifyContent: 'center',
-    minHeight: 50,
+    minHeight: 56,
     paddingHorizontal: theme.spacing.md,
   },
   pressed: {
@@ -398,18 +398,18 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   safeArea: {
-    backgroundColor: theme.colors.background,
+    backgroundColor: colors.background,
     flex: 1,
   },
   subtitle: {
-    color: theme.colors.textMuted,
+    color: colors.textMuted,
     fontSize: theme.typography.body,
     fontWeight: '600',
     lineHeight: 23,
     marginTop: theme.spacing.md,
   },
   securityDivider: {
-    color: theme.colors.textDim,
+    color: colors.textDim,
     fontSize: theme.typography.small,
     fontWeight: '700',
   },
@@ -420,18 +420,18 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
   },
   securityText: {
-    color: theme.colors.textDim,
+    color: colors.textDim,
     fontSize: theme.typography.small,
     fontWeight: '700',
   },
   toggleText: {
-    color: theme.colors.accent,
+    color: colors.accent,
     fontSize: theme.typography.small,
     fontWeight: '700',
   },
   title: {
-    color: theme.colors.text,
-    fontSize: 28,
+    color: colors.text,
+    fontSize: 36,
     fontWeight: '700',
     lineHeight: 39,
     marginTop: theme.spacing.md,

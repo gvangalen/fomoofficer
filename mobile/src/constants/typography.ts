@@ -10,7 +10,7 @@ export const typography = {
   } satisfies TextStyle,
   sectionTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.3,
     lineHeight: 24,
   } satisfies TextStyle,
@@ -32,8 +32,8 @@ export const typography = {
     lineHeight: 26,
   } satisfies TextStyle,
   cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
     letterSpacing: -0.2,
     lineHeight: 22,
   } satisfies TextStyle,

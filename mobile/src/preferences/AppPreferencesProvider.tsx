@@ -181,7 +181,7 @@ export function preferenceColors(appearance: AppAppearance) {
   return {
     background: '#FFFFFF',
     backgroundSoft: '#F8FAFC',
-    border: '#CBD5E1',
+    border: '#E2E8F0',
     borderStrong: '#94A3B8',
     borderSubtle: '#F1F5F9',
     surface: '#FFFFFF',
@@ -190,7 +190,7 @@ export function preferenceColors(appearance: AppAppearance) {
     text: '#0F172A',
     textDim: '#64748B',
     textMuted: '#64748B',
-    textSoft: '#1E293B',
+    textSoft: '#334155',
     accent: '#2563EB',
     success: '#10B981',
     warning: '#F59E0B',

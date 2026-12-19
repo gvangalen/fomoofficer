@@ -1,3 +1,4 @@
+import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { TradeReviewList } from '../components/reports/TradeReviewList';
 import { useAuth } from '../auth/AuthProvider';
 import { ReportActions } from '../components/reports/ReportActions';
@@ -13,7 +14,6 @@ import { InsightCard } from '../components/cards/InsightCard';
 import { LoadingSkeletonCard } from '../components/layout/LoadingSkeletonCard';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { StatusChip } from '../components/layout/StatusChip';
-import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
 import { SegmentedControl } from '../components/layout/SegmentedControl';
 import { StatusTone, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -190,29 +190,8 @@ export function ReportScreen() {
       refreshing={reportResource.refreshing}
       onRefresh={reportResource.refresh}
     >
-      <WorkflowStepsRail
-        steps={[
-          {
-            body: translate(language, 'report.workflowStepResultBody'),
-            icon: 'file-text',
-            step: 1,
-            title: translate(language, 'report.workflowStepResultTitle'),
-          },
-          {
-            body: translate(language, 'report.workflowStepReviewBody'),
-            icon: 'check-circle',
-            step: 2,
-            title: translate(language, 'report.workflowStepReviewTitle'),
-          },
-          {
-            body: translate(language, 'report.workflowStepReportBody'),
-            icon: 'book-open',
-            step: 3,
-            title: translate(language, 'report.workflowStepReportTitle'),
-          },
-        ]}
-      />
-
+      <DesktopPageHeader page="report" />
+      <TradeReviewList key={`${user?.id}:${route.params?.tradeReviewId||0}`} initialReviewId={route.params?.tradeReviewId}/>
       <ReportActions key={`${user?.id}:${period}:${reportDate||'latest'}:${language}`} period={period} date={reportResource.data.mobile?.report_date || (typeof reportResource.data.full?.report_date==='string'?reportResource.data.full.report_date:undefined)} onDate={date=>{navigation.setParams({reportDate:date,reportType:period});}} onGenerated={()=>{navigation.setParams({reportDate:undefined,reportType:period});reportResource.refresh();}} />
       {reportResource.loading ? <LoadingSkeletonCard /> : null}
 
@@ -237,7 +216,6 @@ export function ReportScreen() {
         </>
       ) : null}
 
-      <TradeReviewList key={`${user?.id}:${route.params?.tradeReviewId||0}`} initialReviewId={route.params?.tradeReviewId}/>
     </ScreenContainer>
   );
 }
@@ -1202,7 +1180,7 @@ function ReportNotificationCard({
   const colors = preferenceColors(appearance);
 
   return (
-    <View style={{ paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.lg }}>
+    <View style={{ paddingVertical: theme.spacing.md, paddingHorizontal: 0 }}>
       <View style={styles.heroTop}>
         <View>
           <Text style={styles.heroLabel}>{translate(language, 'report.pushContextLabel')}</Text>
@@ -1239,7 +1217,7 @@ function HighlightCard({
   const colors = preferenceColors(appearance);
 
   return (
-    <View style={{ paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.lg }}>
+    <View style={{ paddingVertical: theme.spacing.md, paddingHorizontal: 0 }}>
       <View style={styles.highlightTop}>
         <View>
           <Text style={[styles.highlightCategory, { color: colors.textDim }]}>{highlight.category}</Text>
@@ -1261,7 +1239,7 @@ function ReportSectionCard({
   const colors = preferenceColors(appearance);
 
   return (
-    <View style={{ paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.lg }}>
+    <View style={{ paddingVertical: theme.spacing.md, paddingHorizontal: 0 }}>
       <View style={[styles.readerCard, { borderColor: colors.border, backgroundColor: colors.surface }]}>
       <View style={styles.reportSectionHeader}>
         <View>

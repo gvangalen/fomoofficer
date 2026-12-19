@@ -1,3 +1,4 @@
+import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { TraderProfileEditor } from '../components/profile/TraderProfileEditor';
 import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
@@ -8,7 +9,6 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, TextInp
 import { useAuth } from '../auth/AuthProvider';
 import { CardShell } from '../components/cards/CardShell';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { SectionHeader } from '../components/layout/SectionHeader';
 import { StatusChip } from '../components/layout/StatusChip';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { theme } from '../constants/theme';
@@ -283,11 +283,7 @@ export function SettingsScreen() {
         />
       </View>
 
-      <SectionHeader
-        label={labels.profileLabel}
-        title={labels.accountTitle}
-        description={labels.accountDescription}
-      />
+      <DesktopPageHeader page="profile" />
 
       <ProfileCard colors={colors} labels={labels} user={user} />
       {user?.role==='admin'?<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Admin')} style={{padding:16,minHeight:48,borderRadius:12,backgroundColor:colors.surfaceMuted}}><Text style={{color:colors.accent,fontWeight:'700'}}>Beheer: AI, telemetrie, gebruikers en systeemlogs →</Text></Pressable>:null}

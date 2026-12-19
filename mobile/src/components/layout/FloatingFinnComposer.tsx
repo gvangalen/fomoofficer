@@ -30,9 +30,9 @@ export function FloatingFinnComposer() {
         openFinn({ prefill: '', source: 'floating-composer', symbol: neutral ? null : context.asset, quoteCurrency: neutral ? null : context.quoteCurrency });
       }} style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
       <GlassBackdrop />
-      <Feather name="message-circle" size={21} color={colors.text} />
+      <Feather name="plus" size={22} color={colors.text} />
       <Text numberOfLines={1} style={[styles.label, { color: colors.textMuted }]}>{language === 'nl' ? 'Vraag CFO…' : language === 'de' ? 'Frag CFO…' : 'Ask CFO…'}</Text>
-      <View style={[styles.openIcon, { backgroundColor: colors.text }]}><Feather name="arrow-up-right" size={19} color={colors.surface} /></View>
+      <View style={[styles.openIcon, { backgroundColor: colors.accent }]}><Feather name="send" size={19} color="#FFFFFF" /></View>
     </Pressable>
   </View>;
 }
@@ -40,9 +40,9 @@ export function FloatingFinnComposer() {
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 12, right: 12 },
   pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, minHeight: 56,
-    paddingLeft: 18, paddingRight: 10, borderRadius: 30, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(148,163,184,0.25)', shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 10, elevation: 5 },
+    paddingLeft: 18, paddingRight: 10, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(148,163,184,0.25)', shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 5 },
   label: { flex: 1, fontSize: 15, fontWeight: '500' },
-  openIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  openIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.85 },
 });
