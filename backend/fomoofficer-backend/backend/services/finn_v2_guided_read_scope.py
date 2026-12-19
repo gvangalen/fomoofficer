@@ -543,13 +543,17 @@ def known_read_facts(
             # recorded parent. State that record and the separate decision;
             # never infer the decision's historical plan from membership now.
             decision = decisions[0]
-            linked = [bot for item in rows if item.get("scope") == "read_portfolio"
-                      and item["data"].get("environment") in {None, "paper"}
-                      for bot in item["data"].get("bots") or []
-                      if isinstance(bot, Mapping) and bot.get("is_live") is False
-                      and type(bot.get("bot_id")) is int
-                      and bot["bot_id"] == decision.get("bot_id")]
-            if (type(decision.get("bot_id")) is int and linked
+            portfolio_reads = [item["data"] for item in rows if item.get("scope") == "read_portfolio"
+                               and item["data"].get("environment") in {None, "paper"}]
+            # Keep empty and contrary same-bot observations until validation.
+            # Filtering Live/bool rows first would hide a conflicting snapshot.
+            snapshots = [[bot for bot in data.get("bots") or [] if isinstance(bot, Mapping)
+                          and bot.get("bot_id") == decision.get("bot_id")]
+                         for data in portfolio_reads]
+            linked = [bot for snapshot in snapshots for bot in snapshot]
+            if (type(decision.get("bot_id")) is int and decision["bot_id"] > 0 and linked
+                    and all(len(snapshot) == 1 and type(snapshot[0].get("bot_id")) is int
+                            and snapshot[0].get("is_live") is False for snapshot in snapshots)
                     and all(bot == linked[0] for bot in linked)):
                 bot = linked[0]
                 name = bot.get("setup_name")

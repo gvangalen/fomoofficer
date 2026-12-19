@@ -292,3 +292,20 @@ inventory and no unknown plan thresholds are invented. The actual retained
 first response replays with plan, hold/time/reason,50/source and8EUR value.
 Focused486 tests pass, including4catalog instruments and15negative boundaries.
 No deployment occurred; earlier local/live verdicts remain failures.
+
+
+## 7315a56f0 — all relevant portfolio snapshots must agree
+
+Source QA and Architecture retained a P2: filtering to positive Paper bot rows
+before comparing snapshots ignored later empty/same-ID Live observations.
+Security had no scoped blocker, but source clearance was not granted.
+Reports retained. No full backend/provider/production run on this source.
+A local red probe confirmed the earlier parent survived an empty later read.
+
+The next source batch retains every same-ID observation per relevant completed
+Paper snapshot, including contrary Live/boolean rows, then requires exactly
+one typed Paper row per snapshot and coherent complete bot records. Earlier
+or later absence, duplicate rows and Live conflicts now suppress the current
+parent fact. Controller negatives verify the fact is not reintroduced during
+guided recovery. The actual original coherent snapshot still replays with its
+known parent and independent decision/score/position facts. Focused493 pass.

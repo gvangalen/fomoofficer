@@ -790,7 +790,8 @@ def test_filtered_inventory_retains_current_parent_and_separate_known_decision(p
 
 
 @pytest.mark.parametrize('change',['wrong_pair','unbound','live','bool_bot','other_symbol','empty_name','missing_strategy',
-    'zero_position','control_name','other_environment','conflicting_portfolio','quote_filter','count','market','multiple_decisions'])
+    'zero_position','control_name','other_environment','conflicting_portfolio','quote_filter','count','market','multiple_decisions',
+    'missing_later_portfolio','missing_earlier_portfolio','duplicate_bot_row','later_live_bot','same_snapshot_live_conflict'])
 def test_filtered_inventory_does_not_invent_parent_or_decision_links(change):
     from backend.services.finn_v2_guided_read_scope import known_read_facts
     reads=list(deepcopy(filtered_position_parent_reads()))
@@ -812,6 +813,34 @@ def test_filtered_inventory_does_not_invent_parent_or_decision_links(change):
     if change=='market':bot['market_id']=999
     if change=='multiple_decisions':
         other=deepcopy(decision);other['decision_id']=10;history['data']['latest_bot_decisions'].append(other)
+    if change in {'missing_later_portfolio','missing_earlier_portfolio'}:
+        empty=dict(scope='read_portfolio',status='completed',data=dict(environment='paper',bots=[]))
+        if change=='missing_later_portfolio':reads.append(empty)
+        else:reads.insert(0,empty)
+    if change=='duplicate_bot_row':portfolio['data']['bots'].append(deepcopy(bot))
+    if change in {'later_live_bot','same_snapshot_live_conflict'}:
+        live=deepcopy(bot);live['is_live']=True
+        if change=='later_live_bot':
+            other=deepcopy(portfolio);other['data']['bots']=[live];reads.append(other)
+        else:portfolio['data']['bots'].append(live)
     text=' '.join(known_read_facts('Wat betekent mijn BTC/EUR-positie voor mijn plan en het botbesluit?',reads,'nl'))
     assert 'In je huidige Paper-portefeuille staat' not in text
     assert 'Een afzonderlijk opgeslagen Paper-besluit' not in text
+
+
+@pytest.mark.parametrize('later',['empty','live'])
+def test_guided_partial_does_not_restore_parent_absent_or_conflicted_in_later_snapshot(later):
+    from backend.services.finn_v2_run_service import _guided_read_recovery
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+    rows=list(deepcopy(filtered_position_parent_reads()))
+    second=deepcopy(rows[1]);second['data']['bots']=[]
+    if later=='live':
+        bot=deepcopy(rows[1]['data']['bots'][0]);bot['is_live']=True;second['data']['bots']=[bot]
+    rows.append(second)
+    contract={'coach_evidence_plan':{'read_tools':['read_active_setup','read_review_history','read_portfolio']}}
+    prepared=SimpleNamespace(locale='nl',response=SimpleNamespace(answer_kind='free_text',turn_contract=contract,
+        tool_trace=({'result':{'results':rows}},)))
+    answer=_guided_read_recovery(message='Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.',
+        prepared=prepared,answer=FinnResponsesVerifiedAnswer('unavailable','','coach_source_incomplete',tuple(rows)),
+        user_time_zone='Europe/Amsterdam')
+    assert 'In je huidige Paper-portefeuille staat' not in answer.text
