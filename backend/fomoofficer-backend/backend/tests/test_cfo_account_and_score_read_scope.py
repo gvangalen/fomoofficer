@@ -279,3 +279,33 @@ def test_repeated_account_snapshot_uses_executor_read_aliases_but_retains_source
         prepared=prepared_answer('Je portefeuille heeft €240 kas. Welke bot wil je bekijken?',rows,ACCOUNT_QUESTION),user_time_zone='Europe/Amsterdam')
     assert result.status==('completed' if change=='read_aliases' else 'clarification_required'),result
     if change=='read_aliases':assert 'vooral in kas' in result.text
+
+
+@pytest.mark.parametrize('pair,excluded',[('SOL/EUR','BTC/USDT'),('ETH/USDT','SOL/EUR'),('BTC/EUR','ETH/USDT')])
+def test_positive_pair_recovery_ignores_only_directly_excluded_other_pair(pair,excluded):
+    from backend.services.finn_v2_source_moment_partial import factual_score_read_pairs
+    rows=unavailable_exact_score(pair);rows[1]=deepcopy(score_evidence(pair=pair)[0])
+    question=f'Wat is de {pair}-score, niet {excluded}? Lees alleen.'
+    assert factual_score_read_pairs(question,rows)=={pair}
+    result=_minimal_read_answer(message=question,
+        prepared=prepared_answer(f'Voor {pair} is er geen totaalscore.',rows,question),user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result
+    assert pair in result.text and excluded not in result.text
+    assert '41,7' in result.text or '41.7' in result.text
+
+
+def test_two_positive_asset_pair_comparison_retains_both_subjects():
+    from backend.services.finn_v2_source_moment_partial import factual_score_read_pairs
+    rows=[*score_evidence(pair='SOL/EUR'),*score_evidence(pair='BTC/USDT')]
+    question='Vergelijk de SOL/EUR-score en BTC/USDT-score met hun oudste bron. Lees alleen.'
+    assert factual_score_read_pairs(question,rows)=={'SOL/EUR','BTC/USDT'}
+    result=_minimal_read_answer(message=question,prepared=prepared_answer('Er zijn geen totaalscores.',rows,question),user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result
+    assert 'SOL/EUR' in result.text and 'BTC/USDT' in result.text
+
+
+def test_pair_exclusion_does_not_remove_an_unresolved_positive_bare_asset():
+    from backend.services.finn_v2_source_moment_partial import factual_score_read_pairs
+    rows=unavailable_exact_score('SOL/EUR')
+    question='Vergelijk de SOL/EUR-score met AAPL, niet BTC/USDT. Lees alleen.'
+    assert factual_score_read_pairs(question,rows) is None

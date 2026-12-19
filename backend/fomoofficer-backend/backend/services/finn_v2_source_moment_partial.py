@@ -153,7 +153,9 @@ def _multi_bot_decision_partial(
 def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
     """Resolve only an instrument-bound factual score read, never plan advice."""
     from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
-    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, excluded_trading_pair_mentions
+    from backend.services.asset_catalog_service import (
+        DEFAULT_ASSET_CATALOG, excluded_trading_pair_mentions, positive_catalog_symbol_mentions,
+    )
     from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
     # A current score read cannot answer a requested historical instant.
     if (_DATE_ONLY.search(question)
@@ -182,7 +184,7 @@ def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
             market is None and catalog.get("asset_class") in {"stock", "etf"}
             and quote == catalog.get("quote_currency"))
         return (asset, quote, market, pair) if bound and pair == f"{asset}/{quote}" else None
-    named_assets = mentioned_catalog_symbols(question)
+    named_assets = positive_catalog_symbol_mentions(question)
     if not pairs:
         if _PAIR.search(question):
             return None  # An explicitly excluded subject is not absent.

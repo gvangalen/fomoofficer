@@ -694,6 +694,11 @@ def positive_trading_pair_mentions(value: object) -> set[tuple[str, str]]:
     ) if not {match.group(1).upper(), match.group(2).upper()} <= {"UTC", "CET", "CEST"}}
 
 
+
+def positive_catalog_symbol_mentions(value: object) -> set[str]:
+    """Catalog subjects after the same direct pair exclusions used for selectors."""
+    return mentioned_catalog_symbols(_DIRECT_PAIR_EXCLUSION.sub(" ", str(value or "")))
+
 def requested_catalog_trading_pair(value: object) -> tuple[str, str] | None:
     """Return one explicit supported crypto pair, without choosing a venue.
 

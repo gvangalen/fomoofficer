@@ -840,6 +840,19 @@
         "de score",
         "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van SOL/EUR en SOL/USDT. Houd beide paren gescheiden. Lees alleen."
       ]
+    },
+    {
+      "id": "factual_score_positive_asset_excluded_other_pair",
+      "asset": "SOL",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "trade",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "Wat is de SOL/EUR-score, niet BTC/USDT? Lees alleen."
+      ]
     }
   ]
 }
