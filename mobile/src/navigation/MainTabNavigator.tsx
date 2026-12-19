@@ -91,8 +91,8 @@ export function MainTabNavigator() {
           },
           tabBarStyle: {
             position: 'absolute',
-            left: 12,
-            right: 12,
+            start: 12,
+            end: 12,
             bottom: bottomOffset,
             backgroundColor: 'transparent',
             borderTopWidth: 0,
@@ -109,6 +109,7 @@ export function MainTabNavigator() {
           tabBarItemStyle: {
             justifyContent: 'center',
             borderRadius: 26,
+            overflow: 'hidden',
           },
           sceneStyle: {
             backgroundColor: colors.background,
