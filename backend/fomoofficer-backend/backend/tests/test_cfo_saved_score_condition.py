@@ -378,3 +378,23 @@ def test_score_fit_and_polarity_use_the_same_predicate(point,expected_gap,predic
 
 def test_unfulfilled_hypothetical_cannot_be_called_fulfilled():
     assert saved_score_condition_claim_gap('Als de score 76 is, dan is de scorevoorwaarde vervuld.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))
+
+
+@pytest.mark.parametrize('claim',[
+    'Ik zou de positie laten zoals die is en eerst bij de volgende controle nagaan of de benchmark binnen 90–100 valt.',
+    'Volgende stap: controleer vóór een nieuwe beslissing of de SOL/EUR-score nog steeds onder 90 ligt.',
+    'Praktische volgende stap: controleer bij de volgende beoordeling of de SOL/EUR-benchmark minstens 90 is en of de bot nog gepauzeerd staat.',
+    'De onderliggende scorebronnen zijn van 19 december 2026, vanaf 22:01 CET.',
+    'De scorevoorwaarde voldoet dus niet.',
+])
+def test_provider_observational_checks_and_source_clocks_are_not_entry_assertions(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(90),upper=Decimal(100),current_score=Decimal(50)) is None
+
+
+@pytest.mark.parametrize('claim',[
+    'Bij score 61 of hoger mag je kopen, controleer of de score binnen 61–75 valt.',
+    'Controleer of de score minstens 61 of maximaal 75 is, dan mag je kopen.',
+    'Controleer of de score minstens 61 is, daarmee voldoet je score aan de koopzone.',
+])
+def test_check_request_does_not_waive_separate_entry_assertion(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))

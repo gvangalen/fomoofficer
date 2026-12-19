@@ -357,7 +357,7 @@ def saved_score_condition_claim_gap(
     This remains a bounded language check, not universal semantic proof.
     """
     plain = re.sub(r"(?<=\d),(?=\d)", ".", answer.replace("*", ""))
-    number = r"(?<![\w.])(?:100|\d{1,2})(?:\.\d+)?(?![\w.]|\s*%)"
+    number = r"(?<![\w.])(?:100|\d{1,2})(?:\.\d+)?(?![\w.]|\s*%|:\d)"
     fit = re.compile(
         r"\b(?:binnen|inside|within)\b[^;.!?\n]{0,65}\b(?:zone|band|range|koopzone|scorezone)\b|"
         r"\b(?:voldoet|voldoen|satisf(?:y|ies)|meets?|eligible|qualifies|genug|ausreichend|erfüllt|"
@@ -396,7 +396,7 @@ def saved_score_condition_claim_gap(
     # Preserve a subordinate numeric condition over a comma. Independent
     # assertions (and contrast blocks) remain separate proof obligations.
     clauses = []
-    for sentence in re.split(r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)|\b(?:maar|but|however|aber|doch)\b", plain, flags=re.I):
+    for sentence in re.split(r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)|\b(?:maar|but|however|aber|doch)\b|(?=\b(?:controleer|toets|bekijk|nagaan|check|review)\b)", plain, flags=re.I):
         pending = ''
         for fragment in re.split(r",(?!\d)|(?<!\d):|:(?!\d)", sentence):
             fragment = fragment.strip()
@@ -424,7 +424,7 @@ def saved_score_condition_claim_gap(
                 continue
         if re.search(r"\b(?:prijs|koers|price|kurs|entry|stop|target)\b", clause, re.I) and not local_score:
             continue
-        check_only = bool(re.search(r"\b(?:controleer|toets|bekijk|check|review|prüf\w*)\b.*\b(?:of|whether|ob)\b", clause, re.I))
+        check_only = bool(re.search(r"\b(?:controleer|toets|bekijk|nagaan|check|review|prüf\w*)\b.*\b(?:of|whether|ob)\b", clause, re.I))
         necessity = (check_only or bool(re.search(r"\b(?:moet|must|muss|noodzakelijk|required)\b", clause, re.I))
                      and not re.search(r"\b(?:dan|dus|then|genoeg|voldoende|geschikt|goed|mag|kunt)\b", clause, re.I))
         conditional = bool(re.search(r"\b(?:als|wanneer|zodra|if|when|once|falls|sobald|vanaf|pas\s+bij|bij|at|bei|elke|iedere|each|any)\b", clause, re.I))
@@ -473,6 +473,16 @@ def saved_score_condition_claim_gap(
             subject = r'(?:(?:de|die|mijn|je|jouw|the|my|der)\s+)?(?:[a-z][a-z0-9]*/[a-z]+[- ]?)?(?:benchmark(?:score)?|score)'
             target = r'(?:(?:mijn|je|jouw|de|het|my|your|the)\s+)?(?:(?:opgeslagen|saved)\s+)?(?:scorevoorwaarde|koopzone|scorezone|scoreband|plan|setup|score\s+condition|score\s+range)'
             constraints = r'__constraint__(?:\s+(?:en|and|und)\s+__constraint__)*'
+            check_context = r'(?:(?:eerst|opnieuw)\s+|(?:vóór|voor|bij)\s+(?:een|de)\s+(?:nieuwe|volgende)\s+(?:beslissing|beoordeling|scoremeting|meting)\s+)*'
+            score_temporal = r'(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*'
+            check_form = (rf'(?:controleer|toets|bekijk|nagaan)\s+{check_context}of\s+'
+                          rf'{subject}\s+{score_temporal}(?:binnen\s+)?{constraints}\s+'
+                          r'(?:is|ligt|valt|blijft|bereikt)'
+                          r'(?:\s+en\s+of\s+(?:de|je|jouw)\s+bot\s+(?:nog\s+)?(?:gepauzeerd|actief)\s+(?:staat|is))?')
+            if re.fullmatch(check_form,proof,re.I):
+                # A request to inspect a measurement is not a claim that the
+                # tested relation is true, nor a sufficient entry condition.
+                continue
             necessary_forms = (
                 rf'{subject}\s+(?:moet|dient)\s+{constraints}\s+(?:zijn|blijven)(?:\s+om\s+te\s+voldoen(?:\s+aan\s+{target})?)?',
                 rf'{subject}\s+must\s+(?:be|remain)\s+{constraints}(?:\s+to\s+(?:meet|satisfy)\s+{target})?',
@@ -522,7 +532,7 @@ def saved_score_condition_claim_gap(
             remaining[:match.start()], re.I) for match in fit.finditer(remaining))
         negative_fit = outside_negative or negated_predicate or bool(re.search(
             r"\b(?:niet|not|nicht)\s+(?:aan|bij|binnen|inside|within|eligible|genoeg|voldoende|meet|satisfy)\b|"
-            r"\b(?:voldoet|voldoen|meets?|satisfies|erfüllt)\s+(?:(?:nu|dan|nog|mijn\s+score|de\s+score)\s+)?(?:niet|not|nicht)\b", remaining, re.I))
+            r"\b(?:voldoet|voldoen|meets?|satisfies|erfüllt)\s+(?:(?:nu|dan|nog|dus|daarom|ook|mijn\s+score|de\s+score)\s+)?(?:niet|not|nicht)\b", remaining, re.I))
         if negative_fit and len(list(fit.finditer(clause))) > 1:
             return 'score_condition_compound_polarity_unverified'
         if comparisons:

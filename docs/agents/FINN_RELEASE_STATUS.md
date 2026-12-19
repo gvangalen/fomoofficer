@@ -18,7 +18,7 @@ have no scoped blocker, but independent QA is **NOT_ACCEPTED_SOURCE**: negative
 range overlap and hypothetical/current compound assertions survive ordinary
 plan-answer delivery. Exact reports retained under cfo-score-band-*-2a441aeba.md.
 Own red regressions12fail/2pass reproduced those findings. Isolated corrective
-code now has636focused tests passing; source clearance remains pending.
+code covers those findings; source clearance remains pending.
 Full frozen2a441 backend:8341passed/1failed/10existing skips. The failed
 no-proposal fixture uses18December, now aged beyond the Paper freshness limit;
 corrective test uses relative time and explicitly covers fresh and48hour-stale
@@ -27,7 +27,12 @@ Frontend typecheck/152commands/13proposals/audit0 passed on2a441; entire fronten
 tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous tested baseline.
 All64 original provider cases/rubric retained; full39journeys/75turns measurement
 is running on2a441 and has already shown unnecessary score-band clarification
-on broader position/coaching questions. No provider acceptance claimed.
+on broader position/coaching questions. No provider acceptance claimed. Exact synthetic local exchanges identify false
+positives on observational check requests, source clock22:01 and negative-fit
+adverbs. Corrective parsing fixes these without broadening recovery authority;
+five recorded local exchanges replay completed/reasonNone. This is in-memory
+replay, not fresh provider execution. Focused644pass before final colon boundary
+tightening; final score module126pass afterwards. Full fresh gates pending.
 No candidate/CI/deployment or new live acceptance. Worker gate not yet rerun.
 All prior failure and scope limits remain unchanged.
 
