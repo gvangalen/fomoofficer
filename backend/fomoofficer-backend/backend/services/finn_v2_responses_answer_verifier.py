@@ -338,7 +338,7 @@ class FinnResponsesAnswerVerifier:
         for subject in (answer, str((contract or {}).get("question") or "")):
             if (mentioned_catalog_symbols(subject) - {str(setup["symbol"]).upper()}
                     or any(pair.upper() != str(setup["pair"]).upper() for pair in re.findall(
-                        r"\b[A-Z][A-Z0-9]*/[A-Z][A-Z0-9]*\b", subject, re.I))):
+                        r"\b[A-Z0-9]+/[A-Z0-9]+\b", subject, re.I))):
                 return answer
         from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
         scoped = exact_pair_read_evidence(tuple(evidence), setup["symbol"], setup["pair"])

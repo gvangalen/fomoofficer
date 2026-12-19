@@ -193,3 +193,13 @@ pairs and catalog assets in both request contract and answer before unit
 normalization. USDC/JPY and generic-prose foreign-question negatives added.
 Reports retained. Backend interrupted after review, not a release gate;
 no provider or production run on this blocked source.
+
+
+## 5cd11abc6 — numeric-leading explicit quote refusal
+
+Architecture reported no scoped blocker, but Security retained the
+numeric-leading quote boundary: SOL/1INCH was parsed by the catalog but not
+the repair's letter-leading quote scan. The next batch refuses all raw
+alphanumeric slash tokens in both question and answer, with retained
+regressions. Focused temporal/fact tests pass. No provider/production run on
+this blocked revision. Interrupted backend run is not a release gate.

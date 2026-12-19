@@ -1,0 +1,7 @@
+# Architecture review — 5cd11abc6473c27be7bc4a33d1e8dcc9fb0e4c4e
+
+Read-only review of the incremental delta from `993bbcaa104ca31cab05d87d1b5c3d252984165f` in `/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer`. No provider, production, or protected fixture checks.
+
+No remaining scoped source blocker. The parenthesized-unit repair now refuses an explicitly different catalog asset or slash pair in either the answer or the stored turn question, including unsupported quote tokens such as USDC and JPY. The already reviewed prerequisites remain: exactly one positive integer target; one completed active setup and linked strategy with matching parent, symbol, pair and market; exact-pair read scope; a saved numeric level; and no rewrite of quoted user data. The ordinary source, entity, price and turn checks still run after normalization. A direct exclusion or URL may conservatively prevent repair; that leaves the existing guarded fallback rather than establishing a false unit.
+
+I inspected the exact source/tests diff. New negatives include BTC/EUR, SOL/USDC, SOL/JPY and AAPL in the question with generic answer prose, and unsupported quote pairs in the answer. The parent's focused run reports 291 passing tests; the retained failed-answer replay is development evidence. This clears the incremental source boundary only. Full gates, deployment, and independent live QA remain necessary; previous NOT_ACCEPTED evidence is not superseded.

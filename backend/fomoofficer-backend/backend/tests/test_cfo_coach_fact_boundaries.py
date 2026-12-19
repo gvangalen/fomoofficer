@@ -243,7 +243,7 @@ def test_parenthesized_repair_requires_one_explicit_selected_target(contract):
     assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), contract) == claim
 
 
-@pytest.mark.parametrize('claim', ['De BTC/USDT instap (€100) is opgeslagen.', 'De AAPL instap (€100) is opgeslagen.', 'De SOL/USDC instap (€100) is opgeslagen.', 'De SOL/JPY instap (€100) is opgeslagen.'])
+@pytest.mark.parametrize('claim', ['De BTC/USDT instap (€100) is opgeslagen.', 'De AAPL instap (€100) is opgeslagen.', 'De SOL/USDC instap (€100) is opgeslagen.', 'De SOL/JPY instap (€100) is opgeslagen.', 'De SOL/1INCH instap (€100) is opgeslagen.'])
 def test_parenthesized_repair_refuses_other_explicit_instrument(claim):
     assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(
         claim, evidence(), {'targets': [{'setup_id': 9}]}) == claim
@@ -262,7 +262,7 @@ def test_parenthesized_repair_rejects_boolean_parent_ids_at_one(field):
     assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, contract) == claim
 
 
-@pytest.mark.parametrize('question', ['Mijn BTC/EUR-plan?', 'Mijn SOL/USDC-plan?', 'Mijn SOL/JPY-plan?', 'Mijn AAPL-plan?'])
+@pytest.mark.parametrize('question', ['Mijn BTC/EUR-plan?', 'Mijn SOL/USDC-plan?', 'Mijn SOL/JPY-plan?', 'Mijn AAPL-plan?', 'Mijn SOL/1INCH-plan?'])
 def test_parenthesized_repair_refuses_foreign_question_even_when_prose_is_generic(question):
     claim = 'De instap (€100) is opgeslagen.'
     contract = {'targets': [{'setup_id': 9}], 'question': question}
