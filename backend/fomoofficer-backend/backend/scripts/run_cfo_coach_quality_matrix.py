@@ -454,6 +454,10 @@ def main():
                 _build_scores(user['id'],instruments)
             evaluated_at_utc=datetime.now(timezone.utc)
             expected=snapshot(user['id'])
+            # Freeze the actual submitted page context before dispatch. A
+            # short "de score" question is read on that selected page, not
+            # against an invented instrument inferred from the answer.
+            expected['workspace_request_context']=dict(hints)
             expected['runtime_expectation']=frozen_runtime_expectation(journey,evaluated_at_utc)
             if journey.get('runtime_expectation',{}).get('ambiguous_bot_reference_on_turn')==index:
                 expected['runtime_expectation']['bot_reference_ambiguous']=True
