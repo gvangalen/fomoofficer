@@ -1,6 +1,6 @@
 import { ReactNode, useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { theme } from '../../constants/theme';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
@@ -27,6 +27,7 @@ export function ScreenContainer({
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshing = externalRefreshing ?? refreshing;
 
@@ -65,7 +66,7 @@ export function ScreenContainer({
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: contentInsetBottom },
+          { paddingBottom: Math.max(contentInsetBottom, 156 + insets.bottom) },
           edgeToEdge && { paddingHorizontal: 0 },
         ]}
         keyboardShouldPersistTaps="handled"
