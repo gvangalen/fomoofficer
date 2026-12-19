@@ -94,24 +94,47 @@ Documentation reality: docs/agents/qa.md still calls mobile automated tests
 undefined; mobile/package.json actually defines test:chat. Validation used that
 verified existing command, as also documented in the Build entry points.
 
-## Desktop visual alignment
+## Desktop visual structure
 
-The mobile presentation now shares the desktop slate text, white surfaces, blue
-accent and border palette, with one system-sans scale for headings, body text,
-metadata and controls. Legacy extra-heavy weights and tiny text were normalized;
-shared cards use flat borders. The familiar blue CFO logo/send control and
-composer shape are restored while the full-width glass entry and navigation
-remain available. This batch changes presentation only.
+The native pages render the existing desktop composition rather than an
+independent mobile design. DesktopWorkspaceFrame follows FinnWorkspaceShell's
+slate canvas, white framed section, blue eyebrow, heading, active status and
+stacked process steps. Copy is selected from trimmed snapshots of the web
+nl/en/de dictionaries. BrandMark uses the exact desktop SVG paths and accent.
 
-Visual QA accepted 390/320 px Portfolio, Analyse, Plan, Bots, CFO, Reports,
-review details, Profile and the chat. Bot filters wrap instead of truncating;
-the Plan heading/action wrap at narrow widths. Long-chat reading position
-survived resize, and the next reply followed to the bottom. Existing NL/EN
-report-content mixing remains outside this presentation batch.
+The native mapping is:
 
-Validation passed: TypeScript, 106/106 existing tests, Expo lint (0 errors,
-81 warnings), web/iOS/Android exports, signed native Release and strict codesign.
-The updated native build installed and launched on the connected iPhone with
-its retained session; Portfolio styling was visually observed. Device Hub
-remote taps returned noWindowsAvailable, so this batch does not claim another
-physical interaction pass for all screens. Synthetic UI QA covers those routes.
+| Desktop source | Native presentation |
+| --- | --- |
+| FinnWorkspaceShell / WorkspaceSteps | DesktopWorkspaceFrame |
+| portfolio/page and AllocationProposal | Goal + nested proposal + allocation, broker table, four metrics, history, bots in desktop order |
+| AssetWorkspaceV3 | Active asset, visible watchlist, chart, scores, evidence |
+| MyPlanWorkflow | Same plan heading/copy, three steps, advice panel, featured plan, all plans |
+| bot/page and BotFocusView | Blue-accent header, filters/list, selected bot details inline |
+| profile/page and report/page | Desktop headings; review list precedes report controls |
+| AIAssistant dock | Desktop brand, 15px/24px text, pale-blue user messages, full-width assistant answers |
+| public/login/page | White form, desktop brand/copy, slate labels, rounded inputs |
+
+Deliberate mobile adaptations retain the previously requested native bottom
+tabs and glass entry, the CFO feed only on CFO, and inline cash-alert controls.
+Desktop columns stack on narrow screens. Broker tables scroll horizontally.
+Unknown valuation renders the same text-only allocation state as desktop;
+no empty chart suggests unverified data. These are not pixel-identical pages.
+
+Independent QA accepted the synthetic desktop-to-mobile visual scope on
+application commit 5a8f355c1431ede6c035acaf5030ad086d8c2fe2. Portfolio was compared
+with the actual local desktop page at 320/390 px; padding, nested proposal,
+section order and unknown valuation were checked. The unchanged-route matrix
+covered Analyse, Plan, Bots, CFO, Report and Profile; final Login/BrandMark/chat
+were checked separately. Long-chat resize/reading position and next-answer
+following passed. All fixture traffic was intercepted locally; there were no
+production writes. Existing mixed NL/EN report content is a separate content
+issue.
+
+Final application validation: TypeScript, 106/106 existing tests, Expo lint
+(0 errors/80 warnings), web/iOS/Android exports, signed native Release and strict
+codesign all passed. This final build has not yet been installed: CoreDevice
+returned error 4016 because the connected iPhone did not grant the required
+service/connectivity assertion. An unlock/reconnect request is pending. The
+older physical check above must not be treated as acceptance of this build.
+No main merge or production deployment was performed.
