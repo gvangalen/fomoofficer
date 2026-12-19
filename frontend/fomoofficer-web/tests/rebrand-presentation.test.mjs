@@ -23,7 +23,10 @@ test("the public web and mobile entry points introduce CFO under the Fomo Office
   assert.match(read("../../mobile/src/components/layout/WorkspaceHeader.tsx"), />Fomo Officer<\/Text>/);
   assert.match(read("../../mobile/src/screens/CFOScreen.tsx"), />CFO<\/Text>/);
   assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), /Open CFO-chat/);
-  assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), />CFO<\/Text>/);
+  const composer = read("../../mobile/src/components/layout/FloatingFinnComposer.tsx");
+  for (const label of ["Vraag CFO…", "Ask CFO…", "Frag CFO…"]) {
+    assert.ok(composer.includes(label), `Localized full-width chat entry keeps CFO branding: ${label}`);
+  }
   assert.match(read("../../mobile/src/screens/WatchlistScreen.tsx"), /label: 'Vraag CFO'/);
   assert.match(read("../../mobile/src/screens/AutomationScreen.tsx"), /Vraag CFO om extra botuitleg/);
   assert.doesNotMatch(read("../../mobile/src/services/finnRunPolling.ts"), /FINN run identity changed/);
