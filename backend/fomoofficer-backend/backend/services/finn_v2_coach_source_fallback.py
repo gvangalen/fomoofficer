@@ -1162,17 +1162,19 @@ def render_verified_bot_plan_comparison(
     return "Welke wijziging wil je met deze twee plannen beoordelen: de scoregrens of de uitvoeringsstrategie?"
 
 
-def portfolio_cost_claim_supported(answer: str, evidence: tuple[dict[str, Any], ...]) -> bool:
-    """Current holdings/cost do not attest a position's historical acquisition.
+def portfolio_cost_wording_gap(answer: str, evidence: tuple[dict[str, Any], ...]) -> str | None:
+    """Flag recognized purchase-from-cost wording, not universal semantics.
 
     Existing trade readbacks may describe a separately verified fill. They
     still do not prove that the current position was originally acquired for
     its registered cost: no current portfolio contract exposes that lineage.
-    Reject that model inference and retain typed portfolio/history readbacks.
+    Flag high-confidence forms and retain typed portfolio/history readbacks.
+    No gap is not proof of any acquisition: all normal evidence/fact/turn
+    checks and independent content validation remain necessary.
     """
     if not any(item.get("scope") == "read_portfolio" and item.get("status") == "completed"
                and isinstance(item.get("data"), dict) for item in evidence):
-        return True
+        return None
     import json
     plain = answer
     for item in evidence:
@@ -1190,7 +1192,7 @@ def portfolio_cost_claim_supported(answer: str, evidence: tuple[dict[str, Any], 
                 plain = re.sub(rf"\b(?:setup|plan|strategie|strategy)\s+(?:genaamd\s+)?"
                                rf"[‘'“\"]{re.escape(name)}[’'”\"]", "", plain, flags=re.I)
     subject = r"(?:positie(?:s)?|position(?:s)?|bezit|holdings?)"
-    purchase = r"(?:aangeschaft|aangekocht|gekocht|kocht|betaald|bought|purchased|acquired|paid|gekauft|erworben|bezahlt)"
+    purchase = r"(?:aangeschaft|aangekocht|gekocht|kocht|kostte|verworven|betaald|betaalde|bought|purchased|acquired|paid|gekauft|erworben|bezahlt)"
     patterns = [re.compile(pattern, re.I) for pattern in (
         rf"\b{subject}\b[^.!?;\n]{{0,160}}?\b(?P<purchase>{purchase})\b",
         rf"\b(?P<purchase>{purchase})\b[^.!?;,\n]{{0,80}}?\b{subject}\b",
@@ -1213,7 +1215,9 @@ def portfolio_cost_claim_supported(answer: str, evidence: tuple[dict[str, Any], 
             hypothetical = re.match(
                 rf"^\s*(?:als|if|stel(?:\s+dat)?|suppose(?:\s+that)?)\s+"
                 rf"(?:(?:je|jij|u|you|we|they)\s+)?"
-                rf"(?:(?:de|deze|die|the|this|that|your|je|jouw|uw)\s+)?{subject}\b[^.!?;:\n]{{0,100}}$",
+                rf"(?:(?:de|deze|die|the|this|that|your|je|jouw|uw)\s+)?{subject}\b"
+                r"(?:\s+(?:voor|for|tegen|at)\s+(?:(?:€|\$|EUR|USD|USDT)\s*)?\d[\d.,]*)?"
+                r"\s*(?:(?:hebt|had|heeft|is|was|were|have|has)\s*)?$",
                 prefix, re.I,
             ) or re.match(r"^\s*(?:if|suppose(?:\s+that)?)\s+(?:you|we|they|he|she)\s+(?:(?:have|had|has)\s+)?$", prefix, re.I)
             # Uncertainty must govern this acquisition proposition. A prior
@@ -1227,9 +1231,9 @@ def portfolio_cost_claim_supported(answer: str, evidence: tuple[dict[str, Any], 
                 r"[^.!?;\n]{0,120}$", prefix, re.I,
             ) or re.search(r"\b(?:controleer|check|verify)\s+(?:eerst\s+)?(?:of|whether)\b[^.!?;\n]{0,120}$", prefix, re.I)
             if not hypothetical and not uncertain:
-                return False
+                return "portfolio_position_acquisition_unverified"
             offset = claim.end()
-    return True
+    return None
 
 
 def render_account_portfolio_source_fallback(

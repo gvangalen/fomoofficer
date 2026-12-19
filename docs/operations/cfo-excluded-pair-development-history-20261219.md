@@ -105,3 +105,20 @@ boundaries and permits only direct hypothetical acquisition syntax, rather
 than exempting an entire introductory conditional sentence. Real NL/EN
 hypothetical examples remain valid. Focused318 passed. No1fe provider or
 production run occurred; source rereview and fresh full gates remain required.
+
+Architecture687db9719 found that a conditional about registration/value
+still exempted an acquisition in its consequent. Security687 also identified
+three ordinary Dutch acquisition phrasings not matched by the draft guard.
+Both reports remain retained. Six additional end-to-end red variants
+reproduced those findings before correction. Hypothetical exceptions now
+allow only direct acquisition syntax with optional amount/auxiliary, not
+arbitrary predicates after a position subject; all reported common purchase
+wording is covered. Focused324 passed, and the original failed portfolio
+answer still recovers useful truthful facts in the in-memory replay.
+
+The helper is explicitly named `portfolio_cost_wording_gap`: it is a bounded,
+high-confidence wording detector, not a universal semantic proof system.
+Absence of a gap does not attest historical execution. Existing evidence,
+fact/time/turn checks, full provider regression and independent content QA
+remain mandatory. No actual failed case, rubric or hard failure is waived
+by documenting that scope. No687 provider or production action occurred.

@@ -2422,7 +2422,7 @@ def _minimal_read_answer(
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
-            render_account_portfolio_source_fallback, portfolio_cost_claim_supported,
+            render_account_portfolio_source_fallback, portfolio_cost_wording_gap,
         )
         # A saved-setup clarification reaches this layer as the user's short
         # choice (the setup name). The front door has already revalidated the
@@ -2439,7 +2439,7 @@ def _minimal_read_answer(
                 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
                 from backend.services.finn_v2_turn_contract import turn_contract_gap
                 contract = getattr(prepared.response, "turn_contract", None)
-                if (portfolio_cost_claim_supported(recovered, current_evidence)
+                if (portfolio_cost_wording_gap(recovered, current_evidence) is None
                     and current_source_moments_supported(
                         recovered, current_evidence, question=question, typed_recovery=True,
                         user_time_zone=user_time_zone,
@@ -2474,7 +2474,7 @@ def _minimal_read_answer(
             selected_setup_id=selected_setup_id,
         ):
             from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-            if (portfolio_cost_claim_supported(recovered, current_evidence)
+            if (portfolio_cost_wording_gap(recovered, current_evidence) is None
                     and current_source_moments_supported(recovered, current_evidence, question=question,
                     typed_recovery=True, user_time_zone=user_time_zone)
                     and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, current_evidence, user_message=question)
@@ -2485,8 +2485,8 @@ def _minimal_read_answer(
                 return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
 
-    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_claim_supported
-    if not portfolio_cost_claim_supported(text, current_evidence):
+    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
+    if portfolio_cost_wording_gap(text, current_evidence):
         if recovered := source_bound_coach_recovery():
             return recovered
         clarification = {

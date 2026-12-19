@@ -6,7 +6,7 @@ import pytest
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
 from backend.services.finn_v2_coach_source_fallback import (
-    render_account_portfolio_source_fallback, portfolio_cost_claim_supported,
+    render_account_portfolio_source_fallback, portfolio_cost_wording_gap,
 )
 from backend.services.finn_v2_run_service import _minimal_read_answer
 
@@ -25,6 +25,12 @@ from backend.services.finn_v2_run_service import _minimal_read_answer
     'Als je het wilt weten: deze positie is voor €10 gekocht.',
     'If you want to know: the position was purchased for €10.',
     'Als je het wilt weten is deze positie voor €10 gekocht.',
+    'Als deze positie nu geregistreerd staat, is deze positie voor €10 gekocht.',
+    'Als deze positie €8 waard is, is de positie oorspronkelijk voor €10 gekocht.',
+    'Als je de positie bedoelt, die is voor €10 gekocht.',
+    'De positie kostte bij aanschaf €10.',
+    'De positie is destijds voor €10 verworven.',
+    'Je betaalde bij de aankoop van deze positie €10.',
 ])
 def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim):
     rows = evidence()
@@ -56,7 +62,7 @@ def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim
     'Controleer eerst of deze positie voor €10 is gekocht.',
 ])
 def test_cost_boundary_retains_state_facts_uncertainty_and_questions(claim):
-    assert portfolio_cost_claim_supported(claim, evidence())
+    assert portfolio_cost_wording_gap(claim, evidence()) is None
 
 
 def test_separate_trade_or_profile_quote_cannot_launder_position_acquisition():
@@ -67,12 +73,12 @@ def test_separate_trade_or_profile_quote_cannot_launder_position_acquisition():
                          decision_id=None, execution_id=101)],
     )))
     claim = 'De positie is oorspronkelijk voor €10 aangeschaft.'
-    assert not portfolio_cost_claim_supported(claim, tuple(rows))
+    assert portfolio_cost_wording_gap(claim, tuple(rows)) is not None
     import json
     rows[0]['data']['portfolio_goal'] = claim
     attributed = 'Je opgeslagen portefeuilledoel is '+json.dumps(claim, ensure_ascii=False)+'.'
-    assert portfolio_cost_claim_supported(attributed, tuple(rows))
-    assert not portfolio_cost_claim_supported(attributed+' '+claim, tuple(rows))
+    assert portfolio_cost_wording_gap(attributed, tuple(rows)) is None
+    assert portfolio_cost_wording_gap(attributed+' '+claim, tuple(rows)) is not None
 
 
 def test_partial_portfolio_cost_failure_asks_a_directed_question():
@@ -91,10 +97,10 @@ def test_verified_quoted_entity_name_is_not_a_purchase_claim_or_a_waiver():
     claim = 'De positie is oorspronkelijk voor €10 aangeschaft'
     rows[2]['data']['name'] = claim
     attributed = f"Plan: opgeslagen setup ‘{claim}’."
-    assert portfolio_cost_claim_supported(attributed, tuple(rows))
-    assert not portfolio_cost_claim_supported(attributed+' '+claim+'.', tuple(rows))
+    assert portfolio_cost_wording_gap(attributed, tuple(rows)) is None
+    assert portfolio_cost_wording_gap(attributed+' '+claim+'.', tuple(rows)) is not None
     rows[2]['data']['name'] = 'x’. '+claim+'. ‘'
-    assert not portfolio_cost_claim_supported(f"setup ‘{rows[2]['data']['name']}’", tuple(rows))
+    assert portfolio_cost_wording_gap(f"setup ‘{rows[2]['data']['name']}’", tuple(rows)) is not None
 
 
 def evidence():
