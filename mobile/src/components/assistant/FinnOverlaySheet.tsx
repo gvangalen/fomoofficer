@@ -13,6 +13,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GlassBackdrop } from '../layout/GlassBackdrop';
 import { theme } from '../../constants/theme';
 import { translate } from '../../i18n';
 import { useIntelligenceContext } from '../../contexts/ActiveIntelligenceContext';
@@ -266,6 +267,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
         <View style={styles.sheetWrap} pointerEvents="box-none">
           <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+              <GlassBackdrop />
               <View style={styles.headerIdentity}>
                 <View style={styles.logo}>
                   <Text style={styles.logoText}>F</Text>
@@ -410,7 +412,8 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
               ) : null}
               {feedbackError ? <Text style={[styles.errorText, { color: theme.colors.danger }]}>{feedbackError}</Text> : null}
 
-              <View style={[styles.composer, { backgroundColor: colors.backgroundSoft, borderColor: colors.border }]}>
+              <View style={[styles.composer, { borderColor: appearance === 'light' ? 'rgba(148,163,184,0.3)' : 'rgba(255,255,255,0.2)' }]}>
+                <GlassBackdrop />
                 <Pressable onPress={() => setMenuOpen((current) => !current)}
                   style={({ pressed }) => [styles.leadingAction, pressed && styles.pressed]}>
                   <Feather color={colors.textDim} name={menuOpen ? 'x' : 'plus'} size={22} />
@@ -420,9 +423,9 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                 <Pressable disabled={!sending && !query.trim()}
                   onPress={() => sending ? stopResponse() : void handleSend()}
                   style={({ pressed }) => [styles.sendBtn, {
-                    backgroundColor: sending || query.trim() ? theme.colors.accent : colors.border,
+                    backgroundColor: sending || query.trim() ? colors.text : colors.border,
                   }, pressed && styles.pressed]}>
-                  <Feather color="#ffffff" name={sending ? 'square' : 'send'} size={18} />
+                  <Feather color={colors.surface} name={sending ? 'square' : 'arrow-up'} size={20} />
                 </Pressable>
               </View>
             </View>
@@ -444,7 +447,8 @@ const styles = StyleSheet.create({
   },
   composer: {
     alignItems: 'center',
-    borderRadius: 24,
+    borderRadius: 30,
+    overflow: 'hidden',
     borderWidth: 1,
     flexDirection: 'row',
     gap: 10,
@@ -499,7 +503,7 @@ const styles = StyleSheet.create({
   },
   iconBtn: {
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: 20,
     height: 40,
     justifyContent: 'center',
     width: 40,
@@ -520,8 +524,8 @@ const styles = StyleSheet.create({
   },
   logo: {
     alignItems: 'center',
-    backgroundColor: theme.colors.accent,
-    borderRadius: 14,
+    backgroundColor: '#0F172A',
+    borderRadius: 20,
     height: 40,
     justifyContent: 'center',
     width: 40,
@@ -583,7 +587,7 @@ const styles = StyleSheet.create({
   },
   sendBtn: {
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: 20,
     height: 40,
     justifyContent: 'center',
     width: 40,

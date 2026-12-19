@@ -20,7 +20,7 @@ export function ScreenContainer({
   children,
   scroll = true,
   refreshingEnabled = true,
-  contentInsetBottom = 112,
+  contentInsetBottom = 180,
   refreshing: externalRefreshing,
   onRefresh,
   edgeToEdge = false,

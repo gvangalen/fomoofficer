@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Feather } from '@expo/vector-icons';
 import { AutomationScreen } from '../screens/AutomationScreen';
+import { GlassBackdrop } from '../components/layout/GlassBackdrop';
 import { FloatingFinnComposer } from '../components/layout/FloatingFinnComposer';
 import { CFOScreen } from '../screens/CFOScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,7 +34,7 @@ export function MainTabNavigator() {
   const { updateContext } = useIntelligenceContext();
   const colors = preferenceColors(appearance);
   const insets = useSafeAreaInsets();
-  const bottomPadding = Math.max(insets.bottom, 12);
+  const bottomOffset = Math.max(insets.bottom, 12);
 
   return (
     <View style={styles.shell}>
@@ -59,7 +60,10 @@ export function MainTabNavigator() {
           headerStyle: {
             height: 56 + insets.top,
           },
-          tabBarActiveTintColor: colors.accent,
+          tabBarActiveTintColor: colors.text,
+          tabBarHideOnKeyboard: true,
+          tabBarBackground: () => <GlassBackdrop />,
+          tabBarActiveBackgroundColor: appearance === 'light' ? 'rgba(15,23,42,0.07)' : 'rgba(255,255,255,0.12)',
           tabBarInactiveTintColor: colors.textDim,
           tabBarIcon: ({ color, size }) => {
             let iconName: "bar-chart-2" | "sliders" | "briefcase" | "file-text" | "cpu" | "message-circle" = 'bar-chart-2';
@@ -86,15 +90,25 @@ export function MainTabNavigator() {
             marginTop: 2,
           },
           tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-            borderTopWidth: 1,
-            height: 62 + bottomPadding,
-            paddingBottom: bottomPadding,
-            paddingTop: 8,
+            position: 'absolute',
+            left: 12,
+            right: 12,
+            bottom: bottomOffset,
+            backgroundColor: 'transparent',
+            borderTopWidth: 0,
+            borderWidth: 1,
+            borderColor: appearance === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.18)',
+            borderRadius: 32,
+            overflow: 'hidden',
+            height: 66,
+            paddingBottom: 5,
+            paddingTop: 5,
+            paddingHorizontal: 5,
+            elevation: 8,
           },
           tabBarItemStyle: {
             justifyContent: 'center',
+            borderRadius: 26,
           },
           sceneStyle: {
             backgroundColor: colors.background,

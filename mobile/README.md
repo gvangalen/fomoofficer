@@ -97,3 +97,11 @@ responses, never embedded demo data or production credentials. They cover
 Live/Paper navigation, positive EUR analysis, contextual chat payloads,
 neutral Portfolio/CFO chat, settings, reports, account-switch clearing and
 horizontal overflow. Native bundle compilation does not replace device UI QA.
+
+## Mobile glass surfaces
+
+The floating bottom tabs, CFO shortcut, chat header and composer use a shared
+decorative glass layer. iOS uses Expo BlurView; Android uses an opaque tinted
+fallback to avoid the SDK 54 experimental Android blur path. Reduced
+transparency also selects the opaque fallback. The layer never handles input.
+Scrollable pages reserve bottom space for the floating navigation and shortcut.
