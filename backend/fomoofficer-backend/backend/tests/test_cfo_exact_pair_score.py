@@ -241,3 +241,27 @@ def test_sparse_strategy_requires_a_unique_exact_parent():
     assert strategy in exact_pair_read_evidence(rows+(strategy,), 'BTC', 'Mijn BTC/USDT-plan')
     parent['data']['setup_id'] += 1
     assert strategy not in exact_pair_read_evidence(rows+(parent,strategy), 'BTC', 'Mijn BTC/USDT-plan')
+
+
+@pytest.mark.parametrize('bad', [True, 1.0, False])
+def test_sparse_strategy_market_id_must_be_an_integer(bad):
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    rows = deepcopy(list(mixed_quote_evidence()))
+    parent = next(r for r in rows if r['scope']=='read_active_setup')
+    parent['data']['market_id'] = 1
+    strategy = {'scope': 'read_linked_strategy', 'status': 'completed',
+                'data': {'symbol': 'BTC', 'setup_id': parent['data']['setup_id'], 'market_id': bad}}
+    assert strategy not in (exact_pair_read_evidence(tuple(rows)+(strategy,), 'BTC', 'Mijn BTC/USDT-plan') or ())
+
+
+@pytest.mark.parametrize('answer', [
+    'De actuele BTC/USDT-benchmarkscore ligt tussen 90 en 100.',
+    'Je plan vereist een scoreband van 45–60 en de gelezen BTC/USDT-benchmarkscore ligt tussen 90 en 100.',
+    'Je plan vereist een score van 45 en de gelezen BTC/USDT-score is 99.',
+    'De laatst beschikbare BTC/USDT-score is 90–100.',
+    'De BTC/USDT-score staat tussen 90 en 100.',
+])
+def test_measured_score_interval_is_not_a_saved_plan_condition(answer):
+    from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
+    rows = mixed_quote_evidence(); rows += matching_score(rows),
+    assert not requested_score_pair_supported(answer, rows, question='Wat zegt mijn BTC/USDT-plan?')

@@ -911,16 +911,24 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                         continue
                     if (re.search(r"\bwas\b", tail, re.I) and re.search(r"\b(?:nu|now)\b", after, re.I)):
                         continue
+                # Only a stated plan condition can make a numeric range a
+                # saved bound; a claimed measured interval still needs proof.
+                condition_prefix = re.split(r";|,\s+|\b(?:maar|but|en|and|terwijl|while)\b", before, flags=re.I)[-1]
+                saved_bound = bool(re.search(
+                    r"\b(?:vraagt|vereist|verlangt|requires?|minimum|maxim(?:um|aal)|"
+                    r"ondergrens|bovengrens|koopgrens|drempel|threshold|voorwaarde\w*|"
+                    r"scoreband|bandbreedte|toets)\b|\bcontroleer\b[^;.!?]*\bof\b|\b(?:setup|plan)\b[^;.!?]*\b(?:staat|geldt)\b",
+                    condition_prefix, re.I))
                 # A saved "between X and Y" band is not an observed score.
-                if (re.search(r"\b(?:tussen|between)\s*$", before, re.I)
+                if saved_bound and (re.search(r"\b(?:tussen|between)\s*$", before, re.I)
                         and re.match(r"\s+(?:en|and)\s+\d", after, re.I)
                         or re.search(r"\b(?:tussen|between)\s+\d+(?:[.,]\d+)?\s+(?:en|and)\s*$", before, re.I)):
                     continue
                 # Saved bounds are conditions, not observations of a score.
-                if (re.search(r"\d\s*(?:[–—-]|tot|to)\s*$", before, re.I)
+                if saved_bound and (re.search(r"\d\s*(?:[–—-]|tot|to)\s*$", before, re.I)
                         or re.match(r"\s*(?:[–—-]|tot|to)\s*\d", after, re.I)):
                     continue
-                condition = re.split(r";|,\s+|\b(?:maar|but)\b", before, flags=re.I)[-1]
+                condition = re.split(r";|,\s+|\b(?:maar|but|en|and|terwijl|while)\b", before, flags=re.I)[-1]
                 if re.search(r"\b(?:vraagt|vereist|verlangt|requires?|minimum|maxim(?:um|aal)|"
                              r"ondergrens|bovengrens|koopgrens|drempel|threshold)\b"
                              r"(?:(?!\b(?:is|was|bedraagt|gelezen|measured|available)\b)[^;.!?]){0,80}$", condition, re.I):

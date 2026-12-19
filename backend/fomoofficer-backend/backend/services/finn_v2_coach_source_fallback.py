@@ -171,6 +171,8 @@ def exact_pair_read_evidence(
                 and row.get("status") == "completed" and isinstance(data, dict)
                 and len(parents) == 1 and type(data.get("setup_id")) is int
                 and data["setup_id"] in parents
+                and (data.get("market_id") is None
+                     or type(data["market_id"]) is int)
                 and str(data.get("symbol") or row.get("asset") or "").upper() == asset
                 and all(data.get(key) is None or data[key] == expected
                         for key, expected in (("pair", pair), ("quote_currency", quote),

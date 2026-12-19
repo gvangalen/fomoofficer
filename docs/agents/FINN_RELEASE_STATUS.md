@@ -40,7 +40,15 @@ strategy only through one exact integer setup parent, distinguish saved
 between-X-and-Y bands, retain unavailable-report coverage, and prevent an
 unknown historical purchase pair from impersonating a closed-exit request.
 The old-score unit fixture is enriched with real instrument metadata; its
-numeric and reread assertions remain unchanged. Focused226 passed before the
+numeric and reread assertions remain unchanged.
+Second development sourceb80475f84 had two independent source blockers:
+malformed supplied strategy marketID True/1.0, and a measured numeric range
+being mistaken for a saved condition. Its backend/provider runs were
+intentionally interrupted (retained logs/partial provider artifact), not
+counted as complete gates. Repairs require exact integer supplied marketID
+and bind range/threshold exceptions to the same conditional clause. Latest
+focused235 passed; broader runtime1215 passed as development evidence.
+ Focused226 passed before the
 latest added boundary regressions. Final-source gates are still pending.
 
 Artifacts `/tmp/cfo-exact-pair-baseline-unit.log`,
