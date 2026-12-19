@@ -28,7 +28,8 @@ unknown code. Extraction and containment tests run in `test:chat`.
 
 ## Builds for physical phones
 
-EAS is not linked to an account/project in this checkout. Choose the existing
+EAS is optional for local iPhone installation through Xcode. For downloadable
+cloud builds, EAS is not linked to an account/project in this checkout. Choose the existing
 Expo team/project and authenticate interactively; do not commit credentials.
 
 ```sh
@@ -61,8 +62,25 @@ EXPO_PUBLIC_API_BASE_URL=https://fomoofficer.com xcodebuild \
 ```
 
 Expo 54's simulator launcher did not locate the Simulator app on this host's
-Xcode installation; the direct Xcode build succeeded. Native iPhone execution
-and Android Gradle compilation have not been verified.
+Xcode installation; the direct Xcode build succeeded. Android Gradle compilation
+has not been verified.
+
+## iOS 27 and local iPhone builds
+
+`with-ios-scene-lifecycle` migrates the generated Expo 54.0.38 / React Native
+0.81.5 template to a single UIKit scene. It creates the window from UIWindowScene,
+starts React Native there and forwards lifecycle and link events through the
+existing Expo delegate. It refuses unknown versions/templates or conflicting
+scene declarations. Review/remove this compatibility plugin when upgrading to
+Expo's built-in scene support; see [Expo's scene migration guide](https://github.com/expo/fyi/blob/main/ios-scene-lifecycle.md).
+
+A signed Release build has compiled and opened on a physical iPhone with iOS
+27.2.1 using Xcode 27.2. Authenticated screen tests are recorded separately.
+Local signing uses the developer team already configured in Xcode. A Personal
+Team cannot provision push notifications; local UI-only tests can override
+CODE_SIGN_ENTITLEMENTS with a temporary empty plist, without changing the app's
+tracked notification capability. Such a build does not test push delivery.
+No credentials, provisioning profiles or signing overrides belong in Git.
 
 ## Data and validation limits
 
