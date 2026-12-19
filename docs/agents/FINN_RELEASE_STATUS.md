@@ -4,6 +4,19 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Saved score-band meaning repair (19 December 2026)
+
+Phase: `SOURCE_REVIEW_PENDING`. Branch `codex/cfo-plan-score-band-proof-20261219`.
+Main/live1a7b4ce0a remains unchanged. Prior official QA is terminal, no active
+protected run. One related P2 in a reopening followup drops upper75 from a
+saved61–75 condition. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+Measured development slice496passed; original failure reproduced for AAPL/SOL/SPY.
+One shared interval claim check and guarded current-source recovery implemented;
+all64 existing provider cases/rubric retained, expanded to39journeys/75turns.
+Independent source review, full backend/provider/worker gates remain pending.
+No new candidate/CI/deployment or live acceptance yet.
+All prior failure and scope limits remain unchanged.
+
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
 Phase: `TERMINAL_LIVE_NOT_ACCEPTED_SCORE_BAND_REPAIR_REQUIRED`.

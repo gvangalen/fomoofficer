@@ -1,0 +1,237 @@
+"""Saved score intervals cannot become minimum-only sufficient advice."""
+from copy import deepcopy
+import pytest
+from backend.tests.test_cfo_coach_fact_boundaries import evidence
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+from backend.services.finn_v2_responses_loop import FinnResponsesResult
+from backend.services.finn_v2_run_service import _minimal_read_answer
+
+
+def range_rows(asset='AAPL', quote='USD', market=None, low=61, high=75, score=36.7):
+    rows=[deepcopy(row) for row in evidence() if row['scope'] in {
+        'read_active_setup','read_linked_strategy','read_asset_scores'}]
+    for item in rows:
+        item['asset']=asset
+        data=item['data'];data.update(symbol=asset,pair=f'{asset}/{quote}',
+            quote_currency=quote,market_id=market)
+        if item['scope']=='read_active_setup':
+            data.update(min_benchmark_score=low,max_benchmark_score=high)
+        if item['scope']=='read_asset_scores':
+            data.update(benchmark_score=score,as_of='2026-12-19',
+                oldest_indicator_source_observed_at='2026-12-17T23:59:59+00:00')
+    rows.append(dict(scope='read_active_asset',status='completed',asset=asset,data=dict(
+        symbol=asset,pair=f'{asset}/{quote}' if market else None,quote_currency=quote,market_id=market,
+        asset_class='crypto' if market else ('etf' if asset=='SPY' else 'stock'))))
+    return rows
+
+
+def answer_for(text, rows, question='En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.'):
+    asset=rows[0]['data']['symbol']
+    contract={'question':question,'targets':[{'setup_id':9,'name':'Eigen plan','evidence':{'symbol':asset}}],
+        'coach_evidence_plan':{'topics':['setup','score'],'personal_plan_advice':True}}
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text=text,
+        response_id='draft',tool_trace=({'result':{'results':rows}},),uses_previous_response=False,
+        turn_contract=contract),proposal_analysis=None,locale='nl')
+    return _minimal_read_answer(message=question,prepared=prepared,
+        user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='conv-7')
+
+
+@pytest.mark.parametrize('asset,quote,market',[('AAPL','USD',None),('SOL','EUR',1),('SPY','USD',None)])
+def test_reopening_followup_cannot_turn_saved_upper_bound_into_no_upper_limit(asset,quote,market):
+    draft=(f'Je opgeslagen koopzone voor {asset}/{quote} vereist een benchmarkscore van 61–75. '
+        'De laatst beschikbare score is 36,7, dus onder die zone. '
+        f'Controleer na de opening opnieuw de {asset}/{quote}-score: '
+        'pas bij 61 of hoger valt die binnen je opgeslagen zone. '
+        'Dit gaat over je opgeslagen setup Eigen plan.')
+    result=answer_for(draft,range_rows(asset,quote,market))
+    assert result.status=='completed', result
+    assert '61 of hoger valt die binnen' not in result.text
+    assert '61–75' in result.text and '36,7' in result.text
+    assert 'volgende' in result.text.lower()
+
+from decimal import Decimal
+from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_claim_gap
+
+
+@pytest.mark.parametrize('claim',[
+    'Je score valt vanaf 61 binnen je opgeslagen koopzone.',
+    'Vanaf score 61 valt die binnen je opgeslagen scorezone.',
+    'Bij een score van minstens 61 voldoet de scorevoorwaarde.',
+    'At a score of 61 or higher it is inside your saved range.',
+    'Ab Score 61 ist die Bedingung erfüllt.',
+    'De gelezen score 76 ligt binnen je opgeslagen scorezone 61–75.',
+    'De gelezen score 36,7 ligt binnen je opgeslagen scorezone 61–75.',
+    'Bij een score van 76 ligt die binnen je opgeslagen koopzone.',
+    'De score is boven 61 voldoende.',
+    'De score is onder 75 voldoende.',
+    'Je zone is 61–75, maar bij 61 of hoger valt je score binnen de zone.',
+    'Je score valt binnen je zone 61–75. De score is vanaf 61 genoeg.',
+])
+def test_unsupported_sufficient_score_conditions_are_not_saved_interval_proof(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))
+
+
+@pytest.mark.parametrize('claim',[
+    'Je score valt binnen je opgeslagen koopzone bij een score van 61–75.',
+    'Als de score tussen 61 en 75 ligt, is de scorevoorwaarde vervuld.',
+    'De score is minstens 61 en maximaal 75, dan valt die binnen je zone.',
+    'Controleer bij de volgende meting of de score minstens 61 bereikt.',
+    'Controleer of de score binnen 61–75 valt, samen met de andere voorwaarden.',
+    'De gelezen score 36,7 ligt niet binnen je opgeslagen scorezone 61–75.',
+    'Bij score 61 valt de score binnen je opgeslagen zone.',
+    'Bij score 75 valt de score binnen je opgeslagen zone.',
+])
+def test_full_saved_interval_and_necessary_checks_remain_distinct(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7')) is None
+
+
+@pytest.mark.parametrize('score',[Decimal(61),Decimal(75)])
+def test_inclusive_saved_endpoints_are_valid(score):
+    assert saved_score_condition_claim_gap(f'De gelezen score {score} ligt binnen je opgeslagen scorezone 61–75.',lower=Decimal(61),upper=Decimal(75),current_score=score) is None
+
+
+@pytest.mark.parametrize('score',[Decimal('60.999'),Decimal('75.001')])
+def test_values_just_outside_either_endpoint_are_not_inside(score):
+    assert saved_score_condition_claim_gap(f'De gelezen score {score} ligt binnen je opgeslagen scorezone 61–75.',lower=Decimal(61),upper=Decimal(75),current_score=score)
+
+
+def test_score_domain_and_one_sided_conditions_do_not_invent_another_bound():
+    assert saved_score_condition_claim_gap('Vanaf score 90 valt die binnen je scorezone.',lower=Decimal(90),upper=Decimal(100)) is None
+    assert saved_score_condition_claim_gap('Vanaf score 61 valt die binnen je scorezone.',lower=Decimal(61),upper=None) is None
+    assert saved_score_condition_claim_gap('Bij een score van maximaal 75 valt die binnen je scorezone.',lower=None,upper=Decimal(75)) is None
+    assert saved_score_condition_claim_gap('Bij een score van maximaal 75 valt die binnen je scorezone.',lower=Decimal(61),upper=Decimal(75))
+    assert saved_score_condition_claim_gap('Vanaf score 61 valt die binnen je scorezone.',lower=None,upper=None,no_filter=True)
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score vanaf 61 genoeg voor setup 999? Lees alleen.',
+    'Is de score vanaf 61 genoeg voor mijn strategie “Andere strategie”? Lees alleen.',
+    'Is de score vanaf 61 genoeg voor mijn andere plan? Lees alleen.',
+])
+def test_interval_recovery_does_not_authorize_an_unrequested_plan(question):
+    result=answer_for('Bij score 61 of hoger valt je score binnen de opgeslagen zone van Eigen plan.',range_rows(),question)
+    assert result.status=='clarification_required',result
+    assert 'Wacht met bijkopen' not in result.text
+
+
+def test_amount_curve_configuration_does_not_waive_wrong_setup_condition():
+    rows=range_rows();next(r['data'] for r in rows if r['scope']=='read_linked_strategy')['dca_amount_mode']='score_bands'
+    result=answer_for('Bij score 61 of hoger valt je score binnen de opgeslagen zone van Eigen plan.',rows)
+    assert '61 of hoger valt' not in result.text
+
+
+def test_verified_quoted_setup_name_is_data_but_not_a_claim_waiver():
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+    rows=range_rows();setup=next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    setup['name']='Vanaf score 61 valt die binnen je opgeslagen scorezone'
+    quoted='Je opgeslagen setup heet ‘'+setup['name']+'’.'
+    assert saved_score_condition_answer_gap(question='Wat is de naam?',answer=quoted,evidence=tuple(rows)) is None
+    assert saved_score_condition_answer_gap(question='Wat betekent mijn score?',answer=quoted+' Bij score 61 of hoger valt die binnen je zone.',evidence=tuple(rows))
+
+
+@pytest.mark.parametrize('claim',[
+    'Vanaf score 101 valt die binnen je scorezone.',
+    'Vanaf eenenzestig valt je score binnen de opgeslagen scorezone.',
+])
+def test_unparsed_sufficient_predicate_does_not_become_interval_proof(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7'))
+
+
+def test_generic_request_to_verify_fit_does_not_assert_that_it_already_fits():
+    assert saved_score_condition_claim_gap('Controleer bij de volgende scoremeting of de score aan je opgeslagen grens voldoet.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7')) is None
+
+
+@pytest.mark.parametrize('claim',[
+    'De gelezen score voldoet niet aan de opgeslagen scorezone.',
+    'The current score does not meet the saved condition.',
+])
+def test_negative_current_fit_is_not_a_positive_eligibility_assertion(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(61),upper=Decimal(75),current_score=Decimal('36.7')) is None
+
+
+def test_saved_interval_remains_known_when_current_score_is_unavailable():
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+    rows=range_rows();score=next(r['data'] for r in rows if r['scope']=='read_asset_scores')
+    score.update(benchmark_score=None,source_status='unavailable')
+    assert saved_score_condition_answer_gap(question='Wat betekent mijn koopzone?',answer='Vanaf score 61 valt die binnen mijn scorezone.',evidence=tuple(rows))
+    assert saved_score_condition_answer_gap(question='Wat betekent mijn koopzone?',answer='De huidige score voldoet aan de opgeslagen scorezone.',evidence=tuple(rows))
+
+
+@pytest.mark.parametrize('change',['other_setup','conflicting_band'])
+def test_ambiguous_current_parent_cannot_supply_a_recovery_band(change):
+    rows=range_rows();other=deepcopy(next(r for r in rows if r['scope']=='read_active_setup'))
+    if change=='other_setup':other['data'].update(setup_id=999,name='Ander plan')
+    else:other['data']['max_benchmark_score']=85
+    rows.append(other)
+    result=answer_for('Bij score 61 of hoger valt je score binnen de opgeslagen zone van Eigen plan.',rows)
+    assert result.status=='clarification_required',result
+    assert 'Wacht met bijkopen' not in result.text
+
+
+@pytest.mark.parametrize('low,high,score,expected',[(61,None,50,'minstens 61'),(None,40,50,'hoogstens 40')])
+def test_existing_source_renderer_preserves_one_sided_saved_conditions(low,high,score,expected):
+    from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+    rows=range_rows(low=low,high=high,score=score)
+    text=render_coach_source_fallback(asset='AAPL',topics=('setup','score'),evidence=tuple(rows),question='Wat betekent mijn opgeslagen plan?',user_time_zone='Europe/Amsterdam')
+    assert expected in text and '50' in text
+    assert 'scorevoorwaarde is niet vervuld' in text
+    assert '61–100' not in text and '0–40' not in text
+
+
+
+def test_previous_verified_band_can_reject_bad_math_but_not_supply_current_advice():
+    rows=range_rows();question='Voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.'
+    draft='Bij score 61 of hoger valt je score binnen de opgeslagen zone van Eigen plan.'
+    previous=dict(owner_user_id=7,conversation_id='conv-7',terminal_status='completed',
+        answer='Eigen plan heeft scoreband 61–75.',tool_trace=[{'result':{'results':rows}}],
+        turn_contract={'targets':[{'setup_id':9,'name':'Eigen plan','evidence':{'symbol':'AAPL'}}]})
+    prepared=FinnResponsesFrontDoorResult(response=FinnResponsesResult(text=draft,
+        response_id='draft',tool_trace=(),uses_previous_response=True,turn_contract={'targets':[]}),
+        proposal_analysis=None,previous_response=previous,locale='nl')
+    result=_minimal_read_answer(message=question,prepared=prepared,owner_user_id=7,conversation_id='conv-7')
+    assert result.status=='clarification_required',result
+    assert '61 of hoger valt' not in result.text
+    assert 'Wacht met bijkopen' not in result.text
+
+
+@pytest.mark.parametrize('claim',[
+    'Je profiel past bij een plan op 4H.',
+    'Je inleg van €10 is genoeg voor je budget.',
+    'Je portefeuille met €240 kas voldoet aan je eigen cashdoel.',
+])
+def test_other_personal_numeric_facts_do_not_become_score_conditions(claim):
+    text='De benchmarkscore is 50, onder je band 90–100. '+claim
+    assert saved_score_condition_claim_gap(text,lower=Decimal(90),upper=Decimal(100),current_score=Decimal(50)) is None
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score vanaf 61 genoeg voor setup 9? Lees alleen.',
+    'Is de score vanaf 61 genoeg voor mijn setup “Eigen plan”? Lees alleen.',
+    'Als de score later 76 is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen.',
+])
+def test_condition_scope_proof_keeps_matching_explicit_and_hypothetical_subjects(question):
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_recovery_subject_matches
+    contract={'targets':[{'setup_id':9,'name':'Eigen plan'}]}
+    assert saved_score_condition_recovery_subject_matches(question,contract,tuple(range_rows()))
+
+
+@pytest.mark.parametrize('question',[
+    'Is de score vanaf 61 genoeg voor mijn plan naast AnderPlan? Lees alleen.',
+    'Is de score vanaf 61 genoeg voor mijn plan? Ik bedoel niet de geselecteerde. Lees alleen.',
+    'Is de score vanaf 61 genoeg voor setup 9, die ik uitsluit? Lees alleen.',
+    'Is de score vanaf 61 genoeg voor __target__? Lees alleen.',
+    'Is de SOL/USDT-score vanaf 61 genoeg voor mijn plan? Lees alleen.',
+])
+def test_extra_excluded_and_unknown_condition_subjects_cannot_gain_typed_advice(question):
+    result=answer_for('Bij score 61 of hoger valt je score binnen de opgeslagen zone van Eigen plan.',range_rows(),question)
+    assert result.status=='clarification_required',result
+    assert 'Wacht met bijkopen' not in result.text
+
+
+@pytest.mark.parametrize('claim',[
+    'Een score boven 100 valt binnen je opgeslagen scorezone.',
+    'Een score onder 0 valt binnen je opgeslagen scorezone.',
+    'Een score boven 61 en maximaal 61 is voldoende.',
+])
+def test_empty_strict_intervals_are_not_eligible_score_conditions(claim):
+    assert saved_score_condition_claim_gap(claim,lower=Decimal(0),upper=Decimal(100))

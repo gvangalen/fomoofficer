@@ -344,6 +344,220 @@ def coach_answer_gap(plan: CoachEvidencePlan, answer: str) -> str | None:
     return None
 
 
+
+def saved_score_condition_claim_gap(
+    answer: str, *, lower: Decimal | None, upper: Decimal | None,
+    current_score: Decimal | None = None, no_filter: bool = False,
+) -> str | None:
+    """Check recognized sufficient score conditions against the entire interval.
+
+    This is a bounded claim check, not a language-understanding guarantee.
+    A necessary lower-bound check is not sufficient plan eligibility. Every
+    separate clause is checked: a correct range elsewhere cannot wash out a
+    later open-ended condition. The benchmark domain itself is 0 through 100.
+    """
+    plain = re.sub(r"(?<=\d),(?=\d)", ".", answer.replace("*", ""))
+    number = r"(?<![\w.])(?:100|\d{1,2})(?:\.\d+)?(?![\w.]|\s*%)"
+    eligibility = re.compile(
+        r"\b(?:binnen|inside|within)\b[^;.!?\n]{0,65}\b(?:zone|band|range|koopzone|scorezone)\b|"
+        r"\b(?:voldoet|voldoen|satisf(?:y|ies)|meets?|eligible|qualifies|genug|ausreichend|erfüllt)\b|"
+        r"\b(?:genoeg|voldoende|sufficient|enough)\b|"
+        r"\b(?:past|fits?|passt)\b[^;.!?\n]{0,55}\b(?:plan|setup|zone|range|band)\b", re.I)
+    lower_words = r"vanaf|minstens|ten\s+minste|at\s+least|mindestens|ab|boven|meer\s+dan|above|greater\s+than|über|>=|≥|>"
+    upper_words = r"hoogstens|maximaal|ten\s+hoogste|at\s+most|up\s+to|höchstens|onder|minder\s+dan|below|less\s+than|unter|<=|≤|<"
+    bridge = r"(?:\s+(?:(?:een|a|einen?)\s+)?(?:benchmark)?score(?:\s+(?:van|of|von))?)?\s*"
+    clauses = re.split(r"(?<!\d)[.!?;:\n]|[.!?;:\n](?!\d)|,(?!\d)|\b(?:maar|but|however|aber|doch)\b", plain, flags=re.I)
+    for clause in clauses:
+        if not eligibility.search(clause):
+            continue
+        # Price-level conditions belong to their separate existing verifier.
+        if re.search(r"\b(?:prijs|koers|price|kurs|entry|stop|target)\b", clause, re.I) and not re.search(r"\b(?:score|benchmark)\w*\b", clause, re.I):
+            continue
+        score_anchor = bool(re.search(r"\b(?:score|benchmark|scorezone|koopzone|scoreband)\w*\b", clause, re.I))
+        if not score_anchor:
+            # A numeric budget, holding, timeframe or profile fit is not a
+            # benchmark-condition claim merely because another clause read one.
+            if re.search(r"€|\b(?:budget|kas|cash|positie|portefeuille|profiel|stijl|bedrag|inleg|percentage|procent|EUR|USD|USDT|portfolio|profile|style|amount|contribution|Stil|Betrag)\b", clause, re.I):
+                continue
+            anaphoric = re.search(r"\b(?:zone|band|range|bereik|Bereich)\b", clause, re.I)
+            quantified = re.search(r"\b(?:vanaf|minstens|hoogstens|maximaal|of\s+hoger|at\s+least|at\s+most|or\s+higher|mindestens|höchstens)\b", clause, re.I)
+            if not (re.search(number, clause) and (anaphoric or quantified and re.search(r"\b(?:score|benchmark)\w*\b", plain, re.I))):
+                continue
+        if no_filter:
+            if re.search(number, clause):
+                return "score_condition_filter_invented"
+            continue
+        if lower is None and upper is None:
+            return "score_condition_bounds_unverified"
+        low, high = lower if lower is not None else Decimal(0), upper if upper is not None else Decimal(100)
+        if not Decimal(0) <= low <= high <= Decimal(100):
+            return "score_condition_bounds_invalid"
+        # Do not let a trailing unrelated 'not' negate an earlier fit claim.
+        negative_fit = bool(re.search(
+            r"\b(?:niet|not|nicht)\s+(?:binnen|inside|within|eligible|genoeg|voldoende|meet|satisfy)\b|"
+            r"\b(?:voldoet|voldoen|meets?|satisfies|erfüllt)\s+(?:(?:nu|dan|nog)\s+)?(?:niet|not|nicht)\b", clause, re.I))
+        conditions: list[tuple[Decimal, Decimal]] = []
+        consumed: list[tuple[int,int]] = []
+        for match in re.finditer(rf"(?P<a>{number})\s*(?:[–—-]|tot(?:\s+en\s+met)?|through|to|bis)\s*(?P<b>{number})", clause, re.I):
+            conditions.append((Decimal(match['a']), Decimal(match['b']))); consumed.append(match.span())
+        for match in re.finditer(rf"(?:tussen|between|zwischen)\s+(?P<a>{number})\s+(?:en|and|und)\s+(?P<b>{number})", clause, re.I):
+            conditions.append((Decimal(match['a']), Decimal(match['b']))); consumed.append(match.span())
+        remainder = clause
+        for start,end in reversed(sorted(consumed)):
+            remainder = remainder[:start]+" "*(end-start)+remainder[end:]
+        lows = [Decimal(m['n']) for m in re.finditer(rf"(?:\b(?:{lower_words}){bridge}|(?:>=|≥|>){bridge})(?P<n>{number})", remainder, re.I)]
+        lows += [Decimal(m['n']) for m in re.finditer(rf"(?P<n>{number})\s*(?:of\s+hoger|en\s+hoger|or\s+(?:higher|above)|and\s+above|oder\s+höher)", remainder, re.I)]
+        highs = [Decimal(m['n']) for m in re.finditer(rf"(?:\b(?:{upper_words}){bridge}|(?:<=|≤|<){bridge})(?P<n>{number})", remainder, re.I)]
+        strict_lows = [Decimal(m['n']) for m in re.finditer(
+            rf"(?:\b(?:boven|meer\s+dan|above|greater\s+than|über){bridge}|(?<![=>])>(?!=){bridge})(?P<n>{number})", remainder, re.I)]
+        strict_highs = [Decimal(m['n']) for m in re.finditer(
+            rf"(?:\b(?:onder|minder\s+dan|below|less\s+than|unter){bridge}|(?<![=<])<(?!=){bridge})(?P<n>{number})", remainder, re.I)]
+        # A lower AND upper condition in this same clause is a conjunction.
+        if lows or highs:
+            condition_low = max(lows) if lows else Decimal(0)
+            condition_high = min(highs) if highs else Decimal(100)
+            if (condition_low == condition_high and (condition_low in strict_lows or condition_high in strict_highs)
+                    or any(value >= 100 for value in strict_lows)
+                    or any(value <= 0 for value in strict_highs)):
+                return "score_condition_empty_interval"
+            conditions.append((condition_low, condition_high))
+        points = [Decimal(m['n']) for m in re.finditer(
+            rf"\b(?:score(?:\s+(?:van|of|von))?|bij|at|bei)\s+(?P<n>{number})", remainder, re.I)]
+        if any((low <= point <= high) == negative_fit for point in points):
+            return "score_condition_point_conflict"
+        for before,after in conditions:
+            if before > after or (negative_fit and (lows or highs or not points)) or before < low or after > high:
+                return "score_condition_interval_conflict"
+        if (not conditions and not points
+                and re.search(r"\b(?:controleer|toets|bekijk|check|review|prüf\w*)\b.*\b(?:of|whether|ob)\b", clause, re.I)):
+            continue  # A request to verify fit is not a sufficient-fit assertion.
+        # A current fit assertion must match the read score, independently of
+        # any printed band. Future/conditional predicates are not current facts.
+        conditional = bool(re.search(r"\b(?:als|wanneer|if|when|falls|sobald|vanaf|bij|at|bei)\b", clause, re.I))
+        if not conditions and not points and conditional:
+            return "score_condition_predicate_unverified"
+        if not conditions and not conditional:
+            if current_score is None:
+                return "score_condition_current_fit_unverified"
+            inside = low <= current_score <= high
+            if inside == negative_fit:
+                return "score_condition_current_fit_conflict"
+    return None
+
+
+
+def saved_score_condition_recovery_subject_matches(question: str, contract: Mapping[str, Any],
+                                                   evidence: tuple[dict[str, Any], ...]) -> bool:
+    """Affirm one whole condition question before typed advice takes over.
+
+    This is only a scope proof for recovery, not another source/advice route.
+    Extra, excluded or unrecognized subjects retain a directed clarification.
+    """
+    if any(marker in question.casefold() for marker in ('__target__','__instrument__')):
+        return False
+    targets=contract.get('targets') or []
+    if len(targets)!=1 or not isinstance(targets[0],dict):
+        return False
+    target=targets[0];sid=target.get('setup_id')
+    setups=[item['data'] for item in evidence if item.get('scope')=='read_active_setup'
+            and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
+    if (type(sid) is not int or sid<=0 or not setups
+            or any(row.get('setup_id')!=sid or row.get('name')!=target.get('name') for row in setups)):
+        return False
+    if any(any(row.get(key)!=setups[0].get(key) for key in ('symbol','pair','market_id',
+            'min_benchmark_score','max_benchmark_score')) for row in setups[1:]):
+        return False
+    q=' '.join(question.casefold().split())
+    q=re.sub(r'\s*lees alleen[.!]?\s*$','',q,flags=re.I).strip(' ?.!')
+    bindings=[('setup',sid, target.get('name')),('plan',sid,target.get('name'))]
+    for item in evidence:
+        row=item.get('data') or {}
+        if (item.get('scope')=='read_linked_strategy' and item.get('status')=='completed'
+                and isinstance(row,dict) and row.get('setup_id')==sid):
+            bindings.extend((label,row.get('strategy_id'),row.get('name')) for label in ('strategie','strategy'))
+    for kind,identity,name in bindings:
+        if type(identity) is int and identity>0:
+            q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d)\b',' __target__ ',q)
+        if isinstance(name,str) and name:
+            q=re.sub(rf'\b{kind}\s*[‘“"\']?{re.escape(name.casefold())}[’”"\']?(?!\w)',' __target__ ',q)
+    q=re.sub(r'\b(?:mijn|je|deze|dit|my|your|this|meine?|deine?)\s+'
+             r'(?:(?:opgeslagen|gekozen|huidige|saved|selected|current|gespeicherte?)\s+)?'
+             r'(?:koopzone|scorezone|scoreband|plan|setup|strategie|strategy)\b',' __target__ ',q)
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    asset=str(setups[0].get('symbol') or '').upper();pair=str(setups[0].get('pair') or '')
+    meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
+    aliases=[asset,pair,*meta.get('aliases',[])]
+    for alias in sorted((a for a in aliases if isinstance(a,str) and a),key=len,reverse=True):
+        q=re.sub(rf'(?<!\w){re.escape(alias.casefold())}(?!\w)',' __instrument__ ',q)
+    q=re.sub(r'(?<=\d),(?=\d)', '.', q)
+    q=' '.join(q.replace(':',' ').replace(',',' ').split())
+    if q.count('__target__')!=1:
+        return False
+    prefix=r'(?:(?:en|dan)\s+)?(?:(?:(?:als|wanneer)\s+(?:de\s+)?(?:beurs|markt)\s+(?:weer\s+)?(?:open\s+is|opent)|na\s+(?:de\s+)?(?:opening|volgende\s+(?:scoremeting|meting|beoordeling)))\s+)?'
+    subject=r'(?:(?:de|die|deze|mijn)\s+)?(?:__instrument__[- ]?)?(?:score|benchmark(?:score)?)'
+    temporal=r'(?:(?:dan|al|nu|nog|steeds|opnieuw)\s+)*'
+    target_ref=r'(?:(?:mijn|je|de|het)\s+)?__target__'
+    forms=[rf'(?:voldoet|past)\s+{subject}\s+{temporal}(?:aan|bij)\s+{target_ref}',
+           rf'(?:valt|komt|blijft)\s+{subject}\s+{temporal}(?:binnen|in)\s+{target_ref}',
+           rf'is\s+{subject}\s+(?:(?:vanaf|bij|minstens)\s+)?\d+(?:[.,]\d+)?\s*(?:of\s+hoger\s+)?(?:genoeg|voldoende)\s+voor\s+{target_ref}']
+    hypothetical=rf'als\s+{subject}\s+(?:(?:later|straks)\s+)?\d+(?:[.,]\d+)?\s+(?:is|wordt)\s+(?:past|valt|voldoet)\s+(?:die|hij|de\s+score)\s+{temporal}(?:nog\s+)?(?:bij|binnen|aan)\s+{target_ref}'
+    return any(re.fullmatch(prefix+form,q,re.I) for form in forms) or re.fullmatch(hypothetical,q,re.I) is not None
+
+def saved_score_condition_answer_gap(
+    *, question: str, answer: str, evidence: tuple[dict[str, Any], ...],
+) -> str | None:
+    """Use only one consistent completed setup and its current exact score."""
+    setups = [item['data'] for item in evidence if item.get('scope')=='read_active_setup'
+              and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
+    if not setups:
+        return None
+    keys = ('setup_id','name','symbol','pair','quote_currency','market_id',
+            'min_benchmark_score','max_benchmark_score','saved_market_condition')
+    if any(any(row.get(key)!=setups[0].get(key) for key in keys) for row in setups[1:]):
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    setup=setups[0]
+    if type(setup.get('setup_id')) is not int or setup['setup_id']<=0:
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match, exact_pair_read_evidence
+    asset=str(setup.get('symbol') or '').upper()
+    meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
+    market=setup.get('market_id')
+    if (meta.get('asset_class')=='crypto' and (type(market) is not int or market<=0)
+            or meta.get('asset_class') in {'stock','etf'} and market is not None
+            or meta.get('asset_class') not in {'crypto','stock','etf'}):
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    if (exact_pair_read_evidence(evidence,asset,question) is None
+            or not _selected_setup_sources_match(evidence,asset,question,('setup','score'),setup['setup_id'])):
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    trace=({'result':{'results':list(evidence)}},)
+    score=verified_coach_benchmark(question,trace)
+    # The saved interval remains a fact when the current measurement is absent.
+    # Only current-fit claims need the separately verified current score.
+    # Linked strategies supply labels only. Amount curves retain their own
+    # existing verifier and never waive a separate setup-entry assertion.
+    strategies=[item['data'] for item in evidence if item.get('scope')=='read_linked_strategy'
+                and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+                and item['data'].get('setup_id')==setup['setup_id']
+                and type(item['data'].get('strategy_id')) is int
+                and all(item['data'].get(key)==setup.get(key) for key in ('symbol','pair','market_id'))]
+    condition=setup.get('saved_market_condition') or {}
+    no_filter=(isinstance(condition,dict) and condition.get('kind')=='none' and condition.get('effect')=='no_score_filter'
+               and all(setup.get(key) is None for key in ('min_benchmark_score','max_benchmark_score',
+                   'min_market_score','max_market_score','min_macro_score','max_macro_score',
+                   'min_technical_score','max_technical_score')))
+    lower,upper=(_saved_score_bound(setup.get(key)) for key in ('min_benchmark_score','max_benchmark_score'))
+    if any(setup.get(key) is not None and value is None for key,value in (
+        ('min_benchmark_score',lower),('max_benchmark_score',upper))):
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    text=answer
+    for label in [setup.get('name'),*(row.get('name') for row in strategies)]:
+        if isinstance(label,str) and label:
+            for left,right in [('‘','’'),('“','”'),('"','"'),("'","'")]:
+                text=text.replace(left+label+right,left+'[saved label]'+right)
+    return saved_score_condition_claim_gap(text,lower=lower,upper=upper,
+        current_score=Decimal(str(score)) if score is not None else None,no_filter=no_filter)
+
 def complete_personal_plan_next_check(
     plan: CoachEvidencePlan, answer: str, *, contract: Mapping[str, Any],
     tool_trace: tuple[dict[str, Any], ...], locale: str,
@@ -448,10 +662,18 @@ def complete_personal_plan_next_check(
                       r"\bboven\b.*\b(?:bovengrens|grens)\b" if upper is not None and score > upper else
                       r"\b(?:boven|bereikt|voldoet)\b.*\b(?:ondergrens|grens)\b")
     boundary = upper if upper is not None and score > upper else lower
+    condition_gap = saved_score_condition_claim_gap(
+        answer, lower=lower, upper=upper, current_score=score,
+    )
+    if condition_gap and not saved_score_condition_recovery_subject_matches(
+        question, contract, tuple(rows),
+    ):
+        return answer  # Final verification asks for the unresolved subject.
     # Keep useful model coaching when its check is tied to this verified
     # plan and its numeric boundary. Bare 'check the score/position' cannot
     # satisfy that condition. The normal verifier still checks other claims.
-    if gap is None and name.casefold() in answer.casefold() and re.search(
+    if (gap is None and saved_score_condition_claim_gap(answer, lower=lower, upper=upper, current_score=score) is None
+            and name.casefold() in answer.casefold()) and re.search(
         rf"(?<![\d.]){re.escape(format(score.normalize(), 'f'))}(?!\d|[.,]\d)", normalized_answer,
     ) and any(
         re.search(r"\b(?:controleer|bekijk|vergelijk|toets|herbeoordeel)\b", sentence, re.I)

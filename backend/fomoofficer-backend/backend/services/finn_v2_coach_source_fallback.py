@@ -558,6 +558,9 @@ def coach_source_coverage_gap(
     from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
     if not requested_score_pair_supported(answer, original_evidence, question=question):
         return "requested_score_pair_conflict"
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+    if interval_gap := saved_score_condition_answer_gap(question=question, answer=answer, evidence=evidence):
+        return interval_gap
     bound_bot = _requires_bound_bot(question, topics)
     if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
         return "bot_evidence_ambiguous"
@@ -820,8 +823,12 @@ def render_coach_source_fallback(
                 band = ""
                 minimum = _number(setup.get("min_benchmark_score"))
                 maximum = _number(setup.get("max_benchmark_score"))
-                if minimum and maximum:
+                if minimum is not None and maximum is not None:
                     band = f", scoreband {minimum}–{maximum}"
+                elif minimum is not None:
+                    band = f", scoreondergrens {minimum}"
+                elif maximum is not None:
+                    band = f", scorebovengrens {maximum}"
                 linked = [row for row in strategies
                           if selected_setup_id is None or
                           type(row.get("setup_id")) is int and row["setup_id"] == selected_setup_id]
@@ -1064,13 +1071,24 @@ def render_coach_source_fallback(
         if (pair and pair == str(score.get("pair") or "").upper()
                 and setup.get("market_id") == score.get("market_id")
                 and score.get("source_status") == "available"
-                and all(_number(value) is not None for value in values)):
-            low, high, current = [Decimal(str(value)) for value in values]
+                and values[2] is not None and any(value is not None for value in values[:2])
+                and all(_number(value) is not None for value in values if value is not None)):
+            low = Decimal(str(values[0])) if values[0] is not None else Decimal(0)
+            high = Decimal(str(values[1])) if values[1] is not None else Decimal(100)
+            current = Decimal(str(values[2]))
             if 0 <= low <= high <= 100 and 0 <= current <= 100:
                 relation = "onder" if current < low else "boven" if current > high else "binnen"
                 met = "wel" if low <= current <= high else "niet"
-                lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore van {_number(low)}–{_number(high)}. "
-                        f"De gelezen score is {_number(current)}, dus {relation} die band: de scorevoorwaarde is {met} vervuld.")
+                condition_text = (f"van {_number(low)}–{_number(high)}" if all(value is not None for value in values[:2]) else
+                                  f"van minstens {_number(low)}" if values[0] is not None else
+                                  f"van hoogstens {_number(high)}")
+                relation_text = (f"{relation} die band" if all(value is not None for value in values[:2]) else
+                                 f"{'onder' if current < low else 'op of boven'} de ondergrens" if values[0] is not None else
+                                 f"{'boven' if current > high else 'op of onder'} de bovengrens")
+                lead = (f"Je opgeslagen {pair}-plan vraagt een benchmarkscore {condition_text}. "
+                        f"De gelezen score is {_number(current)}, dus {relation_text}: de scorevoorwaarde is {met} vervuld.")
+                if values[1] is not None and high < 100:
+                    lead += f" Ook een score boven {_number(high)} valt buiten deze opgeslagen scorevoorwaarde."
                 if current < low:
                     lead = "Wacht met bijkopen volgens dit plan: " + lead
                     if re.search(r"\b(?:verkopen|uitstappen)\b", question,re.I):
@@ -1087,8 +1105,11 @@ def render_coach_source_fallback(
                     if source_at:
                         lead += f" De oudste indicatorbron voor die score is van {source_at}."
                 lines[0] = lead
+                next_condition = (f"binnen {_number(low)}–{_number(high)} valt" if all(value is not None for value in values[:2]) else
+                                  f"minstens {_number(low)} is" if values[0] is not None else
+                                  f"hoogstens {_number(high)} is")
                 lines[-1] = (f"Volgende controle: toets bij de volgende beoordeling opnieuw of de {pair}-benchmark "
-                             f"binnen {_number(low)}–{_number(high)} valt, samen met de overige voorwaarden van deze setup.")
+                             f"{next_condition}, samen met de overige voorwaarden van deze setup.")
     elif "score" in topics and len(setups) == 1 and verified_benchmark is None:
         setup = setups[0]
         pair = str(setup.get("pair") or "").upper()

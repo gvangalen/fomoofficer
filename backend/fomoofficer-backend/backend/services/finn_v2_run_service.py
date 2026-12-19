@@ -2598,6 +2598,45 @@ def _minimal_read_answer(
                 return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
 
+    from backend.services.finn_v2_coach_evidence_plan import (
+        saved_score_condition_answer_gap, saved_score_condition_recovery_subject_matches,
+    )
+    condition_evidence = current_evidence
+    if (not any(item.get("scope") == "read_active_setup" for item in current_evidence)
+            and prepared.response.uses_previous_response
+            and type(owner_user_id) is int and owner_user_id > 0
+            and previous.get("owner_user_id") == owner_user_id
+            and isinstance(conversation_id, str) and conversation_id
+            and previous.get("conversation_id") == conversation_id
+            and previous.get("terminal_status") == "completed"):
+        # A verified previous band may reject a contradiction in the quoted
+        # old context. It never establishes CURRENT plan fit or supplies the
+        # current-only recovery below; missing fresh reads yield a question.
+        condition_evidence = tuple(
+            item for call in previous.get("tool_trace") or []
+            for item in (call.get("result") or {}).get("results") or []
+            if isinstance(item, dict)
+        )
+    score_condition_gap = (saved_score_condition_answer_gap(
+        question=message, answer=text, evidence=condition_evidence,
+    ) if getattr(prepared, "proposal_analysis", None) is None else None)
+    if score_condition_gap:
+        subject_verified = saved_score_condition_recovery_subject_matches(
+            message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
+        )
+        if subject_verified and str(getattr(prepared, "locale", "nl")).lower().startswith("nl"):
+            if recovered := source_bound_coach_recovery():
+                return replace(recovered, reason="saved_score_condition_recovered")
+        question = {
+            "en": "Which saved plan should I check against its complete score range?",
+            "de": "Welchen gespeicherten Plan soll ich mit seinem vollständigen Score-Bereich prüfen?",
+        }.get(str(getattr(prepared, "locale", "nl")).split("-")[0],
+              "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?")
+        return FinnResponsesVerifiedAnswer(
+            "clarification_required", question, score_condition_gap, current_evidence,
+            clarification={"question": question, "reason": score_condition_gap, "choices": []},
+        )
+
     from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
     if portfolio_cost_wording_gap(text, current_evidence):
         if recovered := source_bound_coach_recovery():
