@@ -673,13 +673,21 @@ def resolve_catalog_symbol(value: object) -> str | None:
     return None
 
 
+_DIRECT_PAIR_EXCLUSION = re.compile(
+    r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s+"
+    r"(?P<pair>[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10})", re.IGNORECASE,
+)
+
+
+def excluded_trading_pair_mentions(value: object) -> set[tuple[str, str]]:
+    """Directly excluded instruments, distinct from an absent pair selector."""
+    return {tuple(match.group('pair').upper().split('/'))
+            for match in _DIRECT_PAIR_EXCLUSION.finditer(str(value or ''))}
+
+
 def positive_trading_pair_mentions(value: object) -> set[tuple[str, str]]:
     """Instrument mentions after direct exclusions, without selecting a market."""
-    positive_text = re.sub(
-        r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s+"
-        r"[A-Za-z0-9]{2,10}/[A-Za-z0-9]{2,10}",
-        " ", str(value or ""), flags=re.IGNORECASE,
-    )
+    positive_text = _DIRECT_PAIR_EXCLUSION.sub(" ", str(value or ""))
     return {(match.group(1).upper(), match.group(2).upper()) for match in re.finditer(
         r"(?<![A-Za-z0-9])([A-Za-z0-9]{2,10})/([A-Za-z0-9]{2,10})(?![A-Za-z0-9])",
         positive_text,

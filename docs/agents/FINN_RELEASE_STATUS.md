@@ -4,9 +4,35 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Explicit pair exclusion follow-up (19 December 2026)
+
+Phase: `READY_FOR_CI`; no new deployment/live acceptance claimed.
+Branch `codex/cfo-excluded-pair-selection-20261219`, base live566552e83.
+Frozen source/export `db3e52d38f70ff134cbc356cc1b6798077acbb8b`. Existing positive-pair semantics now govern
+source-only score recovery and question headers; real comparisons remain.
+Source clocks and registered cost stay evidence-bound. Rejected unknown-unit
+plan prose is discarded and rebuilt only for an exact fresh selected-name
+read with current owner parent/instrument proof. All post-verifiers remain.
+No model-text unit normalization, new action/auth/storage/ops capability,
+removed public matrix cases or relaxed quality thresholds.
+
+Measured local gates: backend 8056/10 existing skips, provider58
+all technical checks true/raw55/58 retained and independent all58 content
+verdict; fresh action18/18 plus registry/migration/confirmed Smart/calendar;
+unchanged frontend typecheck/152commands/13proposals/build/audit0/export.
+Independent source QA/Security/Architecture: no scoped blocker. Earlier failed
+and interrupted development remains retained; no retroactive acceptance.
+
+[Measured validation](../operations/cfo-excluded-pair-local-validation-db3e52d38.md),
+[Independent live goal](../operations/cfo-excluded-pair-live-qa-goal.md).
+Prior live566552 remains NOT_ACCEPTED32/33. Complete CI, last AutoDeploy and
+public SHA proof before independent QA owns the new exact-SHA live goal.
+Unsupported full controlled-production58 and inaccessible fresh browser-owner
+raw run fields remain UNTESTED.
+
 ## Exact-pair score coaching repair (19 December 2026)
 
-Phase: `READY_FOR_CI`; no deployment or official live QA claimed.
+Phase: `FIRST_TURN_REPAIR_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
 Only active goal: fix the first-turn BTC/USDT question using a BTC/EUR score,
 preserve prior selected-plan/bot reasoning, fully validate/deploy/retest.
 Branch `codex/cfo-exact-pair-score-20261219`; base main/live
@@ -38,8 +64,27 @@ Live or broker actions. No removed cases, lower thresholds or new skips.
 [Measured local evidence](../operations/cfo-exact-pair-local-validation-a14488819.md),
 [retained development history](../operations/cfo-exact-pair-development-history-20261219.md),
 [independent live goal](../operations/cfo-exact-pair-live-qa-goal.md).
-The live goal activates only after the final public Git/backend/frontend SHA
-and last successful CI/Auto Deploy are verified. Build does not invoke
+PR #1785 merged as `566552e83e4e1b5d9dbe10ec25af9a801ac3032d`.
+Exact-head CI50481505082 and main CI50482409721 passed all five jobs;
+backend canonical suite passed on its first attempt in both. Optional CI
+provider steps were skipped; the measured real-provider52 local evidence
+above remains the provider gate. Auto Deploy50483146218 succeeded.
+At2026-12-19T11:45:41Z Build measured main/backend/frontend exact566552e83,
+both public HTTP200, backend statusok, both buildtimes2026-12-19T11:43:24Z.
+[Public deployment proof](../operations/cfo-exact-pair-deploy-proof-566552e83.json).
+Merged application/config trees match the frozen a144 source exactly.
+Independent QA completed33 browser turns:32 passed, original firstUSDT
+question and refresh/repeat/reverse/otherasset passed. Auth50484394524 and
+existing-run transport50484551841 passed sequentially, businesswrites0;
+ownerGET/SSE200 exactterminal envelopes and otherowner404/revoke/reuse401.
+Overall supported scope is NOT_ACCEPTED: explicit correction 'BTC/USDT,
+niet BTC/EUR' still emits both correctly labelled scored analyses instead
+of excludingEUR. This is separate from the repaired firstturn score swap.
+[Terminal live report](../operations/cfo-exact-pair-live-qa-566552e83.md),
+SHA256 `231f40162fcdc5fd35009fe4905ad8b50128a70a8807c10aefafb3a04497362d`. Independent final identity2026-12-19T12:01:33Z
+remained exact566552e83; actualAutoDeploysuccess and laterduplicate skipped,
+nonepending. OfficialQAterminal; preserve this failure in the next focused
+correction and do not infer hidden backend cause from the browser report. Build does not invoke
 protected QA or inspect its fixture. The full controlled-production52-fixture
 matrix remains unsupported/UNTESTED; local success does not waive it.
 

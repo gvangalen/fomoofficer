@@ -725,6 +725,72 @@
         "explicit_pair": "ETH/EUR",
         "page_pair": "ETH/USDT"
       }
+    },
+    {
+      "id": "score_only_pair_correction_btc_usdt",
+      "asset": "BTC",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "ambiguous",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Ik bedoel BTC/USDT, niet BTC/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "score"
+        ],
+        [
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "score_only_pair_correction_btc_eur",
+      "asset": "BTC",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "ambiguous",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Ik bedoel BTC/EUR, niet BTC/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "score"
+        ],
+        [
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "score_only_pair_correction_sol_usdt",
+      "asset": "SOL",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "ambiguous",
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "de score",
+        "Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "score"
+        ],
+        [
+          "score"
+        ]
+      ]
     }
   ]
 }

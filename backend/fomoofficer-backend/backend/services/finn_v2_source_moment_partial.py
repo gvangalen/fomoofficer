@@ -10,7 +10,9 @@ from decimal import Decimal, InvalidOperation
 import re
 from typing import Any
 
-from backend.services.asset_catalog_service import mentioned_catalog_symbols
+from backend.services.asset_catalog_service import (
+    mentioned_catalog_symbols, positive_trading_pair_mentions,
+)
 
 
 _PAIR = re.compile(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", re.I)
@@ -156,8 +158,17 @@ def render_source_moment_partial(
     if language != "nl":
         return None
     assets = mentioned_catalog_symbols(question)
-    pairs = {match.group(0).upper() for match in _PAIR.finditer(question)}
-    if len(assets) < 2 and len(pairs) < 2:
+    mentioned_pairs = {match.group(0).upper() for match in _PAIR.finditer(question)}
+    pairs = {f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(question)
+             if _PAIR.fullmatch(f"{base}/{quote}")}
+    # A correction may name two pairs while requesting only one. Retain the
+    # useful source-only recovery, but never render the explicitly excluded
+    # market as another analysis merely because its read is also available.
+    score_pair_correction = bool(
+        len(pairs) == 1 and mentioned_pairs - pairs
+        and re.search(r"\b(?:score\w*|benchmark\w*)\b", question, re.I)
+    )
+    if len(assets) < 2 and len(pairs) < 2 and not score_pair_correction:
         return None
     completed = [item for item in evidence if item.get("status") == "completed"
                  and isinstance(item.get("data"), dict)]

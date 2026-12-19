@@ -817,7 +817,7 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
 
 
 _SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
-_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:benchmark)?scorebron(?:nen)?)"
+_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:onderliggende\s+)?(?:benchmark)?score(?:bron(?:nen)?|meting(?:en)?|waarneming(?:en)?))"
 _SCORE_TIME_SUBJECT = rf"(?:{_SCORE_NOUN}|{_SCORE_SOURCE_ALIAS}|(?:component|deel)(?:scores?|bronnen))"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
@@ -1072,6 +1072,25 @@ def score_snapshot_claims_supported(
                 continue
             if re.search(r"\b(?:controleer|herbereken|wacht op|check|recalculate|prüfe|berechne)\b[^.!?;]{0,80}$", prefix, re.I):
                 continue
+            # A requested future check is not an assertion that a current
+            # observation already exists. Bind the infinitive directly to
+            # the preceding adjective+score subject; never exempt a finite
+            # assertion such as "the current score is 50" elsewhere.
+            infinitive = re.match(
+                r"\s+(?:(?:opnieuw|erneut)\s+)?(?:te\s+(?:controleren|herberekenen|vergelijken)|"
+                r"to\s+(?:(?:be\s+)?(?:checked|rechecked|recalculated|verified)|check|recheck|recalculate)|"
+                r"zu\s+(?:prüfen|überprüfen|berechnen))\b", sentence[claim.end():], re.I)
+            preparatory_prefix = re.fullmatch(
+                r"\s*(?:de\s+(?:praktische\s+)?volgende\s+stap\s+is\s+(?:(?:dus|eerst|om)\s+)*de|"
+                r"het\s+gaat\s+erom\s+de|the\s+next\s+step\s+is\s+(?:for\s+)?the|"
+                r"die\s+nächste\s+aufgabe\s+ist,?\s+den)\s*", prefix, re.I)
+            if (re.match(r"^(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\b",
+                         claim.group(0), re.I) and infinitive and preparatory_prefix
+                    and not re.search(r"\b(?:is|zijn|was|waren|heeft|hebben|blijkt|bedraagt|toont|meldt|leest|"
+                                      r"are|has|have|were|reads|shows|ist|sind|war|kreeg|kregen|leverde\w*|bevestigde\w*|"
+                                      r"zojuist|daarnet|inmiddels|just|soeben|received|yielded|confirmed|ergab|bestätigte)\b",
+                                      sentence[claim.end()+infinitive.end():], re.I)):
+                continue
             suffix = sentence[claim.start():]
             if re.search(r"\b(?:niet\s+(?:als\s+)?(?:bewezen|bekend|geverifieerd|beschikbaar|actueel|vers)|"
                          r"not\s+(?:as\s+)?(?:proven|known|verified|available|current|fresh)|nicht\s+(?:belegt|bekannt|verfügbar))\b", suffix, re.I):
@@ -1267,13 +1286,46 @@ def repair_score_source_clause(
     spans = []
     markers = r"\b(?:(?:de\s+)?" + OLDEST_SCORE_SOURCE_MARKER + r"|(?:op\s+basis\s+van\s+)?bronmetingen\s+van)\b"
     for marker in re.finditer(markers, plain, re.I):
-        sentence = re.split(r"(?<=[.!?])\s+|\n+|;", plain[marker.start():], maxsplit=1)[0][:200]
+        full_sentence = re.split(r"(?<=[.!?])\s+|\n+|;", plain[marker.start():], maxsplit=1)[0]
+        sentence = full_sentence[:200]
         if not any(marker.start() >= plain.find(context) and marker.start() < plain.find(context)+len(context)
                    for context in contexts if plain.find(context) >= 0):
             continue
         if re.search(r"\b(?:koers|quote|prijs|uitgelezen|opgehaald|read|report|rapport)\b", sentence, re.I):
             continue
         dates = list(_DATED_MOMENT.finditer(sentence))
+        if not dates:
+            # Normalize a pure oldest-source clock from the attested source,
+            # never from the report/read date. A bare score read has no saved
+            # setup to recover through, so minute-only source prose must not
+            # hide an otherwise available, owner-resolved score.
+            field = re.fullmatch(
+                rf"(?:de\s+)?{OLDEST_SCORE_SOURCE_MARKER}(?:\s+voor\s+{re.escape(pair)})?"
+                rf"\s*(?::\s*|(?:(?:was|is)\s+)?(?:om\s+)?)"
+                rf"(?P<clock>{_REPORT_CLOCK.pattern})\.?", sentence, re.I,
+            )
+            boundary = max(plain.rfind(mark, 0, marker.start()) for mark in '.!?;\n') + 1
+            if field is None or len(full_sentence) > 200 or plain[boundary:marker.start()].strip():
+                continue
+            from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+            scoped = exact_pair_read_evidence(evidence, pair.split('/')[0], pair)
+            active = [row for row in evidence if row.get('scope') == 'read_active_asset'
+                      and row.get('status') == 'completed' and isinstance(row.get('data'), dict)]
+            if scoped is None or not active or any(
+                not any(row is candidate for candidate in scoped) for row in active
+            ):
+                continue
+            if any(type(row['data'].get('market_id')) is not type(_market)
+                   or row['data'].get('market_id') != _market for row in active):
+                continue
+            end = marker.start() + len(sentence)
+            first, last = offsets[marker.start()], offsets[end-1]+1
+            original = answer[first:last]
+            if ((first and answer[first-1] in '*`') or (last < len(answer) and answer[last] in '*`')
+                    or original.count('**') % 2 or original.count('`') % 2):
+                continue
+            spans.append((first, last, f'De oudste indicatorbron voor {pair}: {moment}.'))
+            continue
         if len(dates) != 1:
             continue
         date = dates[0]

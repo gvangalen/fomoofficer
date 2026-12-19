@@ -5,8 +5,106 @@ import pytest
 
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-from backend.services.finn_v2_coach_source_fallback import render_account_portfolio_source_fallback
+from backend.services.finn_v2_coach_source_fallback import (
+    render_account_portfolio_source_fallback, portfolio_cost_wording_gap,
+)
 from backend.services.finn_v2_run_service import _minimal_read_answer
+
+
+@pytest.mark.parametrize('claim', [
+    'De positie is oorspronkelijk voor €10 aangeschaft.',
+    'Je hebt je SOL-positie voor €10 gekocht.',
+    'De oorspronkelijke aankoop van je positie was €10.',
+    'De positie is voor €10 aangeschaft, maar het aankoop-paar is onbekend.',
+    'Het orderpaar is onbekend. Je hebt je SOL-positie voor €10 gekocht.',
+    'Het is niet bewezen, maar de positie is oorspronkelijk voor €10 gekocht.',
+    'The acquisition is unproven, but the position was purchased for €10.',
+    'Ik kan niet bevestigen voor hoeveel deze positie is gekocht, maar de positie is voor €10 gekocht.',
+    'Ik kan niet bevestigen voor hoeveel deze positie is gekocht, de positie is voor €10 gekocht.',
+    'Het orderpaar is onbekend en de positie is voor €10 gekocht.',
+    'Als je het wilt weten: deze positie is voor €10 gekocht.',
+    'If you want to know: the position was purchased for €10.',
+    'Als je het wilt weten is deze positie voor €10 gekocht.',
+    'Als deze positie nu geregistreerd staat, is deze positie voor €10 gekocht.',
+    'Als deze positie €8 waard is, is de positie oorspronkelijk voor €10 gekocht.',
+    'Als je de positie bedoelt, die is voor €10 gekocht.',
+    'De positie kostte bij aanschaf €10.',
+    'De positie is destijds voor €10 verworven.',
+    'Je betaalde bij de aankoop van deze positie €10.',
+    'Het is onbekend of de beurs open is, want de positie is oorspronkelijk voor €10 aangeschaft.',
+    'It is unknown whether the exchange is open, because the position was purchased for €10.',
+    'Het is niet bewezen dat de beurs open is, dus de positie is voor €10 gekocht.',
+])
+def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim):
+    rows = evidence()
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text='Je Paper-portefeuille is €248 waard: €240 kas en €8 positiewaarde. '+claim,
+        tool_trace=({'result': {'results': list(rows)}},), uses_previous_response=False,
+        turn_contract={'targets': []},
+    ))
+    answer = _minimal_read_answer(
+        message='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?',
+        prepared=prepared, user_time_zone='Europe/Amsterdam',
+    )
+    assert answer.status == 'completed', answer.reason
+    assert claim not in answer.text
+    assert 'kostprijs' in answer.text and '€10' in answer.text
+    assert '€248' in answer.text and '€240' in answer.text and '€8' in answer.text
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+
+
+@pytest.mark.parametrize('claim', [
+    'De geregistreerde kostprijs is €10; de huidige waarde is €8.',
+    'Er is een afzonderlijke uitgevoerde Paper-aankoop vastgelegd. De geregistreerde kostprijs is €10.',
+    'Je hebt in een afzonderlijke trade 0,1 SOL gekocht. De huidige kostprijs is €10.',
+    'Ik kan niet bevestigen voor hoeveel deze positie is gekocht.',
+    'I cannot confirm whether you bought this position for €10.',
+    'De oorspronkelijke aankoop is niet bewezen.',
+    'Als je deze positie voor €10 hebt gekocht, is €8 nu minder waard.',
+    'If you bought this position for €10, its current €8 value is lower.',
+    'Heb je deze positie voor €10 gekocht?',
+    'Controleer eerst of deze positie voor €10 is gekocht.',
+])
+def test_cost_boundary_retains_state_facts_uncertainty_and_questions(claim):
+    assert portfolio_cost_wording_gap(claim, evidence()) is None
+
+
+def test_separate_trade_or_profile_quote_cannot_launder_position_acquisition():
+    rows = list(deepcopy(evidence()))
+    rows.append(dict(scope='read_review_history', status='completed', data=dict(
+        paper_fills=[dict(bot_id=99, symbol='BTC', pair='BTC/EUR', side='buy',
+                         source='paper_orders', filled_qty=.01, filled_amount_eur=10,
+                         decision_id=None, execution_id=101)],
+    )))
+    claim = 'De positie is oorspronkelijk voor €10 aangeschaft.'
+    assert portfolio_cost_wording_gap(claim, tuple(rows)) is not None
+    import json
+    rows[0]['data']['portfolio_goal'] = claim
+    attributed = 'Je opgeslagen portefeuilledoel is '+json.dumps(claim, ensure_ascii=False)+'.'
+    assert portfolio_cost_wording_gap(attributed, tuple(rows)) is None
+    assert portfolio_cost_wording_gap(attributed+' '+claim, tuple(rows)) is not None
+
+
+def test_partial_portfolio_cost_failure_asks_a_directed_question():
+    rows = (dict(scope='read_portfolio', status='completed', data={}),)
+    prepared = SimpleNamespace(locale='en', previous_response=None, response=SimpleNamespace(
+        text='You bought this position for €10.', tool_trace=({'result': {'results': list(rows)}},),
+        uses_previous_response=False, turn_contract={'targets': []},
+    ))
+    answer = _minimal_read_answer(message='How is my portfolio?', prepared=prepared)
+    assert answer.status == 'clarification_required' and answer.reason == 'portfolio_acquisition_unverified'
+    assert 'Shall I check' in answer.text and '€10' not in answer.text
+
+
+def test_verified_quoted_entity_name_is_not_a_purchase_claim_or_a_waiver():
+    rows = list(deepcopy(evidence()))
+    claim = 'De positie is oorspronkelijk voor €10 aangeschaft'
+    rows[2]['data']['name'] = claim
+    attributed = f"Plan: opgeslagen setup ‘{claim}’."
+    assert portfolio_cost_wording_gap(attributed, tuple(rows)) is None
+    assert portfolio_cost_wording_gap(attributed+' '+claim+'.', tuple(rows)) is not None
+    rows[2]['data']['name'] = 'x’. '+claim+'. ‘'
+    assert portfolio_cost_wording_gap(f"setup ‘{rows[2]['data']['name']}’", tuple(rows)) is not None
 
 
 def evidence():
@@ -40,11 +138,153 @@ def evidence():
 @pytest.mark.parametrize('claim',[
     'De opgeslagen prijsniveaus zijn €100 entry, €70 stop en €120 doel, maar hun valuta is niet bevestigd.',
     'Je entry is €100.', 'Je stop is 70 EUR.', 'Het koersdoel is USD 120.',
+    'De opgeslagen instap (€100), stop (€70) en doel (€120) hebben geen bevestigde prijsvaluta.',
+    'De entry (100 EUR) heeft geen bevestigde prijsvaluta.',
+    'De instap ligt op ongeveer €100.',
+    'Het doel is circa 120 USD.',
 ])
 def test_cash_currency_does_not_confirm_strategy_price_units(claim):
     assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(claim,evidence())
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(
         'Je entry is 100 en je stop 70; de prijsvaluta is niet bevestigd.',evidence())
+
+
+@pytest.mark.parametrize('claim', [
+    'De instap (100), stop (70) en doel (120) hebben geen bevestigde prijsvaluta. De bijdrage is €10.',
+    'Je entry is 100; de huidige quote is €80.',
+    'Je stop is 70. Er staat €240 cash in de portefeuille.',
+    'Het doel is 120; de geregistreerde kostprijs is €10.',
+])
+def test_known_amounts_do_not_assign_units_to_separate_saved_levels(claim):
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(claim, evidence())
+
+
+def selected_choice_contract():
+    return {'question': 'Eigen plan', 'targets': [{'setup_id': 9, 'name': 'Eigen plan',
+            'evidence': {'symbol': 'SOL'}}]}
+
+
+def selected_choice_recovery(rows=None, contract=None, question='Eigen plan'):
+    from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
+    return render_selected_setup_read_recovery(question=question,
+        evidence=evidence() if rows is None else rows,
+        contract=selected_choice_contract() if contract is None else contract,
+        user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('raw', [
+    'De opgeslagen instap (€100), stop (€70) en doel (€120) hebben geen bevestigde prijsvaluta.',
+    'Voor Eigen plan: de koers is €80 en ligt onder je instap (€100), dus je hebt nog ruimte tot het koersdoel (€120).',
+    'De instap (€100) is opgeslagen. De koers van €80 ligt daaronder.',
+    'De instap (€100) is opgeslagen. De koers is €80 en ligt onder de instap.',
+    'De instap (€100) is hoger dan de koers van €80.',
+    'De instap (€100) biedt korting ten opzichte van de koers.',
+    'De instap (€100) is opgeslagen, dus koop nu.',
+])
+def test_selected_setup_recovery_rebuilds_facts_without_reusing_unsafe_model_relations(raw):
+    prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
+        text=raw, tool_trace=({'result': {'results': list(evidence())}},),
+        uses_previous_response=False, turn_contract=selected_choice_contract()))
+    answer = _minimal_read_answer(message='Eigen plan', prepared=prepared, user_time_zone='Europe/Amsterdam')
+    assert answer.status == 'completed', answer.reason
+    for known in ('Eigen plan', '90–100', '50', 'valuta van de opgeslagen prijsniveaus is niet bevestigd'):
+        assert known in answer.text
+    for unsupported in ('€100', '€70', '€120', 'daaronder', 'korting', 'koop nu', 'ligt onder de instap'):
+        assert unsupported not in answer.text
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported(answer.text, evidence())
+
+
+@pytest.mark.parametrize('change', ['missing_setup','other_setup','other_pair','other_market','bool_market',
+    'missing_strategy','other_strategy_parent','bool_strategy_parent','conflicting_strategy','not_completed'])
+def test_selected_setup_recovery_requires_exact_completed_parent_and_instrument(change):
+    rows = list(deepcopy(evidence()))
+    setup = next(item for item in rows if item['scope'] == 'read_active_setup')
+    strategy = next(item for item in rows if item['scope'] == 'read_linked_strategy')
+    if change == 'missing_setup': rows.remove(setup)
+    if change == 'other_setup': setup['data']['setup_id'] = 999
+    if change == 'other_pair': strategy['data']['pair'] = 'SOL/USDT'
+    if change == 'other_market': strategy['data']['market_id'] = 99
+    if change == 'bool_market': setup['data']['market_id'] = True
+    if change == 'missing_strategy': rows.remove(strategy)
+    if change == 'other_strategy_parent': strategy['data']['setup_id'] = 999
+    if change == 'bool_strategy_parent': strategy['data']['setup_id'] = True
+    if change == 'conflicting_strategy':
+        other = deepcopy(strategy); other['data']['entry'] = 999; rows.append(other)
+    if change == 'not_completed': strategy['status'] = 'unavailable'
+    assert selected_choice_recovery(rows) is None
+
+
+@pytest.mark.parametrize('contract', [{}, {'targets': []}, {'targets': [{'setup_id': True}]},
+    {'targets': [{'setup_id': 9}, {'setup_id': 10}]},
+    {'question': 'Mijn BTC/EUR-plan?', 'targets': [{'setup_id': 9, 'name': 'Eigen plan', 'evidence': {'symbol': 'SOL'}}]}])
+def test_selected_setup_recovery_requires_one_exact_current_name_choice(contract):
+    assert selected_choice_recovery(contract=contract) is None
+
+
+@pytest.mark.parametrize('question', ['Mijn BTC/EUR-plan?', 'Mijn SOL/USDC-plan?', 'Mijn SOL/JPY-plan?', 'Mijn SOL/1INCH-plan?', 'Mijn AAPL-plan?'])
+def test_selected_setup_recovery_does_not_replace_another_instrument_question(question):
+    assert selected_choice_recovery(question=question) is None
+
+
+@pytest.mark.parametrize('goal', ['entry (€100)', '“entry (€100)”', 'instap (€100) is opgeslagen. De koers ligt daaronder.'])
+def test_recovery_does_not_transform_or_reinterpret_quoted_profile_data(goal):
+    rows = list(deepcopy(evidence())); rows[0]['data']['portfolio_goal'] = goal
+    original = deepcopy(rows[0]['data'])
+    answer = selected_choice_recovery(rows)
+    assert answer and '€100' not in answer
+    assert rows[0]['data'] == original
+
+
+
+@pytest.mark.parametrize('asset,quote,market', [('BTC','EUR',2),('SOL','USDT',3),('AAPL','USD',None),('SPY','USD',None)])
+def test_selected_setup_source_recovery_uses_catalog_identity_not_a_hardcoded_asset(asset,quote,market):
+    rows = list(deepcopy(evidence()))
+    for item in rows:
+        if item.get('asset') == 'SOL': item['asset'] = asset
+        row = item['data']
+        if 'symbol' in row: row['symbol'] = asset
+        if 'pair' in row: row['pair'] = f'{asset}/{quote}'
+        if 'quote_currency' in row: row['quote_currency'] = quote
+        if 'market_id' in row: row['market_id'] = market
+    contract = selected_choice_contract(); contract['targets'][0]['evidence']['symbol'] = asset
+    answer = selected_choice_recovery(rows,contract)
+    assert answer and f'{asset}/{quote}' in answer and '50' in answer
+
+
+def calendar_choice_evidence():
+    rows = list(deepcopy(evidence()))
+    setup = next(item['data'] for item in rows if item['scope'] == 'read_active_setup')
+    setup.update(min_benchmark_score=None,max_benchmark_score=None,dca_trigger_mode='calendar',dca_frequency='daily',
+        saved_market_condition={'kind':'none','effect':'no_score_filter','purchase_guaranteed':False})
+    strategy = next(item['data'] for item in rows if item['scope'] == 'read_linked_strategy')
+    strategy.update(base_amount=10,currency='EUR',execution_mode='fixed')
+    next(item['data'] for item in rows if item['scope'] == 'read_linked_bot').update(symbol='SOL',quote_currency='EUR')
+    rows.append(dict(scope='read_bot_status',status='completed',asset='SOL',data=dict(
+        bot_id=7,is_live=False,operational_status='paused',read_at='2026-12-18T13:22:22+00:00',
+        latest_decision=dict(action='hold',decision_at='2026-12-18T13:00:00+00:00',
+            decision_reason='Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.'))))
+    return rows
+
+
+def test_calendar_choice_recovery_preserves_known_amount_schedule_bot_reason_and_separate_clocks():
+    rows = calendar_choice_evidence(); answer = selected_choice_recovery(rows)
+    for fact in ('geen opgeslagen scorefilter','dagelijkse planning','10 EUR','gepauzeerd','hold',
+                 '14:22:22 CET','14:00:00 CET','setupvoorwaarden','niet een gevulde order'):
+        assert fact in answer
+    assert '€100' not in answer and 'vergelijk de gelezen benchmark met de voorwaarden' not in answer
+    assert current_source_moments_supported(answer,rows,question='Eigen plan',typed_recovery=True,user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('change',['other_bot','live','bool_bot','conflicting_status'])
+def test_calendar_choice_does_not_inherit_foreign_or_conflicting_bot_status(change):
+    rows = calendar_choice_evidence(); status = rows[-1]
+    if change == 'other_bot': status['data']['bot_id'] = 999
+    if change == 'live': status['data']['is_live'] = True
+    if change == 'bool_bot': status['data']['bot_id'] = True
+    if change == 'conflicting_status':
+        other=deepcopy(status);other['data']['operational_status']='active';rows.append(other)
+    answer = selected_choice_recovery(rows)
+    assert answer and 'gepauzeerd' not in answer and 'hold op' not in answer
 
 
 @pytest.mark.parametrize('clock,valid',[
@@ -77,9 +317,13 @@ def test_account_answer_recovers_verified_values_without_unconfirmed_price_units
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(answer.text,evidence())
 
 
-def test_assetless_followup_recovers_after_wrong_utc_score_clock():
+@pytest.mark.parametrize('draft', [
+    'De score is opnieuw gecontroleerd op 18 december 2026 om 14:22:22 UTC.',
+    'De benchmarkscore voor SOL/EUR is 50. De metingen eronder dateren van 18 december 2026 om 14:02:08 UTC. De oudste indicatorbron is van 18 december 2026 om 14:02:08 CET.',
+])
+def test_assetless_followup_recovers_after_wrong_utc_score_clock(draft):
     prepared=SimpleNamespace(locale='nl',previous_response=None,response=SimpleNamespace(
-        text='De score is opnieuw gecontroleerd op 18 december 2026 om 14:22:22 UTC.',
+        text=draft,
         tool_trace=({'result':{'results':list(evidence())}},),uses_previous_response=False,
         turn_contract={'targets':[dict(setup_id=9,name='Eigen plan')],
             'coach_evidence_plan':dict(topics=['setup','score'],personal_plan_advice=True)}))
@@ -394,3 +638,238 @@ def test_unknown_current_valuation_is_explicit_not_a_zero_or_omission():
         answer=answer,question=question)=='paper_bot_position_value_eur_unavailable_unspecified'
     assert coach_source_coverage_gap(asset='SOL',topics=('portfolio',),evidence=rows,
         answer='Positie: 0,1 SOL. Botkas: €240,00. Positiewaarde niet beschikbaar.',question=question) is None
+
+
+def current_strategy_readback_fixture(asset='BTC',pair=None,market=None,currency='EUR'):
+    setup=dict(setup_id=91,name='Actueel ouderplan',symbol=asset,pair=pair,
+               quote_currency=pair.split('/')[1] if pair else None,market_id=market)
+    strategy=dict(strategy_id=92,setup_id=91,name='Huidige strategie',symbol=asset,pair=pair,
+        quote_currency=setup['quote_currency'],market_id=market,base_amount=120,currency=currency,
+        entry=100,stop_loss=90,targets=[130],price_currency=None,price_currency_status='unconfirmed')
+    rows=(dict(scope='read_active_setup',status='completed',data=setup),
+          dict(scope='read_linked_strategy',status='completed',data=strategy))
+    contract={'targets':[dict(setup_id=91,name=setup['name'],evidence={'symbol':asset})],
+              'answer_type':'explain','question':'Wat heb je zojuist veranderd en wat bleef gelijk? Controleer de opgeslagen strategie.'}
+    return rows,contract
+
+
+@pytest.mark.parametrize('asset,pair,market',[('BTC',None,None),('SOL','SOL/USDT',2),('AAPL','AAPL/USD',None),('SPY','SPY/USD',None)])
+@pytest.mark.parametrize('currency',['EUR','USD','USDT'])
+def test_current_strategy_readback_keeps_saved_amount_without_inventing_level_units_or_change_history(asset,pair,market,currency):
+    rows,contract=current_strategy_readback_fixture(asset,pair,market,currency)
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,
+        recent_action_result={'owner_user_id':999,'operation_id':'update_strategy','entity_id':'999','result_status':'succeeded','canonical_entity':{'base_amount':1}},
+        response=SimpleNamespace(text='De instap (€100) en stop (€90) bleven gelijk.',
+            tool_trace=({'result':{'results':list(rows)}},),turn_contract=contract,uses_previous_response=False))
+    answer=_minimal_read_answer(message=contract['question'],prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert f'120 {currency}' in answer.text and 'Huidige strategie' in answer.text and 'Actueel ouderplan' in answer.text
+    assert 'instap 100' in answer.text and 'stop 90' in answer.text and 'doelen 130' in answer.text
+    assert '€100' not in answer.text and '€90' not in answer.text and 'bleven gelijk' not in answer.text
+    assert '1 naar 120' not in answer.text and 'eerdere configuratie nodig' in answer.text
+    assert answer.text.startswith('Uit deze actuele uitlezing kan ik niet vaststellen of en welke strategie zojuist is gewijzigd.')
+    assert 'valuta van deze prijsniveaus is niet bevestigd' in answer.text
+
+
+@pytest.mark.parametrize('change',['missing_setup','missing_strategy','unavailable','other_parent','wrong_symbol','wrong_pair','wrong_quote','wrong_market',
+    'bool_parent','bool_strategy','bool_market','other_target','empty_target','multiple_targets','conflicting_read','invalid_amount','unknown_currency'])
+def test_current_strategy_readback_refuses_missing_or_ambiguous_owned_configuration(change):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2);rows=list(deepcopy(rows))
+    setup=rows[0]['data'];strategy=rows[1]['data']
+    if change=='missing_setup':rows.pop(0)
+    if change=='missing_strategy':rows.pop(1)
+    if change=='unavailable':rows[1]['status']='unavailable'
+    if change=='other_parent':strategy['setup_id']=999
+    if change=='wrong_symbol':strategy['symbol']='ETH'
+    if change=='wrong_pair':strategy['pair']='SOL/USDT'
+    if change=='wrong_quote':strategy['quote_currency']='USDT'
+    if change=='wrong_market':strategy['market_id']=3
+    if change=='bool_parent':strategy['setup_id']=True
+    if change=='bool_strategy':strategy['strategy_id']=True
+    if change=='bool_market':setup['market_id']=strategy['market_id']=True
+    if change=='other_target':contract['targets'][0]['setup_id']=999
+    if change=='empty_target':contract['targets']=[]
+    if change=='multiple_targets':contract['targets'].append(deepcopy(contract['targets'][0]))
+    if change=='conflicting_read':
+        other=deepcopy(rows[1]);other['data']['base_amount']=999;rows.append(other)
+    if change=='invalid_amount':strategy['base_amount']='NaN'
+    if change=='unknown_currency':strategy['currency']=None
+    assert render_strategy_configuration_source_readback(question=contract['question'],evidence=rows,contract=contract) is None
+
+
+@pytest.mark.parametrize('question',['Wat is de basisinleg van mijn ETH/EUR-strategie?',
+    'Wat is de basisinleg van mijn SOL/USDT-strategie?','Wat is het tijdframe van de opgeslagen strategie?',
+    'Past mijn opgeslagen strategie bij mijn risicoprofiel?','Moet ik nu kopen met mijn strategie?',
+    'Werk mijn strategie bij en zet de basisinleg op 500.'])
+def test_strategy_readback_does_not_replace_other_instrument_advice_or_mutation_question(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+
+
+def test_current_amount_question_does_not_recite_unasked_price_levels():
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture()
+    answer=render_strategy_configuration_source_readback(question='Wat is de huidige basisinleg van mijn strategie?',evidence=rows,contract=contract)
+    assert '120 EUR' in answer and 'instap' not in answer and 'doelen' not in answer
+    assert 'zojuist' not in answer and 'gewijzigd' not in answer
+
+
+def test_style_question_still_explains_fresh_profile_and_plan_when_model_promotes_old_score():
+    from backend.tests.test_cfo_score_temporality import score_evidence
+    rows=list(deepcopy(evidence()))
+    setup=next(item['data'] for item in rows if item['scope']=='read_active_setup')
+    inventory=dict(scope='read_saved_setup_inventory',status='completed',asset='SOL',data=dict(
+        complete=True,asset_filter='SOL',quote_currency_filter='EUR',timeframe_filter=None,setup_count=1,setups=[setup]))
+    current=[item for item in rows if item['scope'] in {'read_profile','read_portfolio'}]+[inventory]
+    contract={'question':'Waarom past dat bij mijn voorzichtige handelsstijl?','answer_type':'explain',
+        'targets':[{'setup_id':9,'name':'Eigen plan','evidence':{'symbol':'SOL'},'asset_alias_unique':True}]}
+    prior_trace=({'result':{'results':list(score_evidence(pair='SOL/EUR'))}},)
+    previous=dict(terminal_status='completed',tool_trace=prior_trace,turn_contract=contract,
+        user_message='Wat betekent mijn SOL/EUR-plan?',answer='De laatst beschikbare score was 41,7.')
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,response=SimpleNamespace(
+        text='De actuele SOL/EUR-score is 41,7 en je profiel past daar goed bij.',
+        tool_trace=({'result':{'results':current}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=contract['question'],prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+    assert 'profiel' in answer.text and 'actuele SOL/EUR-score is 41,7' not in answer.text
+    assert not answer.text.startswith('Wil je de laatst beschikbare score')
+
+
+@pytest.mark.parametrize('kind', ['explicit_id','explicit_id_label','explicit_id_hash','focused_id','boolean_focus',
+    'string_focus','target_id','target_evidence_id','focused_parent','excluded_pair','excluded_separate',
+    'positive_and_excluded_pair','unbound_excluded_pair'])
+def test_current_strategy_readback_cannot_cross_requested_identity_or_pair_exclusion(kind):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    rows=list(deepcopy(rows))
+    question='Wat is de huidige basisinleg van mijn strategie?'
+    if kind=='explicit_id':question='Wat is de huidige basisinleg van mijn strategie 999?'
+    if kind=='explicit_id_label':question='Wat is de huidige basisinleg van mijn strategie ID: 999?'
+    if kind=='explicit_id_hash':question='Wat is de huidige basisinleg van mijn strategie #999?'
+    if kind=='focused_id':contract['focused_strategy_id']=999
+    if kind=='boolean_focus':contract['focused_strategy_id']=True
+    if kind=='string_focus':contract['focused_strategy_id']='92'
+    if kind=='target_id':contract['targets'][0]['strategy_id']=999
+    if kind=='target_evidence_id':contract['targets'][0]['evidence']['strategy_id']=999
+    if kind=='focused_parent':contract['focused_setup_id']=999
+    if kind=='excluded_pair':question='Wat is de huidige basisinleg van mijn strategie, niet SOL/EUR?'
+    if kind=='excluded_separate':question='Wat is de huidige basisinleg van mijn strategie? Niet SOL/EUR.'
+    if kind=='positive_and_excluded_pair':question='Wat is de huidige basisinleg van mijn SOL/EUR-strategie, niet SOL/EUR?'
+    if kind=='unbound_excluded_pair':
+        question='Wat is de huidige basisinleg van mijn strategie, niet SOL/EUR?'
+        for row in rows:
+            row['data']['pair']=row['data']['quote_currency']=row['data']['market_id']=None
+    contract['question']=question
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text
+
+
+@pytest.mark.parametrize('question', ['Wat is de huidige basisinleg van mijn strategie 92?',
+    'Wat is de huidige basisinleg van mijn strategie ID: 92?',
+    'Wat is de huidige basisinleg van mijn strategie #92?'])
+def test_current_strategy_readback_accepts_matching_explicit_and_focused_identity(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract.update(question=question,focused_setup_id=91,focused_strategy_id=92)
+    contract['targets'][0]['strategy_id']=92
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+@pytest.mark.parametrize('reference', ['“Andere strategie”','Andere strategie',"'Andere strategie'",
+    'genaamd Andere strategie','met de naam “Andere strategie”'])
+def test_current_strategy_readback_refuses_a_different_explicit_strategy_name(reference):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question=f'Wat is de huidige basisinleg van mijn strategie {reference}?'
+    contract['question']=question
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text
+
+
+@pytest.mark.parametrize('reference', ['“Huidige strategie”','Huidige strategie',
+    'genaamd Huidige strategie','met de naam “Huidige strategie”'])
+def test_current_strategy_readback_accepts_the_exact_current_strategy_name(reference):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question=f'Wat is de huidige basisinleg van mijn strategie {reference}?'
+    contract['question']=question
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+@pytest.mark.parametrize('name', ['Huidige strategie!','Huidige strategie.','Huidige strategie;','Huidige strategie?',
+    'Huidige strategie:'])
+def test_current_strategy_readback_preserves_punctuation_inside_explicit_quoted_identity(name):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question=f'Wat is de huidige basisinleg van mijn strategie “{name}”?'
+    contract['question']=question
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    rows=list(deepcopy(rows));rows[1]['data']['name']=name
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+def test_current_strategy_readback_does_not_normalize_away_contract_name_punctuation():
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract['focused_strategy_name']='Huidige strategie!'
+    assert render_strategy_configuration_source_readback(question='Wat is de huidige basisinleg van mijn strategie?',
+        evidence=rows,contract=contract) is None
+
+
+@pytest.mark.parametrize('question', [
+    'Wat is de huidige basisinleg van mijn ‘Andere strategie’?',
+    'Wat is de huidige basisinleg van mijn strategie? Ik bedoel ‘Andere strategie’.',
+    'Wat is de huidige basisinleg van mijn Andere strategie?',
+    'Wat is de huidige basisinleg van mijn strategie? Ik bedoel Andere strategie.',
+])
+def test_current_strategy_readback_does_not_ignore_possessive_names_or_separate_corrections(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract.update(question=question,focused_strategy_id=92)
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text
+
+
+def test_current_strategy_readback_accepts_the_exact_quoted_possessive_subject():
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    question='Wat is de huidige basisinleg van mijn ‘Huidige strategie’?'
+    contract['question']=question
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
+
+
+@pytest.mark.parametrize('question', [
+    'Wat is de huidige basisinleg van mijn andere opgeslagen strategie?',
+    'Wat is de huidige basisinleg van mijn strategie? De naam is Andere opgeslagen strategie.',
+    'Wat is de huidige basisinleg van mijn onbekende huidige strategie?',
+    'Wat is de huidige basisinleg van mijn strategie? Gebruik een andere naam.',
+])
+def test_current_strategy_readback_requires_the_entire_request_reference_to_be_understood(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract.update(question=question,focused_strategy_id=92)
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text

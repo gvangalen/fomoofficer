@@ -5,6 +5,39 @@ from backend.services.finn_v2_source_moment_claims import current_source_moments
 from backend.services.finn_v2_source_moment_partial import (
     is_mixed_bot_position_question, render_source_moment_partial,
 )
+
+
+def test_score_correction_recovers_only_the_positive_pair_from_both_completed_reads():
+    for selected, excluded in (("BTC/USDT", "BTC/EUR"), ("BTC/EUR", "BTC/USDT"),
+                               ("SOL/USDT", "SOL/EUR")):
+        evidence = tuple({"scope": "read_asset_scores", "status": "completed", "data": {
+            "pair": pair, "market_id": market_id, "source_status": "available",
+            "benchmark_score": score, "oldest_indicator_source_observed_at": clock,
+        }} for pair, market_id, score, clock in (
+            (selected, 1, 51.7, "2026-12-18T00:00:00Z"),
+            (excluded, 2, 41.7, "2026-12-18T23:59:59Z"),
+        ))
+        answer = render_source_moment_partial(
+            question=f"Ik bedoel {selected}, niet {excluded}. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+            evidence=evidence, require_facts=True,
+        )
+        assert answer is not None
+        assert f"{selected} heeft benchmarkscore 51,7/100" in answer
+        assert "2026-12-18 01:00:00 CET" in answer
+        assert excluded not in answer
+        assert "41,7" not in answer
+        assert "2026-12-19" not in answer
+
+
+def test_excluded_pair_read_cannot_stand_in_for_missing_positive_score():
+    answer = render_source_moment_partial(
+        question="Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de score? Lees alleen.",
+        evidence=({"scope": "read_asset_scores", "status": "completed", "data": {
+            "pair": "SOL/EUR", "market_id": 2, "source_status": "available",
+            "benchmark_score": 41.7,
+        }},), require_facts=True,
+    )
+    assert answer is None
 from backend.services.finn_v2_turn_contract import build_turn_contract, turn_contract_gap
 
 
