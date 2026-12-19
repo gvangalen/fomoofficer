@@ -29,7 +29,7 @@ export function DesktopWorkspaceFrame({ children }: { children: ReactNode }) {
         <View style={styles.eyebrowRow}><Feather name="git-branch" size={12} color={colors.accent}/><Text style={[styles.eyebrow,{color:colors.accent}]}>{meta.eyebrow}</Text></View>
         <Text style={[styles.title,{color:colors.text}]}>{meta.label}</Text>
         <Text style={[styles.description,{color:colors.textDim}]}>{meta.description}</Text>
-        {workflow !== 'plan' ? <View style={styles.status}><View style={styles.dot}/><Text style={styles.statusText}>{copy.activeStatus}</Text></View>:null}
+        {workflow !== 'plan' ? <View style={[styles.status,appearance!=='light'&&{backgroundColor:'#022C22',borderColor:'#064E3B'}]}><View style={styles.dot}/><Text style={[styles.statusText,appearance!=='light'&&{color:'#6EE7B7'}]}>{copy.activeStatus}</Text></View>:null}
       </View>
       {steps.length ? <View style={[styles.steps,{backgroundColor:colors.surfaceMuted,borderColor:colors.border}]}>{steps.map((step,index)=><View key={step.label} style={styles.step}>
         <Feather name={icons[workflow!]?.[index] || 'layers'} size={19} color={colors.textDim}/>
