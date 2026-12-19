@@ -951,3 +951,15 @@ def test_two_pair_score_sources_do_not_interpret_clock_seconds_as_score_values()
             'oudste indicatorbron 2026-12-17 01:00:50 CET.')
     assert current_source_moments_supported(answer,first+second,
         question='Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score?',typed_recovery=True)
+
+
+@pytest.mark.parametrize('label', ['indicatorbronnen','indicatorwaarnemingen','indicatorgegevens','bronwaarnemingen',
+                                  'scorebronnen','benchmarkscorebronnen','componentscores','deelscores','componentbronnen'])
+@pytest.mark.parametrize('prefix', [False,True])
+def test_score_and_component_source_labels_share_the_snapshot_freshness_boundary(label,prefix):
+    rows=score_evidence(pair='BTC/USDT')
+    claim=f'De actuele {label} zijn geverifieerd.' if prefix else f'De {label} zijn als actueel geverifieerd.'
+    base='De laatst beschikbare BTC/USDT-benchmarkscore is 41,7; oudste indicatorbron 17 december 2026 om 01:00 CET. '
+    assert not current_source_moments_supported(base+claim,rows,question='Wat is de laatst beschikbare BTC/USDT-score?')
+    assert current_source_moments_supported(base+f'De {label} zijn beleidsmatig beschikbaar, geen nieuwe meting.',rows,
+                                          question='Wat is de laatst beschikbare BTC/USDT-score?')

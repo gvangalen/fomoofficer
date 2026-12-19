@@ -817,10 +817,12 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
 
 
 _SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
+_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:benchmark)?scorebron(?:nen)?)"
+_SCORE_TIME_SUBJECT = rf"(?:{_SCORE_NOUN}|{_SCORE_SOURCE_ALIAS}|(?:component|deel)(?:scores?|bronnen))"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
-    rf"(?:(?:geverifieerde|verified|verified current)\s+)?(?:[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)[- ]+)?{_SCORE_NOUN}\b|"
-    rf"\b{_SCORE_NOUN}\b[^.!?\n;]{{0,100}}\b(?:actueel|vers|fresh|current|aktuell|frisch)\b",
+    rf"(?:(?:geverifieerde|verified|verified current)\s+)?(?:[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)[- ]+)?{_SCORE_TIME_SUBJECT}\b|"
+    rf"\b{_SCORE_TIME_SUBJECT}\b[^.!?\n;]{{0,100}}\b(?:actueel|vers|fresh|current|aktuell|frisch)\b",
     re.I,
 )
 
@@ -1054,7 +1056,7 @@ def score_snapshot_claims_supported(
         # A following "that source" still qualifies the score snapshot. A
         # separately named quote/report/portfolio source resets that pointer.
         # This is validation text only: never rewrite the delivered answer.
-        if re.search(rf"\b{_SCORE_NOUN}\b", sentence, re.I):
+        if re.search(rf"\b{_SCORE_TIME_SUBJECT}\b", sentence, re.I):
             score_subject = True
         elif re.search(r"\b(?:koers\w*|quote|prijs\w*|portefeuille\w*|portfolio|rapport\w*|report|kas|cash|botbesluit|order\w*)\b", sentence, re.I):
             score_subject = False
@@ -1108,7 +1110,7 @@ def score_snapshot_claims_supported(
             }
             for clocks in component_clocks.values():
                 clocks.discard(None)
-            source_alias = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:benchmark)?scorebron(?:nen)?)"
+            source_alias = _SCORE_SOURCE_ALIAS
             source_subject = rf"(?:(?:de|the)\s+)?(?:{source_alias}|scores?|benchmark|macro|markt|market|technisch\w*|technical)\b"
             # Validate component/source statements independently from an
             # oldest-source statement, even when joined in one sentence.
