@@ -85,9 +85,9 @@ No credentials, provisioning profiles or signing overrides belong in Git.
 
 ## Data and validation limits
 
-The API does not expose a reliable daily return or a complete EUR valuation
-for each broker asset. Portfolio therefore shows unavailable daily return and
-a reconciled cash/invested chart instead of invented asset percentages.
+Portfolio displays broker quantities and values when provided. Its chart uses
+verified allocation percentages, with a reconciled cash/invested fallback when
+asset allocations are unavailable. Unavailable daily returns remain unavailable.
 Analysis formats prices in the selected market's actual quote currency. CFO
 uses that selected pair on Analyse; Portfolio and CFO open without an implied
 asset. Account changes reset the workspace and conversation draft.
@@ -121,3 +121,10 @@ Bots has capital/status filters, a CFO new-bot entry, and per-bot decisions and
 recent transactions. A decision needs matching bot ID, symbol and known quote;
 missing or contradictory pair provenance stays unavailable. These additions
 do not introduce a native Live order execution flow.
+
+## Trader page parity
+
+See [PARITY.md](PARITY.md) for the current page capabilities, validation and
+remaining gaps. Portfolio controls stay compact; the complete allocation editor
+and trader profile live in Settings. Report PDFs use authenticated downloads and
+private temporary native files, which are deleted after sharing.

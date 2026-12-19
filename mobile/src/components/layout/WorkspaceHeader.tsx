@@ -13,7 +13,7 @@ type WorkspaceHeaderProps = {
 
 const ROUTE_LABELS: Record<keyof MainTabParamList, TranslationKey | null> = {
   Watchlist: 'workspace.analysis', Setup: 'workspace.myPlan', Automation: 'workspace.automation',
-  Portfolio: 'workspace.portfolio', Report: 'workspace.reflection', Settings: 'workspace.settings', CFO: null,
+  Portfolio: 'workspace.portfolio', Strategy: 'workspace.myPlan', Report: 'workspace.reflection', Settings: 'workspace.settings', CFO: null,
 };
 
 export function WorkspaceHeader({ routeName, onOpenProfile }: WorkspaceHeaderProps) {
@@ -22,7 +22,7 @@ export function WorkspaceHeader({ routeName, onOpenProfile }: WorkspaceHeaderPro
   const colors = preferenceColors(appearance);
   const { user } = useAuth();
   const labelKey = ROUTE_LABELS[routeName];
-  const label = labelKey ? translate(language, labelKey) : 'CFO';
+  const label = routeName === 'Strategy' ? language === 'nl' ? 'Strategieën' : language === 'de' ? 'Strategien' : 'Strategies' : labelKey ? translate(language, labelKey) : 'CFO';
   const initials = userInitials(user?.first_name, user?.last_name, user?.email);
   return <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
     <View style={styles.row}>

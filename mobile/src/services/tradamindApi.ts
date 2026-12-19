@@ -409,6 +409,10 @@ export const assistantApi = {
     return apiClient.get<FinnV2ProposalSummary>(`/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}`);
   },
 
+  cancelV2Proposal(proposalId: string) {
+    return apiClient.post(`/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}/cancel`, {});
+  },
+
   async confirmAndExecuteV2Proposal(proposalId: string, expectedReviewTargetName?: string | null, expectedReviewPayloadHash?: string | null) {
     const path = `/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}`;
     const publication = await apiClient.post<{ confirmation_token: string; payload_hash: string }>(`${path}/publish`, {});

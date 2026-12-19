@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PortfolioScreen } from '../screens/PortfolioScreen';
 import { ReportScreen } from '../screens/ReportScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { StrategyScreen } from '../screens/StrategyScreen';
 import { SetupScreen } from '../screens/SetupScreen';
 import { WatchlistScreen } from '../screens/WatchlistScreen';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
@@ -19,12 +20,13 @@ import { useIntelligenceContext } from '../contexts/ActiveIntelligenceContext';
 
 export type MainTabParamList = {
   CFO: undefined;
+  Strategy: undefined;
   Watchlist: undefined;
   Setup: { notificationType?: string; symbol?: string } | undefined;
   Automation: { notificationType?: string; symbol?: string } | undefined;
   Portfolio: undefined;
   Report: { notificationType?: string; symbol?: string; reportDate?: string; reportType?: 'daily' | 'weekly' | 'monthly' | 'quarterly' } | undefined;
-  Settings: undefined;
+  Settings: { portfolioEnvironment?: 'live' | 'paper'; section?: 'portfolio' | 'trader' } | undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -44,6 +46,7 @@ export function MainTabNavigator() {
           focus: () => {
             const workspace: Record<keyof MainTabParamList, string> = {
               CFO: 'CFO',
+              Strategy: 'My Plan',
               Watchlist: 'Analysis',
               Setup: 'My Plan',
               Automation: 'Automation',
@@ -121,6 +124,7 @@ export function MainTabNavigator() {
         <Tab.Screen name="Setup" component={SetupScreen} />
         <Tab.Screen name="Automation" component={AutomationScreen} />
         <Tab.Screen name="CFO" component={CFOScreen} />
+        <Tab.Screen name="Strategy" component={StrategyScreen} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
         <Tab.Screen name="Report" component={ReportScreen} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
         <Tab.Screen
           name="Settings"

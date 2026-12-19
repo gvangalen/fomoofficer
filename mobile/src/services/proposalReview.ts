@@ -1,5 +1,16 @@
 import type { FinnV2ProposalSummary } from './tradamindApi';
 
+const mobileChatOperations = new Set([
+  'create_setup', 'update_setup', 'delete_setup', 'create_strategy', 'update_strategy', 'delete_strategy',
+  'create_bot', 'update_bot', 'delete_bot', 'deactivate_bot', 'activate_paper_bot', 'create_manual_trade_plan',
+  'watchlist_add', 'watchlist_remove', 'create_indicator_configuration', 'update_indicator_configuration', 'delete_indicator_configuration',
+]);
+export function mobileChatProposalAllowed(proposal: FinnV2ProposalSummary) {
+  if (!mobileChatOperations.has(proposal.operation_type)) return false;
+  if (['update_bot', 'activate_paper_bot'].includes(proposal.operation_type) && proposal.before_state?.is_live !== false) return false;
+  return true;
+}
+
 const requiresOwnedTarget = new Set([
   'delete_setup', 'delete_strategy', 'delete_bot', 'deactivate_bot',
   'activate_paper_bot', 'activate_live_bot', 'portfolio_rebalance',
@@ -36,4 +47,13 @@ export function proposalHasConfirmableReview(proposal: FinnV2ProposalSummary): b
       && state.reward_risk_by_target.length === state.targets.length;
   }
   return Object.keys(state).length > 0;
+}
+
+/** Revalidate the exact server snapshot immediately before confirmation. */
+export function mobileProposalSnapshotConfirmable(current: FinnV2ProposalSummary, reviewed: FinnV2ProposalSummary, now = Date.now()) {
+  const expiry = Date.parse(current.expires_at);
+  return mobileChatProposalAllowed(current) && proposalHasConfirmableReview(current)
+    && ['draft','pending_confirmation'].includes(current.status) && Number.isFinite(expiry) && expiry > now
+    && current.proposal_id === reviewed.proposal_id && current.operation_type === reviewed.operation_type
+    && Boolean(current.payload_hash) && current.payload_hash === reviewed.payload_hash;
 }

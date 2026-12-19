@@ -5,7 +5,7 @@ import { triggerHaptic } from '../../utils/haptics';
 import { AppButton } from '../buttons/AppButton';
 import { StatusChip } from '../layout/StatusChip';
 import type { FinnV2ProposalSummary } from '../../services/tradamindApi';
-import type { AppLanguage } from '../../preferences/AppPreferencesProvider';
+import { preferenceColors, useAppPreferences, type AppLanguage } from '../../preferences/AppPreferencesProvider';
 import { translate } from '../../i18n';
 import { proposalHasConfirmableReview } from '../../services/proposalReview';
 
@@ -54,16 +54,20 @@ export function ConfirmActionSheetContent({ onDone }: { onDone: () => void }) {
 }
 
 export function FinnV2ProposalReviewSheetContent({
-  proposal, error, onConfirm, saving, language,
+  proposal, error, onConfirm, saving, language, allowConfirm = true,
 }: {
+  allowConfirm?: boolean;
   proposal: FinnV2ProposalSummary | null;
   error?: string | null;
   onConfirm: () => Promise<void> | void;
   saving: boolean;
   language: AppLanguage;
 }) {
+  const { appearance } = useAppPreferences();
+  const colors = preferenceColors(appearance);
+  const scopedStyles = { ...styles, body: [styles.body, { color: colors.textMuted }], title: [styles.title, { color: colors.text }], errorText: [styles.errorText, { color: colors.danger }] };
   if (!proposal) {
-    return <View style={styles.block}><Text style={error ? styles.errorText : styles.body}>
+    return <View style={scopedStyles.block}><Text style={error ? scopedStyles.errorText : scopedStyles.body}>
       {error || translate(language, 'finn.proposalLoading')}
     </Text></View>;
   }
@@ -77,7 +81,7 @@ export function FinnV2ProposalReviewSheetContent({
       ? fields.filter(([key]) => ['asset', 'side', 'order_type', 'quantity', 'notional', 'limit_price'].includes(key))
       : fields;
   const reviewReady = proposalHasConfirmableReview(proposal);
-  const active = reviewReady && ['draft', 'pending_confirmation'].includes(proposal.status)
+  const active = allowConfirm && reviewReady && ['draft', 'pending_confirmation'].includes(proposal.status)
     && Date.parse(proposal.expires_at) > Date.now();
   const setup = proposal.requested_state?.setup;
   const strategy = proposal.requested_state?.strategy;
@@ -89,14 +93,14 @@ export function FinnV2ProposalReviewSheetContent({
     || proposal.target?.asset
     || proposal.operation_type;
   return (
-    <View style={styles.block}>
+    <View style={scopedStyles.block}>
       <StatusChip compact label={translate(language, 'finn.proposalReview')} tone="warning" />
-      <Text style={styles.title}>{String(name)}</Text>
+      <Text style={scopedStyles.title}>{String(name)}</Text>
       {manualPlan ? <>
-        <Text style={styles.body}>{manualPlan.level_source === 'market_derived'
+        <Text style={scopedStyles.body}>{manualPlan.level_source === 'market_derived'
           ? translate(language, 'finn.manualTradeMarketSource', { time: manualSourceEvidence?.source_observed_at || '–' })
           : translate(language, 'finn.manualTradeNoOrder')}</Text>
-        {manualPlan.level_source === 'market_derived' ? <Text style={styles.body}>{translate(language,
+        {manualPlan.level_source === 'market_derived' ? <Text style={scopedStyles.body}>{translate(language,
           manualSourceEvidence?.owner_context?.recommendation === 'wait' ? 'finn.manualTradeAdviceWait'
             : manualSourceEvidence?.owner_context?.recommendation === 'reduced_risk' ? 'finn.manualTradeAdviceReduced'
               : 'finn.manualTradeAdviceReview')}
@@ -110,18 +114,18 @@ export function FinnV2ProposalReviewSheetContent({
           ['riskPct', manualPlan.risk_pct_of_position],
           ['ratios', Array.isArray(manualPlan.reward_risk_by_target) ? manualPlan.reward_risk_by_target.join(' / ') : ''],
         ] as const).map(([key, value]) => <View key={key} style={{ gap: 4 }}>
-          <Text style={styles.body}>{translate(language, `finn.manualTrade_${key}`)}</Text>
-          <Text style={styles.title}>{String(value || '–')}{['value', 'loss', 'riskUnit'].includes(key) ? ` ${manualPlan.quote_currency}` : key === 'riskPct' ? '%' : key === 'quantity' && manualPlan.asset_class === 'stock' ? ` ${translate(language, 'finn.manualTradeShares')}` : ''}</Text>
+          <Text style={scopedStyles.body}>{translate(language, `finn.manualTrade_${key}`)}</Text>
+          <Text style={scopedStyles.title}>{String(value || '–')}{['value', 'loss', 'riskUnit'].includes(key) ? ` ${manualPlan.quote_currency}` : key === 'riskPct' ? '%' : key === 'quantity' && manualPlan.asset_class === 'stock' ? ` ${translate(language, 'finn.manualTradeShares')}` : ''}</Text>
         </View>)}
-        {manualPlan.asset_class === 'stock' && !Number.isInteger(Number(manualPlan.quantity)) ? <Text style={styles.body}>{translate(language, 'finn.manualTradeFractionalNote')}</Text> : null}
+        {manualPlan.asset_class === 'stock' && !Number.isInteger(Number(manualPlan.quantity)) ? <Text style={scopedStyles.body}>{translate(language, 'finn.manualTradeFractionalNote')}</Text> : null}
         {manualPlan.level_source === 'market_derived' ? <>
-          <Text style={styles.body}>{translate(language, 'finn.manualTradeSetup')}: {manualSourceEvidence?.owner_context?.setup_name || '–'}</Text>
-          <Text style={styles.body}>{translate(language, 'finn.manualTradeBenchmark')}: {manualSourceEvidence?.owner_context?.benchmark_score ? `${manualSourceEvidence.owner_context.benchmark_score}/100` : '–'}</Text>
-          <Text style={styles.body}>{translate(language, 'finn.manualTradeRiskCap')}: {manualSourceEvidence?.max_loss_quote || '–'} {String(manualPlan.quote_currency || '')}</Text>
+          <Text style={scopedStyles.body}>{translate(language, 'finn.manualTradeSetup')}: {manualSourceEvidence?.owner_context?.setup_name || '–'}</Text>
+          <Text style={scopedStyles.body}>{translate(language, 'finn.manualTradeBenchmark')}: {manualSourceEvidence?.owner_context?.benchmark_score ? `${manualSourceEvidence.owner_context.benchmark_score}/100` : '–'}</Text>
+          <Text style={scopedStyles.body}>{translate(language, 'finn.manualTradeRiskCap')}: {manualSourceEvidence?.max_loss_quote || '–'} {String(manualPlan.quote_currency || '')}</Text>
         </> : null}
       </> : null}
       {proposal.review_target_name && namedTargetAction
-        ? <Text style={styles.body}>{translate(language, 'finn.proposalEffect', {
+        ? <Text style={scopedStyles.body}>{translate(language, 'finn.proposalEffect', {
           action: translate(language, proposal.operation_type === 'delete_setup' || proposal.operation_type === 'delete_strategy' || proposal.operation_type === 'delete_bot'
             ? 'finn.proposalEffectDelete'
             : proposal.operation_type === 'deactivate_bot'
@@ -133,7 +137,7 @@ export function FinnV2ProposalReviewSheetContent({
         })}</Text>
         : null}
       {visibleFields.map(([key, value]) => <View key={key} style={{ gap: 4 }}>
-        <Text style={styles.body}>{proposal.operation_type === 'manual_order'
+        <Text style={scopedStyles.body}>{proposal.operation_type === 'manual_order'
           ? translate(language, key === 'asset' ? 'finn.proposalAsset'
             : key === 'side' ? 'finn.proposalSide'
               : key === 'order_type' ? 'finn.proposalOrderType'
@@ -141,16 +145,17 @@ export function FinnV2ProposalReviewSheetContent({
                   : key === 'notional' ? 'finn.proposalNotional'
                     : 'finn.proposalLimitPrice')
           : key.replace(/_/g, ' ')}</Text>
-        <Text style={styles.title}>{proposal.operation_type === 'manual_order' && key === 'side'
+        <Text style={scopedStyles.title}>{proposal.operation_type === 'manual_order' && key === 'side'
           ? translate(language, value === 'buy' ? 'finn.proposalBuy' : 'finn.proposalSell')
           : proposal.operation_type === 'manual_order' && key === 'order_type'
             ? translate(language, value === 'limit' ? 'finn.proposalLimit' : 'finn.proposalMarket')
             : typeof value === 'object' ? JSON.stringify(value) : String(value)}</Text>
       </View>)}
-      {!manualPlan ? <Text style={styles.body}>{translate(language, 'finn.proposalReviewBody')}</Text> : null}
-      {!reviewReady ? <Text style={styles.errorText}>{translate(language, 'finn.proposalDetailsMissing')}</Text> : null}
-      {reviewReady && !active ? <Text style={styles.errorText}>{translate(language, 'finn.proposalExpired')}</Text> : null}
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {!manualPlan ? <Text style={scopedStyles.body}>{translate(language, 'finn.proposalReviewBody')}</Text> : null}
+      {!reviewReady ? <Text style={scopedStyles.errorText}>{translate(language, 'finn.proposalDetailsMissing')}</Text> : null}
+      {!allowConfirm ? <Text style={scopedStyles.errorText}>{translate(language, 'finn.proposalMobileBlocked')}</Text> : null}
+      {allowConfirm && reviewReady && !active ? <Text style={scopedStyles.errorText}>{translate(language, 'finn.proposalExpired')}</Text> : null}
+      {error ? <Text style={scopedStyles.errorText}>{error}</Text> : null}
       <AppButton label={translate(language, manualPlan ? 'finn.manualTradeSave' : 'finn.proposalConfirm')} disabled={!active || saving} onPress={onConfirm} />
       {saving ? <ActivityIndicator color={theme.colors.accent} /> : null}
     </View>

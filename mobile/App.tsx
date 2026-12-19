@@ -156,7 +156,7 @@ function AuthGate() {
     );
   }
 
-  return user ? <MainTabNavigator /> : <LoginScreen />;
+  return user ? <MainTabNavigator key={user.id} /> : <LoginScreen />;
 }
 
 const styles = StyleSheet.create({

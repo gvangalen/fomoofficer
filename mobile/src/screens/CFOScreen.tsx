@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
+import { ConversationHistory } from '../components/assistant/ConversationHistory';
 import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
@@ -23,7 +24,10 @@ export function CFOScreen() {
         <Pressable onPress={openChat} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} style={styles.tab}><Text style={[styles.tabLabel, { color: colors.text }]}>{copy.chat}</Text></Pressable>
       </View>
       <FinnCoachFeedCard />
+      <ConversationHistory />
       <Pressable onPress={() => navigation.navigate('Report')} accessibilityRole="button" style={[styles.report, { borderColor: colors.borderSubtle }]}><Feather name="file-text" size={21} color={colors.accent} /><Text style={[styles.reportText, { color: colors.text }]}>{copy.reports}</Text><Feather name="chevron-right" size={20} color={colors.textDim} /></Pressable>
+      <Pressable onPress={() => navigation.navigate('Strategy')} accessibilityRole="button" style={[styles.report, { borderColor: colors.borderSubtle }]}><Feather name="layers" size={21} color={colors.accent} /><Text style={[styles.reportText, { color: colors.text }]}>{language === 'nl' ? 'Strategieën' : 'Strategies'}</Text><Feather name="chevron-right" size={20} color={colors.textDim} /></Pressable>
+      <Pressable onPress={() => navigation.navigate('Settings', { section: 'trader' })} accessibilityRole="button" style={[styles.report, { borderColor: colors.borderSubtle }]}><Feather name="user" size={21} color={colors.accent} /><Text style={[styles.reportText, { color: colors.text }]}>{language === 'nl' ? 'Profiel en voorkeuren' : 'Profile and preferences'}</Text><Feather name="chevron-right" size={20} color={colors.textDim} /></Pressable>
       <Text style={[styles.hint, { color: colors.textDim }]}>{copy.hint}</Text>
       <Pressable onPress={openChat} accessibilityRole="button" style={[styles.button, { backgroundColor: colors.accent }]}><Feather name="message-circle" size={21} color="#fff" /><Text style={styles.buttonText}>{copy.start}</Text></Pressable>
     </View>

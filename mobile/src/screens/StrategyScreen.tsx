@@ -1,84 +1,29 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { StrategyCard } from '../components/StrategyCard';
-import { theme } from '../constants/theme';
-import { useApiResource } from '../hooks/useApiResource';
-import { intelligenceApi } from '../services/tradamindApi';
-import { mapStrategy } from '../services/dataMappers';
-import { useCallback } from 'react';
-import { Strategy } from '../types/strategy';
-import { trackAssistantEvent } from '../services/assistantAnalytics';
-
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ScreenContainer } from '../components/layout/ScreenContainer';
+import { BottomSheet } from '../components/sheets/BottomSheet';
+import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
+import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
+import { mobilePlanApi, type SavedPlanRecord } from '../services/mobilePlanApi';
+import { useFinnOverlay } from '../contexts/FinnOverlayContext';
+import { useIntelligenceContext } from '../contexts/ActiveIntelligenceContext';
 export function StrategyScreen() {
-  const fetchStrategy = useCallback(() => intelligenceApi.activeStrategyToday(), []);
-  const { data, loading, error } = useApiResource({
-    fetcher: fetchStrategy,
-    fallbackData: undefined
-  });
-
-  useEffect(() => {
-    trackAssistantEvent({
-      event_name: 'screen_view',
-      page: 'strategy',
-      flow_type: 'strategy',
-    });
-  }, []);
-  
-  const rawStrategy = mapStrategy(data);
-  const strategy = data ? {
-    symbol: rawStrategy.symbol,
-    bias: rawStrategy.bias,
-    entryZone: rawStrategy.entryZone,
-    targets: rawStrategy.targets,
-    stopLoss: rawStrategy.invalidation,
-    confidenceScore: rawStrategy.confidence,
-    aiExplanation: rawStrategy.explanation
-  } : null;
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Strategy</Text>
-        <Text style={styles.subtitle}>Actieve strategie, samengevat voor mobiel gebruik.</Text>
-
-        {loading || !strategy ? (
-          <View style={styles.loading}>
-            <ActivityIndicator color={theme.colors.accent} />
-          </View>
-        ) : (
-          <StrategyCard strategy={strategy} />
-        )}
-      </ScrollView>
-    </SafeAreaView>
-  );
+  const { appearance } = useAppPreferences(); const colors = preferenceColors(appearance);
+  const { context } = useIntelligenceContext(); const { openFinn } = useFinnOverlay();
+  const [rows, setRows] = useState<SavedPlanRecord[]>([]); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
+  const [selected, setSelected] = useState<SavedPlanRecord | null>(null); const [editor, setEditor] = useState<SavedPlanRecord | null | undefined>(undefined);
+  const [remove, setRemove] = useState(false); const [busy, setBusy] = useState(false); const generation = useRef(0); const writeLock = useRef(false);
+  const load = useCallback(async () => { const id = ++generation.current; setLoading(true); setError(''); try { const data = await mobilePlanApi.strategies(); if (id === generation.current) setRows(Array.isArray(data) ? data : []); } catch (e) { if (id === generation.current) setError(e instanceof Error ? e.message : 'Strategieën laden mislukt.'); } finally { if (id === generation.current) setLoading(false); } }, []);
+  useEffect(() => { void load(); return () => { generation.current += 1; }; }, [load]);
+  async function deleteSelected() { if (!selected?.id || !remove || writeLock.current) return; writeLock.current = true; setBusy(true); try { await mobilePlanApi.deleteStrategy(Number(selected.id)); setSelected(null); setRemove(false); await load(); } catch (e) { setError(e instanceof Error ? e.message : 'Verwijderen mislukt.'); } finally { writeLock.current = false; setBusy(false); } }
+  return <ScreenContainer contentInsetBottom={150} refreshing={loading} onRefresh={() => void load()}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}><Text style={{ color: colors.text, fontSize: 24, fontWeight: '700' }}>Strategieën</Text><Pressable onPress={() => setEditor(null)} style={{ padding: 12, borderRadius: 12, backgroundColor: colors.surfaceMuted }}><Text style={{ color: colors.text }}>+ Nieuw</Text></Pressable></View>
+    <Text style={{ color: colors.textMuted, marginBottom: 16 }}>Opgeslagen uitvoering, budget en koersniveaus. Een strategie opslaan activeert geen bot.</Text>
+    {error ? <View><Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text><Pressable onPress={() => void load()}><Text style={{ color: colors.textMuted, paddingVertical: 12 }}>Opnieuw laden</Text></Pressable></View> : null}
+    {loading ? <ActivityIndicator color={colors.accent} /> : !rows.length && !error ? <Text style={{ color: colors.textMuted }}>Je hebt nog geen opgeslagen strategie. Maak eerst een setup en koppel hier je uitvoering eraan.</Text> : rows.map(row => <Pressable key={String(row.id)} onPress={() => { setSelected(row); setRemove(false); }} style={{ borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 10, borderRadius: 16, gap: 7 }}><Text style={{ color: colors.text, fontSize: 17, fontWeight: '600' }}>{String(row.name || 'Strategie')}</Text><Text style={{ color: colors.textMuted }}>{String(row.symbol || 'Asset onbekend')} · {String(row.setup_type || 'Type onbekend')} · {String(row.timeframe || 'Timeframe onbekend')}</Text><Text style={{ color: colors.textDim }}>Basisbedrag: {row.base_amount == null ? '—' : `${row.base_amount} EUR`} · {String(row.execution_mode || 'Modus onbekend')}</Text></Pressable>)}
+    <BottomSheet visible={Boolean(selected)} title={String(selected?.name || 'Strategie')} onClose={() => { if (!busy) { setSelected(null); setRemove(false); } }}>
+      {selected ? <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 20 }}>{error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}<Text style={{ color: colors.textMuted }}>Setup #{String(selected.setup_id || '—')} · {String(selected.symbol || '—')} · {String(selected.execution_mode || '—')}</Text>{['base_amount','price_currency','entry','stop_loss','targets'].map(key => <Text key={key} style={{ color: colors.text }}>{{ base_amount: 'Basisbedrag (EUR)', price_currency: 'Koersvaluta', entry: 'Entry', stop_loss: 'Stop-loss', targets: 'Targets' }[key]}: {Array.isArray(selected[key]) ? selected[key].join(' · ') : String(selected[key] ?? '—')}</Text>)}<Pressable onPress={() => { setEditor(selected); setSelected(null); }}><Text style={{ color: colors.text, padding: 12 }}>Strategie bewerken →</Text></Pressable><Pressable onPress={() => openFinn({ source: 'strategy-detail', symbol: typeof selected.symbol === 'string' ? selected.symbol : null, quoteCurrency: null, prefill: `Bespreek mijn opgeslagen strategie #${selected.id} ${selected.name}. Leg budget, uitvoering en bekende risico's uit zonder iets uit te voeren.` })}><Text style={{ color: colors.text, padding: 12 }}>Bespreek met CFO →</Text></Pressable>{remove ? <View style={{ gap: 10 }}><Text style={{ color: colors.danger }}>Deze strategie definitief verwijderen? Gekoppelde bots kunnen dit verhinderen.</Text><Pressable disabled={busy} onPress={() => void deleteSelected()}><Text style={{ color: colors.danger }}>Ja, verwijderen</Text></Pressable><Pressable disabled={busy} onPress={() => setRemove(false)}><Text style={{ color: colors.text }}>Annuleren</Text></Pressable></View> : <Pressable onPress={() => setRemove(true)}><Text style={{ color: colors.danger, padding: 12 }}>Verwijderen</Text></Pressable>}</ScrollView> : null}
+    </BottomSheet>
+    <BottomSheet visible={editor !== undefined} title={editor ? 'Strategie bewerken' : 'Nieuwe strategie'} onClose={() => setEditor(undefined)}>{editor !== undefined ? <SavedPlanEditor kind="strategy" symbol={context.asset} strategy={editor || undefined} setupId={editor?.setup_id ? Number(editor.setup_id) : undefined} onClose={() => setEditor(undefined)} onSaved={() => { setEditor(undefined); void load(); }} /> : null}</BottomSheet>
+  </ScreenContainer>;
 }
-
-const styles = StyleSheet.create({
-  content: {
-    gap: theme.spacing.md,
-    padding: theme.spacing.lg,
-    paddingBottom: theme.spacing.xl,
-  },
-  loading: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 260,
-  },
-  safeArea: {
-    backgroundColor: theme.colors.background,
-    flex: 1,
-  },
-  subtitle: {
-    color: theme.colors.textMuted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  title: {
-    color: theme.colors.text,
-    fontSize: 26,
-    fontWeight: '900',
-    letterSpacing: 0,
-  },
-});

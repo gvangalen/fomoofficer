@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { TraderProfileEditor } from '../components/profile/TraderProfileEditor';
+import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
+import { apiClient } from '../services/apiClient';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
@@ -18,7 +22,6 @@ import {
   unregisterMobilePushToken,
 } from '../services/pushNotifications';
 import { triggerHaptic } from '../utils/haptics';
-import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 
 type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'exchange' | 'session' | 'delete' | null;
 
@@ -92,8 +95,17 @@ const accountDeletionCopy = {
 } as const;
 
 export function SettingsScreen() {
-  const { openFinn } = useFinnOverlay();
+  const navigation=useNavigation<any>();
+  const route=useRoute();
+  const routeParams=route.params as {portfolioEnvironment?:'live'|'paper';section?:'portfolio'|'trader'}|undefined;
+  const [portfolioEnvironment,setPortfolioEnvironment]=useState<'live'|'paper'>(routeParams?.portfolioEnvironment || 'live');
+  const [localeSaving,setLocaleSaving]=useState(false);
+  const [localeError,setLocaleError]=useState('');
+  const localeLock=useRef(false);
+  useEffect(()=>{if(routeParams?.portfolioEnvironment)setPortfolioEnvironment(routeParams.portfolioEnvironment);},[routeParams?.portfolioEnvironment]);
   const { loading, logout, refreshUser, user } = useAuth();
+  const localeOwner=useRef(user?.id);localeOwner.current=user?.id;
+  const localeMounted=useRef(true);useEffect(()=>{localeMounted.current=true;return()=>{localeMounted.current=false;};},[]);
   const { appearance, language, setAppearance, setLanguage } = useAppPreferences();
   const [sheet, setSheet] = useState<SettingsSheet>(null);
   const [pushToken, setPushToken] = useState<string | null>(null);
@@ -258,7 +270,7 @@ export function SettingsScreen() {
         <Pressable
           onPress={async () => {
             await triggerHaptic('selection');
-            openFinn();
+            if(navigation.canGoBack()) navigation.goBack(); else navigation.navigate('Portfolio');
           }}
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
         >
@@ -278,6 +290,10 @@ export function SettingsScreen() {
       />
 
       <ProfileCard colors={colors} labels={labels} user={user} />
+      {routeParams?.section === 'portfolio' ? <>      <View style={{flexDirection:'row',gap:12,marginVertical:12}}>{(['live','paper'] as const).map(env=><Pressable accessibilityRole="button" accessibilityState={{selected:portfolioEnvironment===env}} key={env} onPress={()=>setPortfolioEnvironment(env)} style={{minHeight:44,padding:12,borderRadius:12,backgroundColor:portfolioEnvironment===env?colors.accent:colors.surfaceMuted}}><Text style={{color:portfolioEnvironment===env?'#fff':colors.text}}>{env==='live'?'Live':'Paper'}</Text></Pressable>)}</View>
+      <PortfolioPreferencesCard environment={portfolioEnvironment} editor /><TraderProfileEditor /></> : <><TraderProfileEditor />      <View style={{flexDirection:'row',gap:12,marginVertical:12}}>{(['live','paper'] as const).map(env=><Pressable accessibilityRole="button" accessibilityState={{selected:portfolioEnvironment===env}} key={env} onPress={()=>setPortfolioEnvironment(env)} style={{minHeight:44,padding:12,borderRadius:12,backgroundColor:portfolioEnvironment===env?colors.accent:colors.surfaceMuted}}><Text style={{color:portfolioEnvironment===env?'#fff':colors.text}}>{env==='live'?'Live':'Paper'}</Text></Pressable>)}</View>
+      <PortfolioPreferencesCard environment={portfolioEnvironment} editor /></>}
+
 
       <CardShell>
         <Text style={styles.cardLabel}>{labels.profileMenu}</Text>
@@ -338,7 +354,9 @@ export function SettingsScreen() {
         <ProfileDetail colors={colors} labels={labels} user={user} />
       </BottomSheet>
 
-      <BottomSheet visible={sheet === 'language'} title={labels.languageTitle} onClose={() => setSheet(null)}>
+      <BottomSheet visible={sheet === 'language'} title={labels.languageTitle} onClose={() => setSheet(null)} allowClose={!localeSaving}>
+        {localeSaving?<ActivityIndicator color={colors.accent}/>:null}
+        {localeError?<Text accessibilityRole="alert" style={{color:colors.danger}}>{localeError}</Text>:null}
         <OptionList
           colors={colors}
           labels={labels}
@@ -349,8 +367,8 @@ export function SettingsScreen() {
             { label: labels.german, value: 'de' },
           ]}
           onSelect={async (nextValue) => {
-            await setLanguage(nextValue);
-            setSheet(null);
+            if(localeLock.current)return;const requestOwner=localeOwner.current;localeLock.current=true;setLocaleSaving(true);setLocaleError('');
+            try { await apiClient.patch('/api/assistant/preferences',{locale:nextValue}); if(localeMounted.current&&localeOwner.current===requestOwner){await setLanguage(nextValue);setSheet(null);} } catch {if(localeMounted.current&&localeOwner.current===requestOwner)setLocaleError('Taal opslaan is niet gelukt. Probeer opnieuw.');} finally {localeLock.current=false;if(localeMounted.current&&localeOwner.current===requestOwner)setLocaleSaving(false);}
           }}
         />
       </BottomSheet>

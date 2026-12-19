@@ -1,3 +1,4 @@
+import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -104,6 +105,7 @@ type PlanDetailState = {
 
 export function SetupScreen() {
   const route = useRoute<RouteProp<MainTabParamList, 'Setup'>>();
+  const [manualSetupId, setManualSetupId] = useState<number | null | undefined>(undefined);
   const navigation = useNavigation<any>();
   const { context, updateContext } = useIntelligenceContext();
   const { language } = useAppPreferences();
@@ -492,20 +494,10 @@ export function SetupScreen() {
             title={translate(language, planItems.length > 0 ? 'myPlan.noActiveTitle' : 'myPlan.emptyTitle')}
             body={translate(language, planItems.length > 0 ? 'myPlan.noActiveBody' : 'myPlan.emptyBody')}
             cta={translate(language, 'myPlan.newPlan')}
-            onPress={() => openFinn({
-              prefill: `Help me create a new trading plan for ${activeAsset}.`,
-              source: 'my-plan-empty',
-              symbol: activeAsset,
-            })}
+            onPress={() => setManualSetupId(null)}
           />}
           <AllPlansListCard
-            onCreatePlan={() =>
-              openFinn({
-                prefill: `Help me create a new trading plan for ${activeAsset}. Start with setup, then strategy, then risk rules.`,
-                source: 'my-plan-create',
-                symbol: activeAsset,
-              })
-            }
+            onCreatePlan={() => setManualSetupId(null)}
             onDeletePlan={promptPlanRemove}
             onEditPlan={editPlanItem}
             onOpenActions={openPlanActions}
@@ -515,6 +507,10 @@ export function SetupScreen() {
         </>
       )}
 
+      <BottomSheet visible={manualSetupId !== undefined} title={manualSetupId ? 'Voorwaarden en planning' : 'Nieuwe setup'} onClose={() => setManualSetupId(undefined)}>
+        {manualSetupId !== undefined ? <SavedPlanEditor kind="setup" symbol={activeAsset} quote={activeAsset === context.asset ? context.quoteCurrency : null} setupId={manualSetupId || undefined} onClose={() => setManualSetupId(undefined)} onSaved={() => { setManualSetupId(undefined); void activeSetupResource.refresh(); void topSetupsResource.refresh(); void overviewResource.refresh(); }} /> : null}
+      </BottomSheet>
+      <Pressable onPress={() => navigation.navigate('Strategy')} style={{ padding: 14 }}><Text style={{ color: '#2563EB', fontWeight: '600' }}>Opgeslagen strategieën beheren →</Text></Pressable>
       <BottomSheet visible={sheet === 'setup'} title={translate(language, 'myPlan.sheetSetupTitle')} onClose={() => setSheet(null)}>
         <SetupSheet setup={setup} />
       </BottomSheet>
@@ -561,6 +557,7 @@ export function SetupScreen() {
         title={planEditItem?.plan?.name ?? 'Plan bewerken'}
         onClose={() => setPlanEditItem(null)}
       >
+        {planEditItem ? <Pressable onPress={() => { setPlanEditItem(null); setManualSetupId(planEditItem.plan.id); }} style={{ paddingVertical: 12 }}><Text style={{ color: '#2563EB' }}>Voorwaarden en planning aanpassen →</Text></Pressable> : null}
         {planEditItem ? (
           <PlanEditSheet
             plan={planEditItem.plan}
@@ -896,7 +893,7 @@ function PlanOverviewRow({
           <Feather name={icon} size={18} color={colors.accent} />
         </View>
         <View style={styles.flexText}>
-          <Text style={[styles.planOverviewTitle, { color: colors.text }]}>{title}</Text>
+          <Text style={[styles.planOverviewTitle, { color: colors.text, flexShrink: 1 }]}>{title}</Text>
           <Text style={[styles.planOverviewDescription, { color: colors.textMuted }]} numberOfLines={1}>{description}</Text>
         </View>
       </View>
@@ -2730,24 +2727,24 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   planOverviewRow: {
-    alignItems: 'center',
+    alignItems: 'stretch',
     borderBottomWidth: 0.5,
-    flexDirection: 'row',
-    gap: 7,
-    paddingVertical: 7,
+    flexDirection: 'column',
+    gap: 10,
+    paddingVertical: 14,
   },
   planOverviewRight: {
-    alignItems: 'flex-end',
-    gap: 4,
-    marginLeft: 8,
-    minWidth: 112,
+    alignItems: 'flex-start',
+    gap: 7,
+    marginLeft: 35,
+    minWidth: 0,
   },
   planOverviewSummary: {
     ...typography.listRowTitle,
-    fontSize: 10.5,
-    lineHeight: 13,
-    minWidth: 82,
-    textAlign: 'right',
+    fontSize: 13,
+    lineHeight: 19,
+    minWidth: 0,
+    textAlign: 'left',
   },
   planOverviewStatusWrap: {
     alignSelf: 'flex-end',

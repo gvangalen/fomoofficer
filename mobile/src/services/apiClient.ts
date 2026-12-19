@@ -68,6 +68,7 @@ function resolveApiBaseUrl() {
 export const API_BASE_URL = resolveApiBaseUrl();
 
 export type ApiRequestOptions = {
+  responseType?: 'bytes';
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   query?: Record<string, string | number | boolean | undefined | null>;
@@ -130,7 +131,7 @@ class APIClient {
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
         credentials: USE_COOKIE_CREDENTIALS ? 'include' : 'omit',
         headers: {
-          Accept: 'application/json',
+          Accept: options.responseType === 'bytes' ? 'application/pdf' : 'application/json',
           'Content-Type': 'application/json',
           'X-Locale': locale,
           'X-Tradamind-Client': 'mobile-expo',
@@ -141,7 +142,11 @@ class APIClient {
         signal: controller.signal,
       });
 
-      const payload = await this.parseResponse(response);
+      if (response.ok && options.responseType === 'bytes' && Number(response.headers.get('content-length')) > 20 * 1024 * 1024) {
+        controller.abort(); throw new ApiError('PDF exceeds the download size limit', 413);
+      }
+      const payload = response.ok && options.responseType === 'bytes'
+        ? new Uint8Array(await response.arrayBuffer()) : await this.parseResponse(response);
 
       if (!response.ok) {
         if (response.status === 401 && !didRetry && !options.skipRefresh && refreshToken) {
@@ -178,6 +183,10 @@ class APIClient {
 
   get<T>(path: string, query?: ApiRequestOptions['query']) {
     return this.request<T>(path, { query });
+  }
+
+  bytes(path: string, query?: ApiRequestOptions['query']) {
+    return this.request<Uint8Array>(path, { query, responseType: 'bytes', timeoutMs: 45000 });
   }
 
   post<T>(path: string, body?: unknown, query?: ApiRequestOptions['query']) {

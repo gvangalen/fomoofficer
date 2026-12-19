@@ -1,3 +1,7 @@
+import { TradeReviewList } from '../components/reports/TradeReviewList';
+import { useAuth } from '../auth/AuthProvider';
+import { ReportActions } from '../components/reports/ReportActions';
+import { useAnalysisResource } from '../hooks/useAnalysisResource';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -16,7 +20,6 @@ import { typography } from '../constants/typography';
 import { translate, translateFinnTag } from '../i18n';
 import { triggerHaptic } from '../utils/haptics';
 import { useFinnOverlay } from '../contexts/FinnOverlayContext';
-import { useApiResource } from '../hooks/useApiResource';
 import type { MainTabParamList } from '../navigation/MainTabNavigator';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import type { AppLanguage } from '../preferences/appLocale';
@@ -101,6 +104,7 @@ async function resolveReportPair<TMobile, TFull>(
 }
 
 export function ReportScreen() {
+  const {user}=useAuth();
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const route = useRoute<RouteProp<MainTabParamList, 'Report'>>();
   const { openFinn } = useFinnOverlay();
@@ -164,7 +168,8 @@ export function ReportScreen() {
         );
   }, [activeSymbol, period, reportDate, reportType]);
 
-  const reportResource = useApiResource<ReportPayload>({
+  const reportResource = useAnalysisResource<ReportPayload>({
+    resourceKey: `${user?.id}:${period}:${reportDate||'latest'}:${activeSymbol}:${language}`,
     fallbackData: {},
     fetcher: fetchReport,
   });
@@ -174,7 +179,7 @@ export function ReportScreen() {
   );
   async function changePeriod(nextPeriod: ReportPeriod) {
     await triggerHaptic('selection');
-    if (reportDate) navigation.setParams({ reportDate: undefined, reportType: undefined });
+    if (reportDate) navigation.setParams({ reportDate: undefined, reportType: nextPeriod });
     setPeriod(nextPeriod);
   }
 
@@ -208,6 +213,7 @@ export function ReportScreen() {
         ]}
       />
 
+      <ReportActions key={`${user?.id}:${period}:${reportDate||'latest'}:${language}`} period={period} date={reportResource.data.mobile?.report_date || (typeof reportResource.data.full?.report_date==='string'?reportResource.data.full.report_date:undefined)} onDate={date=>{navigation.setParams({reportDate:date,reportType:period});}} onGenerated={()=>{navigation.setParams({reportDate:undefined,reportType:period});reportResource.refresh();}} />
       {reportResource.loading ? <LoadingSkeletonCard /> : null}
 
       {!reportResource.loading ? (
@@ -231,6 +237,7 @@ export function ReportScreen() {
         </>
       ) : null}
 
+      <TradeReviewList key={user?.id} />
     </ScreenContainer>
   );
 }

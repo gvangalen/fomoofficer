@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { theme } from '../../constants/theme';
@@ -34,6 +34,7 @@ export function BottomSheet({
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={handleClose}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} disabled={!allowClose || !closeOnBackdropPress} onPress={handleClose} />
         <View
@@ -70,6 +71,7 @@ export function BottomSheet({
           </ScrollView>
         </View>
       </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

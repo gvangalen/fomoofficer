@@ -1,3 +1,7 @@
+import { useNavigation } from '@react-navigation/native';
+import { PaperCashTransfer } from '../components/portfolio/PaperCashTransfer';
+import { useAuth } from '../auth/AuthProvider';
+import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -9,12 +13,16 @@ import { preferenceColors, useAppPreferences } from '../preferences/AppPreferenc
 import { intelligenceApi, type PortfolioOverviewResponse } from '../services/tradamindApi';
 import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 
+type RichOverview = PortfolioOverviewResponse & { requestOwnerId: number | null; data: PortfolioOverviewResponse['data'] & { broker_holdings?: {asset:string;quantity:number|null;value_eur:number|null}[]; global: PortfolioOverviewResponse['data']['global'] & {allocations_pct?:Record<string,number>} } };
 type Environment = 'paper' | 'live';
 type DetailTab = 'positions' | 'transactions' | 'limits';
 type Trade = { id: number; side: string; qty: number; symbol: string; amount_eur: number | null; executed_at: string | null };
 const isKnown = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 export function PortfolioScreen() {
+  const navigation = useNavigation<any>();
+  const { user } = useAuth();
+  const ownerId = user?.id ?? null;
   const { appearance, language } = useAppPreferences();
   const { width: windowWidth } = useWindowDimensions();
   const colors = preferenceColors(appearance);
@@ -26,16 +34,16 @@ export function PortfolioScreen() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tradesLoading, setTradesLoading] = useState(false);
   const [tradesError, setTradesError] = useState(false);
-  const fetchOverview = useCallback(() => intelligenceApi.portfolioSummary(environment), [environment]);
-  const overview = useApiResource<PortfolioOverviewResponse | null>({ fallbackData: null, fetcher: fetchOverview });
-  const fetchHistory = useCallback(() => intelligenceApi.portfolioValueHistory(environment), [environment]);
+  const fetchOverview = useCallback(async () => ({ ...await intelligenceApi.portfolioSummary(environment), requestOwnerId: ownerId }) as RichOverview, [environment, ownerId]);
+  const overview = useApiResource<RichOverview | null>({ fallbackData: null, fetcher: fetchOverview });
+  const fetchHistory = useCallback(async () => ({ ...await intelligenceApi.portfolioValueHistory(environment), requestOwnerId: ownerId }), [environment, ownerId]);
   const history = useApiResource({ fallbackData: null, fetcher: fetchHistory });
   // Keep responses bound to their requested environment during fast tab changes.
-  const historyPoints = !overview.error && !history.error && history.data?.environment === environment
+  const historyPoints = ownerId !== null && history.data?.requestOwnerId === ownerId && !overview.error && !history.error && history.data?.environment === environment
     ? history.data.points.filter((point) => isKnown(point.equity_eur) && Number.isFinite(Date.parse(point.ts)))
       .filter((point) => period === 'all' || Date.parse(point.ts) >= Date.now() - period * 86400000)
       .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts)) : [];
-  const data = !overview.error && overview.data?.data?.environment === environment
+  const data = ownerId !== null && !overview.error && overview.data?.requestOwnerId === ownerId && overview.data?.data?.environment === environment
     ? overview.data.data : null;
   const bots = data?.bots ?? [];
   const selected = bots.find((bot) => bot.bot_id === selectedId);
@@ -113,11 +121,21 @@ export function PortfolioScreen() {
     </View>
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.visibleAllocation')}</Text>
-      <PortfolioAllocation cash={valuationAvailable ? global?.cash_balance : null}
+      <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
         invested={valuationAvailable ? global?.current_position_value : null}
         total={valuationAvailable ? global?.total_equity : null}
         cashLabel={label('cash')} investedLabel={label('positions')} unknown={label('unknown')} money={money} colors={colors} locale={locale} />
     </View>
+    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings')} />
+    <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); setTrades([]); }} />
+    {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
+      <Text style={[styles.small,{color:colors.textDim}]}>EUR-cash: {money(global?.cash_balance)}</Text>
+      {data.broker_holdings?.length ? data.broker_holdings.map(holding=><View key={holding.asset} style={{paddingVertical:12,borderBottomWidth:1,borderColor:colors.border}}>
+        <View style={{flexDirection:'row',justifyContent:'space-between',gap:12}}><Text style={{color:colors.text,fontWeight:'700'}}>{holding.asset}</Text><Text style={{color:colors.text}}>{money(holding.value_eur)}</Text></View>
+        <Text style={{color:colors.textDim}}>Aantal: {isKnown(holding.quantity)?new Intl.NumberFormat(locale,{maximumFractionDigits:8}).format(holding.quantity):'—'}</Text>
+      </View>):<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
+    </View>:null}
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
       <View style={styles.dailyRow}>
@@ -221,14 +239,17 @@ function PortfolioLine({ points, width, color, label, locale }: {
   </View>;
 }
 
-function PortfolioAllocation({ cash, invested, total, cashLabel, investedLabel, unknown, money, colors, locale }: {
-  cash: number | null | undefined; invested: number | null | undefined; total: number | null | undefined;
+function PortfolioAllocation({ allocations, cash, invested, total, cashLabel, investedLabel, unknown, money, colors, locale }: {
+  allocations?: Record<string,number>; cash: number | null | undefined; invested: number | null | undefined; total: number | null | undefined;
   cashLabel: string; investedLabel: string; unknown: string; locale: string;
   money: (value: number | null | undefined) => string; colors: ReturnType<typeof preferenceColors>;
 }) {
   const available = isKnown(cash) && cash >= 0 && isKnown(invested) && invested >= 0 && isKnown(total) && total > 0
     && Math.abs(cash + invested - total) <= Math.max(0.02, total * 0.000001);
-  const slices = available ? [
+  const verifiedEntries = Object.entries(allocations || {}).filter(([,value])=>isKnown(value)&&value>=0);
+  const exact = available && Object.values(allocations || {}).every(value=>isKnown(value)&&value>=0) && verifiedEntries.length>0 && Math.abs(verifiedEntries.reduce((sum,[,value])=>sum+value,0)-100)<0.02;
+  const palette=['#2563EB','#142341','#44a5bd','#8b9bca','#b0c1db'];
+  const slices = exact ? verifiedEntries.map(([name,pct],index)=>({label:name==='Cash'?cashLabel:name,value:total!*pct/100,color:palette[index%palette.length]})) : available ? [
     { label: investedLabel, value: invested!, color: '#2563EB' },
     { label: cashLabel, value: cash!, color: '#142341' },
   ] : [];
