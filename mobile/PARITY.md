@@ -182,3 +182,20 @@ onboarding. A small nonblocking Admin AI heading wrap remains on 320px.
 The review gallery contains only synthetic screenshots and is stored outside
 the repository. No production API calls/writes, actual account edits, imports,
 financial actions, main merges or production deployments were performed.
+
+
+## Icon-only bottom navigation
+
+The shared glass tab bar now uses one icon family at 28px: wallet (Portfolio),
+chart (Analyse), checked clipboard (Plan), robot (Bots), and chat (CFO).
+Inactive icons are outlined; the active icon is filled and blue. Visible text
+labels are hidden while localized accessibility names and stable tab test IDs
+remain. This applies to the shared navigation across all pages.
+
+Independent targeted synthetic QA passed on 320/390px: five named tabs, correct
+selected state and page after each tap, visible material-community font glyphs,
+no label text or horizontal overflow, and 57×51px touch targets at 320px. The CFO
+entry remained reachable. Existing 106 tests, TypeScript, Expo lint (0 errors /
+80 warnings), all platform exports, native Release and strict codesign passed.
+The updated native build could not be installed: CoreDevice 4016 still blocks
+the device connectivity/service assertions. No physical icon check is claimed.

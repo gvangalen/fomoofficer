@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StyleSheet, View } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AutomationScreen } from '../screens/AutomationScreen';
 import { GlassBackdrop } from '../components/layout/GlassBackdrop';
 import { FloatingFinnComposer } from '../components/layout/FloatingFinnComposer';
@@ -31,6 +31,19 @@ export type MainTabParamList = {
   Settings: { portfolioEnvironment?: 'live' | 'paper'; section?: 'portfolio' | 'trader' } | undefined;
 };
 
+type TabIconName = keyof typeof MaterialCommunityIcons.glyphMap;
+const TAB_ICONS: Record<keyof MainTabParamList, { outline: TabIconName; filled: TabIconName }> = {
+  Portfolio: { outline: 'wallet-outline', filled: 'wallet' },
+  Watchlist: { outline: 'chart-box-outline', filled: 'chart-box' },
+  Setup: { outline: 'clipboard-check-outline', filled: 'clipboard-check' },
+  Automation: { outline: 'robot-outline', filled: 'robot' },
+  CFO: { outline: 'chat-processing-outline', filled: 'chat-processing' },
+  Admin: { outline: 'shield-account-outline', filled: 'shield-account' },
+  Strategy: { outline: 'layers-outline', filled: 'layers' },
+  Report: { outline: 'file-chart-outline', filled: 'file-chart' },
+  Settings: { outline: 'account-cog-outline', filled: 'account-cog' },
+};
+
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export function MainTabNavigator() {
@@ -39,6 +52,14 @@ export function MainTabNavigator() {
   const colors = preferenceColors(appearance);
   const insets = useSafeAreaInsets();
   const bottomOffset = Math.max(insets.bottom, 12);
+  const tabLabel = (name: keyof MainTabParamList) => name === 'CFO' ? 'CFO'
+    : name === 'Watchlist' ? translate(language, 'workspace.analysis')
+    : name === 'Setup' ? 'Plan'
+    : name === 'Automation' ? 'Bots'
+    : name === 'Portfolio' ? translate(language, 'workspace.portfolio')
+    : name === 'Report' ? translate(language, 'workspace.reflection')
+    : translate(language, 'workspace.settings');
+
 
   return (
     <View style={styles.shell}>
@@ -66,35 +87,22 @@ export function MainTabNavigator() {
           headerStyle: {
             height: 56 + insets.top,
           },
-          tabBarActiveTintColor: colors.text,
+          tabBarActiveTintColor: colors.accent,
           tabBarHideOnKeyboard: true,
           tabBarBackground: () => <GlassBackdrop />,
           tabBarActiveBackgroundColor: appearance === 'light' ? 'rgba(15,23,42,0.07)' : 'rgba(255,255,255,0.12)',
           tabBarInactiveTintColor: colors.textDim,
-          tabBarIcon: ({ color, size }) => {
-            let iconName: "bar-chart-2" | "sliders" | "briefcase" | "file-text" | "cpu" | "message-circle" = 'bar-chart-2';
-            if (route.name === 'Watchlist') iconName = 'bar-chart-2';
-            else if (route.name === 'Setup') iconName = 'sliders';
-            else if (route.name === 'Automation') iconName = 'cpu';
-            else if (route.name === 'Portfolio') iconName = 'briefcase';
-            else if (route.name === 'Report') iconName = 'file-text';
-            else if (route.name === 'CFO') iconName = 'message-circle';
-
-            return <Feather name={iconName} size={20} color={color} />;
+          tabBarShowLabel: false,
+          // Labels remain available to VoiceOver/TalkBack and keyboard users.
+          tabBarLabel: tabLabel(route.name),
+          tabBarAccessibilityLabel: tabLabel(route.name),
+          tabBarButtonTestID: `mobile-tab-${route.name.toLowerCase()}`,
+          tabBarIcon: ({ color, focused }) => {
+            const icon = TAB_ICONS[route.name];
+            return <MaterialCommunityIcons accessible={false}
+              name={focused ? icon.filled : icon.outline} size={28} color={color} />;
           },
-          tabBarLabel: route.name === 'CFO' ? 'CFO'
-            : route.name === 'Watchlist' ? translate(language, 'workspace.analysis')
-            : route.name === 'Setup' ? 'Plan'
-            : route.name === 'Automation' ? 'Bots'
-            : route.name === 'Portfolio' ? translate(language, 'workspace.portfolio')
-            : route.name === 'Report' ? translate(language, 'workspace.reflection')
-            : translate(language, 'workspace.settings'),
-          tabBarLabelStyle: {
-            fontSize: 10,
-            fontWeight: '700',
-            letterSpacing: 0,
-            marginTop: 2,
-          },
+          tabBarIconStyle: { width: 32, height: 32 },
           tabBarStyle: {
             position: 'absolute',
             start: 12,
@@ -106,9 +114,9 @@ export function MainTabNavigator() {
             borderColor: appearance === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.18)',
             borderRadius: 32,
             overflow: 'hidden',
-            height: 66,
-            paddingBottom: 5,
-            paddingTop: 5,
+            height: 64,
+            paddingBottom: 6,
+            paddingTop: 6,
             paddingHorizontal: 5,
             elevation: 8,
           },
