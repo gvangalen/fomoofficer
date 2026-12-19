@@ -24,3 +24,16 @@ entry/stop/target numbers must not acquire EUR/USD/USDT units from a fixed
 contribution, market quote or portfolio cash. Known contribution and quote
 amounts may keep their verified units. Check the useful plan explanation and
 currency-confirmation next step, including parenthesized level notation.
+
+For the exact current selected setup-name choice, verify that a rejected unknown-unit draft does not leave a directional comparison or anaphoric follow-up claim. The typed recovery must preserve known schedule, contribution, score and separately bound status/reason without inventing level currency or an executed order. Use the existing read-only scope; unobserved internals remain UNTESTED.
+
+When the existing account provides the required current sources, recheck a
+style followup and compound score-measurement source wording as well. A request
+for current strategy configuration may preserve verified current values after
+rejected unknown-unit prose, but must not attribute a recent change without
+provenance or substitute an explicit different name/ID/excluded pair. Use only
+existing read-only data; absent suitable owned data remains UNTESTED.
+
+Retained local non-blocking P3: distinguish an unavailable confirmation-rule
+field in the read contract from universal absence of a stored sell rule. Do not
+infer a sell action. This wording observation is not claimed repaired here.

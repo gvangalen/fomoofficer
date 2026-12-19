@@ -4,6 +4,32 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Explicit pair exclusion follow-up (19 December 2026)
+
+Phase: `READY_FOR_CI`; no new deployment/live acceptance claimed.
+Branch `codex/cfo-excluded-pair-selection-20261219`, base live566552e83.
+Frozen source/export `db3e52d38f70ff134cbc356cc1b6798077acbb8b`. Existing positive-pair semantics now govern
+source-only score recovery and question headers; real comparisons remain.
+Source clocks and registered cost stay evidence-bound. Rejected unknown-unit
+plan prose is discarded and rebuilt only for an exact fresh selected-name
+read with current owner parent/instrument proof. All post-verifiers remain.
+No model-text unit normalization, new action/auth/storage/ops capability,
+removed public matrix cases or relaxed quality thresholds.
+
+Measured local gates: backend 8056/10 existing skips, provider58
+all technical checks true/raw55/58 retained and independent all58 content
+verdict; fresh action18/18 plus registry/migration/confirmed Smart/calendar;
+unchanged frontend typecheck/152commands/13proposals/build/audit0/export.
+Independent source QA/Security/Architecture: no scoped blocker. Earlier failed
+and interrupted development remains retained; no retroactive acceptance.
+
+[Measured validation](../operations/cfo-excluded-pair-local-validation-db3e52d38.md),
+[Independent live goal](../operations/cfo-excluded-pair-live-qa-goal.md).
+Prior live566552 remains NOT_ACCEPTED32/33. Complete CI, last AutoDeploy and
+public SHA proof before independent QA owns the new exact-SHA live goal.
+Unsupported full controlled-production58 and inaccessible fresh browser-owner
+raw run fields remain UNTESTED.
+
 ## Exact-pair score coaching repair (19 December 2026)
 
 Phase: `FIRST_TURN_REPAIR_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
