@@ -18,9 +18,7 @@ import { SwipeActionRow } from '../components/rows/SwipeActionRow';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
 import { StrategyCard } from '../components/StrategyCard';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, statusTones, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -457,7 +455,6 @@ export function SetupScreen() {
         <LoadingSkeletonCard />
       ) : (
         <>
-          <WorkspaceHeroSection><FinnCoachFeedCard /></WorkspaceHeroSection>
           <WorkflowStepsRail
             steps={[
               {

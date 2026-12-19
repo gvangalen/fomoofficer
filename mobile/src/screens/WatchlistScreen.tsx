@@ -16,9 +16,7 @@ import { SwipeActionRow } from '../components/rows/SwipeActionRow';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
 import { TradingViewWidget } from '../components/charts/TradingViewWidget';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -411,7 +409,6 @@ export function WatchlistScreen() {
           <LoadingSkeletonCard />
         ) : !selectedAsset ? (
           <>
-            <AnalysisWorkspaceFallback />
             <WorkflowStepsRail
               steps={[
                 {
@@ -959,10 +956,6 @@ function AnalysisWatchlistCard({
       </View>
     </CardShell>
   );
-}
-
-function AnalysisWorkspaceFallback() {
-  return <WorkspaceHeroSection><FinnCoachFeedCard /></WorkspaceHeroSection>;
 }
 
 function AnalysisRegimeCard({

@@ -3,7 +3,8 @@
 Portfolio, Analyse and CFO use the existing authenticated APIs. Live is the
 initial portfolio view; Paper remains selectable. The floating CFO button stays
 available across pages, and the CFO tab shows saved updates and opens the same
-conversation. Profile settings remain accessible through the avatar.
+conversation. Saved CFO updates appear only on the CFO tab; other pages keep
+the floating chat shortcut. Profile settings remain accessible through the avatar.
 
 ## Local checks
 
