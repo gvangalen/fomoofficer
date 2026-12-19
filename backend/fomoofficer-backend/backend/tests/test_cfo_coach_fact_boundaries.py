@@ -164,7 +164,7 @@ def test_known_amounts_do_not_assign_units_to_separate_saved_levels(claim):
     'De entry (100 EUR), stop-loss (USD 70) en target ($120) zijn opgeslagen.',
 ])
 def test_parenthesized_unknown_units_are_removed_only_from_verified_level_values(claim):
-    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence())
+    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), {"targets": [{"setup_id": 9}]})
     assert repaired != claim
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(repaired, evidence())
     assert 'valuta van de opgeslagen prijsniveaus is niet bevestigd' in repaired
@@ -179,7 +179,7 @@ def test_parenthesized_unknown_units_are_removed_only_from_verified_level_values
     'De instap (€100 USD) is opgeslagen.',
 ])
 def test_parenthesized_repair_preserves_unmatched_values_and_separate_amounts(claim):
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence()) == claim
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), {"targets": [{"setup_id": 9}]}) == claim
 
 
 @pytest.mark.parametrize('change', ['missing', 'confirmed', 'conflicting', 'not_completed'])
@@ -192,7 +192,7 @@ def test_parenthesized_repair_requires_one_completed_unconfirmed_strategy(change
         other = deepcopy(strategy); other['data']['entry'] = 999; rows.append(other)
     if change == 'not_completed': strategy['status'] = 'unavailable'
     claim = 'De instap (€100) is opgeslagen.'
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows) == claim
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, {"targets": [{"setup_id": 9}]}) == claim
 
 
 def test_selected_setup_explanation_keeps_facts_without_invented_parenthesized_units():
@@ -200,7 +200,7 @@ def test_selected_setup_explanation_keeps_facts_without_invented_parenthesized_u
            'De portefeuille bevat €240 cash en de kostprijs is €10; de prijsvaluta is niet bevestigd.')
     prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
         text=raw, tool_trace=({'result': {'results': list(evidence())}},),
-        uses_previous_response=False, turn_contract=None))
+        uses_previous_response=False, turn_contract={'targets': [{'setup_id': 9, 'name': 'Eigen plan'}]}))
     answer = _minimal_read_answer(message='Eigen plan', prepared=prepared, user_time_zone='Europe/Amsterdam')
     assert answer.status == 'completed', answer.reason
     assert 'instap (100)' in answer.text and 'stop (70)' in answer.text and 'doel (120)' in answer.text
@@ -210,7 +210,7 @@ def test_selected_setup_explanation_keeps_facts_without_invented_parenthesized_u
 @pytest.mark.parametrize('quoted', ['"entry (€100)"', '“entry (€100)”', "'entry (€100)'", '‘entry (€100)’'])
 def test_parenthesized_unit_repair_preserves_quoted_user_data(quoted):
     claim = 'Je opgeslagen portefeuilledoel is ' + quoted + '.'
-    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence()) == claim
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), {"targets": [{"setup_id": 9}]}) == claim
 
 
 def test_parenthesized_unit_repair_preserves_attributed_goal_and_repairs_separate_claim():
@@ -218,7 +218,7 @@ def test_parenthesized_unit_repair_preserves_attributed_goal_and_repairs_separat
     rows = deepcopy(evidence()); rows[0]['data']['portfolio_goal'] = 'entry (€100)'
     attributed = 'Je opgeslagen portefeuilledoel is ' + json.dumps(rows[0]['data']['portfolio_goal']) + '.'
     claim = attributed + ' De instap (€100) is opgeslagen.'
-    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows)
+    repaired = FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, {"targets": [{"setup_id": 9}]})
     assert repaired.startswith(attributed + ' De instap (100)')
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(repaired, rows)
 
@@ -233,6 +233,31 @@ def test_parenthesized_unit_repair_requires_selected_parent_instrument(change):
     if change == 'other_market': setup['data']['market_id'] = 99
     if change == 'bool_market': setup['data']['market_id'] = True
     if change == 'target_mismatch': contract['targets'][0]['setup_id'] = 999
+    claim = 'De instap (€100) is opgeslagen.'
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, contract) == claim
+
+
+@pytest.mark.parametrize('contract', [None, {}, {'targets': []}, {'targets': [{'setup_id': True}]}, {'targets': [{'setup_id': 9}, {'setup_id': 10}]}])
+def test_parenthesized_repair_requires_one_explicit_selected_target(contract):
+    claim = 'De instap (€100) is opgeslagen.'
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, evidence(), contract) == claim
+
+
+@pytest.mark.parametrize('claim', ['De BTC/USDT instap (€100) is opgeslagen.', 'De AAPL instap (€100) is opgeslagen.'])
+def test_parenthesized_repair_refuses_other_explicit_instrument(claim):
+    assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(
+        claim, evidence(), {'targets': [{'setup_id': 9}]}) == claim
+
+
+@pytest.mark.parametrize('field', ['strategy', 'target'])
+def test_parenthesized_repair_rejects_boolean_parent_ids_at_one(field):
+    rows = list(deepcopy(evidence()))
+    setup = next(item['data'] for item in rows if item['scope'] == 'read_active_setup')
+    strategy = next(item['data'] for item in rows if item['scope'] == 'read_linked_strategy')
+    setup['setup_id'] = strategy['setup_id'] = 1
+    contract = {'targets': [{'setup_id': 1}]}
+    if field == 'strategy': strategy['setup_id'] = True
+    else: contract['targets'][0]['setup_id'] = True
     claim = 'De instap (€100) is opgeslagen.'
     assert FinnResponsesAnswerVerifier._repair_parenthesized_unconfirmed_units(claim, rows, contract) == claim
 

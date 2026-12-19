@@ -172,3 +172,13 @@ setup/symbol/pair/market identity, matching explicit turn target, and retains
 all quoted text. Wrong-parent, wrong-market, missing-parent and literal-goal
 regressions are added. Actual retained failing provider answer still replays
 completed with verified units removed only from its selected saved fields.
+
+
+## 8f1cc9c43 — mandatory question target tightened
+
+Source review retained a blocker: matching an explicit target when present
+was not the same as requiring one. The unit repair now refuses absent, empty,
+multiple or boolean target IDs, requires exact integer strategy parent ID,
+and refuses explicit other instruments in the answer. Regression tests cover
+same-number foreign instruments and the True-equals-1 edge. No provider or
+production run was performed on the blocked source. Reports retained.

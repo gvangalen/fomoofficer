@@ -322,14 +322,20 @@ class FinnResponsesAnswerVerifier:
             return answer
         setup = setups[0]
         if (type(setup.get("setup_id")) is not int or setup["setup_id"] <= 0
+                or type(row.get("setup_id")) is not int
                 or row.get("setup_id") != setup["setup_id"]
                 or any(row.get(key) != setup.get(key) for key in ("symbol", "pair", "market_id"))
                 or not setup.get("symbol") or not setup.get("pair")
                 or type(row.get("market_id")) is bool or type(setup.get("market_id")) is bool):
             return answer
         targets = (contract or {}).get("targets") or []
-        if targets and (len(targets) != 1 or not isinstance(targets[0], dict)
-                        or targets[0].get("setup_id") != setup["setup_id"]):
+        if (len(targets) != 1 or not isinstance(targets[0], dict)
+                or type(targets[0].get("setup_id")) is not int
+                or targets[0].get("setup_id") != setup["setup_id"]):
+            return answer
+        if (mentioned_catalog_symbols(answer) - {str(setup["symbol"]).upper()}
+                or any(pair.upper() != str(setup["pair"]).upper() for pair in re.findall(
+                    r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", answer, re.I))):
             return answer
         from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
         scoped = exact_pair_read_evidence(tuple(evidence), setup["symbol"], setup["pair"])
