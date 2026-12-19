@@ -11,6 +11,7 @@ export function GlassBackdrop() {
   // Start opaque until the accessibility preference is known.
   const [reduceTransparency, setReduceTransparency] = useState(true);
   useEffect(() => {
+    if (Platform.OS !== 'ios' || typeof AccessibilityInfo.isReduceTransparencyEnabled !== 'function') return;
     let active = true;
     void AccessibilityInfo.isReduceTransparencyEnabled().then((value) => {
       if (active) setReduceTransparency(value);

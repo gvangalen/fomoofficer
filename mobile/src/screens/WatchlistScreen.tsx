@@ -1,4 +1,8 @@
 import { useAnalysisResource } from '../hooks/useAnalysisResource';
+import { MarketSearchSheet } from '../components/analysis/MarketSearchSheet';
+import { IndicatorManager } from '../components/analysis/IndicatorManager';
+import { IndicatorHistory } from '../components/charts/IndicatorHistory';
+import type { AnalysisPeriod, AnalysisPeriods } from '../services/analysisPeriod';
 import { marketPriceLabel } from '../services/marketPriceLabel';
 import { selectAnalysisQuote } from '../services/scopedRequestGate';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -64,6 +68,15 @@ export function WatchlistScreen() {
   const { openFinn } = useFinnOverlay();
   const { language } = useAppPreferences();
   const selectedSymbol = context.asset;
+  const fetchOverview = useCallback(() => mobileApi.overview(undefined, undefined, true), []);
+  const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
+    fallbackData: undefined,
+    fetcher: fetchOverview,
+  });
+
+  const [addedClasses, setAddedClasses] = useState<Record<string, string>>({});
+  const selectedClass = addedClasses[selectedSymbol] || overviewResource.data?.watchlist?.find(asset => asset.symbol === selectedSymbol)?.asset_class;
+  const usesExactMarket = !selectedClass || selectedClass === 'crypto';
   const fetchPairMatches = useCallback(async () => {
     const response = await intelligenceApi.marketMatches(selectedSymbol);
     return Array.isArray(response) ? response : [];
@@ -81,13 +94,14 @@ export function WatchlistScreen() {
   const quotesResolved = configuredMarketsResource.ready && pairMatchesResource.ready &&
     !configuredMarketsResource.loading && !configuredMarketsResource.refreshing &&
     !pairMatchesResource.loading && !pairMatchesResource.refreshing;
-  const { quotes: availableQuotes, selectedQuote } = useMemo(() => selectAnalysisQuote([
+  const { quotes: availableQuotes, selectedQuote: requestedQuote } = useMemo(() => selectAnalysisQuote([
     ...configuredMarketsResource.data
       .map((market) => String(market.quote_currency || '').toUpperCase()),
     ...pairMatchesResource.data
       .filter((match) => String(match.symbol || '').toUpperCase() === selectedSymbol && match.market_id)
       .map((match) => String(match.quote_currency || '').toUpperCase()),
   ], context.quoteCurrency, quotesResolved), [quotesResolved, configuredMarketsResource.data, pairMatchesResource.data, selectedSymbol, context.quoteCurrency]);
+  const selectedQuote = usesExactMarket ? requestedQuote : null;
   useEffect(() => {
     // Bind the global CFO shortcut to the exact quote actually shown here.
     // Hidden tab screens must never overwrite another page's context.
@@ -97,26 +111,32 @@ export function WatchlistScreen() {
   }, [isFocused, quotesResolved, selectedQuote, context.quoteCurrency, updateContext]);
   const [chartInterval, setChartInterval] = useState<TradingViewInterval>(DEFAULT_TRADINGVIEW_INTERVAL);
   const [chartPreferenceLoaded, setChartPreferenceLoaded] = useState(false);
+  const [marketSearchVisible, setMarketSearchVisible] = useState(false);
   const [marketPickerVisible, setMarketPickerVisible] = useState(false);
   const [watchlistActionAsset, setWatchlistActionAsset] = useState<MobileOverviewAsset | null>(null);
   const [watchlistRemoveAsset, setWatchlistRemoveAsset] = useState<MobileOverviewAsset | null>(null);
   const [indicatorActionRow, setIndicatorActionRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
   const [indicatorDetailRow, setIndicatorDetailRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
   const [indicatorRemoveRow, setIndicatorRemoveRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
+  const [indicatorManagerCategory, setIndicatorManagerCategory] = useState<keyof AnalysisPeriods | null>(null);
+  const [periods, setPeriods] = useState<AnalysisPeriods>({ market: 'day', macro: 'day', technical: 'day' });
   const [hiddenIndicatorKeys, setHiddenIndicatorKeys] = useState<string[]>([]);
 
+  useEffect(() => {
+    setIndicatorActionRow(null); setIndicatorDetailRow(null); setIndicatorRemoveRow(null); setIndicatorManagerCategory(null);
+  }, [selectedSymbol, selectedQuote]);
   useEffect(() => {
     trackAssistantEvent({
       event_name: 'screen_view',
@@ -174,11 +194,6 @@ export function WatchlistScreen() {
     };
   }, [chartInterval, chartPreferenceLoaded]);
 
-  const fetchOverview = useCallback(() => mobileApi.overview(undefined, undefined, true), []);
-  const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
-    fallbackData: undefined,
-    fetcher: fetchOverview,
-  });
 
   const fetchLatest = useCallback(() => intelligenceApi.marketLatest(selectedSymbol), [selectedSymbol]);
   const latestResource = useAnalysisResource<MarketLatestResponse | undefined>({ resourceKey: selectedSymbol,
@@ -188,13 +203,13 @@ export function WatchlistScreen() {
   const fetchWorkspaceAsset = useCallback(
     () =>
       selectedQuote ? intelligenceApi.exactMarketWorkspace(selectedSymbol, selectedQuote) : intelligenceApi.workspaceAsset(selectedSymbol, {
-        market_period: 'day',
-        macro_period: 'day',
-        technical_period: 'day',
+        market_period: periods.market,
+        macro_period: periods.macro,
+        technical_period: periods.technical,
       }),
-    [selectedSymbol, selectedQuote],
+    [selectedSymbol, selectedQuote, periods],
   );
-  const workspaceAssetResource = useAnalysisResource<WorkspaceAssetResponse | undefined>({ resourceKey: `${selectedSymbol}/${selectedQuote || "asset"}`,
+  const workspaceAssetResource = useAnalysisResource<WorkspaceAssetResponse | undefined>({ resourceKey: `${selectedSymbol}/${selectedQuote || "asset"}/${selectedQuote ? "day" : `${periods.market}/${periods.macro}/${periods.technical}`}`,
     fallbackData: undefined,
     fetcher: fetchWorkspaceAsset,
   });
@@ -208,6 +223,10 @@ export function WatchlistScreen() {
     workspaceAssetResource.data?.symbol === selectedSymbol
     ? workspaceAssetResource.data : undefined;
   const visibleWorkspace = selectedQuote ? exactWorkspace : workspaceAssetResource.data;
+  const displayQuote = selectedQuote || visibleWorkspace?.quote?.quote_currency || null;
+  useEffect(() => {
+    if (isFocused && !usesExactMarket && displayQuote && context.quoteCurrency !== displayQuote) updateContext({ quoteCurrency: displayQuote });
+  }, [isFocused, usesExactMarket, displayQuote, context.quoteCurrency, updateContext]);
   const derivedAsset = useMemo(
     () => buildFallbackAnalysisAsset(
       selectedSymbol,
@@ -218,7 +237,7 @@ export function WatchlistScreen() {
   );
   const workspaceAssets = useMemo(
     () => (assets.length > 0 ? assets.map((asset) =>
-      selectedQuote && asset.symbol === selectedSymbol && asset.quote_currency === selectedQuote
+      asset.symbol === selectedSymbol && (!selectedQuote || asset.quote_currency === selectedQuote)
         ? { ...asset, ...derivedAsset } : asset
     ) : derivedAsset ? [derivedAsset] : []),
     [assets, derivedAsset, selectedQuote, selectedSymbol],
@@ -328,7 +347,7 @@ export function WatchlistScreen() {
   async function openIndicatorDetail(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     await triggerHaptic('selection');
@@ -338,7 +357,7 @@ export function WatchlistScreen() {
   async function openIndicatorActions(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     await triggerHaptic('selection');
     setIndicatorActionRow(item);
@@ -347,7 +366,7 @@ export function WatchlistScreen() {
   async function askFinnAboutIndicator(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     setIndicatorDetailRow(null);
@@ -363,7 +382,7 @@ export function WatchlistScreen() {
   function promptHideIndicator(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     setIndicatorDetailRow(null);
@@ -405,7 +424,7 @@ export function WatchlistScreen() {
           forwardReturnsMonthResource.refresh();
         }}
       >
-        {analysisBootstrapLoading ? (
+        {analysisBootstrapLoading || workspaceAssetResource.loading ? (
           <LoadingSkeletonCard />
         ) : !selectedAsset ? (
           <>
@@ -473,24 +492,24 @@ export function WatchlistScreen() {
               <View style={styles.phoneMarketControls}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Markt kiezen" onPress={() => setMarketPickerVisible(true)} style={styles.phoneMarketSelector}>
                   <AssetIcon symbol={selectedAsset.symbol} logoUrl={selectedAsset.logo_url} size={28} />
-                  <Text style={styles.phoneMarketName}>{selectedAsset.symbol}{selectedQuote ? `/${selectedQuote}` : ''}</Text>
+                  <Text style={styles.phoneMarketName}>{selectedAsset.symbol}{displayQuote ? `/${displayQuote}` : ''}</Text>
                   <Feather name="chevron-down" size={17} color="#64748B" />
                 </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Markt toevoegen" onPress={() => openFinn({ source: 'analysis-add-market', symbol: selectedSymbol, quoteCurrency: selectedQuote, prefill: 'Ik wil een markt aan mijn watchlist toevoegen. Help me de juiste asset en quotevaluta kiezen.' })} style={styles.phoneAddMarket}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Markt toevoegen" onPress={() => setMarketSearchVisible(true)} style={styles.phoneAddMarket}>
                   <Feather name="plus" size={18} color="#2856F5" />
                   <Text style={styles.phoneAddMarketLabel}>{language === 'nl' ? 'Markt' : language === 'de' ? 'Markt' : 'Market'}</Text>
                 </Pressable>
               </View>
-              {availableQuotes.length > 1 ? <View style={styles.phoneQuotes}>{availableQuotes.map((quote) => <Pressable key={quote} accessibilityRole="button" accessibilityState={{ selected: quote === selectedQuote }} onPress={() => updateContext({ asset: selectedSymbol, quoteCurrency: quote, screen: 'Analysis' })} style={[styles.phoneQuote, quote === selectedQuote && styles.phoneQuoteActive]}><Text style={{ color: quote === selectedQuote ? '#2856F5' : '#64748B', fontWeight: '600' }}>{quote}</Text></Pressable>)}</View> : null}
+              {usesExactMarket && availableQuotes.length > 1 ? <View style={styles.phoneQuotes}>{availableQuotes.map((quote) => <Pressable key={quote} accessibilityRole="button" accessibilityState={{ selected: quote === selectedQuote }} onPress={() => updateContext({ asset: selectedSymbol, quoteCurrency: quote, screen: 'Analysis' })} style={[styles.phoneQuote, quote === selectedQuote && styles.phoneQuoteActive]}><Text style={{ color: quote === selectedQuote ? '#2856F5' : '#64748B', fontWeight: '600' }}>{quote}</Text></Pressable>)}</View> : null}
               <View style={styles.phonePriceRow}>
-                <Text style={styles.phonePrice}>{marketPriceLabel(selectedAsset.price, selectedQuote, language === 'nl' ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US')}</Text>
+                <Text style={styles.phonePrice}>{marketPriceLabel(selectedAsset.price, displayQuote, language === 'nl' ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US')}</Text>
                 <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
               </View>
             </View>
             <CompactLiveChart
               errorMessage={chartResource.error?.message}
               interval={chartInterval}
-              symbol={selectedQuote ? visibleWorkspace?.asset?.tradingview_symbol || '' : selectedSymbol}
+              symbol={visibleWorkspace?.asset?.tradingview_symbol || (!usesExactMarket ? selectedSymbol : '')}
               loading={chartResource.loading}
               onIntervalChange={setChartInterval}
             />
@@ -505,6 +524,9 @@ export function WatchlistScreen() {
               workspaceAsset={visibleWorkspace}
             />
             <AnalysisEvidenceSections
+              onManageIndicators={visibleWorkspace?.market_id && selectedQuote ? category => setIndicatorManagerCategory(category) : undefined}
+              periods={periods}
+              onPeriodChange={(category, period) => setPeriods(current => ({ ...current, [category]: period }))}
               asset={selectedAsset}
               hiddenIndicatorKeys={hiddenIndicatorKeys}
               onHideIndicator={promptHideIndicator}
@@ -522,6 +544,19 @@ export function WatchlistScreen() {
         )}
       </ScreenContainer>
 
+      {marketSearchVisible ? <MarketSearchSheet onClose={() => setMarketSearchVisible(false)} onAdded={asset => {
+        setAddedClasses(current => ({ ...current, [asset.symbol]: asset.asset_class }));
+        setMarketSearchVisible(false);
+        updateContext({ asset: asset.symbol, quoteCurrency: asset.quote_currency || null, screen: 'Analysis' });
+        overviewResource.refresh();
+      }} /> : null}
+      <BottomSheet visible={Boolean(indicatorManagerCategory && visibleWorkspace?.market_id && selectedQuote)} title={language === 'nl' ? 'Indicatoren beheren' : 'Manage indicators'} onClose={() => setIndicatorManagerCategory(null)}>
+        {indicatorManagerCategory && visibleWorkspace?.market_id && selectedQuote ? <IndicatorManager
+          key={`${visibleWorkspace.market_id}/${indicatorManagerCategory}`} marketId={visibleWorkspace.market_id}
+          category={indicatorManagerCategory} pairLabel={`${selectedSymbol}/${selectedQuote}`}
+          onSaved={() => { workspaceAssetResource.refresh(); overviewResource.refresh(); }}
+          onClose={() => setIndicatorManagerCategory(null)} /> : null}
+      </BottomSheet>
       <BottomSheet visible={marketPickerVisible} title={language === 'nl' ? 'Markt kiezen' : 'Choose market'} onClose={() => setMarketPickerVisible(false)}>
         <AnalysisWatchlistCard assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
       </BottomSheet>
@@ -616,6 +651,10 @@ export function WatchlistScreen() {
         {indicatorDetailRow ? (
           <IndicatorDetailSheet
             item={indicatorDetailRow}
+            symbol={selectedSymbol}
+            exactPair={Boolean(selectedQuote)}
+            marketId={visibleWorkspace?.market_id}
+            period={periods[indicatorDetailRow.sectionKey as keyof AnalysisPeriods]}
             onHide={() => promptHideIndicator(indicatorDetailRow)}
             onAskFinn={() => askFinnAboutIndicator(indicatorDetailRow)}
           />
@@ -864,16 +903,19 @@ function AnalysisWatchlistCard({
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const visibleAssets = assets;
+  const [assetFilter, setAssetFilter] = useState('all');
+  const visibleAssets = assetFilter === 'all' ? assets : assets.filter(asset => asset.asset_class === assetFilter);
 
   return (
     <CardShell emphasis="standard" flat style={styles.workspaceBlendSurface}>
       <Text style={[styles.watchlistSectionTitle, { color: colors.text }]}>{translate(language, 'analysis.watchlist')}</Text>
-      <View style={styles.watchlistTabs}>
-        <Text style={[styles.watchlistTabActive, { color: colors.accent }]}>{translate(language, 'analysis.tabCrypto')}</Text>
-        <Text style={[styles.watchlistTab, { color: colors.textDim }]}>{translate(language, 'analysis.tabStocks')}</Text>
-        <Text style={[styles.watchlistTab, { color: colors.textDim }]}>{translate(language, 'analysis.tabEtf')}</Text>
+      <View style={[styles.watchlistTabs, { flexWrap: 'wrap' }]}>
+        {[['all', language === 'nl' ? 'Alles' : 'All'], ['crypto', 'Crypto'], ['stock', language === 'nl' ? 'Aandelen' : 'Stocks'], ['etf', "ETF’s"]].map(([key, label]) =>
+          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === assetFilter }} onPress={() => setAssetFilter(key)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 16, backgroundColor: assetFilter === key ? colors.surfaceMuted : 'transparent' }}>
+            <Text style={{ color: assetFilter === key ? colors.accent : colors.textDim, fontWeight: '600' }}>{label}</Text>
+          </Pressable>)}
       </View>
+      {visibleAssets.length === 0 ? <Text style={{ color: colors.textDim, paddingVertical: 16 }}>{language === 'nl' ? 'Geen markten in deze categorie.' : 'No markets in this category.'}</Text> : null}
 
       <View style={[styles.watchlistTable, { borderColor: colors.borderSubtle }]}>
         {visibleAssets.map((asset, index) => {
@@ -1134,6 +1176,8 @@ function AnalysisEvidenceGrid({ asset }: { asset: MobileOverviewAsset }) {
 }
 
 function AnalysisEvidenceSections({
+  onManageIndicators,
+  periods, onPeriodChange,
   asset,
   hiddenIndicatorKeys,
   onHideIndicator,
@@ -1147,24 +1191,27 @@ function AnalysisEvidenceSections({
   onHideIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void;
   workspaceAsset?: WorkspaceAssetResponse;
   onAskFinnIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorActions: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorDetail: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
+  onManageIndicators?: (category: keyof AnalysisPeriods) => void;
+  periods: AnalysisPeriods;
+  onPeriodChange: (category: keyof AnalysisPeriods, period: AnalysisPeriod) => void;
 }) {
   const { language } = useAppPreferences();
   const sections = buildEvidenceSections(asset.symbol, workspaceAsset, hiddenIndicatorKeys);
@@ -1185,6 +1232,10 @@ function AnalysisEvidenceSections({
       {sections.map((section, index) => (
         <AnalysisEvidenceSectionCard
           activeSymbol={asset.symbol}
+          onManageIndicators={onManageIndicators ? () => onManageIndicators(section.key as keyof AnalysisPeriods) : undefined}
+          period={workspaceAsset?.market_id ? 'day' : periods[section.key as keyof AnalysisPeriods]}
+          exactPair={Boolean(workspaceAsset?.market_id)}
+          onPeriodChange={period => onPeriodChange(section.key as keyof AnalysisPeriods, period)}
           hiddenIndicatorKeys={hiddenIndicatorKeys}
           key={section.key}
           onHideIndicator={onHideIndicator}
@@ -1200,6 +1251,8 @@ function AnalysisEvidenceSections({
 }
 
 function AnalysisEvidenceSectionCard({
+  onManageIndicators, exactPair,
+  period, onPeriodChange,
   activeSymbol,
   hiddenIndicatorKeys,
   isLastSection,
@@ -1209,40 +1262,42 @@ function AnalysisEvidenceSectionCard({
   onOpenIndicatorDetail,
   section,
 }: {
+  onManageIndicators?: () => void; exactPair: boolean;
+  period: AnalysisPeriod; onPeriodChange: (period: AnalysisPeriod) => void;
   activeSymbol: string;
   hiddenIndicatorKeys: string[];
   isLastSection: boolean;
   onHideIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void;
   onAskFinnIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorActions: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorDetail: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   section: {
     key: string;
     title: string;
     score: number | null;
     summary: string;
-    rows: Array<{ label: string; value: string; development: string; assessment: string; tone: StatusTone }>;
+    rows: Array<{ observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone }>;
   };
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const visibleRows = section.rows.filter(
     (row) => !hiddenIndicatorKeys.includes(buildIndicatorKey(activeSymbol, section.key, row.label)),
   );
@@ -1269,6 +1324,8 @@ function AnalysisEvidenceSectionCard({
       <Text style={[styles.evidenceSectionSummary, { color: colors.textMuted }]}>{section.summary}</Text>
 
       <View style={{ display: expanded ? 'flex' : 'none' }}>
+      {exactPair ? <Text style={{ color: colors.textDim, marginVertical: 12 }}>{language === 'nl' ? 'Actuele metingen · score op dagbasis. Open een indicator voor het verloop per dag, week, maand of kwartaal.' : 'Current readings · daily score. Open an indicator to choose its history period.'}</Text> : <AnalysisPeriodControl value={period} onChange={onPeriodChange} />}
+      {onManageIndicators ? <Pressable accessibilityRole="button" onPress={onManageIndicators} style={{ minHeight: 44, justifyContent: 'center', marginBottom: 8 }}><Text style={{ color: colors.accent, fontWeight: '700' }}>{language === 'nl' ? '+ Indicatoren toevoegen of aanpassen' : '+ Add or configure indicators'}</Text></Pressable> : null}
       <View style={[styles.evidenceTable, { borderColor: colors.borderSubtle }]}>
         {visibleRows.length === 0 ? (
           <Text style={[styles.evidenceEmptyText, { color: colors.textMuted }]}>
@@ -1339,7 +1396,21 @@ function AnalysisEvidenceSectionCard({
   );
 }
 
+function AnalysisPeriodControl({ value, onChange }: { value: AnalysisPeriod; onChange: (period: AnalysisPeriod) => void }) {
+  const { appearance, language } = useAppPreferences();
+  const colors = preferenceColors(appearance);
+  const labels = language === 'nl' ? ['Dag', 'Week', 'Maand', 'Kwartaal'] : language === 'de' ? ['Tag', 'Woche', 'Monat', 'Quartal'] : ['Day', 'Week', 'Month', 'Quarter'];
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 12 }}>
+    {(['day', 'week', 'month', 'quarter'] as const).map((period, index) => <Pressable key={period}
+      accessibilityRole="button" accessibilityState={{ selected: value === period }} onPress={() => onChange(period)}
+      style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 16, backgroundColor: value === period ? colors.accent : colors.surfaceMuted }}>
+      <Text style={{ color: value === period ? '#fff' : colors.text, fontWeight: '600' }}>{labels[index]}</Text>
+    </Pressable>)}
+  </View>;
+}
+
 function IndicatorDetailSheet({
+  symbol, marketId, period, exactPair,
   item,
   onHide,
   onAskFinn,
@@ -1347,18 +1418,23 @@ function IndicatorDetailSheet({
   item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   };
+  symbol: string; marketId?: number | null; period: AnalysisPeriod; exactPair: boolean;
   onHide: () => void;
   onAskFinn: () => void | Promise<void>;
 }) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const [historyPeriod, setHistoryPeriod] = useState<AnalysisPeriod>('week');
   const nowMeaning = indicatorMeaningNow(item.row);
   const monitorHint = indicatorMonitorHint(item.row);
 
   return (
     <View style={styles.indicatorDetailStack}>
+      {item.row.observedAt ? <Text style={{ color: item.row.stale ? colors.warning : colors.textDim }}>Bron: {new Date(item.row.observedAt).toLocaleString()}{item.row.stale ? ' · Verouderd' : ''}</Text> : <Text style={{ color: colors.textDim }}>Bronmoment onbekend</Text>}
+      <AnalysisPeriodControl value={historyPeriod} onChange={setHistoryPeriod} />
+      {item.row.indicatorKey && (marketId || !exactPair) ? <IndicatorHistory symbol={symbol} marketId={marketId} category={item.sectionKey} indicator={item.row.indicatorKey} period={historyPeriod} /> : null}
       <View style={[styles.indicatorDetailHero, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
         <View style={styles.sectionTop}>
           <View style={styles.flexText}>
@@ -2060,7 +2136,7 @@ function buildFallbackAnalysisAsset(
     symbol,
     market_id: workspaceAsset?.market_id,
     pair: workspaceAsset?.pair,
-    quote_currency: workspaceAsset?.quote_currency,
+    quote_currency: workspaceAsset?.quote_currency || workspaceAsset?.quote?.quote_currency,
     price: Number.isFinite(latestPrice) ? latestPrice : null,
     change_24h: Number.isFinite(latestChange) ? latestChange : null,
     macro_score: safeMacro,
@@ -2130,6 +2206,9 @@ function buildWorkspaceEvidenceSections(
       score: readWorkspaceScore(payload?.score?.score),
       summary: deriveWorkspaceSummary(payload, category.summaryFallback),
       rows: visibleRows.map((row) => ({
+        observedAt: row.freshness?.as_of,
+        stale: row.freshness?.stale,
+        indicatorKey: row.indicator_key || row.name,
         label: humanizeIndicatorName(row.name),
         value: formatWorkspaceValue(row.value),
         development: deriveWorkspaceDevelopment(row),

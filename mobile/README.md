@@ -105,3 +105,19 @@ decorative glass layer. iOS uses Expo BlurView; Android uses an opaque tinted
 fallback to avoid the SDK 54 experimental Android blur path. Reduced
 transparency also selects the opaque fallback. The layer never handles input.
 Scrollable pages reserve bottom space for the floating navigation and shortcut.
+
+## Analysis and bot details
+
+Analysis includes direct catalog search, verified crypto-pair selection and
+stock/ETF watchlist entries. Crypto workspace scores remain on a daily basis:
+the exact-market backend marks other score periods unsupported. The indicator
+detail chart separately supports day/week/month/quarter history and always
+passes the selected market ID for crypto. Asset-wide legacy history is never
+presented as another crypto pair's history. Exact-pair indicator management
+uses the existing owner-bound configuration API, including weights, scoring
+mode, custom score bands and confirmed removal.
+
+Bots has capital/status filters, a CFO new-bot entry, and per-bot decisions and
+recent transactions. A decision needs matching bot ID, symbol and known quote;
+missing or contradictory pair provenance stays unavailable. These additions
+do not introduce a native Live order execution flow.

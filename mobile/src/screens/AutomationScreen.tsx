@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { InsightCard } from '../components/cards/InsightCard';
 import { LoadingSkeletonCard } from '../components/layout/LoadingSkeletonCard';
@@ -10,7 +10,6 @@ import { SegmentedControl } from '../components/layout/SegmentedControl';
 import { StatusChip } from '../components/layout/StatusChip';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
-import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -20,6 +19,7 @@ import { useApiResource } from '../hooks/useApiResource';
 import { translate, translateFinnTag } from '../i18n';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import { trackAssistantEvent } from '../services/assistantAnalytics';
+import { automationBotDecision } from '../services/automationBotDecision';
 import { botRiskAcknowledgement, botUpdateErrorMessage } from '../services/botRiskAcknowledgement';
 import { formatBotMoneyInput, parseBotMoneyInput } from '../services/botMoneyInput';
 import { mapBotDecision } from '../services/dataMappers';
@@ -44,6 +44,7 @@ type AutomationBot = {
   name: string;
   riskProfile: string;
   symbol: string;
+  quoteCurrency: string | null;
   timeframe: string;
 };
 
@@ -52,6 +53,7 @@ export function AutomationScreen() {
   const { openFinn } = useFinnOverlay();
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const [capitalFilter, setCapitalFilter] = useState<'all' | 'live' | 'paper'>('all');
   const [filter, setFilter] = useState<AutomationFilter>('all');
   const [botActionItem, setBotActionItem] = useState<AutomationBot | null>(null);
   const [botRemoveItem, setBotRemoveItem] = useState<AutomationBot | null>(null);
@@ -100,7 +102,7 @@ export function AutomationScreen() {
       ),
     [activeAsset, configsResource.data, overviewBots, portfoliosResource.data],
   );
-  const filteredBots = useMemo(() => filterAutomationBots(bots, filter), [bots, filter]);
+  const filteredBots = useMemo(() => filterAutomationBots(bots, filter).filter(bot => capitalFilter === 'all' || bot.isLive === (capitalFilter === 'live')), [bots, filter, capitalFilter]);
   const activeBots = useMemo(() => bots.filter((bot) => bot.isActive), [bots]);
   const pausedBots = useMemo(() => bots.filter((bot) => !bot.isActive), [bots]);
   const liveBots = useMemo(() => bots.filter((bot) => bot.isLive), [bots]);
@@ -130,7 +132,6 @@ export function AutomationScreen() {
     Boolean(decisionResource.data);
   const visibleTopBot = topBot;
   const visibleBots = filteredBots.length > 0 ? sortAutomationBots(filteredBots, activeAsset) : [];
-  const decision = useMemo(() => mapBotDecision(extractRecord(decisionResource.data)), [decisionResource.data]);
   const loading = (configsResource.loading || portfoliosResource.loading) && bots.length === 0;
 
   async function openBot(bot: AutomationBot) {
@@ -186,28 +187,19 @@ export function AutomationScreen() {
         decisionResource.refresh();
       }}
     >
-      <WorkflowStepsRail
-        steps={[
-          {
-            body: translate(language, 'automation.stepPlanBody'),
-            icon: 'layers',
-            step: 1,
-            title: translate(language, 'automation.stepPlanTitle'),
-          },
-          {
-            body: translate(language, 'automation.stepExecutionBody'),
-            icon: 'cpu',
-            step: 2,
-            title: translate(language, 'automation.stepExecutionTitle'),
-          },
-          {
-            body: translate(language, 'automation.stepMonitoringBody'),
-            icon: 'shield',
-            step: 3,
-            title: translate(language, 'automation.stepMonitoringTitle'),
-          },
-        ]}
-      />
+      <View style={[styles.automationSection, { gap: 12 }]}>
+        <View style={styles.automationBotsHeader}>
+          <Text style={{ color: colors.text, fontSize: 28, fontWeight: '700' }}>Bots</Text>
+          <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'automation-new', symbol: null, quoteCurrency: null, prefill: translate(language, 'automation.emptyPrompt') })} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={styles.automationNewBotLink}>+ {translate(language, 'automation.newBot')}</Text>
+          </Pressable>
+        </View>
+        <Text style={{ color: colors.textMuted }}>{configsResource.loading ? 'Bots laden…' : configsResource.error ? 'Aantallen tijdelijk niet beschikbaar' : `${bots.length} bots · ${activeBots.length} actief · ${liveBots.length} Live`}</Text>
+        <SegmentedControl compact items={[{key: 'all', label: 'Alle'}, {key: 'live', label: 'Live'}, {key: 'paper', label: 'Paper'}]} selected={capitalFilter} onChange={value => setCapitalFilter(value as 'all' | 'live' | 'paper')} />
+        <SegmentedControl compact items={[{key: 'all', label: 'Alle statussen'}, {key: 'active', label: 'Actief'}, {key: 'paused', label: 'Niet actief'}]} selected={filter} onChange={value => setFilter(value as AutomationFilter)} />
+      </View>
+      {staleMessage && hasRenderableAutomationCore ? <Text style={{ color: colors.warning, marginHorizontal: 20 }}>Gegevens mogelijk verouderd: {staleMessage}</Text> : null}
+      {!loading && bots.length > 0 && visibleBots.length === 0 ? <Text style={{ color: colors.textMuted, margin: 20 }}>Geen bots voor deze filters.</Text> : null}
 
       {loading ? <LoadingSkeletonCard /> : null}
 
@@ -220,6 +212,8 @@ export function AutomationScreen() {
           onPress={() => openFinn({
             prefill: translate(language, 'automation.emptyPrompt'),
             source: 'automation-empty',
+            symbol: null,
+            quoteCurrency: null,
           })}
         />
       ) : null}
@@ -263,12 +257,14 @@ export function AutomationScreen() {
       >
         {botDetailItem ? (
           <AutomationBotDetailSheet
+            key={botDetailItem.id}
             bot={botDetailItem}
             onAskFinn={() =>
               openFinn({
                 prefill: `Open the automation context for ${botDetailItem.name} on ${botDetailItem.symbol}. Explain status, risk and next review step.`,
                 source: 'automation-bot-detail',
                 symbol: botDetailItem.symbol,
+                quoteCurrency: botDetailItem.quoteCurrency,
               })
             }
             onEdit={async () => {
@@ -293,6 +289,7 @@ export function AutomationScreen() {
                 prefill: `Help me edit bot ${botEditItem.name} for ${botEditItem.symbol}. Review execution mode, risk settings and budget, then suggest the smallest safe config change.`,
                 source: 'automation-bot-edit',
                 symbol: botEditItem.symbol,
+                quoteCurrency: botEditItem.quoteCurrency,
               })
             }
             onClose={() => setBotEditItem(null)}
@@ -374,6 +371,9 @@ function AutomationBotDetailSheet({
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const today = useApiResource<UnknownRecord>({ fallbackData: {}, fetcher: useCallback(async () => extractRecord(await intelligenceApi.botToday(bot.symbol)) || {}, [bot.symbol]) });
+  const trades = useApiResource({ fallbackData: [] as Awaited<ReturnType<typeof intelligenceApi.botTrades>>, fetcher: useCallback(() => intelligenceApi.botTrades(bot.id), [bot.id]) });
+  const ownDecision = automationBotDecision(today.data.decisions, bot.id, bot.symbol, bot.quoteCurrency);
   const state = deriveAutomationBotState(bot);
 
   return (
@@ -392,20 +392,36 @@ function AutomationBotDetailSheet({
             <Text style={[typography.eyebrow, { color: colors.textDim }]}>Bot detail</Text>
             <Text style={[typography.sectionTitle, { color: colors.text }]}>{bot.name}</Text>
             <Text style={[typography.body, { color: colors.textMuted }]}>
-              {bot.symbol} · {bot.timeframe || '—'} · {translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')}
+              {bot.symbol}{bot.quoteCurrency ? `/${bot.quoteCurrency}` : ''} · {bot.timeframe || '—'} · {translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')}
             </Text>
           </View>
           <StatusChip compact label={bot.isActive ? translate(language, 'automation.active') : translate(language, 'automation.paused')} tone={bot.isActive ? 'success' : 'warning'} />
         </View>
       </View>
 
+      <View style={{ borderColor: colors.borderSubtle, borderWidth: 1, borderRadius: 16, padding: 16, gap: 8 }}>
+        <Text style={[typography.sectionTitle, { color: colors.text }]}>Beslissing vandaag</Text>
+        {today.loading ? <Text style={{ color: colors.textMuted }}>Beslissing laden…</Text> : today.error ? <Text style={{ color: colors.warning }}>{today.error.message}</Text> : !ownDecision ? <Text style={{ color: colors.textMuted }}>Geen beslissing beschikbaar voor deze bot.</Text> : <>
+          <Text style={{ color: colors.text }}>{ownDecision.decision_stale ? 'Verouderd — opnieuw beoordelen nodig' : readString(ownDecision, ['action'], 'Geen actie beschikbaar')}</Text>
+          <Text style={{ color: colors.textMuted }}>{readString(ownDecision, ['guardrail_reason', 'strategy_reason'], '') || (Array.isArray(ownDecision.reasons) ? ownDecision.reasons.filter(reason => typeof reason === 'string').join(' · ') : '') || 'Geen toelichting beschikbaar.'}</Text>
+          <Text style={{ color: colors.textMuted }}>{formatCheckedAt(readString(ownDecision, ['updated_at', 'created_at'], ''))}</Text>
+        </>}
+        <Pressable accessibilityRole="button" onPress={() => today.refresh()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>Beslissing vernieuwen</Text></Pressable>
+      </View>
+      <View style={{ gap: 10 }}>
+        <Text style={[typography.sectionTitle, { color: colors.text }]}>Recente transacties</Text>
+        {trades.loading ? <Text style={{ color: colors.textMuted }}>Transacties laden…</Text> : trades.error ? <Text style={{ color: colors.warning }}>{trades.error.message}</Text> : trades.data.length === 0 ? <Text style={{ color: colors.textMuted }}>Geen transacties beschikbaar voor deze bot.</Text> : trades.data.filter(trade => trade.symbol === bot.symbol).map(trade => <View key={trade.id} style={{ borderBottomWidth: 1, borderColor: colors.borderSubtle, paddingVertical: 10 }}>
+          <Text style={{ color: colors.text }}>{trade.side} · {trade.qty} {trade.symbol}</Text>
+          <Text style={{ color: colors.textMuted }}>{trade.amount_eur == null ? 'Bedrag niet beschikbaar' : formatEUR(trade.amount_eur)} · {formatCheckedAt(trade.executed_at)}</Text>
+        </View>)}
+      </View>
       <View style={{ gap: theme.spacing.sm }}>
         <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
           <View style={{ flex: 1 }}>
             <AutomationDetailMetric label="Status" value={state.label} />
           </View>
           <View style={{ flex: 1 }}>
-            <AutomationDetailMetric label="Actie" value={state.action} />
+            <AutomationDetailMetric label="Laatst gewijzigd" value={formatCheckedAt(bot.updatedAt)} />
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
@@ -945,31 +961,9 @@ function AutomationBotsSection({
   onOpenActions: (bot: AutomationBot) => void | Promise<void>;
 }) {
   const { language } = useAppPreferences();
-  const pausedCount = bots.filter((bot) => deriveAutomationBotState(bot).kind === 'paused').length;
-  const reviewCount = Math.max(1, bots.filter((bot) => deriveAutomationBotState(bot).action === 'Review').length);
 
   return (
     <View style={styles.automationSection}>
-      <View style={styles.automationBotsHeader}>
-        <Text style={[styles.automationBotsTitle, { color: colors.text }]}>
-          {translate(language, 'automation.sectionBotsTitle')}
-        </Text>
-        <Pressable accessibilityRole="button">
-          <Text style={styles.automationNewBotLink}>{translate(language, 'automation.newBot')}</Text>
-        </Pressable>
-      </View>
-
-      <SegmentedControl
-        compact
-        items={[
-          { key: 'all', label: translate(language, 'automation.filter.all') },
-          { key: 'active', label: translate(language, 'automation.filter.active') },
-          { key: 'paused', label: translate(language, 'automation.filter.paused') },
-        ]}
-        selected={filter}
-        onChange={(value) => onChangeFilter(value as AutomationFilter)}
-      />
-
       <View style={styles.automationBotList}>
         {bots.map((bot) => (
           <SwipeActionRow
@@ -1006,9 +1000,9 @@ function AutomationBotsSection({
                   <Text numberOfLines={2} style={[styles.automationBotTitle, { color: colors.text }]}>
                     {bot.name}
                   </Text>
-                  {([bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')) ? (
+                  {([bot.quoteCurrency ? `${bot.symbol}/${bot.quoteCurrency}` : bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')) ? (
                     <Text style={[styles.automationBotMeta, { color: colors.textMuted }]}>
-                      {[bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')}
+                      {[bot.quoteCurrency ? `${bot.symbol}/${bot.quoteCurrency}` : bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')}
                     </Text>
                   ) : null}
                 </View>
@@ -1294,11 +1288,11 @@ function mapAutomationBots(configs: UnknownRecord[], portfolios: UnknownRecord[]
       budgetDailyLimit: readNumber(budget, ['daily_limit_eur', 'budget_daily_limit_eur'], readNumber(config, ['budget_daily_limit_eur'], 0)),
       budgetMinOrder: readNumber(budget, ['min_order_eur', 'budget_min_order_eur'], readNumber(config, ['budget_min_order_eur'], 0)),
       budgetMaxOrder: readNumber(budget, ['max_order_eur', 'budget_max_order_eur'], readNumber(config, ['budget_max_order_eur'], 0)),
-      budgetTotal: readNumber(budget, ['total_eur', 'budget_total_eur'], readNumber(config, ['budget_total_eur', 'budget_total'], 0)),
+      budgetTotal: readNumber(budget, ['total_eur', 'budget_total_eur'], readNumber(config, ['budget_total_eur', 'budget_total'], Number.NaN)),
       exposure: readNumber(
         stats,
         ['position_value_eur', 'value_eur', 'invested_eur'],
-        readNumber(portfolio, ['position_value_eur', 'value_eur', 'invested_eur'], 0),
+        readNumber(portfolio, ['position_value_eur', 'value_eur', 'invested_eur'], Number.NaN),
       ),
       id,
       updatedAt: readString(config, ['updated_at'], '') || null,
@@ -1309,6 +1303,7 @@ function mapAutomationBots(configs: UnknownRecord[], portfolios: UnknownRecord[]
       name: readString(config, ['name', 'bot_name'], 'Bot'),
       riskProfile: readString(config, ['risk_profile'], 'balanced'),
       symbol: readString(config, ['symbol', 'asset'], ''),
+      quoteCurrency: readString(config, ['quote_currency'], '') || (isRecord(config.market) ? readString(config.market, ['quote_currency'], '') : '') || null,
       timeframe: readString(setup, ['timeframe'], readString(config, ['timeframe', 'frequency'], '')).toUpperCase(),
     };
   });
@@ -1322,7 +1317,7 @@ function mapOverviewAutomationBots(overview?: MobileOverviewResponse): Automatio
     budgetMinOrder: 0,
     budgetMaxOrder: 0,
     budgetTotal: 0,
-    exposure: bot.position_value_eur ?? bot.invested_eur ?? 0,
+    exposure: bot.position_value_eur ?? bot.invested_eur ?? Number.NaN,
     id: bot.bot_id,
     updatedAt: null,
     isActive: bot.is_active,
@@ -1332,6 +1327,7 @@ function mapOverviewAutomationBots(overview?: MobileOverviewResponse): Automatio
     name: bot.name,
     riskProfile: 'balanced',
     symbol: bot.symbol,
+    quoteCurrency: null,
     timeframe: '',
   }));
 }
@@ -1348,7 +1344,7 @@ function mergeAutomationBots(primary: AutomationBot[], fallback: AutomationBot[]
     return {
       ...overviewBot,
       ...bot,
-      exposure: bot.exposure || overviewBot.exposure,
+      exposure: Number.isFinite(bot.exposure) ? bot.exposure : overviewBot.exposure,
       isActive: bot.isActive,
       isLive: bot.isLive,
       maxAssetExposurePct: bot.maxAssetExposurePct,
@@ -1396,7 +1392,7 @@ function automationBotRank(bot: AutomationBot, activeAsset: string) {
 function deriveAutomationBotState(bot: AutomationBot) {
   if (bot.isActive) {
     return {
-      action: 'Vasthouden',
+      action: 'Details',
       color: (colors: ReturnType<typeof preferenceColors>) => colors.success,
       kind: 'active' as const,
       label: 'Actief',
@@ -1476,6 +1472,7 @@ function formatAutomationCheckedAt(value?: string | null) {
 }
 
 function formatEUR(value: number) {
+  if (!Number.isFinite(value)) return '—';
   return new Intl.NumberFormat('nl-NL', {
     currency: 'EUR',
     maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2,
