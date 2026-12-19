@@ -1244,7 +1244,7 @@ def portfolio_cost_wording_gap(answer: str, evidence: tuple[dict[str, Any], ...]
 
 def _account_snapshot_facts(data):
     # Repeating the same snapshot at a later read time is not a new balance.
-    return {key:value for key,value in data.items() if key != "read_at"}
+    return {key:value for key,value in data.items() if key not in {"read_at", "read_at_utc", "read_at_amsterdam"}}
 
 def render_account_portfolio_source_fallback(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",

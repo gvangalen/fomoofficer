@@ -154,6 +154,12 @@ def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
     """Resolve only an instrument-bound factual score read, never plan advice."""
     from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
     from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, excluded_trading_pair_mentions
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
+    # A current score read cannot answer a requested historical instant.
+    if (_DATE_ONLY.search(question)
+            or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", question, re.I)
+            or re.search(r"\b\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\b|\b(?:gisteren|eergisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern|was|waren)\b", question, re.I)):
+        return None
     facts = FinnV2RequestPreprocessorService().preprocess(message=question)
     if (facts.action_polarity != "read" or facts.financial_execution_intent or facts.guidance_requested
             or set(facts.explicit_entities) & {"portfolio", "plan", "setup", "strategy", "bot", "profile", "report"}
@@ -176,19 +182,23 @@ def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
             market is None and catalog.get("asset_class") in {"stock", "etf"}
             and quote == catalog.get("quote_currency"))
         return (asset, quote, market, pair) if bound and pair == f"{asset}/{quote}" else None
+    named_assets = mentioned_catalog_symbols(question)
     if not pairs:
         if _PAIR.search(question):
             return None  # An explicitly excluded subject is not absent.
         active = [item["data"] for item in completed if item.get("scope") == "read_active_asset"]
         subject = _single(active)
         subject_identity = identity(subject) if subject else None
-        if (not subject_identity or subject_identity[3] in excluded
+        if (not subject_identity or (named_assets and named_assets != {subject_identity[0]})
+                or subject_identity[3] in excluded
                 or any(identity(row) != subject_identity for row in active)):
             return None
         matching = [row for row in scores if identity(row) == subject_identity]
         if not matching or len(matching) != len(scores) or _single(matching) is None:
             return None
         pairs = {subject_identity[3]}
+    if named_assets and named_assets != {pair.split('/')[0] for pair in pairs}:
+        return None
     for pair in pairs:
         current = [row for row in scores if row.get("pair") == pair]
         if (not current or _single(current) is None or identity(current[0]) is None

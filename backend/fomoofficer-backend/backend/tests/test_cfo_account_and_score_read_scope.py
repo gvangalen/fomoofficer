@@ -233,3 +233,49 @@ def test_repeated_same_complete_snapshot_can_have_a_later_read_time():
         user_time_zone='Europe/Amsterdam')
     assert result.status=='completed',result
     assert 'vooral in kas' in result.text
+
+
+@pytest.mark.parametrize('question', [
+    'Wat is de AAPL-score? Lees alleen.', 'Wat is de SOL-score? Lees alleen.',
+    'Wat is de ETH-score? Lees alleen.', 'Vergelijk de BTC/USDT-score met AAPL. Lees alleen.',
+    'Wat was de BTC/USDT-score op 14 december 2026? Lees alleen.',
+    'Wat was de BTC/USDT-score op 2026-12-14? Lees alleen.',
+    'Wat was de BTC/USDT-score op 14/12/2026? Lees alleen.',
+    'Wat was de BTC/USDT-score gisteren? Lees alleen.',
+])
+def test_factual_recovery_does_not_replace_named_subject_or_historical_time(question):
+    from backend.services.finn_v2_source_moment_partial import factual_score_answer_needs_recovery
+    rows=unavailable_exact_score();rows[1]=deepcopy(score_evidence()[0])
+    raw='De gevraagde score kan ik in deze uitlezing niet bevestigen.'
+    assert not factual_score_answer_needs_recovery(question,rows,raw)
+    result=_minimal_read_answer(message=question,prepared=prepared_answer(raw,rows,question),user_time_zone='Europe/Amsterdam')
+    assert '41,7' not in result.text and '41.7' not in result.text
+
+
+@pytest.mark.parametrize('pair',['BTC/USDT','AAPL/USD','SOL/EUR'])
+def test_named_matching_asset_keeps_its_verified_score(pair):
+    from backend.services.finn_v2_source_moment_partial import factual_score_answer_needs_recovery
+    rows=unavailable_exact_score(pair);rows[1]=deepcopy(score_evidence(pair=pair)[0])
+    if pair=='AAPL/USD':
+        for row in rows:row['data']['market_id']=None
+    question=f'Wat is de {pair.split("/")[0]}-score? Lees alleen.'
+    assert factual_score_answer_needs_recovery(question,rows,'Ik heb geen score.')
+    result=_minimal_read_answer(message=question,prepared=prepared_answer('Ik heb geen score.',rows,question),user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result
+    assert pair in result.text and ('41,7' in result.text or '41.7' in result.text)
+
+
+@pytest.mark.parametrize('change',['read_aliases','valuation_time','source_price_time'])
+def test_repeated_account_snapshot_uses_executor_read_aliases_but_retains_source_instants(change):
+    rows=multi_bot_account_evidence()
+    rows[1]['data'].update(read_at_utc='2026-12-18T13:22:22+00:00',read_at_amsterdam='2026-12-18 14:22:22 CET',
+        valuation_as_of='2026-12-18T13:20:00+00:00')
+    later=deepcopy(rows[1]);later['data'].update(read_at='2026-12-18T13:22:23+00:00',
+        read_at_utc='2026-12-18T13:22:23+00:00',read_at_amsterdam='2026-12-18 14:22:23 CET')
+    if change=='valuation_time':later['data']['valuation_as_of']='2026-12-18T13:21:00+00:00'
+    if change=='source_price_time':later['data']['bots'][0]['price_source_observed_at']='2026-12-18T13:21:00+00:00'
+    rows.append(later)
+    result=_minimal_read_answer(message=ACCOUNT_QUESTION,
+        prepared=prepared_answer('Je portefeuille heeft €240 kas. Welke bot wil je bekijken?',rows,ACCOUNT_QUESTION),user_time_zone='Europe/Amsterdam')
+    assert result.status==('completed' if change=='read_aliases' else 'clarification_required'),result
+    if change=='read_aliases':assert 'vooral in kas' in result.text
