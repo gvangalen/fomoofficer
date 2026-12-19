@@ -1,6 +1,14 @@
+# Immutable live candidate activation
+
+Exact live SHA `1a7b4ce0a665c3ada91a1b00e663030dc5adce4e` (PR1788).
+Exact-headCI50528483188/mainCI50529410132 all5success; last AutoDeploy50530301305success.
+Build public proof `cfo-account-score-deploy-proof-1a7b4ce0a.json`:
+Gitmain/backend/frontend sameSHA, bothHTTP200/backendstatusok at19:34:36UTC.
+This evidence-only branch is not the runtime identity authority. No main merge/deploy during official QA.
+
 # Independent live QA goal: account coaching and exact-pair score snapshots
 
-Not active until Build supplies the final immutable merged main/backend/frontend SHA, all successful CI jobs, last Auto Deploy and public HTTP/SHA evidence. Keep main/deployment frozen during official QA. Source validated locally:68a7d55e7; documentation-only candidate may follow. Prior live b786 verdict remains NOT_ACCEPTED42/45 and local64 is separate ACCEPTED_LOCAL evidence.
+Activated only for the exact measured SHA above. Keep main/deployment frozen during official QA. Source validated locally:68a7d55e7; documentation-only candidate may follow. Prior live b786 verdict remains NOT_ACCEPTED42/45 and local64 is separate ACCEPTED_LOCAL evidence.
 
 Use the existing authenticated Codex-browser Paper account and complete the supported45-turn scope and case-specific repairs from `cfo-excluded-pair-live-qa-b786fc883.md`, preserving the underlying `cfo-excluded-pair-live-qa-goal.md` read-only safety, exact pair/exclusion, saved reason, source-clock, saved-level-unit and no-action criteria. Old goal's deployment SHA is historical; only the final newly assigned immutable SHA is authoritative for this run.
 
