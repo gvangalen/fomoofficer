@@ -6,7 +6,7 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Exact-pair score coaching repair (19 December 2026)
 
-Phase: `LOCAL_VALIDATION`.
+Phase: `LOCAL_REPAIR_AFTER_RED_VALIDATION`.
 Only active goal: user explicitly requested fixing the first-turnUSDT/EUR
 score mismatch from terminal liveQA8c432, full validation, deployment and
 independent re-QA. Branch `codex/cfo-exact-pair-score-20261219`, base
@@ -31,6 +31,18 @@ source/export is restored unchanged. Development Security/Architecture source
 reviews report no remaining scoped blocker. Final source/backend/provider52,
 action18, independent LOCAL content review, CI/deploy/liveQA remain pending.
 Old44turns and thresholds are unchanged;8 new turns are added.
+Frozen development attempt9f0874331 completed full backend with five failures
+and public provider52 with49raw passes; no technical matrix failures, three
+content failures retained. SourceQA also found the history-word exemption
+could bypass current-score validation. These are development failures, not
+release gates passed. Local repairs remove that exemption, keep sparse linked
+strategy only through one exact integer setup parent, distinguish saved
+between-X-and-Y bands, retain unavailable-report coverage, and prevent an
+unknown historical purchase pair from impersonating a closed-exit request.
+The old-score unit fixture is enriched with real instrument metadata; its
+numeric and reread assertions remain unchanged. Focused226 passed before the
+latest added boundary regressions. Final-source gates are still pending.
+
 Artifacts `/tmp/cfo-exact-pair-baseline-unit.log`,
 `/tmp/cfo-exact-pair-provider-baseline.json`,
 `/tmp/cfo-exact-pair-provider-dev-1.json`,

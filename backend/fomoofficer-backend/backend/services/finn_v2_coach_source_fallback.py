@@ -161,9 +161,24 @@ def exact_pair_read_evidence(
     if len(markets) > 1:
         return None
     market = next(iter(markets)) if markets else None
+    parents = {row["data"].get("setup_id") for row in candidates
+               if row.get("scope") == "read_active_setup"
+               and row["data"].get("market_id") == market
+               and type(row["data"].get("setup_id")) is int}
+    def linked_to_exact_parent(row):
+        data = row.get("data") or {}
+        return (row.get("scope") == "read_linked_strategy"
+                and row.get("status") == "completed" and isinstance(data, dict)
+                and len(parents) == 1 and type(data.get("setup_id")) is int
+                and data["setup_id"] in parents
+                and str(data.get("symbol") or row.get("asset") or "").upper() == asset
+                and all(data.get(key) is None or data[key] == expected
+                        for key, expected in (("pair", pair), ("quote_currency", quote),
+                                              ("market_id", market))))
     return tuple(row for row in evidence if row.get("scope") not in scopes
                  or row.get("status") == "completed" and matches(row)
-                 and row["data"].get("market_id") == market)
+                 and row["data"].get("market_id") == market
+                 or linked_to_exact_parent(row))
 
 
 def _selected_setup_sources_match(
@@ -817,7 +832,7 @@ def render_coach_source_fallback(
             else:
                 requested_pair = _requested_pair_scope(question, asset)[0]
                 subject = f" voor {requested_pair}" if requested_pair else ""
-                lines.append(f"- Benchmarkscore{subject}: geen verifieerbare score uitgelezen.")
+                lines.append(f"- Benchmarkscore{subject}: geen verifieerbare score uitgelezen." if requested_pair else "- Benchmarkscore: geen verifieerbare actuele score uitgelezen.")
         elif topic == "bot":
             history = _rows(evidence, "read_review_history", asset)
             decisions = [row for data in history for row in data.get("latest_bot_decisions") or []
@@ -899,7 +914,7 @@ def render_coach_source_fallback(
                 lines.append(f"- Dagrapport: momentopname van {at}.")
                 verified = True
             else:
-                lines.append("- Dagrapport: geen eenduidig rapportmoment uitgelezen.")
+                lines.append("- Rapport: geen eenduidig rapportmoment uitgelezen.")
         elif topic == "quote":
             quotes = _rows(evidence, "read_market_snapshot", asset)
             quote = quotes[0] if len(quotes) == 1 else {}

@@ -1928,6 +1928,15 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
     assert "historische handelspaar van die aankoop is niet vastgelegd" in fill_answer
     assert "huidige waardering bewijst dat paar niet" in fill_answer
     assert "nu €8,00 waard tegenover €10,00 kostprijs" in fill_answer
+    # Mentioning an unbound historical purchase pair must not make the
+    # current saved bot-decision clock require a closed-trade dossier.
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    assert current_source_moments_supported(
+        fill_answer, unlinked, question=fill_question, typed_recovery=True,
+        user_time_zone="Europe/Amsterdam")
+    assert not current_source_moments_supported(
+        fill_answer.replace("13:09:27 CET", "11:09:27 CET"), unlinked,
+        question=fill_question, typed_recovery=True, user_time_zone="Europe/Amsterdam")
     unlinked[-1]["data"]["paper_fills"][0]["bot_id"] = 88
     foreign_fill = render_coach_source_fallback(asset="AAPL",topics=("bot","portfolio"),
         evidence=unlinked,question=fill_question,user_time_zone="Europe/Amsterdam")

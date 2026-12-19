@@ -310,7 +310,12 @@ def _bot_decision_clocks_supported(
     historical_decision, historical_unsafe = _one_requested_paper_exit_decision(
         evidence, question=question, answer=answer, user_time_zone=user_time_zone,
     )
-    if historical_unsafe and re.search(
+    historical_decision_claim = bool(re.search(
+        r"\b(?:afgesloten|gesloten\s+trade|dossier\s*#|trade[- ]?reflectie|"
+        r"weekreflectie|(?:uitstap|exit)[- ]?besliss\w*|historisch\w*\s+(?:bot)?besluit\w*)\b",
+        f"{question or ''}\n{answer}", re.I,
+    ))
+    if historical_unsafe and historical_decision_claim and re.search(
         r"\b(?:(?:bot)?besluit\w*|(?:bot)?besliss\w*|"
         r"(?:uitstap|exit)[- ]?besliss\w*|(?:bot)?beoordel\w*)\b",
         answer, re.I,
@@ -906,6 +911,11 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                         continue
                     if (re.search(r"\bwas\b", tail, re.I) and re.search(r"\b(?:nu|now)\b", after, re.I)):
                         continue
+                # A saved "between X and Y" band is not an observed score.
+                if (re.search(r"\b(?:tussen|between)\s*$", before, re.I)
+                        and re.match(r"\s+(?:en|and)\s+\d", after, re.I)
+                        or re.search(r"\b(?:tussen|between)\s+\d+(?:[.,]\d+)?\s+(?:en|and)\s*$", before, re.I)):
+                    continue
                 # Saved bounds are conditions, not observations of a score.
                 if (re.search(r"\d\s*(?:[–—-]|tot|to)\s*$", before, re.I)
                         or re.match(r"\s*(?:[–—-]|tot|to)\s*\d", after, re.I)):
@@ -955,16 +965,15 @@ def requested_score_pair_supported(
             and type(data.get("benchmark_score")) in {int, float}
             and 0 <= data["benchmark_score"] <= 100)
     values = {row["data"]["benchmark_score"] for row in selected if score_row(row)}
-    historical_only = (re.search(r"\b(?:historisch\w*|vorige|afgelopen|gisteren|yesterday|historical|previous)\b", question or "", re.I)
-        and not re.search(r"\b(?:nu|vandaag|laatst\w*|now|current|today|latest)\b", question or "", re.I))
-    if not historical_only:
-        plain = answer.replace("*", "").replace("`", "")
-        claimed_values = {float(match[0].replace(",", ".")) for match in re.finditer(
-            r"(?<![\d.,])\d+(?:[.,]\d+)?(?!\d|[.,]\d)", plain)}
-        for value in claimed_values:
-            contexts = score_claim_contexts(plain, value, pair, assertion_only=True)
-            if (contexts is None or contexts) and value not in values:
-                return False
+    # History words about a plan do not exempt a current score assertion.
+    # Genuine historical score clauses are excluded by score_claim_contexts.
+    plain = answer.replace("*", "").replace("`", "")
+    claimed_values = {float(match[0].replace(",", ".")) for match in re.finditer(
+        r"(?<![\d.,])\d+(?:[.,]\d+)?(?!\d|[.,]\d)", plain)}
+    for value in claimed_values:
+        contexts = score_claim_contexts(plain, value, pair, assertion_only=True)
+        if (contexts is None or contexts) and value not in values:
+            return False
     other_asserted = False
     for row in evidence:
         if not score_row(row):

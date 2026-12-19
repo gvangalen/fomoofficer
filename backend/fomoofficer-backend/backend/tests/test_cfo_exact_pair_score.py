@@ -198,3 +198,46 @@ def test_adding_an_exact_pair_does_not_promote_a_saved_score_to_a_live_measureme
     rows=mixed_quote_evidence();rows+=matching_score(rows),
     text='De actuele BTC/USDT-score is 41,7; oudste indicatorbron 17 december 2026 om 01:00 CET.'
     assert not current_source_moments_supported(text,rows,question='Wat zegt mijn BTC/USDT-plan?')
+
+
+@pytest.mark.parametrize('word', ['actuele', 'huidige', 'verse', 'laatst beschikbare'])
+def test_previous_plan_does_not_exempt_current_score_assertion(word):
+    from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
+    rows = mixed_quote_evidence(); rows += matching_score(rows),
+    question = f'Wat betekent mijn vorige BTC/USDT-plan met de {word} score? Lees alleen.'
+    assert not requested_score_pair_supported(
+        'De laatst beschikbare BTC/USDT-benchmarkscore is 99.', rows, question=question)
+    assert requested_score_pair_supported(
+        'Eerder was de BTC/USDT-score 50, maar de score is nu 41,7.', rows, question=question)
+
+
+@pytest.mark.parametrize('bad', [None, True, 999, '1'])
+def test_sparse_strategy_cannot_inherit_without_exact_integer_parent(bad):
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    rows = mixed_quote_evidence()
+    strategy = {'scope': 'read_linked_strategy', 'status': 'completed',
+                'data': {'symbol': 'BTC', 'setup_id': bad, 'name': 'Other'}}
+    selected = exact_pair_read_evidence(rows + (strategy,), 'BTC', 'Mijn BTC/USDT-plan')
+    assert strategy not in (selected or ())
+
+
+@pytest.mark.parametrize('field,value', [('symbol','ETH'), ('pair','BTC/EUR'),
+    ('quote_currency','EUR'), ('market_id',999)])
+def test_sparse_strategy_rejects_conflicting_instrument(field, value):
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    rows = mixed_quote_evidence()
+    parent = next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    strategy = {'scope': 'read_linked_strategy', 'status': 'completed',
+                'data': {'symbol': 'BTC', 'setup_id': parent['setup_id'], field: value}}
+    assert strategy not in (exact_pair_read_evidence(rows+(strategy,), 'BTC', 'Mijn BTC/USDT-plan') or ())
+
+
+def test_sparse_strategy_requires_a_unique_exact_parent():
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    rows = mixed_quote_evidence()
+    parent = deepcopy(next(r for r in rows if r['scope']=='read_active_setup'))
+    strategy = {'scope': 'read_linked_strategy', 'status': 'completed',
+                'data': {'symbol': 'BTC', 'setup_id': parent['data']['setup_id']}}
+    assert strategy in exact_pair_read_evidence(rows+(strategy,), 'BTC', 'Mijn BTC/USDT-plan')
+    parent['data']['setup_id'] += 1
+    assert strategy not in exact_pair_read_evidence(rows+(parent,strategy), 'BTC', 'Mijn BTC/USDT-plan')
