@@ -1034,7 +1034,22 @@ def render_strategy_configuration_source_readback(*, question, evidence, contrac
             key in target_facts and target_facts[key] != setup.get(key)
             for key in ('symbol','pair','quote_currency','market_id')):
         return None
-    from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+    requested_ids = {int(value) for value in re.findall(
+        r'\b(?:strategie|strategy)(?:[\s_-]+(?:id|nummer|nr\.?))?\s*[:#]?\s*(\d+)\b', question, re.I)}
+    focused_ids = [value for value in (contract.get('focused_strategy_id'), target.get('strategy_id'),
+                                      target_facts.get('strategy_id')) if value is not None]
+    if ((requested_ids and requested_ids != {strategy['strategy_id']})
+            or any(type(value) is not int or value != strategy['strategy_id'] for value in focused_ids)
+            or contract.get('focused_setup_id') is not None and (
+                type(contract['focused_setup_id']) is not int or contract['focused_setup_id'] != setup['setup_id'])):
+        return None
+    from backend.services.asset_catalog_service import (
+        mentioned_catalog_symbols, positive_trading_pair_mentions, excluded_trading_pair_mentions,
+    )
+    selected_pair = tuple(str(setup.get('pair') or '').upper().split('/'))
+    excluded_pairs = excluded_trading_pair_mentions(question)
+    if excluded_pairs and (len(selected_pair) != 2 or selected_pair in excluded_pairs):
+        return None
     assets = mentioned_catalog_symbols(question)
     pairs = positive_trading_pair_mentions(question)
     if ((assets and assets != {str(setup['symbol']).upper()})

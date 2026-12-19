@@ -1080,10 +1080,15 @@ def score_snapshot_claims_supported(
                 r"\s+(?:(?:opnieuw|erneut)\s+)?(?:te\s+(?:controleren|herberekenen|vergelijken)|"
                 r"to\s+(?:(?:be\s+)?(?:checked|rechecked|recalculated|verified)|check|recheck|recalculate)|"
                 r"zu\s+(?:prüfen|überprüfen|berechnen))\b", sentence[claim.end():], re.I)
+            preparatory_prefix = re.fullmatch(
+                r"\s*(?:de\s+(?:praktische\s+)?volgende\s+stap\s+is\s+(?:(?:dus|eerst|om)\s+)*de|"
+                r"het\s+gaat\s+erom\s+de|the\s+next\s+step\s+is\s+(?:for\s+)?the|"
+                r"die\s+nächste\s+aufgabe\s+ist,?\s+den)\s*", prefix, re.I)
             if (re.match(r"^(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\b",
-                         claim.group(0), re.I) and infinitive
+                         claim.group(0), re.I) and infinitive and preparatory_prefix
                     and not re.search(r"\b(?:is|zijn|was|waren|heeft|hebben|blijkt|bedraagt|toont|meldt|leest|"
-                                      r"are|has|have|were|reads|shows|ist|sind|war)\b",
+                                      r"are|has|have|were|reads|shows|ist|sind|war|kreeg|kregen|leverde\w*|bevestigde\w*|"
+                                      r"zojuist|daarnet|inmiddels|just|soeben|received|yielded|confirmed|ergab|bestätigte)\b",
                                       sentence[claim.end()+infinitive.end():], re.I)):
                 continue
             suffix = sentence[claim.start():]

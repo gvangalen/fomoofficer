@@ -371,3 +371,18 @@ exit130; no complete content verdict claimed. Backend584 was deliberately
 interrupted, exit2, after6885passed/7skipped; not a full-suite pass. Both
 artifacts/logs remain retained under /tmp/cfo-excluded-pair-*-584c75138.*.
 Fresh complete gates are required on the corrected frozen source.
+
+## Source QA fbf — three request/currentness boundaries
+
+Independent source QA NOT_ACCEPTED_SOURCE found three P2 gaps before release:
+an attached infinitive accepted a completed current score check; typed current
+strategy recovery ignored an explicitly requested/focused different strategy ID;
+and an empty positive-pair set hid a directly excluded selected pair.
+The report and its exact public-fixture/controller probes are retained.
+
+The local fbf provider was deliberately interrupted at20 recorded turns,
+exit130; no full content verdict. Backend interrupted at6887passed/7skipped,
+exit2. Their logs/artifacts remain /tmp/cfo-excluded-pair-*-fbf04b193.*.
+Followup requires positive preparatory framing, checks all current strategy
+identity constraints, and reuses shared direct-exclusion token grammar to
+refuse an excluded or unbound selected instrument. No cases/rubric removed.

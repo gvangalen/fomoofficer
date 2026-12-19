@@ -1068,3 +1068,24 @@ def test_post_subject_preparatory_wording_does_not_waive_a_real_current_score_as
                    'The current SOL/EUR score to be checked is 41.7.',
                    'Den aktuellen SOL/EUR-Score erneut zu prüfen und er ist aktuell.'):
         assert not current_source_moments_supported(answer,rows,question='Waarom past dat bij mijn handelsstijl?')
+
+
+@pytest.mark.parametrize('claim', [
+    'Door de actuele SOL/EUR-score te controleren kregen we zojuist 41,7.',
+    'Door de actuele SOL/EUR-score te herberekenen bevestigden we zojuist 41,7.',
+    'De actuele SOL/EUR-score te controleren leverde zojuist 41,7 op.',
+    'De volgende stap is de actuele SOL/EUR-score te controleren en dat leverde zojuist 41,7 op.',
+])
+def test_attached_infinitive_cannot_attest_a_completed_current_score_check(claim):
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    rows=score_evidence(pair='SOL/EUR')
+    question='Wat is de laatst beschikbare SOL/EUR-score? Lees alleen.'
+    text=('De laatst beschikbare SOL/EUR-score was 41,7; oudste indicatorbron '
+          '17 december 2026 om 01:00 CET. '+claim)
+    assert not current_source_moments_supported(text,rows,question=question)
+    prepared=SimpleNamespace(locale='nl',previous_response=None,response=SimpleNamespace(
+        text=text,uses_previous_response=False,tool_trace=({'result':{'results':rows}},),
+        turn_contract={'targets':[],'question':question,'answer_type':'explain'}))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.text != text
+    assert claim not in answer.text

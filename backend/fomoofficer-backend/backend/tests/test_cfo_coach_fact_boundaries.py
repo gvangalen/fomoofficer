@@ -736,3 +736,48 @@ def test_style_question_still_explains_fresh_profile_and_plan_when_model_promote
     assert 'Eigen plan' in answer.text and '90–100' in answer.text
     assert 'profiel' in answer.text and 'actuele SOL/EUR-score is 41,7' not in answer.text
     assert not answer.text.startswith('Wil je de laatst beschikbare score')
+
+
+@pytest.mark.parametrize('kind', ['explicit_id','explicit_id_label','explicit_id_hash','focused_id','boolean_focus',
+    'string_focus','target_id','target_evidence_id','focused_parent','excluded_pair','excluded_separate',
+    'positive_and_excluded_pair','unbound_excluded_pair'])
+def test_current_strategy_readback_cannot_cross_requested_identity_or_pair_exclusion(kind):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    rows=list(deepcopy(rows))
+    question='Wat is de huidige basisinleg van mijn strategie?'
+    if kind=='explicit_id':question='Wat is de huidige basisinleg van mijn strategie 999?'
+    if kind=='explicit_id_label':question='Wat is de huidige basisinleg van mijn strategie ID: 999?'
+    if kind=='explicit_id_hash':question='Wat is de huidige basisinleg van mijn strategie #999?'
+    if kind=='focused_id':contract['focused_strategy_id']=999
+    if kind=='boolean_focus':contract['focused_strategy_id']=True
+    if kind=='string_focus':contract['focused_strategy_id']='92'
+    if kind=='target_id':contract['targets'][0]['strategy_id']=999
+    if kind=='target_evidence_id':contract['targets'][0]['evidence']['strategy_id']=999
+    if kind=='focused_parent':contract['focused_setup_id']=999
+    if kind=='excluded_pair':question='Wat is de huidige basisinleg van mijn strategie, niet SOL/EUR?'
+    if kind=='excluded_separate':question='Wat is de huidige basisinleg van mijn strategie? Niet SOL/EUR.'
+    if kind=='positive_and_excluded_pair':question='Wat is de huidige basisinleg van mijn SOL/EUR-strategie, niet SOL/EUR?'
+    if kind=='unbound_excluded_pair':
+        question='Wat is de huidige basisinleg van mijn strategie, niet SOL/EUR?'
+        for row in rows:
+            row['data']['pair']=row['data']['quote_currency']=row['data']['market_id']=None
+    contract['question']=question
+    assert render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract) is None
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text='De instap (€100) is opgeslagen.',uses_previous_response=False,
+        tool_trace=({'result':{'results':rows}},),turn_contract=contract))
+    answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.reason != 'saved_strategy_current_readback'
+    assert 'Huidige strategie' not in answer.text
+
+
+@pytest.mark.parametrize('question', ['Wat is de huidige basisinleg van mijn strategie 92?',
+    'Wat is de huidige basisinleg van mijn strategie ID: 92?',
+    'Wat is de huidige basisinleg van mijn strategie #92?'])
+def test_current_strategy_readback_accepts_matching_explicit_and_focused_identity(question):
+    from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+    rows,contract=current_strategy_readback_fixture('SOL','SOL/EUR',2)
+    contract.update(question=question,focused_setup_id=91,focused_strategy_id=92)
+    contract['targets'][0]['strategy_id']=92
+    assert '120 EUR' in render_strategy_configuration_source_readback(question=question,evidence=rows,contract=contract)
