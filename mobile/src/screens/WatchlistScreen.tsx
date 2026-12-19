@@ -1,5 +1,6 @@
+import { useAnalysisResource } from '../hooks/useAnalysisResource';
 import { marketPriceLabel } from '../services/marketPriceLabel';
-import { availableMarketQuotes } from '../services/finnOverlayScope';
+import { selectAnalysisQuote } from '../services/scopedRequestGate';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
@@ -69,33 +70,33 @@ export function WatchlistScreen() {
     const response = await intelligenceApi.marketMatches(selectedSymbol);
     return Array.isArray(response) ? response : [];
   }, [selectedSymbol]);
-  const pairMatchesResource = useApiResource<Record<string, unknown>[]>({
+  const pairMatchesResource = useAnalysisResource<Record<string, unknown>[]>({ resourceKey: selectedSymbol,
     fallbackData: [],
     fetcher: fetchPairMatches,
   });
   const fetchConfiguredMarkets = useCallback(
     () => intelligenceApi.configuredMarkets(selectedSymbol), [selectedSymbol],
   );
-  const configuredMarketsResource = useApiResource<{
+  const configuredMarketsResource = useAnalysisResource<{
     market_id: number; pair: string; quote_currency: string;
-  }[]>({ fallbackData: [], fetcher: fetchConfiguredMarkets });
-  const availableQuotes = useMemo(() => availableMarketQuotes([
+  }[]>({ resourceKey: selectedSymbol, fallbackData: [], fetcher: fetchConfiguredMarkets });
+  const quotesResolved = configuredMarketsResource.ready && pairMatchesResource.ready &&
+    !configuredMarketsResource.loading && !configuredMarketsResource.refreshing &&
+    !pairMatchesResource.loading && !pairMatchesResource.refreshing;
+  const { quotes: availableQuotes, selectedQuote } = useMemo(() => selectAnalysisQuote([
     ...configuredMarketsResource.data
       .map((market) => String(market.quote_currency || '').toUpperCase()),
     ...pairMatchesResource.data
       .filter((match) => String(match.symbol || '').toUpperCase() === selectedSymbol && match.market_id)
       .map((match) => String(match.quote_currency || '').toUpperCase()),
-  ], context.quoteCurrency), [configuredMarketsResource.data, pairMatchesResource.data, selectedSymbol, context.quoteCurrency]);
-  const selectedQuote = availableQuotes.includes(String(context.quoteCurrency || '').toUpperCase())
-    ? String(context.quoteCurrency).toUpperCase()
-    : availableQuotes[0] || null;
+  ], context.quoteCurrency, quotesResolved), [quotesResolved, configuredMarketsResource.data, pairMatchesResource.data, selectedSymbol, context.quoteCurrency]);
   useEffect(() => {
     // Bind the global CFO shortcut to the exact quote actually shown here.
     // Hidden tab screens must never overwrite another page's context.
-    if (isFocused && selectedQuote && context.quoteCurrency !== selectedQuote) {
+    if (isFocused && quotesResolved && selectedQuote && context.quoteCurrency !== selectedQuote) {
       updateContext({ quoteCurrency: selectedQuote });
     }
-  }, [isFocused, selectedQuote, context.quoteCurrency, updateContext]);
+  }, [isFocused, quotesResolved, selectedQuote, context.quoteCurrency, updateContext]);
   const [chartInterval, setChartInterval] = useState<TradingViewInterval>(DEFAULT_TRADINGVIEW_INTERVAL);
   const [chartPreferenceLoaded, setChartPreferenceLoaded] = useState(false);
   const [marketPickerVisible, setMarketPickerVisible] = useState(false);
@@ -182,7 +183,7 @@ export function WatchlistScreen() {
   });
 
   const fetchLatest = useCallback(() => intelligenceApi.marketLatest(selectedSymbol), [selectedSymbol]);
-  const latestResource = useApiResource<MarketLatestResponse | undefined>({
+  const latestResource = useAnalysisResource<MarketLatestResponse | undefined>({ resourceKey: selectedSymbol,
     fallbackData: undefined,
     fetcher: fetchLatest,
   });
@@ -195,7 +196,7 @@ export function WatchlistScreen() {
       }),
     [selectedSymbol, selectedQuote],
   );
-  const workspaceAssetResource = useApiResource<WorkspaceAssetResponse | undefined>({
+  const workspaceAssetResource = useAnalysisResource<WorkspaceAssetResponse | undefined>({ resourceKey: `${selectedSymbol}/${selectedQuote || "asset"}`,
     fallbackData: undefined,
     fetcher: fetchWorkspaceAsset,
   });
@@ -226,7 +227,7 @@ export function WatchlistScreen() {
   );
   const selectedAsset = selectedQuote && !exactWorkspace ? undefined :
     workspaceAssets.find((asset) => asset.symbol === selectedSymbol &&
-      (!selectedQuote || asset.quote_currency === selectedQuote)) ?? derivedAsset ?? workspaceAssets[0];
+      (!selectedQuote || asset.quote_currency === selectedQuote)) ?? derivedAsset ?? undefined;
   const hasAnalysisBootstrap =
     workspaceAssets.length > 0 ||
     Boolean(overviewResource.data?.watchlist?.length) ||
@@ -234,7 +235,7 @@ export function WatchlistScreen() {
     Boolean(latestResource.data);
 
   const fetchChart = useCallback(() => intelligenceApi.marketChart7d(selectedSymbol), [selectedSymbol]);
-  const chartResource = useApiResource<MarketChartPoint[]>({
+  const chartResource = useAnalysisResource<MarketChartPoint[]>({ resourceKey: selectedSymbol,
     enabled: hasAnalysisBootstrap && !selectedQuote,
     fallbackData: [],
     fetcher: fetchChart,
