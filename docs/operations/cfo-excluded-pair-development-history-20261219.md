@@ -94,3 +94,14 @@ does not waive a positive assertion. Genuine clarification questions remain
 questions. Focused314 tests passed; the same existing typed recovery and
 full source/fact/time/turn guards remain the only successful answer path.
 Rereview and fresh complete gates remain required before deployment.
+
+Security1fe5a1143 found a second related source blocker: blanket skipping of
+an “Als/If” opening allowed an aside such as “Als je het wilt weten: deze
+positie is voor €10 gekocht.” Architecture cleared the earlier contrastive
+issue; the Security counterexample still prevented release. Report retained
+as `cfo-excluded-pair-security-1fe5a1143.md`. Three red regressions reproduced
+the aside variants. The boundary now treats nonnumeric colons as proposition
+boundaries and permits only direct hypothetical acquisition syntax, rather
+than exempting an entire introductory conditional sentence. Real NL/EN
+hypothetical examples remain valid. Focused318 passed. No1fe provider or
+production run occurred; source rereview and fresh full gates remain required.

@@ -1,0 +1,7 @@
+# Architecture review — 1fe5a1143dd54b38616d9aae875a15b9ffab028f
+
+Read-only review of the incremental delta from `5b26cc270cb5ef124fe1a1b39a57e0f93ecf2602` in `/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer`. No provider, protected fixture, or production checks by Architecture.
+
+No remaining scoped source blocker. `portfolio_cost_claim_supported` now evaluates each matched acquisition proposition with a fresh offset and splits adversative or resumed propositions. A prior uncertain purchase, unrelated unknown order pair, or an earlier uncertainty before `maar`, `but`, a resumed comma clause, or `en` no longer waives a later affirmative claim. An uncertainty exception requires an explicit local `of/dat/voor hoeveel/whether/that` binding to that proposition; ordinary questions and hypotheticals remain accepted. The typed recovery and full fact/time/turn checks from the prior review are unchanged.
+
+I inspected the exact service and regression diff and exercised the pure helper locally. Both earlier counterexamples now return `False`, while `Ik kan niet bevestigen voor hoeveel deze positie is gekocht.` and a hypothetical return `True`. The parent's focused run reports 314 passing tests. This is a bounded claim-pattern guard, not a proof of all possible purchase phrasings; full gates and independent live QA remain necessary. The previous NOT_ACCEPTED evidence is not superseded by this source review.

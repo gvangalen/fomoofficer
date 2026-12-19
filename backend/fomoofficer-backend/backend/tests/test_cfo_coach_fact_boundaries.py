@@ -22,6 +22,9 @@ from backend.services.finn_v2_run_service import _minimal_read_answer
     'Ik kan niet bevestigen voor hoeveel deze positie is gekocht, maar de positie is voor €10 gekocht.',
     'Ik kan niet bevestigen voor hoeveel deze positie is gekocht, de positie is voor €10 gekocht.',
     'Het orderpaar is onbekend en de positie is voor €10 gekocht.',
+    'Als je het wilt weten: deze positie is voor €10 gekocht.',
+    'If you want to know: the position was purchased for €10.',
+    'Als je het wilt weten is deze positie voor €10 gekocht.',
 ])
 def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim):
     rows = evidence()
@@ -48,6 +51,7 @@ def test_current_cost_basis_recovers_facts_instead_of_inventing_a_purchase(claim
     'Ik kan niet bevestigen voor hoeveel deze positie is gekocht.',
     'De oorspronkelijke aankoop is niet bewezen.',
     'Als je deze positie voor €10 hebt gekocht, is €8 nu minder waard.',
+    'If you bought this position for €10, its current €8 value is lower.',
     'Heb je deze positie voor €10 gekocht?',
     'Controleer eerst of deze positie voor €10 is gekocht.',
 ])
