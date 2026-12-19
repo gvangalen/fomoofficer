@@ -457,8 +457,8 @@ def main():
             # Freeze the actual submitted page context before dispatch. A
             # short "de score" question is read on that selected page, not
             # against an invented instrument inferred from the answer.
-            expected['workspace_request_context']=dict(hints)
             expected['runtime_expectation']=frozen_runtime_expectation(journey,evaluated_at_utc)
+            expected['runtime_expectation']['workspace_request_context']=dict(hints)
             if journey.get('runtime_expectation',{}).get('ambiguous_bot_reference_on_turn')==index:
                 expected['runtime_expectation']['bot_reference_ambiguous']=True
             expected['calendar_policy_oracle']=frozen_calendar_policy(expected,evaluated_at_utc)

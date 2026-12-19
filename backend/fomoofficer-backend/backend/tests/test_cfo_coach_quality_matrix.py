@@ -20,6 +20,16 @@ def test_source_coverage_rereads_changing_facts_but_reuses_verified_profile():
         {'read_active_setup', 'read_asset_scores'}, prior)
 
 
+def test_frozen_workspace_input_is_metadata_but_order_changes_still_fail_digest():
+    before = {'bot_orders': [], 'runtime_expectation': {
+        'workspace_request_context': {'page': '/asset', 'symbol': 'SOL', 'quote_currency': 'EUR'},
+    }}
+    after = {'bot_orders': []}
+    assert matrix.business_digest(before) == matrix.business_digest(after)
+    after['bot_orders'].append({'id': 42, 'status': 'planned'})
+    assert matrix.business_digest(before) != matrix.business_digest(after)
+
+
 def test_foreign_tool_result_is_rejected_without_scoring_workspace_arguments():
     foreign = {'bot_configs': [{'id': 42}], 'setups': [{'id': 43}],
         'strategies': [{'id': 44}], 'bot_decisions': [{'id': 45}]}
