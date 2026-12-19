@@ -1,5 +1,9 @@
 # Active mobile release goal: PR #1786
 
+Release candidate main SHA: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
+Independent live QA may start only after main CI, Auto Deploy and both public
+identity endpoints verify that exact SHA.
+
 The user explicitly requests production deployment of PR #1786 and installation
 of the newest signed app on their connected iPhone. This is the active goal;
 previous FINN coaching goals remain independent and are not accepted by it.

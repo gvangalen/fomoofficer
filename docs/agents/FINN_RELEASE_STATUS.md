@@ -8,42 +8,52 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 Only active release goal in this worktree: publish PR #1786 and install its
 current signed build on the connected iPhone, per the user's explicit request.
-Phase: `MOBILE_RELEASE_CANDIDATE_CI_PENDING`. No production QA is active for this
-candidate yet. Main/deploy slot is reserved by agreement with the score-band
-Build thread; that separate repair remains local and does not expand this goal.
+Phase: `MOBILE_LIVE_CANDIDATE_READY_FOR_INDEPENDENT_QA`. Independent bounded
+read-only live/native QA is being assigned in the existing QA task.
+Main/deploy slot is reserved with the score-band Build thread; its separate
+repair remains local and does not expand this goal.
 
-Base/current verified main: `1a7b4ce0a665c3ada91a1b00e663030dc5adce4e`.
-Previously tested PR head `8366f7ee5da074966096ac1ccfb0c07948ca6f24` passed
-exact-head CI50535909073, all five jobs. Last application source
-`3f195d23ca5cbfb7d8e492a16373a2c9c52c502c`: canonical local backend8269 passed,
-10 existing skips; mobile111 passed, typecheck, lint0errors/80warnings, three
-Expo exports, signed generic iOS Release and strict codesign passed. Independent
-Security/Architecture reported no scoped blocker. Real local API/worker/DB,
-Paper ownership/order/replay/response-loss/CFO/market-history/report/PDF evidence
-is retained in `mobile/qa/` and `mobile/REAL_BACKEND_PARITY.md`.
+Merged main: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
+Exact-head CI50546458701 passed all five jobs on
+`59caf87b8137c2ac73cca648679aa02518637d7f`: backend8267passed/13existing skips.
+Main CI50547365221 passed all five jobs; Auto Deploy50548279242 succeeded.
+Public proof at2026-12-19T22:34:41Z: backend/frontend HTTP200, backend statusok,
+both report the exact main SHA and build time2026-12-19T22:32:16Z. No newer
+deploy is pending. Independent QA remains pending; Build verified only identity
+and availability. Backend tree `76db6a0ccba91a1b3cb98e82543f42e5174d6996`
+and mobile tree `db69119fcbd3e92eebfa2f1561f2a19dbee96c93` match the tested head.
 
-Release preparation found deploy's frontend freshness filter disagreed with CI
-for test-only changes. The candidate aligns that filter while retaining the
-export requirement for actual frontend runtime sources. Targeted review and
-new exact-head CI are required before merge. No FINN operation allowlist,
-execution flags or source-clock policies change in this preparation.
+Last application source `3f195d23ca5cbfb7d8e492a16373a2c9c52c502c`:
+canonical local backend8269passed/10existing skips; mobile111passed,
+typecheck, lint0errors/80warnings, three Expo exports, signed generic iOS
+Release and strict codesign passed. Independent Security/Architecture reported
+no scoped blocker. Real local API/worker/DB, Paper ownership/order/replay/
+response-loss/CFO/market-history/report/PDF evidence remains in `mobile/qa/`
+and `mobile/REAL_BACKEND_PARITY.md`.
 
-Exact-head CI50544774465 passed four jobs but failed the same backend test
-twice (8265 passed/13 existing skips per attempt). The fixed 18 December
-`decision_ts` aged beyond Paper1440minutes, correctly yielding stale. A test-only
-correction uses relative timestamps and explicitly checks both fresh no-proposal
-and 48hour stale states; runtime guards are unchanged. Focused modules178passed.
-Independent QA reports no blocker on the stronger four-case fixture.
-New exact-head CI is required; failed evidence remains recorded here.
+Release preparation aligned deploy's frontend-test export filter with CI;
+actual frontend runtime changes still require tracked export updates. QA,
+Security and Architecture found no scoped blocker. CI50544774465 passed four
+jobs but failed the same backend test twice (8265passed/13existing skips each).
+The fixed 18December decision timestamp aged beyond Paper1440minutes, correctly
+yielding stale. A test-only correction uses relative timestamps and explicitly
+checks fresh no-proposal and48hour stale states; runtime guards are unchanged.
+Focused modules178passed; independent QA found no blocker. Failed CI evidence
+is retained and superseded only by the measured successful exact-head CI.
 
-The current signed Release app was installed and launched on the connected
-iPhone; strict codesign passed. Actual version1.0.0/build1 remains hardcoded
-in native Info.plist despite the Xcode version override. Final public deployed
-identity and fresh native QA remain pending; no production deployment is
-claimed. Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged.
-The earlier sections below are historical evidence, not this active goal.
+The signed Release app was installed and launched on the connected iPhone;
+strict codesign passed. Actual version1.0.0/build1 stays hardcoded in native
+Info.plist despite the Xcode version override. The current JS bundle SHA256
+is `46284b3f39ed74af2c4ddc914044ddd8378bd58408b3f1957c97b4f21b8a0ebb`.
+This Personal Team development installation excludes native push and is not
+App Store/TestFlight acceptance. Fresh native QA is pending. Android native,
+real broker keys/imports and Live financial execution remain unverified.
 
-[Current goal and bounded QA scope](../operations/mobile-release-1786-goal.md).
+Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged. The
+earlier sections below are historical evidence, not this active goal.
+[Current goal and bounded QA scope](../operations/mobile-release-1786-goal.md),
+[installation evidence](../operations/mobile-release-1786-install-proof.json),
+[public deployment proof](../operations/mobile-release-1786-deploy-proof.json).
 
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 

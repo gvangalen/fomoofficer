@@ -1,0 +1,15 @@
+{
+  "recorded_at_utc": "2026-12-19T22:06:02.732699+00:00",
+  "source_head": "4f0b645559eb0ae546ce8965595c6c25413745cc",
+  "mobile_tree": "db69119fcbd3e92eebfa2f1561f2a19dbee96c93",
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "bundle_version": "1",
+  "bundle_sha256": "46284b3f39ed74af2c4ddc914044ddd8378bd58408b3f1957c97b4f21b8a0ebb",
+  "configuration": "Release",
+  "api_base_url": "https://fomoofficer.com",
+  "codesign_strict": "passed",
+  "install": "passed",
+  "launch": "passed",
+  "scope": "Development-signed local iPhone installation; native push excluded by Personal Team entitlement override; not App Store acceptance. Xcode version override2 did not change hardcoded CFBundleVersion1."
+}
