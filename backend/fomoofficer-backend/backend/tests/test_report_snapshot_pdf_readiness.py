@@ -64,3 +64,20 @@ def test_public_content_keeps_status_and_expiry_guards(state,expired,expected):
 def test_unknown_snapshot_capability_remains_rejected():
     service=ReportService(SimpleNamespace(get_public_snapshot=AsyncMock(return_value=None)))
     with pytest.raises(KeyError):asyncio.run(service.get_public_report('unknown'))
+
+
+@pytest.mark.parametrize('saved,expected',[
+    ({'id':42,'report_date':datetime(2026,12,19).date()},42),
+    ({'report_date':datetime(2026,12,19).date()},20261219),
+    ({'report_date':datetime(2026,12,20).date()},20261220),
+])
+def test_daily_writer_keeps_snapshot_identity_on_legacy_tables_without_id(saved,expected):
+    from backend.infrastructure.repositories.daily_report_repository import DailyReportWriteRepository
+    executed=[]
+    class DB:
+        def execute(self,stmt,params):
+            executed.append(str(stmt))
+            return SimpleNamespace(mappings=lambda:SimpleNamespace(one=lambda:saved))
+    identity=DailyReportWriteRepository(DB()).upsert_daily_report(user_id=7,report_date=saved['report_date'],sections={},price=None,change_24h=None,volume=None,macro_score=None,technical_score=None,market_score=None,setup_score=None)
+    assert identity==expected
+    assert 'RETURNING id' not in executed[0]

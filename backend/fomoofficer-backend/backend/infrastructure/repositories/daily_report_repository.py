@@ -95,7 +95,7 @@ class DailyReportWriteRepository:
                 active_strategy = EXCLUDED.active_strategy,
                 score_source_snapshot = EXCLUDED.score_source_snapshot,
                 generated_at = NOW()
-            RETURNING id;
+            RETURNING *;
             """
         )
         for field in self.JSONB_FIELDS:
@@ -116,4 +116,9 @@ class DailyReportWriteRepository:
                 **{field: sections.get(field) for field in self.JSONB_FIELDS},
             },
         )
-        return int(result.scalar_one())
+        saved = result.mappings().one()
+        # Historical daily_reports tables can use (owner, date) without an id.
+        # Match ReportService.export_pdf's established snapshot identity there.
+        if saved.get("id") is not None:
+            return int(saved["id"])
+        return int(saved["report_date"].strftime("%Y%m%d"))
