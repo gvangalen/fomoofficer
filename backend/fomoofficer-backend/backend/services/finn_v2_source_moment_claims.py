@@ -1182,7 +1182,9 @@ def repair_score_source_clause(
         label_words = _DATE_ONLY.sub(" ", normalized)
         label_words = re.sub(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b", " ", label_words, flags=re.I)
         label_words = re.sub(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|last week|gestern)\b", " ", label_words, flags=re.I)
-        if names == {(selected_setup_id, normalized)} and re.search(r"[a-z]", label_words, re.I):
+        named_answer = " ".join(answer.replace("*", "").replace("`", "").split()).casefold()
+        if (names == {(selected_setup_id, normalized)} and normalized in named_answer
+                and re.search(r"[a-z]", label_words, re.I)):
             from backend.services.finn_v2_coach_source_fallback import (
                 exact_pair_read_evidence, _selected_setup_sources_match,
             )

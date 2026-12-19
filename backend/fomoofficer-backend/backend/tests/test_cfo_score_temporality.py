@@ -769,7 +769,7 @@ def dated_name_score_repair_fixture():
     row = {'scope':'read_active_setup', 'status':'completed', 'data':{
         'setup_id':31, 'name':name, 'symbol':'BTC', 'pair':'BTC/EUR',
         'quote_currency':'EUR', 'market_id':22}}
-    answer = 'De laatst beschikbare BTC/EUR-benchmarkscore is 41,7; oudste indicatorbron 17 december 2026 om 02:00 CET.'
+    answer = f'Je opgeslagen setup is {name}. De laatst beschikbare BTC/EUR-benchmarkscore is 41,7; oudste indicatorbron 17 december 2026 om 02:00 CET.'
     return name, row, answer, score_evidence(pair='BTC/EUR')
 
 
@@ -854,3 +854,11 @@ def test_dated_selection_rejects_an_incomplete_competing_setup_projection():
     malformed = {'scope':'read_active_setup', 'status':'completed', 'data':None}
     assert repair_score_source_clause(answer, rows+(malformed,setup), question=name,
         user_time_zone='Europe/Amsterdam', selected_setup_id=31) == answer
+
+
+def test_dated_selection_does_not_sanitize_an_answer_missing_the_selected_subject():
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    name, setup, answer, rows = dated_name_score_repair_fixture()
+    incomplete = answer.split('. ', 1)[1]
+    assert repair_score_source_clause(incomplete, rows+(setup,), question=name,
+        user_time_zone='Europe/Amsterdam', selected_setup_id=31) == incomplete
