@@ -12,6 +12,8 @@ from backend.services.asset_catalog_service import mentioned_catalog_symbols
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_responses_model import finn_responses_model_options
 
+from backend.services.finn_v2_provider_usage import observed_responses_create
+
 logger = logging.getLogger(__name__)
 
 
@@ -44,7 +46,7 @@ class FinnResponsesToolRelevanceGuard:
         }
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Compare the ENTIRE user request with the supplied strategy fields. "
@@ -124,7 +126,7 @@ class FinnResponsesToolRelevanceGuard:
         }
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Compare the ENTIRE latest user request with the supplied setup fields. "
@@ -212,7 +214,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Judge the ENTIRE latest user message, not an isolated positive phrase. "
@@ -267,7 +269,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Classify the latest user's primary factual question. Choose inventory "
@@ -337,7 +339,7 @@ class FinnResponsesToolRelevanceGuard:
         allowed = [item["operation_id"] for item in contracts]
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Decide whether the latest user turn explicitly requests preparing a "
@@ -391,7 +393,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Decide whether the user's question requires current or saved FINN-owned "
@@ -438,7 +440,7 @@ class FinnResponsesToolRelevanceGuard:
         allowed = list(dict.fromkeys(item["domain"] for item in domains))
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Identify only the FINN object kind the user explicitly wants to "
@@ -485,7 +487,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Decide whether the latest message answers the specific open question "
@@ -535,7 +537,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Decide whether the latest user message corrects only the object kind "
@@ -580,7 +582,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Classify whether the latest turn is ONLY an answer to one active "
@@ -646,7 +648,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Choose the one primary FINN operation that answers the latest user request, "
@@ -803,7 +805,7 @@ class FinnResponsesToolRelevanceGuard:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     model=model, store=False, tool_choice="none", **model_options,
                     instructions=(
                         "Classify the latest conversational turn relative to the previous VERIFIED "
@@ -877,7 +879,7 @@ class FinnResponsesToolRelevanceGuard:
                 }
                 try:
                     confirmation = await asyncio.wait_for(
-                        client.responses.create(
+                        observed_responses_create(client,
                             model=model, store=False, tool_choice="none", **model_options,
                             instructions=(
                                 "Inspect ONLY the current user message, without previous answers. "
@@ -939,7 +941,7 @@ class FinnResponsesToolRelevanceGuard:
         try:
             if is_proposal:
                 response = await asyncio.wait_for(
-                    client.responses.create(
+                    observed_responses_create(client,
                         **finn_responses_model_options(), store=False, tool_choice="none",
                         instructions=(
                             "Check only whether the latest user message asks FINN to prepare "
@@ -974,7 +976,7 @@ class FinnResponsesToolRelevanceGuard:
                 parsed = json.loads(str(getattr(response, "output_text", "") or ""))
                 return parsed["aligned"] if isinstance(parsed.get("aligned"), bool) else None
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Judge whether the proposed FINN operation is the right primary operation "

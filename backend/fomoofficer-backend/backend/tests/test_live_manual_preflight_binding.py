@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -349,34 +350,61 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
     dsn = os.getenv("LOCAL_POSTGRES_TEST_DSN")
     if not dsn:
         pytest.skip("Set LOCAL_POSTGRES_TEST_DSN for local PostgreSQL transaction verification")
+    from sqlalchemy.engine import make_url
+    parsed = make_url(dsn)
+    if (parsed.drivername != "postgresql+asyncpg"
+            or parsed.host not in ("localhost", "127.0.0.1", "::1", None)
+            or not str(parsed.database).startswith("fomo_security_")
+            or (parsed.host is not None and parsed.query)
+            or (parsed.host is None and (not {"host"} <= set(parsed.query) <= {"host", "port"}
+                or not isinstance(parsed.query.get("host"), str)
+                or not str(parsed.query.get("host", "")).startswith(("/tmp/fomo-security-gate-pg.", "/private/tmp/fomo-security-gate-pg."))
+                or not str(parsed.query.get("port", "5432")).isdigit()))):
+        pytest.fail("Use a disposable local fomo_security_ PostgreSQL database")
 
     async def verify():
         from sqlalchemy import text
         from sqlalchemy.ext.asyncio import create_async_engine
 
         engine = create_async_engine(dsn)
+        schema = "preflight_security_" + uuid4().hex
         try:
+            async with engine.begin() as connection:
+                await connection.execute(text(f"CREATE SCHEMA {schema}"))
             async with engine.connect() as connection:
                 async with connection.begin():
+                    await connection.execute(text(f"SET LOCAL search_path TO {schema}"))
                     await connection.execute(text("""
-                        CREATE TEMP TABLE live_manual_order_preflights (
+                        CREATE TABLE live_manual_order_preflights (
                             id UUID PRIMARY KEY, user_id INTEGER, bot_id INTEGER,
                             decision_id BIGINT, idempotency_key TEXT, intent JSONB,
                             context_hash CHAR(64), exchange_key_hash CHAR(64),
                             expires_at TIMESTAMPTZ, consumed_at TIMESTAMPTZ,
                             consumed_order_id BIGINT
-                        ) ON COMMIT DROP
+                        )
                     """))
                     await connection.execute(text("""
-                        CREATE TEMP TABLE bot_orders (
-                            id BIGINT PRIMARY KEY, user_id INTEGER, bot_id INTEGER,
+                        CREATE TABLE bot_orders (
+                            id BIGSERIAL PRIMARY KEY, user_id INTEGER, bot_id INTEGER,
                             decision_id BIGINT, idempotency_key TEXT,
                             execution_environment TEXT, status TEXT, exchange_name TEXT,
                             exchange_symbol TEXT, exchange_client_order_id UUID,
                             market_id BIGINT, symbol TEXT, side TEXT,
-                            estimated_qty NUMERIC, estimated_price_eur NUMERIC
-                        ) ON COMMIT DROP
+                            estimated_qty NUMERIC, estimated_price_eur NUMERIC,
+                            order_type TEXT, quote_amount_eur NUMERIC,
+                            executed_qty NUMERIC, executed_price_eur NUMERIC,
+                            created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ
+                        )
                     """))
+                    await connection.execute(text("""
+                        CREATE UNIQUE INDEX manual_order_owner_key
+                        ON bot_orders(user_id, idempotency_key)
+                        WHERE idempotency_key IS NOT NULL
+                    """))
+                    await connection.execute(text("""
+                        CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, market_id BIGINT)
+                    """))
+                    await connection.execute(text("INSERT INTO bot_configs VALUES (9,7,44)"))
                     record_id = str(uuid4())
                     fields = dict(
                         record_id=record_id, user_id=7, bot_id=9, order_id=12,
@@ -386,7 +414,7 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                             "market_id": 44, "base": "BTC", "quote": "EUR",
                             "exchange": "bitvavo", "exchange_key_id": 55,
                             "exchange_pair": "BTC/EUR", "side": "buy",
-                            "quantity": "0.001", "price_eur": "50000",
+                            "quantity": "0.001", "price_eur": "50000.01",
                             "risk_acknowledged": True,
                             "setup_block_acknowledged": False,
                             "missing_indicator_acknowledged": False,
@@ -403,31 +431,71 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                             "intent": json.dumps(fields["expected_intent"]),
                             "context_hash": fields["context_hash"],
                             "exchange_key_hash": fields["exchange_key_hash"]})
-                    await connection.execute(text("""
-                        INSERT INTO bot_orders
-                            (id,user_id,bot_id,decision_id,idempotency_key,execution_environment,
-                             status,exchange_name,exchange_symbol,exchange_client_order_id,
-                             market_id,symbol,side,estimated_qty,estimated_price_eur)
-                        VALUES
-                            (12,7,9,3,'one-exact-order','live','sending','bitvavo',
-                             'BTC/EUR',CAST(:client_order_id AS UUID),44,'BTC','buy',0.001,50000)
-                    """), {"client_order_id": record_id})
                     repo = BotRepository(connection)
+                    order_id, created = await repo.create_manual_order(
+                        7, 9, "BTC", "buy", 0.001, 50000.01,
+                        idempotency_key=fields["idempotency_key"], status="sending",
+                        is_live=True, exchange_name="bitvavo", exchange_symbol="BTC/EUR",
+                        decision_id=3, exchange_client_order_id=record_id,
+                    )
+                    assert created
+                    fields["order_id"] = order_id
+                    stored = (await connection.execute(text("""
+                        SELECT estimated_qty, estimated_price_eur FROM bot_orders WHERE id=:id
+                    """), {"id": order_id})).one()
+                    assert tuple(stored) == (Decimal("0.001"), Decimal("50000.01"))
+                    for column, changed in (("estimated_qty", Decimal("0.001000000000000001")),
+                                            ("estimated_price_eur", Decimal("50000.010000000001"))):
+                        savepoint = await connection.begin_nested()
+                        await connection.execute(text(f"UPDATE bot_orders SET {column}=:value WHERE id=:id"),
+                                                 {"value": changed, "id": order_id})
+                        assert not await repo.claim_exact_live_manual_order_preflight(**fields)
+                        await savepoint.rollback()
                     assert not await repo.claim_exact_live_manual_order_preflight(
                         **{**fields, "context_hash": "wrong" * 12 + "xxxx"},
                     )
                     savepoint = await connection.begin_nested()
                     assert await repo.claim_exact_live_manual_order_preflight(**fields)
                     await savepoint.rollback()
-                    assert await repo.claim_exact_live_manual_order_preflight(**fields)
-                    assert not await repo.claim_exact_live_manual_order_preflight(**fields)
+                    assert not await repo.claim_exact_live_manual_order_preflight(
+                        **{**fields, "user_id": 8},
+                    )
+
+            # Two independent transactions race on the same persisted record.
+            # The losing transaction must not obtain permission to submit.
+            ready = [asyncio.Event(), asyncio.Event()]
+            release = asyncio.Event()
+
+            async def claim(index):
+                async with engine.begin() as connection:
+                    await connection.execute(text(f"SET LOCAL search_path TO {schema}"))
+                    ready[index].set()
+                    await release.wait()
+                    return await BotRepository(connection).claim_exact_live_manual_order_preflight(**fields)
+
+            tasks = [asyncio.create_task(claim(index)) for index in range(2)]
+            try:
+                await asyncio.wait_for(asyncio.gather(*(event.wait() for event in ready)), 5)
+                release.set()
+                outcomes = await asyncio.wait_for(asyncio.gather(*tasks), 10)
+            finally:
+                release.set()
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
+            assert sorted(outcomes) == [False, True]
+            async with engine.begin() as connection:
+                    await connection.execute(text(f"SET LOCAL search_path TO {schema}"))
+                    assert not await BotRepository(connection).claim_exact_live_manual_order_preflight(**fields)
                     row = (await connection.execute(text("""
                         SELECT consumed_order_id FROM live_manual_order_preflights
                         WHERE id=CAST(:id AS UUID)
                     """), {"id": record_id})).first()
-                    assert row[0] == 12
-                # The temporary tables are dropped at transaction end.
+                    assert row[0] == order_id
         finally:
+            async with engine.begin() as connection:
+                await connection.execute(text(f"DROP SCHEMA IF EXISTS {schema} CASCADE"))
             await engine.dispose()
 
     asyncio.run(verify())

@@ -69,6 +69,8 @@ from backend.services.finn_v2_factual_source_answer import (
 )
 
 
+from backend.services.finn_v2_provider_usage import observed_responses_create
+
 logger = logging.getLogger(__name__)
 
 
@@ -2596,7 +2598,7 @@ class FinnResponsesAnswerVerifier:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Audit a trading-coach answer against ONLY the typed evidence. Distinguish "
@@ -2918,7 +2920,7 @@ class FinnResponsesAnswerVerifier:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Audit this answer to a question about current technical indicators. "
@@ -2958,7 +2960,7 @@ class FinnResponsesAnswerVerifier:
         )
         try:
             response = await asyncio.wait_for(
-                client.responses.create(
+                observed_responses_create(client,
                     **finn_responses_model_options(), store=False, tool_choice="none",
                     instructions=(
                         "Decide whether the user asks for exactly one indicator candidate, "
@@ -3033,7 +3035,7 @@ class FinnResponsesAnswerVerifier:
                 if retry_timeout <= 0:
                     return False, ""
                 suggestion = await asyncio.wait_for(
-                    client.responses.create(
+                    observed_responses_create(client,
                         **finn_responses_model_options(), store=False, tool_choice="none",
                         instructions=(
                             "The user requests one missing macro-indicator and a brief reason. "
@@ -6303,7 +6305,7 @@ class FinnResponsesAnswerVerifier:
                 }
                 try:
                     response = await asyncio.wait_for(
-                        self.client.responses.create(
+                        observed_responses_create(self.client,
                             **finn_responses_model_options(), store=False, tool_choice="none",
                             instructions=(self._model_led_repair_instructions(locale) if result.model_led_coach else (
                                 "You are CFO repairing a rejected coaching answer. Write every "
@@ -6409,7 +6411,7 @@ class FinnResponsesAnswerVerifier:
                         if result.model_led_coach else finn_responses_model_options()["model"]
                     )
                     response = await asyncio.wait_for(
-                        self.client.responses.create(
+                        observed_responses_create(self.client,
                             model=repair_model, store=False,
                             **({"reasoning": {"effort": os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none")}}
                                if repair_model.startswith("gpt-6-") else {}),

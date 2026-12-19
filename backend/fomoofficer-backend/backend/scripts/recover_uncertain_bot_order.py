@@ -2,14 +2,15 @@
 
 Run after inspecting the exchange account and recording the evidence in an
 incident ticket. This script never submits an exchange order. The attach path
-fetches the supplied exchange order and leaves fill booking to the reconciler.
+requires positive exact Bitvavo evidence and leaves fill booking to the
+reconciler. An empty exchange snapshot cannot exclude delayed submission.
+Never resend or clear an uncertain intent based on absence of evidence.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
-import math
 import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -19,7 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.services.bot_live_reconciliation import is_expected_eur_pair, reconcile_live_orders
+from backend.services.bot_live_reconciliation import reconcile_live_orders
 from backend.services.bot_service import BotService
 from backend.services.exchange_service import ExchangeService
 from backend.utils.db import get_db_connection
@@ -27,7 +28,7 @@ from backend.utils.db import get_db_connection
 UNCERTAIN_STATUSES = ("sending", "unknown_exchange_state")
 
 
-def _read_order(conn, user_id: int, order_id: int) -> dict:
+def _read_order(conn, user_id: int, order_id: int, *, lock: bool = False) -> dict:
     with conn.cursor() as cur:
         cur.execute("""
             SELECT o.user_id, o.id, o.bot_id, o.decision_id, o.symbol, o.side,
@@ -40,7 +41,7 @@ def _read_order(conn, user_id: int, order_id: int) -> dict:
              AND p.bot_id=o.bot_id AND p.consumed_order_id=o.id
              AND p.consumed_at IS NOT NULL
             WHERE o.user_id=%s AND o.id=%s AND o.execution_environment='live'
-        """, (user_id, order_id))
+        """ + (" FOR UPDATE OF o" if lock else ""), (user_id, order_id))
         row = cur.fetchone()
     if not row:
         raise ValueError("Live order not found for this user and order ID")
@@ -51,6 +52,9 @@ def _read_order(conn, user_id: int, order_id: int) -> dict:
 
 
 def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> dict:
+    exact_client_id = row.get("exchange_client_order_id")
+    if not exact_client_id:
+        raise ValueError("Legacy order lacks exact durable client identity; keep it pending")
     with conn.cursor() as cur:
         cur.execute("""
             SELECT id, exchange_name, api_key, api_secret, api_passphrase
@@ -62,7 +66,6 @@ def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> d
     if not credentials:
         raise ValueError("The order's exchange connection is not active")
 
-    exact_client_id = row.get("exchange_client_order_id")
     if exact_client_id:
         if (str(row["exchange_name"]).lower() != "bitvavo"
                 or not row.get("exchange_key_hash")
@@ -91,6 +94,10 @@ def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> d
                 and str(found.get("market") or "") == row["exchange_symbol"].replace("/", "-")
                 and str(found.get("side") or "").lower() == str(row["side"]).lower()
                 and str(found.get("orderType") or "").lower() == "limit"
+                and Decimal(str(row["quantity"])).is_finite()
+                and Decimal(str(row["price"])).is_finite()
+                and Decimal(str(row["quantity"])) > 0
+                and Decimal(str(row["price"])) > 0
                 and Decimal(str(found.get("amount"))) == Decimal(str(row["quantity"]))
                 and Decimal(str(found.get("price"))) == Decimal(str(row["price"]))
             )
@@ -100,29 +107,6 @@ def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> d
             raise ValueError("Bitvavo client order identity or intent differs")
         return {"id": exchange_order_id, "symbol": row["exchange_symbol"]}
 
-    async def fetch():
-        client = await ExchangeService.get_client(credentials[1], *credentials[2:])
-        return await ExchangeService.fetch_order(client, exchange_order_id, row["symbol"])
-
-    order = asyncio.run(fetch())
-    if not isinstance(order, dict) or str(order.get("id") or "") != exchange_order_id:
-        raise ValueError("Exchange order ID could not be verified")
-    if not is_expected_eur_pair(order.get("symbol"), row["symbol"]):
-        raise ValueError("Exchange order EUR pair differs from local order")
-    if str(order.get("side") or "").lower() != str(row["side"]).lower():
-        raise ValueError("Exchange order side differs from local order")
-    try:
-        amount = float(order.get("amount"))
-        expected = float(row["quantity"])
-        price = float(order.get("price"))
-        expected_price = float(row["price"])
-    except (TypeError, ValueError) as exc:
-        raise ValueError("Exchange order amount is missing") from exc
-    if not math.isfinite(amount) or abs(amount - expected) > max(1e-10, expected * 1e-6):
-        raise ValueError("Exchange order amount differs from local order")
-    if not math.isfinite(price) or abs(price - expected_price) > max(0.01, expected_price * 1e-4):
-        raise ValueError("Exchange order limit price differs from local order")
-    return order
 
 
 def recover_order(*, user_id: int, order_id: int, action: str,
@@ -136,8 +120,7 @@ def recover_order(*, user_id: int, order_id: int, action: str,
         if not exchange_order_id or confirmation != "I VERIFIED THIS EXCHANGE ORDER":
             raise ValueError("Verified exchange order ID and confirmation are required")
     elif action == "verified_no_order":
-        if exchange_order_id or confirmation != "I VERIFIED NO EXCHANGE ORDER":
-            raise ValueError("Confirm no order exists at the exchange before clearing the block")
+        raise ValueError("Negative exchange evidence cannot exclude late submission; keep the intent pending and never resend")
     else:
         raise ValueError("Unknown recovery action")
 
@@ -148,59 +131,33 @@ def recover_order(*, user_id: int, order_id: int, action: str,
         row = _read_order(conn, user_id, order_id)
         if row["status"] not in UNCERTAIN_STATUSES:
             raise ValueError("Order is no longer an uncertain submission")
-        if row["exchange_order_id"] and (action != "attach_exchange_order"
-                                         or exchange_order_id != str(row["exchange_order_id"])):
+        if row["exchange_order_id"] and exchange_order_id != str(row["exchange_order_id"]):
             raise ValueError("An existing exchange ID may only be verified, never replaced or cleared")
-        exchange_order = None
-        if action == "attach_exchange_order":
-            exchange_order = _fetch_verified_exchange_order(conn, row, exchange_order_id)
+        exchange_order = _fetch_verified_exchange_order(conn, row, exchange_order_id)
         conn.rollback()
 
         with conn.cursor() as cur:
             cur.execute("SELECT pg_advisory_xact_lock(%s, 0)", (user_id,))
-            cur.execute("""
-                SELECT status, exchange_order_id, exchange_name, symbol, side,
-                       estimated_qty, estimated_price_eur, decision_id
-                FROM bot_orders WHERE user_id=%s AND id=%s
-                  AND execution_environment='live' FOR UPDATE
-            """, (user_id, order_id))
-            locked = cur.fetchone()
-            if (not locked or locked[0] not in UNCERTAIN_STATUSES
-                    or (locked[1] and (action != "attach_exchange_order"
-                                          or str(locked[1]) != exchange_order_id))
-                    or locked[2] != row["exchange_name"] or locked[3] != row["symbol"]
-                    or locked[4] != row["side"] or float(locked[5]) != float(row["quantity"])
-                    or float(locked[6]) != float(row["price"])):
+            locked = _read_order(conn, user_id, order_id, lock=True)
+            if locked != row:
                 raise ValueError("Order changed during exchange verification; review it again")
-            if action == "attach_exchange_order":
-                cur.execute("""
+            cur.execute("""
                     SELECT id FROM bot_orders
                     WHERE user_id=%s AND exchange_name=%s AND exchange_order_id=%s AND id<>%s
                     LIMIT 1
                 """, (user_id, row["exchange_name"], exchange_order_id, order_id))
-                if cur.fetchone():
-                    raise ValueError("Exchange order ID is already linked to another local order")
-            if action == "attach_exchange_order":
-                cur.execute("""
+            if cur.fetchone():
+                raise ValueError("Exchange order ID is already linked to another local order")
+            cur.execute("""
                     UPDATE bot_orders SET exchange_order_id=%s, exchange_symbol=%s,
                         status='sent', updated_at=NOW()
                     WHERE user_id=%s AND id=%s
                 """, (exchange_order_id, exchange_order["symbol"], user_id, order_id))
-                if locked[7]:
-                    cur.execute("""
+            if locked["decision_id"]:
+                cur.execute("""
                         UPDATE bot_decisions SET status='awaiting_exchange', updated_at=NOW()
                         WHERE user_id=%s AND id=%s AND bot_id=%s
-                    """, (user_id, locked[7], row["bot_id"]))
-            else:
-                cur.execute("""
-                    UPDATE bot_orders SET status='rejected', updated_at=NOW()
-                    WHERE user_id=%s AND id=%s
-                """, (user_id, order_id))
-                if locked[7]:
-                    cur.execute("""
-                        UPDATE bot_decisions SET status='failed_execution', updated_at=NOW()
-                        WHERE user_id=%s AND id=%s AND bot_id=%s
-                    """, (user_id, locked[7], row["bot_id"]))
+                    """, (user_id, locked["decision_id"], row["bot_id"]))
             cur.execute("""
                 INSERT INTO bot_order_recovery_events
                     (user_id, order_id, action, exchange_order_id, operator_id, evidence_reference)
@@ -214,9 +171,8 @@ def recover_order(*, user_id: int, order_id: int, action: str,
     finally:
         conn.close()
 
-    result = {"order_id": order_id, "action": action, "status": "sent" if exchange_order_id else "rejected"}
-    if exchange_order_id:
-        result["reconciliation"] = reconcile_live_orders(user_id=user_id, order_id=order_id)
+    result = {"order_id": order_id, "action": action, "status": "sent"}
+    result["reconciliation"] = reconcile_live_orders(user_id=user_id, order_id=order_id)
     return result
 
 

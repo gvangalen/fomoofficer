@@ -276,6 +276,20 @@ jobs:
   security-baseline:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: securityqa
+          POSTGRES_PASSWORD: local-security-ci-only
+          POSTGRES_DB: fomo_security_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U securityqa -d fomo_security_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout repository
@@ -299,11 +313,37 @@ jobs:
         env:
           JWT_SECRET_KEY: test-jwt-secret-key-for-platform-security-tests-123
           ENCRYPTION_KEY: sT0oqYH7C78mMKBYz4MWVR84zDl6QwVn-fC3jNpt7NE=
+          LOCAL_POSTGRES_TEST_DSN: postgresql+asyncpg://securityqa:local-security-ci-only@127.0.0.1:5432/fomo_security_ci
+          OPENAI_API_KEY: ""
         run: |
-          pytest -q \
+          pytest -q --junitxml=security-gate.xml \
             backend/fomoofficer-backend/backend/tests/test_security_phase8.py \
             backend/fomoofficer-backend/backend/tests/test_security_phase9.py \
-            backend/fomoofficer-backend/backend/tests/test_security_phase10.py
+            backend/fomoofficer-backend/backend/tests/test_security_phase10.py \
+            backend/fomoofficer-backend/backend/tests/test_two_account_security_runtime.py \
+            backend/fomoofficer-backend/backend/tests/test_cfo_security_sprint.py \
+            backend/fomoofficer-backend/backend/tests/test_finn_memory_nomination_service.py \
+            backend/fomoofficer-backend/backend/tests/test_access_session_revocation.py \
+            backend/fomoofficer-backend/backend/tests/test_provider_data_policy.py \
+            backend/fomoofficer-backend/backend/tests/test_finn_v2_tool_ownership.py \
+            backend/fomoofficer-backend/backend/tests/test_finn_v2_cutover_action_safety.py \
+            backend/fomoofficer-backend/backend/tests/test_finn_v2_replay_protection.py \
+            backend/fomoofficer-backend/backend/tests/test_live_manual_preflight_binding.py \
+            backend/fomoofficer-backend/backend/tests/test_live_execution_concurrency_postgres.py \
+            backend/fomoofficer-backend/backend/tests/test_live_worker_crash_postgres.py \
+            backend/fomoofficer-backend/backend/tests/test_recovery_ack_postgres.py \
+            backend/fomoofficer-backend/backend/tests/test_bot_service.py \
+            backend/fomoofficer-backend/backend/tests/test_bot_live_reconciliation.py \
+            backend/fomoofficer-backend/backend/tests/test_live_client_order_recovery.py \
+            backend/fomoofficer-backend/backend/tests/test_recover_uncertain_bot_order.py \
+            backend/fomoofficer-backend/backend/tests/test_bot_live_auto_risk.py \
+            backend/fomoofficer-backend/backend/tests/test_exchange_key_safety.py
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          suites = ET.parse("security-gate.xml").getroot().findall("testsuite")
+          assert suites and sum(int(s.get("tests", 0)) for s in suites) > 0
+          assert all(int(s.get("skipped", 0)) == 0 for s in suites), "Security gate must not skip tests"
+          PY
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

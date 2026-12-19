@@ -30,6 +30,9 @@ from backend.domain.finn_dca_plan_contract import (
     confirmed_dca_amount_bounds, dca_due_on_date, dca_execution_period,
     is_confirmed_dca_amount_rule,
 )
+from backend.domain.live_order_fee_policy import (
+    live_buy_cash_ceiling, live_pending_cash_ceiling, live_sell_quantity_ceiling,
+)
 
 logger = logging.getLogger(__name__)
 LIVE_EXECUTION_STALE_AFTER_MINUTES = 60
@@ -1600,6 +1603,9 @@ class BotService:
         if not bot.get("is_live"):
             return {"ok": True, "checks": []}
 
+        exact_buy = bot.get("market_id") is not None and payload.side == "buy"
+        if exact_buy:
+            notional = float(live_buy_cash_ceiling(payload.quantity, payload.price))
         checks = []
         symbol = str(payload.symbol or bot.get("symbol") or "").upper()
         if notional > LIVE_MAX_MANUAL_ORDER_EUR:
@@ -1613,10 +1619,14 @@ class BotService:
         live_daily_spend = await self.repository.get_live_daily_spend(user_id, date.today())
         pending_orders = await self.repository.get_live_pending_order_exposure(user_id)
         pending_buys = [order for order in pending_orders if order.get("side") == "buy"]
-        pending_notional = sum(float(order.get("notional_eur") or 0) for order in pending_buys)
+        try:
+            pending_notional = sum(float(live_pending_cash_ceiling(order["notional_eur"]))
+                                   for order in pending_buys)
+        except (ValueError, KeyError, TypeError, InvalidOperation) as exc:
+            raise HTTPException(503, "Openstaande live orders konden niet veilig worden berekend.") from exc
         if not isfinite(pending_notional) or pending_notional < 0:
             raise HTTPException(503, "Openstaande live orders konden niet veilig worden berekend.")
-        if payload.side == "buy" and LIVE_PORTFOLIO_DAILY_LIMIT_EUR > 0 and (live_daily_spend + pending_notional + notional) > (LIVE_PORTFOLIO_DAILY_LIMIT_EUR + 0.01):
+        if payload.side == "buy" and LIVE_PORTFOLIO_DAILY_LIMIT_EUR > 0 and (live_daily_spend + pending_notional + notional) > (LIVE_PORTFOLIO_DAILY_LIMIT_EUR + (0 if exact_buy else 0.01)):
             raise HTTPException(409, {
                 "code": "LIVE_PORTFOLIO_DAILY_LIMIT",
                 "message": f"Live daglimiet portfolio overschreden: {live_daily_spend + pending_notional + notional:g} EUR > {LIVE_PORTFOLIO_DAILY_LIMIT_EUR:g} EUR.",
@@ -1634,7 +1644,7 @@ class BotService:
             total_equity = portfolio["total_equity"]
             current_position_value = portfolio["current_position_value"]
             asset_position_value = portfolio["asset_values"].get(symbol, 0.0)
-            pending_asset_value = sum(float(order.get("notional_eur") or 0)
+            pending_asset_value = sum(float(live_pending_cash_ceiling(order["notional_eur"]))
                                       for order in pending_buys if str(order.get("symbol") or "").upper() == symbol)
             if total_equity > 0:
                 projected_portfolio_exposure_pct = round(((current_position_value + pending_notional + notional) / total_equity) * 100, 2)
@@ -1913,18 +1923,24 @@ class BotService:
             raise HTTPException(400, f"Minimale ordergrootte niet gehaald (Min {min_order} EUR)")
 
         if payload.side == "buy":
+            exact_live = bot.get("is_live") and bot.get("market_id") is not None
+            if exact_live:
+                # Check the ceiling, not the rounded gross order amount. Do
+                # not increase the actual quantity or the stored order price.
+                notional = float(live_buy_cash_ceiling(payload.quantity, payload.price))
+            tolerance = 0 if exact_live else 0.01
             invested = abs(float(stats.get("executed_cash", 0)))
             total_budget = float(bot.get("budget_total_eur", 0))
-            if total_budget > 0 and (invested + notional) > (total_budget + 0.01):
+            if total_budget > 0 and (invested + notional) > (total_budget + tolerance):
                 raise HTTPException(400, f"Totaal budget overschreden (Max {total_budget} EUR)")
 
             daily_limit = float(bot.get("budget_daily_limit_eur", 0))
             today_spent = float(stats.get("today_spent", 0))
-            if daily_limit > 0 and (today_spent + notional) > (daily_limit + 0.01):
+            if daily_limit > 0 and (today_spent + notional) > (daily_limit + tolerance):
                 raise HTTPException(400, f"Daglimiet overschreden (Max {daily_limit} EUR, vandaag al {today_spent} EUR besteed)")
 
             max_order = float(bot.get("budget_max_order_eur", 0))
-            if max_order > 0 and notional > (max_order + 0.01):
+            if max_order > 0 and notional > (max_order + tolerance):
                 raise HTTPException(400, f"Maximale ordergrootte overschreden (Max {max_order} EUR)")
 
             guardrails = apply_guardrails(
@@ -1943,7 +1959,9 @@ class BotService:
             )
             if not guardrails.get("allowed", False):
                 raise HTTPException(400, guardrails.get("reason") or "Order geblokkeerd door bot guardrails.")
-            if float(guardrails.get("adjusted_amount_eur") or 0) + 0.001 < notional:
+            if exact_live and notional > float(paper_cash_eur or 0):
+                raise HTTPException(400, "Onvoldoende exchange-kassaldo inclusief fee-reservering.")
+            if float(guardrails.get("adjusted_amount_eur") or 0) + (0 if exact_live else 0.001) < notional:
                 detail = ("Onvoldoende exchange-kassaldo of risicolimiet voor dit bedrag."
                           if bot.get("is_live") else
                           "Onvoldoende virtueel Paper-kassaldo voor het gevraagde bedrag.")
@@ -1951,7 +1969,10 @@ class BotService:
             return guardrails
 
         current_qty = max(float(stats.get("net_qty", 0) or 0), 0.0)
-        if payload.quantity > (current_qty + 1e-12):
+        exact_live = bot.get("is_live") and bot.get("market_id") is not None
+        required_qty = (live_sell_quantity_ceiling(payload.quantity) if exact_live
+                        else Decimal(str(payload.quantity)))
+        if required_qty > Decimal(str(current_qty)) + (Decimal("0") if exact_live else Decimal("1e-12")):
             raise HTTPException(
                 400,
                 f"Niet genoeg positie om te verkopen. Beschikbaar: {round(current_qty, 8)} {payload.symbol}."
@@ -2598,10 +2619,13 @@ class BotService:
                  if item.get("code") == "below_min_order_size"), block_reason,
             )
 
+        legacy_live = bool(bot.get("is_live") and bot.get("market_id") is None)
         return {
-            "ok": bool(guardrails.get("allowed")),
-            "blocked": not bool(guardrails.get("allowed")),
-            "message": block_reason if not guardrails.get("allowed") else None,
+            "ok": bool(guardrails.get("allowed")) and not legacy_live,
+            "blocked": not bool(guardrails.get("allowed")) or legacy_live,
+            "code": "LEGACY_LIVE_EXECUTION_UNSUPPORTED" if legacy_live else None,
+            "message": ("Nieuwe Live-orders zonder exact gecontroleerd handelspaar zijn tijdelijk geblokkeerd."
+                        if legacy_live else block_reason if not guardrails.get("allowed") else None),
             "symbol": payload.symbol,
             "side": payload.side,
             "price": price,
@@ -2657,6 +2681,11 @@ class BotService:
                 }
         if not bot.get("is_active", True):
             raise HTTPException(409, "Deze bot is gepauzeerd. Hervat de bot voordat je een order plaatst.")
+        if bot.get("is_live") and bot.get("market_id") is None:
+            raise HTTPException(409, {
+                "code": "LEGACY_LIVE_EXECUTION_UNSUPPORTED",
+                "message": "Nieuwe Live-orders zonder exact gecontroleerd handelspaar zijn tijdelijk geblokkeerd.",
+            })
         exact_live = bool(bot.get("is_live") and bot.get("market_id") is not None)
         if exact_live:
             self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True, user_id=user_id)
@@ -2835,7 +2864,8 @@ class BotService:
         cash_balance = await self._actual_cash_for_order(bot, user_id, payload.symbol) if bot.get("is_live") and payload.side == "buy" else paper_cash
         self._validate_manual_order_budget_context(bot, stats, payload, notional, cash_balance)
         if bot.get("is_live") and payload.side == "sell":
-            await self._require_live_sell_balance(user_id, payload.symbol, payload.quantity)
+            await self._require_live_sell_balance(user_id, payload.symbol,
+                float(live_sell_quantity_ceiling(payload.quantity)) if exact_live else payload.quantity)
 
         live_keys = None
         if bot.get("is_live"):
@@ -2986,10 +3016,11 @@ class BotService:
             returned_client_id_ok = (
                 not exact_live or str(returned_client_id or "") == str(payload.live_preflight_record_id)
             )
+            verified_exchange_id = exchange_id if returned_pair_ok and returned_client_id_ok else None
             await self.repository.set_exchange_order_details(
-                user_id, order_id, key.exchange_name, exchange_id or None,
+                user_id, order_id, key.exchange_name, verified_exchange_id or None,
                 exchange_symbol,
-                "sent" if exchange_id and returned_pair_ok and returned_client_id_ok else "unknown_exchange_state",
+                "sent" if verified_exchange_id else "unknown_exchange_state",
             )
             await self.session.commit()
             if not exchange_id or not returned_pair_ok or not returned_client_id_ok:
@@ -3134,7 +3165,8 @@ class BotService:
         cash_balance = await self._actual_cash_for_order(bot, user_id, payload.symbol) if bot.get("is_live") and payload.side == "buy" else paper_cash
         bot_guardrails = self._validate_manual_order_budget_context(bot, stats, payload, notional, cash_balance)
         if bot.get("is_live") and payload.side == "sell":
-            await self._require_live_sell_balance(user_id, payload.symbol, payload.quantity)
+            await self._require_live_sell_balance(user_id, payload.symbol,
+                float(live_sell_quantity_ceiling(payload.quantity)) if bot.get("market_id") is not None else payload.quantity)
 
         exact_live = bool(bot.get("is_live") and bot.get("market_id") is not None)
         # First execution rollout is limited to the exact Bitvavo BTC/EUR spot
@@ -3188,12 +3220,15 @@ class BotService:
             # swallow failures. Persist the checkpoint before reporting its ID.
             await self.session.commit()
 
+        legacy_live = bool(bot.get("is_live") and not exact_live)
         result = {
-            "ok": not exact_live or exact_live_enabled,
-            "blocked": exact_live and not exact_live_enabled,
-            "code": ("EXACT_MARKET_EXECUTION_PENDING"
-                     if exact_live and not exact_live_enabled else None),
-            "message": ("Het EUR-handelspaar is gecontroleerd. Live-orderbevestiging is nog niet beschikbaar."
+            "ok": not legacy_live and (not exact_live or exact_live_enabled),
+            "blocked": legacy_live or (exact_live and not exact_live_enabled),
+            "code": ("LEGACY_LIVE_EXECUTION_UNSUPPORTED" if legacy_live else
+                     "EXACT_MARKET_EXECUTION_PENDING" if exact_live and not exact_live_enabled else None),
+            "message": ("Nieuwe Live-orders zonder exact gecontroleerd handelspaar zijn tijdelijk geblokkeerd."
+                        if legacy_live else
+                        "Het EUR-handelspaar is gecontroleerd. Live-orderbevestiging is nog niet beschikbaar."
                         if exact_live and not exact_live_enabled else None),
             "mode": "manual_order_preflight",
             "order_not_persisted": True,
@@ -3206,6 +3241,14 @@ class BotService:
             "quantity": payload.quantity,
             "price": payload.price,
             "notional_eur": notional,
+            "maximum_cash_required_eur": (
+                float(live_buy_cash_ceiling(payload.quantity, payload.price))
+                if exact_live and payload.side == "buy" else None
+            ),
+            "maximum_base_required": (
+                float(live_sell_quantity_ceiling(payload.quantity))
+                if exact_live and payload.side == "sell" else None
+            ),
             "is_live": bool(bot.get("is_live")),
             "live_preflight": live_context.get("live_preflight"),
             "decision_freshness": live_context.get("decision_freshness"),
