@@ -882,7 +882,7 @@ function AnalysisWatchlistCard({
         {visibleAssets.map((asset, index) => {
           const selected = asset.symbol === selectedSymbol && asset.quote_currency === selectedQuote;
           const score = compositeScore(asset);
-          const price = typeof asset.price === 'number' ? formatPrice(asset.price) : '—';
+          const price = marketPriceLabel(asset.price, asset.quote_currency, language === 'nl' ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US');
           const change = typeof asset.change_24h === 'number' ? asset.change_24h : null;
           const chipTone = setupStatusTone(asset);
 

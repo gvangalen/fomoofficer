@@ -199,11 +199,13 @@ jobs:
 
           changed_files="$(git diff --name-only HEAD^ HEAD)"
           # Lockfile-only dependency metadata can leave a regenerated export
-          # byte-identical; the build below remains the verification authority.
+          # byte-identical; test-only changes are not export inputs either.
+          # The build below remains the verification authority.
           frontend_source_changed="$(
             printf '%s\n' "$changed_files" |
             grep '^frontend/fomoofficer-web/' |
             grep -v '^frontend/fomoofficer-web/out/' |
+            grep -v '^frontend/fomoofficer-web/tests/' |
             grep -Ev '^frontend/fomoofficer-web/(package(-lock)?\.json)$' |
             grep -Ev '\.bak$' || true
           )"
