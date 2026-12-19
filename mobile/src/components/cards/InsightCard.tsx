@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   },
   cta: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.3,
     marginTop: theme.spacing.md,
     textTransform: 'uppercase',
@@ -68,8 +68,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.8,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   pressed: {
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.text,
     fontSize: theme.typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 23,
     marginTop: theme.spacing.sm,
   },

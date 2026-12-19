@@ -1,4 +1,6 @@
 import React from 'react';
+import { Feather } from '@expo/vector-icons';
+import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '../../constants/theme';
@@ -6,6 +8,7 @@ import { translate } from '../../i18n';
 import type { AppLanguage } from '../../preferences/AppPreferencesProvider';
 import type { MobileCoachFeedItem } from '../../services/tradamindApi';
 import { formatCoachFeedInstant } from '../../services/coachFeedTime';
+import { reviewDestinationId } from '../../services/reviewEvidence';
 import { triggerHaptic } from '../../utils/haptics';
 
 type Props = {
@@ -19,6 +22,8 @@ type Props = {
 };
 
 export function MobileFINNFeed({ events, onArchive, onDiscuss, onViewReport, onToggleHistory, history, language }: Props) {
+  const { appearance } = useAppPreferences();
+  const styles = createStyles(preferenceColors(appearance));
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -32,6 +37,7 @@ export function MobileFINNFeed({ events, onArchive, onDiscuss, onViewReport, onT
       ) : events.map((item) => (
         <View key={item.id} style={styles.item}>
           <View style={styles.row}>
+            <View style={styles.eventIcon}><Feather name={item.event_type.endsWith('_report_ready') ? 'file-text' : 'bell'} size={20} color={theme.colors.accent} /></View>
             <Text style={styles.title}>{item.title}</Text>
             {item.symbol ? <Text style={styles.symbol}>{['plan_review', 'position_risk', 'improvement_suggestion', 'analysis_ready', 'strategy_next_step', 'paper_next_step'].includes(item.event_type) && item.evidence?.trading_pair ? item.evidence.trading_pair : item.symbol}</Text> : null}
           </View>
@@ -46,13 +52,13 @@ export function MobileFINNFeed({ events, onArchive, onDiscuss, onViewReport, onT
             <View style={styles.actions}>
               <Pressable onPress={async () => {
                 await triggerHaptic('selection');
-                if (item.event_type.endsWith('_report_ready')) {
+                if (item.event_type.endsWith('_report_ready') || reviewDestinationId(item)) {
                   onViewReport(item);
                 } else {
                   onDiscuss(item);
                 }
               }} accessibilityRole="button">
-                <Text style={styles.link}>{translate(language, item.event_type.endsWith('_report_ready') ? 'finn.feedViewReport' : 'finn.feedDiscuss')}</Text>
+                <Text style={styles.link}>{reviewDestinationId(item) ? language==='nl'?'Open tradereview':language==='de'?'Trade-Review öffnen':'Open trade review' : translate(language, item.event_type.endsWith('_report_ready') ? 'finn.feedViewReport' : 'finn.feedDiscuss')}</Text>
               </Pressable>
               {item.event_type.endsWith('_report_ready') &&
                ['benchmark_unavailable', 'benchmark_available'].includes(item.evidence?.attention_kind || '') ? (
@@ -71,18 +77,19 @@ export function MobileFINNFeed({ events, onArchive, onDiscuss, onViewReport, onT
   );
 }
 
-const styles = StyleSheet.create({
-  container: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, padding: theme.spacing.md, gap: 10 },
+const createStyles = (colors: ReturnType<typeof preferenceColors>) => StyleSheet.create({
+  container: { backgroundColor: colors.surface, borderRadius: 0, paddingVertical: 6, gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { color: theme.colors.text, fontSize: 17, fontWeight: '800' },
-  item: { borderTopWidth: 1, borderTopColor: theme.colors.border, paddingTop: 12, gap: 5 },
+  heading: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  item: { borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingVertical: 16, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { color: theme.colors.text, fontWeight: '700', flexShrink: 1 },
+  title: { color: colors.text, fontSize: 16, fontWeight: '700', flex: 1 },
   symbol: { color: theme.colors.accent, fontSize: 12, fontWeight: '700' },
-  description: { color: theme.colors.text, fontSize: 13, lineHeight: 19 },
-  time: { color: theme.colors.text, opacity: 0.55, fontSize: 11 },
-  actions: { flexDirection: 'row', gap: 18, paddingTop: 6 },
-  link: { color: theme.colors.accent, fontWeight: '700', fontSize: 13 },
-  secondary: { color: theme.colors.text, opacity: 0.65, fontSize: 13 },
-  empty: { color: theme.colors.text, opacity: 0.65, paddingVertical: 12 },
+  description: { color: colors.text, fontSize: 14, lineHeight: 21 },
+  time: { color: colors.text, opacity: 0.55, fontSize: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, paddingTop: 6 },
+  eventIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#285CFF12', alignItems: 'center', justifyContent: 'center' },
+  link: { minHeight: 44, paddingVertical: 12, color: theme.colors.accent, fontWeight: '700', fontSize: 14 },
+  secondary: { minHeight: 44, paddingVertical: 12, color: colors.text, opacity: 0.65, fontSize: 14 },
+  empty: { color: colors.text, opacity: 0.65, paddingVertical: 12 },
 });

@@ -1,0 +1,92 @@
+{
+  "nl": {
+    "table": {
+      "matrix": "Matrix",
+      "computed": "Berekend",
+      "year": "Jaar",
+      "yearAverage": "Gem. jaar",
+      "totalAverage": "Gem. totaal",
+      "forwardOverview": "Forward return overzicht (geselecteerde jaren)",
+      "metric": "Metriek",
+      "numberOfYears": "Aantal jaren",
+      "positivePeriods": "Positieve periodes",
+      "negativePeriods": "Negatieve periodes",
+      "positiveChance": "Kans op positief resultaat"
+    },
+    "periods": {
+      "label": "Tijdsinterval",
+      "day": "Dag",
+      "week": "Week",
+      "month": "Maand",
+      "quarter": "Kwartaal",
+      "year": "Jaar"
+    },
+    "bands": {
+      "heavy_pressure": "Zwaar onder druk",
+      "pressure": "Onder druk",
+      "no_direction": "Geen duidelijke richting",
+      "gaining_strength": "De markt trekt aan",
+      "strong": "Sterke markt"
+    }
+  },
+  "en": {
+    "table": {
+      "matrix": "Matrix",
+      "computed": "Computed",
+      "year": "Year",
+      "yearAverage": "Avg. year",
+      "totalAverage": "Avg. total",
+      "forwardOverview": "Forward return overview (selected years)",
+      "metric": "Metric",
+      "numberOfYears": "Number of years",
+      "positivePeriods": "Positive periods",
+      "negativePeriods": "Negative periods",
+      "positiveChance": "Chance of positive outcome"
+    },
+    "periods": {
+      "label": "Time interval",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "quarter": "Quarter",
+      "year": "Year"
+    },
+    "bands": {
+      "heavy_pressure": "Heavy pressure",
+      "pressure": "Under pressure",
+      "no_direction": "No clear direction",
+      "gaining_strength": "Gaining strength",
+      "strong": "Strong market"
+    }
+  },
+  "de": {
+    "table": {
+      "matrix": "Matrix",
+      "computed": "Computed",
+      "year": "Year",
+      "yearAverage": "Avg. year",
+      "totalAverage": "Avg. total",
+      "forwardOverview": "Forward return overview (selected years)",
+      "metric": "Metric",
+      "numberOfYears": "Number of years",
+      "positivePeriods": "Positive periods",
+      "negativePeriods": "Negative periods",
+      "positiveChance": "Chance of positive outcome"
+    },
+    "periods": {
+      "label": "Time interval",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "quarter": "Quarter",
+      "year": "Year"
+    },
+    "bands": {
+      "heavy_pressure": "Stark unter Druck",
+      "pressure": "Unter Druck",
+      "no_direction": "Keine klare Richtung",
+      "gaining_strength": "Der Markt wird stärker",
+      "strong": "Starker Markt"
+    }
+  }
+}

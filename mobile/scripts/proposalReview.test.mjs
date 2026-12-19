@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { proposalHasConfirmableReview } from '../src/services/proposalReview.ts';
+import { proposalHasConfirmableReview, mobileChatProposalAllowed, mobileProposalSnapshotConfirmable } from '../src/services/proposalReview.ts';
 
 const proposal = (operation_type, requested_state) => ({ operation_type, requested_state });
 
@@ -43,4 +43,22 @@ test('manual trade plan review needs complete risk and cannot execute', () => {
   assert.equal(proposalHasConfirmableReview(proposal('create_manual_trade_plan', { ...plan, executable: true })), false);
   assert.equal(proposalHasConfirmableReview(proposal('create_manual_trade_plan', { ...plan, targets: [] })), false);
   assert.equal(proposalHasConfirmableReview(proposal('create_manual_trade_plan', { ...plan, max_loss_quote: null })), false);
+});
+
+test('mobile chat enables reviewed planning operations but keeps Live execution unavailable', () => {
+  for (const operation_type of ['save_trader_profile','select_asset','save_trade_plan','create_setup','update_setup','create_strategy','create_bot','create_manual_trade_plan']) {
+    assert.equal(mobileChatProposalAllowed({operation_type}),true);
+  }
+  for (const operation_type of ['manual_order','activate_live_bot','portfolio_rebalance','unknown_action']) {
+    assert.equal(mobileChatProposalAllowed({operation_type}),false);
+  }
+  assert.equal(mobileChatProposalAllowed({operation_type:'update_bot',before_state:{is_live:false}}),true);
+  assert.equal(mobileChatProposalAllowed({operation_type:'update_bot',before_state:{is_live:true}}),false);
+  assert.equal(mobileChatProposalAllowed({operation_type:'update_bot',before_state:{}}),false);
+});
+
+test('refetched confirmation fails closed if paper boundary, expiry, status or payload changes',()=>{
+ const p={operation_type:'update_bot',before_state:{is_live:false},requested_state:{name:'Paper'},proposal_id:'p',payload_hash:'hash',status:'pending_confirmation',expires_at:'2030-01-01T00:00:00Z'};
+ const now=Date.parse('2029-01-01T00:00:00Z');assert.equal(mobileProposalSnapshotConfirmable(p,p,now),true);
+ for(const patch of [{before_state:{is_live:true}},{before_state:{}},{expires_at:'invalid'},{expires_at:'2020-01-01T00:00:00Z'},{status:'executed'},{payload_hash:'changed'},{requested_state:{}},{operation_type:'activate_live_bot'}]) assert.equal(mobileProposalSnapshotConfirmable({...p,...patch},p,now),false);
 });

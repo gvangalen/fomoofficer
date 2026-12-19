@@ -26,7 +26,7 @@ export type AssistantHistoryMessage = {
 export type AssistantRuntimeContext = {
   time_zone?: string;
   page_type?: string;
-  symbol?: string;
+  symbol?: string | null;
   quote_currency?: string | null;
   feed_item_id?: string;
   feed_draft_edited?: boolean;

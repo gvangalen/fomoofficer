@@ -1,6 +1,8 @@
 import { ReactNode, useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { DesktopWorkspaceFrame } from '../workspace/DesktopWorkspaceFrame';
 
 import { theme } from '../../constants/theme';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
@@ -20,13 +22,14 @@ export function ScreenContainer({
   children,
   scroll = true,
   refreshingEnabled = true,
-  contentInsetBottom = 112,
+  contentInsetBottom = 180,
   refreshing: externalRefreshing,
   onRefresh,
   edgeToEdge = false,
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshing = externalRefreshing ?? refreshing;
 
@@ -44,29 +47,29 @@ export function ScreenContainer({
 
   if (!scroll) {
     return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
         <View
           style={[
             styles.staticContent,
-            { backgroundColor: colors.background },
-            edgeToEdge && { paddingHorizontal: 0 },
+            { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background },
+            edgeToEdge && { paddingHorizontal: 16 },
           ]}
         >
-          {children}
+          <DesktopWorkspaceFrame>{children}</DesktopWorkspaceFrame>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
       <ScrollView
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: contentInsetBottom },
-          edgeToEdge && { paddingHorizontal: 0 },
+          { paddingBottom: Math.max(contentInsetBottom, 156 + insets.bottom) },
+          edgeToEdge && { paddingHorizontal: 16 },
         ]}
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
@@ -79,7 +82,7 @@ export function ScreenContainer({
         }
         showsVerticalScrollIndicator={false}
       >
-        {children}
+        <DesktopWorkspaceFrame>{children}</DesktopWorkspaceFrame>
       </ScrollView>
     </SafeAreaView>
   );
@@ -91,8 +94,8 @@ const styles = StyleSheet.create({
     gap: 8,
     minWidth: '100%',
     width: '100%',
-    paddingHorizontal: 0,
-    paddingTop: 0,
+    paddingHorizontal: 16,
+    paddingTop: 20,
   },
   scroll: {
     marginTop: 0,
@@ -107,7 +110,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: '100%',
     width: '100%',
-    paddingHorizontal: 0,
-    paddingTop: 0,
+    paddingHorizontal: 16,
+    paddingTop: 20,
   },
 });

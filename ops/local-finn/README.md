@@ -38,3 +38,13 @@ entry, unchanged virtual cash, and both portfolio snapshots. The probe refuses
 any environment other than the exact local PostgreSQL and Redis endpoints.
 It uses synthetic indicator history, so it does not establish a production
 provider's behavior or replace authenticated live QA.
+
+For report/PDF integration tests, run `ops/local-finn/finn-local.sh reports-schema`
+after the normal schema bootstrap/migrations. Historical report tables predate
+those migrations; this opt-in helper completes the current daily/period/snapshot
+write contracts only in the disposable loopback `finn_local` database under the
+`finn_local` user. It refuses another app environment or database. It is not a
+production migration. Use a separate local report/AI worker and set
+`REPORT_PRINT_BASE_URL` to a local desktop print server whose
+`NEXT_PUBLIC_API_BASE_URL` points to the same test API; never use production
+credentials or a production print origin for this test.

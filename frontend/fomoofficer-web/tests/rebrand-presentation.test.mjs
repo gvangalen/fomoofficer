@@ -19,9 +19,20 @@ test("the public web and mobile entry points introduce CFO under the Fomo Office
   assert.match(read("../../mobile/src/i18n/index.ts"), /Updates van CFO/);
   assert.match(read("../../mobile/src/services/assistantEnvelopeMapper.ts"), /Voorstel van CFO/);
   assert.match(read("../../mobile/src/components/assistant/FinnOverlaySheet.tsx"), /headerTitle[^\n]*>CFO<\/Text>/);
-  assert.match(read("../../mobile/src/screens/ReportScreen.tsx"), /CFO REPORTING/);
-  assert.match(read("../../mobile/src/components/layout/WorkspaceHeader.tsx"), />CFO<\/Text>/);
-  assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), /Vraag CFO over jouw plan/);
+  assert.match(read("../../mobile/src/screens/ReportScreen.tsx"), /<DesktopPageHeader page="report"/);
+  const mobileReportCopy = JSON.parse(read("../../mobile/src/components/workspace/desktopPageCopy.json"));
+  for (const locale of ["nl", "en", "de"]) {
+    assert.match(mobileReportCopy[locale].report.title, /Fomo Officer/);
+    assert.match(mobileReportCopy[locale].report.subtitle, /CFO/);
+  }
+  assert.match(read("../../mobile/src/components/workspace/DesktopPageHeader.tsx"), /content\.subtitle/);
+  assert.match(read("../../mobile/src/components/layout/WorkspaceHeader.tsx"), />Fomo Officer<\/Text>/);
+  assert.match(read("../../mobile/src/screens/CFOScreen.tsx"), />CFO<\/Text>/);
+  assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), /Open CFO-chat/);
+  const composer = read("../../mobile/src/components/layout/FloatingFinnComposer.tsx");
+  for (const label of ["Vraag CFO…", "Ask CFO…", "Frag CFO…"]) {
+    assert.ok(composer.includes(label), `Localized full-width chat entry keeps CFO branding: ${label}`);
+  }
   assert.match(read("../../mobile/src/screens/WatchlistScreen.tsx"), /label: 'Vraag CFO'/);
   assert.match(read("../../mobile/src/screens/AutomationScreen.tsx"), /Vraag CFO om extra botuitleg/);
   assert.doesNotMatch(read("../../mobile/src/services/finnRunPolling.ts"), /FINN run identity changed/);

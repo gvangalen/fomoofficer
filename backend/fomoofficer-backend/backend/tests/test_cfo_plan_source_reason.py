@@ -1,7 +1,7 @@
 """Public regressions from the owner-visible 830a live QA handoff."""
 import asyncio
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -28,21 +28,26 @@ def test_latest_status_repository_selects_persisted_reason_under_same_owner():
     assert result['reason_json']==[SAVED]
 
 
-@pytest.mark.parametrize('status,is_exit', [('no_proposal',False),('skipped',False),('executed',True)])
-def test_bot_status_separates_saved_cause_from_guardrail_outcome(status,is_exit):
+@pytest.mark.parametrize('status,is_exit,age_hours,expected_state', [
+    ('no_proposal',False,0,'no_proposal'),
+    ('no_proposal',False,48,'stale'),
+    ('skipped',False,0,None),('executed',True,0,None),
+])
+def test_bot_status_separates_saved_cause_from_guardrail_outcome(status,is_exit,age_hours,expected_state):
+    decision_ts = datetime.now(timezone.utc) - timedelta(hours=age_hours)
     class Decisions:
         async def get_latest_bot_decision(self, user_id, bot_id):
             assert (user_id,bot_id)==(17,130)
             return dict(id=901,bot_id=130,action='sell' if is_exit else 'hold',
                         status='planned' if status=='no_proposal' else status,decision_kind='paper_exit' if is_exit else 'assessment',
-                        decision_ts=datetime(2026,12,18,20,45,18,tzinfo=timezone.utc),
+                        decision_ts=decision_ts,
                         scores_json={'guardrails_result': {'allowed': False, 'original_amount_eur': 0, 'adjusted_amount_eur': 0, 'reason': 'Er is voor deze beslissing geen koopvoorstel.'}} if status=='no_proposal' else {},reason_json=[SAVED])
     adapter=BotToolAdapter();adapter.repository=Decisions();adapter.bot_service=BotService(object())
     latest=asyncio.run(adapter.execute_status(user_id=17,bot={'id':130,'is_live':False}))['data'].latest_decision
     assert latest['decision_reason']==latest['reason']==SAVED
     if status=='no_proposal':
         assert latest['guardrail_reason']=='Er is voor deze beslissing geen koopvoorstel.'
-        assert latest['safety_state']=='no_proposal'
+        assert latest['safety_state']==expected_state
     if is_exit:
         assert latest['guardrail_reason'] is None
         assert latest['safety_state'] is None

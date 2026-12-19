@@ -1,0 +1,35 @@
+{
+  "nl": {
+    "eyebrow": "Uitvoering",
+    "title": "Strategieën",
+    "subtitle": "Zet je setups om in duidelijke uitvoering en houd je handelsdiscipline strak.",
+    "activePlans": "Actieve plannen",
+    "total": "Totaal",
+    "overview": "Overzicht",
+    "searchPlaceholder": "Zoek strategieën...",
+    "newTitle": "Nieuwe strategie",
+    "newDescription": "Voeg een nieuwe strategie toe die past bij je setup en uitvoeringsstijl"
+  },
+  "en": {
+    "eyebrow": "Execution",
+    "title": "Strategies",
+    "subtitle": "Turn your setups into clear execution and keep your trading discipline tight.",
+    "activePlans": "Active plans",
+    "total": "Total",
+    "overview": "Overview",
+    "searchPlaceholder": "Search strategies...",
+    "newTitle": "New strategy",
+    "newDescription": "Add a new strategy that fits your setup and execution style"
+  },
+  "de": {
+    "eyebrow": "Execution",
+    "title": "Strategies",
+    "subtitle": "Turn your setups into clear execution and keep your trading discipline tight.",
+    "activePlans": "Active plans",
+    "total": "Total",
+    "overview": "Overview",
+    "searchPlaceholder": "Search strategies...",
+    "newTitle": "New strategy",
+    "newDescription": "Add a new strategy that fits your setup and execution style"
+  }
+}

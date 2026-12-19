@@ -48,8 +48,8 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.7,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   reason: {
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   score: {
     color: theme.colors.text,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   scoreBox: {
     alignItems: 'center',
@@ -75,15 +75,15 @@ const styles = StyleSheet.create({
   },
   scoreLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     textTransform: 'uppercase',
   },
   state: {
     color: theme.colors.text,
     fontSize: 20,
-    fontWeight: '900',
-    lineHeight: 24,
+    fontWeight: '700',
+    lineHeight: 28,
     marginTop: 5,
     maxWidth: 210,
   },

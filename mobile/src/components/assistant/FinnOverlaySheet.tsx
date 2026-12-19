@@ -1,3 +1,5 @@
+import { BrandMark } from '../assets/BrandMark';
+import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -12,6 +14,8 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { mobileChatProposalAllowed, mobileProposalSnapshotConfirmable, proposalHasConfirmableReview } from '../../services/proposalReview';
+import { GlassBackdrop } from '../layout/GlassBackdrop';
 import { theme } from '../../constants/theme';
 import { translate } from '../../i18n';
 import { useIntelligenceContext } from '../../contexts/ActiveIntelligenceContext';
@@ -26,12 +30,13 @@ import type { AssistantFeedItem } from '../../types/assistant';
 import { triggerHaptic } from '../../utils/haptics';
 
 type FinnOverlaySheetProps = {
+  initialProposalId?: string;
   contextMetric?: string;
   feedItemId?: string;
   onClose: () => void;
   prefill?: string;
   source?: string;
-  symbol?: string;
+  symbol?: string | null;
   quoteCurrency?: string | null;
   query: string;
   onQueryChange: Dispatch<SetStateAction<string>>;
@@ -50,10 +55,10 @@ function renderAssistantText(value: string) {
   );
 }
 
-export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
+export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const { context, updateContext } = useIntelligenceContext();
+  const { context } = useIntelligenceContext();
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -68,6 +73,11 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
+  const proposalLock = useRef(false);
+  const messagesRef = useRef<ScrollView>(null);
+  const followLatest = useRef(true);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; requestSequence.current += 1; activeRequest.current?.abort(); }; }, []);
   const copy = language === 'nl'
     ? { placeholder: 'Vraag CFO wat dit betekent voor jouw plan...', addAsset: 'Asset toevoegen', addIndicator: 'Indicator toevoegen', addAssetPrompt: 'Help me een asset toe te voegen.', addIndicatorPrompt: 'Help me een indicator toe te voegen.', newConversation: 'Nieuw gesprek', savedPlans: 'Tradeplannen', emptyPlans: 'Nog geen opgeslagen tradeplannen.', noOrder: 'Alleen een plan; geen order.', error: 'CFO kon je vraag niet beantwoorden', retry: 'Opnieuw', working: 'CFO verwerkt je vraag...', stopped: 'Antwoord gestopt.', starters: ['Controleer mijn plan', 'Wat vraagt mijn aandacht?', 'Leg mijn score uit'], prompts: ['Controleer mijn huidige plan.', 'Wat vraagt nu mijn aandacht op basis van mijn plannen?', 'Leg de huidige score voor deze asset uit.'] }
     : language === 'de'
@@ -98,7 +108,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
     setPendingFeedItemId(feedItemId);
   }, [feedItemId]);
 
-  const activeSymbol = symbol || context.asset;
+  const { symbol: activeSymbol, quoteCurrency: activeQuote } = resolveFinnOverlayScope(context, { symbol, quoteCurrency });
   const activeTimeframe = String(context.timeframe || '1D').toUpperCase();
   const activeWorkspace = context.screen || context.page || 'Analysis';
   const workspaceLabels: Record<string, Parameters<typeof translate>[1]> = {
@@ -109,25 +119,19 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
     Reflection: 'workspace.reflection',
     Settings: 'workspace.settings',
   };
-  const contextInstrument = feedItemId && quoteCurrency ? `${activeSymbol}/${quoteCurrency}` : activeSymbol;
-  const contextLine = `${workspaceLabels[activeWorkspace] ? translate(language, workspaceLabels[activeWorkspace]) : activeWorkspace} · ${contextInstrument}`;
+  const contextInstrument = activeSymbol ? activeQuote ? `${activeSymbol}/${activeQuote}` : activeSymbol : null;
+  const contextLine = `${workspaceLabels[activeWorkspace] ? translate(language, workspaceLabels[activeWorkspace]) : activeWorkspace}${contextInstrument ? ` · ${contextInstrument}` : ''}`;
 
   const apiContext = useMemo(
     () => ({
-      page_type: 'FINN',
+      page_type: activeWorkspace,
       symbol: activeSymbol,
-      quote_currency: quoteCurrency || (activeSymbol === context.asset ? context.quoteCurrency : null),
+      quote_currency: activeQuote,
       timeframe: activeTimeframe,
       ...(pendingFeedItemId ? { feed_item_id: pendingFeedItemId } : {}),
     }),
-    [activeSymbol, activeTimeframe, context.asset, context.quoteCurrency, pendingFeedItemId, quoteCurrency],
+    [activeSymbol, activeQuote, activeTimeframe, activeWorkspace, pendingFeedItemId],
   );
-
-  useEffect(() => {
-    if (symbol && symbol !== context.asset) {
-      updateContext({ asset: symbol, screen: activeWorkspace });
-    }
-  }, [activeWorkspace, context.asset, symbol, updateContext]);
 
   useEffect(() => {
     if (prefill) {
@@ -135,12 +139,24 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
       return;
     }
     if (contextMetric) {
-      setQuery(`Explain ${contextMetric} for ${activeSymbol}.`);
+      setQuery(`Explain ${contextMetric}${activeSymbol ? ` for ${activeSymbol}` : ''}.`);
     }
   }, [activeSymbol, contextMetric, prefill, setQuery]);
 
   const visibleMessages = messages.filter((item) => item.type === 'message');
 
+  useEffect(() => {
+    if (!followLatest.current) return;
+    const frame = requestAnimationFrame(() => messagesRef.current?.scrollToEnd({ animated: false }));
+    return () => cancelAnimationFrame(frame);
+  }, [visibleMessages.length, sending, showSavedPlans]);
+  useEffect(() => {
+    if (!initialProposalId) return;
+    let cancelled = false;
+    assistantApi.v2Proposal(initialProposalId).then(proposal => { if (!cancelled) setManualPlanProposal(proposal); })
+      .catch(() => { if (!cancelled) setProposalError(translate(language, 'finn.proposalDetailsMissing')); });
+    return () => { cancelled = true; };
+  }, [initialProposalId, language]);
   async function updateFeedback(item: Extract<AssistantFeedItem, { type: 'message' }>, rating: 'up' | 'down', reason: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null = null) {
     if (!item.runId || feedbackSavingId) return;
     setFeedbackSavingId(item.id);
@@ -163,6 +179,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
   async function handleSend(prompt?: string, retry = false) {
     const trimmed = (prompt ?? query).trim();
     if (!trimmed || sending || proposalSaving) return;
+    followLatest.current = true;
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -202,7 +219,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
       if (proposalId) {
         try {
           const review = await assistantApi.v2Proposal(proposalId);
-          if (requestId === requestSequence.current && review.operation_type === 'create_manual_trade_plan') {
+          if (requestId === requestSequence.current) {
             setManualPlanProposal(review);
           }
         } catch {
@@ -229,32 +246,43 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
     setMessages((current) => [...current, { id: `stopped-${Date.now()}`, role: 'assistant', text: copy.stopped, type: 'message' }]);
   }
 
-  async function confirmManualPlan() {
-    if (!manualPlanProposal || proposalSaving) return;
+  async function confirmProposal() {
+    if (!manualPlanProposal || proposalSaving || proposalLock.current) return;
+    if (!mobileChatProposalAllowed(manualPlanProposal) || !proposalHasConfirmableReview(manualPlanProposal) || !['draft', 'pending_confirmation'].includes(manualPlanProposal.status) || !Number.isFinite(Date.parse(manualPlanProposal.expires_at)) || Date.parse(manualPlanProposal.expires_at) <= Date.now()) { setProposalError(translate(language, 'finn.proposalMobileBlocked')); return; }
+    proposalLock.current = true;
     setProposalSaving(true);
     setProposalError(null);
     try {
       const current = await assistantApi.v2Proposal(manualPlanProposal.proposal_id);
-      if (current.payload_hash !== manualPlanProposal.payload_hash || !current.payload_hash) {
+      if (!mounted.current) return;
+      if (!mobileProposalSnapshotConfirmable(current, manualPlanProposal)) {
         throw new Error('proposal_changed_since_review');
       }
       const result = await assistantApi.confirmAndExecuteV2Proposal(
         current.proposal_id, current.review_target_name, current.payload_hash,
       );
-      if (!['succeeded', 'already_executed'].includes(result.status)) {
+      if (!mounted.current) return;
+      if (!['succeeded', 'already_executed', 'started'].includes(result.status)) {
         throw new Error(result.error_codes?.join(', ') || result.status);
       }
       setManualPlanProposal(null);
-      setMessages((items) => [...items, { id: `plan-saved-${Date.now()}`, role: 'assistant', type: 'message', text: translate(language, 'finn.manualTradeSaved') }]);
+      setMessages((items) => [...items, { id: `plan-saved-${Date.now()}`, role: 'assistant', type: 'message', text: result.status === 'started' ? (language === 'nl' ? 'De actie wordt verwerkt. Controleer het resultaat in de werkruimte.' : 'The action is processing. Check the result in your workspace.') : translate(language, current.operation_type === 'create_manual_trade_plan' ? 'finn.manualTradeSaved' : 'finn.proposalSaved') }]);
       if (showSavedPlans) {
         const list = await assistantApi.manualTradePlans();
         setSavedPlans(Array.isArray(list.items) ? list.items : []);
       }
     } catch (error) {
-      setProposalError(error instanceof Error ? error.message : String(error));
+      if (mounted.current) setProposalError(error instanceof Error ? error.message : String(error));
     } finally {
-      setProposalSaving(false);
+      proposalLock.current = false; if (mounted.current) setProposalSaving(false);
     }
+  }
+  async function cancelProposal() {
+    if (!manualPlanProposal || proposalLock.current) return;
+    proposalLock.current = true; setProposalSaving(true); setProposalError(null);
+    try { await assistantApi.cancelV2Proposal(manualPlanProposal.proposal_id); if (mounted.current) setManualPlanProposal(null); }
+    catch (e) { if (mounted.current) setProposalError(e instanceof Error ? e.message : 'Cancellation failed'); }
+    finally { proposalLock.current = false; if (mounted.current) setProposalSaving(false); }
   }
 
   function applyQuickAction(kind: 'asset' | 'indicator') {
@@ -270,11 +298,9 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
       >
         <View style={styles.sheetWrap} pointerEvents="box-none">
           <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+            <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: appearance === 'light' ? '#FCFDFE' : colors.surface }]}>
               <View style={styles.headerIdentity}>
-                <View style={styles.logo}>
-                  <Text style={styles.logoText}>F</Text>
-                </View>
+                <BrandMark size={28} color={colors.text}/>
                 <View style={styles.headerCopy}>
                   <Text style={[styles.headerTitle, { color: colors.text }]}>CFO</Text>
                   <Text style={[styles.headerContext, { color: colors.textMuted }]}>{contextLine}</Text>
@@ -301,7 +327,7 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                 }} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
                   <Feather color={colors.text} name="plus" size={22} />
                 </Pressable>
-                <Pressable onPress={onClose} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+                <Pressable disabled={proposalSaving} onPress={onClose} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
                   <Feather color={colors.text} name="x" size={26} />
                 </Pressable>
               </View>
@@ -342,6 +368,11 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                   </View>;
                 })}
               </ScrollView> : <ScrollView
+                  ref={messagesRef}
+                  onContentSizeChange={() => { if (followLatest.current) messagesRef.current?.scrollToEnd({ animated: false }); }}
+                  onLayout={() => { if (followLatest.current) messagesRef.current?.scrollToEnd({ animated: false }); }}
+                  scrollEventThrottle={16}
+                  onScroll={({ nativeEvent }) => { followLatest.current = nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height - nativeEvent.contentOffset.y < 80; }}
                   style={styles.messages}
                   contentContainerStyle={styles.feed}
                   keyboardShouldPersistTaps="handled"
@@ -362,8 +393,11 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                           styles.message,
                           {
                             alignSelf: isUser ? 'flex-end' : 'stretch',
-                            backgroundColor: isUser ? colors.backgroundSoft : colors.surface,
-                            borderColor: isUser ? colors.border : 'transparent',
+                            backgroundColor: isUser ? appearance === 'light' ? '#EDF2FF' : '#172554' : 'transparent',
+                            borderColor: 'transparent',
+                            maxWidth: isUser ? '90%' : '100%',
+                            paddingHorizontal: isUser ? 16 : 0,
+                            paddingVertical: isUser ? 12 : 0,
                           },
                         ]}
                       >
@@ -397,10 +431,11 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                       </View>
                     );
                   })}
-                  {manualPlanProposal ? <FinnV2ProposalReviewSheetContent
-                    proposal={manualPlanProposal} error={proposalError} onConfirm={confirmManualPlan}
+                  {manualPlanProposal ? <><FinnV2ProposalReviewSheetContent
+                    proposal={manualPlanProposal} error={proposalError} onConfirm={confirmProposal}
+                    allowConfirm={mobileChatProposalAllowed(manualPlanProposal)}
                     saving={proposalSaving} language={language}
-                  /> : null}
+                  /><Pressable disabled={proposalSaving} accessibilityRole="button" onPress={() => void cancelProposal()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.text }}>{translate(language, 'finn.proposalCancel')}</Text></Pressable></> : null}
                 </ScrollView>}
 
               {sending ? <Text style={[styles.progress, { color: colors.textMuted }]}>{copy.working}</Text> : null}
@@ -415,7 +450,8 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
               ) : null}
               {feedbackError ? <Text style={[styles.errorText, { color: theme.colors.danger }]}>{feedbackError}</Text> : null}
 
-              <View style={[styles.composer, { backgroundColor: colors.backgroundSoft, borderColor: colors.border }]}>
+              <View style={[styles.composer, { borderColor: appearance === 'light' ? 'rgba(148,163,184,0.3)' : 'rgba(255,255,255,0.2)' }]}>
+                <GlassBackdrop />
                 <Pressable onPress={() => setMenuOpen((current) => !current)}
                   style={({ pressed }) => [styles.leadingAction, pressed && styles.pressed]}>
                   <Feather color={colors.textDim} name={menuOpen ? 'x' : 'plus'} size={22} />
@@ -425,9 +461,9 @@ export function FinnOverlaySheet({ contextMetric, feedItemId, onClose, prefill, 
                 <Pressable disabled={!sending && !query.trim()}
                   onPress={() => sending ? stopResponse() : void handleSend()}
                   style={({ pressed }) => [styles.sendBtn, {
-                    backgroundColor: sending || query.trim() ? theme.colors.accent : colors.border,
+                    backgroundColor: sending || query.trim() ? colors.accent : colors.border,
                   }, pressed && styles.pressed]}>
-                  <Feather color="#ffffff" name={sending ? 'square' : 'send'} size={18} />
+                  <Feather color="#FFFFFF" name={sending ? 'square' : 'send'} size={18} />
                 </Pressable>
               </View>
             </View>
@@ -449,7 +485,8 @@ const styles = StyleSheet.create({
   },
   composer: {
     alignItems: 'center',
-    borderRadius: 24,
+    borderRadius: 16,
+    overflow: 'hidden',
     borderWidth: 1,
     flexDirection: 'row',
     gap: 10,
@@ -458,17 +495,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   errorText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   feed: {
-    gap: 10,
+    gap: 24,
     paddingBottom: 20,
   },
   feedbackActions: { flexDirection: 'row', gap: 4, marginTop: 6 },
   feedbackButton: { alignItems: 'center', borderRadius: 8, height: 34, justifyContent: 'center', width: 34 },
-  feedbackLabel: { fontSize: 11, lineHeight: 16 },
+  feedbackLabel: { fontSize: 12, lineHeight: 16 },
   feedbackReason: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5 },
   feedbackReasons: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   messages: { flex: 1 },
@@ -486,7 +523,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerContext: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   headerCopy: {
@@ -500,19 +537,19 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '600',
   },
   iconBtn: {
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: 20,
     height: 40,
     justifyContent: 'center',
     width: 40,
   },
   input: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 22,
     maxHeight: 84,
     paddingVertical: 0,
   },
@@ -534,7 +571,7 @@ const styles = StyleSheet.create({
   logoText: {
     color: '#ffffff',
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   menu: {
     alignSelf: 'flex-start',
@@ -572,9 +609,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   messageText: {
-    fontSize: 14,
-    fontWeight: '500',
-    lineHeight: 20,
+    fontSize: 15,
+    fontWeight: '400',
+    lineHeight: 24,
   },
   emphasis: {
     fontWeight: '700',
@@ -588,7 +625,7 @@ const styles = StyleSheet.create({
   },
   sendBtn: {
     alignItems: 'center',
-    borderRadius: 18,
+    borderRadius: 20,
     height: 40,
     justifyContent: 'center',
     width: 40,

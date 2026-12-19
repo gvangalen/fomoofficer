@@ -49,7 +49,6 @@ export function SegmentedControl<T extends string>({
             ]}
           >
             <Text
-              numberOfLines={1}
               style={[
                 styles.label,
                 compact && styles.labelCompact,
@@ -72,13 +71,13 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flex: 1,
-    minHeight: 34,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
   itemCompact: {
-    minHeight: 24,
+    minHeight: 44,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
@@ -98,7 +97,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   shellCompact: {
-    alignSelf: 'flex-start',
+    alignSelf: 'stretch',
     gap: 4,
     padding: 4,
   },

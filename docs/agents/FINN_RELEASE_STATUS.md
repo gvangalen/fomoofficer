@@ -4,6 +4,47 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Active mobile release: PR #1786 (19 December 2026)
+
+Only active release goal in this worktree: publish PR #1786 and install its
+current signed build on the connected iPhone, per the user's explicit request.
+Phase: `MOBILE_RELEASE_CANDIDATE_CI_PENDING`. No production QA is active for this
+candidate yet. Main/deploy slot is reserved by agreement with the score-band
+Build thread; that separate repair remains local and does not expand this goal.
+
+Base/current verified main: `1a7b4ce0a665c3ada91a1b00e663030dc5adce4e`.
+Previously tested PR head `8366f7ee5da074966096ac1ccfb0c07948ca6f24` passed
+exact-head CI50535909073, all five jobs. Last application source
+`3f195d23ca5cbfb7d8e492a16373a2c9c52c502c`: canonical local backend8269 passed,
+10 existing skips; mobile111 passed, typecheck, lint0errors/80warnings, three
+Expo exports, signed generic iOS Release and strict codesign passed. Independent
+Security/Architecture reported no scoped blocker. Real local API/worker/DB,
+Paper ownership/order/replay/response-loss/CFO/market-history/report/PDF evidence
+is retained in `mobile/qa/` and `mobile/REAL_BACKEND_PARITY.md`.
+
+Release preparation found deploy's frontend freshness filter disagreed with CI
+for test-only changes. The candidate aligns that filter while retaining the
+export requirement for actual frontend runtime sources. Targeted review and
+new exact-head CI are required before merge. No FINN operation allowlist,
+execution flags or source-clock policies change in this preparation.
+
+Exact-head CI50544774465 passed four jobs but failed the same backend test
+twice (8265 passed/13 existing skips per attempt). The fixed 18 December
+`decision_ts` aged beyond Paper1440minutes, correctly yielding stale. A test-only
+correction uses relative timestamps and explicitly checks both fresh no-proposal
+and 48hour stale states; runtime guards are unchanged. Focused modules178passed.
+Independent QA reports no blocker on the stronger four-case fixture.
+New exact-head CI is required; failed evidence remains recorded here.
+
+The current signed Release app was installed and launched on the connected
+iPhone; strict codesign passed. Actual version1.0.0/build1 remains hardcoded
+in native Info.plist despite the Xcode version override. Final public deployed
+identity and fresh native QA remain pending; no production deployment is
+claimed. Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged.
+The earlier sections below are historical evidence, not this active goal.
+
+[Current goal and bounded QA scope](../operations/mobile-release-1786-goal.md).
+
 ## Portfolio coaching / last-available snapshot followup (19 December 2026)
 
 Phase: `CANDIDATE_CI_PENDING`. PR [#1788](https://github.com/gvangalen/fomoofficer/pull/1788),

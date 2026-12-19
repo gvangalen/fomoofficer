@@ -133,7 +133,7 @@ export type MobileCoachFeedItem = {
   symbol?: string | null;
   title: string;
   description: string;
-  evidence?: { subject?: string; trading_pair?: string; setup_name?: string; score_as_of?: string; action?: string; status?: string; order_status?: string; report_date?: string; report_type?: 'daily' | 'weekly' | 'monthly' | 'quarterly'; attention_kind?: 'benchmark_unavailable' | 'benchmark_available'; attention_pair?: string };
+  evidence?: { review_id?:number; subject?: string; trading_pair?: string; setup_name?: string; score_as_of?: string; action?: string; status?: string; order_status?: string; report_date?: string; report_type?: 'daily' | 'weekly' | 'monthly' | 'quarterly'; attention_kind?: 'benchmark_unavailable' | 'benchmark_available'; attention_pair?: string };
   status: 'unread' | 'read' | 'handled' | 'archived' | 'resolved';
   priority: number;
   created_at: string;
@@ -409,6 +409,10 @@ export const assistantApi = {
     return apiClient.get<FinnV2ProposalSummary>(`/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}`);
   },
 
+  cancelV2Proposal(proposalId: string) {
+    return apiClient.post(`/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}/cancel`, {});
+  },
+
   async confirmAndExecuteV2Proposal(proposalId: string, expectedReviewTargetName?: string | null, expectedReviewPayloadHash?: string | null) {
     const path = `/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}`;
     const publication = await apiClient.post<{ confirmation_token: string; payload_hash: string }>(`${path}/publish`, {});
@@ -497,6 +501,12 @@ export const intelligenceApi = {
     return apiClient.request<MarketChartPoint[]>('/api/market_data/7d', {
       query: { symbol },
       timeoutMs: 30000,
+    });
+  },
+
+  forwardReturns(symbol: string, horizon: 'week' | 'maand' | 'kwartaal' | 'jaar') {
+    return apiClient.request<ForwardReturnChartResponse[]>(`/api/market_data/forward/${horizon}`, {
+      query: { symbol }, timeoutMs: 25000,
     });
   },
 
@@ -653,6 +663,16 @@ export const intelligenceApi = {
 
   exchangeConnections() {
     return apiClient.get<ExchangeConnectionStatus[]>('/api/exchange/status');
+  },
+
+  connectExchange(exchange: 'bitvavo' | 'bybit', apiKey: string, apiSecret: string, apiPassphrase?: string) {
+    return apiClient.post<{ status: string }>('/api/exchange/keys', {
+      exchange_name: exchange, api_key: apiKey, api_secret: apiSecret, api_passphrase: apiPassphrase || undefined,
+    });
+  },
+
+  disconnectExchange(exchange: 'bitvavo' | 'bybit') {
+    return apiClient.delete<{ status: string }>(`/api/exchange/keys/${exchange}`);
   },
 
   connectBitvavo(apiKey: string, apiSecret: string) {

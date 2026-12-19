@@ -106,8 +106,8 @@ const styles = StyleSheet.create({
   },
   confirmButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   confirmIcon: {
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   },
   confirmTitle: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'center',
   },
   confirmWrap: {
@@ -132,8 +132,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   description: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 19,
   },
   iconWrap: {
     alignItems: 'center',
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   row: {
     alignItems: 'center',
