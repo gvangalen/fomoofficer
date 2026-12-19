@@ -1,3 +1,4 @@
+import desktopPortfolioCopy from '../components/workspace/desktopPortfolioCopy.json';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { PaperCashTransfer } from '../components/portfolio/PaperCashTransfer';
@@ -27,6 +28,7 @@ export function PortfolioScreen() {
   const { appearance, language } = useAppPreferences();
   const { width: windowWidth } = useWindowDimensions();
   const colors = preferenceColors(appearance);
+  const portfolioCopy = desktopPortfolioCopy[language as keyof typeof desktopPortfolioCopy] || desktopPortfolioCopy.nl;
   const { openFinn } = useFinnOverlay();
   const [environment, setEnvironment] = useState<Environment>('live');
   const [period, setPeriod] = useState<1 | 7 | 30 | 'all'>(30);
@@ -100,11 +102,11 @@ export function PortfolioScreen() {
     {overview.error && <Text style={[styles.notice, { color: colors.danger }]}>{label('loadError')}</Text>}
     {status && <Text style={[styles.notice, { color: colors.warning }]}>{status}</Text>}
     <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings')} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.visibleAllocation')}</Text>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{portfolioCopy.allocationTitle}</Text>
       <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
         invested={valuationAvailable ? global?.current_position_value : null}
         total={valuationAvailable ? global?.total_equity : null}
-        cashLabel={label('cash')} investedLabel={label('positions')} unknown={label('unknown')} money={money} colors={colors} locale={locale} />
+        cashLabel={label('cash')} investedLabel={label('positions')} unknown={portfolioCopy.allocationUnavailable} money={money} colors={colors} locale={locale} />
     </View></>} />
     <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); setTrades([]); }} />
     {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -249,6 +251,7 @@ function PortfolioAllocation({ allocations, cash, invested, total, cashLabel, in
     { label: investedLabel, value: invested!, color: '#2563EB' },
     { label: cashLabel, value: cash!, color: '#142341' },
   ] : [];
+  if (!available) return <Text style={{color:colors.textDim,fontSize:12,lineHeight:18,marginTop:12}}>{unknown}</Text>;
   const circumference = 2 * Math.PI * 62.5;
   let offset = 0;
   const percent = (value: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(value);
