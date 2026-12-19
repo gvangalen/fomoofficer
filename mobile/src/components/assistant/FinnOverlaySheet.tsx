@@ -1,3 +1,4 @@
+import { BrandMark } from '../assets/BrandMark';
 import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -299,9 +300,7 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
           <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: appearance === 'light' ? '#FCFDFE' : colors.surface }]}>
               <View style={styles.headerIdentity}>
-                <View style={styles.logo}>
-                  <Text style={styles.logoText}>F</Text>
-                </View>
+                <BrandMark size={28} color={colors.text}/>
                 <View style={styles.headerCopy}>
                   <Text style={[styles.headerTitle, { color: colors.text }]}>CFO</Text>
                   <Text style={[styles.headerContext, { color: colors.textMuted }]}>{contextLine}</Text>
@@ -538,7 +537,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   iconBtn: {
     alignItems: 'center',

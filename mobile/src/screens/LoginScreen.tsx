@@ -1,7 +1,7 @@
+import { BrandMark } from '../components/assets/BrandMark';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -142,7 +142,7 @@ export function LoginScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View>
             <View style={styles.topRow}>
-              <Image source={require('../../assets/fomoofficer-icon.png')} style={{width:44,height:44}}/><Text style={{fontSize:24,fontWeight:'700',color:colors.text}}>Fomo Officer</Text>
+              <BrandMark size={44} color={colors.text}/><Text style={{fontSize:24,fontWeight:'700',color:colors.text}}>Fomo Officer</Text>
               {__DEV__ ? <StatusChip
                 compact
                 label={

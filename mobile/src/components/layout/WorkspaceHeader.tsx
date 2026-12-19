@@ -1,6 +1,7 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BrandMark } from '../assets/BrandMark';
 import { useAuth } from '../../auth/AuthProvider';
 import type { MainTabParamList } from '../../navigation/MainTabNavigator';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
@@ -27,7 +28,7 @@ export function WorkspaceHeader({ routeName, onOpenProfile }: WorkspaceHeaderPro
   const initials = userInitials(user?.first_name, user?.last_name, user?.email);
   return <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
     <View style={styles.row}>
-      <Image source={require('../../../assets/fomoofficer-icon.png')} style={styles.logo} accessible={false} />
+      <BrandMark size={36} color={colors.text}/>
       <View style={styles.identity}>
         <Text style={[styles.brand, { color: colors.text }]}>Fomo Officer</Text>
         <Text style={[styles.context, { color: colors.textDim }]}>{label}</Text>
