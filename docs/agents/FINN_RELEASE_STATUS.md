@@ -10,10 +10,14 @@ Phase: `SOURCE_REVIEW_PENDING`. Branch `codex/cfo-plan-score-band-proof-20261219
 Main/live1a7b4ce0a remains unchanged. Prior official QA is terminal, no active
 protected run. One related P2 in a reopening followup drops upper75 from a
 saved61–75 condition. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
-Measured development slice496passed; original failure reproduced for AAPL/SOL/SPY.
-One shared interval claim check and guarded current-source recovery implemented;
-all64 existing provider cases/rubric retained, expanded to39journeys/75turns.
-Independent source review, full backend/provider/worker gates remain pending.
+Measured corrective development slice617passed. Original failure reproduced for
+AAPL/SOL/SPY. Initial independent source reviews on68efb527a were NOT CLEARED;
+their unchanged reports are retained under docs/operations/cfo-score-band-*-68efb527a.md.
+Corrective code covers their reported findings and directly projects verified
+score-condition answers from the existing current-source renderer. Both band
+limits remain enforced. This is awaiting fresh independent source review.
+All64 existing provider cases/rubric remain; expanded39journeys/75turns are not
+yet executed on this revision. Full backend/provider/worker gates pending.
 No new candidate/CI/deployment or live acceptance yet.
 All prior failure and scope limits remain unchanged.
 

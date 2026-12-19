@@ -558,9 +558,6 @@ def coach_source_coverage_gap(
     from backend.services.finn_v2_source_moment_claims import requested_score_pair_supported
     if not requested_score_pair_supported(answer, original_evidence, question=question):
         return "requested_score_pair_conflict"
-    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
-    if interval_gap := saved_score_condition_answer_gap(question=question, answer=answer, evidence=evidence):
-        return interval_gap
     bound_bot = _requires_bound_bot(question, topics)
     if bound_bot and not _bot_evidence_consistent(question, evidence, asset):
         return "bot_evidence_ambiguous"
@@ -725,6 +722,9 @@ def coach_source_coverage_gap(
             and asks_about_bot_decision(question) and not asks_about_bot_plan_lineage(question)
             and not re.search(r"\bPaper\b", answer, re.I)):
         return "bot_environment_missing"
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+    if interval_gap := saved_score_condition_answer_gap(question=question, answer=answer, evidence=evidence):
+        return interval_gap
     return None
 
 
@@ -759,6 +759,7 @@ def render_coach_source_fallback(
     lines = ([f"Voor je gekozen {selected_pair}-setup geldt:"] if selected_setup_id is not None
              else [f"Ik heb de bronnen voor {asset} afzonderlijk gecontroleerd:"])
     verified = False
+    no_score_filter_setup: dict[str, Any] | None = None
     profile_risk: str | None = None
     profile_behaviors: list[str] = []
     for topic in topics:
@@ -835,6 +836,14 @@ def render_coach_source_fallback(
                 strategy = (f"; gekoppelde strategie ‘{linked[0]['name']}’"
                             if len(linked) == 1 and linked[0].get("name") else "")
                 lines.append(f"- Plan: opgeslagen setup ‘{name}’{band}{strategy}.")
+                condition = setup.get("saved_market_condition") or {}
+                if (isinstance(condition,dict) and condition.get("kind")=="none"
+                        and condition.get("effect")=="no_score_filter"
+                        and all(setup.get(key) is None for key in (
+                            "min_benchmark_score","max_benchmark_score","min_market_score","max_market_score",
+                            "min_macro_score","max_macro_score","min_technical_score","max_technical_score"))):
+                    no_score_filter_setup = setup
+                    lines.append("- Deze setup heeft geen opgeslagen scorefilter; toets de overige instap- en risicoregels van dit plan.")
                 verified = True
             else:
                 lines.append("- Plan: geen eenduidige koppeling tussen deze bot, setup en strategie uitgelezen.")
@@ -1137,6 +1146,10 @@ def render_coach_source_fallback(
             next_label = "Volgende stap" if selected_setup_id is not None and "profile" not in topics else "Volgende controle"
             lines[-1] = (f"{next_label}: lees een verse {pair}-benchmark en toets die aan "
                          f"{low}–{high}, samen met de overige voorwaarden van deze setup.")
+    if no_score_filter_setup is not None:
+        known_pair = str(no_score_filter_setup.get("pair") or asset)
+        lines[0] = f"Je gelezen {known_pair}-setup heeft geen opgeslagen scorefilter."
+        lines[-1] = "Volgende controle: bekijk de opgeslagen instap- en risicoregels van deze setup; een scoregrens is hier geen opgeslagen instapvoorwaarde."
     if any("Die order is niet aan dit voorstel gekoppeld" in line for line in lines):
         lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
                      "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")

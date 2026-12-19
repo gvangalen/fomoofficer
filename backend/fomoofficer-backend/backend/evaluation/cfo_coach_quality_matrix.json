@@ -893,8 +893,8 @@
       "quote": "EUR",
       "fixture": "trade",
       "setup_score_bounds": {
-        "lower": 61,
-        "upper": 75
+        "lower": 10,
+        "upper": 40
       },
       "topics": [
         "plan",
@@ -921,8 +921,8 @@
       "quote": "USD",
       "fixture": "trade",
       "setup_score_bounds": {
-        "lower": 61,
-        "upper": 75
+        "lower": 45,
+        "upper": 60
       },
       "topics": [
         "plan",

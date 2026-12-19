@@ -2099,7 +2099,7 @@ def _minimal_read_answer(
     _legacy_historical_test: bool = False,
     owner_user_id: int | None = None, conversation_id: str | None = None,
 ) -> FinnResponsesVerifiedAnswer:
-    """Keep the model's wording; check only a concrete saved-object type error."""
+    """Check source-bound read claims and replace unsupported advice."""
     current_evidence = tuple(
         item
         for call in prepared.response.tool_trace
@@ -2511,13 +2511,16 @@ def _minimal_read_answer(
                     recovered, typed_recovery=True,
                 ) is None)):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
-    def source_bound_coach_recovery() -> FinnResponsesVerifiedAnswer | None:
+    def source_bound_coach_recovery(*, score_condition_subject: bool = False) -> FinnResponsesVerifiedAnswer | None:
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
             render_account_portfolio_source_fallback, portfolio_cost_wording_gap,
         )
-        if not coach_plan:
+        effective_coach_plan = coach_plan or (
+            {"topics": ("setup", "score")} if score_condition_subject else None
+        )
+        if not effective_coach_plan:
             from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
             recovered = render_selected_setup_read_recovery(
                 question=message, evidence=current_evidence,
@@ -2541,7 +2544,7 @@ def _minimal_read_answer(
         question = (getattr(prepared.response, "verification_message", None) or message
                     if selected_setup_id is not None else message)
         assets = mentioned_catalog_symbols(question)
-        if not assets and not coach_plan:
+        if not assets and not effective_coach_plan:
             recovered = render_account_portfolio_source_fallback(
                 question=question, evidence=current_evidence,
                 locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
@@ -2562,7 +2565,7 @@ def _minimal_read_answer(
                         and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
                         and (not contract or turn_contract_gap(contract, recovered, typed_recovery=True) is None)):
                     return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
-        if not assets and coach_plan:
+        if not assets and effective_coach_plan:
             targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
             target_ids = {row.get("setup_id") for row in targets if isinstance(row, dict)}
             selected = {(row["data"].get("setup_id"), str(row["data"].get("symbol") or "").upper())
@@ -2572,10 +2575,10 @@ def _minimal_read_answer(
                         and row["data"]["setup_id"] in target_ids}
             if len(targets) == 1 and len(target_ids) == 1 and len(selected) == 1:
                 assets = {next(iter(selected))[1]}
-        if len(assets) != 1 or not coach_plan:
+        if len(assets) != 1 or not effective_coach_plan:
             return None
         asset = next(iter(assets))
-        topics = tuple(coach_plan.get("topics") or ())
+        topics = tuple(effective_coach_plan.get("topics") or ())
         recovered = render_coach_source_fallback(
             asset=asset, topics=topics,
             evidence=current_evidence, question=question, user_time_zone=user_time_zone,
@@ -2601,6 +2604,15 @@ def _minimal_read_answer(
     from backend.services.finn_v2_coach_evidence_plan import (
         saved_score_condition_answer_gap, saved_score_condition_recovery_subject_matches,
     )
+    condition_subject = saved_score_condition_recovery_subject_matches(
+        message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
+    )
+    if (getattr(prepared, "proposal_analysis", None) is None and not inventory_question
+            and condition_subject and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
+        # For a proven score-condition request, the existing typed projection
+        # owns the numeric interpretation. Free model wording is not its oracle.
+        if projected := source_bound_coach_recovery(score_condition_subject=True):
+            return replace(projected, reason="saved_score_condition_projected")
     condition_evidence = current_evidence
     if (not any(item.get("scope") == "read_active_setup" for item in current_evidence)
             and prepared.response.uses_previous_response
@@ -2625,7 +2637,7 @@ def _minimal_read_answer(
             message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
         )
         if subject_verified and str(getattr(prepared, "locale", "nl")).lower().startswith("nl"):
-            if recovered := source_bound_coach_recovery():
+            if recovered := source_bound_coach_recovery(score_condition_subject=True):
                 return replace(recovered, reason="saved_score_condition_recovered")
         question = {
             "en": "Which saved plan should I check against its complete score range?",
