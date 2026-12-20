@@ -2,6 +2,53 @@
 
 Status: canonical
 
+## Active client/mobile release
+
+- User goal: automatic saved-chat, watchlist and order-data synchronization between mobile and desktop, bidirectional real-backend tests and a signed iPhone build.
+- PR: #1791; tested candidate `716985ae17408cbd0ccc6db3ac921caf50025955`.
+- Client application source: `db490a4c310279f86d0e40d23e6c0da86e9d5707`.
+- Main merge: `92c730c4454d61335b174d824a382472a23cad3d`.
+- Phase: main CI and subsequent Auto Deploy pending; no claim that this revision is live yet.
+- Exact-head CI `50671699114`: all five jobs succeeded. Main CI `50673052744`: pending completion.
+- Backend tree `7a71678714ac1e5c0fe12442098d9f19b539828e` and ops tree `147ef42f716994d63c47ed273e5c69fa45782a6f` are unchanged from prior production/main `5cd69a8f7fd0952146a100cf86a4ed459e248103`. No action contract, provider/controller implementation or POST authorization was changed.
+- Frontend tree `4dbbca1134af8ae542fb08b784929ea3400dfec5`; mobile tree `0242d70b948a5658bac47c6291493ed949a83281`. The merge and tested candidate have identical application/export trees.
+- Main/deploy slot is reserved for this client release through stable deployment identity and the independent, bounded live QA handoff below. Other backend repairs remain local and are excluded.
+
+This measured status lives on a separate evidence branch. It does not create another runtime/main deployment and is not the authority for its own commit identity.
+
+## Build and independent local evidence
+
+All applicable client suites and bundles passed: mobile typecheck, lint (0 errors/80 warnings), 123 tests; desktop typecheck, build, i18n lint, 152 command tests, 13 proposal tests and 61 i18n tests. iOS and Android exports passed. The iOS native Release and strict codesign verification passed; physical iPhone install and launch returned success. Native JS SHA256: `4abbc2037bb4c24727dec12ac4d7ee5571b85de4908bb4c145a76481a1c25931`.
+
+Affected worker action contracts: none. This batch adds bounded owner-scoped GET refreshes; POST dispatch, preview, confirm, execute and Live intent remain unchanged. Actual local backend chat roundtrips and exactly two Paper orders were tested by independent QA; this is not a new general provider-answer acceptance claim.
+
+Independent Architecture and Security source reviews found no scoped blockers. Independent local web/API verdict: **ACCEPTED_LOCAL_WEB_SCOPE**, on clients db490 and current-main backend tree. QA used normally authenticated disposable local accounts on API18001/PG55434/Redis56381; no core GET mocks, production business writes, protected fixture or Live orders. Both open-chat directions, receiving drafts, watchlist, two Paper fills/order-owner isolation, historical guided content and unseen-review refusal passed. Paper quotes were explicitly synthetic local fixtures.
+
+Sanitized terminal report: [`mobile/qa/evidence/cross-device-sync-db490-2026-12-20.json`](../../mobile/qa/evidence/cross-device-sync-db490-2026-12-20.json), SHA256 `244a26b6933fe3ffc01fea7e4fd7b0e0884718af03a92ee5fa8d586a77901b75`. Full bounded evidence: [`mobile/qa/cross-device-sync-2026-12-20.md`](../../mobile/qa/cross-device-sync-2026-12-20.md).
+
+Actual OS hidden/focus transitions, native gesture/keyboard QA and Android device runtime are not established by that local web/API verdict. Deterministic loop tests cover visibility, serial reads, retirement and backoff.
+
+## Independent production QA handoff
+
+- Explicit target: `92c730c4454d61335b174d824a382472a23cad3d`, only after the last main CI and Auto Deploy succeed and public/backend/frontend/checkout/release-marker identity agree.
+- Active bounded goal: [`docs/operations/mobile-sync-readonly-live-qa-2026-12-20.md`](../operations/mobile-sync-readonly-live-qa-2026-12-20.md).
+- Existing QA Agent retains responsibility for fixture authentication, any QA-exclusive runner bindings and its independent verdict. Build must not access the protected fixture, sealed material or QA-only storage.
+- Allowed live scope: existing read-only authenticated preflight and existing-run polling/SSE owner-isolation profiles, plus public deployment/client-artifact parity. No new run/dispatch, business/confirmation/execution/Live writes, ordinary-user access or sealed matrix is added to this goal.
+- State: not started; wait for stable exact-SHA handoff. Missing permissions or observability remain blocked/unverified, never inferred as a pass.
+
+## Preserved backend status boundary
+
+The prior backend source/release record remains immutable at [5cd69a8f7 FINN_RELEASE_STATUS.md](https://github.com/gvangalen/fomoofficer/blob/5cd69a8f7fd0952146a100cf86a4ed459e248103/docs/agents/FINN_RELEASE_STATUS.md). Its subsequent coaching QA findings and the other thread's local repair batch are not resolved or accepted by this client work. No new general CFO-answer, trading-safety expansion or Live-execution acceptance is claimed here.
+
+## Inherited historical record (not the active client candidate)
+
+<details>
+<summary>Unchanged backend status inherited from main 5cd; retained for evidence continuity</summary>
+
+# FINN Release Status
+
+Status: canonical
+
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
 ## Active goal — LOCAL_SIX_CONTEXT_REPAIR
@@ -29441,3 +29488,5 @@ No protected production QA is active for this local CFO batch; existing QA
 Agent is reserved for the other release and will not be reassigned concurrently.
 All prior failure and scope limits remain unchanged.
 
+
+</details>
