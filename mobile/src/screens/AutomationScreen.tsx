@@ -239,7 +239,7 @@ export function AutomationScreen() {
             onOpenActions={openBotActions}
           />
           {focusedBot ? <View style={{borderWidth:1,borderColor:colors.border,borderRadius:16,padding:20}}>
-            <AutomationBotDetailSheet key={focusedBot.id} bot={focusedBot} onOrderUpdated={() => { overviewResource.refresh(); configsResource.refresh(); portfoliosResource.refresh(); decisionResource.refresh(); setTradesRefreshKey(v=>v+1); }} onEdit={() => editBot(focusedBot)} onAskFinn={() => openFinn({ source: 'automation-focused-bot', symbol: focusedBot.symbol, quoteCurrency: focusedBot.quoteCurrency, prefill: `Bespreek de status van ${focusedBot.name}.` })}/>
+            <AutomationBotDetailSheet showChatAction={false} key={focusedBot.id} bot={focusedBot} onOrderUpdated={() => { overviewResource.refresh(); configsResource.refresh(); portfoliosResource.refresh(); decisionResource.refresh(); setTradesRefreshKey(v=>v+1); }} onEdit={() => editBot(focusedBot)} onAskFinn={() => openFinn({ source: 'automation-focused-bot', symbol: focusedBot.symbol, quoteCurrency: focusedBot.quoteCurrency, prefill: `Bespreek de status van ${focusedBot.name}.` })}/>
           </View>:null}
         </>
       ) : null}
@@ -377,8 +377,10 @@ function AutomationBotDetailSheet({
   onAskFinn,
   onEdit,
   onOrderUpdated,
+  showChatAction = true,
 }: {
   onOrderUpdated: () => void;
+  showChatAction?: boolean;
   bot: AutomationBot;
   onAskFinn: () => void;
   onEdit: () => void | Promise<void>;
@@ -497,7 +499,7 @@ function AutomationBotDetailSheet({
         >
           <Text style={[typography.actionStrong, { color: colors.text }]}>Bot bewerken</Text>
         </Pressable>
-        <Pressable
+        {showChatAction ? (<Pressable
           onPress={async () => {
             await triggerHaptic('selection');
             onAskFinn();
@@ -513,7 +515,7 @@ function AutomationBotDetailSheet({
           <Text style={{ color: theme.colors.white, fontSize: 14, fontWeight: '700', letterSpacing: 0.3 }}>
             Vraag CFO om extra botuitleg
           </Text>
-        </Pressable>
+        </Pressable>) : null}
       </View>
     </View>
   );

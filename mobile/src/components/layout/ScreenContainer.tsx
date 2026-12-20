@@ -47,11 +47,11 @@ export function ScreenContainer({
 
   if (!scroll) {
     return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <View
           style={[
             styles.staticContent,
-            { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background },
+            { backgroundColor: colors.background },
             edgeToEdge && { paddingHorizontal: 12 },
           ]}
         >
@@ -62,7 +62,7 @@ export function ScreenContainer({
   }
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
