@@ -12,8 +12,8 @@
     },
     "report": {
       "eyebrow": "Fomo Officer Intelligence",
-      "title": "Fomo Officer Rapporten",
-      "subtitle": "Reflecteer met CFO op je afgesloten trades en gedrag. Bekijk daaronder de marktomstandigheden."
+      "title": "Rapporten",
+      "subtitle": "Je rapporten en afgesloten trades op één plek."
     }
   },
   "en": {
@@ -29,8 +29,8 @@
     },
     "report": {
       "eyebrow": "Fomo Officer Intelligence",
-      "title": "Fomo Officer Reports",
-      "subtitle": "Reflect with CFO on closed trades and behavior. Explore market conditions below."
+      "title": "Reports",
+      "subtitle": "Your reports and closed trades in one place."
     }
   },
   "de": {
@@ -46,8 +46,8 @@
     },
     "report": {
       "eyebrow": "Fomo Officer Intelligence",
-      "title": "Fomo Officer-Berichte",
-      "subtitle": "Reflektiere mit CFO über geschlossene Trades und Verhalten. Darunter findest du die Marktlage."
+      "title": "Berichte",
+      "subtitle": "Deine Berichte und geschlossenen Trades an einem Ort."
     }
   }
 }
