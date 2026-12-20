@@ -1725,7 +1725,7 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     if verified_coach_benchmark(question, ({'result': {'results': list(scoped)}},)) is None:
         return None
     topics = tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ())
-    if not _selected_setup_sources_match(scoped, asset, question, topics, sid):
+    if not _selected_setup_sources_match(evidence, asset, question, topics, sid):
         return None
     strategies = [r['data'] for r in scoped if r.get('scope') == 'read_linked_strategy'
                   and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
@@ -1867,6 +1867,8 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                 for child in parent['linked_bots'])) for parent in owner_parents):
             return None
         paper_explicit = bool(re.search(r'\bPaper[-\s]?bot\b', question, re.I))
+        explicit_pair_actor = positive_trading_pair_mentions(question) == {
+            (asset, str(setups[0].get('quote_currency') or ''))}
         children = [child for parent in owner_parents for child in parent.get('linked_bots', [])
                     if not paper_explicit or child['is_live'] is False]
         if (any('linked_bots' in parent for parent in owner_parents) and
@@ -1890,6 +1892,16 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             owner_bots = [row for row in portfolio['bots'] if isinstance(row, dict)
                           and (not paper_explicit or row['is_live'] is False)
                           and str(row.get('symbol') or '').upper().split('/', 1)[0] == asset]
+            if explicit_pair_actor:
+                # The full Paper snapshot still contains sibling quotes. The
+                # selected parent and its one child, not the base asset alone,
+                # define the actor of an explicit pair question.
+                ids = [row.get('bot_id') for row in owner_bots]
+                if (any(type(identity) is not int or identity <= 0 for identity in ids)
+                        or len(set(ids)) != len(ids)):
+                    return None
+                owner_bots = [row for row in owner_bots
+                              if row.get('setup_id') == sid]
             if (len(owner_bots) != 1 or any(owner_bots[0].get(key) != bot.get(key)
                     for key in ('bot_id', 'setup_id', 'strategy_id'))):
                 return None

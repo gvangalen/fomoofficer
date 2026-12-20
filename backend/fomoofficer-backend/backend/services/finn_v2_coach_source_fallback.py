@@ -203,6 +203,18 @@ def _selected_setup_sources_match(
     *, inventory_setup: dict[str, Any] | None = None,
 ) -> bool:
     """Keep every claim in a selected-plan answer on the same saved market."""
+    raw_evidence = evidence
+    evidence = exact_pair_read_evidence(evidence, asset, question)
+    if evidence is None:
+        return False
+    # A sibling quote read has no authority over the requested pair, but a
+    # second observation of the *same* saved parent or actor may contradict
+    # it. Check those identities before the pair projection removes them.
+    selected = [item['data'] for item in evidence
+        if item.get('scope') == 'read_active_setup' and item.get('status') == 'completed'
+        and isinstance(item.get('data'), dict) and item['data'].get('setup_id') == selected_setup_id]
+    if selected and _selected_graph_raw_identity_conflicts(raw_evidence, selected[0], evidence, topics):
+        return False
     setups = [item.get("data") for item in evidence
               if item.get("scope") == "read_active_setup"
               and item.get("status") == "completed"]
@@ -285,6 +297,50 @@ def _selected_setup_sources_match(
         ):
             return False
     return True
+
+
+def _selected_graph_raw_identity_conflicts(raw_evidence, setup, scoped_evidence, topics):
+    """Do not hide a contradictory same-ID node behind explicit-pair filtering."""
+    sid = setup.get('setup_id')
+    strategies = [item['data'] for item in scoped_evidence
+        if item.get('scope') == 'read_linked_strategy' and item.get('status') == 'completed'
+        and isinstance(item.get('data'), dict) and item['data'].get('setup_id') == sid]
+    bots = [item['data'] for item in scoped_evidence
+        if item.get('scope') == 'read_linked_bot' and item.get('status') == 'completed'
+        and isinstance(item.get('data'), dict) and item['data'].get('setup_id') == sid]
+    strategy_ids = {row.get('strategy_id') for row in strategies if type(row.get('strategy_id')) is int}
+    bot_ids = {row.get('bot_id') for row in bots if type(row.get('bot_id')) is int}
+    instrument = {key: setup.get(key) for key in ('symbol', 'pair', 'quote_currency', 'market_id')}
+    def contradicts(row, expected):
+        return any(key in row and row[key] is not None and expected.get(key) is not None
+                   and (type(row[key]) is not type(expected[key]) or row[key] != expected[key])
+                   for key in expected)
+    for item in raw_evidence:
+        if item.get('status') != 'completed' or not isinstance(item.get('data'), dict):
+            continue
+        scope, data = item.get('scope'), item['data']
+        if scope == 'read_active_setup' and data.get('setup_id') == sid:
+            if contradicts(data, {**instrument, 'setup_id': sid, 'name': setup.get('name')}):
+                return True
+        elif scope == 'read_saved_setup_inventory':
+            for parent in data.get('setups') or []:
+                if isinstance(parent, dict) and parent.get('setup_id') == sid and contradicts(
+                        parent, {**instrument, 'setup_id': sid, 'name': setup.get('name')}):
+                    return True
+        elif scope == 'read_linked_strategy' and data.get('strategy_id') in strategy_ids:
+            if contradicts(data, {**instrument, 'setup_id': sid}):
+                return True
+        elif 'bot' in topics and scope in {'read_linked_bot', 'read_bot_status'} and data.get('bot_id') in bot_ids:
+            if contradicts(data, {**instrument, 'setup_id': sid,
+                                  'strategy_id': next(iter(strategy_ids)) if len(strategy_ids) == 1 else None}):
+                return True
+        elif 'bot' in topics and scope == 'read_portfolio':
+            for bot in data.get('bots') or []:
+                if isinstance(bot, dict) and bot.get('bot_id') in bot_ids and contradicts(
+                        bot, {**instrument, 'setup_id': sid,
+                              'strategy_id': next(iter(strategy_ids)) if len(strategy_ids) == 1 else None}):
+                    return True
+    return False
 
 
 def _selected_setup_bot_ids(
