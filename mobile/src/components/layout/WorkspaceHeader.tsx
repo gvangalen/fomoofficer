@@ -24,7 +24,7 @@ export function WorkspaceHeader({ routeName, onOpenProfile }: WorkspaceHeaderPro
   const colors = preferenceColors(appearance);
   const { user } = useAuth();
   const labelKey = ROUTE_LABELS[routeName];
-  const label = routeName === 'Admin' ? 'Beheer' : routeName === 'Strategy' ? language === 'nl' ? 'Strategieën' : language === 'de' ? 'Strategien' : 'Strategies' : labelKey ? translate(language, labelKey) : 'CFO';
+  const label = routeName === 'Report' ? language === 'nl' ? 'Rapporten' : language === 'de' ? 'Berichte' : 'Reports' : routeName === 'Automation' ? 'Bots' : routeName === 'Admin' ? 'Beheer' : routeName === 'Strategy' ? language === 'nl' ? 'Strategieën' : language === 'de' ? 'Strategien' : 'Strategies' : labelKey ? translate(language, labelKey) : 'CFO';
   const initials = userInitials(user?.first_name, user?.last_name, user?.email);
   return <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
     <View style={styles.row}>

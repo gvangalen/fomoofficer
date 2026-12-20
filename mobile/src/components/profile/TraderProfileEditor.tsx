@@ -5,18 +5,19 @@ import { apiClient } from '../../services/apiClient';
 import { profileGroups, readTraderProfile, writeTraderProfile, validProfileTimeZone, type TraderProfile } from '../../services/traderProfile';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import copies from './traderProfileCopy.json';
-export function TraderProfileEditor(){const {user}=useAuth();return <Editor key={user?.id}/>;}
-function Editor(){
+type EditorProps = { initialEditing?: boolean; flat?: boolean; onSavingChange?: (saving: boolean) => void };
+export function TraderProfileEditor(props: EditorProps){const {user}=useAuth();return <Editor key={user?.id} {...props}/>;}
+function Editor({initialEditing=false,flat=false,onSavingChange}: EditorProps){
  const {appearance,language}=useAppPreferences();const colors=preferenceColors(appearance);const copy=copies[language];
- const [editing,setEditing]=useState(false);const [saved,setSaved]=useState<{form:TraderProfile;zone:string}|null>(null);
+ const [editing,setEditing]=useState(initialEditing);const [saved,setSaved]=useState<{form:TraderProfile;zone:string}|null>(null);
  const [form,setForm]=useState<TraderProfile|null>(null);const [zone,setZone]=useState('');const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState('');const [revision,setRevision]=useState(0);
  const lock=useRef(false);const alive=useRef(true);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  // Language changes only change labels, never reload or overwrite the draft.
  useEffect(()=>{let active=true;setLoading(true);setError('');apiClient.get<{preferences:Record<string,unknown>}>('/api/assistant/preferences').then(({preferences})=>{if(!active)return;const profile=readTraderProfile(preferences);const timeZone=typeof preferences.time_zone==='string'?preferences.time_zone:'Europe/Amsterdam';setForm(profile);setZone(timeZone);setSaved({form:profile,zone:timeZone});}).catch(()=>{if(active)setError('load');}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[revision]);
- async function save(){if(!form||lock.current)return;setError('');setNotice('');let patch;try{patch=writeTraderProfile(form);}catch{setError('validation');return;}if(!validProfileTimeZone(zone)){setError('zone');return;}lock.current=true;setSaving(true);try{await apiClient.patch('/api/assistant/preferences',{...patch,time_zone:zone.trim()});if(alive.current){setNotice(copy.profilePage.saveSuccess);setSaved({form,zone:zone.trim()});setEditing(false);}}catch{if(alive.current)setError('save');}finally{lock.current=false;if(alive.current)setSaving(false);}}
+ async function save(){if(!form||lock.current)return;setError('');setNotice('');let patch;try{patch=writeTraderProfile(form);}catch{setError('validation');return;}if(!validProfileTimeZone(zone)){setError('zone');return;}lock.current=true;setSaving(true);onSavingChange?.(true);try{await apiClient.patch('/api/assistant/preferences',{...patch,time_zone:zone.trim()});if(alive.current){setNotice(copy.profilePage.saveSuccess);setSaved({form,zone:zone.trim()});setEditing(false);}}catch{if(alive.current)setError('save');}finally{lock.current=false;onSavingChange?.(false);if(alive.current)setSaving(false);}}
  const options=copy.options as Record<string,Record<string,string>>;const groups=copy.groups as Record<string,{title:string;subtitle:string;placeholder?:string}>;
- return <View style={{gap:14,padding:16,borderWidth:1,borderColor:colors.border,borderRadius:20,backgroundColor:colors.surface}}>
+ return <View style={{gap:14,padding:flat?0:16,borderWidth:flat?0:1,borderColor:colors.border,borderRadius:flat?0:20,backgroundColor:colors.surface}}>
  <Text style={{fontSize:20,fontWeight:'700',color:colors.text}}>{copy.profilePage.traderSection}</Text><Text style={{color:colors.textMuted}}>{copy.profilePage.description}</Text>
  {loading?<ActivityIndicator color={colors.accent}/>:null}
  {!loading&&form&&!editing?<><View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{profileGroups.flatMap(([field,optionKey])=>form[field].map(value=><View key={`${field}:${value}`} style={{borderWidth:1,borderColor:colors.border,borderRadius:999,paddingHorizontal:12,paddingVertical:8,backgroundColor:colors.surfaceMuted}}><Text style={{color:colors.text,fontSize:12,fontWeight:'600'}}>{options[optionKey][value]||value}</Text></View>))}</View>{form.trader_context?<Text style={{color:colors.textMuted,lineHeight:22}}>{form.trader_context}</Text>:null}<Text style={{color:colors.textDim,fontSize:12}}>{copy.profilePage.timeZoneLabel}: {zone}</Text><Pressable accessibilityRole="button" onPress={()=>setEditing(true)} style={{minHeight:44,alignSelf:'flex-start',padding:12,borderRadius:12,backgroundColor:colors.accent}}><Text style={{color:'#fff',fontWeight:'700'}}>{copy.profilePage.edit}</Text></Pressable></>:null}

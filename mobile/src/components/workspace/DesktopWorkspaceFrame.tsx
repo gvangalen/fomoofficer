@@ -15,7 +15,7 @@ const icons: Record<string, (keyof typeof Feather.glyphMap)[]> = {
   portfolio: ['credit-card','shield','check-square'], analysis: ['search','bar-chart-2','sun'],
   automation: ['clipboard','cpu','shield'], reflection: ['file-text','check-square','trending-up'],
 };
-export function DesktopWorkspaceFrame({ children }: { children: ReactNode }) {
+export function DesktopWorkspaceFrame({ children, help }: { children: ReactNode; help?: ReactNode }) {
   const { name } = useRoute();
   const compact = useWindowDimensions().width < 768;
   const [showSteps, setShowSteps] = useState(false);
@@ -26,13 +26,22 @@ export function DesktopWorkspaceFrame({ children }: { children: ReactNode }) {
   const meta = workflow ? copy.pages[workflow] : null;
   const steps = workflow && workflow !== 'plan' ? copy.steps[workflow] : [];
   const stepsLabel = language === 'nl' ? 'Werkwijze' : language === 'de' ? 'Ablauf' : 'Workflow';
+  if (compact) return <View style={{ gap: 12 }}>
+    {meta && ['Watchlist', 'Setup', 'Strategy'].includes(name) ? <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text accessibilityRole="header" style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 24, lineHeight: 32, fontWeight: '700' }}>{name === 'Strategy' ? language === 'nl' ? 'Strategieën' : language === 'de' ? 'Strategien' : 'Strategies' : meta.label}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'Uitleg over deze pagina' : language === 'de' ? 'Informationen zu dieser Seite' : 'About this page'} accessibilityState={{ expanded: showSteps }} onPress={() => setShowSteps(v => !v)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Feather name="info" size={20} color={colors.accent}/></Pressable>
+      </View>
+      {showSteps ? <View style={{ gap: 8 }}><Text style={{ color: colors.textDim, lineHeight: 21 }}>{meta.description}</Text>{steps.map(step => <Text key={step.label} style={{ color: colors.textDim, lineHeight: 21 }}>{step.label}: {step.description}</Text>)}{help}</View> : null}
+    </View> : null}
+    {children}
+  </View>;
   return <View style={[styles.frame, { backgroundColor: colors.surface, borderColor: colors.border }, compact && styles.compactFrame]}>
     {meta ? <>
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }, compact && styles.compactHeader]}>
         <View style={styles.eyebrowRow}><Feather name="git-branch" size={12} color={colors.accent}/><Text style={[styles.eyebrow,{color:colors.accent}]}>{meta.eyebrow}</Text></View>
         <Text style={[styles.title,{color:colors.text}]}>{meta.label}</Text>
         <Text style={[styles.description,{color:colors.textDim}]}>{meta.description}</Text>
-        {workflow !== 'plan' ? <View style={[styles.status,appearance!=='light'&&{backgroundColor:'#022C22',borderColor:'#064E3B'}]}><View style={styles.dot}/><Text style={[styles.statusText,appearance!=='light'&&{color:'#6EE7B7'}]}>{copy.activeStatus}</Text></View>:null}
       </View>
       {compact && steps.length ? <Pressable accessibilityRole="button" accessibilityLabel={stepsLabel} accessibilityState={{expanded:showSteps}} onPress={()=>setShowSteps(value=>!value)} style={styles.stepsToggle}>
         <Text style={{color:colors.accent,fontSize:14,fontWeight:'600'}}>{stepsLabel}</Text>

@@ -1,3 +1,5 @@
+import { useForegroundSync } from '../../hooks/useForegroundSync';
+import { appendConversationSuffix } from '../../services/conversationSync';
 import { BrandMark } from '../assets/BrandMark';
 import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,6 +32,8 @@ import type { AssistantFeedItem } from '../../types/assistant';
 import { triggerHaptic } from '../../utils/haptics';
 
 type FinnOverlaySheetProps = {
+  focusInput?: boolean;
+  focusSequence?: number;
   initialProposalId?: string;
   contextMetric?: string;
   feedItemId?: string;
@@ -42,6 +46,7 @@ type FinnOverlaySheetProps = {
   onQueryChange: Dispatch<SetStateAction<string>>;
   messages: AssistantFeedItem[];
   onMessagesChange: Dispatch<SetStateAction<AssistantFeedItem[]>>;
+  synchronize?: boolean;
   sessionId: string | null;
   onSessionIdChange: Dispatch<SetStateAction<string | null>>;
   onNewConversation: () => void;
@@ -55,7 +60,7 @@ function renderAssistantText(value: string) {
   );
 }
 
-export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
+export function FinnOverlaySheet({ synchronize = false, focusInput = false, focusSequence = 0, initialProposalId, contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const { context } = useIntelligenceContext();
@@ -74,6 +79,30 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
   const requestSequence = useRef(0);
   const activeRequest = useRef<AbortController | null>(null);
   const proposalLock = useRef(false);
+  const inputRef = useRef<TextInput>(null);
+  const syncState = useRef({ sessionId, sending, proposalSaving, manualPlanProposal, feedbackSavingId });
+  syncState.current = { sessionId, sending, proposalSaving, manualPlanProposal, feedbackSavingId };
+  useForegroundSync(async () => {
+    const before = syncState.current;
+    if (!before.sessionId || before.sending || before.proposalSaving || before.manualPlanProposal || before.feedbackSavingId) return;
+    const sequence = requestSequence.current;
+    const detail = await assistantApi.v2ConversationDetail(before.sessionId);
+    if (!mounted.current || sequence !== requestSequence.current || syncState.current.sessionId !== before.sessionId
+      || syncState.current.sending || syncState.current.proposalSaving || syncState.current.manualPlanProposal || syncState.current.feedbackSavingId) return;
+    // Remote proposals are deliberately not turned into local authorizations.
+    if (detail.messages.some(item => item.pending_proposal)) return;
+    const remote: AssistantFeedItem[] = detail.messages.filter(item => item.content?.trim()).map((item, index) => ({
+      id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id,
+      feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason,
+    }));
+    setMessages(current => current.every(item => item.type === 'message') ? appendConversationSuffix(current, remote) : current);
+  }, synchronize && Boolean(sessionId) && !sending && !proposalSaving && !manualPlanProposal, sessionId);
+
+  useEffect(() => {
+    if (!focusInput || !focusSequence) return;
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [focusInput, focusSequence]);
   const messagesRef = useRef<ScrollView>(null);
   const followLatest = useRef(true);
   const mounted = useRef(true);
@@ -307,10 +336,10 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
                 </View>
               </View>
               <View style={styles.headerActions}>
-                <Pressable accessibilityLabel={copy.savedPlans} onPress={() => setShowSavedPlans((current) => !current)} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSavedPlans }} accessibilityLabel={copy.savedPlans} onPress={() => setShowSavedPlans((current) => !current)} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
                   <Feather color={colors.text} name={showSavedPlans ? 'message-circle' : 'list'} size={21} />
                 </Pressable>
-                <Pressable accessibilityLabel={copy.newConversation} disabled={proposalSaving} onPress={() => {
+                <Pressable accessibilityRole="button" accessibilityLabel={copy.newConversation} disabled={proposalSaving} onPress={() => {
                   requestSequence.current += 1;
                   activeRequest.current?.abort();
                   activeRequest.current = null;
@@ -327,7 +356,7 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
                 }} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
                   <Feather color={colors.text} name="plus" size={22} />
                 </Pressable>
-                <Pressable disabled={proposalSaving} onPress={onClose} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'CFO-chat sluiten' : language === 'de' ? 'CFO-Chat schließen' : 'Close CFO chat'} accessibilityState={{ disabled: proposalSaving }} disabled={proposalSaving} onPress={onClose} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
                   <Feather color={colors.text} name="x" size={26} />
                 </Pressable>
               </View>
@@ -452,13 +481,13 @@ export function FinnOverlaySheet({ initialProposalId, contextMetric, feedItemId,
 
               <View style={[styles.composer, { borderColor: appearance === 'light' ? 'rgba(148,163,184,0.3)' : 'rgba(255,255,255,0.2)' }]}>
                 <GlassBackdrop />
-                <Pressable onPress={() => setMenuOpen((current) => !current)}
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: menuOpen }} accessibilityLabel={language === 'nl' ? 'Opties voor je vraag' : language === 'de' ? 'Optionen für deine Frage' : 'Question options'} onPress={() => setMenuOpen((current) => !current)}
                   style={({ pressed }) => [styles.leadingAction, pressed && styles.pressed]}>
                   <Feather color={colors.textDim} name={menuOpen ? 'x' : 'plus'} size={22} />
                 </Pressable>
-                <TextInput multiline onChangeText={setQuery} placeholder={copy.placeholder}
+                <TextInput ref={inputRef} accessibilityLabel={copy.placeholder} multiline onChangeText={setQuery} placeholder={copy.placeholder}
                   placeholderTextColor={colors.textDim} style={[styles.input, { color: colors.text }]} value={query} />
-                <Pressable disabled={!sending && !query.trim()}
+                <Pressable accessibilityRole="button" accessibilityLabel={sending ? language === 'nl' ? 'Antwoord stoppen' : language === 'de' ? 'Antwort stoppen' : 'Stop response' : language === 'nl' ? 'Bericht versturen' : language === 'de' ? 'Nachricht senden' : 'Send message'} accessibilityState={{ disabled: !sending && !query.trim() }} disabled={!sending && !query.trim()}
                   onPress={() => sending ? stopResponse() : void handleSend()}
                   style={({ pressed }) => [styles.sendBtn, {
                     backgroundColor: sending || query.trim() ? colors.accent : colors.border,
@@ -504,7 +533,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   feedbackActions: { flexDirection: 'row', gap: 4, marginTop: 6 },
-  feedbackButton: { alignItems: 'center', borderRadius: 8, height: 34, justifyContent: 'center', width: 34 },
+  feedbackButton: { alignItems: 'center', borderRadius: 8, height: 44, justifyContent: 'center', width: 44 },
   feedbackLabel: { fontSize: 12, lineHeight: 16 },
   feedbackReason: { borderRadius: 8, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 5 },
   feedbackReasons: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
@@ -523,17 +552,22 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerContext: {
+    flexShrink: 1,
     fontSize: 12,
     fontWeight: '700',
   },
   headerCopy: {
+    flex: 1,
+    minWidth: 0,
     gap: 2,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   headerIdentity: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 12,
+    gap: 8,
   },
   headerTitle: {
     fontSize: 16,
@@ -542,9 +576,9 @@ const styles = StyleSheet.create({
   iconBtn: {
     alignItems: 'center',
     borderRadius: 20,
-    height: 40,
+    height: 44,
     justifyContent: 'center',
-    width: 40,
+    width: 44,
   },
   input: {
     flex: 1,
@@ -556,17 +590,17 @@ const styles = StyleSheet.create({
   leadingAction: {
     alignItems: 'center',
     borderRadius: 16,
-    height: 32,
+    height: 44,
     justifyContent: 'center',
-    width: 32,
+    width: 44,
   },
   logo: {
     alignItems: 'center',
     backgroundColor: theme.colors.accent,
     borderRadius: 14,
-    height: 40,
+    height: 44,
     justifyContent: 'center',
-    width: 40,
+    width: 44,
   },
   logoText: {
     color: '#ffffff',
@@ -626,9 +660,9 @@ const styles = StyleSheet.create({
   sendBtn: {
     alignItems: 'center',
     borderRadius: 20,
-    height: 40,
+    height: 44,
     justifyContent: 'center',
-    width: 40,
+    width: 44,
   },
   sheet: {
     borderRadius: 0,

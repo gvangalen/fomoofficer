@@ -38,6 +38,9 @@ export function SegmentedControl<T extends string>({
         return (
           <Pressable
             key={item.key}
+            accessibilityRole="tab"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: active }}
             onPress={() => onChange(item.key)}
             style={[
               styles.item,
@@ -71,6 +74,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.sm,
     borderWidth: 1,
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 10,
@@ -84,6 +88,7 @@ const styles = StyleSheet.create({
   label: {
     ...typography.chipLabel,
     textAlign: 'center',
+    flexShrink: 1,
   },
   labelCompact: {
     ...typography.chipLabelCompact,
