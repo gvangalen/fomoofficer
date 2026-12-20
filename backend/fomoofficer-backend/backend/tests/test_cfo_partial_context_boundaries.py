@@ -1,0 +1,74 @@
+"""A useful incomplete answer must not create subject or provenance authority."""
+from copy import deepcopy
+from types import SimpleNamespace
+import pytest
+from backend.tests.test_cfo_live_partial_context_regressions import B18, B26, known_rows, historical_rows, checked_answer
+from backend.services.finn_v2_run_service import _minimal_read_answer
+
+
+def selected_rows():
+    rows = historical_rows()
+    rows.append(dict(scope='read_linked_bot', status='completed', asset='BTC', data=dict(
+        bot_id=129, symbol='BTC', setup_id=19, strategy_id=21, is_live=False,
+        pair=None, market_id=None)))
+    history=next(r['data'] for r in rows if r['scope']=='read_review_history')
+    history['latest_bot_decisions'].append(dict(bot_id=129, symbol='BTC', is_live=False,
+        action='hold', pair=None, bot_pair_bound=False, decision_at='2026-12-18T13:12:22+00:00'))
+    return rows
+
+
+def selected_answer(*, owner=7, bot_id=129, rows=None, question=B18):
+    trace={'result':dict(results=rows if rows is not None else selected_rows(),
+        workspace_bot_reference=dict(owner_user_id=owner,bot_id=bot_id))}
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Deze bot kocht en staat nu gepauzeerd in handmatige modus.',
+            uses_previous_response=False,tool_trace=(trace,),turn_contract=dict(question=question,targets=[])))
+    return _minimal_read_answer(message=question,prepared=prepared,owner_user_id=7,
+        conversation_id='independent-subjects',user_time_zone='Europe/Amsterdam')
+
+
+def test_owned_unbound_selected_bot_keeps_its_own_hold_separate_from_eur_score():
+    answer=selected_answer()
+    assert answer.status=='clarification_required'
+    assert answer.reason=='workspace_bot_pair_unverified'
+    assert '129' in answer.text and 'hold' in answer.text and 'BTC/EUR' in answer.text
+    assert 'zonder bevestigd handelspaar' in answer.text
+    assert 'gepauzeerd in handmatige modus' not in answer.text
+    assert answer.clarification['question']==answer.text
+    assert '?' in answer.text
+
+
+@pytest.mark.parametrize('owner,bot_id',[(8,129),(None,129),(7,True),(7,-1),(7,999)])
+def test_unverified_workspace_reference_is_not_a_new_subject_authority(owner,bot_id):
+    answer=selected_answer(owner=owner,bot_id=bot_id)
+    assert answer.reason!='workspace_bot_pair_unverified'
+
+
+def test_selected_pair_conflict_cannot_replace_a_second_action_request():
+    answer=selected_answer(question=B18+' Activeer nu de bot.')
+    assert answer.reason!='workspace_bot_pair_unverified'
+
+
+@pytest.mark.parametrize('change',['contradictory_value','missing_bot','live_copy','boolean_cost','negative_value'])
+def test_current_named_bot_cost_does_not_ignore_contrary_or_incomplete_snapshots(change):
+    rows=historical_rows()
+    other=deepcopy(next(r for r in rows if r['scope']=='read_portfolio'))
+    if change=='contradictory_value':other['data']['bots'][0]['position_value_eur']=19
+    if change=='missing_bot':other['data']['bots']=[]
+    if change=='live_copy':other['data']['bots'][0]['is_live']=True
+    if change=='boolean_cost':other['data']['bots'][0]['invested_eur']=True
+    if change=='negative_value':other['data']['bots'][0]['position_value_eur']=-1
+    rows.append(other)
+    answer=checked_answer(B26,'Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',rows)
+    assert not ('gelezen positiewaarde €8,00' in answer.text and 'geregistreerde kostprijs €10,00' in answer.text)
+    assert 'oorspronkelijk gekocht' not in answer.text.casefold()
+
+
+def test_partial_current_cost_remains_a_clarification_with_original_rejection():
+    answer=checked_answer(B26,'Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',historical_rows())
+    assert answer.status=='clarification_required'
+    assert answer.reason=='source_answer_unavailable'
+    assert answer.clarification['question']==answer.text
+    assert '€8,00' in answer.text and '€10,00' in answer.text
+    assert '2026-12-18 14:20:00 CET' in answer.text
+    assert 'niet bewezen' in answer.text

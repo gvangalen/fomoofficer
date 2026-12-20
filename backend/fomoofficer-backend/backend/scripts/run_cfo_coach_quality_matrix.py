@@ -187,13 +187,16 @@ def seed(journey):
                 typ='dca' if kind=='weekly' else 'trade',data=json.dumps(dict(execution_mode='fixed',base_amount=10,entry=100,stop_loss=70,targets=[120])),i=strategy,u=owner))
             c.execute(text("""UPDATE bot_configs SET symbol=:s,market_id=:m,is_active=FALSE,
                 paper_initial_cash_eur=250,cadence=:cadence WHERE id=:i AND user_id=:u"""),dict(s=symbol,m=bound_market,cadence='weekly' if kind=='weekly' else 'daily',i=bot,u=owner))
-            held=kind not in {'weekly','missing_score','foreign'} and index==0
+            held=kind not in {'weekly','missing_score','foreign'} and index==journey.get('held_instrument_index',0)
             qty=.1 if held else 0;cash=240 if held else 250
             c.execute(text("""INSERT INTO bot_portfolios(bot_id,user_id,symbol,cash_eur,position_qty,invested_eur,avg_entry,realized_pnl_eur)
                 VALUES(:b,:u,:s,:cash,:qty,:invested,100,0)"""),dict(b=bot,u=owner,s=symbol,cash=cash,qty=qty,invested=10 if held else 0))
             c.execute(text("""INSERT INTO bot_ledger(user_id,bot_id,entry_type,symbol,cash_delta_eur,qty_delta,note,meta,ts)
                 VALUES(:u,:b,'paper_initial_funding',:s,250,0,'Synthetic quality fixture','{}'::jsonb,NOW())"""),dict(u=owner,b=bot,s=symbol))
             when=(now.astimezone(ZoneInfo('Europe/Amsterdam'))-timedelta(days=(now.astimezone(ZoneInfo('Europe/Amsterdam')).weekday() or 7))).replace(hour=0,minute=0,second=0).astimezone(timezone.utc) if kind=='weekly' else now-timedelta(minutes=12)
+            if journey.get('historical_decision_at'):
+                when=datetime.fromisoformat(journey['historical_decision_at'])
+                assert when.tzinfo is not None and when < now
             reason=('Vandaag is geen geplande koopdag voor deze DCA-setup.' if kind=='weekly' else
                     'Actuele benchmarkgegevens zijn onvoldoende voor deze trade.' if kind in {'legacy','missing_score'} else
                     'Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.')
@@ -241,7 +244,7 @@ def seed(journey):
             instruments.append(dict(asset=symbol,quote=q,market_id=market,setup_id=setup,strategy_id=strategy,bot_id=bot,setup_name=name,decision_at=when.isoformat(),reason=reason))
     if kind in {'same_pair','score_free'}:
         with sync_engine.begin() as c:
-            sibling=_insert_setup(c,owner,'Andere AAPL setup zonder deze bot' if kind=='same_pair' else f'Andere {symbol}/{quote} setup zonder deze bot',symbol=symbol,setup_type='trade')
+            sibling=_insert_setup(c,owner,f'Andere {symbol} setup zonder deze bot' if kind=='same_pair' else f'Andere {symbol}/{quote} setup zonder deze bot',symbol=symbol,setup_type='trade')
             c.execute(text('UPDATE setups SET market_id=:m,min_benchmark_score=45,max_benchmark_score=60 WHERE id=:i AND user_id=:u'),
                 dict(m=instruments[0]['market_id'],i=sibling,u=owner))
     if journey.get('old_macro_hours'):

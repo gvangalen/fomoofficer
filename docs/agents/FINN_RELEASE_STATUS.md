@@ -4,6 +4,10 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Active goal — LOCAL_SIX_CONTEXT_REPAIR
+
+User explicitly requested the six remaining faults repaired, fully validated/deployed and independently retested. Branch `codex/cfo-known-context-recovery-20261220`; [active scope](../operations/cfo-six-context-repair-goal-20261220.md). Local development has started; no frozen candidate or new acceptance. The source experiments and targeted results are not release gates yet. Mobile PR1790 retains main/deploy reservation; final mobile source must be integrated after its terminal handoff. Historical2157 evidence follows unchanged.
+
 ## Active integrated candidate — TERMINAL_NOT_ACCEPTED
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.

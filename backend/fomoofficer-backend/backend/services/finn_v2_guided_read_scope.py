@@ -620,6 +620,28 @@ def known_read_facts(
             if quantity is not None and re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
                 facts.append(f"Paper-positie van bot {bot_id}: {quantity} {symbol}; "
                              "deze positielezing bewijst geen handelspaar voor het botbesluit.")
+        snapshots = [item["data"] for item in rows if item.get("scope") == "read_portfolio"
+                     and item["data"].get("environment") in {None, "paper"}]
+        selected = [[bot for bot in data.get("bots") or []
+                     if isinstance(bot, Mapping) and bot.get("bot_id") == bot_id] for data in snapshots]
+        if (type(bot_id) is int and bot_id > 0 and selected
+                and all(len(group) == 1 for group in selected)
+                and all(group[0] == selected[0][0] for group in selected)
+                and all(data.get("valuation_available") is True for data in snapshots)):
+            bot = selected[0][0]
+            qty, value, cost = (bot.get(key) for key in ("position_qty", "position_value_eur", "invested_eur"))
+            symbol = str(bot.get("symbol") or "").upper().split("/")[0]
+            if (bot.get("is_live") is False and symbol
+                    and (asset is None or symbol == asset)
+                    and all(type(n) in {int, float} and math.isfinite(n) and n >= 0 for n in (qty, value, cost))
+                    and qty > 0):
+                from backend.services.finn_v2_coach_source_fallback import _money
+                facts.append(f"Voor Paper-bot {bot_id}: gelezen positiewaarde €{_money(value)}; "
+                             f"geregistreerde kostprijs €{_money(cost)}. Dit bewijst geen oorspronkelijke aankoop of orderkoppeling.")
+                valuation_moments = {data.get("valuation_as_of") for data in snapshots}
+                moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
+                          if len(valuation_moments) == 1 else None)
+                facts.append(f"Waarderingsmoment: {moment}." if moment else "Het waarderingsmoment is in deze uitlezing onbekend.")
     named_assets = _read_asset_mentions(message)
     position_asset = pair.split("/", 1)[0] if pair else next(iter(named_assets)) if len(named_assets) == 1 else None
     if position_asset and re.search(r"positie|position|portefeuille|portfolio", message, re.I):
@@ -663,7 +685,7 @@ def known_read_facts(
         elif bot_id is not None and re.search(r"\bPaper\b", message, re.I):
             facts.append(f"De positie van bot {bot_id} zegt niet hoeveel {asset} "
                          "je in je totale Paper-botportefeuille hebt; die moet ik apart controleren.")
-    return facts[:6]
+    return facts[:10]
 
 
 def complete_score_source_moments(

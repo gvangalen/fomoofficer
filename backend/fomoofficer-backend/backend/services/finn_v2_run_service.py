@@ -2099,6 +2099,132 @@ def _minimal_read_answer(
     _legacy_historical_test: bool = False,
     owner_user_id: int | None = None, conversation_id: str | None = None,
 ) -> FinnResponsesVerifiedAnswer:
+    result = _checked_minimal_read_answer(
+        message=message, prepared=prepared, user_time_zone=user_time_zone,
+        _legacy_historical_test=_legacy_historical_test,
+        owner_user_id=owner_user_id, conversation_id=conversation_id,
+    )
+    current = tuple(item for call in prepared.response.tool_trace
+                    for item in (call.get("result") or {}).get("results") or []
+                    if isinstance(item, dict))
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    clause_facts = [FinnV2RequestPreprocessorService().preprocess(message=clause)
+                    for clause in re.split(r"[.!?;]\s*", message) if clause.strip()]
+    mutation_requested = any(clause.financial_execution_intent
+        or clause.action_polarity not in {"read", "evaluate"} for clause in clause_facts)
+    if result.status == "completed" and result.text.strip() in {
+        "Ik kan dit nog niet onderbouwen met betrouwbare gegevens.",
+        "Ik kan de bronmomenten in dit antwoord niet verifiëren.",
+    }:
+        result = replace(result, status="unavailable", reason="source_answer_unavailable")
+    references = [(call.get("result") or {}).get("workspace_bot_reference")
+                  for call in prepared.response.tool_trace
+                  if (call.get("result") or {}).get("workspace_bot_reference")]
+    selected_bot_id = None
+    partial_question = message
+    if (facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent and not mutation_requested
+            and getattr(prepared, "proposal_analysis", None) is None
+            and type(owner_user_id) is int and owner_user_id > 0 and references
+            and all(isinstance(ref, dict) and ref == references[0]
+                    and ref.get("owner_user_id") == owner_user_id for ref in references)
+            and type(references[0].get("bot_id")) is int and references[0]["bot_id"] > 0):
+        candidate = references[0]["bot_id"]
+        from backend.services.asset_catalog_service import positive_trading_pair_mentions
+        named_pairs = positive_trading_pair_mentions(message)
+        bots = [item["data"] for item in current if item.get("scope") == "read_linked_bot"
+                and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+                and type(item["data"].get("bot_id")) is int and item["data"]["bot_id"] == candidate]
+        if (len(named_pairs) == 1 and bots and all(bot == bots[0] for bot in bots)
+                and str(bots[0].get("pair") or bots[0].get("trading_pair") or "").upper()
+                != "/".join(next(iter(named_pairs)))):
+            selected_bot_id = candidate
+            partial_question += f"\nBot {candidate}."
+            result = FinnResponsesVerifiedAnswer("clarification_required",
+                f"Het genoemde scorepaar is niet als vaste markt van bot {candidate} bewezen. "
+                f"Wil je eerst de benchmarkkoppeling van bot {candidate} laten controleren?",
+                "workspace_bot_pair_unverified", current)
+    recoverable = {"portfolio_acquisition_unverified", "saved_entity_type_unverified",
+                   "price_relation_conflicts_with_source", "coach_source_incomplete",
+                   "selected_setup_portfolio_unverified", "bot_plan_lineage_unverified",
+                   "source_moment_conflicts_with_source", "turn_contract_mismatch", "workspace_bot_pair_unverified",
+                   "source_answer_unavailable"}
+    if (result.status not in {"unavailable", "clarification_required"}
+            or not (result.reason in recoverable or str(result.reason or "").startswith("score_condition_"))
+            or getattr(prepared, "proposal_analysis", None) is not None
+            or facts.action_polarity not in {"read", "evaluate"}
+            or facts.financial_execution_intent
+            or mutation_requested
+            or not str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            or not set(facts.explicit_entities) & {"plan", "setup", "strategy", "portfolio", "bot"}):
+        return result
+    from backend.services.finn_v2_guided_read_scope import known_read_facts
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+    from backend.services.finn_v2_turn_contract import turn_contract_gap
+
+    def supported(text):
+        return (portfolio_cost_wording_gap(text, current) is None
+                and saved_score_condition_answer_gap(question=message, answer=text, evidence=current) is None
+                and current_source_moments_supported(text, current, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(text, current, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(text, current)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(text, current, user_message=message)
+                and FinnResponsesAnswerVerifier._amounts_supported(answer=text, message=message, previous_answer="", evidence=current)
+                and FinnResponsesAnswerVerifier._currency_units_supported(answer=text, message=message, previous_answer="", evidence=current))
+
+    source_questions = [partial_question]
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG
+    assets = positive_catalog_symbol_mentions(message)
+    if len(assets) == 1 and not re.search(r"\b\w+/\w+\b", message):
+        asset = next(iter(assets))
+        names = [asset, (DEFAULT_ASSET_CATALOG.get(asset) or {}).get("display_name", ""),
+                 *((DEFAULT_ASSET_CATALOG.get(asset) or {}).get("aliases") or [])]
+        excluded = any(re.search(r"\b(?:niet|geen|not|no|zonder)\s+" + re.escape(name) + r"\b", message, re.I)
+                       for name in names if name)
+        if not excluded:
+            # These are independently labelled score subjects already read,
+            # not a choice of the position's plan, market or order history.
+            pairs = {item["data"].get("pair") for item in current
+                     if item.get("scope") == "read_asset_scores" and item.get("status") == "completed"
+                     and isinstance(item.get("data"), dict) and item["data"].get("symbol") == asset}
+            source_questions.extend(partial_question + " " + pair for pair in sorted(p for p in pairs
+                if isinstance(p, str) and re.fullmatch(re.escape(asset) + r"/(?:EUR|USD|USDT)", p)))
+    known = list(dict.fromkeys(line for question in source_questions
+        for line in known_read_facts(question, current, "nl", user_time_zone) if supported(line)))
+    if not known:
+        return result
+    if selected_bot_id is not None:
+        question = (f"Het genoemde scorepaar bewijst niet welk handelspaar bot {selected_bot_id} gebruikt. "
+                    f"Wil je eerst de vaste markt en de benchmarkkoppeling van bot {selected_bot_id} laten controleren?")
+    elif re.search(r"\b(?:order|uitgevoer\w*|koopvoorstel|kostprijs)\b", message, re.I):
+        question = "Wil je eerst de koppeling tussen het opgeslagen voorstel, de uitvoering en de huidige positie laten controleren?"
+    else:
+        question = "Wil je eerst laten controleren welk opgeslagen plan bij deze positie of bot hoort?"
+    risk = (["Deze gedeeltelijke uitlezing bevestigt geen automatische bescherming; "
+             "controleer het risico en de uitvoering van een eventuele stop afzonderlijk."]
+            if re.search(r"\b(?:stop|risico)\b", message, re.I) else [])
+    text = "\n".join(["Ik kan deze afzonderlijke bronfeiten wel bevestigen:", *known, *risk,
+                      "De gevraagde samenhang tussen deze bronnen is nog niet bewezen.", question])
+    if not supported(text):
+        return result
+    gap = turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True)
+    # A missing relationship stays incomplete, never a completed answer.
+    # Persist exactly the visible clarification and preserve the rejection.
+    return replace(result, status="clarification_required", text=text,
+        clarification={**(result.clarification or {}), "question": text,
+                       "reason": result.reason, "choices": (result.clarification or {}).get("choices", [])},
+        rejection_details={**(result.rejection_details or {}), "partial_current_facts": True,
+                           "unresolved_turn_contract": gap})
+
+
+def _checked_minimal_read_answer(
+    *, message: str, prepared: FinnResponsesFrontDoorResult,
+    user_time_zone: str | None = None,
+    _legacy_historical_test: bool = False,
+    owner_user_id: int | None = None, conversation_id: str | None = None,
+) -> FinnResponsesVerifiedAnswer:
     """Check source-bound read claims and replace unsupported advice."""
     current_evidence = tuple(
         item

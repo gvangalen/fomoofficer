@@ -2155,6 +2155,8 @@ class FinnResponsesFrontDoor:
         if re.search(r"\b(?:vergelijk\w*|compare\w*|vergleich\w*|ander(?:e|en)?|other|another)\b", message, re.I):
             return False
         return bool(
+            re.search(r"\bmijn\s+(?:[\w/]+[-\s]+)?bot\b", message, re.I)
+            or
             re.search(r"\b(?:deze|dit|this|current|geopende)\s+bot\b", message, re.I)
             or re.search(
                 r"\b(?:de|the|der|die)\s+bot\b.{0,80}"
@@ -8042,6 +8044,22 @@ class FinnResponsesFrontDoor:
                     }
                 else:
                     read_result = await self.reads(call)
+                if (visible_bot_reference and is_read_only_turn and not pending_operation
+                        and call.operation_id is None and not focused_bot_id(message, None)):
+                    # Preserve two referents: the user's explicit score pair
+                    # and the owner-verified open bot. A quote selector must
+                    # not silently replace an unbound legacy bot with another.
+                    selected_bot = workspace_selector or await self._workspace_bot_plan_selector(
+                        workspace_hints=workspace_hints, message=message, mentioned_assets=mentioned_assets)
+                    if selected_bot:
+                        bot_call = replace(call, inputs=selected_bot,
+                            read_tools=("read_linked_bot", "read_bot_status", "read_review_history"),
+                            primary_read_tools=("read_linked_bot", "read_bot_status", "read_review_history"),
+                            personal_context_reads=())
+                        selected_result = await self.reads(bot_call)
+                        read_result = {**read_result,
+                            "results": [*(read_result.get("results") or []), *(selected_result.get("results") or [])],
+                            "workspace_bot_reference": {"bot_id": selected_bot["bot_id"], "owner_user_id": self.user_id}}
                 if call.name == "get_personal_asset_outlook" and len(mentioned_assets) == 1:
                     named_asset = next(iter(mentioned_assets))
                     workspace_symbol = str(
