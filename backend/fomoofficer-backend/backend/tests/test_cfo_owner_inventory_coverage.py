@@ -348,3 +348,71 @@ def test_generic_bot_needs_owner_choice_before_any_completing_renderer(same_stra
         conversation_id='public-generic-bot-choice',user_time_zone='Europe/Amsterdam')
     assert answer.status=='clarification_required',answer.text
     assert 'welke' in answer.text.casefold() and 'bot' in answer.text.casefold()
+
+
+@pytest.mark.parametrize('bad',['incomplete_parent','invalid_count_parent','dca_day','market_condition','strategy_amount'])
+def test_complete_owner_inventory_authority_survives_direct_and_repeat_conflicts(bad):
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    inventories=[row for call in f['tool_trace'] for row in call.get('result',{}).get('results',[])
+                 if row.get('scope')=='read_saved_setup_inventory']
+    covering=next(row for row in inventories if row['data']['asset_filter'] is None)
+    if bad in {'incomplete_parent','invalid_count_parent'}:
+        # A nonauthoritative row cannot restore an ID excluded by the
+        # complete covering owner inventory.
+        extra=deepcopy(covering)
+        extra['data']['setups'][0]['setup_id']=999
+        extra['data']['setups'][0]['linked_bots']=[]
+        extra['data']['setups'][0]['linked_strategies']=[]
+        extra['data']['complete']=bad!='incomplete_parent'
+        if bad=='invalid_count_parent':extra['data']['setup_count']=2
+        f['tool_trace'][0]['result']['results'].append(extra)
+        for call in f['tool_trace']:
+            for row in call.get('result',{}).get('results',[]):
+                if row.get('scope')=='read_active_setup':row['data']['setup_id']=999
+    elif bad=='dca_day':
+        covering['data']['setups'][0]['dca_day']=1
+    elif bad=='market_condition':
+        covering['data']['setups'][0]['saved_market_condition']['purchase_guaranteed']=True
+    else:
+        covering['data']['setups'][0]['linked_strategies'][0]['base_amount']='20'
+    rows=tuple(row for call in f['tool_trace'] for row in call.get('result',{}).get('results',[]))
+    conflicts=current_owner_source_conflicts(rows,question=f['question'])
+    assert ('direct_setup_absent_from_inventory' if bad in {'incomplete_parent','invalid_count_parent'}
+            else 'inventory_configuration') in conflicts, conflicts
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(f['tool_trace']),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-complete-inventory-authority',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required',answer.text
+    assert answer.reason=='current_owner_sources_conflict'
+    assert 'Wacht met bijkopen volgens dit plan' not in answer.text
+
+
+def test_repeated_complete_inventory_numeric_equivalence_is_not_a_source_conflict():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    rows=inventories()
+    rows[0]['data']['setups'][0]['min_benchmark_score']='90.0'
+    rows[0]['data']['setups'][0]['linked_strategies'][0]['base_amount']='10.00'
+    rows[1]['data']['setups'][0]['min_benchmark_score']=90
+    rows[1]['data']['setups'][0]['linked_strategies'][0]['base_amount']=10
+    assert not current_owner_source_conflicts(tuple(rows),question='Wat betekent mijn AAPL/USD-plan? Lees alleen.')
+
+
+def test_complete_owner_inventory_rejects_foreign_direct_strategy_with_both_ids_changed():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    rows=tuple(row for call in f['tool_trace'] for row in call.get('result',{}).get('results',[]))
+    for row in rows:
+        if row.get('scope')=='read_linked_strategy':
+            row['data'].update(setup_id=999,strategy_id=999)
+    assert 'direct_strategy_absent_from_inventory' in current_owner_source_conflicts(rows,question=f['question'])
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(f['tool_trace']),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-foreign-direct-strategy',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required',answer.text
+    assert answer.reason=='current_owner_sources_conflict'
+    assert 'Wacht met bijkopen volgens dit plan' not in answer.text

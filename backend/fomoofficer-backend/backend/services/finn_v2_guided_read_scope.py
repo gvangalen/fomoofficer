@@ -1514,10 +1514,33 @@ def conflict_safe_read_evidence(question, evidence):
 
 def current_owner_source_conflicts(evidence, *, question=''):
     """Contradictory completed owner observations cannot grant a joined answer."""
-    owner_parent_ids={parent['setup_id'] for item in evidence if item.get('scope')=='read_saved_setup_inventory'
-        and item.get('status')=='completed' and isinstance(item.get('data'),dict)
-        and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups']
-        if isinstance(parent,dict) and type(parent.get('setup_id')) is int}
+    # Keep the original collection's authority before the question-scoped
+    # projection changes its row count. A partial or malformed collection may
+    # be observed, but it cannot restore a parent excluded by a complete read.
+    filters=(('asset_filter','symbol'),('quote_currency_filter','quote_currency'),
+             ('timeframe_filter','timeframe'))
+    def complete_inventory(item):
+        if item.get('scope')!='read_saved_setup_inventory' or item.get('status')!='completed':
+            return None
+        data=item.get('data')
+        if (not isinstance(data,dict) or data.get('complete') is not True
+                or not isinstance(data.get('setups'),list)
+                or type(data.get('setup_count')) is not int
+                or data['setup_count']!=len(data['setups'])
+                or any(key not in data or data[key] is not None and type(data[key]) is not str
+                       for key,_ in filters)):
+            return None
+        seen=set()
+        for parent in data['setups']:
+            sid=parent.get('setup_id') if isinstance(parent,dict) else None
+            if (type(sid) is not int or sid<=0 or sid in seen
+                    or any(data[key] is not None and not _inventory_filter_matches(key,data[key],parent.get(field))
+                           for key,field in filters)):
+                return None
+            seen.add(sid)
+        return data
+    complete_inventories=[data for item in evidence if (data:=complete_inventory(item)) is not None]
+    authoritative_rows={id(parent) for data in complete_inventories for parent in data['setups']}
     evidence = _current_question_source_rows(question,evidence)
     conflicts = set(_inventory_projection_conflicts(evidence)) - {'shape'}
     rows = [item for item in evidence if item.get('status') == 'completed'
@@ -1590,27 +1613,73 @@ def current_owner_source_conflicts(evidence, *, question=''):
                                 conflicts.add('child_direct_state')
     # Direct node observations belong to the same parent/instrument graph,
     # not merely to the source kind selected by one completing renderer.
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols
     from backend.services.finn_v2_coach_source_fallback import _account_plan_configuration_matches
-    parents={parent['setup_id']:parent for item in rows if item.get('scope')=='read_saved_setup_inventory'
+    parent_rows=[parent for item in rows if item.get('scope')=='read_saved_setup_inventory'
         and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups']
-        if isinstance(parent,dict) and type(parent.get('setup_id')) is int and parent['setup_id']>0}
-    strategy_parents={child['strategy_id']:parent for parent in parents.values()
+        if id(parent) in authoritative_rows]
+    parents={}
+    for parent in parent_rows:
+        sid=parent['setup_id']
+        prior=parents.get(sid)
+        if prior is not None:
+            # Compare shared saved fields in both complete observations. A
+            # legacy omitted field is unknown; a supplied changed field is a
+            # contradiction, including calendar, score condition and amount.
+            common={key:value for key,value in prior.items() if key in parent}
+            if not _account_plan_configuration_matches(common,parent):
+                conflicts.add('inventory_configuration')
+        parents.setdefault(sid,parent)
+    strategy_parents={child['strategy_id']:parent for parent in parent_rows
         for child in (parent.get('linked_strategies') if isinstance(parent.get('linked_strategies'),list) else [])
         if isinstance(child,dict) and type(child.get('strategy_id')) is int}
+    strategy_rows={}
+    for parent in parent_rows:
+        for child in (parent.get('linked_strategies') if isinstance(parent.get('linked_strategies'),list) else []):
+            if not isinstance(child,dict) or type(child.get('strategy_id')) is not int:
+                continue
+            prior=strategy_rows.get(child['strategy_id'])
+            if prior is not None:
+                common={key:value for key,value in prior.items() if key in child}
+                if not _account_plan_configuration_matches({'linked_strategies':[common]},child,strategy=True):
+                    conflicts.add('inventory_configuration')
+            strategy_rows.setdefault(child['strategy_id'],child)
     for item in rows:
         data=item['data'];scope=item.get('scope')
         if scope not in {'read_active_setup','read_linked_strategy'}:continue
         sid=data.get('setup_id');strategy=data.get('strategy_id')
         parent=(strategy_parents.get(strategy) if scope=='read_linked_strategy' and type(strategy) is int else None) or (parents.get(sid) if type(sid) is int else None)
+        relevant_asset=(any(parent_row.get('symbol')==data.get('symbol') for parent_row in parent_rows)
+            or data.get('symbol') in mentioned_catalog_symbols(question))
+        if scope=='read_active_setup' and relevant_asset and sid is not None:
+            for inventory in complete_inventories:
+                if all(inventory[key] is None or _inventory_filter_matches(key,inventory[key],data.get(field))
+                       for key,field in filters):
+                    if type(sid) is not int or not any(row['setup_id']==sid for row in inventory['setups']):
+                        conflicts.add('direct_setup_absent_from_inventory')
+        if scope=='read_linked_strategy' and relevant_asset and sid is not None:
+            for inventory in complete_inventories:
+                if not all(inventory[key] is None or _inventory_filter_matches(key,inventory[key],data.get(field))
+                           for key,field in filters):
+                    continue
+                matching=[row for row in inventory['setups'] if type(sid) is int and row['setup_id']==sid]
+                if not matching:
+                    conflicts.add('direct_strategy_absent_from_inventory')
+                elif type(strategy) is int and isinstance(matching[0].get('linked_strategies'),list) and not any(
+                        isinstance(child,dict) and type(child.get('strategy_id')) is int
+                        and child['strategy_id']==strategy for child in matching[0]['linked_strategies']):
+                    conflicts.add('direct_strategy_absent_from_inventory')
         if parent is None:
-            if scope=='read_active_setup' and sid is not None and (type(sid) is not int or sid not in owner_parent_ids):
-                covers=any(inv.get('complete') is True and inv.get('asset_filter') in (None,data.get('symbol'))
-                    and inv.get('quote_currency_filter') in (None,data.get('quote_currency'))
-                    and (inv.get('timeframe_filter') is None or 'timeframe' in data and _inventory_filter_matches('timeframe_filter',inv['timeframe_filter'],data['timeframe']))
-                    for row in rows if row.get('scope')=='read_saved_setup_inventory' for inv in [row['data']])
-                if covers:conflicts.add('direct_setup_absent_from_inventory')
             continue
         for key in ('setup_id','symbol','pair','quote_currency','market_id'):
+            if key in {'pair','quote_currency','market_id'} and parent.get(key) is None:
+                # Legacy crypto inventory may omit the market; that absence
+                # neither proves nor contradicts a direct current market.
+                # A stock/ETF market ID, however, contradicts its canonical
+                # catalog instrument, whose market ID is always null.
+                if not (key=='market_id' and data.get(key) is not None
+                        and (DEFAULT_ASSET_CATALOG.get(parent.get('symbol')) or {}).get('asset_class') in {'stock','etf'}):
+                    continue
             if key in data and data[key] is not None and (data[key]!=parent.get(key) or type(data[key]) is not type(parent.get(key))):
                 conflicts.add('direct_node_identity')
         if scope=='read_linked_strategy':
