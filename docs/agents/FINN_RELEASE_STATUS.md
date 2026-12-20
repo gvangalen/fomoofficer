@@ -6,6 +6,14 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_SIX_CONTEXT_REPAIR
 
+### Live runtime — independent QA active
+
+PR [#1792](https://github.com/gvangalen/fomoofficer/pull/1792) is merged and deployed as exact main/backend/frontend `5cd69a8f7fd0952146a100cf86a4ed459e248103`. Exact-head [CI50655945220](https://github.com/gvangalen/fomoofficer/actions/runs/50655945220) and main [CI50657477606](https://github.com/gvangalen/fomoofficer/actions/runs/50657477606) passed all five jobs; [AutoDeploy50658510902](https://github.com/gvangalen/fomoofficer/actions/runs/50658510902) succeeded. [Public proof](../operations/cfo-six-public-deploy-proof-5cd69a8f7.json) at2026-12-20T17:48:07Z records both HTTP200, backendok, exactSHA and build17:46:34Z. [Source mapping](../operations/cfo-six-release-source-mapping-5cd69a8f7.json) confirms merge/PR application bytes equal the locally validated ec source.
+
+The existing independent46-question matrix and approved authentication/transport/runtime profiles have been activated on this frozen runtime. No live verdict is claimed yet. Build supplied only [local/CI/public proof](../operations/cfo-six-final-build-handoff-5cd69a8f7.json); authenticated QA, controlled fixture safety/cleanup and final acceptance remain independent. Main/deploy stays frozen until terminal QA. This update is on an evidence-only branch and does not change runtime.
+
+### Preserved pre-merge build snapshot
+
 Build-gate snapshot at 2026-12-20T17:17:31.821353+00:00, before PR/CI/deployment. Application pin `ecdadb04a3e24037036e2cd73a8ca3fa85a30023`; release integration branch `codex/cfo-six-context-release-20261220`. The user's mandate remains: repair B05/B18/B26/B27/B31/B40 together, deploy and independently retest. [Scope and live acceptance goal](../operations/cfo-six-context-repair-goal-20261220.md). Mobile1790 main `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` is the integrated baseline; draft1791 is excluded.
 
 Measured evidence on that immutable application source:

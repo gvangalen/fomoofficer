@@ -1,0 +1,118 @@
+{
+  "goal": "LOCAL_SIX_CONTEXT_REPAIR",
+  "pr": 1792,
+  "runtime_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+  "application_source_sha": "ecdadb04a3e24037036e2cd73a8ca3fa85a30023",
+  "pr_head_sha": "469c8e6c4427114743c29a23c70e80bbe703af5a",
+  "source_tree_mapping": {
+    "application_validation_sha": "ecdadb04a3e24037036e2cd73a8ca3fa85a30023",
+    "release_head_sha": "469c8e6c4427114743c29a23c70e80bbe703af5a",
+    "docs_only_delta": true,
+    "backend_tree": "7a71678714ac1e5c0fe12442098d9f19b539828e",
+    "frontend_tree": "a86e8589c2f3065269189ed8d0b1acec091742e1",
+    "all_non_docs_bytes_unchanged": true,
+    "merged_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+    "merge_tree_identical_to_exact_head_ci": true,
+    "merged_backend_tree": "7a71678714ac1e5c0fe12442098d9f19b539828e"
+  },
+  "pr_ci": {
+    "run_id": 50655945220,
+    "status": "completed",
+    "conclusion": "success",
+    "all_five_jobs_passed": true
+  },
+  "main_ci": {
+    "run_id": 50657477606,
+    "status": "completed",
+    "conclusion": "success",
+    "all_five_jobs_passed": true
+  },
+  "autodeploy": {
+    "run_id": 50658510902,
+    "status": "completed",
+    "conclusion": "success",
+    "observed_runs_for_this_commit": 1
+  },
+  "public_identity": {
+    "expected_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+    "main_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+    "recorded_at_utc": "2026-12-20T17:48:07.480909+00:00",
+    "scope": "public deployment identity and availability only",
+    "backend": {
+      "url": "https://fomoofficer.com/api/health?release=5cd69a8f7fd0952146a100cf86a4ed459e248103",
+      "http_status": 200,
+      "commit_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+      "status": "ok",
+      "build_time": "2026-12-20T17:46:34Z"
+    },
+    "frontend": {
+      "url": "https://fomoofficer.com/build-info.json?release=5cd69a8f7fd0952146a100cf86a4ed459e248103",
+      "http_status": 200,
+      "commit_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+      "status": null,
+      "build_time": "2026-12-20T17:46:34Z"
+    },
+    "passed": true
+  },
+  "public_identity_sha256": "4d73f531db7dee1c9d3d600b211c8ad1a683b8313f7e281d450c9be9ada23fce",
+  "local_gates": {
+    "source_sha": "ecdadb04a3e24037036e2cd73a8ca3fa85a30023",
+    "worktree": "/Users/gvangalen/.codex/worktrees/cfo-known-context-fill-nonempty/fomoofficer",
+    "git_clean": true,
+    "backend": {
+      "passed": 9584,
+      "skipped_existing": 11,
+      "warnings": 2839,
+      "duration_seconds": 458.3,
+      "cli_exit": 0,
+      "log_sha256": "92bb8ed85503dabc4eb08556e64d9a34712222741fdaabb2a56a9e91914362a4"
+    },
+    "whole_worker": {
+      "action_contracts_passed": 18,
+      "action_contracts_total": 18,
+      "registry_tests": 28,
+      "smart_dca_and_calendar_extras": "terminal_pass",
+      "cli_exit": 0,
+      "broker_orders": 0,
+      "live_calls": 0,
+      "production_connections": 0,
+      "artifact_sha256": "b58d7224c7e31d7e0e98ababb99c34e551c6d8b22d70b83ac9b130d1a45addc3"
+    },
+    "source_reviews": {
+      "qa": "NO_BLOCKER_SOURCE",
+      "qa_report_sha256": "4c9bb982180b2c7798f2a63aa4e597971146a218151a74c4647728a38d295ff9",
+      "security_structural": "SCOPED_CLEARED",
+      "security_report_sha256": "2ff846ea28591e782e3e86cbff111373d0b62e1dbba890a6a2259a3b1e474355"
+    },
+    "frontend": {
+      "tree": "a86e8589c2f3065269189ed8d0b1acec091742e1",
+      "identical_main_f5_and_577_evidence": true,
+      "seven_script_results": "allCLI0",
+      "artifact_sha256": "3400654f5de4a8a9fc9fcde0f725e637eea815ad699d64d0e0250ad48fa2f467",
+      "fresh_CI_still_required": true
+    },
+    "provider_full84": {
+      "status": "TERMINAL_ACCEPTED_LOCAL84/84_INDEPENDENT;RAW80/84CLI1_UNCHANGED",
+      "turns": 84,
+      "raw_passed": 80,
+      "cli_exit": 1,
+      "technical_checks": "10flags84/84true",
+      "artifact_sha256": "4f68b4938d6911d41548baaaa0ff94379b6df16be5ac75496f03f412948eafe1",
+      "artifact": "/tmp/cfo-six-provider-full84-ecdadb04a.json",
+      "independent_report": "/tmp/cfo-six-provider-full84-ecdadb04a-qa.md",
+      "independent_passed": 84,
+      "independent_report_sha256": "4fe1d1f2f83382aa278004ad245fd4daad6ba980f8e5fd9bcdcee63c8ac2c86b"
+    },
+    "ci": "NOT_STARTED",
+    "deploy": "NOT_STARTED",
+    "live_qa": "NOT_STARTED",
+    "limits": [
+      "B34 historical execution-to-position attribution unverified",
+      "EN/DE safe fallback is not complete multilingual history rendering",
+      "local build health SHA unknown: cleanGit and actualprocesscwd proof only",
+      "no universal coach acceptance"
+    ]
+  },
+  "live_qa": "not_yet_started_at_packet_creation",
+  "scope": "Build source, CI and public deployment identity only; no authenticated/protected QA"
+}

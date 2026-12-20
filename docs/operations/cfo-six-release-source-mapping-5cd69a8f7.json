@@ -1,0 +1,11 @@
+{
+  "application_validation_sha": "ecdadb04a3e24037036e2cd73a8ca3fa85a30023",
+  "release_head_sha": "469c8e6c4427114743c29a23c70e80bbe703af5a",
+  "docs_only_delta": true,
+  "backend_tree": "7a71678714ac1e5c0fe12442098d9f19b539828e",
+  "frontend_tree": "a86e8589c2f3065269189ed8d0b1acec091742e1",
+  "all_non_docs_bytes_unchanged": true,
+  "merged_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+  "merge_tree_identical_to_exact_head_ci": true,
+  "merged_backend_tree": "7a71678714ac1e5c0fe12442098d9f19b539828e"
+}

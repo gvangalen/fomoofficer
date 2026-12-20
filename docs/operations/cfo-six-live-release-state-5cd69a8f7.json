@@ -1,0 +1,20 @@
+{
+  "goal": "LOCAL_SIX_CONTEXT_REPAIR",
+  "runtime_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+  "phase": "LIVE_INDEPENDENT_QA_ACTIVE",
+  "recorded_at_utc": "2026-12-20T17:50:28.022803+00:00",
+  "pr": 1792,
+  "pr_ci": 50655945220,
+  "main_ci": 50657477606,
+  "autodeploy": 50658510902,
+  "all_ci_and_deploy_completed_successfully": true,
+  "public_identity": "main/backend/frontend exacttarget,HTTP200/backendok at2026-12-20T17:48:07Z",
+  "independent_local_content": "ACCEPTED84/84;raw80/84CLI1unchanged",
+  "independent_live_qa": "ACTIVE, no terminal verdict yet",
+  "runtime_freeze": true,
+  "evidence_branch_only_no_main_or_runtime_change": true,
+  "scope_limits": [
+    "Historical B34 unverified",
+    "No universal coaching or multilingual history completeness claim"
+  ]
+}
