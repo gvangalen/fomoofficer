@@ -22,15 +22,17 @@ test("the public web and mobile entry points introduce CFO under the Fomo Office
   assert.match(read("../../mobile/src/screens/ReportScreen.tsx"), /<DesktopPageHeader page="report"/);
   const mobileReportCopy = JSON.parse(read("../../mobile/src/components/workspace/desktopPageCopy.json"));
   for (const locale of ["nl", "en", "de"]) {
-    assert.match(mobileReportCopy[locale].report.title, /Fomo Officer/);
-    assert.match(mobileReportCopy[locale].report.subtitle, /CFO/);
+    // Internal report headings stay compact; product branding remains in the eyebrow/shell.
+    assert.match(mobileReportCopy[locale].report.eyebrow, /Fomo Officer/);
+    assert.equal(mobileReportCopy[locale].report.title, { nl: "Rapporten", en: "Reports", de: "Berichte" }[locale]);
+    assert.ok(mobileReportCopy[locale].report.subtitle.trim());
   }
   assert.match(read("../../mobile/src/components/workspace/DesktopPageHeader.tsx"), /content\.subtitle/);
   assert.match(read("../../mobile/src/components/layout/WorkspaceHeader.tsx"), />Fomo Officer<\/Text>/);
   assert.match(read("../../mobile/src/screens/CFOScreen.tsx"), />CFO<\/Text>/);
   assert.match(read("../../mobile/src/components/layout/FloatingFinnComposer.tsx"), /Open CFO-chat/);
   const composer = read("../../mobile/src/components/layout/FloatingFinnComposer.tsx");
-  for (const label of ["Vraag CFO…", "Ask CFO…", "Frag CFO…"]) {
+  for (const label of ["Stel een vraag aan CFO…", "Ask CFO…", "Frag CFO…"]) {
     assert.ok(composer.includes(label), `Localized full-width chat entry keeps CFO branding: ${label}`);
   }
   assert.match(read("../../mobile/src/screens/WatchlistScreen.tsx"), /label: 'Vraag CFO'/);
