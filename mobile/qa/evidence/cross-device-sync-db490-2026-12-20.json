@@ -1,0 +1,47 @@
+{
+  "verdict": "ACCEPTED_LOCAL_WEB_SCOPE",
+  "scope": "Integrated local backend b8582205 with backend tree 7a716787 and mobile/desktop client contract db490a4c; localhost only, real local API and persistence, no core GET mocks",
+  "watchlist": {
+    "prior_475_mobile_to_desktop_remove_ms": 3341,
+    "prior_475_mobile_to_desktop_add_ms": 4242,
+    "prior_475_desktop_to_mobile_add_ms": 1073,
+    "db490_readback": "both static clients show exact BTC/EUR and SPY",
+    "other_owner_rows": 0
+  },
+  "chat": {
+    "db490_mobile_to_desktop_open_detail_ms": 1664,
+    "db490_mobile_assistant_ms": 1662,
+    "db490_desktop_to_mobile_open_detail_ms": 4354,
+    "db490_desktop_assistant_ms": 1684,
+    "draft_retained_both_directions": true,
+    "historical_guided_plain_suffix_desktop_ms": 3968,
+    "historical_guided_plain_suffix_mobile": "visible in same polling interval",
+    "unseen_guided_review": "not imported after 5 seconds in either open transcript; owner detail API had two guided items",
+    "synthetic_guided_runs_cleaned": 3,
+    "other_owner_conversations": 0
+  },
+  "paper_orders": {
+    "local_quote": "synthetic BTC/EUR 44000 EUR, local fixture only",
+    "new_orders_db490": 0,
+    "existing_orders_total": 2,
+    "environments": "paper only",
+    "sides": "one buy and one sell, both filled",
+    "owner_status": "both found and filled",
+    "other_owner_status": "both found=false and unresolved",
+    "owner_cash_eur": 44.4,
+    "owner_position_eur": 5.5748,
+    "db490_mobile_and_desktop_cards": "44,40 EUR cash and 5,57 EUR position"
+  },
+  "limits": [
+    "Headless Chromium did not transition document.visibilityState from visible on tab change; true background/focus resume timing unverified",
+    "No physical iPhone or native Android runtime measured by QA",
+    "Public market provider data not used for Paper order; fixed local quote is synthetic",
+    "No production or Live order touched",
+    "No new Paper order authorized or placed after two initial orders"
+  ],
+  "targeted_tests": {
+    "command": "node --test mobile/scripts/cross-device-sync.test.mjs frontend/fomoofficer-web/tests/rebrand-presentation.test.mjs",
+    "passed": 20,
+    "failed": 0
+  }
+}
