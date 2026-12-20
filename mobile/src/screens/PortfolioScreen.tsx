@@ -1,7 +1,7 @@
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import desktopPortfolioCopy from '../components/workspace/desktopPortfolioCopy.json';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { PaperCashTransfer } from '../components/portfolio/PaperCashTransfer';
 import { useAuth } from '../auth/AuthProvider';
 import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
@@ -23,6 +23,7 @@ type Trade = { id: number; side: string; qty: number; symbol: string; amount_eur
 const isKnown = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 export function PortfolioScreen() {
+  const focused = useIsFocused();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const ownerId = user?.id ?? null;
@@ -36,13 +37,10 @@ export function PortfolioScreen() {
   const [period, setPeriod] = useState<1 | 7 | 30 | 'all'>(30);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>('positions');
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [tradesLoading, setTradesLoading] = useState(false);
-  const [tradesError, setTradesError] = useState(false);
   const fetchOverview = useCallback(async () => ({ ...await intelligenceApi.portfolioSummary(environment), requestOwnerId: ownerId }) as RichOverview, [environment, ownerId]);
-  const overview = useApiResource<RichOverview | null>({ fallbackData: null, fetcher: fetchOverview });
+  const overview = useApiResource<RichOverview | null>({ fallbackData: null, fetcher: fetchOverview, synchronize: focused });
   const fetchHistory = useCallback(async () => ({ ...await intelligenceApi.portfolioValueHistory(environment), requestOwnerId: ownerId }), [environment, ownerId]);
-  const history = useApiResource({ fallbackData: null, fetcher: fetchHistory });
+  const history = useApiResource({ fallbackData: null, fetcher: fetchHistory, synchronize: focused });
   // Keep responses bound to their requested environment during fast tab changes.
   const historyPoints = ownerId !== null && history.data?.requestOwnerId === ownerId && !overview.error && !history.error && history.data?.environment === environment
     ? history.data.points.filter((point) => isKnown(point.equity_eur) && Number.isFinite(Date.parse(point.ts)))
@@ -64,18 +62,14 @@ export function PortfolioScreen() {
     ? new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : null;
   const label = (key: string) => translate(language, `portfolio.v2.${key}` as Parameters<typeof translate>[1]);
 
-  useEffect(() => { setSelectedId(null); setTrades([]); }, [environment]);
-  useEffect(() => {
-    if (!selectedId || detailTab !== 'transactions') return;
-    let active = true;
-    setTradesLoading(true);
-    setTradesError(false);
-    intelligenceApi.botTrades(selectedId)
-      .then((items) => { if (active) setTrades(Array.isArray(items) ? items : []); })
-      .catch(() => { if (active) { setTrades([]); setTradesError(true); } })
-      .finally(() => { if (active) setTradesLoading(false); });
-    return () => { active = false; };
-  }, [selectedId, detailTab]);
+  useEffect(() => { setSelectedId(null); }, [environment]);
+  const tradeResource = useApiResource<Trade[]>({ fallbackData: [],
+    enabled: Boolean(ownerId && selectedId && detailTab === 'transactions'), synchronize: focused,
+    fetcher: useCallback(async () => selectedId ? intelligenceApi.botTrades(selectedId) : [], [ownerId, environment, selectedId, detailTab]),
+  });
+  const trades = tradeResource.data;
+  const tradesLoading = tradeResource.loading;
+  const tradesError = Boolean(tradeResource.error);
 
   const status = data?.valuation_status === 'unreconciled_live' ? label('unreconciled')
     : data?.valuation_status === 'unverified_ledger' ? label('unverifiedLedger')
@@ -126,7 +120,7 @@ export function PortfolioScreen() {
         total={valuationAvailable ? global?.total_equity : null}
         cashLabel={label('cash')} investedLabel={label('positions')} unknown={portfolioCopy.allocationUnavailable} money={money} colors={colors} locale={locale} />
     </View></>} />
-    <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); setTrades([]); }} />
+    <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); void tradeResource.refresh(); }} />
     {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
       <Text style={[styles.small,{color:colors.textDim}]}>EUR-cash: {money(global?.cash_balance)}</Text>

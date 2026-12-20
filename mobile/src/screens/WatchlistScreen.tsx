@@ -75,6 +75,7 @@ export function WatchlistScreen() {
   const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
     fallbackData: undefined,
     fetcher: fetchOverview,
+    synchronize: isFocused,
   });
 
   const [addedClasses, setAddedClasses] = useState<Record<string, string>>({});

@@ -141,6 +141,7 @@ function ScopedFinnOverlayProvider({ children, accountKey }: { children: ReactNo
         <SafeAreaProvider>
           <FinnOverlaySheet
             key={`${accountKey}:${conversationVersion}`}
+            synchronize={isOpen}
             focusInput={params?.focusInput === true}
             focusSequence={focusSequence}
             initialProposalId={pendingProposalId}

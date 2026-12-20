@@ -49,8 +49,8 @@ export function CFOScreen() {
       <ScreenContainer>
         <View style={styles.page}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>CFO</Text>
-          <FinnCoachFeedCard />
-          <ConversationHistory />
+          <FinnCoachFeedCard visible={view === 'feed'} />
+          <ConversationHistory visible={view === 'feed'} />
         </View>
       </ScreenContainer>
     </View>

@@ -1,4 +1,6 @@
 "use client";
+import { useForegroundSync } from "@/hooks/useForegroundSync";
+import { appendConversationSuffix } from "@/lib/conversationSync.mjs";
 
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -636,6 +638,25 @@ function AIAssistantContent({
   const [newConversationReadyNonce, setNewConversationReadyNonce] = useState(null);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => () => clearTimeout(copyFeedbackTimerRef.current), []);
+  const syncBusy = useRef(false);
+  syncBusy.current = loading || executingAction || Boolean(restoringSessionId) || Boolean(finnDraft);
+  useForegroundSync(async (current) => {
+    if (syncBusy.current || restoringSessionRef.current || activeStreamIdRef.current) return;
+    const generation = sessionRestoreGenerationRef.current;
+    const id = activeFinnSessionIdRef.current;
+    const transcript = messagesRef.current;
+    const sessions = await getFinnV2Conversations();
+    if (!current() || generation !== sessionRestoreGenerationRef.current || syncBusy.current) return;
+    setAvailableFinnSessions(sessions);
+    if (!id) return;
+    const detail = await getFinnV2ConversationDetail(id);
+    if (!current() || generation !== sessionRestoreGenerationRef.current || id !== activeFinnSessionIdRef.current
+        || transcript !== messagesRef.current || syncBusy.current || restoringSessionRef.current || activeStreamIdRef.current) return;
+    // Reopening a conversation explicitly restores action reviews; background sync never imports them.
+    if (detail.messages?.some(message => message.pending_proposal || message.guided_draft)) return;
+    const remote = mapBackendSessionMessages(detail.messages);
+    setMessages(local => local === transcript ? appendConversationSuffix(local, remote) : local);
+  }, Boolean(user?.id) && isOpen && !loading && !executingAction && !finnDraft && !restoringSessionId, `${user?.id}:${activeFinnSessionId}`);
   const at = createAssistantTranslator(t);
   const handleCopyMessage = async (messageText, index) => {
     try {

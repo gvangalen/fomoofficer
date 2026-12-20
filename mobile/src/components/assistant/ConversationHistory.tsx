@@ -1,3 +1,5 @@
+import { useAuth } from '../../auth/AuthProvider';
+import { useForegroundSync } from '../../hooks/useForegroundSync';
 import { ResourceStatus } from '../layout/ResourceStatus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
@@ -8,17 +10,20 @@ import { useAnalysisResource } from '../../hooks/useAnalysisResource';
 import { assistantApi, type FinnV2Conversation } from '../../services/tradamindApi';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 
-export function ConversationHistory() {
+export function ConversationHistory({ visible = true }: { visible?: boolean }) {
   const { appearance, language } = useAppPreferences(); const colors = preferenceColors(appearance); const nl = language === 'nl';
   const { openConversation, newConversation, openFinn, sessionId } = useFinnOverlay();
-  const focused = useIsFocused();
+  const routeFocused = useIsFocused();
+  const focused = routeFocused && visible;
+  const { user } = useAuth();
   const fetcher = useCallback(() => assistantApi.v2Conversations(), []);
-  const history = useAnalysisResource<FinnV2Conversation[]>({ resourceKey: 'conversations', fetcher, fallbackData: [] });
+  const history = useAnalysisResource<FinnV2Conversation[]>({ resourceKey: `conversations:${user?.id}`, fetcher, fallbackData: [] });
   const [opening, setOpening] = useState<string | null>(null); const [error, setError] = useState('');
   const mounted = useRef(true); const lock = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const refreshRef = useRef(history.refresh); refreshRef.current = history.refresh;
   useEffect(() => { if (focused) void refreshRef.current(); }, [focused, sessionId]); // refresh after a conversation was created
+  useForegroundSync(() => history.refreshSilent(), focused && Boolean(user?.id), `${user?.id}:${sessionId}`);
   async function select(id: string) {
     if (lock.current) return; lock.current = true; setOpening(id); setError('');
     try { await openConversation(id); } catch { if (mounted.current) setError(nl ? 'Gesprek kon niet worden geopend.' : 'Conversation could not be opened.'); }

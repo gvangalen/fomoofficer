@@ -1,3 +1,5 @@
+import { useForegroundSync } from '../../hooks/useForegroundSync';
+import { appendConversationSuffix } from '../../services/conversationSync';
 import { BrandMark } from '../assets/BrandMark';
 import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
@@ -44,6 +46,7 @@ type FinnOverlaySheetProps = {
   onQueryChange: Dispatch<SetStateAction<string>>;
   messages: AssistantFeedItem[];
   onMessagesChange: Dispatch<SetStateAction<AssistantFeedItem[]>>;
+  synchronize?: boolean;
   sessionId: string | null;
   onSessionIdChange: Dispatch<SetStateAction<string | null>>;
   onNewConversation: () => void;
@@ -57,7 +60,7 @@ function renderAssistantText(value: string) {
   );
 }
 
-export function FinnOverlaySheet({ focusInput = false, focusSequence = 0, initialProposalId, contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
+export function FinnOverlaySheet({ synchronize = false, focusInput = false, focusSequence = 0, initialProposalId, contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const { context } = useIntelligenceContext();
@@ -77,6 +80,24 @@ export function FinnOverlaySheet({ focusInput = false, focusSequence = 0, initia
   const activeRequest = useRef<AbortController | null>(null);
   const proposalLock = useRef(false);
   const inputRef = useRef<TextInput>(null);
+  const syncState = useRef({ sessionId, sending, proposalSaving, manualPlanProposal, feedbackSavingId });
+  syncState.current = { sessionId, sending, proposalSaving, manualPlanProposal, feedbackSavingId };
+  useForegroundSync(async () => {
+    const before = syncState.current;
+    if (!before.sessionId || before.sending || before.proposalSaving || before.manualPlanProposal || before.feedbackSavingId) return;
+    const sequence = requestSequence.current;
+    const detail = await assistantApi.v2ConversationDetail(before.sessionId);
+    if (!mounted.current || sequence !== requestSequence.current || syncState.current.sessionId !== before.sessionId
+      || syncState.current.sending || syncState.current.proposalSaving || syncState.current.manualPlanProposal || syncState.current.feedbackSavingId) return;
+    // Remote proposals are deliberately not turned into local authorizations.
+    if (detail.messages.some(item => item.pending_proposal)) return;
+    const remote: AssistantFeedItem[] = detail.messages.filter(item => item.content?.trim()).map((item, index) => ({
+      id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id,
+      feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason,
+    }));
+    setMessages(current => current.every(item => item.type === 'message') ? appendConversationSuffix(current, remote) : current);
+  }, synchronize && Boolean(sessionId) && !sending && !proposalSaving && !manualPlanProposal, sessionId);
+
   useEffect(() => {
     if (!focusInput || !focusSequence) return;
     const frame = requestAnimationFrame(() => inputRef.current?.focus());

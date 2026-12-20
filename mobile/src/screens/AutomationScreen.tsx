@@ -1,3 +1,4 @@
+import { useIsFocused } from '@react-navigation/native';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { BotBacktest } from '../components/bots/BotBacktest';
 import { ManualOrderPanel } from '../components/bots/ManualOrderPanel';
@@ -75,6 +76,8 @@ export function AutomationScreen() {
   const [botDetailItem, setBotDetailItem] = useState<AutomationBot | null>(null);
   const [botEditItem, setBotEditItem] = useState<AutomationBot | null>(null);
   const activeAsset = context.asset;
+  const focused = useIsFocused();
+  const synchronize = focused && !botEditItem && !botActionItem && !botRemoveItem;
 
   useEffect(() => {
     trackAssistantEvent({
@@ -86,18 +89,22 @@ export function AutomationScreen() {
   }, [activeAsset]);
 
   const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
+    synchronize,
     fallbackData: undefined,
     fetcher: useCallback(() => mobileApi.overview(activeAsset), [activeAsset]),
   });
   const configsResource = useApiResource<UnknownRecord[]>({
+    synchronize,
     fallbackData: [],
     fetcher: useCallback(async () => asArray(await intelligenceApi.botConfigs()), []),
   });
   const portfoliosResource = useApiResource<UnknownRecord[]>({
+    synchronize,
     fallbackData: [],
     fetcher: useCallback(async () => asArray(await intelligenceApi.botPortfolios()), []),
   });
   const decisionResource = useApiResource<UnknownRecord | UnknownRecord[] | undefined>({
+    synchronize,
     fallbackData: undefined,
     fetcher: useCallback(() => intelligenceApi.botToday(activeAsset), [activeAsset]),
   });
@@ -410,7 +417,8 @@ function AutomationBotDetailSheet({
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const today = useApiResource<UnknownRecord>({ fallbackData: {}, fetcher: useCallback(async () => extractRecord(await intelligenceApi.botToday(bot.symbol)) || {}, [bot.symbol]) });
-  const trades = useApiResource({ fallbackData: [] as Awaited<ReturnType<typeof intelligenceApi.botTrades>>, fetcher: useCallback(() => intelligenceApi.botTrades(bot.id), [bot.id]) });
+  const detailFocused = useIsFocused();
+  const trades = useApiResource({ synchronize: detailFocused, fallbackData: [] as Awaited<ReturnType<typeof intelligenceApi.botTrades>>, fetcher: useCallback(() => intelligenceApi.botTrades(bot.id), [bot.id]) });
   const ownDecision = automationBotDecision(today.data.decisions, bot.id, bot.symbol, bot.quoteCurrency);
   const state = deriveAutomationBotState(bot);
 
