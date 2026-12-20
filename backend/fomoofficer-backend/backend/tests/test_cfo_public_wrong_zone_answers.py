@@ -32,7 +32,9 @@ def test_paper_ledger_clock_rejection_recovers_typed_cet_event():
     assert answer.status=='clarification_required'
 
 
-def test_typed_paper_event_keeps_separate_proposal_and_portfolio_clocks():
+def test_corrected_free_compound_clock_uses_typed_source_completion():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.tests.test_cfo_runtime_parent_regressions import prepared_read
     fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
     case=next(row for row in fixture['cases'] if row['id']=='historical_link_paper_ledger_clock')
     evidence=tuple(row for call in case['tool_trace'] for row in (call.get('result')or{}).get('results',[]))
@@ -43,5 +45,15 @@ def test_typed_paper_event_keeps_separate_proposal_and_portfolio_clocks():
         'en zonder vastgelegd orderpaar.',
     )
     assert corrected != case['answer']
-    assert current_source_moments_supported(corrected,evidence,question=case['question'],
+    # Even a corrected free fill clause cannot certify the other clocks in
+    # this composite model sentence. The source-only path carries each fact.
+    assert not current_source_moments_supported(corrected,evidence,question=case['question'],
         user_time_zone='Europe/Amsterdam')
+    answer=_minimal_read_answer(message=case['question'],
+        prepared=prepared_read(case['question'],corrected,case['tool_trace']),
+        owner_user_id=7,conversation_id='synthetic-ledger-clock',
+        user_time_zone='Europe/Amsterdam')
+    assert '2026-11-27 10:09:17 CET' in answer.text
+    assert '€8,00' in answer.text and '€10,00' in answer.text
+    assert 'gepland' in answer.text and 'zonder vastgelegde besliskoppeling' in answer.text
+    assert '10:09:17 UTC' not in answer.text

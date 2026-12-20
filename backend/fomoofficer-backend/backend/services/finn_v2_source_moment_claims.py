@@ -419,46 +419,29 @@ def _bot_decision_clocks_supported(
     current_requested = bool(question and re.search(r"\b(?:bot\w*|besliss\w*)\b", question, re.I)
                              and re.search(r"\b(?:actuele|huidige|laatste|nieuwste|vandaag|nu|latest|current|"
                                            r"(?:bot)?check\w*)\b", question, re.I))
-    # A Paper fill is a separate clock domain. Clauses with an explicit
-    # decision, score, quote, report or portfolio subject have their own
-    # checks below. An otherwise unattributed zoned clock cannot pass only
-    # because new prose calls the fill a transaction or booking.
+    # A Paper fill is a separate clock domain. Free prose cannot establish
+    # which clock a zoned time describes. The existing source-only renderer
+    # emits a canonical fill clause and the verifier checks its own fill ID,
+    # amount and event/record moment below.
     has_paper_fills = any(item.get('scope') == 'read_review_history'
         and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
         and item['data'].get('paper_fills') for item in evidence)
     masked = list(answer)
-    for start, end in _source_repair_protected_spans(answer, evidence):
+    for start, end in _source_repair_protected_spans(
+        answer, evidence, include_quote_delimiters=False,
+    ):
         masked[start:end] = ' ' * (end - start)
-    other_clock_subject = re.compile(
-        r"\b(?:besluit\w*|besliss\w*|beoordel\w*|hold|voorstel\w*|proposal\w*|"
-        r"bot\s*status\w*|score\w*|benchmark\w*|indicator\w*|macro\w*|"
-        r"technisch\w*|technical\w*|oudste\s+bron|koers\w*|marktprijs\w*|"
-        r"market\s+price|quote\w*|rapport\w*|portfolio\w*|portefeuille\w*|"
-        r"positiewaarde\w*|waardering\w*|valuation\w*|botkas|saldo)\b", re.I)
     split_clauses = (
         r"(?<=[.!?])[\"”’]*\s+|\n+|;(?!\s*de gevraagde historische koppeling moet apart worden gecontroleerd\b)\s*|,\s*(?:maar|terwijl|but|however)\s+|"
         r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)"
     )
     if has_paper_fills:
         for clause in re.split(split_clauses, ''.join(masked), flags=re.I):
-            clocks = list(_ZONED_CLOCK.finditer(clause))
-            if not clocks:
+            if not _ZONED_CLOCK.search(clause):
                 continue
             typed_fill = _paper_fill_clock_clause(clause.strip(), evidence)
-            if typed_fill is False:
+            if typed_fill is False or typed_fill is None and not typed_recovery:
                 return False
-            if typed_fill is True:
-                continue
-            for clock in clocks:
-                prefix = clause[:clock.start()]
-                # Another source named later cannot certify this clock. A
-                # coordinated next proposition must establish its own subject.
-                boundaries = list(re.finditer(
-                    r"\s+(?:en|and|und)\s+(?=(?:de|het|mijn|the|my|die|der|das)\s+)",
-                    prefix, re.I))
-                subject_span = prefix[boundaries[-1].end():] if boundaries else prefix
-                if not other_clock_subject.search(subject_span):
-                    return False
     for clause in re.split(
         split_clauses,
         answer, flags=re.I,
@@ -1363,11 +1346,11 @@ def score_snapshot_claims_supported(
     return True
 
 
-def _source_repair_protected_spans(answer, evidence):
+def _source_repair_protected_spans(answer, evidence, *, include_quote_delimiters=True):
     """Quoted/source-attributed data is immutable during prose clock repair."""
     spans = [(match.start(),match.end()) for match in re.finditer(
         r'"(?:\\.|[^"\\])*"|“[^”]*”|‘[^’]*’|(?<!\w)\'(?:\\.|[^\'\\])*\'(?!\w)|`[^`]*`',
-        answer, re.S)]
+        answer, re.S)] if include_quote_delimiters else []
     custom_keys = {"portfolio_goal","trader_context","name","description","decision_reason","safety_reason"}
     literals = set()
     def collect(value):
