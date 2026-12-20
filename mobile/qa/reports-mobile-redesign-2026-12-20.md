@@ -32,3 +32,15 @@ Terminal verdict on exact application source `296a13ba6`: **scoped PASS**, no re
 Deep-link parameter handling and review preservation after clearing the route were additionally source-reviewed; no independent native interaction or protected production matrix was performed.
 
 No main merge or production deployment. This mobile UI evidence does not accept FINN content, trading behavior, native OS larger-text rendering or Android native behavior.
+
+## Subsequent physical iPhone check
+
+The user opened Reports on the same installed build. Standard click calls still failed, but documented native drag calls worked: normal drags scrolled, and a 1px drag activated read-only controls. This resolved the earlier remote-input blocker for this bounded Build check; no application change or new build was needed.
+
+- Directly observed report heading, tabs, period controls, date/history/actions, summary, outlook, full section rows and the on-request reflection area within the device width. Long report prose wrapped; content beneath the floating composer remained reachable by scrolling.
+- Opened/closed an Automation report section; switched Reports / Trade reviews and back; opened/closed weekly review evidence; viewed the empty closed-trades state and collapsed import entry. No actual review dossier was available, so native dossier editing/state retention is not accepted by this check.
+- Selected an older daily report and observed its date/content load; selected Week and Month and observed corresponding dated report content. Quarter showed an explicit no-report state and disabled PDF. Restored the latest daily report afterwards.
+- PDF download for the available weekly report reached the native share sheet with a PDF document and file-size display. Dismissed the sheet without choosing a recipient or sharing/saving externally. This confirms reaching native export handoff, not PDF page-by-page content correctness.
+- Opened/closed More options and observed the generate action; did not generate, import, save a note/lesson, activate a bot, place an order or send a model message. Automatic loading calls were not network-audited. No private screenshots, account amounts, contact names or report prose were added to the repository.
+
+This is Build's direct physical-device UI evidence, separate from independent local browser QA and FINN production/content acceptance. Dark mode and native larger-text settings remain untested. The device was left on the latest daily report with options closed.
