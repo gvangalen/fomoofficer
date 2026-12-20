@@ -32,6 +32,7 @@ export function PortfolioScreen() {
   const portfolioCopy = desktopPortfolioCopy[language as keyof typeof desktopPortfolioCopy] || desktopPortfolioCopy.nl;
   const { openFinn } = useFinnOverlay();
   const [environment, setEnvironment] = useState<Environment>('live');
+  const [showHelp, setShowHelp] = useState(false);
   const [period, setPeriod] = useState<1 | 7 | 30 | 'all'>(30);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>('positions');
@@ -85,7 +86,10 @@ export function PortfolioScreen() {
     onRefresh={() => { overview.refresh(); history.refresh(); }}>
     <View style={styles.page}>
     <View style={styles.header}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'Uitleg over Portfolio' : language === 'de' ? 'Informationen zum Portfolio' : 'About Portfolio'} accessibilityState={{ expanded: showHelp }} onPress={() => setShowHelp(value => !value)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Feather accessible={false} name="info" size={20} color={colors.accent}/></Pressable>
+      </View>
       <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><View style={[styles.switch, { borderColor: colors.border }]}>
         {(['live', 'paper'] as Environment[]).map((item) => <Pressable key={item}
           accessibilityRole="button" accessibilityState={{ selected: environment === item }}
@@ -94,8 +98,8 @@ export function PortfolioScreen() {
         </Pressable>)}
       </View><Pressable accessibilityRole="button" accessibilityLabel={language==='nl'?'Portfolio vernieuwen':'Refresh portfolio'} onPress={() => { overview.refresh(); history.refresh(); }} style={{borderRadius:12,borderWidth:1,borderColor:colors.border,padding:12}}><Feather name="refresh-cw" size={18} color={colors.text}/></Pressable></View>
     </View>
+    {showHelp ? <Text style={{ color: colors.textDim, fontSize: 14, lineHeight: 20 }}>{language === 'nl' ? 'Bekijk je brokerbezit, Paper-portefeuille en botresultaten.' : language === 'de' ? 'Brokerbestände, Paper-Portfolio und Bot-Ergebnisse.' : 'View broker holdings, your Paper portfolio and bot results.'}</Text> : null}
     <ResourceStatus loading={overview.loading} refreshing={overview.refreshing} failed={Boolean(overview.error)} received={Boolean(data)} updatedAt={overview.updatedAt}/>
-    <Text style={{ color: colors.textDim, fontSize: 14, lineHeight: 20 }}>{language === 'nl' ? 'Bekijk je brokerbezit, Paper-portefeuille en botresultaten.' : language === 'de' ? 'Brokerbestände, Paper-Portfolio und Bot-Ergebnisse.' : 'View broker holdings, your Paper portfolio and bot results.'}</Text>
     {environment === 'paper' && <Text style={[styles.note, { color: colors.textDim }]}>{label('paperMoney')}</Text>}
     {environment === 'live' && data?.exchange_name && <View style={styles.brokerLine}>
       <View style={styles.statusDot} />
