@@ -79,6 +79,22 @@ snapshots agree; original evidence is retained for audit. Six controller/helper
 checks pass including identical repeat/no-filter score+cost and conflicting
 inventory refusal. Fresh final source/full gates pending; no new deploy.
 
+Frozenbf139c240 full backend8688passed/11existing skips, webbuild passed;
+sourceQA NO_BLOCKER_SOURCE, Security/Architecture scoped clear. Complete provider
+39journeys/78turns raw70/78CLI1, all non-quality checks true. Originalartifact
+SHA2568f1ed1c28856a39fb8572a95519bbe4bd79cd042dbd1d812f33d609da38b8973.
+Independent ALL78 adjudication pending. Two explicit USDT questions still ask a
+generic plan question after complete correct instrument reads because the model
+contract has no target and a future waiting clause is conservatively rejected.
+A raw AAPL answer also invents a numeric user price attribution. These remain
+failed development evidence; no candidate/deploy was created.
+[Scoped proof and price-provenance correction](../operations/cfo-score-band-empty-projection-repair-bf139c240.md)
+retains the shared route, positive explicit userpair and complete current owner
+inventory/parent proof; no page/implicit default or action change. Same-chat
+parent continuity and fractional price provenance are covered. Own replay fixes
+all three recorded exchanges, not a new provider claim. Fresh shared2646passed;
+independent source reviews and final full runtime gates pending.
+
 ## Retained preceding local integration history
 
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or

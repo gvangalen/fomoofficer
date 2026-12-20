@@ -873,3 +873,38 @@ def test_current_strategy_readback_requires_the_entire_request_reference_to_be_u
     answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert answer.reason != 'saved_strategy_current_readback'
     assert 'Huidige strategie' not in answer.text
+
+
+@pytest.mark.parametrize('message,accepted',[
+    ('Apple is vandaag goedkoper, maar mijn Paper-bot 77 koopt niet.',False),
+    ('Mijn budget is $100 voor AAPL.',False),
+    ('Ik bedoel een koers van $100 voor AAPL.',True),
+    ('Ik bedoel een koers van 100 USD voor AAPL.',True),
+    ('Ik bedoel een koers van €100 voor AAPL.',False),
+    ('Ik bedoel een koers van $60 voor AAPL.',False),
+    ('De koers is onbekend; mijn budget is $100.',False),
+    ('De koers is onbekend. Reserveer $100.',False),
+    ('De koers is -$100 voor AAPL.',False),
+])
+def test_numeric_comparison_cannot_invent_a_user_price_from_qualitative_price_or_budget(message,accepted):
+    quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='AAPL',pair=None,market_id=None,quote_currency='USD',price=80)},)
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported('De quote was $80; dat is lager dan je zegt.',quote,user_message=message) is accepted
+
+
+def test_bad_user_price_attribution_reuses_current_personal_coach_sources():
+    rows=evidence()
+    draft='De quote is €80; dat is lager dan je zegt. Je moet dus bijkopen.'
+    from backend.tests.test_cfo_ordinary_source_recovery import current_rows,contract
+    q='Wat zou jij doen met mijn SOL/EUR-plan? Lees alleen.'
+    rows=current_rows();c=contract(q)
+    prepared=SimpleNamespace(response=SimpleNamespace(text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert 'lager dan je zegt' not in answer.text
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+
+
+@pytest.mark.parametrize('user_price,accepted',[('0.00000010',True),('0,00000010',True),('0.00000006',False),('80,000',False)])
+def test_user_quote_comparison_preserves_fractional_crypto_price_precision(user_price,accepted):
+    quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='BTC',pair='BTC/USDT',market_id=3,quote_currency='USDT',price='0.00000008')},)
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported('De koers is lager dan je zegt.',quote,user_message=f'De BTC/USDT-koers is {user_price} USDT.') is accepted

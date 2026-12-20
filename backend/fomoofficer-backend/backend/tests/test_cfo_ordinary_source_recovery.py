@@ -308,3 +308,42 @@ def test_repeated_position_reads_require_every_complete_inventory_to_keep_the_pa
     proof=ordinary_coach_recovery_subject(q,contract(q),tuple(first+second),tool_trace=(
         {'result':{'results':first}}, {'result':{'results':second}}))
     assert bool(proof) is (not drift)
+
+
+@pytest.mark.parametrize('bad',[None,'implicit_pair','ambiguous_inventory','unknown_name','missing_setup'])
+def test_targetless_explicit_pair_coaching_requires_complete_unique_current_owner_plan(bad):
+    q='Wat zou jij doen met mijn SOL/EUR-plan? Lees alleen.'
+    rows=current_rows(); c=contract(q);c['targets']=[]
+    if bad=='implicit_pair':q=q.replace('SOL/EUR','SOL')
+    if bad=='ambiguous_inventory':
+        inv=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory');inv['setups'].append(dict(inv['setups'][0],setup_id=10,name='Ander plan'));inv['setup_count']=2
+    if bad=='unknown_name':q+=' Het heet Groei.'
+    if bad=='missing_setup':rows=[r for r in rows if r['scope']!='read_active_setup']
+    proof=ordinary_coach_recovery_subject(q,c,tuple(rows))
+    assert bool(proof) is (bad is None)
+    if bad is None:
+        prepared=SimpleNamespace(response=SimpleNamespace(text='Bij score 50 of hoger valt je score binnen de opgeslagen band 90–100.',
+            tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+        answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+        assert answer.status=='completed',answer.reason
+        assert 'Eigen plan' in answer.text and '90–100' in answer.text
+
+
+def test_targetless_explicit_pair_answer_keeps_same_chat_parent_when_sibling_quote_is_read_later():
+    from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+    q='Wat zou jij doen met mijn SOL/EUR-plan? Lees alleen.'
+    rows=current_rows(); c=contract(q); c['targets']=[]
+    own=next(r for r in rows if r['scope']=='read_active_setup')
+    sibling=deepcopy(own);sibling['data'].update(setup_id=10,name='Afzonderlijk USDT plan',pair='SOL/USDT',quote_currency='USDT',market_id=2)
+    rows.append(sibling)
+    inventory=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')
+    inventory['quote_currency_filter']=None
+    inventory['setups'].append(deepcopy(sibling['data']));inventory['setup_count']=2
+    trace=({'status':'completed','result':{'results':rows}},)
+    prepared=SimpleNamespace(response=SimpleNamespace(text='Bij score 50 of hoger valt je score binnen de opgeslagen band 90–100.',
+        tool_trace=trace,uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    previous=dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
+        user_message=q,answer=answer.text,tool_trace=trace,turn_contract=c)
+    assert verified_selected_setup(previous)==(9,'Eigen plan')

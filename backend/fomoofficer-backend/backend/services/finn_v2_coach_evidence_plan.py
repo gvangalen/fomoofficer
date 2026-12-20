@@ -1634,9 +1634,29 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             or not set(coach.get('topics') or ()).intersection({'setup','bot','portfolio'})):
         return None
     targets = contract.get('targets') or []
-    if len(targets) != 1 or not isinstance(targets[0], dict):
+    if not targets:
+        # A failed earlier read can leave an empty model turn projection even
+        # after the explicit instrument's owner sources complete. A candidate
+        # comes only from those actual reads; uniqueness and the whole request
+        # are still proved below, never from a page/model default.
+        requested = positive_trading_pair_mentions(question)
+        if len(requested) != 1:
+            return None
+        base, quote = next(iter(requested))
+        candidates = [row['data'] for row in evidence
+                      if row.get('scope')=='read_active_setup' and row.get('status')=='completed'
+                      and isinstance(row.get('data'),dict)
+                      and row['data'].get('symbol')==base and row['data'].get('pair')==f'{base}/{quote}']
+        if (not candidates or any(row!=candidates[0] for row in candidates)
+                or type(candidates[0].get('setup_id')) is not int
+                or candidates[0]['setup_id'] <= 0 or not candidates[0].get('name')):
+            return None
+        target = dict(setup_id=candidates[0]['setup_id'],name=candidates[0]['name'],evidence=dict(symbol=base))
+    elif len(targets) == 1 and isinstance(targets[0], dict):
+        target = targets[0]
+    else:
         return None
-    target = targets[0]; sid = target.get('setup_id')
+    sid = target.get('setup_id')
     if type(sid) is not int or sid <= 0 or '__cfo_subject__' in question.casefold():
         return None
     asset = str((target.get('evidence') or {}).get('symbol') or '').upper()

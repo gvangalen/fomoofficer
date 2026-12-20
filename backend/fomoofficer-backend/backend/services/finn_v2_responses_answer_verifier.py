@@ -301,10 +301,71 @@ class FinnResponsesAnswerVerifier:
         return True
 
     @staticmethod
+    def _user_price_comparison_supported(answer: str, message: str, evidence) -> bool:
+        """A numeric comparison with the user's price needs that actual price.
+
+        Qualitative 'cheaper' and account budgets are not numeric quote facts.
+        This does not turn a user price into a live/executable market source.
+        """
+        directions = re.findall(
+            r"\b(lager|goedkoper|hoger|duurder|lower|higher)\s+(?:dan|than)\s+"
+            r"(?:(?:wat|what)\s+)?(?:je|jij|u|you)\s+(?:zegt|zei|noemt|noemde|said|say|mentioned)\b",
+            answer.replace("*", ""), re.I)
+        if not directions:
+            return True
+        currency = r"US\$|USDT|USD|EUR|[$€]"
+        number = r"\d[\d.,]*"
+        prices = set()
+        for match in re.finditer(
+            rf"\b(?:koers|prijs|quote|notering|price)\b(?P<context>[^.!?;\n]{{0,45}}?)"
+            rf"(?:(?P<before>{currency})\s*(?P<value_before>{number})|(?P<value_after>{number})\s*(?P<after>{currency}))", message, re.I):
+            if (re.search(r"\b(?:budget|kas|cash|saldo|inleg|bedrag|kostprijs)\b", match['context'], re.I)
+                    or re.search(r"[-−]\s*$", match['context'])):
+                continue
+            quote = (match['before'] or match['after']).upper()
+            quote = 'USD' if quote in {'$', 'US$'} else 'EUR' if quote == '€' else quote
+            token = (match['value_before'] or match['value_after']).rstrip('.,')
+            # Preserve quote precision. Money's two-decimal grouping parser
+            # cannot interpret a crypto price. Ambiguous locale grouping is
+            # left unresolved rather than guessed as a user price.
+            if '.' in token and ',' in token:
+                return False
+            mark = ',' if ',' in token else '.'
+            pieces = token.split(mark)
+            if len(pieces)>2 or len(pieces)==2 and len(pieces[1])==3 and pieces[0]!='0':
+                return False
+            try:
+                prices.add((quote, Decimal(token.replace(',', '.'))))
+            except InvalidOperation:
+                return False
+        if len(prices)!=1:
+            return False
+        quote, user_price = next(iter(prices))
+        assets = mentioned_catalog_symbols(message)
+        observed = {(row.get('symbol'),row.get('pair'),row.get('market_id'),str(row.get('price')))
+                    for item in evidence if item.get('scope')=='read_market_snapshot'
+                    and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+                    for row in (item['data'],) if row.get('quote_currency')==quote
+                    and (not assets or row.get('symbol') in assets)}
+        if len(observed)!=1:
+            return False
+        try:
+            current_price=Decimal(next(iter(observed))[3])
+            if (not current_price.is_finite() or not user_price.is_finite()
+                    or current_price<=0 or user_price<=0):
+                return False
+        except (InvalidOperation, ValueError):
+            return False
+        return all(current_price < user_price if direction.casefold() in {'lager','goedkoper','lower'}
+                   else current_price > user_price for direction in directions)
+
+    @staticmethod
     def _price_relation_claim_supported(
-        answer: str, evidence: tuple[dict[str, Any], ...],
+        answer: str, evidence: tuple[dict[str, Any], ...], *, user_message: str | None = None,
     ) -> bool:
         """Check explicit saved quote and price direction against owner-read facts."""
+        if user_message is not None and not FinnResponsesAnswerVerifier._user_price_comparison_supported(answer,user_message,evidence):
+            return False
         def stated_quote(token: str) -> str:
             token = token.upper()
             return "USD" if token in {"$", "US$"} else "EUR" if token == "€" else token
@@ -4056,7 +4117,7 @@ class FinnResponsesAnswerVerifier:
             )
         if (
             result.answer_kind == "free_text"
-            and not self._price_relation_claim_supported(result.text, evidence)
+            and not self._price_relation_claim_supported(result.text, evidence, user_message=message)
         ):
             return FinnResponsesVerifiedAnswer(
                 "unavailable",

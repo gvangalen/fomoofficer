@@ -2892,7 +2892,9 @@ def _minimal_read_answer(
             }.get(language, "Dit antwoord klopt niet met je opgeslagen profiel."),
             "profile_presence_conflicts_with_source", evidence,
         )
-    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
+    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence, user_message=message):
+        if recovered := source_bound_coach_recovery():
+            return recovered
         from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
         current_readback = (render_strategy_configuration_source_readback(
             question=message, evidence=current_evidence,
@@ -2922,7 +2924,7 @@ def _minimal_read_answer(
                 and FinnResponsesAnswerVerifier._profile_presence_claim_supported(partial, evidence)
                 and FinnResponsesAnswerVerifier._price_relation_claim_supported(partial, evidence)):
             text = partial
-    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
+    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence, user_message=message):
         if recovered := source_bound_coach_recovery():
             return recovered
         return FinnResponsesVerifiedAnswer(
