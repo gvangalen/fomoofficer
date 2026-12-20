@@ -34,6 +34,12 @@ Frozen `ff71699e5338dc5dbe91be4c67095365ca0d5660` remains **NOT_ACCEPTED_SOURCE*
 
 Correction branch `codex/cfo-known-context-page-reference-20261220` replaces arbitrary reported text with complete typed operational-state or missing-score predicates. Unknown reported names remain unresolved. Explicit physical-page references accept bounded original question/state clauses, while other unconsumed bot targets still require owner resolution. Original assertions and the original39/78 provider cases/rubric are unchanged. Fresh source reviews and full runtime gates are required; no release candidate, deployment or new live acceptance.
 
+## Closed property-question correction — local only
+
+Frozen `6b138fa8320ad3e18d1378c51ee7942236e0982f` remains **NOT_ACCEPTED_SOURCE** in [QA](../operations/cfo-six-source-qa-6b138fa83.md), despite scoped [Security](../operations/cfo-six-security-6b138fa83.md) and [Architecture](../operations/cfo-six-architecture-6b138fa83.md) clearance. The reported-name cases are closed, but an arbitrary WH-question tail such as “mijn BTC-bot, waarom heet hij rustr?” still assigned page129. Its broad focused slice passed3,197/326warnings; backend and wholeworker were already running when QA disclosed this blocker. No provider matrix was dispatched and no release clearance is inferred.
+
+Correction branch `codex/cfo-known-context-closed-question-20261220` replaces every arbitrary question tail in page authority with whole, coordinated, bounded property/state clauses. Unknown residual question/name text uses ordinary owner resolution. New full-controller negatives include both disclosed questions and the physical-page equivalent. Original assertions remain unchanged; six complete modules pass1,414/325warnings/no skips/failures. Fresh exact-source independent review and all full final gates remain required. No runtime candidate, deployment or new live acceptance.
+
 ## Active integrated candidate — TERMINAL_NOT_ACCEPTED
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.

@@ -2155,6 +2155,23 @@ class FinnResponsesFrontDoor:
     @staticmethod
     def _page_bot_reference_is_unqualified(message: str) -> bool:
         """Consume the bot's referential clause before accepting a page hint."""
+        state = r"(?:actief|gepauzeerd|handmatig|automatisch|geblokkeerd|active|paused|manual|automatic|blocked|aktiv|pausiert)"
+
+        def simple_reference_question(tail):
+            # Question syntax alone is not subject authority: consume each
+            # requested property rather than accepting arbitrary WH text.
+            clauses = re.split(r",\s*(?:en\s+)?", tail.lstrip(", ").strip(), flags=re.I)
+            patterns = (
+                r"(?:aan|bij)\s+welke\s+strategie\s+is\s+hij\s+gekoppeld",
+                r"(?:en\s+)?kan\s+hij\s+(?:nu\s+)?een\s+Paper[-\s]?order\s+plaatsen",
+                r"wat\s+betekent\s+(?:dat|dit|hij)\s+voor\s+mijn\s+(?:plan|positie|strategie)",
+                r"wat\s+(?:is|zijn)\s+(?:zijn|de)\s+(?:status|strategie|setup|voorwaarden)",
+                rf"waarom\s+(?:is|staat)\s+hij\s+(?:nu\s+)?{state}",
+                r"hoe\s+(?:past|werkt)\s+(?:hij|dit|dat)\s+(?:bij|voor)\s+mijn\s+plan",
+            )
+            return bool(clauses) and all(any(re.fullmatch(pattern, clause, re.I)
+                                            for pattern in patterns) for clause in clauses)
+
         refs = list(re.finditer(
             r"\b(?:mijn|my|mein\w*|deze|dit|this|that|current|geopende)\s+"
             r"(?:(?P<asset>[\w/]+)[-\s]+)?bot\b", message, re.I))
@@ -2176,7 +2193,7 @@ class FinnResponsesFrontDoor:
                 return False
             tail = clause[anchor.end():].strip()
             if tail and not (
-                re.fullmatch(r",\s*(?:(?:aan|bij|met|voor|to|with)\s+)?(?:wat|hoe|waarom|wanneer|welke|what|how|why|which)\b[^.!?;]*", tail, re.I)
+                (tail.startswith(",") and simple_reference_question(tail))
                 or re.fullmatch(r"(?:is\s+)?(?:active|paused|blocked|manual|automatic)", tail, re.I)
                 or re.fullmatch(r"(?:nu|vandaag)\s+geen\s+(?:Paper[-\s]?)?(?:aankoop|order)\s+(?:uitvoeren|plaatsen)", tail, re.I)
                 or re.fullmatch(r"(?:nu\s+)?niet\s+(?:klaar|gereed)\s+is\s+om\s+op\s+papier\s+[A-Z0-9/]+\s+te\s+(?:kopen|verkopen)", tail, re.I)
@@ -2192,9 +2209,7 @@ class FinnResponsesFrontDoor:
         if covered_nouns and re.search(r"\b(?:ik\s+bedoel|i\s+mean|ich\s+meine)\b", message, re.I):
             return False  # A correction needs its own owner resolution.
         from backend.services.asset_catalog_service import resolve_catalog_symbol
-        state = r"(?:actief|gepauzeerd|handmatig|automatisch|geblokkeerd|active|paused|manual|automatic|blocked|aktiv|pausiert)"
         report = r"(?:zegt|meldt|geeft|koopt|kocht|maakt|doet|blijft|werkt|heeft|had|says|reports|buys|bought|has|sagt|meldet|kauft)"
-        question = r"(?:wat|hoe|waarom|wanneer|welke|what|how|why|when|was|wie|warum)"
 
         def simple_report_payload(clause):
             body = re.sub(r"^(?:(?:dan|nu|nog|weer)\s+)?(?:(?:dat|that|dass)\s+)?", "", clause.strip(), flags=re.I)
@@ -2215,10 +2230,12 @@ class FinnResponsesFrontDoor:
                 continue
             if re.fullmatch(r"(?:voor|over)\s+mijn\s+(?:plan|positie|strategie)", clause, re.I):
                 continue
-            if re.fullmatch(rf",\s*{question}\b[^.!?;]*", clause, re.I):
+            if clause.startswith(",") and simple_reference_question(clause):
                 continue
-            if re.fullmatch(rf"(?:is|staat|ist)\s+(?:nu\s+)?{state}(?:\s+in\s+(?:handmatige|automatische)\s+modus)?(?:,\s*{question}\b[^.!?;]*)?", clause, re.I):
-                continue
+            state_clause, comma, question_tail = clause.partition(",")
+            if re.fullmatch(rf"(?:is|staat|ist)\s+(?:nu\s+)?{state}(?:\s+in\s+(?:handmatige|automatische)\s+modus)?", state_clause, re.I):
+                if not comma or simple_reference_question(question_tail):
+                    continue
             if re.fullmatch(r"(?:nu|vandaag|gisteren|nog|hier|weer)", clause, re.I):
                 continue
             reporting = re.fullmatch(rf"{report}\s+(?P<body>[^.!?;]+)", clause, re.I)
