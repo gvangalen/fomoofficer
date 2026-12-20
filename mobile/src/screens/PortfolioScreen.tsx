@@ -99,12 +99,8 @@ export function PortfolioScreen() {
       </View><Pressable accessibilityRole="button" accessibilityLabel={language==='nl'?'Portfolio vernieuwen':'Refresh portfolio'} onPress={() => { overview.refresh(); history.refresh(); }} style={{borderRadius:12,borderWidth:1,borderColor:colors.border,padding:12}}><Feather name="refresh-cw" size={18} color={colors.text}/></Pressable></View>
     </View>
     {showHelp ? <Text style={{ color: colors.textDim, fontSize: 14, lineHeight: 20 }}>{language === 'nl' ? 'Bekijk je brokerbezit, Paper-portefeuille en botresultaten.' : language === 'de' ? 'Brokerbestände, Paper-Portfolio und Bot-Ergebnisse.' : 'View broker holdings, your Paper portfolio and bot results.'}</Text> : null}
-    <ResourceStatus loading={overview.loading} refreshing={overview.refreshing} failed={Boolean(overview.error)} received={Boolean(data)} updatedAt={overview.updatedAt}/>
+    {overview.loading || overview.refreshing ? <ResourceStatus loading={overview.loading} refreshing={overview.refreshing}/> : null}
     {environment === 'paper' && <Text style={[styles.note, { color: colors.textDim }]}>{label('paperMoney')}</Text>}
-    {environment === 'live' && data?.exchange_name && <View style={styles.brokerLine}>
-      <View style={styles.statusDot} />
-      <Text style={[styles.small, { color: colors.textDim }]}>{label('brokerAccount')} · {data.exchange_name}</Text>
-    </View>}
     {overview.error && <Text style={[styles.notice, { color: colors.danger }]}>{label('loadError')}</Text>}
     {status && <Text style={[styles.notice, { color: colors.warning }]}>{status}</Text>}
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -292,8 +288,6 @@ const styles = StyleSheet.create({
   holdingAsset: {width:44,fontSize:14,flexShrink:0},
   holdingQuantity: {flex:1,minWidth:0,fontSize:14,fontVariant:['tabular-nums']},
   holdingValue: {flex:1,minWidth:0,fontSize:14,textAlign:'right',fontVariant:['tabular-nums']},
-  brokerLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 14 },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#94A3B8' },
   eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
   equity: { fontSize: 40, fontWeight: '700', letterSpacing: -1.5, marginTop: 8 },
   dailyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 22 },
