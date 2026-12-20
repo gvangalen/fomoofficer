@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useRoute } from '@react-navigation/native';
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import desktopCopy from './desktopWorkspaceCopy.json';
 
@@ -17,21 +17,28 @@ const icons: Record<string, (keyof typeof Feather.glyphMap)[]> = {
 };
 export function DesktopWorkspaceFrame({ children }: { children: ReactNode }) {
   const { name } = useRoute();
+  const compact = useWindowDimensions().width < 768;
+  const [showSteps, setShowSteps] = useState(false);
   const { language, appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const copy = desktopCopy[language as keyof typeof desktopCopy] || desktopCopy.nl;
   const workflow = workflows[name];
   const meta = workflow ? copy.pages[workflow] : null;
   const steps = workflow && workflow !== 'plan' ? copy.steps[workflow] : [];
-  return <View style={[styles.frame, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+  const stepsLabel = language === 'nl' ? 'Werkwijze' : language === 'de' ? 'Ablauf' : 'Workflow';
+  return <View style={[styles.frame, { backgroundColor: colors.surface, borderColor: colors.border }, compact && styles.compactFrame]}>
     {meta ? <>
-      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }, compact && styles.compactHeader]}>
         <View style={styles.eyebrowRow}><Feather name="git-branch" size={12} color={colors.accent}/><Text style={[styles.eyebrow,{color:colors.accent}]}>{meta.eyebrow}</Text></View>
         <Text style={[styles.title,{color:colors.text}]}>{meta.label}</Text>
         <Text style={[styles.description,{color:colors.textDim}]}>{meta.description}</Text>
         {workflow !== 'plan' ? <View style={[styles.status,appearance!=='light'&&{backgroundColor:'#022C22',borderColor:'#064E3B'}]}><View style={styles.dot}/><Text style={[styles.statusText,appearance!=='light'&&{color:'#6EE7B7'}]}>{copy.activeStatus}</Text></View>:null}
       </View>
-      {steps.length ? <View style={[styles.steps,{backgroundColor:colors.surfaceMuted,borderColor:colors.border}]}>{steps.map((step,index)=><View key={step.label} style={styles.step}>
+      {compact && steps.length ? <Pressable accessibilityRole="button" accessibilityLabel={stepsLabel} accessibilityState={{expanded:showSteps}} onPress={()=>setShowSteps(value=>!value)} style={styles.stepsToggle}>
+        <Text style={{color:colors.accent,fontSize:14,fontWeight:'600'}}>{stepsLabel}</Text>
+        <Feather name={showSteps?'chevron-up':'chevron-down'} size={18} color={colors.accent}/>
+      </Pressable> : null}
+      {steps.length && (!compact || showSteps) ? <View style={[styles.steps,{backgroundColor:colors.surfaceMuted,borderColor:colors.border}]}>{steps.map((step,index)=><View key={step.label} style={styles.step}>
         <Feather name={icons[workflow!]?.[index] || 'layers'} size={19} color={colors.textDim}/>
         <View style={styles.stepCopy}><Text style={[styles.stepTitle,{color:colors.text}]}>{index+1}  {step.label}</Text><Text style={[styles.stepDescription,{color:colors.textDim}]}>{step.description}</Text></View>
       </View>)}</View>:null}
@@ -41,6 +48,9 @@ export function DesktopWorkspaceFrame({ children }: { children: ReactNode }) {
 }
 const styles=StyleSheet.create({
   frame:{borderRadius:16,borderWidth:1,padding:16},
+  compactFrame:{borderWidth:0,borderRadius:0,padding:0,backgroundColor:'transparent'},
+  compactHeader:{paddingHorizontal:4,paddingBottom:8,marginBottom:0},
+  stepsToggle:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',minHeight:44,paddingHorizontal:4,marginBottom:8},
   header:{gap:8,borderBottomWidth:1,paddingBottom:16,marginBottom:16},
   eyebrowRow:{flexDirection:'row',alignItems:'center',gap:8},
   eyebrow:{fontSize:10,fontWeight:'900',letterSpacing:2.8,textTransform:'uppercase',flexShrink:1},
