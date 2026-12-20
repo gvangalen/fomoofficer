@@ -1684,9 +1684,16 @@ def _account_inventory_read_state(setup, bot, evidence):
     def same_parent(data, strategy=False):
         return (same_instrument(data) and type(data.get('setup_id')) is int and data['setup_id'] == bot['setup_id']
                 and (not strategy or type(data.get('strategy_id')) is int and data['strategy_id'] == bot['strategy_id']))
-    setups = [row['data'] for row in rows if row.get('scope') == 'read_active_setup']
-    strategies = [row['data'] for row in rows if row.get('scope') == 'read_linked_strategy']
-    linked = [row['data'] for row in rows if row.get('scope') == 'read_linked_bot']
+    # The account may read several independent saved plans in one turn. The
+    # complete owner inventory and Paper snapshot already selected this held
+    # bot; validate *every* direct observation of those exact IDs, without
+    # demanding that a zero-position sibling be the held EUR parent too.
+    setups = [row['data'] for row in rows if row.get('scope') == 'read_active_setup'
+              and row['data'].get('setup_id') == bot['setup_id']]
+    strategies = [row['data'] for row in rows if row.get('scope') == 'read_linked_strategy'
+                  and row['data'].get('strategy_id') == bot['strategy_id']]
+    linked = [row['data'] for row in rows if row.get('scope') == 'read_linked_bot'
+              and row['data'].get('bot_id') == bot['bot_id']]
     full_plan = bool(setups and strategies and all(same_parent(data) and _account_plan_configuration_matches(setup,data) for data in setups)
                      and all(same_parent(data,True) and _account_plan_configuration_matches(setup,data,strategy=True) for data in strategies)
                      and linked and all((same_parent(data,True) or (
