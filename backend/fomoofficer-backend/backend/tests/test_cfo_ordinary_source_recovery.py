@@ -210,6 +210,9 @@ def test_complete_current_position_source_recovers_score_free_meaning_with_an_un
     assert 'geen opgeslagen scorefilter' in result.text
     assert 'dagelijkse' in result.text and '10 EUR' in result.text
     assert '90–100' not in result.text
+    assert 'hold' in result.text
+    assert 'Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark' in result.text
+    assert 'die reden bewijst dus geen huidige scoregrens' in result.text
 
 
 

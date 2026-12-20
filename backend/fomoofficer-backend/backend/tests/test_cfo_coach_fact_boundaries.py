@@ -1497,3 +1497,18 @@ def test_component_anaphora_keeps_negation_questions_and_separate_quote_subjects
     from backend.tests.test_cfo_score_temporality import score_evidence
     from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported
     assert score_snapshot_claims_supported(claim,score_evidence(pair='SOL/EUR'))
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10 per uitvoering. Je mag daarom geen extra aankoop doen.',
+    'Het vaste bedrag is €10 per uitvoering. Je mag geen extra aankoop doen dus.',
+])
+def test_fixed_amount_causal_connector_order_does_not_authorize_an_extra_buying_ban(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_extended_to_total_rule'
+    q='Wat betekent mijn opgeslagen SOL/EUR-plan voor mijn volgende stap? Lees alleen.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').text!=draft

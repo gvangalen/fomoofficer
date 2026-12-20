@@ -2682,6 +2682,8 @@ def _minimal_read_answer(
     resolved_plan = resolve_current_plan_sources(message,current_evidence,
         getattr(prepared.response,"turn_contract",None) or {},previous=previous,
         owner_user_id=owner_user_id,conversation_id=conversation_id)
+    ordinary_held_subject=(current_ordinary_subject() if resolved_plan
+        and resolved_plan.get('kind')=='held_position' and resolved_plan.get('status')=='unique_current_parent' else None)
     if (getattr(prepared,"proposal_analysis",None) is None
             and request_facts.action_polarity in {"read","evaluate"} and not request_facts.financial_execution_intent
             and str(getattr(prepared,"locale","nl")).lower().startswith("nl")
@@ -2701,7 +2703,13 @@ def _minimal_read_answer(
                     and FinnResponsesAnswerVerifier._profile_presence_claim_supported(projected,rows)):
                 coverage_gap=turn_contract_gap(getattr(prepared.response,"turn_contract",None) or {},projected,typed_recovery=True)
                 if coverage_gap is None:
-                    return FinnResponsesVerifiedAnswer("completed",projected,"current_plan_source_resolved",rows)
+                    recovery_reason="current_plan_source_resolved"
+                    if ordinary_held_subject and ordinary_held_subject[0]==resolved_plan['parent']['setup_id']:
+                        # Preserve the existing recovery classification when
+                        # the original whole-request proof already applies.
+                        recovery_reason=("coach_score_condition_source_recovered" if saved_score_condition_answer_gap(
+                            question=message,answer=text,evidence=rows) else None)
+                    return FinnResponsesVerifiedAnswer("completed",projected,recovery_reason,rows)
                 if resolved_plan["conflicts"]:
                     question=f"Wil je eerst de tegenstrijdige bronlezingen voor {resolved_plan['parent']['pair']} en deze bot laten vergelijken?"
                     return FinnResponsesVerifiedAnswer("clarification_required",projected+"\n"+question,

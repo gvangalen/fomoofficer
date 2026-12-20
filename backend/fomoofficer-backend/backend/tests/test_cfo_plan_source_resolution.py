@@ -400,3 +400,18 @@ def test_inventory_projection_matches_producer_timeframe_case_semantics(stored_t
     assert inventory['data']['setups'][0]['timeframe']==stored_timeframe
     narrow['data']['timeframe_filter']='1D'
     assert resolve_current_plan_sources(q,rows,contract(q,rows))['status']!='unique_current_parent'
+
+
+def test_complete_current_inventory_absence_is_a_conflict_not_missing_prior_evidence():
+    rows=sources();prior=previous(rows)
+    prior['verified_setup_subject'].update(subject_kind='paper_bot',bot_id=7,strategy_id=11,pair='SOL/EUR',quote_currency='EUR',market_id=1)
+    prior['tool_trace']=({'result':{'results':deepcopy(rows)}},)
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')
+    inventory.update(setups=[],setup_count=0)
+    q='Waarom gebruikt deze bot juist die scoreband? Lees alleen.'
+    out=resolve_current_plan_sources(q,rows,contract(q,rows),previous=prior,owner_user_id=7,conversation_id='plan-sources')
+    assert out['status']=='conflicting_relevant_sources' and not out['bot_bound']
+    answer=minimal(q,rows,prior=prior)
+    assert 'spreken elkaar tegen' in answer.text and 'niet als bevestigde regel' in answer.text
+    cert=verified_plan_source_subject(out,answer.text,7)
+    assert cert is None or cert['subject_kind']=='saved_plan' and 'bot_id' not in cert

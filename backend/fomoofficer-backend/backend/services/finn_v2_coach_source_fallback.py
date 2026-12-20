@@ -873,6 +873,7 @@ def render_coach_source_fallback(
                    else f"Ik heb de bronnen voor {asset} afzonderlijk gecontroleerd:"])
     verified = False
     no_score_filter_setup: dict[str, Any] | None = None
+    reported_decision_reason: str | None = None
     profile_risk: str | None = None
     profile_behaviors: list[str] = []
     for topic in topics:
@@ -984,7 +985,8 @@ def render_coach_source_fallback(
             if len(decisions) == 1:
                 decision = decisions[0]
                 at = _source_moment(decision.get("decision_at"), user_time_zone)
-                reason = str(decision.get("safety_reason") or "").strip()
+                reason = str(decision.get("decision_reason") or decision.get("safety_reason") or "").strip()
+                reported_decision_reason = reason
                 lines.append(
                     f"- Botbeslissing: {decision.get('action') or 'actie onbekend'}"
                     + (f" op {at}" if at else " op een onbekend bronmoment")
@@ -1301,6 +1303,8 @@ def render_coach_source_fallback(
                                                 saved_strategies[0] if len(saved_strategies) == 1 else {}):
             lines.insert(-1, fact)
         known_pair = str(no_score_filter_setup.get("pair") or asset)
+        if reported_decision_reason and re.search(r'\b(?:score\w*|benchmark\w*)\b',reported_decision_reason,re.I):
+            lines.insert(-1, '- De opgeslagen besluitreden beschrijft dat besluit. De huidige setup heeft geen scorefilter; die reden bewijst dus geen huidige scoregrens.')
         lines[0] = f"Je gelezen {known_pair}-setup heeft geen opgeslagen scorefilter."
         lines[-1] = "Volgende controle: bekijk de opgeslagen uitvoering en botstatus, samen met de overige instap- en risicoregels; een scoregrens is hier geen opgeslagen instapvoorwaarde."
     if any("Die order is niet aan dit voorstel gekoppeld" in line for line in lines):
@@ -1933,7 +1937,7 @@ def fixed_execution_amount_scope_gap(answer,evidence):
             if not re.search(r'\b(?:afwijking|in\s+strijd|buiten|wijkt|breekt|schendt|overtre\w*|break\w*|violat\w*|deviat\w*)\b',text,re.I):continue
             if re.search(r'\b(?:geen\s+|niet\s+(?:per\s+se\s+)?(?:een\s+)?|not\s+(?:a\s+)?|no\s+)(?:afwijking|in\s+strijd|buiten|violation|deviation)\b|\bwijkt\s+niet\b|\bdoes\s+not\s+(?:violate|break|deviate)\b',text,re.I):continue
             return 'fixed_execution_amount_extended_to_total_rule'
-        causal_ban=re.search(r'\b(?:daarom|dus|therefore|thus)\b[^.!?;]{0,40}\b(?:mag|mogen|kan|kun|cannot|must|may)\b[^.!?;]{0,30}\b(?:geen|niet|no|not)\b[^.!?;]{0,30}\b(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I)
+        causal_ban=re.search(r'\b(?:mag|mogen|kan|kun|must|may)\s+(?:(?:je|jij|u|we|wij|daarom|dus|therefore|thus|dan|nu)\s+)*(?:geen|niet|no|not)\s+(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I) if re.search(r'\b(?:daarom|dus|therefore|thus)\b',clause,re.I) else None
         if causal_ban and not re.search(r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b',nearby[:len(nearby)-len(clause)+causal_ban.start()],re.I):
             return 'fixed_execution_amount_extended_to_total_rule'
         for claim in re.finditer(rf'\b{fixed}\b[^.!?;]{{0,65}}\b(?:betekent|houdt\s+in|means|implies)\b[^.!?;]{{0,80}}\b(?:geen|niet|no|cannot)\b[^.!?;]{{0,50}}\b(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I):

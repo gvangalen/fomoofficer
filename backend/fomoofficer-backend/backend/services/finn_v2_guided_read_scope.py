@@ -1458,11 +1458,12 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     current_child=(linked[0]['bot_id'],strategy_id)
     if kind=='held_position' and current_child!=(bid,held[0]['strategy_id']):return outcome
     inventory_child=_unique_plan_inventory_child(evidence,parent)
-    current_graph_conflict = inventory_child is None and any(
+    current_graph_conflict = inventory_child is None and (bool(inventory_conflicts) or any(
         item.get('scope')=='read_saved_setup_inventory' and item.get('status')=='completed'
-        and isinstance(item.get('data'),dict) and any(
-            isinstance(row,dict) and row.get('setup_id')==sid
-            for row in item['data'].get('setups') or ()) for item in evidence)
+        and isinstance(item.get('data'),dict) and item['data'].get('complete') is True
+        and all(item['data'].get(key) is None or _inventory_filter_matches(key,item['data'][key],parent.get(field))
+                for key,field in (('asset_filter','symbol'),('quote_currency_filter','quote_currency'),('timeframe_filter','timeframe')))
+        for item in evidence))
     prior_child=None
     if kind not in {'first_check','held_position'}:
         if prior_certificate.get('subject_kind')=='paper_bot':
@@ -1479,7 +1480,7 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     if kind in {'rule_origin','alternative_rule_origin'}:
         expected_child=prior_child or inventory_child
         if expected_child is None or expected_child!=current_child or prior_child and inventory_child and prior_child!=inventory_child:return outcome
-    bot_bound=not current_graph_conflict and (kind=='held_position' or current_child==inventory_child or current_child==prior_child)
+    bot_bound=not current_graph_conflict and not inventory_conflicts and (kind=='held_position' or current_child==inventory_child or current_child==prior_child)
     conflicts=['read_saved_setup_inventory'] if inventory_conflicts or current_graph_conflict else []
     for scope in ('read_active_setup','read_asset_scores','read_setup_market_matches'):
         rows=[row['data'] for row in selected if row.get('scope')==scope and row.get('status')=='completed' and isinstance(row.get('data'),dict)]
@@ -1510,9 +1511,12 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
     from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
     parent=resolution['parent'];pair=parent['pair'];name=safe_setup_choice_name(parent['name'])
     kind=resolution['kind'];conflicts=set(resolution['conflicts'])
+    requested_topics=tuple(topic for topic in resolution.get('topics') or () if topic in {'profile','setup','score','bot','portfolio'})
     if kind in {'first_check','held_position','score_snapshot_fit'} and not conflicts:
-        body=render_coach_source_fallback(asset=parent['symbol'],topics=('profile','setup','score'),
-            evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-planvoorwaarden? Lees alleen.',
+        topics=requested_topics or ('profile','setup','score')
+        bot_reference=f" en bot {parent['bot_id']}" if 'bot' in topics else ''
+        body=render_coach_source_fallback(asset=parent['symbol'],topics=topics,
+            evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-planvoorwaarden{bot_reference}? Lees alleen.',
             selected_setup_id=parent['setup_id'],user_time_zone=user_time_zone)
         if body:
             if kind=='score_snapshot_fit':
@@ -1563,7 +1567,6 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
     if other:lines.append('De huidige uitlezingen verschillen voor '+', '.join(other)+'. Die brongegevens moeten eerst met elkaar worden vergeleken.')
     # Keep the existing turn's requested same-parent facts, without importing
     # an inconsistent alternative plan's bounds into this bot's answer.
-    requested_topics=tuple(topic for topic in resolution.get('topics') or () if topic in {'profile','setup','score','bot','portfolio'})
     if requested_topics and not graph_conflict and not (conflicts-{'read_saved_setup_inventory'}):
         details=render_coach_source_fallback(asset=parent['symbol'],topics=requested_topics,
             evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-plan en bot {parent["bot_id"]}? Lees alleen.',
