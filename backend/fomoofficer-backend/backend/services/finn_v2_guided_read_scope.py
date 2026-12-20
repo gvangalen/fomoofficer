@@ -1149,6 +1149,9 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
             not isinstance(bot,dict) or bot.get('is_live') is not False for bot in data['bots']):
         return None
     prior_bots = set()
+    prior_evidence = tuple(item for call in previous.get('tool_trace') or ()
+        if isinstance(call,Mapping) and isinstance(call.get('result'),Mapping)
+        for item in call['result'].get('results') or () if isinstance(item,dict))
     for call in previous.get('tool_trace') or ():
         for item in (call.get('result') or {}).get('results') or ():
             if (not isinstance(item,Mapping) or item.get('scope') != 'read_portfolio'
@@ -1163,12 +1166,19 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
                         or any(type(candidate.get(key)) is not int or candidate[key] <= 0 for key in ('bot_id','setup_id','strategy_id'))
                         or (qty := _number(candidate.get('position_qty'))) is None or Decimal(qty.replace(',','.')) <= 0):
                     continue
-                prior_bots.add((candidate['bot_id'],candidate['setup_id'],candidate['strategy_id']))
+                prior_setup = _paper_inventory_parent(prior_evidence,[candidate],
+                    selected_setup_id=parent[0],selected_bot_id=candidate['bot_id'])
+                if prior_setup is None:
+                    return None
+                prior_bots.add((candidate['bot_id'],candidate['setup_id'],candidate['strategy_id'],
+                    prior_setup['pair'],prior_setup['quote_currency'],prior_setup['market_id']))
     if len(prior_bots) != 1:
         return None  # Prior plan identity alone does not identify a held bot position.
-    prior_bot,_,prior_strategy = next(iter(prior_bots))
+    prior_bot,_,prior_strategy,prior_pair,prior_quote,prior_market = next(iter(prior_bots))
     setup = _paper_inventory_parent(evidence,data['bots'],selected_setup_id=parent[0],selected_bot_id=prior_bot)
-    if not setup or (setup['setup_id'],setup['name']) != parent or setup['symbol'] != asset:
+    if (not setup or (setup['setup_id'],setup['name']) != parent or setup['symbol'] != asset
+            or (setup['pair'],setup['quote_currency'],setup['market_id']) != (prior_pair,prior_quote,prior_market)
+            or type(setup['market_id']) is not type(prior_market)):
         return None
     bot = next(row for row in data['bots'] if row.get('bot_id') == prior_bot and row.get('setup_id') == parent[0])
     if bot['strategy_id'] != prior_strategy:

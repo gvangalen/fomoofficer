@@ -263,3 +263,14 @@ def references_selected_setup(message: str, asset: str | None = None) -> bool:
             + r"[- ]?(?:dca|plan|setup|strategie|strategy)\b", message, re.I,
         ))
     )
+
+
+def portfolio_value_cost_read_question(question):
+    """Consume a factual followup, never a request to trade or select a plan."""
+    value = r'(?:de\s+)?(?:huidige|actuele)\s+(?:positie)?waarde'
+    cost = r'(?:wat\s+ik\s+(?:(?:oorspronkelijk|eerder|initieel)\s+)?(?:heb\s+)?(?:ingelegd|geïnvesteerd)|mijn\s+(?:inleg|kostprijs|kostbasis))'
+    value_form = rf'is\s+(?:dat|dit)\s+{value}\s+of\s+{cost}'
+    forms = (value_form,r'welke\s+bot\s+hoort\s+bij\s+(?:die|deze|mijn)\s+positie',r'lees\s+alleen')
+    clauses = [part.strip() for part in re.split(r'[.!?;]',question) if part.strip()]
+    return bool(clauses and any(re.fullmatch(value_form,part,re.I) for part in clauses)
+                and all(any(re.fullmatch(form,part,re.I) for form in forms) for part in clauses))

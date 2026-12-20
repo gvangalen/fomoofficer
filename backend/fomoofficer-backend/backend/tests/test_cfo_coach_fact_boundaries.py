@@ -1145,7 +1145,8 @@ def _position_value_cost_context():
     q='Is dat de huidige waarde of wat ik oorspronkelijk heb ingelegd? Welke bot hoort bij die positie?'
     previous=dict(owner_user_id=7,conversation_id='portfolio-values',terminal_status='completed',read_focus_is_immediate=True,
         verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen plan',symbol='SOL'))
-    previous['tool_trace']=({'result':{'results':[deepcopy(next(row for row in rows if row['scope']=='read_portfolio'))]}},)
+    previous['tool_trace']=({'result':{'results':[deepcopy(next(row for row in rows if row['scope']=='read_portfolio')),
+        deepcopy(next(row for row in rows if row['scope']=='read_saved_setup_inventory'))]}},)
     contract=dict(question=q,targets=[dict(setup_id=9,name='Eigen plan',evidence=dict(symbol='SOL'))])
     return rows,q,previous,contract
 
@@ -1165,7 +1166,7 @@ def test_factual_value_cost_followup_projects_fields_instead_of_model_arithmetic
     answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
     assert answer.status=='completed',answer.reason
     assert answer.reason=='portfolio_value_cost_projected'
-    assert 'Eigen Paper-bot' in answer.text and 'huidige positiewaarde (Paper): €8,00' in answer.text
+    assert 'Eigen Paper-bot' in answer.text and 'laatst berekende positiewaarde (Paper): €8,00' in answer.text
     assert 'geregistreerde kostprijs (Paper): €10,00' in answer.text
     assert 'minder dan de huidige waarde' not in answer.text and 'Controleer een verse score' not in answer.text
 
@@ -1219,6 +1220,7 @@ def test_factual_value_cost_projection_uses_catalog_parent_for_each_asset(asset,
     setup.update(symbol=asset,pair=f'{asset}/{quote}',quote_currency=quote,market_id=market)
     previous['verified_setup_subject']['symbol']=asset;contract['targets'][0]['evidence']['symbol']=asset
     previous['tool_trace'][0]['result']['results'][0]['data']['bots'][0].update(symbol=asset,price_quote_currency=quote)
+    previous['tool_trace'][0]['result']['results'][1]['data']['setups'][0].update(symbol=asset,pair=f'{asset}/{quote}',quote_currency=quote,market_id=market)
     prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
         text='Je had €10 ingelegd; dat is €2 minder dan de huidige waarde.',
         tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
@@ -1254,7 +1256,7 @@ def test_factual_value_cost_keeps_the_verified_bot_when_other_owned_bots_exist(v
         tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
     answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
     assert answer.status=='completed',answer.reason
-    assert 'Eigen Paper-bot' in answer.text and 'huidige positiewaarde (Paper): €8,00' in answer.text
+    assert 'Eigen Paper-bot' in answer.text and 'laatst berekende positiewaarde (Paper): €8,00' in answer.text
     assert 'geregistreerde kostprijs (Paper): €10,00' in answer.text
     assert 'Andere Paper-bot' not in answer.text and '999' not in answer.text and '888' not in answer.text
     assert 'Paper-portefeuille: kas' not in answer.text
@@ -1266,3 +1268,66 @@ def test_known_account_parent_never_falls_back_to_unverified_model_prose_when_pr
     answer=_account_controller_probe(_partial_account_parent_rows())
     assert answer.status=='clarification_required' and answer.reason=='account_inventory_sources_unverified'
     assert 'Welk plan wil je bekijken?' not in answer.text
+
+@pytest.mark.parametrize('bad',['quote','pair','market','missing_quote','conflicting_quote_alias','prior_inventory_changed','prior_inventory_missing'])
+def test_factual_value_cost_rejects_reconfigured_previous_instrument(bad):
+    rows,q,previous,contract=_position_value_cost_context()
+    old=previous['tool_trace'][0]['result']['results'][0]['data']['bots'][0]
+    if bad=='quote':old['price_quote_currency']='USDT'
+    if bad=='pair':old['pair']='SOL/USDT'
+    if bad=='market':old['market_id']=3
+    if bad=='missing_quote':old.pop('price_quote_currency')
+    if bad=='conflicting_quote_alias':old['quote_currency']='USDT'
+    if bad=='prior_inventory_changed':
+        old['price_quote_currency']='USDT'
+        previous['tool_trace'][0]['result']['results'][1]['data']['setups'][0].update(pair='SOL/USDT',quote_currency='USDT',market_id=3)
+    if bad=='prior_inventory_missing':previous['tool_trace'][0]['result']['results'].pop()
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De positie is €8 waard bij €10 kostprijs.',tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='clarification_required' and answer.reason=='portfolio_value_cost_subject_unverified'
+    assert '€8' not in answer.text
+
+
+@pytest.mark.parametrize('moment',['2020-01-01T10:00:00+00:00',None,'not-a-moment'])
+def test_factual_value_cost_never_uses_retrieval_clock_as_current_valuation(moment):
+    rows,q,previous,contract=_position_value_cost_context()
+    portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio')
+    portfolio['valuation_as_of']=moment
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De huidige waarde is €8.',tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='completed',answer.reason
+    assert 'laatst berekende positiewaarde (Paper): €8,00' in answer.text
+    assert 'huidige positiewaarde (Paper)' not in answer.text
+    if moment and moment!='not-a-moment':assert 'Waarderingsmoment: 2020-01-01 11:00:00 CET' in answer.text
+    else:assert 'Waarderingsmoment onbekend' in answer.text
+    assert 'Portefeuille uitgelezen' in answer.text
+
+@pytest.mark.parametrize('same_id',[False,True])
+@pytest.mark.parametrize('quote',['EUR','USDT'])
+def test_factual_value_cost_real_contract_and_renderer_keep_same_position_boundary(same_id,quote):
+    from backend.services.finn_v2_turn_contract import build_turn_contract
+    rows,q,previous,_=_position_value_cost_context()
+    portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio');bot=portfolio['bots'][0]
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory');setup=inventory['setups'][0]
+    bid=7 if same_id else 8
+    portfolio['bots'].append(dict(bot,bot_id=bid,setup_id=10,strategy_id=12,name='Andere Paper-bot',setup_name='Ander plan',
+        strategy_name='Andere strategie',position_qty=1,position_value_eur=999,invested_eur=888,paper_cash_eur=50,price_quote_currency=quote))
+    portfolio['global'].update(total_equity=1297,cash_balance=290,current_position_value=1007,invested_value=898)
+    inventory['setups'].append(dict(setup,setup_id=10,name='Ander plan',pair=f'SOL/{quote}',quote_currency=quote,
+        market_id=3 if quote=='USDT' else 1,linked_bots=[dict(bot_id=bid,strategy_id=12,is_live=False)],linked_strategies=[dict(strategy_id=12,name='Andere strategie')]))
+    inventory['setup_count']=2
+    trace=({'name':'get_personal_context','result':{'results':rows}},)
+    contract=build_turn_contract(message=q,tool_trace=trace,previous_subject=previous['verified_setup_subject'],
+        previous_contract={'question':'Hoe staat mijn SOL/EUR Paper-positie ervoor en wat zou jij doen?',
+            'targets':[dict(setup_id=9,name='Eigen plan',evidence=dict(symbol='SOL'))]})
+    assert [row['setup_id'] for row in contract['targets']]==[9]
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De positie is €999 waard bij €888 kostprijs.',tool_trace=trace,uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert 'Andere Paper-bot' not in answer.text and '999' not in answer.text and '888' not in answer.text
+    if same_id:assert answer.status=='clarification_required'
+    else:
+        assert answer.status=='completed' and answer.reason=='portfolio_value_cost_projected'
+        assert '€8,00' in answer.text and '€10,00' in answer.text

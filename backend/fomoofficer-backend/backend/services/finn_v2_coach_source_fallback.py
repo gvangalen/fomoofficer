@@ -18,6 +18,7 @@ from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positi
 from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_profile_readback import _NL_VALUES
+from backend.services.finn_v2_verified_setup_reference import portfolio_value_cost_read_question
 
 
 def asks_about_bot_plan_lineage(question: str) -> bool:
@@ -1039,6 +1040,10 @@ def render_coach_source_fallback(
         elif topic == "portfolio":
             portfolios = _rows(evidence, "read_portfolio", asset)
             portfolio = portfolios[0] if len(portfolios) == 1 else {}
+            if portfolio_bot_id is not None and sum(
+                    isinstance(bot,dict) and type(bot.get("bot_id")) is int and bot["bot_id"] == portfolio_bot_id
+                    for bot in portfolio.get("bots") or []) != 1:
+                return None
             global_data = portfolio.get("global") or {}
             cash = _money(global_data.get("cash_balance"))
             at = _source_moment(portfolio.get("read_at"), user_time_zone)
@@ -1068,7 +1073,8 @@ def render_coach_source_fallback(
                                 "geen verifieerbare hoeveelheid uitgelezen."))
                 if re.search(r"\b(?:positiewaarde|(?:huidige|actuele)\s+waarde|marktwaarde)\b", question, re.I):
                     value = _money(bot.get("position_value_eur")) if bot.get("valuation_available") is True else None
-                    lines.append(f"- {name} huidige positiewaarde (Paper): "
+                    value_label = "laatst berekende positiewaarde" if portfolio_bot_id is not None else "huidige positiewaarde"
+                    lines.append(f"- {name} {value_label} (Paper): "
                                  + (f"€{value}." if value is not None else "niet beschikbaar; een actuele waardering ontbreekt."))
                 if re.search(r"\b(?:kostprijs|kostbasis|inleg|ingelegd|geïnvesteerd)\b", question, re.I):
                     cost = _money(bot.get("invested_eur"))
@@ -1096,8 +1102,11 @@ def render_coach_source_fallback(
                 and all(isinstance(bot, dict) and bot.get("is_live") is False
                         for bot in portfolio.get("bots") or [])
             )
-            if portfolio_bot_id is not None and at:
-                lines.append(f"Portefeuille uitgelezen op {at}.")
+            if portfolio_bot_id is not None:
+                valued = _source_moment(portfolio.get("valuation_as_of"), user_time_zone)
+                lines.append(f"Waarderingsmoment: {valued}." if valued else
+                             "Waarderingsmoment onbekend; dit bedrag bewijst geen actuele waardering.")
+                lines.append(f"Portefeuille uitgelezen op {at}." if at else "Uitleesmoment onbekend.")
             if portfolio_bot_id is None and cash is not None and account_wide and complete_paper_total:
                 invested = _money(global_data.get("invested_value"))
                 position_value = _money(global_data.get("current_position_value"))
@@ -1437,6 +1446,8 @@ def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_
     if (not isinstance(bots,list) or any(not isinstance(bot,dict) for bot in bots)
             or selected and any(type(value) is not int or value <= 0 for value in (selected_setup_id,selected_bot_id))):
         return None
+    if selected and sum(type(bot.get('bot_id')) is int and bot['bot_id'] == selected_bot_id for bot in bots) != 1:
+        return None  # The renderer uses bot identity; conflicting parents cannot share it.
     matching = [bot for bot in bots if not selected or bot.get('setup_id') == selected_setup_id and bot.get('bot_id') == selected_bot_id]
     if len(matching) != 1 or matching[0].get('is_live') is not False:
         return None
@@ -1491,17 +1502,6 @@ def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_
     if 'name' in strategies[0] and 'strategy_name' in bot and strategies[0]['name'] != bot['strategy_name']:
         return None
     return setup
-
-
-def portfolio_value_cost_read_question(question):
-    """Consume a factual followup, never a request to trade or select a plan."""
-    value = r'(?:de\s+)?(?:huidige|actuele)\s+(?:positie)?waarde'
-    cost = r'(?:wat\s+ik\s+(?:(?:oorspronkelijk|eerder|initieel)\s+)?(?:heb\s+)?(?:ingelegd|geïnvesteerd)|mijn\s+(?:inleg|kostprijs|kostbasis))'
-    value_form = rf'is\s+(?:dat|dit)\s+{value}\s+of\s+{cost}'
-    forms = (value_form,r'welke\s+bot\s+hoort\s+bij\s+(?:die|deze|mijn)\s+positie',r'lees\s+alleen')
-    clauses = [part.strip() for part in re.split(r'[.!?;]',question) if part.strip()]
-    return bool(clauses and any(re.fullmatch(value_form,part,re.I) for part in clauses)
-                and all(any(re.fullmatch(form,part,re.I) for form in forms) for part in clauses))
 
 
 def _account_inventory_read_state(setup, bot, evidence):
