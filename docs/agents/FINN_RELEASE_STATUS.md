@@ -4,6 +4,32 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Latest coherent nominal-check, continuity and account correction
+
+Frozen f885 backend8733passed/11existing skips/0fail. Provider runtime on
+0db (runtime-identical to f885, tests/docs-only diff) completed39journeys/78turns,
+raw69/78CLI1. Original artifact SHA256
+4ef028f99a49643859a77291959909d229e526dd77d333810f0b45a98b403e36.
+Independent ALL78 NOT_ACCEPTED_LOCAL75/78 content, joint74/78 because
+bounded_score_spy/2 also failed the existing source-coverage flag. Three real
+content defects: nominal “controle is of” falsely treated as numeric OR in
+two known-plan replies, and unused sole inventory plan in a partial account
+read. Raw grades/flags and individual unchanged-rubric assessments are retained
+[here](../operations/cfo-score-band-provider-all78-0db94ae72-qa.md).
+
+The shared claim checker now recognizes only complete anchored nominal
+inspection clauses; independent false-current and lower-only-sufficiency
+claims remain rejected. The shared personal decision intent recognizes
+score-zone membership and requires current plan reads on an immediate verified
+followup. Existing account fallback may attribute the sole inventory plan only
+with coherent full unfiltered owner inventory and exact one-Paper-bot parent/
+strategy/instrument lineage. It names saved bounds separately from unread
+current score/decision sources. Multiple, filtered, conflicting or explicitly
+foreign references retain clarification. No new read service, auth or execution
+permissions. Own retained raw exchanges replay usefully; six-module1025passed.
+Fresh frozen source reviews/full backend/provider78/worker still pending.
+No candidate, deployment or new live acceptance; last publicly measured79cdb2fa.
+
 ## Selected-recovery regression fixture reconciliation
 
 Source QA on 0db94ae72 is NOT_ACCEPTED_SOURCE: 19 existing selected-name

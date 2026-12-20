@@ -2068,3 +2068,20 @@ def test_unsupported_explicit_pair_cannot_borrow_a_supported_owner_bot_in_recove
         dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[dict(bot_id=77,symbol='BTC',is_live=False,pair='BTC/EUR')]}))
     assert render_coach_source_fallback(asset='BTC',topics=('bot','portfolio'),evidence=rows,question=question) is None
     assert _requested_pair_scope('BTC/EUR en BTC/USDC','BTC')==(None,False)
+
+
+@pytest.mark.parametrize('question',[
+    'Valt de score dan al binnen mijn opgeslagen koopzone? Lees alleen.',
+    'Komt mijn benchmark binnen mijn scoreband?',
+    'Blijft de score binnen mijn opgeslagen scorezone?',
+])
+def test_saved_score_zone_membership_requires_the_shared_personal_plan_reads(question):
+    assert personal_coach_decision_request(question,read_only=True)
+    assert not personal_coach_decision_request(question,read_only=False)
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    previous=dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen plan'),
+        turn_contract={'coach_evidence_plan':dict(topics=['setup','score'],
+            personal_plan_advice=True,read_tools=['read_active_setup','read_asset_scores'])})
+    plan=_coaching_plan_for_question(question,previous,named_asset_count=0,read_only=True)
+    assert plan and 'read_active_setup' in plan.read_tools and 'read_asset_scores' in plan.read_tools

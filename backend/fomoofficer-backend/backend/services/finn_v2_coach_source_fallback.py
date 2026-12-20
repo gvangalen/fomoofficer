@@ -1393,6 +1393,61 @@ def _account_snapshot_facts(data):
         facts["environment"] = "paper"
     return facts
 
+def _sole_paper_inventory_plan(question, evidence, bots):
+    """Attribute an inventory plan to its sole Paper parent, never a current score."""
+    if (not isinstance(bots,list) or len(bots) != 1 or not isinstance(bots[0],dict)
+            or bots[0].get('is_live') is not False or _ALTERNATIVE_PLAN.search(question)):
+        return None
+    # A generic account question must not silently resolve an extra named/ID
+    # reference. The normal resolver owns those requests.
+    for match in re.finditer(r"\b(?:handelsplan|plan|setup|strategie|bot)\b", question, re.I):
+        if not re.match(r"\s*(?:$|[?.!;,]|(?:en|bij|voor|met|volgens|zonder|dat|dit)\b)", question[match.end():], re.I):
+            return None
+    bot = bots[0]
+    if any(type(bot.get(key)) is not int or bot[key] <= 0 for key in ('bot_id','setup_id','strategy_id')):
+        return None
+    inventories = [row['data'] for row in evidence if row.get('scope') == 'read_saved_setup_inventory'
+                   and row.get('status') == 'completed' and isinstance(row.get('data'),dict)]
+    if not inventories or any(row.get('complete') is not True or type(row.get('setup_count')) is not int or row['setup_count'] != 1
+            or not isinstance(row.get('setups'),list) or len(row['setups']) != 1
+            or not {'asset_filter','quote_currency_filter','timeframe_filter'} <= row.keys()
+            or any(row[key] is not None for key in ('asset_filter','quote_currency_filter','timeframe_filter'))
+            for row in inventories):
+        return None
+    setup = inventories[0]['setups'][0]
+    if not isinstance(setup,dict) or any(row['setups'] != [setup] for row in inventories):
+        return None
+    asset = setup.get('symbol')
+    if not isinstance(asset,str) or not isinstance(setup.get('quote_currency'),str):
+        return None
+    meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    quote = setup.get('quote_currency'); market = setup.get('market_id')
+    if (type(setup.get('setup_id')) is not int or setup['setup_id'] != bot['setup_id']
+            or not isinstance(setup.get('name'),str) or not setup['name'].strip()
+            or asset != bot.get('symbol') or setup.get('pair') != f'{asset}/{quote}'
+            or quote != bot.get('price_quote_currency')
+            or (meta.get('asset_class') == 'crypto' and (type(market) is not int or market <= 0 or quote not in {'EUR','USDT'}))
+            or (meta.get('asset_class') in {'stock','etf'} and (market is not None or quote != meta.get('quote_currency')))
+            or meta.get('asset_class') not in {'crypto','stock','etf'}
+            or any(key in bot and (type(bot[key]) is not type(setup.get(key)) or bot[key] != setup.get(key))
+                   for key in ('pair','quote_currency','market_id'))
+            or 'setup_name' in bot and bot['setup_name'] != setup['name']):
+        return None
+    linked = setup.get('linked_bots'); strategies = setup.get('linked_strategies')
+    if (not isinstance(linked,list) or len(linked) != 1 or not isinstance(linked[0],dict)
+            or linked[0].get('is_live') is not False
+            or any(type(linked[0].get(key)) is not int or linked[0][key] != bot[key] for key in ('bot_id','strategy_id'))
+            or not isinstance(strategies,list) or len(strategies) != 1 or not isinstance(strategies[0],dict)
+            or type(strategies[0].get('strategy_id')) is not int or strategies[0]['strategy_id'] != bot['strategy_id']):
+        return None
+    if any(key in child and (type(child[key]) is not type(setup.get(key)) or child[key] != setup.get(key))
+           for child in (*linked,*strategies) for key in ('setup_id','symbol','pair','quote_currency','market_id')):
+        return None
+    if 'name' in strategies[0] and 'strategy_name' in bot and strategies[0]['name'] != bot['strategy_name']:
+        return None
+    return setup
+
+
 def render_account_portfolio_source_fallback(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
     user_time_zone: str | None = None,
@@ -1499,6 +1554,32 @@ def render_account_portfolio_source_fallback(
                                  "die niveaus vergelijk ik daarom niet met actuele koersen.")
                 return "\n".join(lines)
     if account_coaching:
+        # Inventory facts can identify the sole saved parent without pretending
+        # that a score/decision was fetched by this partial personal-context read.
+        setup = _sole_paper_inventory_plan(question, evidence, bots)
+        score_or_decision_read = any(row.get('status') == 'completed' and row.get('scope') in {
+            'read_asset_scores','read_setup_market_matches','read_bot_status','read_review_history'
+        } for row in evidence)
+        if setup and not score_or_decision_read:
+            import json
+            lo,hi = (_number(setup.get(key)) for key in ('min_benchmark_score','max_benchmark_score'))
+            band = ''
+            if lo is not None and hi is not None and 0 <= Decimal(lo.replace(',','.')) <= Decimal(hi.replace(',','.')) <= 100:
+                band = f', met opgeslagen scoreband {lo}–{hi}'
+            elif lo is not None and hi is None and 0 <= Decimal(lo.replace(',','.')) <= 100:
+                band = f', met opgeslagen scoreondergrens {lo}'
+            elif hi is not None and lo is None and 0 <= Decimal(hi.replace(',','.')) <= 100:
+                band = f', met opgeslagen scorebovengrens {hi}'
+            elif _setup_has_no_score_filter(setup):
+                band = ', zonder opgeslagen scorefilter'
+            # Drop the generic two-option ending, retaining account/profile facts.
+            lines = lines[:-2]
+            lines.append('Je gelezen planinventaris bevat één plan: ' + json.dumps(setup['name'],ensure_ascii=False)
+                         + f" voor {setup['pair']}{band}; dit is gekoppeld aan je Paper-bot.")
+            lines.append('Voor dit plan ontbreken in deze uitlezing de actuele score en het botbesluit; '
+                         'de planinventaris bewijst nog niet of de voorwaarden nu vervuld zijn.')
+            lines.append(f"Volgende controle: lees voor {setup['pair']} de nieuwste score en het besluit van deze Paper-bot, "
+                         'en toets die aan de opgeslagen voorwaarden en je voorkeuren. Wil je dat plan nu verder bekijken?')
         return "\n".join(lines)
     lines.append("Welke bot of welk plan wil je verder bekijken?")
     return "\n".join(lines)
@@ -1540,6 +1621,9 @@ def account_portfolio_coaching_gap(*, question, evidence, answer):
         return "account_preference_interpretation_missing"
     if any(_account_snapshot_facts(row) != _account_snapshot_facts(portfolios[-1]) for row in portfolios):
         return "account_snapshot_conflict"
+    known_plan = _sole_paper_inventory_plan(question, evidence, portfolios[-1].get('bots') or [])
+    if known_plan and known_plan['name'].casefold() not in text:
+        return 'account_known_plan_missing'
     totals=portfolios[-1].get("global") or {}
     cash=_number(totals.get("cash_balance"))
     value=_number(totals.get("current_position_value"))

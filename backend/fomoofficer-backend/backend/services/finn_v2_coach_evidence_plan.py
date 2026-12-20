@@ -64,6 +64,8 @@ _ANSWER_CUES = {
 
 
 _PERSONAL_PLAN_ADVICE = re.compile(
+    r"\b(?:valt|komt|blijft)\s+(?:(?:de|die|deze|mijn)\s+)?(?:benchmark(?:score)?|score)\b"
+    r"[^;.!?\n]{0,80}\b(?:binnen|in)\b[^;.!?\n]{0,45}\b(?:koopzone|scorezone|scoreband)\b|"
     r"\b(?:score\w*|benchmark\w*)\b(?:(?<=\d)\.(?=\d)|[^;.!?\n]){0,80}\b(?:genoeg|voldoende)\b|"
     r"\b(?:past|voldoet|voldoen)\b|"
     r"\b(?:wat|welke)\s+(?:is\s+)?(?:(?:nu|dan)\s+)?(?:de\s+)?"
@@ -528,8 +530,11 @@ def saved_score_condition_claim_gap(
             constraints = r'__constraint__(?:\s+(?:en|and|und)\s+__constraint__)*'
             check_context = r'(?:(?:eerst|opnieuw)\s+|(?:vóór|voor|bij)\s+(?:een|de)\s+(?:nieuwe|volgende)\s+(?:beslissing|beoordeling|scoremeting|meting|botcontrole)\s+)*'
             score_temporal = r'(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*'
-            check_form = (rf'(?:{SCORE_INSPECTION_VERBS})\s+{check_context}of\s+'
-                          rf'{subject}\s+{score_temporal}(?:binnen\s+)?{constraints}\s+'
+            check_noun = r'(?:(?:praktische|eerste|volgende)\s+)*controle'
+            nominal_check = (rf'(?:voor\s+(?:je|jouw|mijn)\s+[a-z][a-z0-9]*/[a-z]+-plan\s+is\s+de\s+{check_noun}|'
+                             rf'(?:de|je)\s+{check_noun}\s+is)')
+            check_form = (rf'(?:(?:{SCORE_INSPECTION_VERBS})\s+{check_context}|{nominal_check}\s+)of\s+'
+                          rf'{subject}\s+{score_temporal}{check_context}(?:binnen\s+(?:(?:de|je|jouw)\s+(?:opgeslagen\s+)?(?:band|scoreband|scorezone)\s+)?)?{constraints}\s+'
                           r'(?:is|ligt|valt|blijft|bereikt)'
                           r'(?:\s+en\s+of\s+(?:de|je|jouw)\s+bot\s+(?:nog\s+)?(?:gepauzeerd|actief)\s+(?:staat|is))?')
             if re.fullmatch(check_form,proof,re.I):

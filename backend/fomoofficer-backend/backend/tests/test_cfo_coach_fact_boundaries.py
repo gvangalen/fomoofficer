@@ -962,3 +962,53 @@ def test_user_comparison_cannot_borrow_a_price_from_another_clause_or_partial_gr
 def test_every_user_and_answer_price_proposition_must_be_fully_bound(message,answer):
     quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='AAPL',pair=None,market_id=None,quote_currency='USD',price=80)},)
     assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(answer,quote,user_message=message)
+
+
+@pytest.mark.parametrize('bad',[None,'two_plans','filtered','other_parent','other_quote','other_bot','other_strategy','conflicting_inventory','bool_count','bool_parent','child_parent','named_plan','explicit_bot','two_bots'])
+def test_account_inventory_plan_is_named_without_inventing_unread_score_or_decision(bad):
+    rows=selected_choice_evidence()
+    rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')
+    setup=inventory['setups'][0]
+    setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    if bad=='two_plans':inventory['setups'].append(dict(setup,setup_id=10,name='Andere setup'));inventory['setup_count']=2
+    if bad=='filtered':inventory['asset_filter']='SOL'
+    if bad=='other_parent':setup['setup_id']=999
+    if bad=='other_quote':setup.update(pair='SOL/USDT',quote_currency='USDT')
+    if bad=='other_bot':setup['linked_bots'][0]['bot_id']=999
+    if bad=='other_strategy':setup['linked_strategies'][0]['strategy_id']=999
+    if bad=='conflicting_inventory':
+        other=deepcopy(rows[-1]);other['data']['setups'][0]['name']='Ander plan';rows.append(other)
+    if bad=='bool_count':inventory['setup_count']=True
+    if bad=='bool_parent':setup['setup_id']=True
+    if bad=='child_parent':setup['linked_bots'][0]['setup_id']=999
+    if bad=='two_bots':rows[1]['data']['bots'].append(dict(rows[1]['data']['bots'][0],bot_id=8))
+    q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
+    if bad=='named_plan':q=q.replace('handelsplan','plan groei')
+    if bad=='explicit_bot':q+=' Ik bedoel bot 999.'
+    answer=render_account_portfolio_source_fallback(question=q,evidence=rows,user_time_zone='Europe/Amsterdam')
+    assert answer and '€248,00' in answer and 'vooral in kas' in answer
+    if bad:
+        assert 'gelezen planinventaris' not in answer
+    else:
+        assert 'Eigen plan' in answer and 'SOL/EUR' in answer and '90–100' in answer
+        assert 'gelezen planinventaris' in answer
+        assert 'actuele score en het botbesluit' in answer and 'ontbreken in deze uitlezing' in answer
+        assert 'Wil je eerst' not in answer
+        assert 'score is 50' not in answer and 'hold' not in answer
+
+
+def test_generic_account_answer_uses_the_known_inventory_plan_in_the_full_controller():
+    rows=selected_choice_evidence()
+    rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
+    setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
+    setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
+    draft='Je Paper-portefeuille is €248,00 waard, met €240,00 kas en €8,00 huidige positiewaarde bij €10,00 kostprijs. Je profiel is conservatief. De verdeling is vooral in kas. Toets de voorwaarden aan je profiel. Welk plan wil je bekijken?'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=None))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+    assert 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer.text
+    assert 'Welk plan wil je bekijken?' not in answer.text

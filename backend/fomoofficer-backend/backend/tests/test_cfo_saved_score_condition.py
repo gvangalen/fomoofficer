@@ -657,3 +657,16 @@ def test_complete_saved_band_observation_and_reassessment_are_not_current_fit_or
     from decimal import Decimal
     assert saved_score_condition_claim_gap(text,lower=Decimal(61),upper=Decimal(75),current_score=Decimal(36)) is None
     assert saved_score_condition_claim_gap(text+' De huidige score voldoet nu aan je scorevoorwaarde.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal(36)) is not None
+
+
+@pytest.mark.parametrize('text',[
+    'Voor je AAPL/USD-plan is de eerste controle of de benchmarkscore binnen de opgeslagen band 61–75 valt.',
+    'De praktische volgende controle is of de benchmark bij een volgende beoordeling binnen 61–75 valt; controleer ook of de bot dan nog gepauzeerd staat.',
+    'De volgende controle is of de benchmarkscore binnen 61–75 valt.',
+])
+def test_nominal_full_band_inspection_is_a_question_not_a_numeric_disjunction(text):
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_claim_gap
+    from decimal import Decimal
+    assert saved_score_condition_claim_gap(text,lower=Decimal(61),upper=Decimal(75),current_score=Decimal(36)) is None
+    assert saved_score_condition_claim_gap(text+' De huidige score voldoet nu aan je scorevoorwaarde.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal(36)) is not None
+    assert saved_score_condition_claim_gap(text+' Vanaf 61 valt de score binnen je opgeslagen koopzone.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal(36)) is not None
