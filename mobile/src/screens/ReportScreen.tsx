@@ -212,7 +212,7 @@ export function ReportScreen() {
           <ReflectionFinnSection key={`${user?.id}:${period}:${activeSymbol}:${language}`} activeSymbol={activeSymbol} period={period} />
         </>}
       </View>
-      {reviewsVisited ? <View style={{ display: activeTab === 'reviews' ? 'flex' : 'none' }}><TradeReviewList key={`${user?.id}:${route.params?.tradeReviewId||0}`} initialReviewId={route.params?.tradeReviewId}/></View> : null}
+      {reviewsVisited ? <View style={{ display: activeTab === 'reviews' ? 'flex' : 'none' }}><TradeReviewList key={user?.id} initialReviewId={route.params?.tradeReviewId}/></View> : null}
 
     </ScreenContainer>
   );
