@@ -108,6 +108,8 @@ export function SetupScreen() {
   const [strategySaving, setStrategySaving] = useState(false);
   const [setupSaving, setSetupSaving] = useState(false);
   const [manualSetupId, setManualSetupId] = useState<number | null | undefined>(undefined);
+  useEffect(() => { setStrategySaving(false); }, [strategyEditPlan]);
+  useEffect(() => { setSetupSaving(false); }, [manualSetupId]);
   const navigation = useNavigation<any>();
   const { context, updateContext } = useIntelligenceContext();
   const { language } = useAppPreferences();
