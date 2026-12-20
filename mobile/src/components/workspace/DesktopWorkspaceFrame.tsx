@@ -15,7 +15,7 @@ const icons: Record<string, (keyof typeof Feather.glyphMap)[]> = {
   portfolio: ['credit-card','shield','check-square'], analysis: ['search','bar-chart-2','sun'],
   automation: ['clipboard','cpu','shield'], reflection: ['file-text','check-square','trending-up'],
 };
-export function DesktopWorkspaceFrame({ children }: { children: ReactNode }) {
+export function DesktopWorkspaceFrame({ children, help }: { children: ReactNode; help?: ReactNode }) {
   const { name } = useRoute();
   const compact = useWindowDimensions().width < 768;
   const [showSteps, setShowSteps] = useState(false);
@@ -32,7 +32,7 @@ export function DesktopWorkspaceFrame({ children }: { children: ReactNode }) {
         <Text accessibilityRole="header" style={{ flex: 1, minWidth: 0, color: colors.text, fontSize: 24, lineHeight: 32, fontWeight: '700' }}>{name === 'Strategy' ? language === 'nl' ? 'Strategieën' : language === 'de' ? 'Strategien' : 'Strategies' : meta.label}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'Uitleg over deze pagina' : language === 'de' ? 'Informationen zu dieser Seite' : 'About this page'} accessibilityState={{ expanded: showSteps }} onPress={() => setShowSteps(v => !v)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Feather name="info" size={20} color={colors.accent}/></Pressable>
       </View>
-      {showSteps ? <View style={{ gap: 8 }}><Text style={{ color: colors.textDim, lineHeight: 21 }}>{meta.description}</Text>{steps.map(step => <Text key={step.label} style={{ color: colors.textDim, lineHeight: 21 }}>{step.label}: {step.description}</Text>)}</View> : null}
+      {showSteps ? <View style={{ gap: 8 }}><Text style={{ color: colors.textDim, lineHeight: 21 }}>{meta.description}</Text>{steps.map(step => <Text key={step.label} style={{ color: colors.textDim, lineHeight: 21 }}>{step.label}: {step.description}</Text>)}{help}</View> : null}
     </View> : null}
     {children}
   </View>;

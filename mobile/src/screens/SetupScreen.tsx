@@ -1,5 +1,5 @@
 import { ResourceStatus } from '../components/layout/ResourceStatus';
-import { DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
+import { DesktopPlanHelp, DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
 import { LinkedStrategyEditor } from '../components/plans/LinkedStrategyEditor';
 import { mobilePlanApi, type SavedPlanRecord } from '../services/mobilePlanApi';
 import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
@@ -420,6 +420,7 @@ export function SetupScreen() {
         botResource.refreshing ||
         planStrategiesResource.refreshing
       }
+      workspaceHelp={<DesktopPlanHelp planName={setup.id ? activePlanItem.name : undefined} hasStrategy={hasLinkedStrategy} />}
       onRefresh={async () => {
         await Promise.all([
           overviewResource.refresh(),

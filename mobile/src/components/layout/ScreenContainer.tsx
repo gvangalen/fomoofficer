@@ -16,6 +16,7 @@ type ScreenContainerProps = {
   refreshing?: boolean;
   onRefresh?: () => Promise<void> | void;
   edgeToEdge?: boolean;
+  workspaceHelp?: ReactNode;
 };
 
 export function ScreenContainer({
@@ -25,6 +26,7 @@ export function ScreenContainer({
   refreshing: externalRefreshing,
   onRefresh,
   edgeToEdge = false,
+  workspaceHelp,
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
@@ -54,7 +56,7 @@ export function ScreenContainer({
             edgeToEdge && { paddingHorizontal: 12 },
           ]}
         >
-          <DesktopWorkspaceFrame>{children}</DesktopWorkspaceFrame>
+          <DesktopWorkspaceFrame help={workspaceHelp}>{children}</DesktopWorkspaceFrame>
         </View>
       </SafeAreaView>
     );
@@ -82,7 +84,7 @@ export function ScreenContainer({
         }
         showsVerticalScrollIndicator={false}
       >
-        <DesktopWorkspaceFrame>{children}</DesktopWorkspaceFrame>
+        <DesktopWorkspaceFrame help={workspaceHelp}>{children}</DesktopWorkspaceFrame>
       </ScrollView>
     </SafeAreaView>
   );
