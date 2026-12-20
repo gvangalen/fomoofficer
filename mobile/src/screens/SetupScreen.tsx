@@ -384,7 +384,12 @@ export function SetupScreen() {
 
   async function confirmPlanRemove() {
     if (!planRemoveItem?.id) return;
-    if ((planRemoveItem.strategies?.length || 0) > 1) throw new Error('Dit plan heeft meerdere strategieën. Verwijder die eerst via strategiebeheer voordat je de setup verwijdert.');
+    const currentLinks = (await mobilePlanApi.strategies()).filter(row => row.setup_id === planRemoveItem.id);
+    if (currentLinks.length > 1) throw new Error('Dit plan heeft meerdere strategieën. Verwijder die eerst via strategiebeheer voordat je de setup verwijdert.');
+    const currentId = currentLinks[0]?.id;
+    if (currentId !== planRemoveItem.strategyId || (currentId !== undefined && (!Number.isSafeInteger(currentId) || Number(currentId) < 1))) {
+      throw new Error('De strategiekoppeling is gewijzigd. Vernieuw eerst je plannen en bevestig opnieuw.');
+    }
 
     if (planRemoveItem.strategyId) {
       await intelligenceApi.deleteStrategy(planRemoveItem.strategyId);
