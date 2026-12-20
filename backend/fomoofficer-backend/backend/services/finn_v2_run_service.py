@@ -2137,17 +2137,33 @@ def _minimal_read_answer(
             and not mutation_requested and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
             and current_position_plan_request(message)
             and re.search(r"automatische\s+stop|stopbescherming|actieve\s+stoporder", message, re.I)):
-        # No tool in this read contract attests an active stop order. Remove
-        # stop/protection sentences from any renderer before adding the typed
-        # uncertainty; a disclaimer must not preserve a contradictory claim.
-        original = result.text.rsplit("Volgende controle:", 1)[0].rstrip()
-        text = " ".join(part.strip() for part in re.split(r"(?<=[.!?])\s+|\n", original)
-            if part.strip() and not re.search(r"\bstop\w*|\bbescherm\w*", part, re.I))
+        # No tool in this contract attests a live protective order. Rebuild
+        # from typed owner reads; never retain arbitrary renderer prose and
+        # attempt to remove unsafe claims through a synonym denylist.
+        from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
+        resolution = resolve_current_plan_sources(message, current,
+            getattr(prepared.response, "turn_contract", None) or {},
+            previous=getattr(prepared, "previous_response", None),
+            owner_user_id=owner_user_id, conversation_id=conversation_id)
+        body = render_resolved_plan_sources(resolution, user_time_zone=user_time_zone) if resolution else None
+        if not body:
+            from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+            contract = getattr(prepared.response, "turn_contract", None) or {}
+            subject = ordinary_coach_recovery_subject(message, contract, current,
+                tool_trace=tuple(getattr(prepared.response, "tool_trace", ()) or ()))
+            assets = mentioned_catalog_symbols(message)
+            if subject and len(assets) == 1:
+                body = render_coach_source_fallback(asset=next(iter(assets)),
+                    topics=tuple((contract.get("coach_evidence_plan") or {}).get("topics") or ()),
+                    evidence=subject[1], question=message, user_time_zone=user_time_zone,
+                    selected_setup_id=subject[0])
+        text = body.rsplit("Volgende controle:", 1)[0].rstrip() if body else ""
         text += ("\nDeze bronlezing bevestigt geen automatische stopbescherming. Een stopniveau in een plan "
                  "bewijst op zichzelf geen actieve stoporder of de valuta daarvan."
                  "\nVolgende controle: controleer voor deze bestaande positie of er daadwerkelijk een stoporder actief is "
                  "en in welke valuta het stopniveau geldt, voordat je van automatische bescherming uitgaat.")
-        if supported(text) and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True) is None:
+        if body and supported(text) and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True) is None:
             result = replace(result, text=text)
         else:
             result = replace(result, status="clarification_required", text="Welke actieve stoporder en stopvaluta wil je voor deze positie laten controleren?",

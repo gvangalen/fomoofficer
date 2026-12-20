@@ -301,6 +301,56 @@ def _one_requested_paper_exit_decision(
     return (bot_id, symbol, decision_at), False
 
 
+def _paper_fill_clock_clause(clause: str, evidence: tuple[dict[str, Any], ...]) -> bool | None:
+    """Verify canonical typed Paper event/record labels against one own fill.
+
+    This is not a decision, portfolio read or exchange execution clock.
+    Repeated observations must agree before the distinct clock is accepted.
+    """
+    event = re.fullmatch(r"In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot (\d+) "
+        r"voor €(?P<amount>[\d.,]+) op [^\n]+, (?:zonder vastgelegde besliskoppeling|"
+        r"met een eigen vastgelegde beslisreferentie; de gevraagde historische koppeling moet apart worden gecontroleerd) "
+        r"en (?:zonder vastgelegd orderpaar|met een afzonderlijk opgeslagen orderpaar)\.?", clause)
+    record = re.fullmatch(r"Het uitvoeringsrecord van bot (\d+) is geregistreerd op [^;\n]+", clause.rstrip('.'))
+    match = event or record
+    if match is None:
+        return None
+    bot_id = int(match.group(1))
+    fills = {}
+    for item in evidence:
+        if item.get("scope") != "read_review_history" or item.get("status") != "completed" or not isinstance(item.get("data"), dict):
+            continue
+        for fill in item["data"].get("paper_fills") or []:
+            if not isinstance(fill, dict) or type(fill.get("bot_id")) is not int or fill["bot_id"] != bot_id:
+                continue
+            identity = fill.get("execution_id")
+            if type(identity) is not int or identity <= 0 or identity in fills and fills[identity] != fill:
+                return False
+            fills[identity] = fill
+    if len(fills) != 1:
+        return False
+    fill = next(iter(fills.values()))
+    if event and fill.get("execution_time_basis") != "paper_order_ledger_last_execute":
+        return False
+    if event:
+        if (("zonder vastgelegde besliskoppeling" in clause) != (fill.get("decision_id") is None)
+                or ("zonder vastgelegd orderpaar" in clause) != (not fill.get("pair"))):
+            return False
+        try:
+            stated_amount = Decimal(event.group("amount").replace(".", "").replace(",", "."))
+            amount = Decimal(str(fill.get("filled_amount_eur")))
+            if not amount.is_finite() or amount <= 0 or stated_amount != amount.quantize(Decimal("0.01")):
+                return False
+        except (InvalidOperation, ValueError, TypeError):
+            return False
+    observed = _utc(fill.get("executed_at" if event else "execution_recorded_at"))
+    claim = _claimed_moment(clause)
+    return (observed is not None and claim is not None
+        and len(list(_DATED_MOMENT.finditer(clause))) == 1
+        and len(list(_ZONED_CLOCK.finditer(clause))) == 1
+        and _same_moment(claim, observed))
+
+
 def _bot_decision_clocks_supported(
     answer: str, evidence: tuple[dict[str, Any], ...], *, question: str | None = None,
     typed_recovery: bool = False, user_time_zone: str | None = None,
@@ -383,6 +433,12 @@ def _bot_decision_clocks_supported(
             if stated is None or not any(at is not None and _same_moment(stated, at) for at in observed):
                 return False
             continue
+        if typed_recovery:
+            paper_clock = _paper_fill_clock_clause(clause, evidence)
+            if paper_clock is not None:
+                if not paper_clock:
+                    return False
+                continue
         subject = marker.search(clause)
         if subject is None:
             continue

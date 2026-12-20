@@ -1,0 +1,9 @@
+{
+  "synthetic_local_only": true,
+  "rolled_back": true,
+  "session_timezone": "America/New_York",
+  "writers": {
+    "manual_repository_utc_delta_seconds": "0.000000",
+    "engine_utc_delta_seconds": "0.000000"
+  }
+}

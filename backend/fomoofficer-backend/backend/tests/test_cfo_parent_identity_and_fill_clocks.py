@@ -119,19 +119,22 @@ def test_legacy_parent_band_requires_same_id_direct_bounds(direct_lower,expect_b
 def test_completed_read_boundary_keeps_stop_question_for_other_renderers(monkeypatch):
     import backend.services.finn_v2_run_service as service
     from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
-    rows=position_reads(sibling_active=False)
-    prepared=prepared_read(B27,'Wacht met bijkopen volgens de voorwaarden van je plan.',[
-        dict(name='get_active_plan_and_strategy',result=dict(status='completed',results=rows))])
-    # This is the successful output of a different checked renderer: the
-    # outer read boundary must cover the question independently of its path.
-    # A factual renderer has already checked its own source contract.
-    prepared.response.turn_contract={}
+    import json
+    from pathlib import Path
+    fixture=json.loads((Path(__file__).parent/'fixtures/cfo_current_position_read_context.json').read_text())
+    assert fixture['synthetic_local_only'] is True
+    rows=tuple(row for call in fixture['tool_trace'] for row in (call.get('result') or {}).get('results',[]))
+    prepared=prepared_read(B27,'Wacht met bijkopen volgens de voorwaarden van je plan.',fixture['tool_trace'])
+    # Retain the actual synthetic source contract, including all attempted
+    # scopes. A partial helper's mismatched market is not a completed source.
+    prepared.response.turn_contract=fixture['turn_contract']
     checked=FinnResponsesVerifiedAnswer('completed',prepared.response.text,None,tuple(rows))
     monkeypatch.setattr(service,'_checked_minimal_read_answer',lambda **kwargs:checked)
     answer=service._minimal_read_answer(message=B27,prepared=prepared,owner_user_id=7,
         conversation_id='other-completed-renderer',user_time_zone='Europe/Amsterdam')
     assert answer.status=='completed'
-    assert 'Wacht met bijkopen' in answer.text
+    assert 'Wacht met bijkopen volgens de voorwaarden van je plan.' not in answer.text
+    assert '€8' in answer.text and 'BTC' in answer.text
     assert 'bevestigt geen automatische stopbescherming' in answer.text
     assert 'stoporder actief' in answer.text.rsplit('Volgende controle:',1)[-1]
     assert 'valuta' in answer.text.rsplit('Volgende controle:',1)[-1]
@@ -152,7 +155,10 @@ def test_legacy_parent_keeps_all_selected_bot_observations(bad_edge):
 
 
 @pytest.mark.parametrize('claim',['Je stoporder is actief en beschermt de positie automatisch.',
-    'Je bent automatisch beschermd.','Je stop is ingesteld.'])
+    'Je bent automatisch beschermd.','Je stop is ingesteld.',
+    'Je bent automatisch gedekt door een verkooporder.',
+    'Er staat een actieve verkooporder klaar.', 'De automatische verkoop loopt al.',
+    'De positie wordt vanzelf verkocht bij het niveau.'])
 def test_stop_question_does_not_keep_unverified_active_protection(monkeypatch,claim):
     import backend.services.finn_v2_run_service as service
     from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
@@ -164,5 +170,25 @@ def test_stop_question_does_not_keep_unverified_active_protection(monkeypatch,cl
     answer=service._minimal_read_answer(message=B27,prepared=prepared,owner_user_id=7,
         conversation_id='unsafe-stop-renderer',user_time_zone='Europe/Amsterdam')
     assert claim not in answer.text
-    assert 'bevestigt geen automatische stopbescherming' in answer.text
-    assert 'stoporder actief' in answer.text
+    assert answer.status in {'completed','clarification_required'}
+    assert 'stop' in answer.text.casefold()
+    assert '€8' in answer.text and 'BTC' in answer.text
+
+
+@pytest.mark.parametrize('bad',[None,'event_as_record','record_as_event','wrong_bot','missing_event','conflict','amount','link','pair'])
+def test_paper_fill_clock_claims_use_their_own_event_or_record(bad):
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    fill=dict(execution_id=81,bot_id=304,filled_amount_eur=10,decision_id=None,pair=None,executed_at='2026-11-27T09:09:17+00:00',
+        execution_recorded_at='2026-12-20T10:43:15+00:00',execution_time_basis='paper_order_ledger_last_execute')
+    rows=[dict(scope='read_review_history',status='completed',data=dict(paper_fills=[fill]))]
+    event='In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 304 voor €10,00 op 2026-11-27 10:09:17 CET, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar.'
+    record='Het uitvoeringsrecord van bot 304 is geregistreerd op 2026-12-20 11:43:15 CET; dat registratiemoment is niet het handelsmoment.'
+    if bad=='event_as_record':event=event.replace('2026-11-27 10:09:17','2026-12-20 11:43:15')
+    if bad=='record_as_event':record=record.replace('2026-12-20 11:43:15','2026-11-27 10:09:17')
+    if bad=='wrong_bot':fill['bot_id']=305
+    if bad=='amount':fill['filled_amount_eur']=9.88
+    if bad=='link':fill['decision_id']=123
+    if bad=='pair':fill['pair']='BTC/USDT'
+    if bad=='missing_event':fill['executed_at']=None
+    if bad=='conflict':rows.append(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[{**fill,'executed_at':'2026-11-28T09:09:17+00:00'}])))
+    assert current_source_moments_supported(event+'\n'+record,tuple(rows),question='Wat gebeurde er met bot 304?',typed_recovery=True,user_time_zone='Europe/Amsterdam') is (bad is None)
