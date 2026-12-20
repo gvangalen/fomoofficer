@@ -2134,8 +2134,30 @@ class FinnResponsesFrontDoor:
                 or int(setup.get("dca_day") or 0) not in mentioned_days
             ):
                 return None
+            owner_setups = await resolver.setups.get_user_setups(self.user_id)
+            if mentioned_days and not self._refers_to_open_bot(message):
+                # A weekday plan is not a bot identity. Prove a unique current
+                # owner plan before following the page's lineage. The existing
+                # repository caps this list at 200; reaching that cap cannot
+                # prove uniqueness beyond the returned window.
+                if len(mentioned_days) != 1 or len(owner_setups) >= 200:
+                    return None
+                matching_ids = []
+                for row in owner_setups:
+                    if str(row.get("dca_frequency") or "").lower() != "weekly":
+                        continue
+                    day = row.get("dca_day")
+                    if type(day) is not int or day not in range(1, 8):
+                        return None
+                    if day in mentioned_days:
+                        identity = row.get("setup_id", row.get("id"))
+                        if type(identity) is not int or identity <= 0:
+                            return None
+                        matching_ids.append(identity)
+                if matching_ids != [int(strategy["setup_id"])]:
+                    return None
             named_objects = (
-                [("setup", dict(row)) for row in await resolver.setups.get_user_setups(self.user_id)]
+                [("setup", dict(row)) for row in owner_setups]
                 + [("strategy", dict(row)) for row in await resolver.strategies.query_strategies(self.user_id, {})]
                 + [("bot", dict(row)) for row in await resolver.bots.get_bot_configs(self.user_id)]
             )

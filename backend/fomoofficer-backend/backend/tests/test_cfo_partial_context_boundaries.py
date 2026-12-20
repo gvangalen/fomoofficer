@@ -85,3 +85,43 @@ def test_account_valuation_never_certifies_an_unavailable_bot_value(available,st
     assert '€10,00' in answer.text and 'kostprijs' in answer.text
     assert 'Paper-waardering op' not in answer.text
     assert 'niet bewezen' in answer.text
+
+
+@pytest.mark.parametrize("boundary", ["unique", "other_day", "ambiguous", "capped", "invalid_weekday", "other_lineage", "missing_lineage"])
+def test_weekday_only_page_plan_requires_complete_unique_owner_setup(monkeypatch, boundary):
+    import asyncio
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+    setup = dict(id=11, name="Eigen weekplan", symbol="BTC", dca_frequency="weekly", dca_day=5)
+    rows = [setup]
+    if boundary in {"other_day", "ambiguous", "invalid_weekday", "other_lineage"}:
+        other = dict(setup, id=12, name="Ander eigen weekplan")
+        if boundary == "other_day": other["dca_day"] = 1
+        if boundary == "invalid_weekday": other["dca_day"] = None
+        rows.append(other)
+    if boundary == "capped": rows += [dict(id=index, name="Ander plan") for index in range(12, 211)]
+    if boundary == "other_lineage": rows = rows[1:]
+    if boundary == "missing_lineage": rows = []
+
+    class Resolver:
+        def __init__(self, _session):
+            self.bots = SimpleNamespace(get_bot_config=AsyncMock(return_value=dict(id=33, strategy_id=22)),
+                                        get_bot_configs=AsyncMock(return_value=[]))
+            self.strategies = SimpleNamespace(get_raw_strategy_with_setup=AsyncMock(return_value=dict(id=22, setup_id=11)),
+                                             query_strategies=AsyncMock(return_value=[]))
+            self.setups = SimpleNamespace(get_setup_by_id=AsyncMock(return_value=setup),
+                                          get_user_setups=AsyncMock(return_value=rows))
+        _message_mentions_name = staticmethod(lambda message, name: False)
+
+    @asynccontextmanager
+    async def factory(): yield object()
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    front = FinnResponsesFrontDoor(client=object(), session_factory=factory, user_id=7, run_id="unique-weekday")
+    front.reads = SimpleNamespace(session_factory=factory)
+    result = asyncio.run(front._workspace_bot_plan_selector(
+        workspace_hints={"page": "/bot", "bot_id": 33},
+        message="Hoe past mijn vrijdagplan bij de scores en mijn portfolio?", mentioned_assets={"BTC"}))
+    assert result == ({"bot_id": 33} if boundary in {"unique", "other_day"} else None)

@@ -1,0 +1,13 @@
+# Architecture review — d1227a8f432b56ec7e83f2f87966af881a5bef1d
+
+Read-only review of the clean `6830abe55..d1227a8f4` diff, the three page-bot consumers, added controller tests, and `docs/agents/architecture.md`. No source/test edits, production or protected access, provider run, or release acceptance. I checked four pure helper calls locally; Build's 1,419 test passes were not repeated.
+
+## Confirmed improvement
+`_page_bot_reference_is_unqualified` parses every delimited clause rather than stopping at the first sentence. Direct checks return false for both `Mijn BTC-bot? Waarom heet hij rustr?` and `Mijn BTC-bot is actief. Hij heet rustr.` Unknown residual text falls through to ordinary owner resolution. `_workspace_bot_plan_selector` still resolves the owner bot→strategy→setup chain, and an explicit score pair remains a separate subject. No new action/source authority is introduced.
+
+## Scoped blocker: weekday-only plan reference
+At `backend/services/finn_v2_responses_front_door.py:2216–2220`, `Hoe past mijn maandagplan bij de scores en mijn portfolio?` sets `has_reference=True` without a bot/page referent. Local direct check: `_page_bot_reference_is_unqualified(...) == True`, `_refers_to_open_bot(...) == False`. `_workspace_bot_plan_selector` calls the former directly. It can select the page bot whenever that bot's setup is weekly on Monday, although another owner setup may also be weekly on Monday. Owner and weekday agreement establish a valid candidate, not uniqueness of the user's intended plan.
+
+The original regression explicitly requires an unnamed Friday plan question to resolve to the page bot when it is the only matching weekly plan; removing weekday support would break that contract. Narrow correction at the selector: for a weekday-only question without explicit bot/page reference, require exactly one requested weekday and exactly one complete current owner setup with `weekly` and that `dca_day`, using the full `get_user_setups` collection already read. Its positive setup ID must equal the page bot's verified parent setup. Zero/multiple matches or conflicting/missing metadata defer to ordinary plan resolution. Keep explicit proven bot-reference behavior unchanged. Regression: existing Friday→33 and mismatch Monday→None, plus two owner Friday setups→None.
+
+The closed grammar remains deliberately narrow; unfamiliar valid language may defer to ordinary resolution. QA owns full regression and live behavior; Security owns identity abuse review. B34 historical attribution remains unverified. Prior failed source/runtime reports are not superseded by this scoped finding.
