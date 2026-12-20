@@ -2112,7 +2112,54 @@ def _minimal_read_answer(
                     for clause in re.split(r"[.!?;]\s*", message) if clause.strip()]
     mutation_requested = any(clause.financial_execution_intent
         or clause.action_polarity not in {"read", "evaluate"} for clause in clause_facts)
-    from backend.services.finn_v2_guided_read_scope import known_read_facts
+    from backend.services.finn_v2_guided_read_scope import known_read_facts, current_owner_source_conflicts, conflict_safe_read_evidence
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    def finalize(result):
+        if (result.status != 'unavailable' and getattr(prepared, 'proposal_analysis', None) is None
+                and facts.action_polarity in {'read','evaluate'} and not mutation_requested
+                and re.search(r'\b(?:plan\w*|setup\w*|strateg\w*|bot\w*|positie\w*|position\w*|portefeuille|portfolio)\b',message,re.I)
+                and current_owner_source_conflicts(current,question=message)):
+            # This final boundary applies to every completing recovery path.
+            # Retain independent plan/score facts, never a contradicted bot join
+            # or a Paper valuation from an explicitly Live source declaration.
+            independent = conflict_safe_read_evidence(message,current)
+            assets = mentioned_catalog_symbols(message)
+            pairs = sorted({row['data'].get('pair') for row in independent
+                if row.get('scope') in {'read_active_setup','read_asset_scores'}
+                and isinstance(row.get('data'),dict) and isinstance(row['data'].get('pair'),str)
+                and (not assets or row['data'].get('symbol') in assets)})
+            bot_ids = set(re.findall(r'\bbot\s*#?\s*(\d+)\b',message,re.I))
+            subjects=[]
+            for pair in pairs:
+                base,quote=pair.split('/',1)
+                ids=bot_ids if len(bot_ids)==1 else {str(bot['bot_id']) for row in independent
+                    if row.get('scope')=='read_portfolio' for bot in row['data'].get('bots',[])
+                    if type(bot.get('bot_id')) is int and bot['bot_id']>0 and bot.get('symbol')==base
+                    and bot.get('price_quote_currency') in (None,quote)}
+                subjects.extend((pair,pair+' bot '+identity) for identity in sorted(ids))
+                if not ids:subjects.append((pair,pair))
+            lines = list(dict.fromkeys(fact for pair,subject in subjects for fact in known_read_facts(subject,
+                tuple(row for row in independent if row.get('scope')=='read_portfolio'
+                      or isinstance(row.get('data'),dict) and row['data'].get('pair') == pair),
+                getattr(prepared,'locale','nl'), user_time_zone)))
+            draft='\n'.join(lines)
+            if not (current_source_moments_supported(draft,independent,question=message,
+                    typed_recovery=True,user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(draft,independent,user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(draft,independent)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(draft,independent,user_message=message)
+                    and FinnResponsesAnswerVerifier._amounts_supported(answer=draft,message=message,previous_answer='',evidence=independent)
+                    and FinnResponsesAnswerVerifier._currency_units_supported(answer=draft,message=message,previous_answer='',evidence=independent)):
+                lines=[]
+            if re.search(r'automatische\s+stop|stopbescherming|actieve\s+stoporder',message,re.I):
+                lines.append('Dit bevestigt geen automatische stopbescherming; ook de valuta van een eventueel stopniveau is hiermee niet bevestigd.')
+            question = 'Wil je de koppeling tussen het opgeslagen plan en de botgegevens opnieuw laten controleren?'
+            text = '\n'.join(['De gelezen plan- en botgegevens spreken elkaar tegen.', *lines,
+                'Ik behandel deze afzonderlijke feiten daarom niet als één bewezen koppeling.', question])
+            return FinnResponsesVerifiedAnswer('clarification_required',text,'current_owner_sources_conflict',current,
+                clarification={'question':question,'reason':'current_owner_sources_conflict','choices':[]})
+        return result
+
     from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
     from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
     from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
@@ -2218,7 +2265,7 @@ def _minimal_read_answer(
             or mutation_requested
             or not str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
             or not set(facts.explicit_entities) & {"plan", "setup", "strategy", "portfolio", "bot"}):
-        return result
+        return finalize(result)
     source_questions = [partial_question]
     from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG
     assets = positive_catalog_symbol_mentions(message)
@@ -2241,7 +2288,7 @@ def _minimal_read_answer(
         for line in known_read_facts(question, current, "nl", user_time_zone,
             position_subject=current_position_plan_request(message)) if supported(line)))
     if not known:
-        return result
+        return finalize(result)
     explicit_bot_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
     read_explicit_bot = len(explicit_bot_ids) == 1 and any(
         item.get("scope") == "read_portfolio" and item.get("status") == "completed"
@@ -2272,15 +2319,15 @@ def _minimal_read_answer(
     text = "\n".join(["Ik kan deze afzonderlijke bronfeiten wel bevestigen:", *known, *risk,
                       "De gevraagde samenhang tussen deze bronnen is nog niet bewezen.", question])
     if not supported(text):
-        return result
+        return finalize(result)
     gap = turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True)
     # A missing relationship stays incomplete, never a completed answer.
     # Persist exactly the visible clarification and preserve the rejection.
-    return replace(result, status="clarification_required", text=text,
+    return finalize(replace(result, status="clarification_required", text=text,
         clarification={**(result.clarification or {}), "question": text,
                        "reason": result.reason, "choices": (result.clarification or {}).get("choices", [])},
         rejection_details={**(result.rejection_details or {}), "partial_current_facts": True,
-                           "unresolved_turn_contract": gap})
+                           "unresolved_turn_contract": gap}))
 
 
 def _checked_minimal_read_answer(

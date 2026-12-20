@@ -1402,6 +1402,152 @@ def _inventory_filter_matches(key, value, actual):
     return type(value) is type(actual) and value==actual
 
 
+def _current_question_source_rows(question, evidence):
+    """Narrow conflict observations, without granting completeness or a join."""
+    from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+    assets = mentioned_catalog_symbols(question)
+    pairs = positive_trading_pair_mentions(question)
+    bot_ids = {int(value) for value in re.findall(r'\bbot\s*(?:id\s*|#\s*)?(\d+)\b',question,re.I)}
+    bot_parents=set()
+    for item in evidence:
+        data=item.get('data')
+        if item.get('status')!='completed' or not isinstance(data,dict):continue
+        candidates=(data.get('bots') or []) if item.get('scope')=='read_portfolio' and isinstance(data.get('bots'),list) else [data] if item.get('scope') in {'read_linked_bot','read_bot_status'} else []
+        bot_parents.update(row['setup_id'] for row in candidates if isinstance(row,dict)
+            and type(row.get('bot_id')) is int and row['bot_id'] in bot_ids
+            and type(row.get('setup_id')) is int and row['setup_id']>0)
+    def relevant(parent):
+        if assets and parent.get('symbol') not in assets:
+            return False
+        children=parent.get('linked_bots')
+        selected = isinstance(children,list) and any(isinstance(child,dict) and child.get('bot_id') in bot_ids
+                       for child in children)
+        if bot_ids and not assets and not pairs:
+            return selected or parent.get('setup_id') in bot_parents
+        return (not pairs or not parent.get('pair') or tuple(str(parent['pair']).split('/')) in pairs or selected)
+    relevant_bots=set(bot_ids)
+    for item in evidence:
+        data=item.get('data')
+        if item.get('scope')=='read_saved_setup_inventory' and isinstance(data,dict) and isinstance(data.get('setups'),list):
+            for parent in data['setups']:
+                if isinstance(parent,dict) and relevant(parent) and isinstance(parent.get('linked_bots'),list):
+                    relevant_bots.update(child['bot_id'] for child in parent['linked_bots']
+                        if isinstance(child,dict) and type(child.get('bot_id')) is int and child['bot_id']>0)
+    scoped=[]
+    for item in evidence:
+        data=item.get('data')
+        if item.get('status')!='completed' or not isinstance(data,dict):
+            continue
+        if item.get('scope')=='read_saved_setup_inventory' and isinstance(data.get('setups'),list):
+            parents=[row for row in data['setups'] if isinstance(row,dict) and relevant(row)]
+            scoped.append({**item,'data':{**data,'setups':parents,'setup_count':len(parents)}})
+        elif item.get('scope')=='read_portfolio' and (assets or bot_ids) and isinstance(data.get('bots'),list):
+            bots=[row for row in data['bots'] if not isinstance(row,dict) or (assets and row.get('symbol') in assets)
+                  or row.get('bot_id') in relevant_bots]
+            if bots:scoped.append({**item,'data':{**data,'bots':bots}})
+        else:scoped.append(item)
+    return tuple(scoped)
+
+
+def conflict_safe_read_evidence(question, evidence):
+    """Retain independent observations only for an attested exact instrument."""
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
+    assets=mentioned_catalog_symbols(question);requested=positive_trading_pair_mentions(question)
+    anchors={}; safe=[]
+    for item in evidence:
+        data=item.get('data')
+        if item.get('scope')!='read_active_asset' or item.get('status')!='completed' or not isinstance(data,dict):
+            continue
+        symbol,quote=data.get('symbol'),data.get('quote_currency');market=data.get('market_id')
+        meta=DEFAULT_ASSET_CATALOG.get(symbol) or {};kind=meta.get('asset_class');pair=(symbol,quote)
+        if (assets and symbol not in assets) or (requested and pair not in requested):continue
+        valid=(kind=='crypto' and type(market) is int and market>0 and quote in {'EUR','USDT'}
+               and data.get('pair')==f'{symbol}/{quote}' or kind in {'stock','etf'} and market is None
+               and quote==meta.get('quote_currency') and data.get('pair') is None)
+        if valid:anchors.setdefault(pair,[]).append(item)
+    for pair,observations in anchors.items():
+        markets={(type(row['data'].get('market_id')),row['data'].get('market_id')) for row in observations}
+        if len(markets)!=1:continue
+        safe.extend(observations);market=observations[0]['data'].get('market_id')
+        for item in evidence:
+            data=item.get('data')
+            if (item.get('scope') in {'read_active_setup','read_asset_scores'} and item.get('status')=='completed'
+                    and isinstance(data,dict) and data.get('symbol')==pair[0] and data.get('quote_currency')==pair[1]
+                    and data.get('pair')==f'{pair[0]}/{pair[1]}' and data.get('market_id')==market
+                    and type(data.get('market_id')) is type(market)):
+                safe.append(item)
+    for item in evidence:
+        data=item.get('data')
+        if (item.get('scope')=='read_portfolio' and item.get('status')=='completed' and isinstance(data,dict)
+                and data.get('environment') in (None,'paper') and isinstance(data.get('bots'),list)
+                and all(isinstance(bot,dict) and bot.get('is_live') is False for bot in data['bots'])):
+            safe.append(item)
+    return tuple(safe)
+
+
+def current_owner_source_conflicts(evidence, *, question=''):
+    """Contradictory completed owner observations cannot grant a joined answer."""
+    evidence = _current_question_source_rows(question,evidence)
+    conflicts = set(_inventory_projection_conflicts(evidence)) - {'shape'}
+    rows = [item for item in evidence if item.get('status') == 'completed'
+            and isinstance(item.get('data'), dict)]
+    direct_bots = [item['data'] for item in rows if item.get('scope') in {'read_linked_bot','read_bot_status'}]
+    for item in rows:
+        if item.get('scope') != 'read_portfolio':
+            continue
+        data=item['data']; bots=data.get('bots')
+        if not isinstance(bots,list):
+            continue
+        if (data.get('environment') not in (None,'paper','live')
+                or any(not isinstance(bot,dict) for bot in bots)):
+            conflicts.add('portfolio_declaration')
+            continue
+        if any((data.get('environment')=='paper' and bot.get('is_live') is True)
+               or (data.get('environment')=='live' and bot.get('is_live') is False) for bot in bots):
+            conflicts.add('portfolio_environment')
+        direct_bots.extend(bots)
+    for item in rows:
+        if item.get('scope') != 'read_saved_setup_inventory':
+            continue
+        parents=item['data'].get('setups')
+        if not isinstance(parents,list):
+            continue
+        for parent in parents:
+            if not isinstance(parent,dict):
+                continue  # The collection shape validator already rejects it.
+            for field,key in (('linked_bots','bot_id'),('linked_strategies','strategy_id')):
+                if field not in parent:
+                    continue
+                children=parent[field]
+                if not isinstance(children,list):
+                    conflicts.add('child_shape');continue
+                seen=set()
+                for child in children:
+                    if (not isinstance(child,dict) or type(child.get(key)) is not int
+                            or child[key]<=0 or child[key] in seen):
+                        conflicts.add('child_identity');continue
+                    seen.add(child[key])
+                    if field=='linked_bots' and (type(child.get('strategy_id')) is not int
+                            or child['strategy_id']<=0 or type(child.get('is_live')) is not bool):
+                        conflicts.add('child_identity')
+                    expected={k:parent.get(k) for k in ('setup_id','symbol','pair','quote_currency','market_id')}
+                    if any(k in child and (child[k]!=v or type(child[k]) is not type(v)) for k,v in expected.items()):
+                        conflicts.add('child_parent')
+                    if field=='linked_bots':
+                        for actual in direct_bots:
+                            if actual.get('bot_id') != child['bot_id']:
+                                continue
+                            if actual.get('symbol') is None:
+                                continue  # Unbound legacy metadata grants no current join.
+                            if actual['symbol'] != parent.get('symbol'):
+                                conflicts.add('child_direct_identity');continue
+                            if any(k in child and k in actual and (child[k]!=actual[k]
+                                   or type(child[k]) is not type(actual[k]))
+                                   for k in ('strategy_id','mode','is_live','is_active','operational_status')):
+                                conflicts.add('child_direct_state')
+    return conflicts
+
+
 def _inventory_projection_conflicts(evidence):
     """Compare complete owner collections and their declared filtered subsets.
 

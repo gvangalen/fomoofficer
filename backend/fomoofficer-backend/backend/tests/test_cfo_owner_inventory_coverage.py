@@ -200,3 +200,69 @@ def test_explicit_incompatible_portfolio_declaration_is_not_paper_authority(envi
     for row in rows:
         if row['scope']=='read_portfolio':row['data']['environment']=environment
     assert ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace)) is None
+
+
+@pytest.mark.parametrize('bad',[None,'bot_parent','bot_pair','strategy_parent','float_id','mode','live','unknown'])
+def test_source_conflict_survives_every_full_controller_recovery(bad):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        data=row.get('data') or {}
+        if row['scope']=='read_saved_setup_inventory':
+            parent=data['setups'][0]
+            if bad=='bot_parent':parent['linked_bots'][0]['setup_id']=999
+            if bad=='bot_pair':parent['linked_bots'][0]['pair']='AAPL/EUR'
+            if bad=='strategy_parent':parent['linked_strategies'][0]['setup_id']=999
+            if bad=='float_id':parent['linked_bots'][0]['bot_id']=float(parent['linked_bots'][0]['bot_id'])
+            if bad=='mode':parent['linked_bots'][0]['mode']='automatic'
+        if row['scope']=='read_portfolio' and bad in {'live','unknown'}:data['environment']=bad
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(trace),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-full-controller-conflict',user_time_zone='Europe/Amsterdam')
+    if bad:
+        assert answer.status=='clarification_required',answer.text
+        assert answer.reason=='current_owner_sources_conflict'
+        assert '90–100' not in answer.text
+        if bad in {'live','unknown'}:assert '€8' not in answer.text
+        else:assert '€8' in answer.text
+        assert 'AAPL/USD' in answer.text and '50' in answer.text
+    else:assert answer.status=='completed',answer.text
+
+
+@pytest.mark.parametrize('bad',['wrong_market','unrelated_asset','direct_symbol'])
+def test_final_conflict_facts_are_market_bound_and_question_scoped(bad):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        data=row.get('data') or {}
+        if bad=='wrong_market':
+            if row['scope']=='read_saved_setup_inventory':data['setups'][0]['linked_bots'][0]['setup_id']=999
+            if row['scope']=='read_asset_scores':data['market_id']=999
+        if bad=='unrelated_asset' and row['scope']=='read_saved_setup_inventory' and data['asset_filter'] is None:
+            other=deepcopy(data['setups'][0]);other.update(setup_id=999,name='Eigen BTC plan',symbol='BTC',pair='BTC/EUR',quote_currency='EUR',market_id=2)
+            other['linked_bots']=[dict(bot_id=999,strategy_id=777,is_live=False,setup_id=888)]
+            other['linked_strategies']=[];data['setups'].append(other);data['setup_count']+=1
+        if bad=='direct_symbol' and row['scope']=='read_portfolio':data['bots'][0]['symbol']='BTC'
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(trace),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-scoped-source-conflict',user_time_zone='Europe/Amsterdam')
+    if bad=='unrelated_asset':assert answer.status=='completed',answer.text
+    else:
+        assert answer.status=='clarification_required',answer.text
+        assert answer.reason=='current_owner_sources_conflict'
+        if bad=='wrong_market':assert '50/100' not in answer.text
+
+
+
+def test_exact_bot_question_does_not_inherit_unrelated_owner_conflict():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    rows=inventories()
+    other=deepcopy(rows[0]['data']['setups'][0]);other.update(setup_id=8,name='Ander plan')
+    other['linked_bots']=[dict(bot_id=999,strategy_id=12,is_live=False,setup_id=888)]
+    rows[0]['data']['setups'].append(other);rows[0]['data']['setup_count']=2
+    assert not current_owner_source_conflicts(tuple(rows),question='Waarom koopt bot 31 niet?')
+    assert current_owner_source_conflicts(tuple(rows),question='Waarom koopt bot 999 niet?')

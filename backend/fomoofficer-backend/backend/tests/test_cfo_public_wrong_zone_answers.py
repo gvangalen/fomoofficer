@@ -5,7 +5,7 @@ import pytest
 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
 
 
-@pytest.mark.parametrize('case_index',[0,1])
+@pytest.mark.parametrize('case_index',[0,1,2])
 def test_original_provider_clock_mismatch_is_rejected_even_with_correct_footer(case_index):
     fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
     case=fixture['cases'][case_index]

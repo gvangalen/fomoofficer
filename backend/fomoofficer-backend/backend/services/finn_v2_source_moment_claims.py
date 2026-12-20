@@ -446,7 +446,7 @@ def _bot_decision_clocks_supported(
         # existing typed fill renderer can state the owner-bound event and
         # record times separately when that source proof is available.
         if (_ZONED_CLOCK.search(clause) and re.search(
-                r"\b(?:Paper[- ](?:aankoop|verkoop|uitvoering\w*|order\w*)|uitvoeringsrecord)\b",
+                r"\b(?:Paper[- ](?:aankoop|verkoop|uitvoering\w*|order\w*)|uitvoeringsrecord|uitvoering(?:stijd)?)\b",
                 clause, re.I) and any(item.get('scope') == 'read_review_history'
                     and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
                     and item['data'].get('paper_fills') for item in evidence)):
