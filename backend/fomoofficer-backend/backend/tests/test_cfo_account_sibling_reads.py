@@ -215,3 +215,17 @@ def test_legacy_none_never_grants_paper_authority_without_existing_certificate(b
     answer = account_answer(case, contract)
     assert not (answer.status == "completed" and "ETH/EUR" in answer.text
                 and "90–100" in answer.text and "hold" in answer.text)
+
+
+def test_explicit_current_pair_direct_child_still_requires_complete_parent_membership():
+    case, _, rows = public_case()
+    question = "Wat betekent mijn ETH/EUR-plan en botvoorstel? Lees alleen."
+    own = next(row for row in rows if row["scope"] == "read_linked_bot"
+               and row["data"].get("bot_id") == 9644)
+    extra = deepcopy(own)
+    extra["data"].update(bot_id=999, setup_id=20434, strategy_id=14851)
+    assert "direct_bot_absent_from_inventory" in current_owner_source_conflicts(
+        rows + (extra,), question=question)
+    extra["data"].update(pair=None, market_id=None)
+    assert "direct_bot_absent_from_inventory" not in current_owner_source_conflicts(
+        rows + (extra,), question=question)

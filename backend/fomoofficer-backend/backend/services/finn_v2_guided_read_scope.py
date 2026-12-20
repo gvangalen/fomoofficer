@@ -1859,6 +1859,26 @@ def current_owner_source_conflicts(evidence, *, question=''):
         parent=parents.get(sid) if type(sid) is int else None
         if parent is None or relevant_child_parents is not None and sid not in relevant_child_parents:
             continue  # An unbound or unrelated actor does not select this parent.
+        if relevant_child_parents is None:
+            # Outside a separately proved held-account parent, a legacy bot
+            # with no confirmed market is only a saved bot reference. It may
+            # report its own decision beside an EUR score, but cannot claim
+            # this inventory's current pair or be negated by its child list.
+            meta=DEFAULT_ASSET_CATALOG.get(parent.get('symbol')) or {}
+            if item.get('scope')!='read_linked_bot' or (
+                    meta.get('asset_class')=='crypto' and not (
+                        data.get('pair')==parent.get('pair')
+                        and type(data.get('market_id')) is int
+                        and data['market_id']==parent.get('market_id')
+                        and data.get('symbol') in (None,parent.get('symbol'))
+                        and data.get('quote_currency') in (None,parent.get('quote_currency')))
+                    or meta.get('asset_class') in {'stock','etf'} and not (
+                        data.get('symbol')==parent.get('symbol')
+                        and data.get('market_id') is None and parent.get('market_id') is None
+                        and data.get('pair') in (None,parent.get('pair'))
+                        and data.get('quote_currency') in (None,parent.get('quote_currency')))
+                    or meta.get('asset_class') not in {'crypto','stock','etf'}):
+                continue
         for inventory in complete_inventories:
             if not all(inventory[key] is None or _inventory_filter_matches(
                     key,inventory[key],parent.get(field)) for key,field in filters):
