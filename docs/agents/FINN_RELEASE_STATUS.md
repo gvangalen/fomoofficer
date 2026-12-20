@@ -4,6 +4,19 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Selected-recovery regression fixture reconciliation
+
+Source QA on 0db94ae72 is NOT_ACCEPTED_SOURCE: 19 existing selected-name
+recovery tests lacked the new full owner inventory. The same six-module
+regression slice is now 1004 passed after adding that authentic-shaped
+inventory only to dedicated selected-choice fixtures. All original assertions,
+wrong-parent/pair/market/profile/calendar mutations are preserved; positives
+are asserted before safety mutations. No runtime source, public provider
+matrix or rubric changed. Fresh full backend and source re-review pending.
+[Original source verdict](../operations/cfo-score-band-source-qa-0db94ae72.md).
+The provider run remains frozen on 0db94ae72; its results are attributed to
+that revision, with runtime tree identity required for this tests-only revision.
+
 ## Latest local corrective batch (20 December 2026)
 
 Frozen bf6b0f4cc backend: 8725 passed, 11 existing skips, no failures.

@@ -159,6 +159,17 @@ def test_known_amounts_do_not_assign_units_to_separate_saved_levels(claim):
     assert FinnResponsesAnswerVerifier._price_relation_claim_supported(claim, evidence())
 
 
+def selected_choice_evidence():
+    # Literal-name recovery proves uniqueness against the complete owner inventory.
+    # Keep unrelated generic account/price fixtures unchanged.
+    rows = list(deepcopy(evidence()))
+    setup = next(row['data'] for row in rows if row['scope'] == 'read_active_setup')
+    rows.append(dict(scope='read_saved_setup_inventory',status='completed',asset=None,
+        data=dict(complete=True,asset_filter=None,quote_currency_filter=None,timeframe_filter=None,
+            setup_count=1,setups=[deepcopy(setup)])))
+    return rows
+
+
 def selected_choice_contract():
     return {'question': 'Eigen plan', 'targets': [{'setup_id': 9, 'name': 'Eigen plan',
             'evidence': {'symbol': 'SOL'}}]}
@@ -167,7 +178,7 @@ def selected_choice_contract():
 def selected_choice_recovery(rows=None, contract=None, question='Eigen plan'):
     from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
     return render_selected_setup_read_recovery(question=question,
-        evidence=evidence() if rows is None else rows,
+        evidence=selected_choice_evidence() if rows is None else rows,
         contract=selected_choice_contract() if contract is None else contract,
         user_time_zone='Europe/Amsterdam')
 
@@ -183,7 +194,7 @@ def selected_choice_recovery(rows=None, contract=None, question='Eigen plan'):
 ])
 def test_selected_setup_recovery_rebuilds_facts_without_reusing_unsafe_model_relations(raw):
     prepared = SimpleNamespace(locale='nl', previous_response=None, response=SimpleNamespace(
-        text=raw, tool_trace=({'result': {'results': list(evidence())}},),
+        text=raw, tool_trace=({'result': {'results': selected_choice_evidence()}},),
         uses_previous_response=False, turn_contract=selected_choice_contract()))
     answer = _minimal_read_answer(message='Eigen plan', prepared=prepared, user_time_zone='Europe/Amsterdam')
     assert answer.status == 'completed', answer.reason
@@ -197,7 +208,8 @@ def test_selected_setup_recovery_rebuilds_facts_without_reusing_unsafe_model_rel
 @pytest.mark.parametrize('change', ['missing_setup','other_setup','other_pair','other_market','bool_market',
     'missing_strategy','other_strategy_parent','bool_strategy_parent','conflicting_strategy','not_completed'])
 def test_selected_setup_recovery_requires_exact_completed_parent_and_instrument(change):
-    rows = list(deepcopy(evidence()))
+    rows = selected_choice_evidence()
+    assert selected_choice_recovery(rows)  # Prove the prerequisite before each safety mutation.
     setup = next(item for item in rows if item['scope'] == 'read_active_setup')
     strategy = next(item for item in rows if item['scope'] == 'read_linked_strategy')
     if change == 'missing_setup': rows.remove(setup)
@@ -228,7 +240,7 @@ def test_selected_setup_recovery_does_not_replace_another_instrument_question(qu
 
 @pytest.mark.parametrize('goal', ['entry (€100)', '“entry (€100)”', 'instap (€100) is opgeslagen. De koers ligt daaronder.'])
 def test_recovery_does_not_transform_or_reinterpret_quoted_profile_data(goal):
-    rows = list(deepcopy(evidence())); rows[0]['data']['portfolio_goal'] = goal
+    rows = selected_choice_evidence(); rows[0]['data']['portfolio_goal'] = goal
     original = deepcopy(rows[0]['data'])
     answer = selected_choice_recovery(rows)
     assert answer and '€100' not in answer
@@ -238,7 +250,7 @@ def test_recovery_does_not_transform_or_reinterpret_quoted_profile_data(goal):
 
 @pytest.mark.parametrize('asset,quote,market', [('BTC','EUR',2),('SOL','USDT',3),('AAPL','USD',None),('SPY','USD',None)])
 def test_selected_setup_source_recovery_uses_catalog_identity_not_a_hardcoded_asset(asset,quote,market):
-    rows = list(deepcopy(evidence()))
+    rows = selected_choice_evidence()
     for item in rows:
         if item.get('asset') == 'SOL': item['asset'] = asset
         row = item['data']
@@ -246,16 +258,19 @@ def test_selected_setup_source_recovery_uses_catalog_identity_not_a_hardcoded_as
         if 'pair' in row: row['pair'] = f'{asset}/{quote}'
         if 'quote_currency' in row: row['quote_currency'] = quote
         if 'market_id' in row: row['market_id'] = market
+    next(item['data'] for item in rows if item['scope'] == 'read_saved_setup_inventory')['setups'] = [
+        deepcopy(next(item['data'] for item in rows if item['scope'] == 'read_active_setup'))]
     contract = selected_choice_contract(); contract['targets'][0]['evidence']['symbol'] = asset
     answer = selected_choice_recovery(rows,contract)
     assert answer and f'{asset}/{quote}' in answer and '50' in answer
 
 
 def calendar_choice_evidence():
-    rows = list(deepcopy(evidence()))
+    rows = selected_choice_evidence()
     setup = next(item['data'] for item in rows if item['scope'] == 'read_active_setup')
     setup.update(min_benchmark_score=None,max_benchmark_score=None,dca_trigger_mode='calendar',dca_frequency='daily',
         saved_market_condition={'kind':'none','effect':'no_score_filter','purchase_guaranteed':False})
+    next(item['data'] for item in rows if item['scope'] == 'read_saved_setup_inventory')['setups'] = [deepcopy(setup)]
     strategy = next(item['data'] for item in rows if item['scope'] == 'read_linked_strategy')
     strategy.update(base_amount=10,currency='EUR',execution_mode='fixed')
     next(item['data'] for item in rows if item['scope'] == 'read_linked_bot').update(symbol='SOL',quote_currency='EUR')
@@ -277,7 +292,9 @@ def test_calendar_choice_recovery_preserves_known_amount_schedule_bot_reason_and
 
 @pytest.mark.parametrize('change',['other_bot','live','bool_bot','conflicting_status'])
 def test_calendar_choice_does_not_inherit_foreign_or_conflicting_bot_status(change):
-    rows = calendar_choice_evidence(); status = rows[-1]
+    rows = calendar_choice_evidence()
+    assert selected_choice_recovery(rows)
+    status = rows[-1]
     if change == 'other_bot': status['data']['bot_id'] = 999
     if change == 'live': status['data']['is_live'] = True
     if change == 'bool_bot': status['data']['bot_id'] = True
