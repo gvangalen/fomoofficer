@@ -253,7 +253,7 @@ def test_untyped_paper_event_clock_cannot_borrow_a_wrong_utc_wall_time(claim):
         question='Was de uitgevoerde order gekoppeld?',user_time_zone='Europe/Amsterdam')
 
 
-def test_quoted_saved_plan_text_does_not_claim_a_paper_event_clock():
+def test_quoted_saved_plan_text_does_not_bypass_raw_paper_clock_boundary():
     from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
     rows=(dict(scope='read_active_setup',status='completed',data=dict(
         description='de transactie werd uitgevoerd om 10:09:17 UTC')),
@@ -261,8 +261,23 @@ def test_quoted_saved_plan_text_does_not_claim_a_paper_event_clock():
         execution_id=176,bot_id=10303,executed_at='2026-11-27T09:09:17+00:00',
     )])))
     answer='De opgeslagen planbeschrijving luidt ‘de transactie werd uitgevoerd om 10:09:17 UTC’.'
-    assert current_source_moments_supported(answer,rows,
+    assert not current_source_moments_supported(answer,rows,
         question='Wat staat in mijn plan?',user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('claim',(
+    'de transactie werd uitgevoerd om 10:09:17 UTC.',
+    'Mijn plan zegt het: de transactie werd uitgevoerd om 10:09:17 UTC.',
+))
+def test_saved_description_literal_cannot_launder_free_execution_claim(claim):
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    rows=(dict(scope='read_active_setup',status='completed',data=dict(
+        description='de transactie werd uitgevoerd om 10:09:17 UTC')),
+        dict(scope='read_review_history',status='completed',data=dict(paper_fills=[dict(
+            execution_id=176,bot_id=10303,executed_at='2026-11-27T09:09:17+00:00',
+        )])))
+    assert not current_source_moments_supported(claim,rows,
+        question='Wanneer werd de order uitgevoerd?',user_time_zone='Europe/Amsterdam')
 
 
 def test_model_quotes_cannot_hide_a_wrong_paper_event_clock():

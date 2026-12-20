@@ -426,17 +426,12 @@ def _bot_decision_clocks_supported(
     has_paper_fills = any(item.get('scope') == 'read_review_history'
         and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
         and item['data'].get('paper_fills') for item in evidence)
-    masked = list(answer)
-    for start, end in _source_repair_protected_spans(
-        answer, evidence, include_quote_delimiters=False,
-    ):
-        masked[start:end] = ' ' * (end - start)
     split_clauses = (
         r"(?<=[.!?])[\"”’]*\s+|\n+|;(?!\s*de gevraagde historische koppeling moet apart worden gecontroleerd\b)\s*|,\s*(?:maar|terwijl|but|however)\s+|"
         r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)"
     )
     if has_paper_fills:
-        for clause in re.split(split_clauses, ''.join(masked), flags=re.I):
+        for clause in re.split(split_clauses, answer, flags=re.I):
             if not _ZONED_CLOCK.search(clause):
                 continue
             typed_fill = _paper_fill_clock_clause(clause.strip(), evidence)
@@ -1346,11 +1341,11 @@ def score_snapshot_claims_supported(
     return True
 
 
-def _source_repair_protected_spans(answer, evidence, *, include_quote_delimiters=True):
+def _source_repair_protected_spans(answer, evidence):
     """Quoted/source-attributed data is immutable during prose clock repair."""
     spans = [(match.start(),match.end()) for match in re.finditer(
         r'"(?:\\.|[^"\\])*"|“[^”]*”|‘[^’]*’|(?<!\w)\'(?:\\.|[^\'\\])*\'(?!\w)|`[^`]*`',
-        answer, re.S)] if include_quote_delimiters else []
+        answer, re.S)]
     custom_keys = {"portfolio_goal","trader_context","name","description","decision_reason","safety_reason"}
     literals = set()
     def collect(value):
