@@ -2158,7 +2158,7 @@ def _minimal_read_answer(
         return True
 
     def finalize(result):
-        unresolved_bot = generic_bot_choice_needed() if (getattr(prepared,'proposal_analysis',None) is None
+        unresolved_bot = generic_bot_choice_needed() if (result.status == 'completed' and getattr(prepared,'proposal_analysis',None) is None
             and facts.action_polarity in {'read','evaluate'} and not mutation_requested) else False
         if (result.status != 'unavailable' and getattr(prepared, 'proposal_analysis', None) is None
                 and facts.action_polarity in {'read','evaluate'} and not mutation_requested
