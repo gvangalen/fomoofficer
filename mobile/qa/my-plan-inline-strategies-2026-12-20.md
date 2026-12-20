@@ -1,34 +1,42 @@
-# Mijn Plan — inline strategy management
+# Mijn Plan — setups with linked strategies
 
-Application source: `4f73cb9180b16a89050df160b60c63e2828dd69a`, on the mobile draft branch for PR #1791 (base main `f5f3bfa73d817a757cbe84a5e07fb313f43026ff`). This preserves the earlier Analyse single-card and footer changes.
+Application source: `7cc567b1b08872e5e945173de031703c599db06b` on draft PR #1791; base main `f5f3bfa73d817a757cbe84a5e07fb313f43026ff`. Earlier Analyse single-card/footer changes remain included.
 
-## Behavior
+## Resulting behavior
 
-Mijn Plan has Setups and Strategieën tabs. The existing strategy query, details, editor, explicit delete confirmation and API are reused through `StrategyManager`. The separate manage-strategies link is removed; the CFO shortcut opens the strategy tab on Mijn Plan. The old hidden Strategy route remains a compatibility wrapper.
+Mijn Plan uses one existing plans list. Each setup shows its own name and every linked strategy, with separate direct setup/strategy edit actions. A separate plus action adds a strategy with its parent setup locked. There are no separate setup/strategy tabs or management link. The existing hidden Strategy route remains compatible.
 
-Successful edits/deletes refresh the strategy list and parent plan resources. Failed loads do not show stale strategy rows. Manager callbacks are guarded against unmount, deletion is single-flight, and editor writes recheck their mounted scope after freshness reads. The strategy editor cannot close its sheet during a save. Plannotifications explicitly select the Setups tab so their context is visible after a CFO shortcut to strategies.
+One owner-scoped mobile strategy query supplies the grouped rows, replacing per-setup request fan-out. Setup identity/deduplication uses IDs. Opening an existing strategy re-reads the exact selected owned ID and validates its parent; missing/malformed/moved IDs or failed reads cannot become creation. The editor initializes from the full owned record and retains stale-save and mounted-scope checks. Blocked delete errors are visible in the shared confirmation dialog, with a single-flight lock. An active summary with no strategy ID opens only read-only details. Modal close is blocked during saves; each new modal session resets the busy state so reopening after a save cannot retain a stale close lock. Saves refresh the grouped plan resources.
 
-## Build validation
+Plan deletion now re-reads current owner-scoped links before its existing delete flow and blocks unreadable, malformed, changed or multiple links before the first delete. The existing two-request single-strategy delete flow remains non-atomic; a concurrent later link or failed second request can leave the first deletion committed. Atomic all-or-nothing deletion would require a separate backend change and is not claimed here.
+
+## Build and independent source validation
 
 - TypeScript passes; Expo lint has 0 errors and 80 existing warnings.
-- Existing mobile tests: 111 passed, 0 failed.
-- Web, iOS and Android Expo exports pass. Platform exports alone are not native/device acceptance.
-- Signed iOS Release build succeeds; strict codesign verification passes. The connected iPhone accepted installation of `com.fomoofficer.app` and `devicectl` reported a successful launch. No native Mijn Plan screen inspection is claimed by this installation check.
-- Native JS bundle SHA256: `691fdebec3f28a7ec083c356cba044e44706705354ff36c88982921386c5b04b`.
-- Build's temporary component harness `/tmp/my-plan-editor-race.cjs` exercises the actual transpiled editor with deferred freshness reads and mocked API writes: setup and strategy unmount each cause zero deferred writes; mounted saves each cause exactly one write after two save taps. Four scenarios pass. This is diagnostic Build evidence, not independent QA or a production test. Harness SHA256: `e45107ed05bc85c213039d1844d0ba9d8966805ce5a2fba924b5071097244899`.
-- Independent Security re-review: the deferred-save P2 is closed; owner-bound backend CRUD and deletion consent remain intact.
-- Independent Architecture re-review: the notification-tab routing blocker is closed; the component extraction reuses existing boundaries.
+- Existing mobile suite: 111 passed, 0 failed.
+- Web, iOS and Android Expo exports pass; these do not prove native runtime acceptance.
+- Signed iOS Release build succeeds with strict codesign verification.
+- Native JS bundle SHA256: `0af98a53b772dc0ba88f744615d285b21ccafb7deb7b373ce550b4afc3624173`.
+- Independent Architecture: grouped multiple-strategy handling and bounded bulk query close both reported blockers.
+- Independent Security: explicit edit/create mode, ID validation, parent checks and fresh delete preflight close reported scoped blockers. The non-atomic backend boundary remains recorded above.
+- Build diagnostic component harness `/tmp/my-plan-linked-editor-check.cjs`: 12 cases pass, covering invalid/missing IDs, wrong-parent/failed lookup, choosing the second linked strategy and explicit locked-parent creation. Actual component code is transpiled with mocked reads, not a production or independent runtime test. Harness SHA256 `fb420da76e032c8e4865257a99b31bfa09b3618411d035cf0afd8d821a87b8d5`.
+- Existing temporary editor race harness `/tmp/my-plan-editor-race.cjs` rerun on this source: four cases pass (setup/strategy deferred reads cancel on unmount; mounted double taps yield one save). Build diagnostic evidence only.
 
-## Independent runtime QA
+## Independent local runtime QA
 
-Independent QA verdict: **PASS in the scoped isolated local environment**.
+Independent QA: **ACCEPTED for the requested isolated local integration**, terminal on `7cc567b1b`.
 
-- At 320/390px: tabs, list, details, new/edit sheet, CFO shortcut to strategies and return, search and empty results work. Document widths equal viewport widths (320/390), with no horizontal overflow.
-- Real backend CRUD: missing-setup validation blocks creation; POST strategy returns 200 with owner readback of its setup and amount; edit cancellation leaves the stored record unchanged; PUT returns 200 and a reload shows the edited name/amount; delete cancellation preserves it; confirmed DELETE returns 200 and owner readback confirms removal. The temporary strategy was cleaned up.
-- A deliberately failed read-query displays an error and working retry. Raw `Failed to fetch` copy is an existing polish gap, not a new flow blocker.
-- Notification route selection and prewrite scope guards received source inspection. Independent runtime QA did not separately exercise the deferred-save race; Build's diagnostic harness is recorded above.
-- Web screenshots retained locally: `/tmp/mobileqa-myplan-strategies-320.png` (SHA256 `137f635a0caeeb6c14b2cd343fed1983f6978eb22477cf13d26ff5a37fb3bfb2`), `/tmp/mobileqa-myplan-strategies-390.png` (`c3a63ba9cea3cab74c404a2d47d0c3aa135aa10a35ac498ac856a79fff5ba3de`), `/tmp/mobileqa-myplan-editor-320.png` (`3bec2a55272f761da5c6041c314637ea52e711de3ccba035cb6353e1b1d4eea5`).
+- 320/390px: one plans list, no tabs or horizontal overflow. Both strategies under a setup show their names and open the correct populated ID-specific editors; the setup row opens its editor.
+- Real backend: explicit creation locks the parent, POST200; cancel preserves the stored amount, PUT200 updates the correct row and reload shows it. Failed lookup offers retry without creation. A synthetic wrong-parent response opens no form and sends no PUT.
+- Final multi-strategy delete repro: visible refusal alert, owner readback retains both temporary strategies and setup (zero deletes). After save, a subsequent editor with a forced lookup failure can be closed: busy state resets.
+- Linked-row/editor checks on `04f71094a`/`6e8ed6b20` are retained; final `7cc567b1b` specifically retested confirmation/error and busy-state fixes. Temporary strategies and disposable setup2 were cleaned up with owner guards, without bots/orders/production fixtures.
+- Screenshots: `/tmp/mobileqa-linked-rows-320.png` SHA256 `6f3e5970908c3a311e170d03e860040d76391f5aaff41c158ba1c59859c77bc4`; `/tmp/mobileqa-linked-rows-390.png` SHA256 `9e21a42d695e6ac170e6733fea0380077343a6521b8e719725c8708c78ad9c92`.
+- Physical native Mijn Plan screens were not independently observed.
 
-The interactive web CRUD tests use disposable local accounts on API18001/PG55434/Redis56381, with no bot activation or order execution. The separately installed native app retains its existing production API configuration; automatic loading requests were not audited by the installation/launch check, and no explicit configuration save or order was invoked there.
+ Duplicate-setup-name fixture creation was rejected by the ordinary API with HTTP409, so ID-based deduplication is source-reviewed rather than claimed as a successful duplicate-name runtime case.
 
-No main merge or production deployment is part of this followup. Device installation and device-specific screen inspection must be reported separately from local web tests.
+Interactive CRUD uses disposable accounts and the isolated API18001/PG55434/Redis56381, with no bot activation, order execution or protected production fixture. Native installation/launch and native screen acceptance are separate from web testing. The native app uses its existing production API configuration; automatic loading calls are not audited by an installation check.
+
+No main merge or production deployment is part of this followup.
+
+The newest signed native artifact is ready, but installation has not been completed because the connected phone was locked. An unlock request is pending.
