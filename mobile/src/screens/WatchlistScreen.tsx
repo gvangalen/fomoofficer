@@ -116,6 +116,9 @@ export function WatchlistScreen() {
   const [chartPreferenceLoaded, setChartPreferenceLoaded] = useState(false);
   const [marketSearchVisible, setMarketSearchVisible] = useState(false);
   const [marketPickerVisible, setMarketPickerVisible] = useState(false);
+  // The card unmounts while a newly selected market loads. Keep the user's
+  // category on the page so both watchlist entry points retain it.
+  const [watchlistFilter, setWatchlistFilter] = useState('all');
   const [watchlistActionAsset, setWatchlistActionAsset] = useState<MobileOverviewAsset | null>(null);
   const [watchlistRemoveAsset, setWatchlistRemoveAsset] = useState<MobileOverviewAsset | null>(null);
   const [indicatorActionRow, setIndicatorActionRow] = useState<{
@@ -496,7 +499,7 @@ export function WatchlistScreen() {
                 <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
               </View>
             </View>
-            <AnalysisWatchlistCard assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
+            <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
             <CompactLiveChart
               errorMessage={chartResource.error?.message}
               interval={chartInterval}
@@ -545,7 +548,7 @@ export function WatchlistScreen() {
           onClose={() => setIndicatorManagerCategory(null)} /> : null}
       </BottomSheet>
       <BottomSheet visible={marketPickerVisible} title={language === 'nl' ? 'Markt kiezen' : 'Choose market'} onClose={() => setMarketPickerVisible(false)}>
-        <AnalysisWatchlistCard assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
+        <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
       </BottomSheet>
       <BottomSheet
         visible={Boolean(watchlistActionAsset)}
@@ -872,6 +875,8 @@ function AnalysisContextScores({
 }
 
 function AnalysisWatchlistCard({
+  assetFilter,
+  onFilterChange,
   assets,
   onOpenActions,
   onOpenAsset,
@@ -880,6 +885,8 @@ function AnalysisWatchlistCard({
   selectedSymbol,
   selectedQuote,
 }: {
+  assetFilter: string;
+  onFilterChange: (filter: string) => void;
   assets: MobileOverviewAsset[];
   onOpenActions: (asset: MobileOverviewAsset) => void | Promise<void>;
   onOpenAsset: (asset: MobileOverviewAsset) => void | Promise<void>;
@@ -890,7 +897,6 @@ function AnalysisWatchlistCard({
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const [assetFilter, setAssetFilter] = useState('all');
   const visibleAssets = assetFilter === 'all' ? assets : assets.filter(asset => asset.asset_class === assetFilter);
 
   return (
@@ -898,7 +904,7 @@ function AnalysisWatchlistCard({
       <Text style={[styles.watchlistSectionTitle, { color: colors.text }]}>{translate(language, 'analysis.watchlist')}</Text>
       <View style={[styles.watchlistTabs, { flexWrap: 'wrap' }]}>
         {[['all', language === 'nl' ? 'Alles' : 'All'], ['crypto', 'Crypto'], ['stock', language === 'nl' ? 'Aandelen' : 'Stocks'], ['etf', "ETF’s"]].map(([key, label]) =>
-          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === assetFilter }} onPress={() => setAssetFilter(key)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 16, backgroundColor: assetFilter === key ? colors.surfaceMuted : 'transparent' }}>
+          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === assetFilter }} onPress={() => onFilterChange(key)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 16, backgroundColor: assetFilter === key ? colors.surfaceMuted : 'transparent' }}>
             <Text style={{ color: assetFilter === key ? colors.accent : colors.textDim, fontWeight: '600' }}>{label}</Text>
           </Pressable>)}
       </View>
