@@ -1,0 +1,55 @@
+{
+  "source_sha": "6a876c1f1c2a77e863f4aa4765bc056b78901642",
+  "backend": {
+    "passed": 9470,
+    "skipped_existing": 11,
+    "warnings": 2838,
+    "duration_seconds": 435.16,
+    "cli_exit": 0
+  },
+  "whole_worker": {
+    "cli_exit": 0,
+    "contracts": 18,
+    "registry_tests": 28,
+    "smart_dca_migration_runtime_replay": true,
+    "calendar_runtime_replay": true,
+    "broker_orders": 0,
+    "live_calls": 0,
+    "production_connections": 0
+  },
+  "source_verdict": "NOT_ACCEPTED_SOURCE",
+  "security_verdict": "NOT_CLEARED",
+  "provider_full84": "NOT_RUN known source blockers",
+  "production": "UNCHANGED f5f3bfa73; no new PR/deploy",
+  "evidence": {
+    "backend": {
+      "path": "/tmp/cfo-six-backend-6a876c1f1.log",
+      "sha256": "d2a3262748041e769b9e1dbaf1a3ee67cef62044d02edecd5e133909f109eaf6"
+    },
+    "worker_chain": {
+      "path": "/tmp/cfo-six-action-matrix-6a876c1f1.log",
+      "sha256": "f25b15e4d7d85e524c2e02ac1554aa6f9a958a52f997ae834e5719ca2dcc9822"
+    },
+    "worker_artifact": {
+      "path": "/tmp/cfo-six-action-matrix-6a876c1f1.json",
+      "sha256": "33ec342b04e236c9e6be78626ea7d0fd8e13328b7829def8ee92631d42d799a2"
+    },
+    "source_qa": {
+      "path": "/tmp/cfo-six-source-qa-6a876c1f1.md",
+      "sha256": "5674780aeadd87c981f9d897bfc412e24426842b358f57a742e14d87cecc24a4"
+    },
+    "security": {
+      "path": "/tmp/cfo-six-security-6a876c1f1.md",
+      "sha256": "5e0d680288f207b674a5c916435b888faccb9d4fdd617cef86f07fa2df728b96"
+    },
+    "security_variants": {
+      "path": "/tmp/cfo-six-security-6a876c1f1-graph-variants.md",
+      "sha256": "a0c33c1271b6c777497525c02dd480a7b9ae54d939e63676a8f9a99f86b351cd"
+    },
+    "local_source_proof": {
+      "path": "/tmp/cfo-six-local-source-proof-6a876c1f1.json",
+      "sha256": "0cfe7d61763522cf3252802d5a11c0a7d203b752feb04ef4789251fbb1eccdb4"
+    }
+  },
+  "adjudication_note": "Security variant subset is_active=False when all direct facts also False and global field omitted is coherent; author preserves positive control. Remaining measured contradictory variants pending repair."
+}
