@@ -43,7 +43,7 @@ from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCat
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolError
 from backend.services.finn_v2_responses_tool_relevance import FinnResponsesToolRelevanceGuard
 from backend.services.finn_v2_verified_turn_context import project_verified_turn
-from backend.services.finn_v2_bot_subject_claims import focused_bot_id, factual_named_latest_bot_decision
+from backend.services.finn_v2_bot_subject_claims import focused_bot_id, factual_named_latest_bot_decision, positive_bot_ids
 from backend.services.finn_v2_historical_paper_portfolio import (
     requested_historical_paper_day, render_historical_paper_portfolio, historical_time_zone,
 )
@@ -2718,9 +2718,7 @@ class FinnResponsesFrontDoor:
         owner_bot_plan_reads = (("read_active_setup", "read_linked_strategy",
                                 "read_linked_bot", "read_bot_status")
                                 if factual_named_decision else ())
-        explicit_bot_ids = {int(value) for value in re.findall(
-            r"\bbot\s*#?\s*(\d+)\b", message, re.I,
-        )}
+        explicit_bot_ids = positive_bot_ids(message)
         compared_pairs = {f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(message)}
         compared_assets = {pair.split("/", 1)[0] for pair in compared_pairs}
         multi_bot_asset = (next(iter(compared_assets))
@@ -2733,7 +2731,9 @@ class FinnResponsesFrontDoor:
         inputs = ({key: value for key, value in call.inputs.items()
                    if key not in {"bot_id", "pair", "quote_currency", "market_id", "asset"}}
                   | {"asset": multi_bot_asset}) if multi_bot_asset else (
-                     {"_latest_bot_decision_ids": multi_bot_ids}) if multi_bot_ids else call.inputs
+                     {"_latest_bot_decision_ids": multi_bot_ids}) if multi_bot_ids else {
+                         key: value for key, value in call.inputs.items()
+                         if key != "_latest_bot_decision_ids"}
         return replace(call, inputs={**inputs,
                                      **({"bot_id": named_bot_id} if named_bot_id is not None
                                         and not multi_bot_asset and not multi_bot_ids else {}),

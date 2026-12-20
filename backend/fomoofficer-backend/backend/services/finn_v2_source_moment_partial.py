@@ -376,7 +376,8 @@ def render_source_moment_partial(
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", question, re.I)
     )
     factual_pairs = factual_score_read_pairs(question, evidence)
-    requested_bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    requested_bot_ids = positive_bot_ids(question)
     completed = [item for item in evidence if item.get("status") == "completed"
                  and isinstance(item.get("data"), dict)]
     if len(requested_bot_ids) > 1:

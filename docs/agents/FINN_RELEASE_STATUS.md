@@ -8,6 +8,18 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ### Current combined local source — exact review pending
 
+Combined local `b2e21bbd93d113a390f44ac3ead3ec16787ca8bf` is **SOURCE_BLOCKED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-b2e21bbd9.md) and
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-b2e21bbd9.md)
+both reproduced a positive bot-subject error: an explicitly excluded bot could
+still enter a two-ID history selector and a single owner bot's decision could
+be lost to an unrelated page/model asset filter. The isolated successor
+`codex/cfo-positive-bot-scope` repairs the shared positive actor set across
+binding, execution, adapter and final answer; it is not a reviewed release
+candidate. The original 100-case matrix and b2e source reports remain intact.
+No combined backend/worker/provider, PR, deployment or CFO live verdict is
+claimed for the successor.
+
 The complete actual-producer repair is pinned as `4c49287f2b9e62fc57bade0cae7bee13b6b3c4a8`, branch `codex/cfo-unique-held-inventory`. It addresses all13 genuine defects from the complete100-turn provider review together: unique positive held Paper-parent selection, empty-target stock/ETF proof and continuation, complete explicit multi-bot decision reads, explicit-ID/history and missing-visible-score recovery, and personal position-risk source collection. The last real-read correction adds owner-bot-bound plan/strategy/status/inventory reads for the factual single-bot decision flow; missing/unknown IDs do not invent a plan read. Related same-bot conflict and mixed-question early-completion gaps were independently reproduced and closed before pin. Author targeted673tests, preservation281tests and final read-bundle16tests passed; independent interim probes13tests passed. These are source development checks, not whole-runtime acceptance.
 
 Root merged that pin locally with final released client92c in `codex/cfo-context-parity-integrated-92c`. Backend is byte-identical to4c492; frontend/mobile/ops/.github are byte-identical to92c. The original source/API/worker and every raw failed artifact remain unchanged. Original54journeys/100questions, rubric/assertions and authored19regressions are retained. Exact combined independent source/structural reviews, full backend, complete worker and real-provider100 are still pending. No new CFO PR/CI/deploy or live acceptance is claimed. On the exact unchanged92cfrontend tree, all eight scripts (typecheck, lint:i18n, test:i18n, test:commands, test:proposals, test:setups, audit:high, build) passed; generated development export was archived and the tracked92c export restored. This does not claim deployed identity for the local repair.

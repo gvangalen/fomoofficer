@@ -479,6 +479,10 @@ class ReviewToolAdapter:
                     if ((selector or {}).get("_latest_bot_decision_ids") is not None
                             and row.get("bot_id") not in (selector or {})["_latest_bot_decision_ids"]):
                         continue
+                    selected_bot_id = (selector or {}).get("bot_id")
+                    if (type(selected_bot_id) is int and selected_bot_id > 0
+                            and row.get("bot_id") != selected_bot_id):
+                        continue
                     if (asset and (selector or {}).get("_latest_bot_decision_ids") is None
                             and str(row.get("symbol") or "").upper().split("/", 1)[0]
                             != str(asset).upper().split("/", 1)[0]):
@@ -533,6 +537,14 @@ class ReviewToolAdapter:
                        or selected_feed_decision else
                        await self.repository.get_latest_bot_decisions_for_owner(user_id))
         requested_decision_ids = (selector or {}).get("_latest_bot_decision_ids")
+        requested_single_bot_id = (selector or {}).get("bot_id")
+        if (requested_decision_ids is None and type(requested_single_bot_id) is int
+                and requested_single_bot_id > 0 and (selector or {}).get("_latest_bot_decisions_only")):
+            # An owner bot ID is a stronger source subject than a page/model
+            # asset hint. Keep only that owner's actual actor before deciding
+            # whether its saved market matches the user's wording.
+            latest_rows = [row for row in latest_rows
+                           if row.get("bot_id") == requested_single_bot_id]
         if requested_decision_ids is not None:
             # The server binds an explicit two-bot comparison to both owner
             # IDs. Neither the model's first bot nor a single quoted market

@@ -35,6 +35,7 @@ def factual_named_latest_bot_decision(message: str) -> bool:
     """Complete read-only factual request for one explicitly identified bot."""
     return bool(re.fullmatch(
         r"\s*wat\s+was\s+het\s+laatste\s+besluit\s+van\s+bot\s*#?\s*\d+"
+        r"(?:\s*,\s*(?:niet|not|ohne)\s+bot\s*#?\s*\d+)?"
         r"\s*\?\s*(?:lees\s+alleen\s*\.)?\s*", message, re.I))
 
 

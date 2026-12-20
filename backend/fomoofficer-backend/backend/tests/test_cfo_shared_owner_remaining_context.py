@@ -83,6 +83,59 @@ def test_two_pair_legacy_asset_hint_cannot_narrow_execution_owner_ids():
     assert observed["selected_feed_decision_id"] is None
 
 
+def test_excluded_bot_never_enters_binder_executor_or_final_decision():
+    from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
+    question = "Wat was het laatste besluit van bot 11130, niet bot 11131? Lees alleen."
+    selected = FinnResponsesToolCatalog().validate("get_decision_history", {"asset": "BTC"})
+    selected = selected.__class__(**{**selected.__dict__, "inputs": {
+        "asset": "BTC", "bot_id": 11131,
+        "_latest_bot_decision_ids": [11130, 11131],
+        "_latest_bot_decisions_only": True}})
+    bound = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        selected, message=question, read_only=True)
+    assert bound.inputs["bot_id"] == 11130
+    assert "_latest_bot_decision_ids" not in bound.inputs
+    observed = {}
+    async def review_execute(**kwargs):
+        observed.update(kwargs)
+        return {"data": {"latest_bot_decisions": [{"bot_id": 11130, "symbol": "SOL"}]}}
+    service = object.__new__(FinnV2ToolExecutionService)
+    service.review_adapter = SimpleNamespace(execute=review_execute,
+        requested_review_id=lambda _message: None,
+        requested_week_start=lambda *_args, **_kwargs: None)
+    run = SimpleNamespace(message=question, client_context_json={"page": "/asset",
+        "symbol": "BTC", "feed_item_id": "stale-card"}, conversation_id=None)
+    asyncio.run(service._dispatch_tool(tool_name="read_review_history", user_id=7,
+        selector={"asset": "BTC", "_latest_bot_decisions_only": True,
+                  "_latest_bot_decision_ids": [11130, 11131]},
+        run=run, shared_state={}))
+    assert observed["asset"] is None and observed["selector"]["bot_id"] == 11130
+    assert "_latest_bot_decision_ids" not in observed["selector"]
+    assert observed["selected_feed_decision_id"] is None
+    observed.clear()
+    single_run = SimpleNamespace(message="Wat was het laatste besluit van bot 11130? Lees alleen.",
+        client_context_json={"page": "/asset", "symbol": "BTC"}, conversation_id=None)
+    asyncio.run(service._dispatch_tool(tool_name="read_review_history", user_id=7,
+        selector={"asset": "BTC", "bot_id": 11130, "_latest_bot_decisions_only": True},
+        run=single_run, shared_state={}))
+    assert observed["asset"] is None and observed["selector"]["bot_id"] == 11130
+    turn = public_turns("shared_owner_missing_visible_score_baseline")[0]
+    trace = deepcopy(turn["tool_trace"])
+    data = trace[0]["result"]["results"][0]["data"]
+    excluded = deepcopy(data["latest_bot_decisions"][0])
+    excluded.update(bot_id=11131, decision_id=3147, symbol="ETH", pair=None,
+                    bot_pair_bound=False, bot_pair_configured=False)
+    data["latest_bot_decisions"].append(excluded)
+    prepared = SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
+        response=SimpleNamespace(text=turn["answer"], tool_trace=trace,
+                                 turn_contract={"targets": []}, answer_kind="free_text",
+                                 uses_previous_response=False))
+    answer = _minimal_read_answer(message=question, prepared=prepared, owner_user_id=7,
+        conversation_id="public-positive-bot", user_time_zone="Europe/Amsterdam")
+    assert answer.status == "completed" and "Bot #11130" in answer.text
+    assert "11131" not in answer.text and "minstens één opgeslagen bot" not in answer.text
+
+
 def test_two_id_history_source_keeps_cross_asset_actors_and_missing_one_distinct():
     from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
     from backend.services.bot_service import BotService
@@ -106,7 +159,7 @@ def test_two_id_history_source_keeps_cross_asset_actors_and_missing_one_distinct
             return [row(11115, "ETH", None), row(11117, "BTC", 11),
                     row(11119, "SOL", 12)]
 
-        async def get_bot_decisions_in_window(self, user_id, start, end, *, asset=None):
+        async def get_bot_decisions_in_window(self, user_id, start, end, *, asset=None, bot_id=None):
             assert user_id == 7 and asset is None and start < end
             return [row(11115, "ETH", None), row(11117, "BTC", 11),
                     row(11119, "SOL", 12)]
@@ -121,6 +174,15 @@ def test_two_id_history_source_keeps_cross_asset_actors_and_missing_one_distinct
     decisions = result["data"].latest_bot_decisions
     assert {item["bot_id"] for item in decisions} == {11115, 11117}
     assert next(item for item in decisions if item["bot_id"] == 11115).get("pair") is None
+    single = asyncio.run(adapter.execute(user_id=7, asset=None,
+        selector={"bot_id": 11115, "_latest_bot_decisions_only": True}))
+    assert {item["bot_id"] for item in single["data"].latest_bot_decisions} == {11115}
+    assert single["data"].latest_bot_decisions[0].get("pair") is None
+    single_dated = asyncio.run(adapter.execute(user_id=7, asset=None, selector={
+        "bot_id": 11115, "_latest_bot_decisions_only": True,
+        "_decision_window_start_utc": "2026-12-20T00:00:00+00:00",
+        "_decision_window_end_utc": "2026-12-21T00:00:00+00:00"}))
+    assert {item["bot_id"] for item in single_dated["data"].referenced_bot_decisions} == {11115}
     missing = asyncio.run(adapter.execute(user_id=7, asset=None,
         selector={"_latest_bot_decisions_only": True,
                   "_latest_bot_decision_ids": [11115, 99999]}))

@@ -2189,8 +2189,8 @@ def _minimal_read_answer(
     # A decision-only question can be answered from the named bot's own
     # latest decision even when the owner history bundle also contains fills.
     # The incidental fill is not an execution claim about this decision.
-    latest_bot_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
-    from backend.services.finn_v2_bot_subject_claims import factual_named_latest_bot_decision
+    from backend.services.finn_v2_bot_subject_claims import factual_named_latest_bot_decision, positive_bot_ids
+    latest_bot_ids = positive_bot_ids(message)
     single_decision_only = factual_named_latest_bot_decision(message)
     if (source_only_paper_history and len(latest_bot_ids) in {1, 2}
             and (len(latest_bot_ids) == 2 or single_decision_only)
@@ -2641,7 +2641,8 @@ def _minimal_read_answer(
             position_subject=current_position_plan_request(message)) if supported(line)))
     if not known:
         return finalize(result)
-    explicit_bot_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    explicit_bot_ids = positive_bot_ids(message)
     read_explicit_bot = len(explicit_bot_ids) == 1 and any(
         item.get("status") == "completed" and isinstance(item.get("data"), dict)
         and ((item.get("scope") == "read_portfolio" and any(
