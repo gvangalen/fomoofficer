@@ -330,12 +330,17 @@ class FinnResponsesAnswerVerifier:
         else:
             return False
         pair=f'{asset}/{quote}'
+        aliases=[asset,pair,meta.get('display_name'),*(meta.get('aliases') or [])]
+        alias_pattern='|'.join(re.escape(value) for value in sorted(
+            {str(value) for value in aliases if value},key=len,reverse=True))
         def written_prices(text, *, answer_claim=False):
             values=set()
             currency=r"US\$|(?:USDT|USD|EUR)(?!\w)|[$€]"
             number=r"\d[\d.,]*"
             separator = r"(?<!\d)[.!?\n]|[.!?\n](?!\d)" if answer_claim else r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)"
-            clauses=re.split(separator,text.replace('*',''))
+            clauses=[clause for clause in re.split(separator,text.replace('*','')) if clause.strip()]
+            if not answer_claim and len(clauses)!=1:
+                return None  # Compound/corrective user text needs normal resolution.
             for clause in clauses:
                 claims=list(comparison.finditer(clause)) if answer_claim else []
                 if answer_claim and not claims:
@@ -347,17 +352,31 @@ class FinnResponsesAnswerVerifier:
                 clause_pairs=positive_trading_pair_mentions(clause)
                 if (meta.get('asset_class')=='crypto' and clause_pairs!={(asset,quote)}
                         or clause_pairs and clause_pairs!={(asset,quote)}):
+                    if claims:
+                        return None
                     continue
                 fields=list(re.finditer(
-                    rf"\b(?:koers|prijs|quote|notering|price)\b(?P<context>[^.!?;\n]{{0,45}}?)"
+                    rf"\b(?:koers|prijs|quote|notering|price)\b"
+                    rf"(?P<context>\s*(?:(?:van|voor)\s+(?:{alias_pattern})\s*)?"
+                    rf"(?:(?:is|was|van|op|staat\s+op|ligt\s+op)\s*)?)"
                     rf"(?:(?P<before>{currency})\s*(?P<value_before>{number})(?![\w.,]|\s+\d)|"
                     rf"(?P<value_after>{number})\s*(?P<after>{currency}))",clause,re.I))
-                for claim in claims:
-                    preceding=[field for field in fields if field.end()<=claim.start()]
-                    if not preceding or not re.fullmatch(
-                        r"[ ,;:]*(?:(?:dat|die|dit|de|het|that|this|it)\s+)?"
-                        r"(?:(?:is|ligt|staat|was)\s+)?",clause[preceding[-1].end():claim.start()],re.I):
+                if not fields:
+                    if claims:
                         return None
+                    continue
+                if '__price__' in clause.casefold() or '__asset__' in clause.casefold():
+                    return None
+                consumed=clause
+                for field in reversed(fields):
+                    consumed=consumed[:field.start()]+' __price__ '+consumed[field.end():]
+                consumed=re.sub(rf'(?<!\w)(?:{alias_pattern})(?!\w)','__asset__',consumed,flags=re.I)
+                base=r'(?:(?:de|het|een|mijn)\s+)?(?:__asset__[-\s]*)?__price__(?:\s+voor\s+__asset__)?'
+                form=(rf'{base}\s*[,;:]?\s*(?:(?:dat|die|dit|de|het|that|this|it)\s+)?'
+                      rf'(?:(?:is|ligt|staat|was)\s+)?{comparison.pattern}' if answer_claim
+                      else rf'(?:{base}|ik\s+bedoel\s+(?:een\s+)?__price__(?:\s+voor\s+__asset__)?)')
+                if not re.fullmatch(rf'\s*{form}\s*',consumed,re.I):
+                    return None
                 for match in fields:
                     if (re.search(r"\b(?:budget|kas|cash|saldo|inleg|bedrag|kostprijs)\b",match['context'],re.I)
                             or re.search(r"[-−]\s*$|\d",match['context'])):

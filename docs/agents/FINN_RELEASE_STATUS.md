@@ -117,6 +117,15 @@ price field and closed copula, not unrelated correct numbers. Whitespace-grouped
 user numbers cannot yield partial tokens. Red4failed retained; focused24pass.
 Fresh source/final full gates pending. No candidate or deployment in this batch.
 
+Frozen64a5 full backend8717passed/11existing skips, but its source block
+remains. Frozen45082 Architecture NOT CLEARED: an incompatible comparison
+clause could be skipped after a valid one; scoped Security no-blocker retained.
+No provider/deployment on45082. [Closed price proof](../operations/cfo-score-band-closed-price-proof-45082e91b.md)
+consumes every compared proposition and the simple explicit user price clause;
+wrong pair/extra subject/unsupported or compound wording cannot borrow another
+valid premise. Unsupported claims use existing source recovery. Focused28pass;
+all final independent/source/runtime/release gates remain pending.
+
 ## Retained preceding local integration history
 
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or

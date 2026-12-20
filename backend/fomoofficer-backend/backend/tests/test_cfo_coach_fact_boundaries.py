@@ -934,3 +934,14 @@ def test_user_price_comparison_never_borrows_another_instrument_or_unmatched_ans
 def test_user_comparison_cannot_borrow_a_price_from_another_clause_or_partial_group(message,answer):
     quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='AAPL',pair=None,market_id=None,quote_currency='USD',price=80)},)
     assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(answer,quote,user_message=message)
+
+
+@pytest.mark.parametrize('message,answer',[
+    ('De AAPL-prijs is $90.','De AAPL-quote is $80; dat is lager dan je zegt. De AAPL/EUR-koers is €70; dat is ook lager dan je zegt.'),
+    ('De AAPL-prijs is $90.','De AAPL-quote is $80; dat is lager dan je zegt. AAPL is $100; dat is lager dan je zegt.'),
+    ('De AAPL-prijs is niet $100 maar $70.','De AAPL-quote is $80; dat is lager dan je zegt.'),
+    ('De AAPL-prijs is $100. Nee, die is $70.','De AAPL-quote is $80; dat is lager dan je zegt.'),
+])
+def test_every_user_and_answer_price_proposition_must_be_fully_bound(message,answer):
+    quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='AAPL',pair=None,market_id=None,quote_currency='USD',price=80)},)
+    assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(answer,quote,user_message=message)
