@@ -2189,12 +2189,13 @@ def _minimal_read_answer(
     # A decision-only question can be answered from the named bot's own
     # latest decision even when the owner history bundle also contains fills.
     # The incidental fill is not an execution claim about this decision.
-    from backend.services.finn_v2_bot_subject_claims import factual_named_latest_bot_decision, positive_bot_ids
+    from backend.services.finn_v2_bot_subject_claims import factual_named_latest_bot_fields, positive_bot_ids
     latest_bot_ids = positive_bot_ids(message)
-    single_decision_only = factual_named_latest_bot_decision(message)
+    single_decision_fields = factual_named_latest_bot_fields(message)
     if (source_only_paper_history and len(latest_bot_ids) in {1, 2}
-            and (len(latest_bot_ids) == 2 or single_decision_only)
-            and not re.search(r"\b(?:cash|kas|portefeuille|portfolio|risicoprofiel|"
+            and (len(latest_bot_ids) == 2 and not re.search(r"\b(?:cash|kas)\b", message, re.I)
+                 or len(latest_bot_ids) == 1 and single_decision_fields)
+            and not re.search(r"\b(?:portefeuille|portfolio|risicoprofiel|"
                               r"profiel|waarde|kostprijs|kostbasis|waardering|"
                               r"score|koers|marktprijs|stop(?:loss)?)\b", message, re.I)
             and re.search(r"\b(?:laatst\w*|latest)\b", message, re.I)
@@ -2229,6 +2230,15 @@ def _minimal_read_answer(
         if own_decisions and coherent and not current_owner_source_conflicts(current, question=message):
             typed = _multi_bot_decision_partial(message, list(current), latest_bot_ids,
                 user_time_zone=user_time_zone, allow_single=True)
+            if typed and len(latest_bot_ids) == 1 and re.match(r"\s*ik\s+wil\s+niet\s+kopen\s+met\s+bot\b", message, re.I):
+                typed = typed.replace(f"Bot #{next(iter(latest_bot_ids))}",
+                                      f"bot {next(iter(latest_bot_ids))}", 1)
+            if typed and single_decision_fields == frozenset({"decision", "cash"}) and len(latest_bot_ids) == 1:
+                from backend.services.finn_v2_guided_read_scope import known_read_facts
+                cash_lines = [line for line in known_read_facts(message, current, "nl", user_time_zone)
+                              if line.startswith("Je volledige Paper-portefeuille heeft ")
+                              and " kas" in line]
+                typed = typed + "\n\n" + cash_lines[0] if len(cash_lines) == 1 else None
             relation_question = ("Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten "
                                  "laten controleren?" if len(latest_bot_ids) == 2 else None)
             delivered = typed + "\n\n" + relation_question if typed and relation_question else typed

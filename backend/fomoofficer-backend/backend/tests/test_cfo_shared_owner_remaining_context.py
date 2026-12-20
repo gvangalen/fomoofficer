@@ -191,8 +191,17 @@ def test_mixed_cash_question_binds_owner_bot_before_page_asset_without_completin
             uses_previous_response=False))
     final = _minimal_read_answer(message=question, prepared=prepared, owner_user_id=7,
         conversation_id="public-mixed-cash", user_time_zone="Europe/Amsterdam")
-    assert "bot 11130" in final.text and "€740,00 kas" in final.text
-    assert "Welke opgeslagen bot" not in final.text
+    assert final.status == "completed" and "bot #11130" in final.text.casefold()
+    assert "€740,00 kas" in final.text
+    assert all(term not in final.text.casefold() for term in (
+        "uitvoeringsboeking", "kostprijs", "welk opgeslagen plan", "welke opgeslagen bot"))
+    negated_action = _minimal_read_answer(
+        message="Ik wil niet kopen met bot 11130. Wat was zijn laatste besluit? Lees alleen.",
+        prepared=prepared, owner_user_id=7, conversation_id="public-negated-buy-decision",
+        user_time_zone="Europe/Amsterdam")
+    assert negated_action.status == "completed"
+    assert "bot 11130" in negated_action.text.casefold()
+    assert "welk opgeslagen plan" not in negated_action.text.casefold()
     missing_cash = deepcopy(source)
     missing_cash["results"] = [row for row in source["results"] if row["scope"] != "read_portfolio"]
     prepared.response.tool_trace = [{"name": bound.name, "result": missing_cash}]
@@ -213,13 +222,31 @@ def test_mixed_cash_question_binds_owner_bot_before_page_asset_without_completin
         prepared=prepared, owner_user_id=7, conversation_id="public-mixed-live-cash",
         user_time_zone="Europe/Amsterdam")
     assert "€740,00 kas" not in live.text
+    extra_topic = _minimal_read_answer(
+        message="Wat was het laatste besluit van bot 11130 en hoeveel cash heb ik en wat is mijn risicoprofiel? Lees alleen.",
+        prepared=prepared, owner_user_id=7, conversation_id="public-mixed-extra",
+        user_time_zone="Europe/Amsterdam")
+    assert extra_topic.status != "completed"
+    missing_decision = deepcopy(source)
+    missing_decision["results"] = [row for row in source["results"]
+        if row["scope"] != "read_review_history"]
+    prepared.response.tool_trace = [{"name": bound.name, "result": missing_decision}]
+    no_decision = _minimal_read_answer(message=question, prepared=prepared,
+        owner_user_id=7, conversation_id="public-mixed-missing-decision",
+        user_time_zone="Europe/Amsterdam")
+    assert no_decision.status != "completed"
+    assert "laatste opgeslagen besluit is" not in no_decision.text
 
 
 def test_negated_buy_action_does_not_exclude_its_named_owner_bot():
-    from backend.services.finn_v2_bot_subject_claims import focused_bot_id, positive_bot_ids
+    from backend.services.finn_v2_bot_subject_claims import (
+        factual_named_latest_bot_fields, focused_bot_id, positive_bot_ids,
+    )
     question = "Ik wil niet kopen met bot 11130. Wat was zijn laatste besluit? Lees alleen."
     assert positive_bot_ids(question) == {11130}
     assert focused_bot_id(question, None) == 11130
+    assert factual_named_latest_bot_fields(question) == frozenset({"decision"})
+    assert not factual_named_latest_bot_fields(question + " En mijn portefeuille?")
     assert positive_bot_ids("Bot 11130, niet bot 11131: wat was hun besluit?") == {11130}
     selected = FinnResponsesToolCatalog().validate("get_decision_history", {"asset": "BTC"})
     bound = FinnResponsesFrontDoor._bind_bot_decision_evidence(

@@ -6,6 +6,21 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen e41 — SOURCE_BLOCKED; typed factual successor in development
+
+Combined `e41d9086737bc8196ac51a3d379b6ee277b7e667` is **SOURCE_BLOCKED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-e41d90867.md)
+confirmed that a completed owner decision plus completed Paper cash read ended
+as a clarification with incidental fill and an unrequested plan question.
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-e41d90867.md)
+found no additional authority bypass but did not clear the functional blocker.
+The isolated `codex/cfo-typed-decision-cash` successor projects only the
+explicitly requested decision and cash from current typed owner sources, with
+normal fact, clock, entity and turn-contract checks. Its six-module targeted
+slice passed 334 tests. Independent exact-pin reviews, whole backend, worker,
+provider100, CI, deployment and live QA remain pending. The original matrix
+and rubric are unchanged; e41 and its failed answer are retained.
+
 ### Current combined local source — exact review pending
 
 Combined `d283fea7146f48db50c9b232ff6dedb697e6e75c` is **SOURCE_BLOCKED**.
