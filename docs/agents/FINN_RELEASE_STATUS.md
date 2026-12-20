@@ -40,6 +40,14 @@ Frozen `6b138fa8320ad3e18d1378c51ee7942236e0982f` remains **NOT_ACCEPTED_SOURCE*
 
 Correction branch `codex/cfo-known-context-closed-question-20261220` replaces every arbitrary question tail in page authority with whole, coordinated, bounded property/state clauses. Unknown residual question/name text uses ordinary owner resolution. New full-controller negatives include both disclosed questions and the physical-page equivalent. Original assertions remain unchanged; six complete modules pass1,414/325warnings/no skips/failures. Fresh exact-source independent review and all full final gates remain required. No runtime candidate, deployment or new live acceptance.
 
+## Whole-message reference correction — local only
+
+Frozen `6830abe550ba802d1bec0fd9a8fd7b46eba7ef58` remains **NOT_ACCEPTED_SOURCE** in [QA](../operations/cfo-six-source-qa-6830abe55.md) and [Security](../operations/cfo-six-security-6830abe55.md). Scoped [Architecture](../operations/cfo-six-architecture-6830abe55.md) cleared the local comma-tail change; subsequent design review agreed the whole message must be covered. An identity in a later sentence still bypassed first-clause-only proof. Broad original-focused tests passed3,200/326warnings, but this is not source clearance. No fullbackend/wholeworker/provider was dispatched on6830.
+
+The preceding6b fullbackend finished9,157passed/11existing skips/0fail; complete canonical worker command exited0 with18/18contracts,28registry and all extra migration/DCA/replay checks, zero broker orders/Live calls/production connections. These passes remain retained development evidence on rejected6b, not final release gates.
+
+Correction branch `codex/cfo-known-context-whole-message-20261220` replaces local suffix acceptance with complete-message clause coverage, including prefixes and all later sentences. Only fully parsed bot/page references, bounded same-subject property requests, source-availability statements and read-only instructions may confer page authority. Unknown text anywhere falls back to ordinary owner resolution. Existing weekday-plan references retain their separate owner schedule verification. Both later naming sentences, Security counterexamples and a prefix-name control are added without changing original assertions. Fresh exact-source reviews and final full gates remain required; no main/deploy/new live acceptance.
+
 ## Active integrated candidate — TERMINAL_NOT_ACCEPTED
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
