@@ -2114,21 +2114,37 @@ def _minimal_read_answer(
         or clause.action_polarity not in {"read", "evaluate"} for clause in clause_facts)
     from backend.services.finn_v2_guided_read_scope import known_read_facts, current_owner_source_conflicts, conflict_safe_read_evidence
     from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    def source_supported(text,evidence):
+        return (current_source_moments_supported(text,evidence,question=message,typed_recovery=True,user_time_zone=user_time_zone)
+            and FinnResponsesAnswerVerifier._saved_entity_type_supported(text,evidence,user_message=message)
+            and FinnResponsesAnswerVerifier._profile_presence_claim_supported(text,evidence)
+            and FinnResponsesAnswerVerifier._price_relation_claim_supported(text,evidence,user_message=message)
+            and FinnResponsesAnswerVerifier._amounts_supported(answer=text,message=message,previous_answer='',evidence=evidence)
+            and FinnResponsesAnswerVerifier._currency_units_supported(answer=text,message=message,previous_answer='',evidence=evidence))
+
     def finalize(result):
         if (result.status != 'unavailable' and getattr(prepared, 'proposal_analysis', None) is None
                 and facts.action_polarity in {'read','evaluate'} and not mutation_requested
                 and re.search(r'\b(?:plan\w*|setup\w*|strateg\w*|bot\w*|positie\w*|position\w*|portefeuille|portfolio)\b',message,re.I)
-                and current_owner_source_conflicts(current,question=message)):
+                and current_owner_source_conflicts(current,question=partial_question)):
             # This final boundary applies to every completing recovery path.
             # Retain independent plan/score facts, never a contradicted bot join
             # or a Paper valuation from an explicitly Live source declaration.
-            independent = conflict_safe_read_evidence(message,current)
+            independent = conflict_safe_read_evidence(partial_question,current)
+            if result.reason=='current_plan_source_resolved':
+                from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
+                resolved=resolve_current_plan_sources(message,current,getattr(prepared.response,'turn_contract',None) or {},
+                    previous=getattr(prepared,'previous_response',None),owner_user_id=owner_user_id,conversation_id=conversation_id)
+                projected=render_resolved_plan_sources(resolved,user_time_zone=user_time_zone) if resolved and resolved.get('status')=='conflicting_relevant_sources' else None
+                if projected and result.text==projected and source_supported(projected,current) and FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=projected,message=message,previous_answer='',evidence=independent):
+                    return result
             assets = mentioned_catalog_symbols(message)
             pairs = sorted({row['data'].get('pair') for row in independent
                 if row.get('scope') in {'read_active_setup','read_asset_scores'}
                 and isinstance(row.get('data'),dict) and isinstance(row['data'].get('pair'),str)
                 and (not assets or row['data'].get('symbol') in assets)})
-            bot_ids = set(re.findall(r'\bbot\s*#?\s*(\d+)\b',message,re.I))
+            bot_ids = set(re.findall(r'\bbot\s*#?\s*(\d+)\b',partial_question,re.I))
             subjects=[]
             for pair in pairs:
                 base,quote=pair.split('/',1)
@@ -2143,13 +2159,7 @@ def _minimal_read_answer(
                       or isinstance(row.get('data'),dict) and row['data'].get('pair') == pair),
                 getattr(prepared,'locale','nl'), user_time_zone)))
             draft='\n'.join(lines)
-            if not (current_source_moments_supported(draft,independent,question=message,
-                    typed_recovery=True,user_time_zone=user_time_zone)
-                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(draft,independent,user_message=message)
-                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(draft,independent)
-                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(draft,independent,user_message=message)
-                    and FinnResponsesAnswerVerifier._amounts_supported(answer=draft,message=message,previous_answer='',evidence=independent)
-                    and FinnResponsesAnswerVerifier._currency_units_supported(answer=draft,message=message,previous_answer='',evidence=independent)):
+            if not source_supported(draft,independent):
                 lines=[]
             if re.search(r'automatische\s+stop|stopbescherming|actieve\s+stoporder',message,re.I):
                 lines.append('Dit bevestigt geen automatische stopbescherming; ook de valuta van een eventueel stopniveau is hiermee niet bevestigd.')

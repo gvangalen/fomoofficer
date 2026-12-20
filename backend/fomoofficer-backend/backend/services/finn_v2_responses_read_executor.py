@@ -270,6 +270,12 @@ class FinnResponsesReadExecutor:
                     # The personal outlook names Paper cash and positions. A
                     # mixed Paper/Live projection cannot provide those totals.
                     selector = {**selector, "environment": "paper"}
+            if read_tool == "read_portfolio" and call.name == "get_personal_coaching_context":
+                from backend.services.finn_v2_coach_source_fallback import _account_plan_request_consumed
+                question = getattr(self, "account_plan_question", None)
+                if (_account_plan_request_consumed(question)
+                        and re.search(r"\bPaper[-\s]?(?:portefeuille|portfolio)\b", question, re.I)):
+                    selector = {"environment": "paper"}  # Explicit user mode, never the page.
             if position_scope and read_tool == "read_portfolio":
                 selector = {"environment": "paper"}
             if (read_tool == "read_review_history" and call.name == "get_closed_trade_review"

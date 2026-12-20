@@ -83,3 +83,26 @@ def test_existing_read_executor_finishes_owner_held_plan_reads(bad,monkeypatch,i
         changed=[r for r in result['results'] if r.get('reason')=='account_held_plan_parent_changed']
         assert bool(changed)==(bad in {'changed_parent','changed_market','changed_band','changed_strategy'})
         if changed:assert changed[0]['data'] is None
+
+
+def test_explicit_paper_account_read_does_not_mix_same_owner_live_bots():
+    f,rows=fixture();projections={r['scope']:deepcopy(r['data']) for r in rows}
+    parent=projections['read_active_setup'];projections['read_active_asset']={k:parent[k] for k in ('symbol','pair','quote_currency','market_id')}
+    paper=deepcopy(projections['read_portfolio']);paper['environment']='paper'
+    mixed=deepcopy(paper);mixed['environment']=None
+    mixed['bots'].append({**mixed['bots'][0],'bot_id':999,'is_live':True})
+    calls=[]
+    async def execute_tool(**kwargs):
+        calls.append(kwargs);scope=kwargs['tool_name']
+        data=(paper if kwargs['selector'].get('environment')=='paper' else mixed) if scope=='read_portfolio' else projections.get(scope,{})
+        return SimpleNamespace(result=deepcopy(data),success=True,as_of=None,selector=kwargs['selector'],
+            availability='available',freshness_status='fresh',source='public_owner_fixture',
+            asset='ETH' if scope in DEPENDENT else None,error_codes=[])
+    executor=FinnResponsesReadExecutor(session=object(),user_id=7,run_id='mixed-owner-paper')
+    executor.reads=SimpleNamespace(execute_tool=execute_tool);executor.account_plan_question=f['question']
+    result=asyncio.run(executor(FinnResponsesToolCatalog().validate('get_personal_coaching_context',{})))
+    portfolio=next(c for c in calls if c['tool_name']=='read_portfolio')
+    assert portfolio['selector']=={'environment':'paper'}
+    assert {c['tool_name'] for c in calls if c['tool_name'] in DEPENDENT}==DEPENDENT
+    assert all(c['user_id']==7 for c in calls)
+    assert not any(bot.get('is_live') is True for r in result['results'] if r['scope']=='read_portfolio' for bot in r['data']['bots'])

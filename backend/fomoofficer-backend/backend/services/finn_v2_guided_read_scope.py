@@ -1416,23 +1416,29 @@ def _current_question_source_rows(question, evidence):
         bot_parents.update(row['setup_id'] for row in candidates if isinstance(row,dict)
             and type(row.get('bot_id')) is int and row['bot_id'] in bot_ids
             and type(row.get('setup_id')) is int and row['setup_id']>0)
-    def relevant(parent):
-        if assets and parent.get('symbol') not in assets:
-            return False
-        children=parent.get('linked_bots')
-        selected = isinstance(children,list) and any(isinstance(child,dict) and child.get('bot_id') in bot_ids
-                       for child in children)
-        if bot_ids and not assets and not pairs:
-            return selected or parent.get('setup_id') in bot_parents
-        return (not pairs or not parent.get('pair') or tuple(str(parent['pair']).split('/')) in pairs or selected)
-    relevant_bots=set(bot_ids)
-    for item in evidence:
-        data=item.get('data')
-        if item.get('scope')=='read_saved_setup_inventory' and isinstance(data,dict) and isinstance(data.get('setups'),list):
-            for parent in data['setups']:
-                if isinstance(parent,dict) and relevant(parent) and isinstance(parent.get('linked_bots'),list):
-                    relevant_bots.update(child['bot_id'] for child in parent['linked_bots']
-                        if isinstance(child,dict) and type(child.get('bot_id')) is int and child['bot_id']>0)
+    parents=[parent for item in evidence if item.get('scope')=='read_saved_setup_inventory'
+        and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+        and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups'] if isinstance(parent,dict)]
+    def child_ids(parent,field,key):
+        children=parent.get(field)
+        return {child[key] for child in children if isinstance(child,dict) and type(child.get(key)) is int and child[key]>0} if isinstance(children,list) else set()
+    def primary(parent):
+        if bot_ids:
+            return bool(child_ids(parent,'linked_bots','bot_id') & bot_ids) or parent.get('setup_id') in bot_parents
+        return (not assets or parent.get('symbol') in assets) and (not pairs or not parent.get('pair')
+            or tuple(str(parent['pair']).split('/')) in pairs)
+    selected={id(parent) for parent in parents if primary(parent)}
+    relevant_bots=set(bot_ids);relevant_strategies=set()
+    changed=True
+    while changed:
+        changed=False
+        for parent in parents:
+            bots=child_ids(parent,'linked_bots','bot_id');strategies=child_ids(parent,'linked_strategies','strategy_id')
+            if id(parent) in selected or bots & relevant_bots or strategies & relevant_strategies:
+                before=(len(selected),len(relevant_bots),len(relevant_strategies))
+                selected.add(id(parent));relevant_bots.update(bots);relevant_strategies.update(strategies)
+                changed |= before!=(len(selected),len(relevant_bots),len(relevant_strategies))
+    def relevant(parent):return id(parent) in selected
     scoped=[]
     for item in evidence:
         data=item.get('data')
@@ -1453,10 +1459,24 @@ def conflict_safe_read_evidence(question, evidence):
     """Retain independent observations only for an attested exact instrument."""
     from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
     assets=mentioned_catalog_symbols(question);requested=positive_trading_pair_mentions(question)
+    ids={int(value) for value in re.findall(r'\bbot\s*#?\s*(\d+)\b',question,re.I)}
+    permit_instruments=True
+    if ids and not assets and not requested:
+        subjects=set()
+        for item in evidence:
+            data=item.get('data')
+            if item.get('status')!='completed' or not isinstance(data,dict):continue
+            bots=data.get('bots',[]) if item.get('scope')=='read_portfolio' and isinstance(data.get('bots'),list) else [data] if item.get('scope') in {'read_linked_bot','read_bot_status'} else []
+            for bot in bots:
+                if not isinstance(bot,dict) or type(bot.get('bot_id')) is not int or bot['bot_id'] not in ids:continue
+                symbol=bot.get('symbol');quote=bot.get('quote_currency') or bot.get('price_quote_currency')
+                if symbol and quote:subjects.add((symbol,quote))
+        permit_instruments=len(subjects)==1
+        requested=subjects if permit_instruments else set()
     anchors={}; safe=[]
     for item in evidence:
         data=item.get('data')
-        if item.get('scope')!='read_active_asset' or item.get('status')!='completed' or not isinstance(data,dict):
+        if not permit_instruments or item.get('scope')!='read_active_asset' or item.get('status')!='completed' or not isinstance(data,dict):
             continue
         symbol,quote=data.get('symbol'),data.get('quote_currency');market=data.get('market_id')
         meta=DEFAULT_ASSET_CATALOG.get(symbol) or {};kind=meta.get('asset_class');pair=(symbol,quote)
@@ -1476,12 +1496,19 @@ def conflict_safe_read_evidence(question, evidence):
                     and data.get('pair')==f'{pair[0]}/{pair[1]}' and data.get('market_id')==market
                     and type(data.get('market_id')) is type(market)):
                 safe.append(item)
-    for item in evidence:
-        data=item.get('data')
-        if (item.get('scope')=='read_portfolio' and item.get('status')=='completed' and isinstance(data,dict)
-                and data.get('environment') in (None,'paper') and isinstance(data.get('bots'),list)
-                and all(isinstance(bot,dict) and bot.get('is_live') is False for bot in data['bots'])):
-            safe.append(item)
+    portfolios=[item for item in evidence if item.get('scope')=='read_portfolio' and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
+    selected_ids=set(ids)
+    if not selected_ids:
+        selected_ids={bot['bot_id'] for item in portfolios for bot in item['data'].get('bots',[])
+            if isinstance(bot,dict) and type(bot.get('bot_id')) is int and (not assets or bot.get('symbol') in assets)}
+    contradicted=any(item['data'].get('environment') not in (None,'paper')
+        or any(not isinstance(bot,dict) or (bot.get('bot_id') in selected_ids and bot.get('is_live') is not False)
+               for bot in item['data'].get('bots',[])) for item in portfolios
+        if isinstance(item['data'].get('bots'),list) and any(isinstance(bot,dict) and bot.get('bot_id') in selected_ids for bot in item['data']['bots']))
+    if not contradicted:
+        safe.extend(item for item in portfolios if item['data'].get('environment') in (None,'paper')
+            and isinstance(item['data'].get('bots'),list)
+            and all(isinstance(bot,dict) and bot.get('is_live') is False for bot in item['data']['bots']))
     return tuple(safe)
 
 
@@ -1506,6 +1533,7 @@ def current_owner_source_conflicts(evidence, *, question=''):
                or (data.get('environment')=='live' and bot.get('is_live') is False) for bot in bots):
             conflicts.add('portfolio_environment')
         direct_bots.extend(bots)
+    actor_parents={}
     for item in rows:
         if item.get('scope') != 'read_saved_setup_inventory':
             continue
@@ -1527,6 +1555,9 @@ def current_owner_source_conflicts(evidence, *, question=''):
                             or child[key]<=0 or child[key] in seen):
                         conflicts.add('child_identity');continue
                     seen.add(child[key])
+                    identity=(field,child[key]);parent_id=parent.get('setup_id')
+                    if identity in actor_parents and actor_parents[identity]!=parent_id:conflicts.add('child_multiple_parents')
+                    actor_parents[identity]=parent_id
                     if field=='linked_bots' and (type(child.get('strategy_id')) is not int
                             or child['strategy_id']<=0 or type(child.get('is_live')) is not bool):
                         conflicts.add('child_identity')
@@ -1537,8 +1568,16 @@ def current_owner_source_conflicts(evidence, *, question=''):
                         for actual in direct_bots:
                             if actual.get('bot_id') != child['bot_id']:
                                 continue
+                            if type(actual.get('bot_id')) is not int:
+                                conflicts.add('child_direct_identity')
+                            if any(k in actual and actual[k] is not None and (actual[k]!=expected[k]
+                                   or type(actual[k]) is not type(expected[k])) for k in ('setup_id',)):
+                                conflicts.add('child_direct_parent')
                             if actual.get('symbol') is None:
-                                continue  # Unbound legacy metadata grants no current join.
+                                continue  # Unbound legacy instrument metadata grants no current join.
+                            if any(k in actual and actual[k] is not None and (actual[k]!=expected[k]
+                                   or type(actual[k]) is not type(expected[k])) for k in ('pair','quote_currency','market_id')):
+                                conflicts.add('child_direct_instrument')
                             if actual['symbol'] != parent.get('symbol'):
                                 conflicts.add('child_direct_identity');continue
                             if any(k in child and k in actual and (child[k]!=actual[k]

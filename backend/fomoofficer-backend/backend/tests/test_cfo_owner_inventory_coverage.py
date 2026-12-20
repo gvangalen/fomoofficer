@@ -262,7 +262,39 @@ def test_exact_bot_question_does_not_inherit_unrelated_owner_conflict():
     from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
     rows=inventories()
     other=deepcopy(rows[0]['data']['setups'][0]);other.update(setup_id=8,name='Ander plan')
-    other['linked_bots']=[dict(bot_id=999,strategy_id=12,is_live=False,setup_id=888)]
+    other['linked_bots']=[dict(bot_id=999,strategy_id=777,is_live=False,setup_id=888)]
+    other['linked_strategies']=[dict(strategy_id=777,name='Andere strategie')]
     rows[0]['data']['setups'].append(other);rows[0]['data']['setup_count']=2
     assert not current_owner_source_conflicts(tuple(rows),question='Waarom koopt bot 31 niet?')
     assert current_owner_source_conflicts(tuple(rows),question='Waarom koopt bot 999 niet?')
+
+
+@pytest.mark.parametrize('bad',['portfolio_float','portfolio_parent','linked_parent','linked_pair','shared_actor_parent','bot_extra_asset'])
+def test_full_conflict_boundary_keeps_typed_actor_edges_and_bot_fact_scope(bad):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        data=row.get('data') or {}
+        if bad=='portfolio_float' and row['scope']=='read_portfolio':data['bots'][0]['bot_id']=float(data['bots'][0]['bot_id'])
+        if bad=='portfolio_parent' and row['scope']=='read_portfolio':data['bots'][0]['setup_id']=999
+        if bad=='linked_parent' and row['scope']=='read_linked_bot':data['setup_id']=999
+        if bad=='linked_pair' and row['scope']=='read_linked_bot':data['pair']='AAPL/EUR'
+        if bad=='shared_actor_parent' and row['scope']=='read_saved_setup_inventory' and data['asset_filter'] is None:
+            other=deepcopy(data['setups'][0]);other.update(setup_id=999,name='Tweede BTC plan',symbol='BTC',pair='BTC/EUR',quote_currency='EUR',market_id=2)
+            data['setups'].append(other);data['setup_count']+=1
+        if bad=='bot_extra_asset' and row['scope']=='read_saved_setup_inventory':data['setups'][0]['linked_bots'][0]['setup_id']=999
+    if bad=='bot_extra_asset':
+        sol=json.loads((Path(__file__).parent/'fixtures/cfo_current_score_owner_read_context.json').read_text())
+        for scope in ('read_active_asset','read_active_setup','read_asset_scores'):
+            extra=next(r for c in sol['tool_trace'] for r in c.get('result',{}).get('results',[]) if r['scope']==scope)
+            trace[0]['result']['results'].append(extra)
+        f['question']='Waarom koopt bot 8283 niet? Lees alleen.';f['turn_contract']['question']=f['question']
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(trace),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-final-actor-scope',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required',answer.text
+    assert 'Wacht met bijkopen volgens dit plan' not in answer.text
+    assert '90–100' not in answer.text
+    if bad=='bot_extra_asset':assert 'SOL/EUR' not in answer.text
