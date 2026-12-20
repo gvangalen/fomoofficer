@@ -2112,6 +2112,23 @@ def _minimal_read_answer(
                     for clause in re.split(r"[.!?;]\s*", message) if clause.strip()]
     mutation_requested = any(clause.financial_execution_intent
         or clause.action_polarity not in {"read", "evaluate"} for clause in clause_facts)
+    # A completed Paper fill is historical execution evidence with a distinct
+    # event clock, record clock and optional decision link. Model prose cannot
+    # attest that relationship by changing the wording or clock format. Use
+    # the existing typed owner-source partial and its normal fact/turn checks.
+    source_only_paper_history = (
+        getattr(prepared, "proposal_analysis", None) is None
+        and getattr(prepared.response, "answer_kind", "free_text") == "free_text"
+        and facts.action_polarity in {"read", "evaluate"}
+        and not facts.financial_execution_intent and not mutation_requested
+        and any(any(row.get("scope") == "read_review_history"
+                    and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)
+                    and row["data"].get("paper_fills")
+                    for row in (call.get("result") or {}).get("results") or []
+                    if isinstance(row, dict))
+                for call in prepared.response.tool_trace)
+    )
     from backend.services.finn_v2_guided_read_scope import known_read_facts, current_owner_source_conflicts, conflict_safe_read_evidence
     from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
     def source_supported(text,evidence):
@@ -2270,6 +2287,10 @@ def _minimal_read_answer(
         "Ik kan de bronmomenten in dit antwoord niet verifiëren.",
     }:
         result = replace(result, status="unavailable", reason="source_answer_unavailable")
+    if source_only_paper_history and result.status == "completed":
+        result = FinnResponsesVerifiedAnswer(
+            "unavailable", "", "source_moment_conflicts_with_source", current,
+        )
     references = [(call.get("result") or {}).get("workspace_bot_reference")
                   for call in prepared.response.tool_trace
                   if (call.get("result") or {}).get("workspace_bot_reference")]
@@ -2314,7 +2335,8 @@ def _minimal_read_answer(
             or facts.financial_execution_intent
             or mutation_requested
             or not str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
-            or not set(facts.explicit_entities) & {"plan", "setup", "strategy", "portfolio", "bot"}):
+            or not (source_only_paper_history or set(facts.explicit_entities)
+                    & {"plan", "setup", "strategy", "portfolio", "bot"})):
         return finalize(result)
     source_questions = [partial_question]
     from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG

@@ -280,6 +280,20 @@ def test_saved_description_literal_cannot_launder_free_execution_claim(claim):
         question='Wanneer werd de order uitgevoerd?',user_time_zone='Europe/Amsterdam')
 
 
+@pytest.mark.parametrize('clock',(
+    '2026-11-27T10:09:17+00:00', '10:09:17 GMT',
+    '10:09:17+00:00', '10:09:17Z', '10:09:17+0000',
+))
+def test_free_paper_event_alternate_zone_forms_require_typed_proof(clock):
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    rows=(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[dict(
+        execution_id=176,bot_id=10303,executed_at='2026-11-27T09:09:17+00:00',
+    )])),)
+    answer=f'De Paperboekhouding registreert een aankoop om {clock}.'
+    assert not current_source_moments_supported(answer,rows,
+        question='Wanneer werd de order uitgevoerd?',user_time_zone='Europe/Amsterdam')
+
+
 def test_model_quotes_cannot_hide_a_wrong_paper_event_clock():
     from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
     rows=(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[dict(

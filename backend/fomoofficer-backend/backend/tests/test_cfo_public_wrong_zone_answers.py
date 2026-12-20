@@ -57,3 +57,30 @@ def test_corrected_free_compound_clock_uses_typed_source_completion():
     assert '€8,00' in answer.text and '€10,00' in answer.text
     assert 'gepland' in answer.text and 'zonder vastgelegde besliskoppeling' in answer.text
     assert '10:09:17 UTC' not in answer.text
+
+
+@pytest.mark.parametrize('claim',(
+    'De Paperboekhouding registreert een aankoop om 2026-11-27T10:09:17+00:00.',
+    'De transactie vond om 10:09:17 GMT plaats.',
+    'De order werd om 10:09:17Z uitgevoerd.',
+    'De Paper-aankoop was om 10:09:17+0000.',
+    'De uitvoering was rond het middaguur.',
+    'De Paperboekhouding noemt 17:12:58 CET als tijd van de aankoop.',
+))
+def test_historical_paper_fill_answer_uses_owner_typed_facts_regardless_of_model_clock(claim):
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.tests.test_cfo_runtime_parent_regressions import prepared_read
+    fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
+    case=next(row for row in fixture['cases'] if row['id']=='historical_link_paper_ledger_clock')
+    old='de Paper-ledger registreert een aankoop van **0,1 BTC voor €10** om **10:09:17 UTC**.'
+    raw=case['answer'].replace(old,claim)
+    assert raw != case['answer']
+    answer=_minimal_read_answer(message=case['question'],
+        prepared=prepared_read(case['question'],raw,case['tool_trace']),
+        owner_user_id=7,conversation_id='synthetic-ledger-clock',
+        user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required'
+    assert claim not in answer.text
+    assert '2026-11-27 10:09:17 CET' in answer.text
+    assert '€8,00' in answer.text and '€10,00' in answer.text
+    assert 'gepland' in answer.text and 'zonder vastgelegde besliskoppeling' in answer.text

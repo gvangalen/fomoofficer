@@ -38,6 +38,9 @@ _DATED_MOMENT = re.compile(
     re.I,
 )
 _ZONED_CLOCK = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:UTC|CET|CEST)\b", re.I)
+# This shape is only a fail-closed trigger when a completed Paper fill exists.
+# It deliberately does not infer a timezone from prose, ISO offsets or GMT.
+_CLOCK_SHAPE = re.compile(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?!\d)")
 OLDEST_SCORE_SOURCE_MARKER = (
     r"(?:oudste\s+(?:(?:onderliggende|gebruikte)\s+)?"
     r"(?:indicatorbron|indicatorwaarneming|indicatormeting|bronmeting|bron|meting|waarneming)|"
@@ -432,7 +435,7 @@ def _bot_decision_clocks_supported(
     )
     if has_paper_fills:
         for clause in re.split(split_clauses, answer, flags=re.I):
-            if not _ZONED_CLOCK.search(clause):
+            if not _CLOCK_SHAPE.search(clause):
                 continue
             typed_fill = _paper_fill_clock_clause(clause.strip(), evidence)
             if typed_fill is False or typed_fill is None and not typed_recovery:
