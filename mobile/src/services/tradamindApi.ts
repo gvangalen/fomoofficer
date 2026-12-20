@@ -18,6 +18,7 @@ export type FinnV2ConversationDetail = {
       reason: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null;
     };
     pending_proposal?: { proposal_id: string };
+    guided_draft?: Record<string, unknown>;
   }[];
 };
 

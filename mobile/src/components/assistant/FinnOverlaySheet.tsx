@@ -1,5 +1,5 @@
 import { useForegroundSync } from '../../hooks/useForegroundSync';
-import { appendConversationSuffix } from '../../services/conversationSync';
+import { appendConversationSuffix, hasUnseenConversationReview } from '../../services/conversationSync';
 import { BrandMark } from '../assets/BrandMark';
 import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
@@ -90,7 +90,8 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
     if (!mounted.current || sequence !== requestSequence.current || syncState.current.sessionId !== before.sessionId
       || syncState.current.sending || syncState.current.proposalSaving || syncState.current.manualPlanProposal || syncState.current.feedbackSavingId) return;
     // Remote proposals are deliberately not turned into local authorizations.
-    if (detail.messages.some(item => item.pending_proposal)) return;
+    // Guard only unseen reviews; an old guided turn must not freeze this chat forever.
+    if (hasUnseenConversationReview(messages.length, detail.messages)) return;
     const remote: AssistantFeedItem[] = detail.messages.filter(item => item.content?.trim()).map((item, index) => ({
       id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id,
       feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason,

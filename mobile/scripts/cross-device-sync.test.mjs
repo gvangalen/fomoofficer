@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendConversationSuffix as nativeAppend } from '../src/services/conversationSync.ts';
-import { appendConversationSuffix as webAppend } from '../../frontend/fomoofficer-web/lib/conversationSync.mjs';
+import { appendConversationSuffix as nativeAppend, hasUnseenConversationReview as nativeReview } from '../src/services/conversationSync.ts';
+import { appendConversationSuffix as webAppend, hasUnseenConversationReview as webReview } from '../../frontend/fomoofficer-web/lib/conversationSync.mjs';
 import { mergeTradeHead as nativeMerge } from '../src/services/tradePageSync.ts';
 import { mergeTradeHead as webMerge } from '../../frontend/fomoofficer-web/lib/tradePageSync.mjs';
 import { createForegroundReadLoop as nativeLoop } from '../src/services/foregroundReadLoop.ts';
@@ -39,5 +39,16 @@ for (const [platform, append, merge, loop] of [['native', nativeAppend, nativeMe
     instance.resume();assert.equal(calls,2);
     const failure=loop({read:async()=>{throw Error('offline');},visible:()=>true,intervalMs:4000,...scheduler});
     failure.resume();await new Promise(r=>setImmediate(r));assert.equal([...scheduled.values()][0].delay,8000);failure.stop();assert.equal(scheduled.size,0);
+  });
+}
+
+for (const [platform, unseen] of [['native', nativeReview], ['web', webReview]]) {
+  test(`${platform}: historical reviews permit plain suffix, unseen reviews require explicit reopen`, () => {
+    const history=[{role:'user',content:'Create a plan'}, {role:'assistant',content:'Which market?',guided_draft:{requested_slot:'market'}}];
+    const remote=[...history,{role:'user',content:'Hello'}, {role:'assistant',content:'Hello back'}];
+    assert.equal(unseen(2,remote),false);
+    assert.equal(unseen(0,remote),true);
+    assert.equal(unseen(2,[...history,{role:'assistant',content:'Review this',pending_proposal:{proposal_id:'owner-bound'}}]),true);
+    assert.equal(unseen(2,[...history,{role:'assistant',content:'   ',guided_draft:{}}]),false);
   });
 }
