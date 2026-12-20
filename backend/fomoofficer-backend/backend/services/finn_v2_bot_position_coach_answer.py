@@ -287,7 +287,29 @@ def position_plan_inventory_target(message: str, result: dict, *, asset: str, qu
                 or len(bots) > 1 and "paper_bot_portfolio_valuation" not in
                 (portfolio.get("covered_scopes") or [])):
             return None
-        candidates = [bot for bot in bots if bot.get("symbol") == asset]
+        def independently_other_instrument(bot: dict) -> bool:
+            """Exclude only a coherent, explicitly different owner instrument."""
+            symbol = bot.get("symbol")
+            if symbol != asset:
+                return (isinstance(symbol, str) and symbol in DEFAULT_ASSET_CATALOG
+                    and all(bot.get(key) in (None, "") or str(bot[key]).startswith(f"{symbol}/")
+                            for key in ("pair", "trading_pair")))
+            other_pair = bot.get("pair")
+            return (isinstance(other_pair, str) and other_pair != pair
+                and other_pair.startswith(f"{asset}/")
+                and bot.get("trading_pair") in (None, "", other_pair)
+                and bot.get("quote_currency") in (None, other_pair.split("/", 1)[1])
+                and bot.get("price_quote_currency") in (None, other_pair.split("/", 1)[1]))
+        candidates = [bot for bot in bots if not independently_other_instrument(bot)]
+        # Count possible owner actors before validating quantity or parent
+        # rows. A malformed second actor cannot create false uniqueness.
+        if len(candidates) != 1:
+            if any(bot.get("symbol") != asset for bot in candidates):
+                return None
+            held = _unique_held_paper_bot(portfolio, asset=asset)
+            if held is None or held not in candidates:
+                return None
+            candidates = [held]  # Complete positive holding is separate proof.
     else:
         bot = _unique_held_paper_bot(portfolio, asset=asset)
         candidates = [bot] if bot is not None else []

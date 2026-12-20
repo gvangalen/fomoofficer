@@ -104,6 +104,14 @@ def test_explicit_pair_read_executor_binds_unique_owner_parent_without_holding_c
     assert bound and all(row['selector']['setup_id'] == 77 and row['selector']['bot_id'] == 31
                          and row['selector']['quote_currency'] == 'EUR' for row in bound)
     assert portfolio['bots'][0]['position_qty'] == quantity
+    portfolio['covered_scopes'] = ['paper_bot_portfolio_valuation']
+    portfolio['bots'].append(dict(bot_id=32, setup_id=78, strategy_id=13,
+        symbol='BTC', pair='BTC/EUR', is_live=False, position_qty='NaN'))
+    calls.clear()
+    ambiguous = asyncio.run(executor(call))
+    assert ambiguous['position_plan_resolution']['status'] == 'unresolved'
+    assert not [row for row in calls if row['tool_name'] in {'read_active_setup','read_linked_strategy','read_linked_bot'}]
+    portfolio['bots'].pop()
     # A contradictory portfolio instrument cannot become the read target.
     portfolio['bots'][0].update(symbol='BTC/USDT', pair='BTC/EUR', quote_currency='EUR')
     calls.clear()

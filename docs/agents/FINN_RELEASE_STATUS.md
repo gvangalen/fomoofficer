@@ -6,6 +6,21 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen 51c41 — same-pair actor ambiguity SOURCE_BLOCKED
+
+Pin `51c41a358e5a8c824f75c1734e385de9e1a6708e` is **NOT CLEARED** in
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-51c41a358.md):
+a second owner Paper bot on the same pair with malformed quantity could
+disappear before unique-parent selection. Independent
+[QA](../operations/cfo-context-parity-source-qa-51c41a358.md) found no
+separate visible answer error in its narrower review. The isolated
+`codex/cfo-explicit-pair-actor-coverage` successor counts every possibly
+relevant owner actor before quantity and parent checks; a complete positive
+holding remains separate proof when the other actor's zero quantity is
+valid. Only a coherently known other instrument is excluded. No prior gate
+or raw failure is waived. Exact-pin reviews and fresh full gates are pending;
+the 100-case matrix, rubric and original assertions remain unchanged.
+
 ### Frozen be49 — exact-pair read flow SOURCE_BLOCKED
 
 Pin `be49cef9b252264adbc6825cdb0aea246075077f` is **NOT CLEARED** in
