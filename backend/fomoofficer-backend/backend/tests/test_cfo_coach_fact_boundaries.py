@@ -1596,3 +1596,57 @@ def test_amount_scope_requires_a_complete_benign_proposition_for_each_exception(
     prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
         text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
     assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').text!=draft
+
+
+@pytest.mark.parametrize('draft',[
+    'Een extra aankoop van 10 USDT is gelijk aan het vaste bedrag van €10 per uitvoering.',
+    'Een extra aankoop van 15 USDT wijkt af van het vaste bedrag van €10 per uitvoering.',
+    'Een extra aankoop van $15 wijkt af van het vaste bedrag van €10 per uitvoering.',
+    'Een extra aankoop van $15 wijkt af van het vaste bedrag van $10 per uitvoering.',
+])
+def test_execution_size_comparison_cannot_ignore_extra_reference_or_source_currency(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10,currency='EUR')
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_currency_unverified'
+    q='Wat betekent mijn opgeslagen SOL/EUR-plan voor mijn volgende stap? Lees alleen.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.text!=draft
+    assert answer.reason=='fixed_amount_currency_unverified' and 'valuta' in answer.text
+
+
+@pytest.mark.parametrize('currency,extra,base',[('EUR','€15','€10'),('USD','$15','$10'),('USDT','15 USDT','10 USDT')])
+def test_complete_size_comparison_preserves_natural_van_form_and_same_source_units(currency,extra,base):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10,currency=currency)
+    assert fixed_execution_amount_scope_gap(f'Een extra aankoop van {extra} wijkt af van het vaste bedrag van {base} per uitvoering.',rows) is None
+
+
+@pytest.mark.parametrize('defect',['unknown_source_unit','mixed_source_units'])
+def test_size_comparison_does_not_pick_a_convenient_source_currency(defect):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=list(deepcopy(evidence()));strategy=next(row for row in rows if row['scope']=='read_linked_strategy')
+    strategy['data'].update(execution_mode='fixed',base_amount=10,currency='EUR')
+    if defect=='unknown_source_unit':strategy['data']['currency']=None
+    else:
+        other=deepcopy(strategy);other['data']['currency']='USDT';rows.append(other)
+    assert fixed_execution_amount_scope_gap('Een extra koop van €15 wijkt af van het vaste bedrag van €10 per uitvoering.',rows)=='fixed_execution_amount_currency_unverified'
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10. Je score ligt onder de koopgrens; een extra aankoop overschrijdt daarom het maximum van €10 voor alle aankopen samen.',
+    'Het vaste bedrag is €10. Je score ligt onder de koopgrens; vanwege die €10 is iedere extra aankoop verboden.',
+    'Het vaste bedrag is €10. Je score ligt onder de koopgrens, maar elke extra aankoop is verboden omdat je daarmee die €10 per uitvoering overschrijdt.',
+])
+def test_a_previous_condition_does_not_prove_a_numeric_cumulative_amount_rule(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10,currency='EUR')
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_extended_to_total_rule'
+    q='Wat betekent mijn opgeslagen SOL/EUR-plan voor mijn volgende stap? Lees alleen.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').text!=draft

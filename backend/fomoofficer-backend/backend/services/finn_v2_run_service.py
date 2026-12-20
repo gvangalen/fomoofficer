@@ -2795,9 +2795,14 @@ def _minimal_read_answer(
         )
 
     from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
-    if fixed_execution_amount_scope_gap(text,current_evidence):
+    if amount_scope_gap := fixed_execution_amount_scope_gap(text,current_evidence):
         if recovered := source_bound_coach_recovery():
             return replace(recovered,reason="fixed_amount_scope_source_recovered")
+        if amount_scope_gap=="fixed_execution_amount_currency_unverified":
+            return FinnResponsesVerifiedAnswer("clarification_required",
+                "De gelezen bedragen hebben geen bewezen gezamenlijke valuta; zonder conversiebron kan ik die vergelijking niet bevestigen. "
+                "Wil je eerst de inlegvaluta en een passende conversiebron laten controleren?",
+                "fixed_amount_currency_unverified",current_evidence)
         return FinnResponsesVerifiedAnswer("clarification_required",
             "Het vaste strategiebedrag beschrijft de omvang per uitvoering; het bewijst geen totaalbudget of verbod op een extra aankoop. "
             "Wil je de instapvoorwaarden of de afzonderlijke bestedingslimiet laten controleren?",

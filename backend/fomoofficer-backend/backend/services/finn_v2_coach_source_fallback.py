@@ -1910,11 +1910,13 @@ def render_selected_setup_read_recovery(*, question, evidence, contract, locale=
 
 def fixed_execution_amount_scope_gap(answer,evidence):
     """A per-execution fixed amount does not prove a cumulative buying ban."""
-    fixed_amounts = {Decimal(amount.replace(',','.')) for row in evidence
+    fixed_units = {(Decimal(amount.replace(',','.')),
+                   row['data']['currency'].upper() if isinstance(row['data'].get('currency'),str) else None)
+            for row in evidence
             if row.get('scope')=='read_linked_strategy' and row.get('status')=='completed'
             and isinstance(row.get('data'),dict) and row['data'].get('execution_mode')=='fixed'
             and (amount:=_number(row['data'].get('base_amount'))) is not None and Decimal(amount.replace(',','.'))>0}
-    if not fixed_amounts:
+    if not fixed_units:
         return None
     import json
     plain=answer.replace('*','').replace('`','')
@@ -1943,15 +1945,26 @@ def fixed_execution_amount_scope_gap(answer,evidence):
         rf'(?:je\s+geen\s+{acquisition.pattern}\s+mag\s+doen|you\s+cannot\s+(?:make|place)\s+{acquisition.pattern}))'
         r'[.!]?\s*', re.I,
     )
-    independent_condition = re.compile(
-        r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b'
-        r'[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b|'
-        r'\b(?:is|was)\s+(?:vandaag\s+)?(?:geen|niet\s+(?:de|een))\s+koopdag\b', re.I,
+    independent_prefix = re.compile(
+        r'\s*(?:(?:de|je|jouw|mijn)\s+(?:score|benchmark(?:score)?)\s+(?:ligt|valt|is)\s+'
+        r'(?:onder|boven|buiten)\s+(?:(?:je|jouw|de|mijn|opgeslagen)\s+)*'
+        r'(?:koopzone|koopgrens|scoreband|scorevoorwaarde)|vandaag\s+is\s+geen\s+koopdag)'
+        r'\s*[;,:]\s*(?P<fit>(?:(?:daarom|dus|daardoor)\s+)?past\s+)?', re.I,
+    )
+    independent_reference = r'(?:die\s+regel|(?:die|de|je)\s+(?:scorevoorwaarde|koopzone|koopgrens|instapvoorwaarde))'
+    independent_suffix = re.compile(
+        rf'\s+(?:zou\s+(?:dus\s+)?een\s+afwijking\s+van\s+{independent_reference}\s+zijn|'
+        rf'is\s+(?:(?:dus|daarom|daardoor)\s+)?een\s+afwijking\s+van\s+{independent_reference})[.!]?\s*', re.I,
+    )
+    independent_fit_suffix = re.compile(
+        rf'\s+niet\s+bij\s+{independent_reference}[.!]?\s*', re.I,
     )
     specific_amount = re.compile(
-        r'^\s*(?:(?:van|voor|of|for)\s+)?(?:[€$]\s*(?P<symbol_amount>\d+(?:[.,]\d+)?)|'
-        r'(?P<code_amount>\d+(?:[.,]\d+)?)\s*(?:EUR|USD|USDT)\b)', re.I,
+        r'^\s*(?:(?:van|voor|of|for)\s+)?(?:(?P<currency_symbol>[€$])\s*(?P<symbol_amount>\d+(?:[.,]\d+)?)|'
+        r'(?P<code_amount>\d+(?:[.,]\d+)?)\s*(?P<currency_code>EUR|USD|USDT)\b)', re.I,
     )
+    def amount_unit(match):
+        return (match.group('currency_code') or {'€':'EUR','$':'USD'}.get(match.group('currency_symbol')) or '').upper()
     unit_description = re.compile(
         rf'\s*(?:(?:bij|voor)\s+)?{acquisition.pattern}\s+'
         r'(?:geldt|gebruikt|uses)\s+(?:dit|dat|hetzelfde|the\s+same)\s+(?:bedrag|amount)\s+'
@@ -1963,18 +1976,16 @@ def fixed_execution_amount_scope_gap(answer,evidence):
         r'limit\w*|restrict\w*|prevent\w*|prohibit\w*|forbid\w*|'
         r'alleen|uitsluitend|enige|only|maximaal|maximum)\b', re.I,
     )
-    amount_reference = re.compile(
-        r'\b(?:vaste?[-\s]*)?(?:bedrag|inleg)(?:s?regel)?\b|\b(?:amount|size)(?:[-\s]*rule)?\b', re.I,
-    )
     secondary_clause = re.compile(
         r';|\b(?:maar|toch|echter|but|however)\b|\b(?:en|and)\s+(?:je|jij|you|dus|therefore)\b', re.I,
     )
+    comparison_claim = re.compile(r'\b(?:is\s+gelijk|komt\s+overeen|equals|matches|wijkt|differs)\b',re.I)
     clauses = re.split(r'(?<=[.!?])\s+|\n+', plain)
     for index, clause in enumerate(clauses):
         nearby = ' '.join(clauses[max(0,index-1):index+1])
         fixed_mentions = list(fixed.finditer(nearby))
         extra_mentions = list(acquisition.finditer(clause))
-        if not fixed_mentions or not extra_mentions or not restriction.search(clause):
+        if not fixed_mentions or not extra_mentions or not (restriction.search(clause) or comparison_claim.search(clause)):
             continue
         if len(extra_mentions)!=1:
             return 'fixed_execution_amount_extended_to_total_rule'
@@ -1982,26 +1993,34 @@ def fixed_execution_amount_scope_gap(answer,evidence):
         # This is a bounded relation check, not a list of prohibition verbs:
         # generic further acquisitions cannot acquire a total/frequency rule
         # from execution size. Preserve only independently described scope.
-        prefix = nearby[fixed_mentions[-1].end():len(nearby)-len(clause)+extra.start()]
-        condition = independent_condition.search(prefix)
-        if condition and not amount_reference.search(prefix[condition.end():]+clause[extra.start():]):
-            continue
+        condition = independent_prefix.fullmatch(clause[:extra.start()])
+        if condition:
+            suffix = independent_fit_suffix if condition.group('fit') else independent_suffix
+            if suffix.fullmatch(clause[extra.end():]):
+                continue  # Entire consequence refers to the same condition.
         if denial_statement.fullmatch(clause):
             continue
         size = specific_amount.match(clause[extra.end():])
-        if size and len(fixed_amounts)==1:
+        if size and comparison_claim.search(clause) and len(fixed_units)!=1:
+            return 'fixed_execution_amount_currency_unverified'
+        if size and len(fixed_units)==1:
+            source_amount,source_currency=next(iter(fixed_units))
             value=Decimal((size.group('symbol_amount') or size.group('code_amount')).replace(',','.'))
             relation=clause[extra.end()+size.end():]
             predicate=(r'\s*(?:wijkt\s+af\s+van|differs\s+from)\s+(?:het|the)\s+'
-                       if value!=next(iter(fixed_amounts)) else
+                       if value!=source_amount else
                        r'\s*(?:is\s+gelijk\s+aan|komt\s+overeen\s+met|equals|matches)\s+(?:het|the)\s+')
             comparison = re.match(predicate+fixed.pattern,relation,re.I)
             source_size = specific_amount.match(relation[comparison.end():]) if comparison else None
             if source_size and not secondary_clause.search(clause):
                 declared=Decimal((source_size.group('symbol_amount') or source_size.group('code_amount')).replace(',','.'))
                 tail=relation[comparison.end()+source_size.end():]
-                if declared==next(iter(fixed_amounts)) and re.fullmatch(
-                        r'\s*(?:per\s+(?:uitvoering|order|execution))?[.!]?\s*',tail,re.I):
+                if (source_currency not in {'EUR','USD','USDT'} or amount_unit(size)!=source_currency
+                        or amount_unit(source_size)!=source_currency):
+                    return 'fixed_execution_amount_currency_unverified'
+                if (source_currency in {'EUR','USD','USDT'} and amount_unit(size)==source_currency
+                        and amount_unit(source_size)==source_currency and declared==source_amount and re.fullmatch(
+                        r'\s*(?:per\s+(?:uitvoering|order|execution))?[.!]?\s*',tail,re.I)):
                     continue  # A complete proved size comparison, not permission.
         if unit_description.fullmatch(clause):
             continue  # Describing the same amount per order is not a total rule.
