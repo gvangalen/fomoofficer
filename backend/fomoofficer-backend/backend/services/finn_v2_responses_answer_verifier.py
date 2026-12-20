@@ -2060,9 +2060,11 @@ class FinnResponsesAnswerVerifier:
     def _amounts_supported(
         cls, *, answer: str, message: str, previous_answer: str,
         evidence: tuple[dict[str, Any], ...],
+        trusted_strategy_readback: bool = False,
     ) -> bool:
         from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
-        if not cls._portfolio_valuation_unit_supported(answer, evidence):
+        if not cls._portfolio_valuation_unit_supported(answer, evidence, user_message=message,
+                trusted_strategy_readback=trusted_strategy_readback):
             return False
         if fixed_execution_amount_scope_gap(answer,evidence):
             return False
@@ -2167,14 +2169,17 @@ class FinnResponsesAnswerVerifier:
         return claims <= grounded
 
     @staticmethod
-    def _portfolio_valuation_unit_supported(answer: str, evidence: tuple[dict[str, Any], ...]) -> bool:
+    def _portfolio_valuation_unit_supported(
+        answer: str, evidence: tuple[dict[str, Any], ...], *, user_message: str = "",
+        trusted_strategy_readback: bool = False,
+    ) -> bool:
         """An official Paper position value keeps its EUR unit and owner row."""
-        from backend.services.asset_catalog_service import positive_trading_pair_mentions
+        from backend.services.asset_catalog_service import (
+            positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+        )
         portfolios = [item["data"] for item in evidence
             if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
             and isinstance(item.get("data"), dict)]
-        if not portfolios:
-            return True
         role = re.compile(
             r"(?:\b(?:huidige\s+waardering|current\s+position\s+value)\s+(?:van|is|:)?\s*|"
             r"\b(?:positie|position)[^.!?\n]{0,80}?\b(?:is|staat|bedraagt|heeft)\s+"
@@ -2232,6 +2237,7 @@ class FinnResponsesAnswerVerifier:
                     r"\b(?P<trailing>\d+(?:[.,]\d+)?)\s*(?:USD|dollars?)\b)", re.I)
                 for token in usd_money.finditer(clause):
                     prefix = clause[:token.start()]
+                    role_prefix = re.split(r"[,;]|\b(?:en|and)\b", prefix, flags=re.I)[-1]
                     stated_pairs = positive_trading_pair_mentions(clause)
                     try:
                         value = Decimal((token["dollar"] or token["leading"] or token["trailing"]).replace(",", "."))
@@ -2248,13 +2254,6 @@ class FinnResponsesAnswerVerifier:
                                  row["data"].get("pair") in {None, f"{row['data'].get('symbol')}/USD"})
                             and (not mentioned_catalog_symbols(clause)
                                  or row["data"].get("symbol") in mentioned_catalog_symbols(clause))}
-                        strategy_facts = {(row["data"].get("setup_id"),
-                                           row["data"].get("strategy_id"),
-                                           Decimal(str(row["data"].get("base_amount"))))
-                            for row in evidence if row.get("scope") == "read_linked_strategy"
-                            and row.get("status") == "completed" and isinstance(row.get("data"), dict)
-                            and row["data"].get("currency") == "USD"
-                            and row["data"].get("base_amount") is not None}
                     except (InvalidOperation, TypeError, ValueError):
                         return False
                     quote_role = bool(re.search(
@@ -2266,13 +2265,21 @@ class FinnResponsesAnswerVerifier:
                         r"(?:(?:is|was|bedraagt|staat\s+op|op|nu)\s*)?$",
                         prefix, re.I))
                     base_role = bool(re.search(
-                        r"\b(?:basisinleg|basisbedrag|base\s+amount|base\s+investment)\b"
-                        r"\s*(?:(?:is|was|bedraagt|van|:|=)\s*)?$", prefix, re.I))
+                        r"\b(?:basisinleg|basisbedrag|base\s+amount|base\s+investment)\b",
+                        role_prefix, re.I))
+                    # Without a portfolio read this boundary only certifies
+                    # a requested saved USD basis; other strategy price
+                    # levels retain their existing specialized verifier.
+                    if not portfolios and (not base_role or trusted_strategy_readback):
+                        continue
                     if not ((quote_role and len(market_facts) == 1
                              and next(iter(market_facts))[4] == value)
-                            or (base_role and len(strategy_facts) == 1
-                                and next(iter(strategy_facts))[2] == value)):
+                            or (base_role and FinnResponsesAnswerVerifier._usd_strategy_base_claim_supported(
+                                value=value, clause=clause, user_message=user_message,
+                                evidence=evidence))):
                         return False
+            if not portfolios:
+                continue
             claim = role.search(clause)
             if not claim:
                 continue
@@ -2315,6 +2322,134 @@ class FinnResponsesAnswerVerifier:
                     return False
             if proved != {value}:
                 return False
+        return True
+
+    @staticmethod
+    def _usd_strategy_base_claim_supported(
+        *, value: Decimal, clause: str, user_message: str,
+        evidence: tuple[dict[str, Any], ...],
+    ) -> bool:
+        """Bind a USD base amount to the current requested owner setup graph."""
+        from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, positive_trading_pair_mentions
+        from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+        from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
+
+        if not user_message:
+            return False
+        strategy_rows = [row["data"] for row in evidence
+            if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict)]
+        candidate = [row for row in strategy_rows if row.get("currency") == "USD"
+            and type(row.get("setup_id")) is int and type(row.get("strategy_id")) is int
+            and row.get("base_amount") is not None]
+        if len(candidate) == 0:
+            return False
+        try:
+            matching = [row for row in candidate if Decimal(str(row["base_amount"])) == value]
+        except (InvalidOperation, TypeError, ValueError):
+            return False
+        if len({(row["setup_id"], row["strategy_id"]) for row in matching}) != 1:
+            return False
+        strategy = matching[0]
+        sid, strategy_id = strategy["setup_id"], strategy["strategy_id"]
+        if any(row.get("setup_id") == sid and row.get("strategy_id") == strategy_id
+               and row != strategy for row in strategy_rows):
+            return False
+        setups = [row["data"] for row in evidence
+            if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == sid]
+        if len(setups) == 0 or any(row != setups[0] for row in setups[1:]):
+            return False
+        setup = setups[0]
+        asset, pair = setup.get("symbol"), setup.get("pair")
+        if (not isinstance(asset, str) or not isinstance(pair, str)
+                or pair != f"{asset}/{setup.get('quote_currency')}"
+                or any(strategy.get(key) != setup.get(key)
+                       for key in ("symbol", "pair", "quote_currency", "market_id", "timeframe"))
+                or not _selected_setup_sources_match(evidence, asset, user_message, (), sid)):
+            return False
+        for item in evidence:
+            if item.get("scope") != "read_saved_setup_inventory" or item.get("status") != "completed":
+                continue
+            data = item.get("data")
+            if (not isinstance(data, dict) or data.get("complete") is not True
+                    or not isinstance(data.get("setups"), list)
+                    or type(data.get("setup_count")) is not int
+                    or data["setup_count"] != len(data["setups"])):
+                return False
+            parents = [row for row in data["setups"]
+                if isinstance(row, dict) and row.get("setup_id") == sid]
+            if len(parents) != 1:
+                return False
+            children = parents[0].get("linked_strategies")
+            if children is not None:
+                linked = [row for row in children if isinstance(row, dict)
+                    and row.get("strategy_id") == strategy_id]
+                if len(linked) != 1 or any(
+                        linked[0].get(key) != strategy.get(key)
+                        for key in ("name", "currency", "execution_mode")
+                        if key in linked[0]):
+                    return False
+                try:
+                    same_base = ("base_amount" not in linked[0] or
+                        Decimal(str(linked[0]["base_amount"])) == Decimal(str(strategy["base_amount"])))
+                except (InvalidOperation, TypeError, ValueError):
+                    return False
+                if not same_base:
+                    return False
+        requested_assets = positive_catalog_symbol_mentions(user_message)
+        claimed_assets = positive_catalog_symbol_mentions(clause)
+        requested_pairs = positive_trading_pair_mentions(user_message)
+        claimed_pairs = positive_trading_pair_mentions(clause)
+        if ((requested_assets and requested_assets != {asset})
+                or (claimed_assets and claimed_assets != {asset})
+                or (requested_pairs and requested_pairs != {(asset, setup["quote_currency"])})
+                or (claimed_pairs and claimed_pairs != {(asset, setup["quote_currency"])})):
+            return False
+        ids = [(kind.lower(), int(number)) for kind, number in re.findall(
+            r"\b(setup|plan|strategie|strategy)\s*#?\s*(\d+)\b", user_message, re.I)]
+        if any(number != (strategy_id if kind in {"strategie", "strategy"} else sid)
+               for kind, number in ids):
+            return False
+        names = [name for name in (setup.get("name"), strategy.get("name")) if isinstance(name, str) and name.strip()]
+        quoted = re.findall(r"\b(?:setup|plan|strategie|strategy)\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']", user_message, re.I)
+        if any(" ".join(name.casefold().split()) not in {" ".join(known.casefold().split()) for known in names}
+               for name in quoted):
+            return False
+        inventory_names = [member.get("name") for item in evidence
+            if item.get("scope") == "read_saved_setup_inventory" and item.get("status") == "completed"
+            and isinstance(item.get("data"), dict)
+            for parent in item["data"].get("setups") or [] if isinstance(parent, dict)
+            for member in [parent, *(parent.get("linked_strategies") or [])]
+            if isinstance(member, dict)]
+        mentioned_names = [row.get("name") for row in strategy_rows + setups
+            if isinstance(row.get("name"), str) and row["name"].casefold() in user_message.casefold()]
+        mentioned_names.extend(name for name in inventory_names
+            if isinstance(name, str) and name.casefold() in user_message.casefold())
+        if mentioned_names and any(name not in names for name in mentioned_names):
+            return False
+        bot_ids = positive_bot_ids(user_message)
+        mode = (False if re.search(r"\bPaper[-\s]*bot\b", user_message, re.I)
+                else True if re.search(r"\bLive[-\s]*bot\b", user_message, re.I) else None)
+        bot_names = re.findall(r"\bbot\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']", user_message, re.I)
+        if bot_ids or mode is not None or bot_names:
+            linked = [row["data"] for row in evidence
+                if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
+                and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == sid
+                and row["data"].get("strategy_id") == strategy_id]
+            if (len(bot_ids) > 1 or not linked or any(row != linked[0] for row in linked[1:])
+                    or bot_ids and linked[0].get("bot_id") not in bot_ids
+                    or bot_names and any(" ".join(name.casefold().split()) !=
+                                         " ".join(str(linked[0].get("name") or "").casefold().split())
+                                         for name in bot_names)
+                    or linked[0].get("setup_id") != sid or linked[0].get("strategy_id") != strategy_id
+                    or linked[0].get("symbol") != asset
+                    or linked[0].get("market_id") != setup.get("market_id")):
+                return False
+            if mode is not None and linked[0].get("is_live") is not mode:
+                return False
+        elif not requested_assets and not requested_pairs and not ids and not quoted and not mentioned_names:
+            return False
         return True
 
     @staticmethod

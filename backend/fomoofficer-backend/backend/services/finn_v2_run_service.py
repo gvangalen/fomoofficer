@@ -2164,6 +2164,25 @@ def _minimal_read_answer(
     current = tuple(item for call in prepared.response.tool_trace
                     for item in (call.get("result") or {}).get("results") or []
                     if isinstance(item, dict))
+    # The checked read path can retain a short raw answer before the general
+    # amount verifier runs. A USD saved-base claim still needs the exact
+    # current requested setup graph; a sibling's USD strategy is not proof.
+    # The internal saved_strategy_current_readback reason is assigned only
+    # after comparing the answer with the freshly rendered owner source.
+    if (result.status == "completed" and result.reason != "saved_strategy_current_readback"
+            and re.search(
+            r"\b(?:basisinleg|basisbedrag|base\s+amount|base\s+investment)\b",
+            result.text, re.I)
+            and re.search(r"\$\s*\d|\bUSD\s*\d|\b\d[\d.,]*\s*(?:USD|dollars?)\b",
+                          result.text, re.I)):
+        if not FinnResponsesAnswerVerifier._portfolio_valuation_unit_supported(
+                result.text, current, user_message=message):
+            question = ("Ik kan het USD-basisbedrag niet aan de gevraagde huidige strategie of bot koppelen. "
+                        "Wil je de bronnen voor die strategie opnieuw laten uitlezen?")
+            result = replace(result, status="clarification_required",
+                text=question, reason="saved_base_amount_subject_unverified",
+                clarification={"question": question,
+                    "reason": "saved_base_amount_subject_unverified", "choices": []})
     facts = FinnV2RequestPreprocessorService().preprocess(message=message)
     clause_facts = [FinnV2RequestPreprocessorService().preprocess(message=clause)
                     for clause in re.split(r"[.!?;]\s*", message) if clause.strip()]
@@ -3758,7 +3777,8 @@ def _checked_minimal_read_answer(
                 and FinnResponsesAnswerVerifier._profile_presence_claim_supported(current_readback, current_evidence)
                 and FinnResponsesAnswerVerifier._price_relation_claim_supported(current_readback, current_evidence)
                 and FinnResponsesAnswerVerifier._amounts_supported(answer=current_readback,
-                    message=message, previous_answer="", evidence=current_evidence)
+                    message=message, previous_answer="", evidence=current_evidence,
+                    trusted_strategy_readback=True)
                 and FinnResponsesAnswerVerifier._currency_units_supported(answer=current_readback,
                     message=message, previous_answer="", evidence=current_evidence)
                 and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {},

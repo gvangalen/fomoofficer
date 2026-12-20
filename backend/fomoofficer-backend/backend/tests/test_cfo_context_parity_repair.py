@@ -89,7 +89,12 @@ def test_stock_portfolio_eur_value_cannot_borrow_usd_quote_unit():
     for row in usd_strategy:
         if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed":
             row["data"]["currency"] = "USD"
-    assert V._portfolio_valuation_unit_supported("De opgeslagen basisinleg is $10.", tuple(usd_strategy))
+        if row.get("scope") == "read_saved_setup_inventory" and row.get("status") == "completed":
+            for setup in row["data"]["setups"]:
+                for child in setup.get("linked_strategies") or []:
+                    child["currency"] = "USD"
+    assert V._portfolio_valuation_unit_supported("De opgeslagen basisinleg is $10.", tuple(usd_strategy),
+        user_message="Wat is de basisinleg van mijn AAPL-strategie? Lees alleen.")
 
 
 def test_wrong_stock_portfolio_dollar_unit_recovers_current_eur_owner_facts():

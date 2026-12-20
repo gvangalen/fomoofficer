@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen 1025 source review — NOT CLEARED; isolated owner-subject correction
+
+The immutable `1025ce5be55d93563ab861fa7c0a6ae4fbf12465` correction has independent [QA](../operations/cfo-context-parity-source-qa-1025ce5be.md) **NO_BLOCKER_SOURCE**, but [Security/Architecture](../operations/cfo-context-parity-security-architecture-1025ce5be.md) found one P2: a USD strategy basis amount could be attributed to another requested asset. `codex/cfo-provider100-strategy-owner-proof` adds a current owner setup/strategy/request-subject proof in an isolated successor. Exact local source tests on the final correction passed **2,291 CFO tests** and **1,229 original responses runtime tests**; these are development checks only. The earlier 1025 results and dirty red runs remain recorded. No independent review, full successor gates, provider run, PR, deployment or live acceptance is claimed for this new correction.
+
 ### Frozen b86 source review — SOURCE_BLOCKED; isolated successor pending exact review
 
 The immutable `b86fb38e7e8fdbe149d81f3dc5a588d65dc145a6` successor passed 2,279 local CFO tests but is **not cleared** by independent [QA](../operations/cfo-context-parity-source-qa-b86fb38e7.md) or [Security/Architecture](../operations/cfo-context-parity-security-architecture-b86fb38e7.md). Both found that ordinary wording could still assign an official EUR position value a USD unit; QA also found that current risk answers omitted the saved proposal status and the absence of a saved stop. `codex/cfo-provider100-proof-units-risk` addresses these two families in isolation. The new local CFO slice passed 2,280 tests and the original responses runtime module passed 1,229; these are development checks, not independent review or release acceptance. No full successor gates, provider run, PR, deployment or live acceptance is claimed for this correction.
