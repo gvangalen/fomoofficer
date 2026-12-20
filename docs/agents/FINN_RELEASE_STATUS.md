@@ -108,6 +108,15 @@ a fresh policy/report does not prove a new observation. Own red regressions and
 old verdicts retained. Final focused499/shared2654pluscontroller2pass; source,
 full backend/provider78/worker18plus extras and release gates remain pending.
 
+Frozen64a5 Architecture is NOT CLEARED: a correct quote elsewhere could
+supply a premise for a wrong comparison in another sentence. Security's scoped
+no-blocker report is retained, not an outcome waiver. No provider on64a5.
+[Same-proposition correction](../operations/cfo-score-band-price-proposition-repair-64a5cd371.md)
+requires the actual comparison's directly preceding source-matching instrument
+price field and closed copula, not unrelated correct numbers. Whitespace-grouped
+user numbers cannot yield partial tokens. Red4failed retained; focused24pass.
+Fresh source/final full gates pending. No candidate or deployment in this batch.
+
 ## Retained preceding local integration history
 
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or

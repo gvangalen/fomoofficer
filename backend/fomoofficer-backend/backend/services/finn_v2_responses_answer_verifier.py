@@ -307,10 +307,10 @@ class FinnResponsesAnswerVerifier:
         Unsupported/anaphoric or mixed-instrument comparisons use the existing
         source recovery. A user price never becomes a market/execution source.
         """
-        directions = re.findall(
+        comparison = re.compile(
             r"\b(lager|goedkoper|hoger|duurder|lower|higher)\s+(?:dan|than)\s+"
-            r"(?:(?:wat|what)\s+)?(?:je|jij|u|you)\s+(?:zegt|zei|noemt|noemde|said|say|mentioned)\b",
-            answer.replace("*", ""), re.I)
+            r"(?:(?:wat|what)\s+)?(?:je|jij|u|you)\s+(?:zegt|zei|noemt|noemde|said|say|mentioned)\b", re.I)
+        directions = comparison.findall(answer.replace("*", ""))
         if not directions:
             return True
         from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_trading_pair_mentions
@@ -330,24 +330,39 @@ class FinnResponsesAnswerVerifier:
         else:
             return False
         pair=f'{asset}/{quote}'
-        def written_prices(text):
+        def written_prices(text, *, answer_claim=False):
             values=set()
             currency=r"US\$|(?:USDT|USD|EUR)(?!\w)|[$€]"
             number=r"\d[\d.,]*"
-            clauses=re.split(r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)",text.replace('*',''))
+            separator = r"(?<!\d)[.!?\n]|[.!?\n](?!\d)" if answer_claim else r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)"
+            clauses=re.split(separator,text.replace('*',''))
             for clause in clauses:
+                claims=list(comparison.finditer(clause)) if answer_claim else []
+                if answer_claim and not claims:
+                    continue
                 if mentioned_catalog_symbols(clause)!={asset}:
+                    if claims:
+                        return None
                     continue
                 clause_pairs=positive_trading_pair_mentions(clause)
                 if (meta.get('asset_class')=='crypto' and clause_pairs!={(asset,quote)}
                         or clause_pairs and clause_pairs!={(asset,quote)}):
                     continue
-                for match in re.finditer(
+                fields=list(re.finditer(
                     rf"\b(?:koers|prijs|quote|notering|price)\b(?P<context>[^.!?;\n]{{0,45}}?)"
-                    rf"(?:(?P<before>{currency})\s*(?P<value_before>{number})(?![\w.,])|"
-                    rf"(?P<value_after>{number})\s*(?P<after>{currency}))",clause,re.I):
+                    rf"(?:(?P<before>{currency})\s*(?P<value_before>{number})(?![\w.,]|\s+\d)|"
+                    rf"(?P<value_after>{number})\s*(?P<after>{currency}))",clause,re.I))
+                for claim in claims:
+                    preceding=[field for field in fields if field.end()<=claim.start()]
+                    if not preceding or not re.fullmatch(
+                        r"[ ,;:]*(?:(?:dat|die|dit|de|het|that|this|it)\s+)?"
+                        r"(?:(?:is|ligt|staat|was)\s+)?",clause[preceding[-1].end():claim.start()],re.I):
+                        return None
+                for match in fields:
                     if (re.search(r"\b(?:budget|kas|cash|saldo|inleg|bedrag|kostprijs)\b",match['context'],re.I)
-                            or re.search(r"[-−]\s*$",match['context'])):
+                            or re.search(r"[-−]\s*$|\d",match['context'])):
+                        if answer_claim:
+                            return None
                         continue
                     unit=(match['before'] or match['after']).upper()
                     unit='USD' if unit in {'$','US$'} else 'EUR' if unit=='€' else unit
@@ -367,7 +382,7 @@ class FinnResponsesAnswerVerifier:
                     except InvalidOperation:
                         return None
             return values
-        user_prices=written_prices(message); answer_prices=written_prices(answer)
+        user_prices=written_prices(message); answer_prices=written_prices(answer,answer_claim=True)
         if not user_prices or len(user_prices)!=1 or not answer_prices or len(answer_prices)!=1:
             return False
         observed=set()

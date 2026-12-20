@@ -1,0 +1,7 @@
+# Price attribution belongs to the compared proposition
+
+Frozen64a5 source review is NOT CLEARED by Architecture: a correct owner quote in one sentence could make an unrelated/anaphoric wrong comparison in a later sentence pass. Security's narrower prior no-blocker report is preserved; it is not acceptance of this later finding. Own four-case regression reproduces all four failures, including whitespace-grouped user numbers incorrectly read as partial tokens. No provider or deployment on64a5.
+
+The corrective verifier checks each actual user-comparison proposition. Its directly preceding price field must name the same instrument, be on the same supported sentence, equal the single coherent observed quote and connect to the comparison only through a bounded copula. Another sentence, second numeric subject or different price field cannot supply the premise. Unsupported/anaphoric prose uses existing source recovery. User-number tokens cannot be shortened at whitespace grouping or scientific/code suffixes. No owner, market, time, action or price-currency guard is removed.
+
+Own red4failed; corrected24 focused price cases pass. The four BF content failures remain retained for BF, despite corrected local replays. Fresh exact-source QA/Security/Architecture, full backend/provider78/worker18plus extras/CI/deploy/live acceptance remain required. No real-provider64 or production action occurred.
