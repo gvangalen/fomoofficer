@@ -4,7 +4,13 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Active goal — LOCAL_SIX_CONTEXT_REPAIR
+## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
+
+Current live main/backend/frontend is `5cd69a8f7fd0952146a100cf86a4ed459e248103` (PR1792). Independent [terminal live QA](../operations/cfo-six-live-qa-5cd69a8f7.md) is **NOT_ACCEPTED**: all46 browser cases read,36PASS/9P2FAIL/1UNVERIFIED; sequential auth and existing-run polling/SSE profiles PASS, no business fixture/confirmation/execution/Live writes. The [nine public failures](../operations/cfo-six-live-qa-5cd69a8f7-content-failures.md) remain authoritative repair evidence; earlier local84 acceptance does not supersede them. B34 historical attribution stays UNVERIFIED. Fresh browser-owner transport/storage and broader controlled execution remain UNTESTED.
+
+One local successor batch is in progress on `codex/cfo-context-parity-repair`, based exactly5cd. Scope: all nine disclosed P2s, generic subject/context selection, separate current/historical proof, retained owner/action/clock/amount/currency guards. No successor immutable application pin, full backend/worker/provider gate, PR, CI, deployment or new live verdict is claimed yet. Main/deploy reservation remains coordinated; mobile draft1791 is preserved and excluded. Original45journeys/84questions and policy are unchanged;9same-owner multiasset/history/page-context journeys add16questions for54journeys/100questions. New fixture construction was measured only locally; this is not provider acceptance.
+
+## Preserved predecessor build snapshot — superseded by failed live QA
 
 Build-gate snapshot at 2026-12-20T17:17:31.821353+00:00, before PR/CI/deployment. Application pin `ecdadb04a3e24037036e2cd73a8ca3fa85a30023`; release integration branch `codex/cfo-six-context-release-20261220`. The user's mandate remains: repair B05/B18/B26/B27/B31/B40 together, deploy and independently retest. [Scope and live acceptance goal](../operations/cfo-six-context-repair-goal-20261220.md). Mobile1790 main `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` is the integrated baseline; draft1791 is excluded.
 

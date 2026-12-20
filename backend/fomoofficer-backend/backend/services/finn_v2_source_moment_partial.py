@@ -367,24 +367,26 @@ def render_source_moment_partial(
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", question, re.I)
     )
     factual_pairs = factual_score_read_pairs(question, evidence)
+    requested_bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
+    completed = [item for item in evidence if item.get("status") == "completed"
+                 and isinstance(item.get("data"), dict)]
+    if len(requested_bot_ids) > 1:
+        from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+        facts = FinnV2RequestPreprocessorService().preprocess(message=question)
+        if facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent:
+            if multi_bot := _multi_bot_decision_partial(question, completed, requested_bot_ids):
+                return multi_bot
     if len(assets) < 2 and len(pairs) < 2 and not score_pair_correction and not factual_pairs:
         return None
     if factual_pairs:
         pairs = factual_pairs
         assets = {pair.split("/", 1)[0] for pair in pairs}
-    completed = [item for item in evidence if item.get("status") == "completed"
-                 and isinstance(item.get("data"), dict)]
     if not completed:
         if require_facts:
             return None
-        bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
-        if len(pairs) > 1 and len(bot_ids) == 1:
-            return f"Welk van de genoemde handelsparen hoort bij bot #{next(iter(bot_ids))}?"
+        if len(pairs) > 1 and len(requested_bot_ids) == 1:
+            return f"Welk van de genoemde handelsparen hoort bij bot #{next(iter(requested_bot_ids))}?"
         return "Welk asset of welke bron wil je als eerste laten controleren?"
-
-    requested_bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
-    if multi_bot := _multi_bot_decision_partial(question, completed, requested_bot_ids):
-        return multi_bot
 
     lines: list[str] = []
     source_fact_count = 0

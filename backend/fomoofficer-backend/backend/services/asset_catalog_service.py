@@ -699,6 +699,25 @@ def positive_catalog_symbol_mentions(value: object) -> set[str]:
     """Catalog subjects after the same direct pair exclusions used for selectors."""
     return mentioned_catalog_symbols(_DIRECT_PAIR_EXCLUSION.sub(" ", str(value or "")))
 
+
+def catalog_position_intent_text(value: object) -> str:
+    """Expose catalog-name position compounds to intent patterns only.
+
+    The submitted message and source selectors stay unchanged. A catalog
+    name followed immediately by the position noun can be read like its
+    spaced form; no market, bot or saved plan is inferred here.
+    """
+    text = str(value or "")
+    aliases = {str(name) for symbol, asset in DEFAULT_ASSET_CATALOG.items()
+               for name in (symbol, asset.get("display_name"), *(asset.get("aliases") or ()))
+               if isinstance(name, str) and name}
+    for alias in sorted(aliases, key=len, reverse=True):
+        text = re.sub(
+            rf"(?<![A-Za-z0-9])({re.escape(alias)})(positie|position)\b",
+            lambda match: match.group(1) + " " + match.group(2), text, flags=re.I,
+        )
+    return text
+
 def requested_catalog_trading_pair(value: object) -> tuple[str, str] | None:
     """Return one explicit supported crypto pair, without choosing a venue.
 
@@ -876,7 +895,10 @@ def mentioned_catalog_symbols(value: object) -> set[str]:
         names = (symbol, str(asset.get("display_name") or ""), *(str(alias) for alias in asset.get("aliases") or ()))
         for name in names:
             candidate = name.casefold().strip()
-            if candidate and re.search(rf"(?<![a-z0-9]){re.escape(candidate)}(?![a-z0-9])", normalized):
+            if candidate and re.search(
+                rf"(?<![a-z0-9]){re.escape(candidate)}"
+                r"(?:(?![a-z0-9])|(?=(?:positie|position)\b))", normalized,
+            ):
                 matches.add(symbol)
                 break
     return matches

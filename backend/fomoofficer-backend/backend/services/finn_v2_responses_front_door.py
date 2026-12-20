@@ -336,7 +336,10 @@ def _coaching_plan_for_question(
             and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", message, re.I))
         personal_followup = bool(subject and type(owner_id) is int and owner_id > 0
             and previous_response.get("owner_user_id") == owner_id
-            and previous_response.get("terminal_status") == "completed"
+            and (previous_response.get("terminal_status") == "completed"
+                 or (previous_response.get("terminal_status") == "clarification_required"
+                     and (previous_response.get("verified_setup_subject") or {}).get("subject_origin")
+                     == "partial_current_owner"))
             and previous_response.get("read_focus_is_immediate") is True
             and re.fullmatch(
                 r"\s*(?:waarom\s+past\s+(?:dat|dit)\s+bij\s+mijn\s+"

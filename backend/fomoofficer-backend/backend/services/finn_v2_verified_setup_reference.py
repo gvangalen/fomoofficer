@@ -99,7 +99,15 @@ def listed_setup_ordinal(message: str) -> int | None:
 
 def verified_selected_setup(previous: Mapping[str, Any] | None) -> tuple[int, str] | None:
     """Return the last uniquely selected setup in verified read evidence."""
-    if not previous or previous.get("terminal_status") not in {None, "completed"}:
+    if not previous or previous.get("terminal_status") not in {None, "completed", "clarification_required"}:
+        return None
+    if previous.get("terminal_status") == "clarification_required":
+        subject = previous.get("verified_setup_subject") or {}
+        if (isinstance(subject, dict) and subject.get("owner_id") == previous.get("owner_user_id")
+                and type(subject.get("setup_id")) is int and subject["setup_id"] > 0
+                and isinstance(subject.get("name"), str) and subject["name"].strip()
+                and subject.get("subject_origin") == "partial_current_owner"):
+            return subject["setup_id"], subject["name"]
         return None
     if previous.get("terminal_kind") in {
         "saved_setup_collection", "saved_confirmation_inventory", "cross_asset_rule_scope",
@@ -255,6 +263,67 @@ def verified_selected_setup_asset(previous: Mapping[str, Any] | None, setup_id: 
                     symbol = str(row.get("symbol") or data.get("symbol") or item.get("asset") or "").upper()
                     return symbol or None
     return None
+
+
+def verified_partial_coach_subject(current_view: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Keep a source-proved current setup focus after an incomplete answer.
+
+    This carries identity only; it never completes the missing advice or
+    carries an old score, decision, action or price into the next turn.
+    """
+    owner = current_view.get("owner_user_id")
+    if (current_view.get("terminal_status") != "clarification_required"
+            or type(owner) is not int or owner <= 0):
+        return None
+    contract = current_view.get("turn_contract") or {}
+    coach = contract.get("coach_evidence_plan") or {}
+    if "setup" not in (coach.get("topics") or ()):
+        return None
+    trace = current_view.get("tool_trace") or []
+    rows = tuple(row for call in trace if isinstance(call, dict)
+                 for row in (call.get("result") or {}).get("results") or []
+                 if isinstance(row, dict))
+    from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    if current_owner_source_conflicts(rows, question=str(current_view.get("user_message") or "")):
+        return None
+    proof = ordinary_coach_recovery_subject(
+        str(current_view.get("user_message") or ""), contract, rows, tool_trace=tuple(trace),
+    )
+    if not proof or type(proof[0]) is not int or proof[0] <= 0:
+        return None
+    setup_id = proof[0]
+    targets = contract.get("targets") or []
+    if targets and (any(not isinstance(target, dict) or type(target.get("setup_id")) is not int
+                        for target in targets)
+                    or {target["setup_id"] for target in targets} != {setup_id}):
+        return None
+    direct = [row["data"] for row in proof[1]
+              if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+              and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == setup_id]
+    if not direct or any(row != direct[0] for row in direct):
+        return None
+    setup = direct[0]
+    name, pair = setup.get("name"), setup.get("pair")
+    answer = str(current_view.get("answer") or "")
+    if (not isinstance(name, str) or not name.strip() or not isinstance(pair, str)
+            or name.casefold() not in answer.casefold() or pair not in answer):
+        return None
+    certificate = {"owner_id": owner, "setup_id": setup_id, "name": name,
+            "symbol": setup.get("symbol"), "pair": pair,
+            "quote_currency": setup.get("quote_currency"), "market_id": setup.get("market_id"),
+            "subject_origin": "partial_current_owner", "subject_kind": "saved_plan"}
+    bots = [row["data"] for row in proof[1] if row.get("scope") == "read_linked_bot"
+            and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+            and row["data"].get("setup_id") == setup_id
+            and row["data"].get("is_live") is False]
+    if bots and all(bot == bots[0] for bot in bots):
+        bot_id, strategy_id = bots[0].get("bot_id"), bots[0].get("strategy_id")
+        if (type(bot_id) is int and bot_id > 0
+                and type(strategy_id) is int and strategy_id > 0
+                and re.search(rf"\bbot\s*#?\s*{bot_id}\b", answer, re.I)):
+            certificate.update(bot_id=bot_id, strategy_id=strategy_id, subject_kind="paper_bot")
+    return certificate
 
 
 def references_selected_setup(message: str, asset: str | None = None) -> bool:

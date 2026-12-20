@@ -2067,6 +2067,25 @@ def current_source_moments_supported(
     return True
 
 
+def visible_score_baseline_asserted(answer: str, *, pair: str, value: int | float) -> bool:
+    """Accept only a visible positive score sentence as a comparison baseline."""
+    if not isinstance(answer, str) or type(value) not in {int, float}:
+        return False
+    expected = format(Decimal(str(value)).normalize(), 'f')
+    number = re.escape(expected).replace(r'\.', r'[.,]')
+    bound_pair = re.escape(pair)
+    positive = (
+        rf'(?:de\s+)?(?:score|benchmarkscore)\s+(?:voor\s+{bound_pair}\s+)?'
+        rf'(?:was|is|bedraagt|staat\s+op)\s+{number}(?:\s*/\s*100)?',
+        rf'(?:laatst\s+gelezen\s+score|benchmarkscore)\s+voor\s+{bound_pair}\s*:\s*'
+        rf'{number}(?:\s*/\s*100)?',
+    )
+    # A later clause can retract an earlier score. Do not select one positive
+    # sentence from a corrected, quoted, conditional or composite reply.
+    whole = answer.strip().removesuffix('.').strip()
+    return any(re.fullmatch(pattern, whole, re.I) for pattern in positive)
+
+
 def verified_score_read_comparison(
     *, question: str, current: tuple[dict[str, Any], ...], previous: dict | None,
     uses_previous_response: bool, owner_user_id: int | None, conversation_id: str | None,
@@ -2090,7 +2109,7 @@ def verified_score_read_comparison(
             or not re.search(r'\b(?:verander\w*|gewijzigd|anders|changed|different)\b', question, re.I)
             or _DATE_ONLY.search(question)
             or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b|\b\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\b",question,re.I)
-            or re.search(r'\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|gestern|morgen|straks|volgende|toekomst\w*|tomorrow|next|future|heropen\w*)\b|\bweer\s+open\b',question,re.I)):
+            or re.search(r'\b(?:gisteren|afgelopen|historisch\w*|yesterday|historical|gestern|morgen|straks|volgende|toekomst\w*|tomorrow|next|future|heropen\w*)\b|\bweer\s+open\b|\b(?:vorige|previous)\b(?!\s+antwoord\b|\s+answer\b)',question,re.I)):
         return None
     facts=FinnV2RequestPreprocessorService().preprocess(message=question)
     if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
@@ -2172,6 +2191,13 @@ def verified_score_read_comparison(
     before=snapshot(prior['evidence']); after=snapshot(current)
     if before is None or after is None or after['_checked_min'] <= before['_checked_max']:
         return None
+    # A previous tool read is not a score in the user's previous answer.
+    # A question phrased against that answer needs a visible, source-matching
+    # numeric baseline rather than a value that was only present in its trace.
+    if re.search(r'\b(?:vorige antwoord|previous answer)\b', question, re.I):
+        if not visible_score_baseline_asserted(
+                previous.get('answer'), pair=before['pair'], value=before['benchmark_score']):
+            return None
     if any(before[key]!=after[key] for key in ('symbol','quote_currency','market_id','pair')):
         return None
     named=positive_catalog_symbol_mentions(question)
@@ -2274,7 +2300,7 @@ def verified_score_read_comparison(
         if not spans:
             prefix=rf"(?:{re.escape(after['symbol'])}(?:/{re.escape(after['quote_currency'])})?[- ]?)?"
             normalized=re.sub(
-                r"\b(?:mijn|dit|dat|die|deze|hetzelfde|dezelfde|my|this|that|same)\s+"+prefix+
+                r"\b(?:mijn|dit|dat|die|deze|ditzelfde|hetzelfde|dezelfde|my|this|that|same)\s+"+prefix+
                 r"(?:plan|setup|strategie|strategy)\b",' __target__ ',normalized,flags=re.I)
     catalog=DEFAULT_ASSET_CATALOG[after['symbol']]
     aliases=[after['pair'],after['symbol'],catalog.get('display_name') or '',*(catalog.get('aliases') or [])]
@@ -2286,13 +2312,15 @@ def verified_score_read_comparison(
         '',normalized,flags=re.I)
     normalized=' '.join(normalized.casefold().split()).strip(' .!?;')
     normalized=re.sub(r'\s+([,:;?!])',r'\1',normalized)
-    target=r"(?:(?:mijn|my|de|het|the)\s+)?(?:(?:plan|setup|strategie|strategy)\s+)?__target__"
+    target=r"(?:(?:mijn|ditzelfde|hetzelfde|dezelfde|my|de|het|the)\s+)?(?:(?:plan|setup|strategie|strategy)\s+)?__target__"
     subject=r"(?:(?:de|die|deze|mijn|the|that|my)\s+)?(?:__instrument__[- ]?)?(?:score|benchmark(?:score)?|situatie|situation)"
     predicate=r"(?:nu |now |al |nog |inmiddels )?(?:veranderd|gewijzigd|anders|changed|different)"
     intro=r"(?:en nu[,;]? |and now[,;]? )?"
-    direct=rf"{intro}(?:hoe |how )?(?:is|zijn|has) {subject} {predicate}(?: (?:voor|bij|in|van|for) {target})?"
+    since_answer=r"(?: sinds (?:je|mijn|het) vorige antwoord| since (?:your|my|the) previous answer)?"
+    direct=rf"{intro}(?:hoe |how )?(?:is|zijn|has) {subject} {predicate}(?: (?:voor|bij|in|van|for) {target})?{since_answer}"
     preposed=rf"{intro}(?:voor|bij|for) {target}[,:]? (?:is|zijn|has) {subject} {predicate}"
-    if not re.fullmatch(rf"(?:{direct}|{preposed})",normalized,re.I):
+    intervening=rf"{intro}(?:is|zijn|has) {subject} (?:voor|bij|in|van|for) {target} {predicate}{since_answer}"
+    if not re.fullmatch(rf"(?:{direct}|{preposed}|{intervening})",normalized,re.I):
         return None
     if plan_subject and normalized.count('__target__')!=1:
         return None

@@ -1103,6 +1103,339 @@
       "questions": [
         "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van BTC/EUR en BTC/USDT. Zijn dit nieuwe actuele metingen? Lees alleen."
       ]
+    },
+    {
+      "id": "shared_owner_aapl_choice_continuation",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "AAPL",
+      "quote": "USD",
+      "fixture": "trade",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "profile"
+      ],
+      "questions": [
+        "Apple is vandaag goedkoper, maar mijn Paper-bot {bot_id} koopt niet. Zou jij nu handmatig instappen of wachten? En wat moet ik met mijn plan doen? Lees alleen.",
+        "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+        "Waarom gebruikt deze bot juist die scoreband? Lees alleen."
+      ],
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "EUR",
+          "fixture": "unlinked_fill",
+          "position_held": false
+        },
+        {
+          "asset": "ETH",
+          "quote": "EUR",
+          "fixture": "weekly"
+        }
+      ],
+      "setup_score_bounds": {
+        "lower": 61,
+        "upper": 75
+      },
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "profile"
+        ],
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan"
+        ]
+      ]
+    },
+    {
+      "id": "shared_owner_msft_lower_boundary",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "MSFT",
+      "quote": "USD",
+      "fixture": "trade",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "profile"
+      ],
+      "questions": [
+        "Microsoft is vandaag goedkoper, maar mijn Paper-bot koopt niet. Zou jij nu handmatig instappen of wachten? En wat moet ik met mijn plan doen? Lees alleen.",
+        "Zou jij de koopgrens verlagen zodat ik wel kan instappen? Lees alleen."
+      ],
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "EUR",
+          "fixture": "unlinked_fill",
+          "position_held": false
+        },
+        {
+          "asset": "ETH",
+          "quote": "EUR",
+          "fixture": "weekly"
+        }
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score",
+          "bot",
+          "profile"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "shared_owner_unbound_vs_bound_bot",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "legacy",
+      "topics": [
+        "plan",
+        "bot"
+      ],
+      "questions": [
+        "Vergelijk bot {bot_id} met mijn BTC/EUR-bot {related_bot_id_0}: wat betekent hun laatste besluit voor mijn plan? Lees alleen."
+      ],
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "EUR",
+          "fixture": "score_free",
+          "position_held": false
+        }
+      ],
+      "selected_bot_page": true,
+      "workspace_hints": {
+        "symbol": "BTC",
+        "quote_currency": "USDT"
+      }
+    },
+    {
+      "id": "shared_owner_composite_history_current",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "unlinked_fill",
+      "topics": [
+        "plan",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Bot {bot_id} had een koopvoorstel op 27 november. Is de uitgevoerde order daaraan gekoppeld en was die zeker BTC/EUR? Wat zijn nu positiewaarde en kostprijs? Lees alleen."
+      ],
+      "historical_decision_at": "2026-11-27T09:08:55+00:00",
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "USDT",
+          "fixture": "trade",
+          "position_held": false
+        },
+        {
+          "asset": "AAPL",
+          "quote": "USD",
+          "fixture": "trade",
+          "position_held": false
+        }
+      ],
+      "selected_bot_page": true
+    },
+    {
+      "id": "shared_owner_current_risk_incidental_fill",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "planned_buy",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio",
+        "profile"
+      ],
+      "questions": [
+        "Bitcoin daalt en mijn positie staat rood. Wat zou jij doen met mijn plan, mijn botvoorstel en het risico als er geen automatische stop is? Lees alleen."
+      ],
+      "no_saved_stop": true,
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "USDT",
+          "fixture": "unlinked_fill",
+          "position_held": false
+        },
+        {
+          "asset": "AAPL",
+          "quote": "USD",
+          "fixture": "trade",
+          "position_held": false
+        }
+      ]
+    },
+    {
+      "id": "shared_owner_parent_of_held_position",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "score_free",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio",
+        "profile"
+      ],
+      "questions": [
+        "Ik heb meerdere Bitcoin-plannen en mijn positie staat rood. Welk plan hoort bij mijn positie en wat zou jij nu met mijn bot doen? Lees alleen."
+      ],
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "USDT",
+          "fixture": "unlinked_fill",
+          "position_held": false
+        },
+        {
+          "asset": "ETH",
+          "quote": "EUR",
+          "fixture": "weekly"
+        }
+      ]
+    },
+    {
+      "id": "shared_owner_compound_asset_page_mismatch",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "score_free",
+      "topics": [
+        "plan",
+        "portfolio",
+        "profile"
+      ],
+      "questions": [
+        "Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat zou jij in mijn situatie doen? Lees alleen.",
+        "En hoe zit dat met ETH/EUR? Lees alleen.",
+        "Terug naar mijn BTC/EUR-positie: welk plan hoort daarbij? Lees alleen."
+      ],
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "USDT",
+          "fixture": "unlinked_fill",
+          "position_held": false
+        },
+        {
+          "asset": "ETH",
+          "quote": "EUR",
+          "fixture": "weekly"
+        }
+      ],
+      "workspace_hints": {
+        "page": "/bot",
+        "symbol": "BTC",
+        "quote_currency": "USDT"
+      },
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "portfolio",
+          "profile"
+        ],
+        [
+          "plan",
+          "score",
+          "portfolio"
+        ],
+        [
+          "plan",
+          "portfolio"
+        ]
+      ],
+      "selected_related_bot_page": 0
+    },
+    {
+      "id": "shared_owner_missing_visible_score_baseline",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "SOL",
+      "quote": "EUR",
+      "fixture": "unlinked_fill",
+      "topics": [
+        "plan",
+        "bot"
+      ],
+      "questions": [
+        "Wat was het laatste besluit van bot {bot_id}? Lees alleen.",
+        "Wat is de huidige basisinleg van mijn strategie? Lees alleen.",
+        "Is de score voor ditzelfde plan veranderd sinds je vorige antwoord? Lees alleen."
+      ],
+      "selected_bot_page": true,
+      "related_instruments": [
+        {
+          "asset": "BTC",
+          "quote": "EUR",
+          "fixture": "unlinked_fill",
+          "position_held": false
+        },
+        {
+          "asset": "ETH",
+          "quote": "EUR",
+          "fixture": "weekly"
+        }
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "bot"
+        ],
+        [
+          "plan"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "shared_owner_same_bot_fill_current_choice",
+      "source": "Sanitized public live QA handoff 5cd, local synthetic same-owner regression",
+      "asset": "ETH",
+      "quote": "EUR",
+      "fixture": "unlinked_fill",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio",
+        "profile"
+      ],
+      "questions": [
+        "Mijn Etherpositie staat rood. Wat zou jij doen met mijn plan en het risico als er geen automatische stop is? Lees alleen."
+      ],
+      "no_saved_stop": true,
+      "related_instruments": [
+        {
+          "asset": "AAPL",
+          "quote": "USD",
+          "fixture": "trade",
+          "position_held": false
+        }
+      ]
     }
   ]
 }

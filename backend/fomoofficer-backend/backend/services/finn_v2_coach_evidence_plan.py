@@ -12,7 +12,9 @@ from decimal import Decimal, InvalidOperation
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+from backend.services.asset_catalog_service import (
+    catalog_position_intent_text, mentioned_catalog_symbols, positive_trading_pair_mentions,
+)
 from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage, asks_about_bot_status
@@ -195,6 +197,7 @@ def personal_trading_decision_request(message: str, *, named_asset_count: int, r
     """
     if not read_only or named_asset_count != 1:
         return False
+    message = catalog_position_intent_text(message)
     # Historical proposal/fill reviews and Live account access already have
     # narrower identity, date and brokerage-consent contracts. Enrich current
     # coaching without bypassing those established boundaries.
@@ -231,6 +234,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
 
 def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool) -> CoachEvidencePlan | None:
     """Require a source bundle only for one explicitly named personal asset."""
+    message = catalog_position_intent_text(message)
     named_bots = {int(value) for value in re.findall(
         r"\bbot\s*#?\s*(\d+)\b", message, re.I,
     )}
