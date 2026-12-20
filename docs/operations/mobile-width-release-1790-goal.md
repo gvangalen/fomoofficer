@@ -2,7 +2,11 @@
 
 The user explicitly requests final checks, merge and production deployment of
 PR #1790. Frozen PR head: `3b0431d62a40b86272c16dbe8a76dea72881314b`;
-validated application source: `2f0a724b89f35379ee9aca444fa07f41e92c856a`.
+Final merged/main SHA: `f5f3bfa73d817a757cbe84a5e07fb313f43026ff`.
+Independent post-deployment QA must verify public identity matches this exact
+SHA before its bounded live checks.
+
+Validated application source: `2f0a724b89f35379ee9aca444fa07f41e92c856a`.
 This evidence-only branch does not alter runtime or the candidate PR.
 
 Scope is the shared mobile gutter/workspace frame, accessible workflow

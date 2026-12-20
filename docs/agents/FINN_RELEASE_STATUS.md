@@ -6,36 +6,43 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active mobile width release — PR #1790
 
-Phase: `MOBILE_WIDTH_EXACT_HEAD_CI_PENDING`. User explicitly requests final
+Phase: `MOBILE_WIDTH_LIVE_READY_FOR_INDEPENDENT_QA`. User explicitly requests final
 checks, merge and deployment. This is the only active release goal in this
-worktree. Main/deploy slot reserved by agreement after the separate2157 QA
-became terminal; no production QA for this candidate is active yet.
+worktree. Main/deploy slot reserved by agreement after the separate 2157 QA
+became terminal. Existing QA task is now assigned the bounded independent
+post-deployment scope; no main/deploy changes until its terminal verdict.
 
 Frozen PR head `3b0431d62a40b86272c16dbe8a76dea72881314b`, application source
 `2f0a724b89f35379ee9aca444fa07f41e92c856a`, main baseline
 `2157f7841401af9aa50a8ddd0498a46260ebf75c`.
-Exact-head CI50603217709: four jobs succeeded, backend canonical suite still
-running. No merge/deploy or final live acceptance is claimed yet. Candidate
-backend and frontend trees match main exactly; only four mobile source files
+Exact-head CI 50603217709 passed all five jobs: backend 9098 passed / 14 existing
+skips/zero failures, first attempt. PR #1790 merged as
+`f5f3bfa73d817a757cbe84a5e07fb313f43026ff`. Main CI 50604345420 passed all five jobs.
+Auto Deploy 50605148453 succeeded. Public proof2026-12-20T09:05:00Z:
+backend/frontend HTTP200, backend statusok, exact main SHA and build time
+2026-12-20T09:03:10Z. No newer deploy is pending. Independent final verdict
+is pending; Build verified only public identity and availability. Merged
+backend/frontend/mobile trees match the tested PR head exactly; only four mobile source files
 and two evidence reports differ. No action/provider/security behavior changes.
 
-Measured validation: TypeScript,111mobile tests,lint0errors/80existing warnings,
+Measured validation: TypeScript, 111 mobile tests, lint 0 errors / 80 existing warnings,
 web/iOS/Android exports, signed native Release and strict codesign passed.
-Independent local QA on320/390px measured24screens (all principal pages plus
+Independent local QA on 320/390px measured 24 screens (all principal pages plus
 four admin tabs), no horizontal document overflow; workflow disclosure opens
 and closes. Local Live holdings were absent and remain an explicit gap in
 that independent report. Build subsequently installed/launched the signed app
 on the physical iPhone with existing session retained; user-guided live screen
 observation confirmed all three broker columns and complete amounts without
 horizontal scrolling. Native portrait only, no landscape/text-scale/store or
-financial execution acceptance. JS bundleSHA256
+financial execution acceptance. JS bundle SHA256
 `8030f8406abc04a683d443c8f60f402b9b215f561f385cb01d22e99742901026`.
 
 [Current goal](../operations/mobile-width-release-1790-goal.md),
+[deployment proof](../operations/mobile-width-release-1790-deploy-proof.json),
 [local independent QA](../../mobile/qa/full-width-layout-local-2026-12-20.md),
 [physical installation/observation](../../mobile/qa/full-width-layout-device-2026-12-20.md).
-The separate2157 CFO QA remains NOT_ACCEPTED (39pass/6fail/1historical provenance
-unverified), per coordinating thread evidence commitd7c3f0f98; this mobile
+The separate 2157 CFO QA remains NOT_ACCEPTED (39 pass / 6 fail / 1 historical provenance
+unverified), per coordinating thread evidence commit d7c3f0f98; this mobile
 release does not resolve or supersede those content findings. All sections
 below are historical and do not define this mobile candidate's active phase.
 
