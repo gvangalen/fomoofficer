@@ -2117,8 +2117,9 @@ def visible_score_baseline_asserted(
     checked_text = plain
     for clause in other:
         source_part = re.fullmatch(
-            r'(?:(?:de|het)\s+)?oudste\s+(?:onderliggende\s+)?(?:indicatorbron|bronmeting)\s+'
-            r'(?:(?:(?:is|was|dateert)\s+)?(?:van|uit|op)\s+)?(.+)', clause, re.I)
+            r'(?:(?:de|het)\s+)?oudste\s+(?:onderliggende\s+)?(?:indicatorbron|bronmeting)'
+            r'(?:\s*:\s*|\s+)(?:(?:is|was|dateert)\s+)?(?:(?:van|uit|op)\s+)?(.+)',
+            clause, re.I)
         source_clause = bool(source_part and (
             _DATED_MOMENT.fullmatch(source_part[1]) or _DATE_ONLY.fullmatch(source_part[1])))
         if source_part and _DATE_ONLY.fullmatch(source_part[1]):

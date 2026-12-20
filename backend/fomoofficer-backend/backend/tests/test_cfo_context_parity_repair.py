@@ -509,6 +509,53 @@ def test_visible_score_baseline_with_attested_source_clock_is_comparable():
             uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is None
 
 
+def test_visible_score_baseline_clock_grammar_uses_the_same_controller_proof():
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+    from backend.services.finn_v2_responses_loop import FinnResponsesResult
+    from backend.tests.test_cfo_verified_score_comparison import comparison_rows, prior_response
+
+    prior = prior_response()
+    current = tuple(comparison_rows(25))
+    question = "Is de score voor ditzelfde plan veranderd sinds je vorige antwoord? Lees alleen."
+    prepared = FinnResponsesFrontDoorResult(
+        response=FinnResponsesResult(text="Ik kan de wijziging niet zien.", response_id="draft",
+            tool_trace=({"result": {"results": current}},), uses_previous_response=True,
+            turn_contract={"targets": []}), proposal_analysis=None,
+        previous_response=prior, locale="nl")
+    attested = (
+        "De oudste indicatorbron was 2026-12-18 14:02:08 CET.",
+        "De oudste indicatorbron is 2026-12-18 14:02:08 CET.",
+        "De oudste indicatorbron is van 2026-12-18 14:02:08 CET.",
+        "De oudste indicatorbron was van 2026-12-18 14:02:08 CET.",
+        "De oudste indicatorbron dateert van 2026-12-18 14:02:08 CET.",
+        "De oudste indicatorbron: 2026-12-18 14:02:08 CET.",
+        "De oudste indicatorbron was 2026-12-18 13:02:08 UTC.",
+        "De oudste indicatorbron is 18 december 2026.",
+        "De oudste indicatorbron dateert 18 december 2026.",
+    )
+    for source_clause in attested:
+        prior["answer"] = "De score was 50. " + source_clause
+        answer = _minimal_read_answer(message=question, prepared=prepared,
+            owner_user_id=7, conversation_id="conv-7", user_time_zone="Europe/Amsterdam")
+        assert answer.status == "completed" and answer.reason == "score_read_comparison", (
+            source_clause, answer.status, answer.reason, answer.text)
+        assert "van 50" in answer.text and "naar 25" in answer.text
+    unsupported = (
+        "De oudste indicatorbron was 2026-12-18 15:02:08 CET.",
+        "De oudste indicatorbron is 17 december 2026.",
+        "De oudste indicatorbron was 2026-12-18 14:02:08 CET en het plan herroept die waarde.",
+        "De oudste indicatorbron: 2026-12-18 14:02:08 CET. Je plan zegt dat dit niet zo is.",
+        'De oudste indicatorbron was 2026-12-18 14:02:08 CET. Je vroeg: "De score was 50."',
+    )
+    for source_clause in unsupported:
+        prior["answer"] = "De score was 50. " + source_clause
+        answer = _minimal_read_answer(message=question, prepared=prepared,
+            owner_user_id=7, conversation_id="conv-7", user_time_zone="Europe/Amsterdam")
+        assert answer.status == "clarification_required"
+        assert answer.reason == "score_comparison_prior_answer_missing"
+        assert not answer.text.startswith("Ja")
+
+
 def test_incomplete_coach_reply_carries_only_proved_owner_setup_subject():
     from backend.services.finn_v2_verified_setup_reference import (
         verified_partial_coach_subject, verified_selected_setup,
