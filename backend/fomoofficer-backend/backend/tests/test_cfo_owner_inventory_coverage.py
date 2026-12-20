@@ -589,3 +589,27 @@ def test_unrelated_repeated_direct_setup_cannot_block_a_bound_apple_answer():
         conversation_id='public-unrelated-direct-plan',user_time_zone='Europe/Amsterdam')
     assert answer.reason!='current_owner_sources_conflict',answer.text
     assert 'AAPL/USD' in answer.text and 'SOL/EUR' not in answer.text
+
+
+def test_excluded_asset_cannot_add_an_unrelated_source_conflict_or_fact():
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=[row for call in trace for row in call.get('result',{}).get('results',[])]
+    source=next(row for row in rows if row['scope']=='read_active_setup')
+    for day in (1,2):
+        unrelated=deepcopy(source)
+        unrelated['data'].update(setup_id=999,name='Uitgesloten BTC-plan',symbol='BTC',
+            pair='BTC/EUR',quote_currency='EUR',market_id=77,dca_day=day)
+        trace[0]['result']['results'].append(unrelated)
+    question=f['question']+' Niet BTC/EUR, lees alleen.'
+    assert positive_catalog_symbol_mentions(question)=={'AAPL'}
+    current=tuple(row for call in trace for row in call.get('result',{}).get('results',[]))
+    assert not current_owner_source_conflicts(current,question=question)
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(trace),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=question,prepared=prepared,owner_user_id=7,
+        conversation_id='public-excluded-direct-plan',user_time_zone='Europe/Amsterdam')
+    assert answer.reason!='current_owner_sources_conflict',answer.text
+    assert 'BTC/EUR' not in answer.text

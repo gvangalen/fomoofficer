@@ -1404,8 +1404,8 @@ def _inventory_filter_matches(key, value, actual):
 
 def _current_question_source_rows(question, evidence):
     """Narrow conflict observations, without granting completeness or a join."""
-    from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
-    assets = mentioned_catalog_symbols(question)
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, positive_trading_pair_mentions
+    assets = positive_catalog_symbol_mentions(question)
     pairs = positive_trading_pair_mentions(question)
     bot_ids = {int(value) for value in re.findall(r'\bbot\s*(?:id\s*|#\s*)?(\d+)\b',question,re.I)}
     bot_parents=set()
@@ -1457,8 +1457,8 @@ def _current_question_source_rows(question, evidence):
 
 def conflict_safe_read_evidence(question, evidence):
     """Retain independent observations only for an attested exact instrument."""
-    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
-    assets=mentioned_catalog_symbols(question);requested=positive_trading_pair_mentions(question)
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions, positive_trading_pair_mentions
+    assets=positive_catalog_symbol_mentions(question);requested=positive_trading_pair_mentions(question)
     ids={int(value) for value in re.findall(r'\bbot\s*#?\s*(\d+)\b',question,re.I)}
     permit_instruments=True
     if ids and not assets and not requested:
@@ -1658,7 +1658,7 @@ def current_owner_source_conflicts(evidence, *, question=''):
                 known.setdefault(key,typed)
     # Direct node observations belong to the same parent/instrument graph,
     # not merely to the source kind selected by one completing renderer.
-    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions
     from backend.services.finn_v2_coach_source_fallback import _account_plan_configuration_matches
     parent_rows=[parent for item in rows if item.get('scope')=='read_saved_setup_inventory'
         and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups']
@@ -1734,7 +1734,7 @@ def current_owner_source_conflicts(evidence, *, question=''):
                     conflicts.add('inventory_configuration')
             strategy_rows.setdefault(child['strategy_id'],child)
     direct_nodes={}
-    requested_assets=mentioned_catalog_symbols(question)
+    requested_assets=positive_catalog_symbol_mentions(question)
     for item in rows:
         scope=item.get('scope');data=item['data']
         key='setup_id' if scope=='read_active_setup' else 'strategy_id' if scope=='read_linked_strategy' else None
@@ -1762,7 +1762,7 @@ def current_owner_source_conflicts(evidence, *, question=''):
         sid=data.get('setup_id');strategy=data.get('strategy_id')
         parent=(strategy_parents.get(strategy) if scope=='read_linked_strategy' and type(strategy) is int else None) or (parents.get(sid) if type(sid) is int else None)
         relevant_asset=(any(parent_row.get('symbol')==data.get('symbol') for parent_row in parent_rows)
-            or data.get('symbol') in mentioned_catalog_symbols(question))
+            or data.get('symbol') in requested_assets)
         if scope=='read_active_setup' and relevant_asset and sid is not None:
             for inventory in complete_inventories:
                 if all(inventory[key] is None or _inventory_filter_matches(key,inventory[key],data.get(field))
