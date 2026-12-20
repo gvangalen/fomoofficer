@@ -757,7 +757,7 @@ function AllPlansListCard({
                 },
               ]}
             >
-              <View style={[{ gap: 12, paddingVertical: 16 }, index < plans.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle }]}>
+              <View style={[styles.savedPlanGroup, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Pressable accessibilityRole="button" accessibilityLabel={`Plan bekijken: ${plan.name}`} onPress={() => onOpenPlan(plan)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}>
                     <Text style={[styles.planRowTitle, { color: colors.text }]}>{plan.name}</Text>
@@ -771,8 +771,10 @@ function AllPlansListCard({
                 {([
                   { label: 'Setup', name: plan.name, icon: 'layers' as const, edit: () => onEditSetup(plan), action: 'Setup bewerken' },
                   ...(plan.strategies || []).map(linked => ({ label: 'Strategie', name: String(linked.name || 'Strategie'), icon: 'target' as const, edit: () => onEditStrategy(plan, Number(linked.id)), action: 'Strategie bewerken', id: String(linked.id) })),
-                ]).map(part => (
-                  <Pressable key={'id' in part ? String(part.id) : part.label} disabled={'id' in part && !(Number.isSafeInteger(Number(part.id)) && Number(part.id) > 0)} accessibilityRole="button" accessibilityLabel={`${part.action}: ${part.name}`} onPress={part.edit} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, minHeight: 60 }}>
+                ]).map((part, partIndex) => (
+                  <View key={'id' in part ? String(part.id) : part.label}>
+                  {partIndex === 1 ? <View style={styles.linkedStrategiesHeading}><Feather name="link" size={14} color={colors.accent}/><Text style={{ flex: 1, minWidth: 0, color: colors.textDim, fontSize: 12, fontWeight: '600' }}>{language === 'nl' ? 'Gekoppelde strategieën' : language === 'de' ? 'Verknüpfte Strategien' : 'Linked strategies'}</Text></View> : null}
+                  <Pressable disabled={'id' in part && !(Number.isSafeInteger(Number(part.id)) && Number(part.id) > 0)} accessibilityRole="button" accessibilityLabel={`${part.action}: ${part.name}`} onPress={part.edit} style={[styles.savedPlanPart, 'id' in part && { borderLeftWidth: 2, borderLeftColor: colors.borderStrong, marginLeft: 9, paddingLeft: 12 }]}>
                     <Feather color={colors.accent} name={part.icon} size={20} />
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                       <Text style={{ color: colors.textDim, fontSize: 12 }}>{part.label}</Text>
@@ -781,6 +783,7 @@ function AllPlansListCard({
                     </View>
                     <Feather color={colors.textDim} name="chevron-right" size={18} />
                   </Pressable>
+                  </View>
                 ))}
                 {plan.strategyUnavailable ? <Text style={{ color: colors.textMuted }}>Strategieën niet beschikbaar. Vernieuw de plannen om opnieuw te laden.</Text> : <Pressable accessibilityRole="button" accessibilityLabel={`Strategie toevoegen aan ${plan.name}`} onPress={() => onEditStrategy(plan)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>+ Strategie toevoegen</Text></Pressable>}
 
@@ -2574,6 +2577,26 @@ const styles = StyleSheet.create({
   },
   planListCompact: {
     marginTop: 8,
+    gap: 16,
+  },
+  savedPlanGroup: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 12,
+    gap: 8,
+  },
+  savedPlanPart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    minHeight: 60,
+  },
+  linkedStrategiesHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
   },
   planListCompactHeader: {
     alignItems: 'baseline',
