@@ -4,6 +4,23 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Active integrated candidate — READY_FOR_CI
+
+Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
+Validated application source: `aeb8f4e185e9848280d24a6f66c40cdca3e2ca2e`.
+Last verified public/main baseline: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
+The candidate's evidence completion changes documentation only; Git identifies its exact head. Runtime identity always comes from Git and public deployment surfaces, not this document's own commit SHA. No new runtime PR, CI, deployment or live verdict existed when this status was recorded.
+
+[Complete measured local gates](../operations/cfo-score-band-local-gates-aeb8f4e18.md): **9,101 backend tests passed / 11 existing skips / zero failures**; expanded 14-module regression slice **2,775 passed**, no skips/failures. The entire canonical worker command exited 0: **18/18 contracts, registry 28**, all additional migration/Smart DCA/Calendar DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Existing assertions and public39/78 cases/rubric were not weakened.
+
+Scoped [source QA](../operations/cfo-source-qa-aeb8f4e18.md), [Security](../operations/cfo-source-security-aeb8f4e18.md) and [Architecture](../operations/cfo-source-architecture-aeb8f4e18.md) have no blocking finding. The separate real-provider action-alignment probe is **8/8, CLI0**, independently accepted for that artifact only, with no tool/proposal/confirmation/execution/broker/production calls. It does not replace the worker gate.
+
+The complete real-provider matrix has [independent ALL78 acceptance](../operations/cfo-provider-all78-aeb8f4e18-qa.md): **ACCEPTED_LOCAL 78/78**. Raw **72/78, CLI1** is explicitly retained; six individual grader adjudications and partial/minimum passes use the original six-axis rubric and thresholds. Artifact SHA256 `f03c21f2dfff09e6a81899bdbd7683e7235a1433efde09e51d37d991ca48f57a`; report SHA256 `73fa376b9128c9103dcd634147d67d8ced338e5ecdfe5ec16e4090f1e87e6ade`. No exported owner/transport flag is relabelled as independent authentication, storage or cursor attestation.
+
+Frontend/mobile/ops source is preserved from the upstream baseline. Applicable unchanged-tree frontend checks passed: typecheck, 152 command tests, 13 proposal tests, 61 i18n tests, lint:i18n, build and dependency audit0. No native mobile acceptance is inferred. Every earlier failed source/content/backend/worker/live verdict and the nonblocking same-currency conflicting-amount diagnostic-copy P3 remain open as recorded. This is bounded ticker/field/turn coverage, not a universal alias/language/coaching guarantee.
+
+Next required steps: successful exact-head CI, main CI and the last Auto Deploy; Build public identity/availability proof; then the existing independent QA Agent's agreed **46-question live matrix plus existing approved authentication/transport profiles** on the immutable final public SHA. Build does not run protected QA or access its fixture/holdout. No merge/deploy or candidate replacement during official QA. No production business writes by Build.
+
 ## Catalog subjects and proposal/execution distinction — local correction
 
 Frozen `b1aecc619332cf4c830b8c4d30fdd0d7471fb4f7` has scoped [QA](../operations/cfo-source-qa-b1aecc619.md), [Security](../operations/cfo-source-security-b1aecc619.md) and [Architecture](../operations/cfo-source-architecture-b1aecc619.md) source clearance. The [independent focused provider review](../operations/cfo-provider-focus-b1aecc619-qa.md) is **ACCEPTED_LOCAL 12/12 only**, raw 12/12 and CLI 0, with no overrides. Artifact SHA256 `e8958fb77409f5532c91506e7e05ffa233d45afb505974907c9042ec7de31a5f`. This does not substitute for the complete 78-turn matrix or failed full gates below.
