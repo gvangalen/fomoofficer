@@ -60,6 +60,13 @@ export function AutomationScreen() {
   const colors = preferenceColors(appearance);
   const [capitalFilter, setCapitalFilter] = useState<'all' | 'live' | 'paper'>('live');
   const [filter, setFilter] = useState<AutomationFilter>('all');
+  const [statusFilterVisible, setStatusFilterVisible] = useState(false);
+  const statusOptions: { key: AutomationFilter; label: string }[] = [
+    { key: 'all', label: language === 'nl' ? 'Alle statussen' : language === 'de' ? 'Alle Status' : 'All statuses' },
+    { key: 'active', label: language === 'nl' ? 'Actief' : language === 'de' ? 'Aktiv' : 'Active' },
+    { key: 'paused', label: language === 'nl' ? 'Niet actief' : language === 'de' ? 'Inaktiv' : 'Inactive' },
+  ];
+  const statusLabel = statusOptions.find(option => option.key === filter)!.label;
   const [botActionItem, setBotActionItem] = useState<AutomationBot | null>(null);
   const [botRemoveItem, setBotRemoveItem] = useState<AutomationBot | null>(null);
   const [tradesRefreshKey,setTradesRefreshKey]=useState(0);
@@ -195,16 +202,20 @@ export function AutomationScreen() {
       <ResourceStatus loading={loading} refreshing={configsResource.refreshing || portfoliosResource.refreshing} failed={Boolean(staleMessage)} received={bots.length > 0 || (!configsResource.loading && !portfoliosResource.loading && !staleMessage)}/>
       <View style={{flexDirection:'row',gap:20,borderBottomWidth:1,borderColor:colors.border}}>{(['bots','trades'] as const).map(view=><Pressable key={view} accessibilityRole="tab" accessibilityState={{selected:pageView===view}} onPress={()=>setPageView(view)} style={{minHeight:44,justifyContent:'center',paddingBottom:12,borderBottomWidth:2,borderBottomColor:pageView===view?colors.accent:'transparent'}}><Text style={{color:pageView===view?colors.accent:colors.textDim,fontSize:14,fontWeight:'700'}}>{view==='bots'?'Bots':'Alle trades'}</Text></Pressable>)}</View>
       {pageView==='trades'?<AllBotTrades refreshKey={tradesRefreshKey}/>:<>
-      <View style={[styles.automationSection, { gap: 12 }]}>
+      <View style={[styles.automationSection, { gap: 4, paddingBottom: 0 }]}>
         <View style={styles.automationBotsHeader}>
-          <Text style={{color:colors.text,fontSize:18,fontWeight:'600'}}>Bots</Text>
+          <Text style={{ flex: 1, minWidth: 0, color: colors.textMuted }}>{configsResource.loading ? language === 'nl' ? 'Bots laden…' : language === 'de' ? 'Bots laden…' : 'Loading bots…' : configsResource.error ? language === 'nl' ? 'Aantallen tijdelijk niet beschikbaar' : language === 'de' ? 'Anzahl derzeit nicht verfügbar' : 'Counts unavailable' : `${visibleBots.length} bots · ${statusLabel}`}</Text>
           <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'automation-new', symbol: null, quoteCurrency: null, prefill: translate(language, 'automation.emptyPrompt') })} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={styles.automationNewBotLink}>{translate(language, 'automation.newBot')}</Text>
           </Pressable>
         </View>
-        <Text style={{ color: colors.textMuted }}>{configsResource.loading ? 'Bots laden…' : configsResource.error ? 'Aantallen tijdelijk niet beschikbaar' : `${bots.length} bots · ${activeBots.length} actief · ${liveBots.length} Live`}</Text>
-        <SegmentedControl compact items={[{key: 'live', label: 'Live'}, {key: 'paper', label: 'Paper'}, {key: 'all', label: 'Alle'}]} selected={capitalFilter} onChange={value => setCapitalFilter(value as 'all' | 'live' | 'paper')} />
-        <SegmentedControl compact items={[{key: 'all', label: 'Alle statussen'}, {key: 'active', label: 'Actief'}, {key: 'paused', label: 'Niet actief'}]} selected={filter} onChange={value => setFilter(value as AutomationFilter)} />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}><SegmentedControl compact items={[{key: 'live', label: 'Live'}, {key: 'paper', label: 'Paper'}, {key: 'all', label: language === 'nl' ? 'Alle' : language === 'de' ? 'Alle' : 'All'}]} selected={capitalFilter} onChange={value => setCapitalFilter(value as 'all' | 'live' | 'paper')} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${language === 'nl' ? 'Statusfilter' : language === 'de' ? 'Statusfilter' : 'Status filter'}: ${statusLabel}`} accessibilityState={{ expanded: statusFilterVisible }} onPress={() => setStatusFilterVisible(true)} style={{ width: 48, minHeight: 54, borderWidth: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderColor: filter === 'all' ? colors.border : colors.accent, backgroundColor: colors.surface }}>
+            <Feather name="sliders" size={20} color={colors.accent}/>
+            {filter !== 'all' ? <View style={{ position: 'absolute', top: 8, right: 8, width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent }}/> : null}
+          </Pressable>
+        </View>
       </View>
       {staleMessage && hasRenderableAutomationCore ? <Text style={{ color: colors.warning, marginHorizontal: 20 }}>Gegevens mogelijk verouderd: {staleMessage}</Text> : null}
       {!loading && bots.length > 0 && visibleBots.length === 0 ? <Text style={{ color: colors.textMuted, margin: 20 }}>Geen bots voor deze filters.</Text> : null}
@@ -238,6 +249,7 @@ export function AutomationScreen() {
             onDeleteBot={promptDeleteBot}
             onEditBot={editBot}
             onOpenActions={openBotActions}
+            selectedBotId={focusedBot?.id}
           />
           {focusedBot ? <View style={{borderWidth:1,borderColor:colors.border,borderRadius:16,padding:20}}>
             <AutomationBotDetailSheet showChatAction={false} key={focusedBot.id} bot={focusedBot} onOrderUpdated={() => { overviewResource.refresh(); configsResource.refresh(); portfoliosResource.refresh(); decisionResource.refresh(); setTradesRefreshKey(v=>v+1); }} onEdit={() => editBot(focusedBot)} onAskFinn={() => openFinn({ source: 'automation-focused-bot', symbol: focusedBot.symbol, quoteCurrency: focusedBot.quoteCurrency, prefill: `Bespreek de status van ${focusedBot.name}.` })}/>
@@ -262,6 +274,9 @@ export function AutomationScreen() {
       ) : null}
 
       </>}
+      <BottomSheet visible={statusFilterVisible} title={language === 'nl' ? 'Botstatus' : language === 'de' ? 'Botstatus' : 'Bot status'} onClose={() => setStatusFilterVisible(false)}>
+        {statusOptions.map(option => <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: filter === option.key }} onPress={() => { setFilter(option.key); setStatusFilterVisible(false); }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><Text style={{ flex: 1, minWidth: 0, color: filter === option.key ? colors.accent : colors.text, fontSize: 16 }}>{option.label}</Text>{filter === option.key ? <Feather name="check" size={20} color={colors.accent}/> : null}</Pressable>)}
+      </BottomSheet>
       <BottomSheet
         visible={Boolean(botDetailItem)}
         title={botDetailItem?.name ?? 'Bot details'}
@@ -968,6 +983,7 @@ function AutomationBotsSection({
   onDeleteBot,
   onEditBot,
   onOpenActions,
+  selectedBotId,
 }: {
   bots: AutomationBot[];
   colors: ReturnType<typeof preferenceColors>;
@@ -978,6 +994,7 @@ function AutomationBotsSection({
   onDeleteBot: (bot: AutomationBot) => void;
   onEditBot: (bot: AutomationBot) => void | Promise<void>;
   onOpenActions: (bot: AutomationBot) => void | Promise<void>;
+  selectedBotId?: number;
 }) {
   const { language } = useAppPreferences();
 
@@ -1004,10 +1021,13 @@ function AutomationBotsSection({
             ]}
           >
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={bot.name}
+              accessibilityState={{ selected: selectedBotId === bot.id }}
               onPress={() => onAskFinn(bot)}
               style={({ pressed }) => [
                 styles.automationBotRow,
-                { borderBottomColor: colors.borderSubtle },
+                { borderColor: selectedBotId === bot.id ? colors.accent : colors.borderStrong, backgroundColor: colors.surface },
                 pressed && styles.pressed,
               ]}
             >
@@ -1016,7 +1036,7 @@ function AutomationBotsSection({
                   <Feather color={colors.accent} name="cpu" size={listRowStandards.iconGlyphSize} />
                 </View>
                 <View style={styles.automationBotCopy}>
-                  <Text numberOfLines={2} style={[styles.automationBotTitle, { color: colors.text }]}>
+                  <Text style={[styles.automationBotTitle, { color: colors.text }]}>
                     {bot.name}
                   </Text>
                   {([bot.quoteCurrency ? `${bot.symbol}/${bot.quoteCurrency}` : bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')) ? (
@@ -1041,12 +1061,14 @@ function AutomationBotsSection({
                   );
                 })()}
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${translate(language, 'common.actions')}: ${bot.name}`}
                   hitSlop={10}
                   onPress={(event) => {
                     event.stopPropagation();
                     onOpenActions(bot);
                   }}
-                  style={[styles.automationBotOverflowButton, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}
+                  style={[styles.automationBotOverflowButton, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
                 >
                   <Feather color={colors.textDim} name="more-horizontal" size={15} />
                 </Pressable>
@@ -1511,6 +1533,7 @@ const styles = StyleSheet.create({
   automationBotAction: {
     ...typography.listRowAction,
     letterSpacing: 0.2,
+    flexShrink: 1,
   },
   automationEditCancelWrap: {
     alignItems: 'center',
@@ -1560,17 +1583,12 @@ const styles = StyleSheet.create({
   },
   automationBotLeft: {
     alignItems: 'center',
-    flex: 1,
     flexDirection: 'row',
     gap: listRowStandards.rowGap,
     minWidth: 0,
   },
   automationBotList: {
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    marginTop: theme.spacing.md,
+    gap: 12,
   },
   automationBotMeta: {
     ...typography.listRowMeta,
@@ -1580,30 +1598,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 8,
-    marginLeft: 10,
+    justifyContent: 'space-between',
   },
   automationBotOverflowButton: {
     alignItems: 'center',
     borderRadius: 14,
     borderWidth: 1,
-    height: 30,
+    height: 44,
     justifyContent: 'center',
-    width: 30,
+    width: 44,
   },
   automationBotRow: {
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: listRowStandards.rowPaddingY,
+    borderWidth: 1,
+    borderRadius: 16,
+    gap: 8,
+    padding: 12,
   },
   pressed: {
     opacity: 0.72,
   },
   automationBotStatus: {
     ...typography.listRowStatus,
-    minWidth: listRowStandards.statusMinWidth,
-    textAlign: 'right',
+    flexShrink: 1,
   },
   automationBotTitle: {
     ...typography.listRowTitle,
@@ -1614,7 +1630,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: theme.spacing.md,
+    marginBottom: 0,
   },
   automationBotsTitle: {
     ...typography.sectionTitle,
