@@ -168,6 +168,43 @@ def current_position_plan_request(message: str) -> bool:
     return re.fullmatch(rf"{preamble}\s*[?!.;]\s*{intent}(?:\s*[?!.;]\s*{instruction})*\s*[?!.]?", q, re.I) is not None
 
 
+def _unique_held_paper_bot(portfolio: dict, *, asset: str) -> dict | None:
+    """Find one held actor without treating zero-position siblings as parents."""
+    rows = portfolio.get("bots")
+    if (not isinstance(rows, list) or any(
+            not isinstance(bot, dict) or bot.get("is_live") is not False for bot in rows)):
+        return None
+    all_ids = [bot.get("bot_id") for bot in rows]
+    if any(type(bot_id) is not int or bot_id <= 0 for bot_id in all_ids) \
+            or len(all_ids) != len(set(all_ids)):
+        return None
+    # A multi-bot selection requires the producer's complete bot-valuation
+    # scope. Legacy singleton rows retain their existing parent contract.
+    if len(rows) > 1 and "paper_bot_portfolio_valuation" not in (
+            portfolio.get("covered_scopes") or []):
+        return None
+    held = []
+    seen_ids = set()
+    for bot in rows:
+        if not isinstance(bot, dict):
+            return None
+        if str(bot.get("symbol") or "").upper().split("/", 1)[0] != asset:
+            continue
+        bot_id = bot.get("bot_id")
+        if type(bot_id) is not int or bot_id <= 0 or bot_id in seen_ids:
+            return None
+        seen_ids.add(bot_id)
+        try:
+            qty = Decimal(str(bot.get("position_qty")))
+        except (InvalidOperation, ValueError, TypeError):
+            return None
+        if not qty.is_finite() or qty < 0:
+            return None
+        if qty > 0:
+            held.append(bot)
+    return held[0] if len(held) == 1 else None
+
+
 def position_plan_inventory_target(message: str, result: dict, *, asset: str, quote: str) -> dict | None:
     """Select a position's current parent only through complete owner lineage.
 
@@ -204,11 +241,9 @@ def position_plan_inventory_target(message: str, result: dict, *, asset: str, qu
           or quote != catalog.get("quote_currency") or market is not None
           or instrument.get("pair") is not None):
         return None
-    bots = [bot for bot in portfolio.get("bots") or [] if isinstance(bot, dict)
-            and str(bot.get("symbol") or "").upper().split("/")[0] == asset]
-    if len(bots) != 1 or bots[0].get("is_live") is not False:
+    bot = _unique_held_paper_bot(portfolio, asset=asset)
+    if bot is None:
         return None
-    bot = bots[0]
     if not all(type(bot.get(key)) is int and bot[key] > 0
                for key in ("setup_id", "strategy_id", "bot_id")):
         return None
@@ -254,13 +289,11 @@ def position_plan_read_target(message: str, portfolio_result: dict, *, asset: st
     """
     portfolios = [row.get("data") for row in portfolio_result.get("results") or []
                   if row.get("scope") == "read_portfolio" and row.get("status") == "completed"]
-    bots = [bot for data in portfolios if isinstance(data, dict)
-            for bot in data.get("bots") or [] if isinstance(bot, dict)
-            and bot.get("is_live") is False
-            and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset]
-    if len(bots) != 1:
+    if len(portfolios) != 1 or not isinstance(portfolios[0], dict):
         return None
-    bot = bots[0]
+    bot = _unique_held_paper_bot(portfolios[0], asset=asset)
+    if bot is None:
+        return None
     if not all(type(bot.get(key)) is int and bot[key] > 0 for key in ("setup_id", "strategy_id", "bot_id")):
         return None
     written = {pair.upper() for pair in re.findall(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", message, re.I)}

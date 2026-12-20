@@ -1,0 +1,10 @@
+{
+  "base_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+  "original_journeys": 45,
+  "original_questions": 84,
+  "original_cases_and_policy_unchanged": true,
+  "added_journeys": 9,
+  "added_questions": 16,
+  "matrix_sha256": "1766ed73356c8419e40e7ba780baecda5571330566bd66f284830a276ac8e3a4",
+  "local_fixture_check": "9/9 actual local database owner/preferences/closed-ledger/selected-USDT-page/planned-buy10/stop-null/reference checks passed; no provider dispatch"
+}

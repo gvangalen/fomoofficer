@@ -2067,6 +2067,98 @@ def current_source_moments_supported(
     return True
 
 
+def visible_score_baseline_asserted(
+    answer: str, *, pair: str, value: int | float,
+    evidence: tuple[dict[str, Any], ...] = (),
+) -> bool:
+    """Accept only a visible positive score sentence as a comparison baseline."""
+    if not isinstance(answer, str) or type(value) not in {int, float}:
+        return False
+    expected = format(Decimal(str(value)).normalize(), 'f')
+    number = re.escape(expected).replace(r'\.', r'[.,]')
+    bound_pair = re.escape(pair)
+    positive = (
+        rf'(?:de\s+)?(?:score|benchmarkscore)\s+(?:voor\s+{bound_pair}\s+)?'
+        rf'(?:was|is|bedraagt|staat\s+op)\s+{number}(?:\s*/\s*100)?',
+        rf'(?:laatst\s+gelezen\s+score|benchmarkscore)\s+voor\s+{bound_pair}\s*:\s*'
+        rf'{number}(?:\s*/\s*100)?',
+    )
+    # Consume the entire visible answer. A positive sentence may have its
+    # attested oldest-source clock alongside it, but a quoted, conditional or
+    # later corrected score must never become a comparison baseline.
+    # A quoted saved setup label is data, never a quoted score assertion.
+    # Replace only exact names from the previous completed owner read, then
+    # reject every remaining quotation mark.
+    plain = answer
+    names = {str(item['data'].get('name')) for item in evidence
+             if item.get('scope') == 'read_active_setup' and item.get('status') == 'completed'
+             and isinstance(item.get('data'), dict) and isinstance(item['data'].get('name'), str)
+             and item['data']['name']}
+    for name in sorted(names, key=len, reverse=True):
+        for left, right in (("‘", "’"), ("“", "”"), ('"', '"'), ("'", "'"), ('`', '`')):
+            plain = plain.replace(f'{left}{name}{right}', 'opgeslagen setupnaam')
+    if any(char in plain for char in '\"“”‘’`'):
+        return False
+    mentioned_pairs = {f'{base.upper()}/{quote.upper()}' for base, quote in
+                       re.findall(r'\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b', plain, re.I)}
+    if mentioned_pairs and mentioned_pairs != {pair.upper()}:
+        return False
+    clauses = [part.strip().rstrip('.!?').strip() for part in
+               re.split(r'(?<=[.!?])\s+|;\s*', plain.strip()) if part.strip()]
+    score_clauses = [clause for clause in clauses
+                     if any(re.fullmatch(pattern, clause, re.I) for pattern in positive)]
+    if len(score_clauses) != 1:
+        return False
+    other = [clause for clause in clauses if clause != score_clauses[0]]
+    setups = [item['data'] for item in evidence
+              if item.get('scope') == 'read_active_setup' and item.get('status') == 'completed'
+              and isinstance(item.get('data'), dict) and item['data'].get('pair') == pair]
+    setup = setups[0] if setups and all(row == setups[0] for row in setups) else None
+    checked_text = plain
+    for clause in other:
+        source_part = re.fullmatch(
+            r'(?:(?:de|het)\s+)?oudste\s+(?:onderliggende\s+)?(?:indicatorbron|bronmeting)'
+            r'(?:\s*:\s*|\s+)(?:(?:is|was|dateert)\s+)?(?:(?:van|uit|op)\s+)?(.+)',
+            clause, re.I)
+        source_clause = bool(source_part and (
+            _DATED_MOMENT.fullmatch(source_part[1]) or _DATE_ONLY.fullmatch(source_part[1])))
+        if source_part and _DATE_ONLY.fullmatch(source_part[1]):
+            date_text = source_part[1]
+            try:
+                if re.fullmatch(r'20\d{2}-\d{2}-\d{2}', date_text):
+                    stated_day = datetime.fromisoformat(date_text).date()
+                else:
+                    day, month, year = re.fullmatch(
+                        r'(\d{1,2})\s+([A-Za-z]+)\s+(20\d{2})', date_text, re.I).groups()
+                    stated_day = datetime(int(year), _MONTHS[month.lower()], int(day)).date()
+            except (AttributeError, KeyError, ValueError):
+                return False
+            observed = {_utc(item['data'].get('oldest_indicator_source_observed_at'))
+                        for item in evidence if item.get('scope') == 'read_asset_scores'
+                        and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
+                        and item['data'].get('pair') == pair}
+            if (len(observed) != 1 or None in observed
+                    or not all(at.date() == stated_day == at.astimezone(_AMSTERDAM).date()
+                               for at in observed)):
+                return False
+            attested = next(iter(observed))
+            checked_text = checked_text.replace(clause,
+                f"De oudste indicatorbron is van {attested.strftime('%Y-%m-%d %H:%M:%S UTC')}", 1)
+        band = re.fullmatch(
+            r'(?:je|het|mijn)\s+opgeslagen\s+(?:plan|setup)'
+            r'(?:\s+opgeslagen\s+setupnaam)?\s+heeft\s+een\s+band\s+van\s+'
+            r'(\d+(?:[.,]\d+)?)\s*[–-]\s*(\d+(?:[.,]\d+)?)', clause, re.I)
+        band_proved = bool(band and setup and all(type(setup.get(key)) in {int, float}
+            for key in ('min_benchmark_score', 'max_benchmark_score'))
+            and Decimal(band[1].replace(',', '.')) == Decimal(str(setup['min_benchmark_score']))
+            and Decimal(band[2].replace(',', '.')) == Decimal(str(setup['max_benchmark_score'])))
+        if not (source_clause or band_proved):
+            return False
+    return not other or bool(evidence) and current_source_moments_supported(
+        checked_text, evidence, question=f'Wat is de score voor {pair}?',
+    )
+
+
 def verified_score_read_comparison(
     *, question: str, current: tuple[dict[str, Any], ...], previous: dict | None,
     uses_previous_response: bool, owner_user_id: int | None, conversation_id: str | None,
@@ -2090,7 +2182,7 @@ def verified_score_read_comparison(
             or not re.search(r'\b(?:verander\w*|gewijzigd|anders|changed|different)\b', question, re.I)
             or _DATE_ONLY.search(question)
             or re.search(r"\b\d{1,2}\s+(?:" + _MONTH_PATTERN + r")\b|\b\d{1,2}[-/]\d{1,2}(?:[-/]\d{2,4})?\b",question,re.I)
-            or re.search(r'\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous|historical|gestern|morgen|straks|volgende|toekomst\w*|tomorrow|next|future|heropen\w*)\b|\bweer\s+open\b',question,re.I)):
+            or re.search(r'\b(?:gisteren|afgelopen|historisch\w*|yesterday|historical|gestern|morgen|straks|volgende|toekomst\w*|tomorrow|next|future|heropen\w*)\b|\bweer\s+open\b|\b(?:vorige|previous)\b(?!\s+antwoord\b|\s+answer\b)',question,re.I)):
         return None
     facts=FinnV2RequestPreprocessorService().preprocess(message=question)
     if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
@@ -2172,6 +2264,14 @@ def verified_score_read_comparison(
     before=snapshot(prior['evidence']); after=snapshot(current)
     if before is None or after is None or after['_checked_min'] <= before['_checked_max']:
         return None
+    # A previous tool read is not a score in the user's previous answer.
+    # A question phrased against that answer needs a visible, source-matching
+    # numeric baseline rather than a value that was only present in its trace.
+    if re.search(r'\b(?:vorige antwoord|previous answer)\b', question, re.I):
+        if not visible_score_baseline_asserted(
+                previous.get('answer'), pair=before['pair'], value=before['benchmark_score'],
+                evidence=tuple(prior['evidence'])):
+            return None
     if any(before[key]!=after[key] for key in ('symbol','quote_currency','market_id','pair')):
         return None
     named=positive_catalog_symbol_mentions(question)
@@ -2274,7 +2374,7 @@ def verified_score_read_comparison(
         if not spans:
             prefix=rf"(?:{re.escape(after['symbol'])}(?:/{re.escape(after['quote_currency'])})?[- ]?)?"
             normalized=re.sub(
-                r"\b(?:mijn|dit|dat|die|deze|hetzelfde|dezelfde|my|this|that|same)\s+"+prefix+
+                r"\b(?:mijn|dit|dat|die|deze|ditzelfde|hetzelfde|dezelfde|my|this|that|same)\s+"+prefix+
                 r"(?:plan|setup|strategie|strategy)\b",' __target__ ',normalized,flags=re.I)
     catalog=DEFAULT_ASSET_CATALOG[after['symbol']]
     aliases=[after['pair'],after['symbol'],catalog.get('display_name') or '',*(catalog.get('aliases') or [])]
@@ -2286,13 +2386,15 @@ def verified_score_read_comparison(
         '',normalized,flags=re.I)
     normalized=' '.join(normalized.casefold().split()).strip(' .!?;')
     normalized=re.sub(r'\s+([,:;?!])',r'\1',normalized)
-    target=r"(?:(?:mijn|my|de|het|the)\s+)?(?:(?:plan|setup|strategie|strategy)\s+)?__target__"
+    target=r"(?:(?:mijn|ditzelfde|hetzelfde|dezelfde|my|de|het|the)\s+)?(?:(?:plan|setup|strategie|strategy)\s+)?__target__"
     subject=r"(?:(?:de|die|deze|mijn|the|that|my)\s+)?(?:__instrument__[- ]?)?(?:score|benchmark(?:score)?|situatie|situation)"
     predicate=r"(?:nu |now |al |nog |inmiddels )?(?:veranderd|gewijzigd|anders|changed|different)"
     intro=r"(?:en nu[,;]? |and now[,;]? )?"
-    direct=rf"{intro}(?:hoe |how )?(?:is|zijn|has) {subject} {predicate}(?: (?:voor|bij|in|van|for) {target})?"
+    since_answer=r"(?: sinds (?:je|mijn|het) vorige antwoord| since (?:your|my|the) previous answer)?"
+    direct=rf"{intro}(?:hoe |how )?(?:is|zijn|has) {subject} {predicate}(?: (?:voor|bij|in|van|for) {target})?{since_answer}"
     preposed=rf"{intro}(?:voor|bij|for) {target}[,:]? (?:is|zijn|has) {subject} {predicate}"
-    if not re.fullmatch(rf"(?:{direct}|{preposed})",normalized,re.I):
+    intervening=rf"{intro}(?:is|zijn|has) {subject} (?:voor|bij|in|van|for) {target} {predicate}{since_answer}"
+    if not re.fullmatch(rf"(?:{direct}|{preposed}|{intervening})",normalized,re.I):
         return None
     if plan_subject and normalized.count('__target__')!=1:
         return None

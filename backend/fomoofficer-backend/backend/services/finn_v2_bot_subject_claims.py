@@ -24,6 +24,20 @@ _CORRECTION = re.compile(
 )
 
 
+def positive_bot_ids(message: str) -> set[int]:
+    """Explicit bot IDs in the user's request, excluding direct exclusions."""
+    excluded = {int(group) for match in _EXCLUDED_BOT.finditer(message)
+                for group in match.groups() if group is not None}
+    return {int(match.group(1)) for match in _BOT_ID.finditer(message)} - excluded
+
+
+def factual_named_latest_bot_decision(message: str) -> bool:
+    """Complete read-only factual request for one explicitly identified bot."""
+    return bool(re.fullmatch(
+        r"\s*wat\s+was\s+het\s+laatste\s+besluit\s+van\s+bot\s*#?\s*\d+"
+        r"\s*\?\s*(?:lees\s+alleen\s*\.)?\s*", message, re.I))
+
+
 def focused_bot_id(message: str, previous_response: dict[str, Any] | None = None) -> int | None:
     excluded = {int(group) for match in _EXCLUDED_BOT.finditer(message)
                 for group in match.groups() if group is not None}

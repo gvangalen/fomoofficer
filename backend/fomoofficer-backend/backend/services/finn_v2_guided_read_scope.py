@@ -802,21 +802,25 @@ def known_read_facts(
                      if isinstance(bot, Mapping) and bot.get("bot_id") == bot_id] for data in snapshots]
         if (type(bot_id) is int and bot_id > 0 and selected
                 and all(len(group) == 1 for group in selected)
-                and all(group[0] == selected[0][0] for group in selected)
-                and all(data.get("valuation_available") is True for data in snapshots)):
+                and all(group[0] == selected[0][0] for group in selected)):
             bot = selected[0][0]
             qty, value, cost = (bot.get(key) for key in ("position_qty", "position_value_eur", "invested_eur"))
             symbol = str(bot.get("symbol") or "").upper().split("/")[0]
             if (bot.get("is_live") is False and symbol
                     and (asset is None or symbol == asset)
-                    and all(type(n) in {int, float} and math.isfinite(n) and n >= 0 for n in (qty, cost))
-                    and qty > 0):
+                    and type(qty) in {int, float} and math.isfinite(qty) and qty > 0):
                 from backend.services.finn_v2_coach_source_fallback import _money
-                valued = (bot.get("valuation_available") is True and bot.get("valuation_status") == "available"
+                valued = (all(data.get("valuation_available") is True for data in snapshots)
+                          and bot.get("valuation_available") is True and bot.get("valuation_status") == "available"
                           and type(value) in {int, float} and math.isfinite(value) and value >= 0)
+                cost_known = type(cost) in {int, float} and math.isfinite(cost) and cost >= 0
                 value_text = f"gelezen positiewaarde €{_money(value)}; " if valued else "positiewaarde niet geverifieerd; "
-                facts.append(f"Voor Paper-bot {bot_id}: {value_text}geregistreerde kostprijs €{_money(cost)}. "
-                             "Dit bewijst geen oorspronkelijke aankoop of orderkoppeling.")
+                cost_text = (f"geregistreerde kostprijs €{_money(cost)}"
+                             if cost_known else "geregistreerde kostprijs niet geverifieerd")
+                facts.append(f"Voor Paper-bot {bot_id}: {value_text}{cost_text}. "
+                             "Dit bewijst geen herkomst of historische orderkoppeling.")
+                if not valued:
+                    facts.append("Voor de actuele positiewaarde is een verifieerbare Paper-waardering nodig.")
                 if valued:
                     valuation_moments = {data.get("valuation_as_of") for data in snapshots}
                     moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
