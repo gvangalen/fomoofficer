@@ -83,7 +83,7 @@ export function MainTabNavigator() {
           },
         })}
         screenOptions={({ route, navigation }) => ({
-          header: () => <WorkspaceHeader routeName={route.name} onOpenProfile={() => navigation.navigate('Settings')} />,
+          header: () => <WorkspaceHeader routeName={route.name} onOpenProfile={() => navigation.navigate('Settings')} onBackToCFO={route.name === 'Report' ? () => navigation.navigate('CFO') : undefined} />,
           headerStatusBarHeight: 0,
           headerStyle: {
             height: 56 + insets.top,
