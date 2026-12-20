@@ -4,14 +4,20 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Active integrated candidate — CI_FIXTURE_CORRECTION
+## Active integrated candidate — LIVE_QA_IN_PROGRESS
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
 Validated application source: `aeb8f4e185e9848280d24a6f66c40cdca3e2ca2e`.
 Last verified public/main baseline: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
-The candidate's evidence completion changes documentation only; Git identifies its exact head. Runtime identity always comes from Git and public deployment surfaces, not this document's own commit SHA. Runtime PR #1789 was created at b25d28e87417d97adf5dcb4d512ce747e7161af6. Exact-head CI50596782719 failed both canonical backend attempts on the same collection-aged future-time test; four other jobs passed. No merge/deployment/new live verdict exists yet.
+The candidate's evidence completion changes documentation only; Git identifies its exact head. Runtime identity always comes from Git and public deployment surfaces, not this document's own commit SHA. Runtime PR #1789 was created at b25d28e87417d97adf5dcb4d512ce747e7161af6. Exact-head CI50596782719 failed both canonical backend attempts on the same collection-aged future-time test; four other jobs passed. At that failed CI snapshot no merge/deployment/new live verdict existed; current deployment evidence follows below.
 
 CI first attempt: 9,097 passed / 14 skips / one failure in 617.90s; retry: same counts in 598.81s. The Twelve Data future-time fixture computed now+10 minutes during collection; after a long suite it was no longer beyond the production future-time rejection threshold. The correction evaluates the same ten-minute future value at simulated response time. The existing ValueError/error-code assertion and missing/invalid-time cases remain unchanged; runtime/provider/frontend/mobile/ops source is unchanged. The entire affected module passes locally: 20 passed / 15 warnings. Independent [test QA](../operations/cfo-ci-future-time-fixture-qa.md) reports NO_BLOCKER_TEST and independently repeats all 20 tests. Fresh exact-head CI remains required; no retry is relabelled as a pass.
+
+Final runtime PR: [#1789](https://github.com/gvangalen/fomoofficer/pull/1789). Final premerge candidate `faa7073a21218fb5d6d7a202b1dae6649b14fbb5`; exact-head CI [50599008307](https://github.com/gvangalen/fomoofficer/actions/runs/50599008307) all five jobs passed. Definitive main/live SHA: **`2157f7841401af9aa50a8ddd0498a46260ebf75c`**. Main CI [50599934952](https://github.com/gvangalen/fomoofficer/actions/runs/50599934952) all five jobs passed; last Auto Deploy [50600964417](https://github.com/gvangalen/fomoofficer/actions/runs/50600964417) succeeded, no newer candidate deployment pending at proof time.
+
+Build public identity proof at **2026-12-20T08:20:13.815500Z**: Git main, backend `/api/health` and frontend `/build-info.json` all report that exact SHA; both HTTP200, backend status `ok`, both build times `2026-12-20T08:18:07Z`. [Sanitized public proof](../operations/cfo-score-band-public-proof-2157f7841.json). This is availability/identity only, no authenticated content or transport claim.
+
+Independent live assignment: the existing QA Agent evaluates the previously agreed **46-question live matrix plus existing approved authentication/transport profiles**, immutable SHA above. No expanded fixture/action rights, new-run storage/cursor claim or production business writes by Build. Verdict **PENDING**. Main/deploy remains frozen until terminal QA. This status is maintained on a separate evidence branch without another runtime/main deployment.
 
 [Complete measured local gates](../operations/cfo-score-band-local-gates-aeb8f4e18.md): **9,101 backend tests passed / 11 existing skips / zero failures**; expanded 14-module regression slice **2,775 passed**, no skips/failures. The entire canonical worker command exited 0: **18/18 contracts, registry 28**, all additional migration/Smart DCA/Calendar DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Existing assertions and public39/78 cases/rubric were not weakened.
 
@@ -21,7 +27,7 @@ The complete real-provider matrix has [independent ALL78 acceptance](../operatio
 
 Frontend/mobile/ops source is preserved from the upstream baseline. Applicable unchanged-tree frontend checks passed: typecheck, 152 command tests, 13 proposal tests, 61 i18n tests, lint:i18n, build and dependency audit0. No native mobile acceptance is inferred. Every earlier failed source/content/backend/worker/live verdict and the nonblocking same-currency conflicting-amount diagnostic-copy P3 remain open as recorded. This is bounded ticker/field/turn coverage, not a universal alias/language/coaching guarantee.
 
-Next required steps: successful exact-head CI, main CI and the last Auto Deploy; Build public identity/availability proof; then the existing independent QA Agent's agreed **46-question live matrix plus existing approved authentication/transport profiles** on the immutable final public SHA. Build does not run protected QA or access its fixture/holdout. No merge/deploy or candidate replacement during official QA. No production business writes by Build.
+Completed release gates: exact-head CI, main CI, last Auto Deploy and Build public identity/availability proof. Remaining gate: the existing independent QA Agent's agreed **46-question live matrix plus existing approved authentication/transport profiles** on the immutable final public SHA. Build does not run protected QA or access its fixture/holdout. No merge/deploy or candidate replacement during official QA. No production business writes by Build.
 
 ## Catalog subjects and proposal/execution distinction — local correction
 

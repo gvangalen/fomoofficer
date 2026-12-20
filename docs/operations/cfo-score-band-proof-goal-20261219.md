@@ -1,3 +1,7 @@
+## Current immutable live candidate
+
+PR1789 live SHA `2157f7841401af9aa50a8ddd0498a46260ebf75c`; exact-head/main CI and last Auto Deploy passed. Public identity proof at 2026-12-20T08:20:13.815500Z: Git main/backend/frontend exact SHA, HTTP200/backendok. Independent agreed 46-question matrix plus existing approved auth/transport profiles now assigned to existing QA Agent; verdict pending. No new fixture/action rights, Build protected workflow invocation or production business writes. No main/deploy changes until terminal QA. Canonical current status: FINN_RELEASE_STATUS.md on this evidence branch; preceding development evidence follows unchanged.
+
 # Active local repair: complete saved score-band meaning
 
 User mandate: finish the related CFO repair, fully validate/deploy and independently retest. The current public/main baseline79cdb2fa (mobile PR1786) preserves the earlier CFO source1a7b4ce0a (PR1788). The integrated application sourceaeb8f4e18 now has complete local gates and independent ALL78 acceptance as recorded in FINN_RELEASE_STATUS; exact candidate/deployment identity comes from Git/public proof, not this historical log. Independent supported live QA is TERMINAL NOT_ACCEPTED44/45 plus one additional followup pass; original pair/account/snapshot repairs pass. Both approved auth/transport profiles pass. Full sanitized handoff: cfo-account-score-live-qa-1a7b4ce0a.md, SHA2567c4acb78a62ea6c67004138081339e164f3d37988cde9c41f81aadacd9b4b7a7.
