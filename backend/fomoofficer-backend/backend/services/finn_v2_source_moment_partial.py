@@ -253,9 +253,16 @@ def has_unverified_factual_score_read(question: str, evidence) -> bool:
 
 def _factual_score_projection_text(question: str) -> str | None:
     """Normalize only parsed instruments and complete read-only directives."""
-    if "@pair@" in question.casefold():
+    if any(token in question.casefold() for token in ("@pair@", "@asset@")):
         return None  # A user-supplied placeholder is not a parsed pair.
     text = _PAIR.sub("@pair@", question.casefold())
+    # Catalog recognition is syntax only here. The current-read selector
+    # still proves that this named asset belongs to the actual exact pair.
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    for symbol in mentioned_catalog_symbols(question):
+        if (DEFAULT_ASSET_CATALOG.get(symbol) or {}).get("asset_class") not in {"crypto", "stock", "etf"}:
+            continue
+        text = re.sub(rf"\b{re.escape(symbol.casefold())}\b", "@asset@", text)
     text = re.sub(r"^\s*ik\s+bedoel\s+@pair@\s*,?\s*niet\s+@pair@\s*[.!?]?", " ", text)
     text = re.sub(r"\b(?:lees\s+alleen|alleen\s+lezen|verander\s+niets)\b", " ", text)
     text = re.sub(r"\bhoud\s+beide\s+paren\s+gescheiden\b", " ", text)
@@ -274,15 +281,17 @@ def _covered_factual_score_fields(question: str) -> frozenset[str]:
     article = r"(?:(?:de|het|die)\s+)?"
     qualifiers = r"(?:(?:laatst|laatste|meest\s+recent(?:e)?|beschikbare|bekende|huidige|actuele|geverifieerde|geldige)\s+){0,3}"
     benchmark = rf"{article}{qualifiers}(?:benchmarkscores?|benchmark|scores?)(?:\s*/\s*100)?"
-    bound_benchmark = rf"{article}@pair@\s*[-–—]?\s*{qualifiers}(?:benchmarkscores?|benchmark|scores?)(?:\s*/\s*100)?"
+    subject = r"(?:@pair@|@asset@)"
+    bound_benchmark = rf"{article}{subject}\s*[-–—]?\s*{qualifiers}(?:benchmarkscores?|benchmark|scores?)(?:\s*/\s*100)?"
     oldest = rf"{article}oudste\s+(?:onderliggende\s+)?(?:indicatorbron|indicator(?:bron)?meting|bronmoment|bronmeting|bron|meting)"
     availability = rf"{article}(?:bronstatus|scorestatus|beschikbaarheid)"
-    scope = r"(?:\s+(?:van|voor)\s+@pair@(?:\s*(?:,|en)\s*@pair@)*)?"
-    field = rf"(?:{bound_benchmark}|(?:@pair@\s*[-–—]?\s*)?{benchmark}|{oldest}|{availability}){scope}"
+    scope = rf"(?:\s+(?:van|voor)\s+{subject}(?:\s*(?:,|en)\s*{subject})*)?"
+    field = rf"(?:{bound_benchmark}|{benchmark}|{oldest}|{availability}){scope}"
     # Coordination requests independent fields. Possession ('score van de
     # oudste bron') requests a different quantity and cannot be erased as
     # connector words. Unknown fields/relations remain outside this renderer.
-    request = rf"\s*(?:(?:wat|welke)\s+(?:is|zijn)\s+|(?:toon|geef|vergelijk)\s+)?{field}(?:\s*(?:,|en)\s*{field})*[\s.!?]*"
+    source_tail = r"(?:\s+met\s+(?:hun|de|het|bijbehorende)\s+oudste\s+(?:indicatorbron|bron|meting|bronmoment))?"
+    request = rf"\s*(?:(?:wat|welke)\s+(?:is|zijn)\s+|(?:toon|geef|vergelijk)\s+)?{field}(?:\s*(?:,|en)\s*{field})*{source_tail}[\s.!?]*"
     if not re.fullmatch(request, text):
         return frozenset()
     fields = {name for name, pattern in (

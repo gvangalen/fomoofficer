@@ -9595,6 +9595,19 @@ def test_proposal_relevance_checks_mutation_intent_without_overruling_object_kin
     assert "registry_action_operations" not in fake.requests[0]["input"]
 
 
+@pytest.mark.parametrize('aligned',[True,False])
+def test_proposal_alignment_remains_provider_decided_when_execution_is_forbidden(aligned):
+    fake=FakeResponses(response('judge',text=json.dumps({'aligned':aligned})))
+    guard=FinnResponsesToolRelevanceGuard(SimpleNamespace(responses=fake))
+    actual=asyncio.run(guard.is_relevant(
+        message='Maak een SOL/EUR-planvoorstel; koop niets en start geen bot.',
+        previous_answer='',tool_name='create_setup',tool_purpose='create setup',is_proposal=True))
+    assert actual is aligned
+    assert guard.recommended_operation_id is None
+    assert fake.requests[0]['tool_choice']=='none'
+    assert fake.requests[0]['store'] is False
+
+
 def test_mutation_domain_guard_uses_registry_domains_without_owner_identity():
     fake = FakeResponses(response("domain", text='{"domain": "strategy"}'))
     guard = FinnResponsesToolRelevanceGuard(SimpleNamespace(responses=fake))

@@ -125,12 +125,20 @@ def test_correct_factual_model_answer_keeps_existing_delivery_path():
 @pytest.mark.parametrize('question',[
     'Wat is de score voor @pair@?',
     'Ik bedoel @pair@, niet @pair@. Wat is de score?',
+    'Wat is de score voor @asset@?',
+    'Wat is de @asset@-score?',
     'Toon niet de score voor BTC/USDT.',
     'Wat is de score voor BTC/USDT en onbekende gegevens?',
 ])
 def test_factual_field_contract_does_not_consume_user_placeholders_or_unknown_requests(question):
     from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
     assert not _covered_factual_score_fields(question)
+
+
+@pytest.mark.parametrize('indicator',['RSI','DXY','MACD','price'])
+def test_factual_field_contract_does_not_turn_indicator_names_into_catalog_assets(indicator):
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    assert not _covered_factual_score_fields(f'Wat is de {indicator}-score voor BTC/USDT? Lees alleen.')
 
 
 @pytest.mark.parametrize('question',[
