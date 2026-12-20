@@ -1,0 +1,16 @@
+# Four mobile page structure improvements
+
+Application source:e0b3252e55e6994a484f094fdb8cae6a335aad81.
+
+- Portfolio: existing owner/environment-gated capital overview precedes allocation goals and broker holdings. Its settings entrance carries the actual Live/Paper environment.
+- Analyse: the full watchlist remains in the existing market picker; selected-market price, chart and scores no longer follow a duplicated inline watchlist. Page-owned category selection is retained.
+- Bots: cards start collapsed. The selected bot's existing keyed detail component expands immediately inside its own group; duplicate identity and outer20px inset are removed. Only one selected detail is mounted, with existing ManualOrderPanel pending-order recovery and action controls unchanged.
+- Settings: compact trading, connections, app, account and subscription groups replace inline profile/allocation editors. Trader and portfolio forms open in sheets without an extra card frame. Saving notifies the parent synchronously before/after the existing PATCH; a ref guards dismissal, environment switching and incoming settings navigation while saving. Account/environment keys remain.
+
+Build checks: TypeScript pass; lint zero errors and79 existing warnings;115 mobile tests pass; explicit local API18001 web export pass. Signed iOS Release, strict codesign verification and physical iPhone install/launch pass. Native JS SHA256:3c93c1441b25507c8a43113cc229d98d1be3adbf6e1c527519bf2b73cbd7ecc4.
+
+Independent Security and Architecture found no scoped source blockers. Existing order/pending recovery, owner boundaries and backend API guards are preserved. No new backend/execution permissions or contract change. No main merge or production deployment. Native sheet scrolling/keyboard and expanded-card swiping are not separately observed on this source; installation alone is not native interaction acceptance.
+
+Independent local UI QA: scoped ACCEPTED at320/390px. Capital overview precedes allocation goals; Paper settings entrance opens the Paper sheet. Analyse has no inline watchlist and the market picker retains Aandelen after synthetic AAPL selection with a1.6second delayed actual local workspace GET. Synthetic bot GET configs show zero initial details, one chosen bot's detail inside its own group, clean collapse and identity-correct switching without duplicate headers or document overflow. Settings groups and trader/portfolio editor open/cancel/reopen pass on both widths. Intercepted preference PATCH stayed pending with close/environment disabled, then simulated500 and200 produced error/success feedback and unlocked controls. No actual preference PATCH, orders, activation, model messages or production access; all nonGET except disposable local auth-login were blocked. Existing TradingView unsupported-web-platform feedback remains a web-export limitation.
+
+Screenshots remain local under /tmp/mobileqa-ux4-portfolio-320.png, /tmp/mobileqa-ux4-analysis-picker-320.png, /tmp/mobileqa-ux4-bots-open-320.png (390 equivalents available) and /tmp/mobileqa-ux4-settings-paper-390.png. Build separately inspected bot/settings images. Synthetic watchlist/bot states and browser-simulated PATCH results establish UI behavior, not broker/provider correctness or native device timing.
