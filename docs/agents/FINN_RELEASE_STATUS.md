@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen 0149 provider100 — NOT_ACCEPTED_LOCAL100; successor source review pending
+
+The immutable local `0149564c73794d8073b93ee798eb3dfecd7863f6` run completed its backend and worker gates, then the original 54-journey/100-question provider matrix returned raw 94/100. Independent [all-turn QA](../operations/cfo-context-parity-provider-full100-0149564c7-qa.md) found five genuine defects (95/100 accepted by content review); the two other raw judge rejects were not repair grounds. The [producer diagnosis](../operations/cfo-provider-0149564c7-producer-diagnosis.md) records the source boundaries. The isolated `codex/cfo-provider100-five-repairs` successor addresses these five only. Its local CFO regression slice passed 2,279 tests, but it has no independent source clearance, full successor gates, provider run, PR, deployment or live acceptance. Client92c remains the integration baseline; the 0149 runtime and raw artifacts remain unchanged.
+
 ### Frozen 51c41 — same-pair actor ambiguity SOURCE_BLOCKED
 
 Pin `51c41a358e5a8c824f75c1734e385de9e1a6708e` is **NOT CLEARED** in

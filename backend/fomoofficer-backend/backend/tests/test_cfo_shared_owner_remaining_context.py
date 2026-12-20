@@ -55,6 +55,40 @@ def test_two_explicit_bot_ids_with_one_pair_read_owner_history_not_model_first_b
     assert dated.inputs.get("asset") is None
 
 
+def test_two_owner_decisions_render_without_incidental_paper_fill():
+    turn = public_turns("shared_owner_unbound_vs_bound_bot")[0]
+    history = next(row for call in turn["tool_trace"] for row in call["result"]["results"]
+                   if row["scope"] == "read_review_history")
+    assert history["status"] == "completed" and not history["data"]["paper_fills"]
+    trace = deepcopy(turn["tool_trace"])
+    own_history = next(row for call in trace for row in call["result"]["results"]
+                       if row["scope"] == "read_review_history")
+    second = deepcopy(own_history["data"]["latest_bot_decisions"][0])
+    second.update(bot_id=11117, decision_id=3132, pair="BTC/EUR",
+                  bot_pair_bound=True, bot_pair_configured=True)
+    own_history["data"]["latest_bot_decisions"].append(second)
+    prepared = SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
+        response=SimpleNamespace(text=turn["answer"], tool_trace=trace,
+            turn_contract={"targets": []}, answer_kind="free_text", uses_previous_response=False))
+    answer = _minimal_read_answer(message=turn["question"], prepared=prepared,
+        owner_user_id=7, conversation_id="public-unbound-bound-no-fill",
+        user_time_zone="Europe/Amsterdam")
+    assert answer.status != "unavailable"
+    assert "Bot #11115" in answer.text and "Bot #11117" in answer.text
+    assert "Een vast handelspaar voor deze bot is niet bevestigd" in answer.text
+    assert "BTC/EUR" in answer.text and "geen order" in answer.text
+    from backend.services.finn_v2_bot_subject_claims import factual_two_bot_latest_decisions
+    assert factual_two_bot_latest_decisions(turn["question"])
+    for suffix in (" En hoeveel cash heb ik?", " Wat is mijn risicoprofiel?",
+                   " Hoeveel bedraagt mijn budget?"):
+        assert not factual_two_bot_latest_decisions(turn["question"] + suffix)
+        broader = deepcopy(prepared)
+        result = _minimal_read_answer(message=turn["question"] + suffix, prepared=broader,
+            owner_user_id=7, conversation_id="public-unbound-bound-no-fill",
+            user_time_zone="Europe/Amsterdam")
+        assert result.status != "completed" or result.reason != "factual_bot_decision"
+
+
 def test_two_pair_legacy_asset_hint_cannot_narrow_execution_owner_ids():
     from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
     question = ("Vergelijk bot 11115 met bot 11117 voor BTC/EUR en BTC/USDT: "

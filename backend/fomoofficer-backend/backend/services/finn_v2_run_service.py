@@ -2189,11 +2189,16 @@ def _minimal_read_answer(
     # A decision-only question can be answered from the named bot's own
     # latest decision even when the owner history bundle also contains fills.
     # The incidental fill is not an execution claim about this decision.
-    from backend.services.finn_v2_bot_subject_claims import factual_named_latest_bot_fields, positive_bot_ids
+    from backend.services.finn_v2_bot_subject_claims import (
+        factual_named_latest_bot_fields, factual_two_bot_latest_decisions, positive_bot_ids)
     latest_bot_ids = positive_bot_ids(message)
     single_decision_fields = factual_named_latest_bot_fields(message)
-    if (source_only_paper_history and len(latest_bot_ids) in {1, 2}
-            and (len(latest_bot_ids) == 2 and not re.search(r"\b(?:cash|kas)\b", message, re.I)
+    factual_decision_read = (getattr(prepared, "proposal_analysis", None) is None
+        and getattr(prepared.response, "answer_kind", "free_text") == "free_text"
+        and facts.action_polarity in {"read", "evaluate"}
+        and not facts.financial_execution_intent and not mutation_requested)
+    if (factual_decision_read and len(latest_bot_ids) in {1, 2}
+            and (len(latest_bot_ids) == 2 and factual_two_bot_latest_decisions(message)
                  or len(latest_bot_ids) == 1 and single_decision_fields)
             and not re.search(r"\b(?:portefeuille|portfolio|risicoprofiel|"
                               r"profiel|waarde|kostprijs|kostbasis|waardering|"

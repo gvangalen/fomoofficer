@@ -37,6 +37,21 @@ def factual_named_latest_bot_decision(message: str) -> bool:
     return factual_named_latest_bot_fields(message) == frozenset({"decision"})
 
 
+def factual_two_bot_latest_decisions(message: str) -> bool:
+    """Consume the whole bounded two-actor decision question before partial readback."""
+    if len(positive_bot_ids(message)) != 2:
+        return False
+    pair = r"[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)"
+    return re.fullmatch(
+        rf"\s*vergelijk\s+bot\s*#?\s*\d+\s+met\s+"
+        rf"(?:mijn\s+(?:{pair}[-\s]+)?bot|bot)\s*#?\s*\d+"
+        rf"(?:\s+voor\s+{pair}(?:\s+en\s+{pair})?)?\s*:\s*"
+        rf"wat\s+(?:betekent|was)\s+hun\s+laatste\s+besluit"
+        rf"(?:\s+voor\s+mijn\s+plan)?\s*\?\s*(?:lees\s+alleen\s*\.)?\s*",
+        message, re.I,
+    ) is not None
+
+
 def factual_named_latest_bot_fields(message: str) -> frozenset[str]:
     """Fields in a fully consumed, single-bot factual latest-decision request."""
     action_context = re.fullmatch(

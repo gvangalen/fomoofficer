@@ -2062,6 +2062,8 @@ class FinnResponsesAnswerVerifier:
         evidence: tuple[dict[str, Any], ...],
     ) -> bool:
         from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+        if not cls._portfolio_valuation_unit_supported(answer, evidence):
+            return False
         if fixed_execution_amount_scope_gap(answer,evidence):
             return False
         # Saved entry, stop and target prices are not an investment amount.
@@ -2112,7 +2114,7 @@ class FinnResponsesAnswerVerifier:
                     if isinstance(item, (int, float, Decimal)) and any(
                         token in field for token in (
                             "amount", "budget", "investment", "balance", "equity",
-                            "pnl", "position_value", "invested_value",
+                            "pnl", "position_value", "invested_value", "cash_eur", "invested_eur",
                         )
                     ):
                         grounded.update(cls._currency_amounts(f"€{item}"))
@@ -2163,6 +2165,104 @@ class FinnResponsesAnswerVerifier:
                                 if level is not None:
                                     grounded.update(cls._currency_amounts(f"{level} {quote}"))
         return claims <= grounded
+
+    @staticmethod
+    def _portfolio_valuation_unit_supported(answer: str, evidence: tuple[dict[str, Any], ...]) -> bool:
+        """An official Paper position value keeps its EUR unit and owner row."""
+        portfolios = [item["data"] for item in evidence
+            if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+            and isinstance(item.get("data"), dict)]
+        if not portfolios:
+            return True
+        role = re.compile(
+            r"(?:\b(?:huidige\s+waardering|current\s+position\s+value)\s+(?:van|is|:)?\s*|"
+            r"\b(?:positie|position)[^.!?\n]{0,80}?\b(?:is|staat|bedraagt|heeft)\s+"
+            r"(?:momenteel\s+|nu\s+)?(?:[€$]\s*\d[^.!?\n]{0,20}?\s+)?(?:waard|value))",
+            re.I,
+        )
+        money = re.compile(r"(?P<unit>[€$])\s*(?P<value>\d+(?:[.,]\d+)?)\b")
+        for clause in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ö])|\n+", answer):
+            if re.search(r"\bUSD[-\s]*(?:raming|estimate)\b", clause, re.I):
+                estimate = re.fullmatch(
+                    r"\s*(?:Een|An)\s+(?:afzonderlijke|separate)\s+USD[-\s]*"
+                    r"(?:raming|estimate)\s+(?:op\s+basis\s+van|based\s+on)\s+"
+                    r"(?P<qty>\d+(?:[.,]\d+)?)\s+(?P<asset>[A-Z][A-Z0-9]*)\s*"
+                    r"[×x*]\s*\$\s*(?P<price>\d+(?:[.,]\d+)?)\s+"
+                    r"(?:is|=)\s*\$\s*(?P<value>\d+(?:[.,]\d+)?)\s*\.?\s*",
+                    clause, re.I,
+                )
+                if not estimate:
+                    return False
+                asset = estimate["asset"].upper()
+                if mentioned_catalog_symbols(clause) != {asset}:
+                    return False
+                try:
+                    qty = Decimal(estimate["qty"].replace(",", "."))
+                    price = Decimal(estimate["price"].replace(",", "."))
+                    value = Decimal(estimate["value"].replace(",", "."))
+                except InvalidOperation:
+                    return False
+                try:
+                    owner = {(bot.get("bot_id"), Decimal(str(bot.get("position_qty"))))
+                        for data in portfolios for bot in data.get("bots") or []
+                        if isinstance(bot, dict) and bot.get("is_live") is False
+                        and bot.get("symbol") == asset and bot.get("position_qty") is not None
+                        and bot.get("price_quote_currency") == "USD"}
+                    quotes = {(row["data"].get("market_id"), Decimal(str(row["data"].get("price"))))
+                        for row in evidence if row.get("scope") == "read_market_snapshot"
+                        and row.get("status") == "completed" and row.get("freshness") == "fresh"
+                        and isinstance(row.get("data"), dict) and row["data"].get("symbol") == asset
+                        and row["data"].get("quote_currency") == "USD"
+                        and row["data"].get("source_observed_at_utc")}
+                except (InvalidOperation, TypeError, ValueError):
+                    return False
+                if (len(owner) != 1 or len(quotes) != 1 or qty <= 0 or price <= 0
+                        or value != qty * price or {entry[1] for entry in owner} != {qty}
+                        or {entry[1] for entry in quotes} != {price}):
+                    return False
+            claim = role.search(clause)
+            if not claim:
+                continue
+            # The monetary term immediately governed by the valuation noun is
+            # the official value. A later per-share quote in the same sentence
+            # stays a distinct fact.
+            stated = money.search(clause, claim.end())
+            if stated is None:
+                stated = money.search(clause, claim.start(), claim.end())
+            if stated is None:
+                continue
+            if stated["unit"] != "€":
+                return False
+            try:
+                value = Decimal(stated["value"].replace(",", "."))
+            except InvalidOperation:
+                return False
+            assets = mentioned_catalog_symbols(clause)
+            bot_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", clause, re.I)}
+            if len(bot_ids) > 1 or len(assets) > 1:
+                return False
+            stated_mode = (False if re.search(r"\bPaper[-\s]*(?:bot|positie)\b", clause, re.I)
+                           else True if re.search(r"\bLive[-\s]*(?:bot|positie)\b", clause, re.I)
+                           else None)
+            proved = set()
+            for portfolio in portfolios:
+                if (portfolio.get("global") or {}).get("currency") != "EUR":
+                    return False
+                bots = [bot for bot in portfolio.get("bots") or [] if isinstance(bot, dict)
+                        and type(bot.get("is_live")) is bool
+                        and (stated_mode is None or bot["is_live"] is stated_mode)
+                        and (not bot_ids or bot.get("bot_id") in bot_ids)
+                        and (not assets or str(bot.get("symbol") or "").upper() in assets)
+                        and bot.get("valuation_available") is True]
+                if len(bots) != 1:
+                    return False
+                try:
+                    proved.add(Decimal(str(bots[0]["position_value_eur"])))
+                except (KeyError, InvalidOperation, TypeError):
+                    return False
+            if proved != {value}:
+                return False
+        return True
 
     @staticmethod
     def _percentage_claims_supported(
