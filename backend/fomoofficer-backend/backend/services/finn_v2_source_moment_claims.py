@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import json
 import re
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -1249,6 +1250,29 @@ def score_snapshot_claims_supported(
     return True
 
 
+def _source_repair_protected_spans(answer, evidence):
+    """Quoted/source-attributed data is immutable during prose clock repair."""
+    spans = [(match.start(),match.end()) for match in re.finditer(
+        r'"(?:\\.|[^"\\])*"|“[^”]*”|‘[^’]*’|(?<!\w)\'(?:\\.|[^\'\\])*\'(?!\w)|`[^`]*`',
+        answer, re.S)]
+    custom_keys = {"portfolio_goal","trader_context","name","description","decision_reason","safety_reason"}
+    literals = set()
+    def collect(value):
+        if isinstance(value,dict):
+            for key,child in value.items():
+                if key in custom_keys and isinstance(child,str) and child:
+                    literals.add(child)
+                collect(child)
+        elif isinstance(value,(list,tuple)):
+            for child in value:
+                collect(child)
+    collect(evidence)
+    for value in literals:
+        for literal in {value,json.dumps(value,ensure_ascii=False)[1:-1],json.dumps(value)[1:-1]}:
+            spans.extend((match.start(),match.end()) for match in re.finditer(re.escape(literal),answer))
+    return spans
+
+
 def repair_score_source_clause(
     answer: str, evidence: tuple[dict[str, Any], ...], *, user_time_zone: str | None = None,
     question: str | None = None, selected_setup_id: int | None = None,
@@ -1466,6 +1490,8 @@ def repair_score_source_clause(
     if len(spans) != 1:
         return answer
     first, last, replacement = spans[0]
+    if any(first < end and start < last for start,end in _source_repair_protected_spans(answer,evidence)):
+        return answer
     corrected = re.sub(r"\s*[–—]\s*;", ";", answer[:first] + replacement + answer[last:])
     return corrected if current_source_moments_supported(
         corrected, evidence, question=question, user_time_zone=user_time_zone,

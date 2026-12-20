@@ -2678,6 +2678,35 @@ def _minimal_read_answer(
                 return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
 
+    from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
+    resolved_plan = resolve_current_plan_sources(message,current_evidence,
+        getattr(prepared.response,"turn_contract",None) or {},previous=previous,
+        owner_user_id=owner_user_id,conversation_id=conversation_id)
+    if (getattr(prepared,"proposal_analysis",None) is None
+            and request_facts.action_polarity in {"read","evaluate"} and not request_facts.financial_execution_intent
+            and str(getattr(prepared,"locale","nl")).lower().startswith("nl")
+            and resolved_plan and resolved_plan.get("status")!="unresolved_subject"):
+        projected = render_resolved_plan_sources(resolved_plan,user_time_zone=user_time_zone)
+        if projected:
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
+            from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+            from backend.services.finn_v2_turn_contract import turn_contract_gap
+            rows=resolved_plan["evidence"]
+            if (portfolio_cost_wording_gap(projected,rows) is None
+                    and saved_score_condition_answer_gap(question=message,answer=projected,evidence=rows) is None
+                    and current_source_moments_supported(projected,rows,question=message,typed_recovery=True,user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(projected,rows)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(projected,rows,user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(projected,rows)):
+                coverage_gap=turn_contract_gap(getattr(prepared.response,"turn_contract",None) or {},projected,typed_recovery=True)
+                if coverage_gap is None:
+                    return FinnResponsesVerifiedAnswer("completed",projected,"current_plan_source_resolved",rows)
+                if resolved_plan["conflicts"]:
+                    question=f"Wil je eerst de tegenstrijdige bronlezingen voor {resolved_plan['parent']['pair']} en deze bot laten vergelijken?"
+                    return FinnResponsesVerifiedAnswer("clarification_required",projected+"\n"+question,
+                        "current_plan_sources_conflict",rows,clarification={"question":question,"reason":"current_plan_sources_conflict","choices":[]})
+
     from backend.services.finn_v2_coach_source_fallback import account_inventory_plan_projection_needed
     if (getattr(prepared, "proposal_analysis", None) is None
             and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
@@ -2757,6 +2786,14 @@ def _minimal_read_answer(
             clarification={"question": question, "reason": score_condition_gap, "choices": []},
         )
 
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    if fixed_execution_amount_scope_gap(text,current_evidence):
+        if recovered := source_bound_coach_recovery():
+            return replace(recovered,reason="fixed_amount_scope_source_recovered")
+        return FinnResponsesVerifiedAnswer("clarification_required",
+            "Het vaste strategiebedrag beschrijft de omvang per uitvoering; het bewijst geen totaalbudget of verbod op een extra aankoop. "
+            "Wil je de instapvoorwaarden of de afzonderlijke bestedingslimiet laten controleren?",
+            "fixed_amount_scope_unverified",current_evidence)
     from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
     if portfolio_cost_wording_gap(text, current_evidence):
         if recovered := source_bound_coach_recovery():
@@ -3772,43 +3809,51 @@ class FinnV2RunService:
         subject: dict[str, Any] | None = None
         if status == "completed" and (not model_only_experiment or persist_owner_bound_subject):
             current_view = {
-                "terminal_status": "completed",
+                "terminal_status": "completed", "owner_user_id": user_id,
                 "terminal_kind": exchange.get("answer_kind"),
                 "answer": answer.text,
                 "user_message": run.message,
                 "tool_trace": exchange.get("tool_trace") or [],
                 "turn_contract": exchange.get("turn_contract") or {},
             }
-            selected = verified_selected_setup(current_view)
-            if selected:
-                subject = {
-                    "owner_id": user_id, "setup_id": selected[0], "name": selected[1],
-                    "symbol": verified_selected_setup_asset(current_view, selected[0]),
-                }
+            from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, verified_plan_source_subject
+            focus_rows=tuple(row for call in current_view["tool_trace"]
+                for row in (call.get("result") or {}).get("results") or [] if isinstance(row,dict))
+            resolved_focus=resolve_current_plan_sources(run.message,focus_rows,current_view["turn_contract"],
+                previous=previous_response,owner_user_id=user_id,conversation_id=run.conversation_id)
+            if resolved_focus is not None:
+                subject=verified_plan_source_subject(resolved_focus,answer.text,user_id)
             else:
-                prior_subject = dict((previous_response or {}).get("verified_setup_subject") or {})
-                prior_asset = str(prior_subject.get("symbol") or "").upper()
-                mentioned_assets = mentioned_catalog_symbols(run.message)
-                current_target_ids = {
-                    target.get("setup_id")
-                    for target in (exchange.get("turn_contract") or {}).get("targets") or []
-                    if isinstance(target, dict) and isinstance(target.get("setup_id"), int)
-                }
-                if (
-                    prior_subject.get("owner_id") == user_id
-                    and isinstance(prior_subject.get("setup_id"), int)
-                    and isinstance(prior_subject.get("name"), str)
-                    and exchange.get("answer_kind") not in {
-                        "saved_setup_collection", "saved_confirmation_inventory",
-                        "cross_asset_rule_scope", "cross_asset_scope_unresolved",
+                selected = verified_selected_setup(current_view)
+                if selected:
+                    subject = {
+                        "owner_id": user_id, "setup_id": selected[0], "name": selected[1],
+                        "symbol": verified_selected_setup_asset(current_view, selected[0]),
                     }
-                    and (not mentioned_assets or mentioned_assets == {prior_asset})
-                    and (not current_target_ids or current_target_ids == {prior_subject["setup_id"]})
-                ):
-                    # A coach turn about the bot, risk or scores does not erase
-                    # the last owner-verified setup merely because it omits its
-                    # name. An explicit newly read setup takes precedence above.
-                    subject = prior_subject
+                else:
+                    prior_subject = dict((previous_response or {}).get("verified_setup_subject") or {})
+                    prior_asset = str(prior_subject.get("symbol") or "").upper()
+                    mentioned_assets = mentioned_catalog_symbols(run.message)
+                    current_target_ids = {
+                        target.get("setup_id")
+                        for target in (exchange.get("turn_contract") or {}).get("targets") or []
+                        if isinstance(target, dict) and isinstance(target.get("setup_id"), int)
+                    }
+                    if (
+                        prior_subject.get("owner_id") == user_id
+                        and isinstance(prior_subject.get("setup_id"), int)
+                        and isinstance(prior_subject.get("name"), str)
+                        and exchange.get("answer_kind") not in {
+                            "saved_setup_collection", "saved_confirmation_inventory",
+                            "cross_asset_rule_scope", "cross_asset_scope_unresolved",
+                        }
+                        and (not mentioned_assets or mentioned_assets == {prior_asset})
+                        and (not current_target_ids or current_target_ids == {prior_subject["setup_id"]})
+                    ):
+                        # A coach turn about the bot, risk or scores does not erase
+                        # the last owner-verified setup merely because it omits its
+                        # name. An explicit newly read setup takes precedence above.
+                        subject = prior_subject
         await self.runtime_contracts.record_verified_setup_subject(
             run_id=run_id, user_id=user_id, subject=subject,
         )

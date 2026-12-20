@@ -2061,6 +2061,9 @@ class FinnResponsesAnswerVerifier:
         cls, *, answer: str, message: str, previous_answer: str,
         evidence: tuple[dict[str, Any], ...],
     ) -> bool:
+        from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+        if fixed_execution_amount_scope_gap(answer,evidence):
+            return False
         # Saved entry, stop and target prices are not an investment amount.
         # Their values are checked against the linked strategy separately by
         # _saved_strategy_levels_supported. Do not reject an otherwise grounded

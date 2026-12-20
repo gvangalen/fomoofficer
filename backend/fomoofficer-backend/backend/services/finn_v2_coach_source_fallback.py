@@ -29,7 +29,7 @@ def asks_about_bot_plan_lineage(question: str) -> bool:
         r"gebruikt|draait(?:\s+op)?)\b",
         question, re.I,
     ) and re.search(r"\b(?:bot\w*|paper[-\s]?bot)\b", question, re.I)
-        and re.search(r"\b(?:setup|strategie|strategy|plan)\b", question, re.I))
+        and re.search(r"\b(?:setup|strategie|strategy|plan|scoreband|scorevoorwaarde\w*)\b", question, re.I))
 
 
 def asks_about_bot_status(question: str) -> bool:
@@ -518,8 +518,32 @@ def _requires_bound_bot(question: str, topics: tuple[str, ...]) -> bool:
     )
 
 
+def _inventory_sources_conflict(evidence,asset):
+    groups={}
+    for item in evidence:
+        data=item.get("data")
+        if (item.get("scope")!="read_saved_setup_inventory" or item.get("status")!="completed"
+                or not isinstance(data,dict) or data.get("complete") is not True
+                or data.get("asset_filter") not in (None,asset)
+                or type(data.get("setup_count")) is not int or not isinstance(data.get("setups"),list) or data["setup_count"]!=len(data["setups"])):
+            continue
+        key=tuple(data.get(field) for field in ("asset_filter","quote_currency_filter","timeframe_filter"))
+        if any(value is not None and not isinstance(value,str) for value in key):return True
+        if any(not isinstance(row,dict) or type(row.get("setup_id")) is not int for row in data["setups"]):return True
+        rows=sorted(data["setups"],key=lambda row:row["setup_id"])
+        groups.setdefault(key,[]).append(rows)
+    return any(any(rows!=group[0] for rows in group[1:]) for group in groups.values())
+
+
+def _inventory_conflict_explained(answer):
+    return (re.search(r"\bsetup-inventarissen spreken elkaar tegen\b",answer,re.I)
+            and re.search(r"\bandere scoreband\b[^.!?\n]{0,100}\bniet\b[^.!?\n]{0,50}\bhuidige regel\b",answer,re.I))
+
+
 def _verified_alternative_plans(evidence, asset, question, selected_bot):
     """One shared parent proof for comparison coverage and typed recovery."""
+    if _inventory_sources_conflict(evidence,asset):
+        return []
     setups = _rows(evidence, "read_active_setup", asset)
     strategies = _rows(evidence, "read_linked_strategy", asset)
     # A later filtered reread does not erase the complete
@@ -673,6 +697,9 @@ def coach_source_coverage_gap(
                     about_alternative = (name.casefold() in paragraph.casefold() or _ALTERNATIVE_PLAN.search(paragraph))
                     if about_alternative and _unqualified_saved_conditions_denied(paragraph):
                         return "saved_alternative_conditions_denied"
+        elif _inventory_sources_conflict(evidence,asset):
+            if not _inventory_conflict_explained(answer):
+                return "requested_alternative_inventory_conflict_unexplained"
         elif not re.search(
                 r"\b(?:welk|welke)\b[^!?]{0,120}\b(?:plan|setup)\b[^!?]*\?", answer, re.I):
             return "requested_alternative_plan_missing"
@@ -899,6 +926,8 @@ def render_coach_source_fallback(
                                 lines.append(f"- Het andere opgeslagen plan ‘{alternative_name}’ "
                                              "heeft geen volledige vergelijkbare scoreband; het vervangt het botplan niet. "
                                              "Welke voorwaarden wil je daarvan vergelijken?")
+                        elif _inventory_sources_conflict(evidence,asset):
+                            lines.append("- De huidige setup-inventarissen spreken elkaar tegen; ik kan de andere scoreband daardoor niet als huidige regel bevestigen. Deze bot blijft zijn eigen opgeslagen setup volgen. Lees de inventaris opnieuw voordat je de andere voorwaarden vergelijkt.")
                         else:
                             lines.append("- Je noemt ook een ander plan. Welk opgeslagen plan wil je naast dit botplan vergelijken?")
                     verified = True
@@ -1873,3 +1902,38 @@ def render_selected_setup_read_recovery(*, question, evidence, contract, locale=
     else:
         body += "\nVolgende stap: vergelijk de gelezen benchmark met de opgeslagen voorwaarden van deze setup."
     return body
+
+
+def fixed_execution_amount_scope_gap(answer,evidence):
+    """A per-execution fixed amount does not prove a cumulative buying ban."""
+    if not any(row.get('scope')=='read_linked_strategy' and row.get('status')=='completed'
+            and isinstance(row.get('data'),dict) and row['data'].get('execution_mode')=='fixed'
+            and (amount:=_number(row['data'].get('base_amount'))) is not None and Decimal(amount.replace(',','.'))>0 for row in evidence):
+        return None
+    import json
+    plain=answer.replace('*','').replace('`','')
+    for row in evidence:
+        data=row.get('data') or {}
+        if row.get('scope')=='read_profile' and row.get('status')=='completed' and isinstance(data,dict):
+            value=data.get('portfolio_goal')
+            if isinstance(value,str):
+                plain=plain.replace('Je opgeslagen portefeuilledoel is '+json.dumps(value,ensure_ascii=False),'')
+    fixed=r'(?:vast(?:e)?\s+(?:(?:strategie|order|uitvoerings)[- ]?)?bedrag|fixed\s+(?:execution\s+)?amount|fester?\s+Betrag)'
+    clauses=re.split(r'(?<=[.!?])\s+|\n+',plain)
+    for index,clause in enumerate(clauses):
+        nearby=' '.join(clauses[max(0,index-1):index+1])
+        if not re.search(fixed,nearby,re.I):continue
+        last_fixed=list(re.finditer(fixed,nearby,re.I))
+        generic_extra=r'(?:een|elke|iedere|nog\s+een|any|an?|every)\s+(?:extra|aanvullende|verdere|additional|further)\s+(?:koop|aankoop|inleg|buy|purchase|investment)'
+        rule=r'(?:die|deze|vaste|this|that)\s+(?:regel|rule)'
+        for claim in re.finditer(rf'\b{generic_extra}\s+[^.!?;]{{0,150}}\b{rule}\b',clause,re.I):
+            antecedent=nearby[last_fixed[-1].end():len(nearby)-len(clause)+claim.start()] if last_fixed else ''
+            if re.search(r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b',antecedent,re.I):continue
+            text=claim[0]
+            if not re.search(r'\b(?:afwijking|in\s+strijd|buiten|wijkt|breekt|schendt|break\w*|violat\w*|deviat\w*)\b',text,re.I):continue
+            if re.search(r'\b(?:geen\s+|niet\s+(?:per\s+se\s+)?(?:een\s+)?|not\s+(?:a\s+)?|no\s+)(?:afwijking|in\s+strijd|buiten|violation|deviation)\b|\bwijkt\s+niet\b|\bdoes\s+not\s+(?:violate|break|deviate)\b',text,re.I):continue
+            return 'fixed_execution_amount_extended_to_total_rule'
+        for claim in re.finditer(rf'\b{fixed}\b[^.!?;]{{0,65}}\b(?:betekent|houdt\s+in|means|implies)\b[^.!?;]{{0,80}}\b(?:geen|niet|no|cannot)\b[^.!?;]{{0,50}}\b(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I):
+            if re.search(r'\b(?:betekent|houdt\s+in|means|implies)\s+(?:dus\s+)?(?:niet|not)\b',claim[0],re.I):continue
+            return 'fixed_execution_amount_extended_to_total_rule'
+    return None

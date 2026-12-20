@@ -1413,3 +1413,51 @@ def test_plan_followup_cannot_keep_wrong_singular_source_utc_beside_correct_foot
     assert '14:02:08 UTC' not in answer.text
     assert '50' in answer.text and '90–100' in answer.text
     assert current_source_moments_supported(answer.text,rows,question='Mijn SOL/EUR-plan',user_time_zone='Europe/Amsterdam')
+
+@pytest.mark.parametrize('quoting',['json','literal_multiline','single','curly'])
+def test_score_clock_repair_never_changes_quoted_stored_portfolio_goal(quoting):
+    import json
+    from backend.tests.test_cfo_score_temporality import score_evidence
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    goal='Rustig handelen. '+ ('\n' if quoting=='literal_multiline' else '')+'De indicatorbron dateert van 17 december 2026 om 01:00:00 UTC.'
+    rows=list(deepcopy(score_evidence()))
+    rows.append(dict(scope='read_profile',status='completed',data=dict(has_profile=True,portfolio_goal=goal,
+        trader_profile=dict(trader_types=['swing_trader'],risk_profiles=['conservative'],primary_timeframes=['4h']))))
+    quoted=json.dumps(goal,ensure_ascii=False) if quoting=='json' else ('“'+goal+'”' if quoting=='curly' else "'"+goal+"'" if quoting=='single' else '"'+goal+'"')
+    q='Wat is de BTC/USDT-score? Lees alleen.'
+    raw='De laatst beschikbare BTC/USDT-score was 41,7. Je opgeslagen portefeuilledoel is '+quoted+'.'
+    assert repair_score_source_clause(raw,tuple(rows),question=q,user_time_zone='Europe/Amsterdam')==raw
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=raw,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    if 'Je opgeslagen portefeuilledoel is' in answer.text:assert quoted in answer.text
+    assert 'Je opgeslagen portefeuilledoel is "Rustig handelen. De oudste' not in answer.text
+
+@pytest.mark.parametrize('bad',[
+    'Je plan noemt een vast bedrag van €10; een extra koop zou dus een afwijking van die regel zijn.',
+    'Het vaste strategiebedrag is €10. Een extra aankoop is een afwijking van die regel.',
+    'Het vaste bedrag betekent dat je geen extra aankoop mag doen.',
+    'The fixed execution amount is €10. Any additional buy violates that rule.',
+])
+def test_fixed_execution_amount_does_not_prove_a_cumulative_purchase_ban(bad):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence());strategy=next(row['data'] for row in rows if row['scope']=='read_linked_strategy')
+    strategy.update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(bad,rows)=='fixed_execution_amount_extended_to_total_rule'
+    assert not FinnResponsesAnswerVerifier._amounts_supported(answer=bad,message='Wat betekent mijn plan?',previous_answer='',evidence=rows)
+
+
+@pytest.mark.parametrize('good',[
+    'Het vaste bedrag is €10 per uitvoering. Dat is geen bewijs van een verbod op een extra aankoop.',
+    'Je plan noemt een vast bedrag van €10. De score ligt buiten je koopzone; een extra koop zou dus een afwijking van die regel zijn.',
+    'Een extra koop van €15 wijkt af van het vaste bedrag van €10 per uitvoering.',
+    'Je hebt €10 geregistreerde kostprijs. Dat is niet automatisch je totale budget.',
+    'Het vaste bedrag is €10. Een extra aankoop is geen afwijking van die regel.',
+    'Het vaste bedrag betekent niet dat je geen extra aankoop mag doen.',
+    'The fixed amount is €10. An additional buy is not a violation of that rule.',
+])
+def test_fixed_amount_scope_retains_real_per_execution_and_other_rule_explanations(good):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence());next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(good,rows) is None
