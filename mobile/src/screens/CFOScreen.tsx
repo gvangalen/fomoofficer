@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
+import { ConversationHistory } from '../components/assistant/ConversationHistory';
 import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import type { MainTabParamList } from '../navigation/MainTabNavigator';
@@ -31,6 +32,7 @@ export function CFOScreen() {
         </Pressable>)}
       </View>
       <FinnCoachFeedCard />
+      <ConversationHistory />
     </View>
   </ScreenContainer>;
 }
