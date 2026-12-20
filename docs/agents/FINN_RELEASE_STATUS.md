@@ -6,6 +6,20 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen 5c17 — backend regression; explicit-pair read-target successor
+
+Pin `5c17de92e815b898b467a1e729946ccbfe6762f7` is not a release candidate.
+Its complete backend suite exited CLI1 with one original position-parent
+regression (9,659 passed, 11 existing skips). The read target wrongly required
+a known positive position quantity even when the user explicitly named the
+owner bot's exact BTC/USDT pair. The separate complete worker gate passed,
+but it cannot waive the backend failure. The isolated
+`codex/cfo-explicit-pair-read-target` successor selects an exact-pair read
+target only when one coherent owner Paper bot matches; implicit held-position
+selection still requires a positive quantity. The original matrix, rubric,
+assertions and all previous failed evidence are retained. Independent source
+reviews and fresh full gates are pending; no provider, PR or deploy occurred.
+
 ### Frozen 5c5 — same-decision source conflict blocks release
 
 Pin `5c5c68b4c565cf53c66f6b3806ee5d21f3361b67` remains **NOT CLEARED**.

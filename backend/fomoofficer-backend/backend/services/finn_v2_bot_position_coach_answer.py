@@ -205,6 +205,40 @@ def _unique_held_paper_bot(portfolio: dict, *, asset: str) -> dict | None:
     return held[0] if len(held) == 1 else None
 
 
+def _unique_explicit_pair_paper_bot(portfolio: dict, *, asset: str, pair: str) -> dict | None:
+    """Choose a read target by its owned exact pair, without asserting a holding."""
+    rows = portfolio.get("bots")
+    if (not isinstance(rows, list) or any(not isinstance(bot, dict)
+            or bot.get("is_live") is not False for bot in rows)):
+        return None
+    ids = [bot.get("bot_id") for bot in rows]
+    if (any(type(bot_id) is not int or bot_id <= 0 for bot_id in ids)
+            or len(ids) != len(set(ids))
+            or len(rows) > 1 and "paper_bot_portfolio_valuation" not in
+            (portfolio.get("covered_scopes") or [])):
+        return None
+    candidates = []
+    for bot in rows:
+        if str(bot.get("symbol") or "").upper().split("/", 1)[0] != asset:
+            continue
+        if str(bot.get("pair") or "").upper() != pair:
+            continue
+        if (bot.get("trading_pair") not in (None, "", pair)
+                or bot.get("quote_currency") not in (None, pair.split("/", 1)[1])
+                or any(type(bot.get(key)) is not int or bot[key] <= 0
+                       for key in ("setup_id", "strategy_id", "bot_id"))):
+            return None
+        if bot.get("position_qty") is not None:
+            try:
+                qty = Decimal(str(bot["position_qty"]))
+            except (InvalidOperation, ValueError, TypeError):
+                return None
+            if not qty.is_finite() or qty < 0:
+                return None
+        candidates.append(bot)
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def position_plan_inventory_target(message: str, result: dict, *, asset: str, quote: str) -> dict | None:
     """Select a position's current parent only through complete owner lineage.
 
@@ -291,12 +325,15 @@ def position_plan_read_target(message: str, portfolio_result: dict, *, asset: st
                   if row.get("scope") == "read_portfolio" and row.get("status") == "completed"]
     if len(portfolios) != 1 or not isinstance(portfolios[0], dict):
         return None
-    bot = _unique_held_paper_bot(portfolios[0], asset=asset)
+    written = {pair.upper() for pair in re.findall(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", message, re.I)}
+    if len(written) > 1 or any(pair.split("/", 1)[0] != asset for pair in written):
+        return None
+    bot = (_unique_explicit_pair_paper_bot(portfolios[0], asset=asset, pair=next(iter(written)))
+           if written else _unique_held_paper_bot(portfolios[0], asset=asset))
     if bot is None:
         return None
     if not all(type(bot.get(key)) is int and bot[key] > 0 for key in ("setup_id", "strategy_id", "bot_id")):
         return None
-    written = {pair.upper() for pair in re.findall(r"\b[A-Z][A-Z0-9]*/[A-Z]+\b", message, re.I)}
     pair = str(bot.get("pair") or "").upper()
     if written and written != {pair}:
         return None

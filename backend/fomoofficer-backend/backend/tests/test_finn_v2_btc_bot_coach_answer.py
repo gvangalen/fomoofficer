@@ -141,6 +141,37 @@ def test_position_parent_read_target_never_borrows_a_sibling_quote():
     assert position_plan_read_target('Mijn BTC/USDT-positie en bot',owned,asset='BTC') is None
 
 
+def test_explicit_pair_parent_read_target_needs_unique_owned_actor_not_position_quantity():
+    from backend.services.finn_v2_bot_position_coach_answer import position_plan_read_target
+    held = dict(bot_id=7, symbol='BTC', is_live=False, setup_id=9,
+                strategy_id=3, pair='BTC/USDT')
+    own = portfolio([held])
+    question = 'Mijn BTC/USDT-positie en bot'
+    expected = dict(asset='BTC', setup_id=9, bot_id=7,
+                    environment='paper', quote_currency='USDT')
+    assert position_plan_read_target(question, own, asset='BTC') == expected
+    assert position_plan_read_target('Mijn BTC-positie en bot', own, asset='BTC') is None
+    own['results'][0]['data']['bots'][0]['position_qty'] = 0
+    assert position_plan_read_target(question, own, asset='BTC') == expected
+    own['results'][0]['data']['bots'][0]['position_qty'] = -1
+    assert position_plan_read_target(question, own, asset='BTC') is None
+    own['results'][0]['data']['bots'][0].pop('position_qty')
+    assert position_plan_read_target('Mijn BTC/EUR-positie en bot', own, asset='BTC') is None
+    assert position_plan_read_target('Mijn ETH/USDT-positie en bot', own, asset='BTC') is None
+    sibling = dict(held, bot_id=8, setup_id=10, strategy_id=4, pair='BTC/EUR')
+    own['results'][0]['data']['bots'].append(sibling)
+    assert position_plan_read_target(question, own, asset='BTC') is None
+    own['results'][0]['data']['covered_scopes'] = ['paper_bot_portfolio_valuation']
+    assert position_plan_read_target(question, own, asset='BTC') == expected
+    own['results'][0]['data']['bots'][1]['bot_id'] = 7
+    assert position_plan_read_target(question, own, asset='BTC') is None
+    own['results'][0]['data']['bots'][1]['bot_id'] = 8
+    own['results'][0]['data']['bots'][1]['pair'] = 'BTC/USDT'
+    assert position_plan_read_target(question, own, asset='BTC') is None
+    own['results'][0]['data']['bots'][1]['is_live'] = True
+    assert position_plan_read_target(question, own, asset='BTC') is None
+
+
 def test_enriched_position_answer_is_rebuilt_from_same_owner_parent_before_acceptance():
     from backend.services.finn_v2_bot_position_coach_answer import POSITION_PLAN_READS
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=None),session=object(),
