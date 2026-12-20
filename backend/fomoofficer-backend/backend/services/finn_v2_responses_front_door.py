@@ -2165,10 +2165,21 @@ class FinnResponsesFrontDoor:
             # A bare noun needs an explicit page reference. An unmatched
             # noun/name is not evidence that the whole reference was simple.
             clause = re.split(r"[.!?;]", message[noun.end():], maxsplit=1)[0].strip()
-            if not re.fullmatch(
-                r"(?:hier(?:\s+open)?|here|op\s+(?:deze\s+pagina|dit\s+scherm|mijn\s+scherm)|"
-                r"on\s+(?:this\s+page|this\s+screen)|auf\s+(?:dieser\s+seite|diesem\s+bildschirm))",
+            anchor = re.match(
+                r"(?:heb\s+ik\s+op\s+(?:deze\s+pagina|dit\s+scherm)\s+open|"
+                r"die\s+ik\s+hier\s+(?:bekijk|open\s+heb)|hier(?:\s+open)?|here|"
+                r"op\s+(?:deze\s+pagina|dit\s+scherm|mijn\s+scherm)|"
+                r"on\s+(?:this\s+page|this\s+screen)|auf\s+(?:dieser\s+seite|diesem\s+bildschirm))\b",
                 clause, re.I,
+            )
+            if anchor is None:
+                return False
+            tail = clause[anchor.end():].strip()
+            if tail and not (
+                re.fullmatch(r",\s*(?:(?:aan|bij|met|voor|to|with)\s+)?(?:wat|hoe|waarom|wanneer|welke|what|how|why|which)\b[^.!?;]*", tail, re.I)
+                or re.fullmatch(r"(?:is\s+)?(?:active|paused|blocked|manual|automatic)", tail, re.I)
+                or re.fullmatch(r"(?:nu|vandaag)\s+geen\s+(?:Paper[-\s]?)?(?:aankoop|order)\s+(?:uitvoeren|plaatsen)", tail, re.I)
+                or re.fullmatch(r"(?:nu\s+)?niet\s+(?:klaar|gereed)\s+is\s+om\s+op\s+papier\s+[A-Z0-9/]+\s+te\s+(?:kopen|verkopen)", tail, re.I)
             ):
                 return False
             covered_nouns.add(noun.start())
@@ -2178,20 +2189,23 @@ class FinnResponsesFrontDoor:
         for token in re.finditer(r"\b[\w-]*bot[\w-]*\b", message, re.I):
             if not any(token.start() <= noun < token.end() for noun in covered_nouns):
                 return False
-        if refs and re.search(r"\b(?:ik\s+bedoel|i\s+mean|ich\s+meine)\b", message, re.I):
+        if covered_nouns and re.search(r"\b(?:ik\s+bedoel|i\s+mean|ich\s+meine)\b", message, re.I):
             return False  # A correction needs its own owner resolution.
         from backend.services.asset_catalog_service import resolve_catalog_symbol
         state = r"(?:actief|gepauzeerd|handmatig|automatisch|geblokkeerd|active|paused|manual|automatic|blocked|aktiv|pausiert)"
         report = r"(?:zegt|meldt|geeft|koopt|kocht|maakt|doet|blijft|werkt|heeft|had|says|reports|buys|bought|has|sagt|meldet|kauft)"
         question = r"(?:wat|hoe|waarom|wanneer|welke|what|how|why|when|was|wie|warum)"
 
-        def unresolved_report_identity(clause):
-            assertions = [match.group("value") for pattern in (
-                r"\b(?:hij|zij|het|die|deze)\s+(?P<value>[^,.!?;]{1,80}?)\s+(?:is|was)\b",
-                r"\b(?:hij|zij|het|he|she|it|er|sie)\s+(?:is|was|ist)\s+(?P<value>[^,.!?;]{1,80})",
-            ) for match in re.finditer(pattern, clause, re.I)]
-            return any(not re.fullmatch(rf"(?:nu\s+|now\s+)?{state}", value.strip(), re.I)
-                       for value in assertions)
+        def simple_report_payload(clause):
+            body = re.sub(r"^(?:(?:dan|nu|nog|weer)\s+)?(?:(?:dat|that|dass)\s+)?", "", clause.strip(), flags=re.I)
+            pronoun = r"(?:hij|zij|het|die|deze|he|she|it|er|sie)"
+            if re.fullmatch(rf"{pronoun}\s+(?:(?:nu|now)\s+)?{state}\s+(?:is|was|ist)", body, re.I):
+                return True
+            if re.fullmatch(rf"{pronoun}\s+(?:is|was|ist)\s+(?:(?:nu|now)\s+)?{state}", body, re.I):
+                return True
+            subject = r"(?:(?:de|het|the)\s+)?(?:actuele\s+)?(?:benchmark(?:gegevens|data|score)?|scores?|gegevens|data)"
+            missing = r"(?:ontbreekt|ontbreken|missing|unavailable|(?:niet|not)\s+(?:compleet|beschikbaar|complete|available)|onvoldoende)"
+            return bool(re.fullmatch(rf"{subject}\s+(?:{missing}(?:\s+(?:is|zijn|are))?|(?:is|zijn|are)\s+{missing})", body, re.I))
         for ref in refs:
             qualifier = ref.group("asset")
             if qualifier and ("/" in qualifier or resolve_catalog_symbol(qualifier) is None):
@@ -2199,22 +2213,19 @@ class FinnResponsesFrontDoor:
             clause = re.split(r"[.!?;]", message[ref.end():], maxsplit=1)[0].strip()
             if not clause:
                 continue
+            if re.fullmatch(r"(?:voor|over)\s+mijn\s+(?:plan|positie|strategie)", clause, re.I):
+                continue
             if re.fullmatch(rf",\s*{question}\b[^.!?;]*", clause, re.I):
                 continue
             if re.fullmatch(rf"(?:is|staat|ist)\s+(?:nu\s+)?{state}(?:\s+in\s+(?:handmatige|automatische)\s+modus)?(?:,\s*{question}\b[^.!?;]*)?", clause, re.I):
                 continue
             if re.fullmatch(r"(?:nu|vandaag|gisteren|nog|hier|weer)", clause, re.I):
                 continue
-            if re.fullmatch(rf"{report}\b[^.!?;]*", clause, re.I):
-                if (unresolved_report_identity(clause)
-                        or re.search(r"\b(?:naam|name|heet|heten|genaamd|named|called|heißt|heisst)\b", clause, re.I)):
-                    return False
+            reporting = re.fullmatch(rf"{report}\s+(?P<body>[^.!?;]+)", clause, re.I)
+            if reporting and simple_report_payload(reporting.group("body")):
                 continue
             prior = message[:ref.start()]
-            if (re.search(rf"\b{report}\s*$", prior, re.I)
-                    and re.fullmatch(r"(?:(?:dan|nu|nog|weer)\s+)?(?:dat|of|niet|wel|geen)\b[^.!?;]*", clause, re.I)
-                    and not unresolved_report_identity(clause)
-                    and not re.search(r"\b(?:naam|name|heet|heten|genaamd|named|called|heißt|heisst)\b", clause, re.I)):
+            if re.search(rf"\b{report}\s*$", prior, re.I) and simple_report_payload(clause):
                 continue
             return False
         return True

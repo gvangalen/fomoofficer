@@ -28,6 +28,12 @@ Frozen `0aa9cd8dda643de8968e7ae52b30329bda3c5497` remains **NOT_ACCEPTED_SOURCE*
 
 Correction branch `codex/cfo-known-context-reference-coverage-20261220` preserves all prior freezes and failures. Every bot noun and bot-related lexical reference now needs affirmative coverage; an empty personal-reference set cannot establish a subject. A bare noun needs an explicit bounded page reference. A reported identity must be a recognized state rather than a silently assigned unknown name; the control uses `rustr`, not just names containing 'bot'. Real FrontDoor tests include bare/definite/compound/robot forms and preserve normal reported-state behavior. Last focused tests:152passed/103warnings/no skips/failures, exit0. Original assertions,39/78 cases and all rubric/policy fields remain unchanged;45/84 includes the six added public cases. Fresh independent source reviews and all final gates remain required. No runtime/main candidate or deployment has been created.
 
+## Explicit page and reported-state correction — local only
+
+Frozen `ff71699e5338dc5dbe91be4c67095365ca0d5660` remains **NOT_ACCEPTED_SOURCE** in [QA](../operations/cfo-six-source-qa-ff71699e5.md), despite scoped [Security](../operations/cfo-six-security-ff71699e5.md) and [Architecture](../operations/cfo-six-architecture-ff71699e5.md) clearance. A reported unknown name using “wordt genoemd” still inherited the page bot. Broad focused tests also found four existing physical-page reference regressions (3,080 passed); full backend found seven existing reference regressions (9,148 passed / 11 existing skips, exit1). All failures remain retained. No worker/provider run was dispatched with those blockers known.
+
+Correction branch `codex/cfo-known-context-page-reference-20261220` replaces arbitrary reported text with complete typed operational-state or missing-score predicates. Unknown reported names remain unresolved. Explicit physical-page references accept bounded original question/state clauses, while other unconsumed bot targets still require owner resolution. Original assertions and the original39/78 provider cases/rubric are unchanged. Fresh source reviews and full runtime gates are required; no release candidate, deployment or new live acceptance.
+
 ## Active integrated candidate — TERMINAL_NOT_ACCEPTED
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.

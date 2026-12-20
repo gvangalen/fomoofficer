@@ -217,7 +217,7 @@ def test_unavailable_score_is_not_used_to_fill_a_personal_plan_answer():
     assert 'scorevoorwaarde is vervuld' not in answer.text.casefold()
 
 
-@pytest.mark.parametrize('boundary', ['supported', 'reported_state', 'foreign_owner', 'missing_selected', 'partial_selected', 'other_asset', 'named_unknown', 'quoted_unknown', 'heet_unknown', 'met_naam_unknown', 'called_unknown', 'heisst_unknown', 'bare_unknown', 'lowercase_unknown', 'predicate_unknown', 'qualifier_unknown', 'appositive_unknown', 'lower_appositive_unknown', 'correction_unknown', 'state_name_unknown', 'bare_noun_unknown', 'definite_noun_unknown', 'compound_unknown', 'robot_unknown', 'reported_name_unknown'])
+@pytest.mark.parametrize('boundary', ['supported', 'reported_state', 'foreign_owner', 'missing_selected', 'partial_selected', 'other_asset', 'named_unknown', 'quoted_unknown', 'heet_unknown', 'met_naam_unknown', 'called_unknown', 'heisst_unknown', 'bare_unknown', 'lowercase_unknown', 'predicate_unknown', 'qualifier_unknown', 'appositive_unknown', 'lower_appositive_unknown', 'correction_unknown', 'state_name_unknown', 'bare_noun_unknown', 'definite_noun_unknown', 'compound_unknown', 'robot_unknown', 'reported_name_unknown', 'reported_label_unknown', 'reported_reverse_label_unknown'])
 def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different_bot(monkeypatch, boundary):
     """Exercise the real FrontDoor input seam; the fake supplies public owner reads only."""
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
@@ -248,6 +248,8 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
         'compound_unknown': 'Wat betekent mijn weekbot onbekenderobot voor mijn plan?',
         'robot_unknown': 'Wat betekent mijn robot onbekenderobot voor mijn plan?',
         'reported_name_unknown': 'Mijn BTC-bot zegt dat hij rustr is.',
+        'reported_label_unknown': 'Mijn BTC-bot zegt dat hij rustr wordt genoemd.',
+        'reported_reverse_label_unknown': 'Mijn BTC-bot zegt dat hij rustr genoemd wordt.',
     }.get(boundary)
     if named_reference:
         question += ' ' + named_reference

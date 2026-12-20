@@ -11,4 +11,4 @@ One existing shared recovery seam, typed current owner facts and existing verifi
 
 Required: local red reproductions and targeted regressions, independent source QA/Security/Architecture, applicable full backend/frontend checks, complete canonical real worker action matrix and real provider full matrix with added bounded cases. One final candidate only after mobile main/deploy QA reservation is released and integrated. Exact-head/main CI, last Auto Deploy/public matching SHA, then existing independent QA completes agreed46 questions and existing auth/transport profiles. Build never invokes protected QA or reads its fixture/holdout. Production business writes/orders remain outside Build scope.
 
-Status: local development only; no new candidate/deployment/live acceptance. Canonical release status is FINN_RELEASE_STATUS.md. Mobile PR1790 owns main/deploy reservation until explicit terminal handoff.
+Status: local development only; no new candidate/deployment/live acceptance. Canonical release status is FINN_RELEASE_STATUS.md. Mobile PR1790 terminal handoff released the slot; final main/live f5f3bfa73 is integrated locally. Subsequent mobile draft1791 is excluded.
