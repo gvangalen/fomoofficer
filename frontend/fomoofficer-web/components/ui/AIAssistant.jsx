@@ -1,6 +1,6 @@
 "use client";
 import { useForegroundSync } from "@/hooks/useForegroundSync";
-import { appendConversationSuffix } from "@/lib/conversationSync.mjs";
+import { appendConversationSuffix, hasUnseenConversationReview } from "@/lib/conversationSync.mjs";
 
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -653,7 +653,7 @@ function AIAssistantContent({
     if (!current() || generation !== sessionRestoreGenerationRef.current || id !== activeFinnSessionIdRef.current
         || transcript !== messagesRef.current || syncBusy.current || restoringSessionRef.current || activeStreamIdRef.current) return;
     // Reopening a conversation explicitly restores action reviews; background sync never imports them.
-    if (detail.messages?.some(message => message.pending_proposal || message.guided_draft)) return;
+    if (hasUnseenConversationReview(transcript.length, detail.messages || [])) return;
     const remote = mapBackendSessionMessages(detail.messages);
     setMessages(local => local === transcript ? appendConversationSuffix(local, remote) : local);
   }, Boolean(user?.id) && isOpen && !loading && !executingAction && !finnDraft && !restoringSessionId, `${user?.id}:${activeFinnSessionId}`);
