@@ -1840,11 +1840,17 @@ def current_owner_source_conflicts(evidence, *, question=''):
     relevant_child_parents=None
     from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
     if not requested_assets and account_portfolio_coaching_request(question):
-        from backend.services.finn_v2_coach_source_fallback import _account_held_plan_parent
+        from backend.services.finn_v2_coach_source_fallback import (
+            _account_held_plan_parent, _account_paper_snapshot_amounts, _account_snapshot_facts,
+        )
         account_portfolios=[item['data'] for item in rows if item.get('scope')=='read_portfolio'
-            and not item.get('asset') and item['data'].get('environment')=='paper']
+            and not item.get('asset')]
+        paper_snapshot=bool(account_portfolios and all(
+            _account_paper_snapshot_amounts(data) is not None
+            and _account_snapshot_facts(data)==_account_snapshot_facts(account_portfolios[0])
+            for data in account_portfolios))
         held=(_account_held_plan_parent(tuple(rows),account_portfolios[0].get('bots'),question=question)
-              if account_portfolios else None)
+              if paper_snapshot else None)
         relevant_child_parents={held[0]['setup_id']} if held else set()
     for item in rows:
         if item.get('scope') not in {'read_linked_bot','read_bot_status'}:

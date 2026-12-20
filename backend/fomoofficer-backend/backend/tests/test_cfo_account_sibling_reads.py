@@ -158,3 +158,60 @@ def test_unlisted_actor_under_zero_position_sibling_does_not_block_held_parent()
     answer = account_answer(case, contract)
     assert answer.status == "completed", (answer.reason, answer.text)
     assert "ETH/EUR" in answer.text and "90–100" in answer.text and "hold" in answer.text
+
+
+def _legacy_paper_case():
+    case, contract, _ = public_case()
+    for row in (row for call in case["tool_trace"] for row in call["result"]["results"]
+                if row["scope"] == "read_portfolio"):
+        row["data"]["environment"] = None
+    return case, contract
+
+
+def test_legacy_none_environment_with_proved_all_paper_snapshot_keeps_held_plan():
+    from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+    case, contract = _legacy_paper_case()
+    portfolio = next(row["data"] for call in case["tool_trace"]
+        for row in call["result"]["results"] if row["scope"] == "read_portfolio")
+    assert _account_snapshot_facts(portfolio)["environment"] == "paper"
+    answer = account_answer(case, contract)
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert all(value in answer.text for value in ("ETH/EUR", "90–100", "50", "hold", "€498,00"))
+
+
+@pytest.mark.parametrize("scope,strategy_id", [
+    ("read_linked_bot", 14851), ("read_linked_bot", 14852), ("read_linked_bot", 999),
+    ("read_bot_status", 14851), ("read_bot_status", 14852), ("read_bot_status", 999),
+])
+def test_proved_legacy_paper_parent_rejects_unlisted_direct_child(scope, strategy_id):
+    case, contract = _legacy_paper_case()
+    own = next(row for call in case["tool_trace"] for row in call["result"]["results"]
+               if row["scope"] == scope and row["data"].get("bot_id") == 9644)
+    extra = deepcopy(own)
+    extra["data"].update(bot_id=999, setup_id=20434, strategy_id=strategy_id)
+    if scope == "read_bot_status":
+        extra["data"]["latest_decision"] = deepcopy(extra["data"]["latest_decision"])
+        extra["data"]["latest_decision"].update(bot_id=999, decision_id=999)
+    case["tool_trace"].append({"result": {"results": [extra]}})
+    rows = tuple(row for call in case["tool_trace"] for row in call["result"]["results"])
+    assert "direct_bot_absent_from_inventory" in current_owner_source_conflicts(rows, question=case["question"])
+    answer = account_answer(case, contract)
+    assert answer.status == "clarification_required", (answer.reason, answer.text)
+    assert not ("ETH/EUR" in answer.text and "90–100" in answer.text and "hold" in answer.text)
+
+
+@pytest.mark.parametrize("bad", ["live", "unknown_environment", "unknown_mode", "incomplete_snapshot"])
+def test_legacy_none_never_grants_paper_authority_without_existing_certificate(bad):
+    from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+    case, contract = _legacy_paper_case()
+    portfolios = [row["data"] for call in case["tool_trace"] for row in call["result"]["results"]
+                  if row["scope"] == "read_portfolio"]
+    for portfolio in portfolios:
+        if bad == "live": portfolio["environment"] = "live"
+        if bad == "unknown_environment": portfolio["environment"] = "unknown"
+        if bad == "unknown_mode": portfolio["bots"][0]["is_live"] = None
+        if bad == "incomplete_snapshot": portfolio["valuation_available"] = False
+    assert _account_snapshot_facts(portfolios[0]).get("environment") != "paper"
+    answer = account_answer(case, contract)
+    assert not (answer.status == "completed" and "ETH/EUR" in answer.text
+                and "90–100" in answer.text and "hold" in answer.text)

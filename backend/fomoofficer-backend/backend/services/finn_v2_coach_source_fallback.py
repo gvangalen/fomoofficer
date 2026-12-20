@@ -1518,6 +1518,28 @@ def _account_snapshot_facts(data):
         facts["environment"] = "paper"
     return facts
 
+
+def _account_paper_snapshot_amounts(data):
+    """The existing whole-account renderer's positive Paper certificate."""
+    if not isinstance(data, dict) or _account_snapshot_facts(data).get('environment') != 'paper':
+        return None
+    bots = data.get('bots')
+    global_data = data.get('global') or {}
+    if (data.get('valuation_available') is not True
+            or 'paper_bot_portfolio_valuation' not in (data.get('covered_scopes') or [])
+            or global_data.get('currency') != 'EUR' or not isinstance(bots, list) or not bots
+            or any(not isinstance(bot, dict) or bot.get('is_live') is not False for bot in bots)
+            or data.get('broker_holdings')):
+        return None
+    amounts = [_number(global_data.get(key)) for key in (
+        'total_equity', 'cash_balance', 'current_position_value', 'invested_value')]
+    if any(value is None for value in amounts):
+        return None
+    total, cash, value, cost = (Decimal(number.replace(',', '.')) for number in amounts)
+    if min(total, cash, value, cost) < 0 or abs(total - cash - value) > Decimal('0.01'):
+        return None
+    return total, cash, value, cost
+
 def _account_plan_request_consumed(question):
     """The same whole generic account reference governs all parent recovery."""
     if not isinstance(question, str) or _ALTERNATIVE_PLAN.search(question):
@@ -1872,21 +1894,10 @@ def render_account_portfolio_source_fallback(
     portfolio = sources[-1]["data"]
     bots = portfolio.get("bots")
     global_data = portfolio.get("global") or {}
-    if (portfolio.get("environment") not in {None, "paper"}
-            or portfolio.get("valuation_available") is not True
-            or "paper_bot_portfolio_valuation" not in (portfolio.get("covered_scopes") or [])
-            or global_data.get("currency") != "EUR" or not isinstance(bots, list) or not bots
-            or any(not isinstance(bot, dict) or bot.get("is_live") is not False for bot in bots)
-            or portfolio.get("broker_holdings")):
+    amounts = _account_paper_snapshot_amounts(portfolio)
+    if amounts is None:
         return None
-    amounts = [_number(global_data.get(key)) for key in (
-        "total_equity", "cash_balance", "current_position_value", "invested_value",
-    )]
-    if any(value is None for value in amounts):
-        return None
-    total, cash, value, cost = (Decimal(value.replace(",", ".")) for value in amounts)
-    if min(total, cash, value, cost) < 0 or abs(total - cash - value) > Decimal("0.01"):
-        return None
+    total, cash, value, cost = amounts
     lines = [f"Je Paper-portefeuille is €{_money(total)} waard: €{_money(cash)} kas "
              f"en €{_money(value)} huidige positiewaarde. De kostprijs van die posities is €{_money(cost)}."]
     if at := _source_moment(portfolio.get("read_at"), user_time_zone):
