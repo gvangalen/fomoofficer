@@ -499,7 +499,6 @@ export function WatchlistScreen() {
                 <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
               </View>
             </View>
-            <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
             <CompactLiveChart
               errorMessage={chartResource.error?.message}
               interval={chartInterval}

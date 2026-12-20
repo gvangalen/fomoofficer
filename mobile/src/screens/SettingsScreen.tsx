@@ -24,7 +24,7 @@ import {
 } from '../services/pushNotifications';
 import { triggerHaptic } from '../utils/haptics';
 
-type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'exchange' | 'session' | 'delete' | null;
+type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'exchange' | 'session' | 'delete' | 'trader' | 'portfolio' | null;
 
 const exchangeCopy = {
   nl: {
@@ -103,12 +103,23 @@ export function SettingsScreen() {
   const [localeSaving,setLocaleSaving]=useState(false);
   const [localeError,setLocaleError]=useState('');
   const localeLock=useRef(false);
-  useEffect(()=>{if(routeParams?.portfolioEnvironment)setPortfolioEnvironment(routeParams.portfolioEnvironment);},[routeParams?.portfolioEnvironment]);
+
   const { loading, logout, refreshUser, user } = useAuth();
   const localeOwner=useRef(user?.id);localeOwner.current=user?.id;
   const localeMounted=useRef(true);useEffect(()=>{localeMounted.current=true;return()=>{localeMounted.current=false;};},[]);
   const { appearance, language, setAppearance, setLanguage } = useAppPreferences();
   const [sheet, setSheet] = useState<SettingsSheet>(null);
+  const [preferencesSaving, setPreferencesSaving] = useState(false);
+  const preferencesBusy = useRef(false);
+  const onPreferencesSaving = useCallback((busy: boolean) => { preferencesBusy.current = busy; setPreferencesSaving(busy); }, []);
+  const closePreferences = () => { if (!preferencesBusy.current) setSheet(null); };
+  useEffect(() => {
+    if (preferencesBusy.current || (!routeParams?.section && !routeParams?.portfolioEnvironment)) return;
+    if (routeParams.portfolioEnvironment) setPortfolioEnvironment(routeParams.portfolioEnvironment);
+    if (routeParams.section) setSheet(routeParams.section);
+    navigation.setParams({ section: undefined, portfolioEnvironment: undefined });
+  }, [navigation, preferencesSaving, routeParams?.section, routeParams?.portfolioEnvironment]);
+
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState('');
   const [pushLoading, setPushLoading] = useState(false);
@@ -126,6 +137,12 @@ export function SettingsScreen() {
   const [deletionBusy, setDeletionBusy] = useState(false);
   const [deletionMessage, setDeletionMessage] = useState('');
   const labels = preferenceLabels(language);
+  const groups = language === 'nl'
+    ? { trading: 'Handelen', trader: 'Traderprofiel', traderHint: 'Voorkeuren, doelen en tijdzone', portfolio: 'Portefeuille', portfolioHint: 'Gewenste verdeling en cashmeldingen', connections: 'Koppelingen', app: 'App en meldingen', subscription: 'Abonnement', usage: 'AI-verzoeken vandaag' }
+    : language === 'de'
+      ? { trading: 'Trading', trader: 'Traderprofil', traderHint: 'Präferenzen, Ziele und Zeitzone', portfolio: 'Portfolio', portfolioHint: 'Zielverteilung und Cashmeldungen', connections: 'Verbindungen', app: 'App und Mitteilungen', subscription: 'Abonnement', usage: 'KI-Anfragen heute' }
+      : { trading: 'Trading', trader: 'Trader profile', traderHint: 'Preferences, goals and time zone', portfolio: 'Portfolio', portfolioHint: 'Target allocation and cash alerts', connections: 'Connections', app: 'App and notifications', subscription: 'Subscription', usage: 'AI requests today' };
+
   const deletionCopy = accountDeletionCopy[language];
   const exchangeName = selectedExchange === 'bybit' ? 'Bybit' : 'Bitvavo';
   const bitvavoCopy = Object.fromEntries(Object.entries(exchangeCopy[language]).map(([key, value]) => [key, value.replaceAll('Bitvavo', exchangeName)])) as Record<keyof typeof exchangeCopy.nl, string>;
@@ -288,69 +305,44 @@ export function SettingsScreen() {
 
       <DesktopPageHeader page="profile" />
 
-      <Text style={{color:colors.textDim,fontSize:10,fontWeight:'900',letterSpacing:2.6,textTransform:'uppercase'}}>Account</Text>
-      <ProfileCard colors={colors} labels={labels} user={user} onLanguage={() => setSheet('language')} />
-      <View style={{borderWidth:2,borderColor:colors.border,borderRadius:40,padding:28,gap:16}}><Text style={{color:colors.textDim,fontSize:10,fontWeight:'900',letterSpacing:2,textTransform:'uppercase'}}>Abonnement</Text><Text style={{color:colors.text,fontSize:28,fontWeight:'900'}}>{user?.ai_plan?`${user.ai_plan} Plan`:'—'}</Text><View style={{borderRadius:16,backgroundColor:colors.surfaceMuted,padding:16,gap:8}}><Text style={{color:colors.textDim,fontSize:12}}>AI-verzoeken vandaag</Text><Text style={{color:colors.text,fontSize:20,fontWeight:'700'}}>{user?.ai_requests_used_day??'—'} / {user?.ai_requests_limit_day??'—'}</Text></View></View>
-      {user?.role==='admin'?<Pressable accessibilityRole="button" onPress={()=>navigation.navigate('Admin')} style={{padding:16,minHeight:48,borderRadius:12,backgroundColor:colors.surfaceMuted}}><Text style={{color:colors.accent,fontWeight:'700'}}>Beheer: AI, telemetrie, gebruikers en systeemlogs →</Text></Pressable>:null}
-      {routeParams?.section === 'portfolio' ? <>      <View style={{flexDirection:'row',gap:12,marginVertical:12}}>{(['live','paper'] as const).map(env=><Pressable accessibilityRole="button" accessibilityState={{selected:portfolioEnvironment===env}} key={env} onPress={()=>setPortfolioEnvironment(env)} style={{minHeight:44,padding:12,borderRadius:12,backgroundColor:portfolioEnvironment===env?colors.accent:colors.surfaceMuted}}><Text style={{color:portfolioEnvironment===env?'#fff':colors.text}}>{env==='live'?'Live':'Paper'}</Text></Pressable>)}</View>
-      <PortfolioPreferencesCard environment={portfolioEnvironment} editor /><TraderProfileEditor /></> : <><TraderProfileEditor />      <View style={{flexDirection:'row',gap:12,marginVertical:12}}>{(['live','paper'] as const).map(env=><Pressable accessibilityRole="button" accessibilityState={{selected:portfolioEnvironment===env}} key={env} onPress={()=>setPortfolioEnvironment(env)} style={{minHeight:44,padding:12,borderRadius:12,backgroundColor:portfolioEnvironment===env?colors.accent:colors.surfaceMuted}}><Text style={{color:portfolioEnvironment===env?'#fff':colors.text}}>{env==='live'?'Live':'Paper'}</Text></Pressable>)}</View>
-      <PortfolioPreferencesCard environment={portfolioEnvironment} editor /></>}
-
-
+      <ProfileCard colors={colors} labels={labels} user={user} />
       <CardShell>
-        <Text style={styles.cardLabel}>{labels.profileMenu}</Text>
-        <MenuRow
-          colors={colors}
-          icon="PR"
-          title={labels.profile}
-          subtitle={user?.email || labels.emailFallback}
-          onPress={() => setSheet('profile')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="NL"
-          title={labels.languageTitle}
-          subtitle={languageLabel(language)}
-          onPress={() => setSheet('language')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="DM"
-          title={labels.appearanceTitle}
-          subtitle={appearanceLabel(appearance, labels)}
-          onPress={() => setSheet('theme')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="PS"
-          title={labels.pushTitle}
-          subtitle={pushToken ? (language === 'nl' ? 'Ingeschakeld op dit device' : 'Enabled on this device') : labels.pushSubtitle}
-          onPress={() => setSheet('push')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="BV"
-          title={bitvavoCopy.title}
-          subtitle={bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected}
-          onPress={() => setSheet('exchange')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="SE"
-          title={labels.session}
-          subtitle={healthResource.isStale ? labels.sessionChecking : labels.sessionActive}
-          onPress={() => setSheet('session')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="×"
-          title={deletionCopy.title}
-          subtitle={user?.deletion_requested_at
-            ? deletionCopy.pending
-            : deletionCopy.menu}
-          onPress={() => setSheet('delete')}
-        />
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.trading}</Text>
+        <MenuRow colors={colors} icon="TP" title={groups.trader} subtitle={groups.traderHint} onPress={() => setSheet('trader')} />
+        <MenuRow colors={colors} icon="PF" title={groups.portfolio} subtitle={groups.portfolioHint} onPress={() => setSheet('portfolio')} />
       </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.connections}</Text>
+        <MenuRow colors={colors} icon="BV" title={bitvavoCopy.title} subtitle={bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected} onPress={() => setSheet('exchange')} />
+      </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.app}</Text>
+        <MenuRow colors={colors} icon="NL" title={labels.languageTitle} subtitle={languageLabel(language)} onPress={() => setSheet('language')} />
+        <MenuRow colors={colors} icon="DM" title={labels.appearanceTitle} subtitle={appearanceLabel(appearance, labels)} onPress={() => setSheet('theme')} />
+        <MenuRow colors={colors} icon="PS" title={labels.pushTitle} subtitle={pushToken ? (language === 'nl' ? 'Ingeschakeld op dit device' : 'Enabled on this device') : labels.pushSubtitle} onPress={() => setSheet('push')} />
+        <MenuRow colors={colors} icon="SE" title={labels.session} subtitle={healthResource.isStale ? labels.sessionChecking : labels.sessionActive} onPress={() => setSheet('session')} />
+      </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>Account</Text>
+        <MenuRow colors={colors} icon="PR" title={labels.profile} subtitle={user?.email || labels.emailFallback} onPress={() => setSheet('profile')} />
+        <MenuRow colors={colors} icon="×" title={deletionCopy.title} subtitle={user?.deletion_requested_at ? deletionCopy.pending : deletionCopy.menu} onPress={() => setSheet('delete')} />
+      </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.subscription}</Text>
+        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{user?.ai_plan ? `${user.ai_plan} Plan` : '—'}</Text>
+        <Text style={{ color: colors.textDim, marginTop: 8 }}>{groups.usage}: {user?.ai_requests_used_day ?? '—'} / {user?.ai_requests_limit_day ?? '—'}</Text>
+      </CardShell>
+      {user?.role === 'admin' ? <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Admin')} style={{ padding: 12, minHeight: 44 }}><Text style={{ color: colors.accent, fontWeight: '600' }}>Beheer: AI, telemetrie, gebruikers en systeemlogs →</Text></Pressable> : null}
+
+      <BottomSheet visible={sheet === 'trader'} title={groups.trader} onClose={closePreferences} allowClose={!preferencesSaving}>
+        {sheet === 'trader' ? <TraderProfileEditor flat initialEditing onSavingChange={onPreferencesSaving} /> : null}
+      </BottomSheet>
+      <BottomSheet visible={sheet === 'portfolio'} title={groups.portfolio} onClose={closePreferences} allowClose={!preferencesSaving}>
+        {sheet === 'portfolio' ? <>
+          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>{(['live','paper'] as const).map(env => <Pressable key={env} disabled={preferencesSaving} accessibilityRole="tab" accessibilityState={{ selected: portfolioEnvironment === env, disabled: preferencesSaving }} onPress={() => { if (!preferencesBusy.current) setPortfolioEnvironment(env); }} style={{ minHeight: 44, padding: 12, borderRadius: 12, backgroundColor: portfolioEnvironment === env ? colors.accent : colors.surface }}><Text style={{ color: portfolioEnvironment === env ? '#fff' : colors.text }}>{env === 'live' ? 'Live' : 'Paper'}</Text></Pressable>)}</View>
+          <PortfolioPreferencesCard environment={portfolioEnvironment} editor flat onSavingChange={onPreferencesSaving} />
+        </> : null}
+      </BottomSheet>
 
       <BottomSheet visible={sheet === 'profile'} title={labels.profile} onClose={() => setSheet(null)}>
         <ProfileDetail colors={colors} labels={labels} user={user} />
@@ -547,13 +539,12 @@ export function SettingsScreen() {
 type PreferenceColors = ReturnType<typeof preferenceColors>;
 type PreferenceLabels = ReturnType<typeof preferenceLabels>;
 
-function ProfileCard({ colors, labels, user, onLanguage }: { colors: PreferenceColors; labels: PreferenceLabels; user: ReturnType<typeof useAuth>['user'];onLanguage:()=>void }) {
-  const { language } = useAppPreferences();
+function ProfileCard({ colors, labels, user }: { colors: PreferenceColors; labels: PreferenceLabels; user: ReturnType<typeof useAuth>['user'] }) {
   const initials = userInitials(user?.first_name, user?.last_name, user?.email);
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Mobile user';
 
   return (
-    <CardShell emphasis="primary" style={{borderRadius:40,borderWidth:2,padding:28}}>
+    <CardShell emphasis="primary" style={{borderRadius:16,borderWidth:1,padding:16}}>
       <View style={styles.profileRow}>
         <View style={[styles.avatarLarge, { backgroundColor: colors.accent, borderColor: 'transparent', borderRadius:16, width:48, height:48 }]}>
           <Text style={[styles.avatarLargeText,{color:'#FFFFFF',fontSize:20,fontWeight:'900'}]}>{initials}</Text>
@@ -567,7 +558,7 @@ function ProfileCard({ colors, labels, user, onLanguage }: { colors: PreferenceC
           </View>
         </View>
       </View>
-      <View style={{marginTop:24,gap:12}}><Text style={{color:colors.textDim,fontSize:10,fontWeight:'900',letterSpacing:2,textTransform:'uppercase'}}>Rol</Text><Text style={{color:colors.accent,fontSize:12,fontWeight:'900',textTransform:'uppercase'}}>{user?.role||'—'}</Text><Pressable accessibilityRole="button" onPress={onLanguage} style={{padding:16,borderWidth:1,borderRadius:24,borderColor:colors.border,backgroundColor:colors.surfaceMuted,gap:8}}><Text style={{color:colors.text,fontSize:14,fontWeight:'700'}}>{labels.languageTitle}</Text><Text style={{color:colors.accent,fontSize:14,fontWeight:'600'}}>{languageLabel(language)} · {language==='nl'?'Wijzigen':language==='de'?'Ändern':'Change'}</Text></Pressable></View>
+      <Text style={{ marginTop: 12, color: colors.textDim, fontSize: 12 }}>{user?.role || '—'}</Text>
     </CardShell>
   );
 }
@@ -587,6 +578,7 @@ function MenuRow({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={async () => {
         await triggerHaptic('selection');
         onPress();

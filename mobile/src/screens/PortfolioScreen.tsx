@@ -103,7 +103,23 @@ export function PortfolioScreen() {
     </View>}
     {overview.error && <Text style={[styles.notice, { color: colors.danger }]}>{label('loadError')}</Text>}
     {status && <Text style={[styles.notice, { color: colors.warning }]}>{status}</Text>}
-    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings')} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
+
+      <View style={styles.metricGrid}>
+        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} />
+        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} />
+        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} />
+        <Metric label={label('result')} value={money(result)} colors={colors} />
+      </View>
+      <Text style={[styles.small,{color:colors.textDim}]}>{label('readAt')}: {time(data?.read_at) ?? label('unknown')}</Text>
+      {data?.valuation_as_of ? <Text style={[styles.small,{color:colors.textDim}]}>{label('asOf')}: {time(data.valuation_as_of)}</Text>:null}
+      {environment === 'live' ? <Text style={[styles.small,{color:colors.textDim}]}>{label('availableCash')}: {money(data?.available_cash_eur)}</Text>:null}
+      {environment === 'live' && isKnown(data?.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
+        <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
+      {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
+    </View>
+    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings', { section: 'portfolio', portfolioEnvironment: environment })} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{portfolioCopy.allocationTitle}</Text>
       <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
         invested={valuationAvailable ? global?.current_position_value : null}
@@ -121,22 +137,6 @@ export function PortfolioScreen() {
         </View>)}
       </View>:<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
     </View>:null}
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
-
-      <View style={styles.metricGrid}>
-        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} />
-        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} />
-        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} />
-        <Metric label={label('result')} value={money(result)} colors={colors} />
-      </View>
-      <Text style={[styles.small,{color:colors.textDim}]}>{label('readAt')}: {time(data?.read_at) ?? label('unknown')}</Text>
-      {data?.valuation_as_of ? <Text style={[styles.small,{color:colors.textDim}]}>{label('asOf')}: {time(data.valuation_as_of)}</Text>:null}
-      {environment === 'live' ? <Text style={[styles.small,{color:colors.textDim}]}>{label('availableCash')}: {money(data?.available_cash_eur)}</Text>:null}
-      {environment === 'live' && isKnown(data?.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
-        <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
-      {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
-    </View>
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('history')}</Text>
       <Text style={[styles.small, { color: colors.textDim }]}>{label('historyHint')}</Text>

@@ -7,11 +7,11 @@ import { allocationKeys, cashPreferenceKey, confirmedAllocationGoal, parseAlloca
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 type Proposal = { status: string; proposal?: Allocation & { environment: string; explanation?: string; assumptions?: string }; crypto_asset?: string };
 /** Mount keyed by account/environment. Profile hosts editor; Portfolio only confirms summaries. */
-export function PortfolioPreferencesCard(props: { environment: 'live' | 'paper'; editor?: boolean; onEdit?: () => void; cashPercent?: number | null; allocation?: ReactNode }) {
+export function PortfolioPreferencesCard(props: { environment: 'live' | 'paper'; editor?: boolean; flat?: boolean; onSavingChange?: (saving: boolean) => void; onEdit?: () => void; cashPercent?: number | null; allocation?: ReactNode }) {
   const { user } = useAuth();
   return <PreferencesBody key={`${user?.id}:${props.environment}:${Boolean(props.editor)}`} {...props} />;
 }
-function PreferencesBody({environment, editor=false, onEdit, cashPercent, allocation}: {environment:'live'|'paper';editor?:boolean;onEdit?:()=>void;cashPercent?:number|null;allocation?:ReactNode}) {
+function PreferencesBody({environment, editor=false, onEdit, cashPercent, allocation, flat=false, onSavingChange}: {environment:'live'|'paper';editor?:boolean;flat?:boolean;onSavingChange?:(saving:boolean)=>void;onEdit?:()=>void;cashPercent?:number|null;allocation?:ReactNode}) {
   const { appearance, language }=useAppPreferences(); const colors=preferenceColors(appearance);
   const [goal,setGoal]=useState(''); const [draft,setDraft]=useState<Allocation|null>(null);
   const [proposal,setProposal]=useState<Proposal|null>(null); const [ready,setReady]=useState(false);
@@ -30,10 +30,10 @@ function PreferencesBody({environment, editor=false, onEdit, cashPercent, alloca
       }
     }).catch(e=>{if(active)setError(e.message||'Laden mislukt.');});return()=>{active=false;};
   },[environment,language,reload]);
-  async function save(values:Record<string,unknown>, success:string){if(lock.current||!ready)return false;lock.current=true;setSaving(true);setError(null);setNotice('');try{await apiClient.request('/api/assistant/preferences',{method:'PATCH',body:values});if(alive.current)setNotice(success);return true;}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Opslaan mislukt.');throw e;}finally{lock.current=false;if(alive.current)setSaving(false);}}
+  async function save(values:Record<string,unknown>, success:string){if(lock.current||!ready)return false;lock.current=true;setSaving(true);onSavingChange?.(true);setError(null);setNotice('');try{await apiClient.request('/api/assistant/preferences',{method:'PATCH',body:values});if(alive.current)setNotice(success);return true;}catch(e){if(alive.current)setError(e instanceof Error?e.message:'Opslaan mislukt.');throw e;}finally{lock.current=false;onSavingChange?.(false);if(alive.current)setSaving(false);}}
   const confirmedTarget=parseAllocationGoal(goal);
   const button={minHeight:44,padding:12,borderRadius:12,justifyContent:'center' as const};
-  return <View style={{gap:12,padding:20,borderWidth:1,borderColor:colors.border,borderRadius:16,backgroundColor:colors.surface}}>
+  return <View style={{gap:12,padding:flat?0:20,borderWidth:flat?0:1,borderColor:colors.border,borderRadius:flat?0:16,backgroundColor:colors.surface}}>
     <Text style={{color:colors.text,fontSize:18,fontWeight:'600'}}>Jouw portefeuilledoel</Text>
     {!ready&&!error?<ActivityIndicator color={colors.accent}/>:null}
     {goal?<Text style={{color:colors.text}}>{goal}</Text>:null}
