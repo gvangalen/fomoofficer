@@ -3,9 +3,9 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { mobilePlanApi, type SavedPlanRecord } from '../../services/mobilePlanApi';
 import { assertPlanUnchanged, setupPlanPayload, strategyPlanPayload } from '../../services/mobilePlanModel';
-type Props = { kind: 'setup' | 'strategy'; symbol: string; quote?: string | null; setupId?: number; strategy?: SavedPlanRecord; onSaved: () => void; onClose: () => void };
+type Props = { kind: 'setup' | 'strategy'; symbol: string; quote?: string | null; setupId?: number; strategy?: SavedPlanRecord; onSavingChange?: (saving: boolean) => void; onSaved: () => void; onClose: () => void };
 const setupFields = ['name', 'setup_type', 'timeframe', 'min_benchmark_score', 'max_benchmark_score', 'min_market_score', 'max_market_score', 'min_macro_score', 'max_macro_score', 'min_technical_score', 'max_technical_score', 'dca_frequency', 'dca_day', 'dca_month_day', 'dca_trigger_mode'];
-export function SavedPlanEditor({ kind, symbol, quote, setupId, strategy, onSaved, onClose }: Props) {
+export function SavedPlanEditor({ kind, symbol, quote, setupId, strategy, onSaved, onClose, onSavingChange }: Props) {
   const { appearance } = useAppPreferences(); const colors = preferenceColors(appearance);
   const originalStrategy = useRef<SavedPlanRecord | null>(null);
   const [record, setRecord] = useState<SavedPlanRecord | null>(null); const [setups, setSetups] = useState<SavedPlanRecord[]>([]);
@@ -20,6 +20,7 @@ export function SavedPlanEditor({ kind, symbol, quote, setupId, strategy, onSave
       setD({ ...Object.fromEntries(['benchmark','macro','technical','market'].flatMap(score=>['min','max'].map(bound=>[`${bound}_${score}`,String(existing?.[`${bound}_${score}_score`] ?? '')]))), name: String(strategy?.name || existing?.name || ''), symbol: String(existing?.symbol || symbol), quote: String(existing?.market_quote_currency || quote || ''), type: String(existing?.setup_type || 'dca'), timeframe: String(existing?.timeframe || '1D'), min: String(existing?.min_benchmark_score ?? 46), max: String(existing?.max_benchmark_score ?? 60), frequency: String(existing?.dca_frequency || 'weekly'), trigger: String(existing?.dca_trigger_mode || 'calendar'), day: String(existing?.dca_day || existing?.dca_month_day || 1), conditions: existing ? 'preserve' : 'range', planning: existing ? 'preserve' : 'change', parent: String(strategy?.setup_id || setupId || ''), amount: String(strategy?.base_amount || ''), entry: String(strategy?.entry || ''), stop: String(strategy?.stop_loss || ''), targets: Array.isArray(strategy?.targets) ? strategy.targets.join(';') : '', execution: strategy ? 'preserve' : 'fixed', curveName: String(full?.decision_curve_name || ''), curvePoints: Array.isArray((full?.decision_curve as {points?:unknown})?.points) ? ((full?.decision_curve as {points:{x:number;y:number}[]}).points).map(p=>`${p.x}:${p.y}`).join(';') : '0:1.5;25.5:1.25;45.5:1;60.5:0.75;75.5:0.5', currency: String(strategy?.price_currency || existing?.market_quote_currency || '') });
     } catch (e) { if (!canceled) setError(e instanceof Error ? e.message : 'Laden mislukt.'); } finally { if (!canceled) setLoading(false); } })(); return () => { canceled = true; scope.current += 1; };
   }, [kind, setupId, strategy, symbol, quote]);
+  useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
   const field = (key: string, label: string, numeric = false) => <View key={key} style={{ gap: 5 }}><Text style={{ color: colors.textMuted }}>{label}</Text><TextInput accessibilityLabel={label} editable={!saving} maxLength={key === 'curvePoints' ? 600 : key === 'targets' ? 160 : 120} value={d[key] || ''} onChangeText={value => setD(v => ({ ...v, [key]: key === 'symbol' || key === 'quote' || key === 'currency' ? value.toUpperCase() : value }))} keyboardType={numeric ? 'decimal-pad' : 'default'} placeholderTextColor={colors.textDim} style={{ color: colors.text, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, padding: 12 }} /></View>;
   const labels: Record<string, string> = { preserve: 'Bestaande behouden', range: 'Benchmarkbereik', off: 'Geen scorevoorwaarde', change: 'Planning wijzigen', calendar: 'Kalender', benchmark: 'Benchmarkgestuurd', daily: 'Dagelijks', weekly: 'Wekelijks', monthly: 'Maandelijks', dca: 'DCA', trade: 'Trade', fixed: 'Vast basisbedrag', custom: kind === 'setup' ? 'Alle scorevoorwaarden' : 'Besliscurve' };
   const options = (key: string, values: string[]) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{values.map(value => <Pressable key={value} disabled={saving} onPress={() => setD(v => ({ ...v, [key]: key === 'symbol' || key === 'quote' || key === 'currency' ? value.toUpperCase() : value }))} style={{ borderWidth: 1, borderColor: d[key] === value ? colors.accent : colors.border, padding: 10, borderRadius: 10, backgroundColor: d[key] === value ? colors.surfaceMuted : colors.surface }}><Text style={{ color: colors.text }}>{labels[value] || value}</Text></Pressable>)}</View>;
@@ -27,11 +28,13 @@ export function SavedPlanEditor({ kind, symbol, quote, setupId, strategy, onSave
     if (kind === 'setup') {
       const payload = setupPlanPayload(d, Boolean(setupId));
       if (setupId && record) assertPlanUnchanged(record, await mobilePlanApi.setup(setupId), setupFields);
+      if (savingScope !== scope.current) return;
       await mobilePlanApi.saveSetup(payload, setupId);
     } else {
       const parent = setups.find(s => Number(s.id) === Number(d.parent)); if (!parent) throw new Error('Kies eerst een opgeslagen setup.');
       const payload = strategyPlanPayload(d, parent, Boolean(strategy?.id));
       if (strategy?.id) { const latest = (await mobilePlanApi.fullStrategies()).find(s => Number(s.id) === Number(strategy.id)); if (!latest) throw new Error('Strategie bestaat niet meer.'); assertPlanUnchanged(originalStrategy.current || strategy, latest, ['setup_id','setup_type','price_currency','name','base_amount','entry','stop_loss','targets','execution_mode','decision_curve','decision_curve_id','decision_curve_name']); }
+      if (savingScope !== scope.current) return;
       await mobilePlanApi.saveStrategy(payload, strategy?.id ? Number(strategy.id) : undefined);
     }
     if (savingScope === scope.current) onSaved();

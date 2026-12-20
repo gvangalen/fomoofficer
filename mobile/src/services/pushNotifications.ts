@@ -122,7 +122,7 @@ export function routeForNotification(data: MobileNotificationData): Notification
   if (type === 'strategy_invalidated') {
     return {
       screen: 'Setup',
-      params: { notificationType: type, symbol },
+      params: { notificationType: type, symbol, view: 'setups' },
     };
   }
 

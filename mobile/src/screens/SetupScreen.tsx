@@ -1,4 +1,5 @@
 import { DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
+import { StrategyManager } from '../components/plans/StrategyManager';
 import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
@@ -105,6 +106,9 @@ type PlanDetailState = {
 
 export function SetupScreen() {
   const route = useRoute<RouteProp<MainTabParamList, 'Setup'>>();
+  const [planView, setPlanView] = useState<'setups' | 'strategies'>(route.params?.view || 'setups');
+  const [strategyRefreshKey, setStrategyRefreshKey] = useState(0);
+  useEffect(() => { if (route.params?.view) setPlanView(route.params.view); }, [route.params?.view]);
   const [manualSetupId, setManualSetupId] = useState<number | null | undefined>(undefined);
   const navigation = useNavigation<any>();
   const { context, updateContext } = useIntelligenceContext();
@@ -429,6 +433,7 @@ export function SetupScreen() {
         planStrategiesResource.refreshing
       }
       onRefresh={async () => {
+        setStrategyRefreshKey(value => value + 1);
         await Promise.all([
           overviewResource.refresh(),
           activeSetupResource.refresh(),
@@ -439,6 +444,32 @@ export function SetupScreen() {
         ]);
       }}
     >
+      <SegmentedControl
+        items={[
+          { key: 'setups', label: 'Setups' },
+          { key: 'strategies', label: language === 'nl' ? 'Strategieën' : language === 'de' ? 'Strategien' : 'Strategies' },
+        ]}
+        selected={planView}
+        onChange={value => {
+          setPlanView(value);
+          navigation.setParams({ view: value });
+        }}
+      />
+      {planView === 'strategies' ? (
+        <StrategyManager
+          embedded
+          refreshKey={strategyRefreshKey}
+          onChanged={() => {
+            void Promise.all([
+              activeSetupResource.refresh(),
+              topSetupsResource.refresh(),
+              strategyResource.refresh(),
+              planStrategiesResource.refresh(),
+              overviewResource.refresh(),
+            ]);
+          }}
+        />
+      ) : <>
       {notificationType ? (
         <NotificationContextCard
           activeAsset={activeAsset}
@@ -480,10 +511,10 @@ export function SetupScreen() {
         </>
       )}
 
+      </>}
       <BottomSheet visible={manualSetupId !== undefined} title={manualSetupId ? 'Voorwaarden en planning' : 'Nieuwe setup'} onClose={() => setManualSetupId(undefined)}>
         {manualSetupId !== undefined ? <SavedPlanEditor kind="setup" symbol={activeAsset} quote={activeAsset === context.asset ? context.quoteCurrency : null} setupId={manualSetupId || undefined} onClose={() => setManualSetupId(undefined)} onSaved={() => { setManualSetupId(undefined); void activeSetupResource.refresh(); void topSetupsResource.refresh(); void overviewResource.refresh(); }} /> : null}
       </BottomSheet>
-      <Pressable onPress={() => navigation.navigate('Strategy')} style={{ padding: 14 }}><Text style={{ color: '#2563EB', fontWeight: '600' }}>Opgeslagen strategieën beheren →</Text></Pressable>
       <BottomSheet visible={sheet === 'setup'} title={translate(language, 'myPlan.sheetSetupTitle')} onClose={() => setSheet(null)}>
         <SetupSheet setup={setup} />
       </BottomSheet>
