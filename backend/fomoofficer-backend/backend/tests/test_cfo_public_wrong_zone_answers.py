@@ -5,7 +5,7 @@ import pytest
 from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
 
 
-@pytest.mark.parametrize('case_index',[0,1,2])
+@pytest.mark.parametrize('case_index',[0,1,2,3])
 def test_original_provider_clock_mismatch_is_rejected_even_with_correct_footer(case_index):
     fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
     case=fixture['cases'][case_index]
@@ -16,3 +16,17 @@ def test_original_provider_clock_mismatch_is_rejected_even_with_correct_footer(c
     assert not current_source_moments_supported(case['answer'],evidence,question=case['question'],
         user_time_zone='Europe/Amsterdam',diagnostics=diagnostics)
     assert diagnostics
+
+
+def test_paper_ledger_clock_rejection_recovers_typed_cet_event():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.tests.test_cfo_runtime_parent_regressions import prepared_read
+    fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
+    case=next(row for row in fixture['cases'] if row['id']=='historical_link_paper_ledger_clock')
+    prepared=prepared_read(case['question'],case['answer'],case['tool_trace'])
+    answer=_minimal_read_answer(message=case['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='synthetic-ledger-clock',user_time_zone='Europe/Amsterdam')
+    assert '10:09:17 UTC' not in answer.text
+    assert '2026-11-27 10:09:17 CET' in answer.text
+    assert 'zonder vastgelegde besliskoppeling' in answer.text
+    assert answer.status=='clarification_required'

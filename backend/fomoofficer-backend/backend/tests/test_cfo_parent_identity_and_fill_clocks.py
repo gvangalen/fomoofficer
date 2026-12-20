@@ -196,3 +196,33 @@ def test_paper_fill_clock_claims_use_their_own_event_or_record(bad,linked):
     if bad=='missing_event':fill['executed_at']=None
     if bad=='conflict':rows.append(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[{**fill,'executed_at':'2026-11-28T09:09:17+00:00'}])))
     assert current_source_moments_supported(event+'\n'+record,tuple(rows),question='Wat gebeurde er met bot 304?',typed_recovery=True,user_time_zone='Europe/Amsterdam') is (bad is None)
+
+
+@pytest.mark.parametrize('stated_time',('10:09:17 UTC','09:09:17 UTC','10:09:17 CET'))
+def test_paper_ledger_prose_clock_requires_typed_source_recovery(stated_time):
+    """The real failed clause must not borrow a local wall clock as UTC."""
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    rows=(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[dict(
+        execution_id=176,bot_id=10303,filled_amount_eur=10,decision_id=None,pair=None,
+        executed_at='2026-11-27T09:09:17+00:00',
+        execution_time_basis='paper_order_ledger_last_execute',
+    )])),)
+    answer=(f'Het voorstel staat als planned op 27 november 2026 om 10:08:17 CET; '
+            f'de Paper-ledger registreert een aankoop van 0,1 BTC voor €10 om {stated_time}.')
+    assert not current_source_moments_supported(answer,rows,
+        question='Was de uitgevoerde order aan het voorstel gekoppeld?',
+        typed_recovery=False,user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('moment',('2026-11-27 09:09:17 UTC','2026-11-27 10:09:17 CET'))
+def test_typed_paper_ledger_event_accepts_equivalent_utc_and_cet(moment):
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    rows=(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[dict(
+        execution_id=176,bot_id=10303,filled_amount_eur=10,decision_id=None,pair=None,
+        executed_at='2026-11-27T09:09:17+00:00',
+        execution_time_basis='paper_order_ledger_last_execute',
+    )])),)
+    answer=(f'In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 10303 '
+            f'voor €10,00 op {moment}, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar.')
+    assert current_source_moments_supported(answer,rows,typed_recovery=True,
+        question='Was de uitgevoerde order gekoppeld?',user_time_zone='Europe/Amsterdam')
