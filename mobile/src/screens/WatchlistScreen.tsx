@@ -1556,7 +1556,7 @@ function CompactLiveChart({
         : 'The TradingView widget did not return usable output yet. Check whether the WebView may load external scripts.');
 
   return (
-    <CardShell emphasis="standard" style={{padding:20}}>
+    <View style={{ marginBottom: 12 }}>
 
 
       {loading ? (
@@ -1582,7 +1582,7 @@ function CompactLiveChart({
           ) : null}
         </>
       )}
-    </CardShell>
+    </View>
   );
 }
 
