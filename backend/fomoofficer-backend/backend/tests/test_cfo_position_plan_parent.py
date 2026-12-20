@@ -234,3 +234,62 @@ def test_current_position_advice_uses_same_complete_parent_proof_for_all_instrum
     question=f'Hoe staat mijn {asset}/{quote} Paper-positie ervoor en wat zou jij in mijn situatie doen?'
     assert target(parent_reads(asset,quote,market),question,asset,quote)['setup_id']==77
     assert target(parent_reads(asset,quote,market),question+' Het heet Groei.',asset,quote) is None
+
+
+@pytest.mark.parametrize('named,available',[(False,True),(True,True),(True,False)])
+def test_named_plan_read_adds_owner_inventory_without_changing_primary_or_pair_selectors(named,available):
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    executor,calls=parent_executor();executor.position_plan_request=None
+    original=executor.reads.execute_tool
+    async def execute_tool(**kwargs):
+        result=await original(**kwargs)
+        if kwargs['tool_name']=='read_saved_setup_inventory':
+            result.result.update(asset_filter=None,quote_currency_filter=None,timeframe_filter=None)
+            result.asset=None
+            if not available:
+                result.success=False;result.result=None;result.availability='unavailable';result.error_codes=['fixture_unavailable']
+        return result
+    executor.reads.execute_tool=execute_tool
+    inputs=dict(asset='BTC',quote_currency='EUR',timeframe='4H')
+    if named:inputs['setup_name']='Eigen gekoppeld dagplan'
+    call=FinnResponsesToolCatalog().validate('get_active_plan_and_strategy',inputs)
+    primary=call.primary_read_tools or call.read_tools
+    result=asyncio.run(executor(call))
+    inventory=[row for row in calls if row['tool_name']=='read_saved_setup_inventory']
+    assert len(inventory)==int(named)
+    if named:
+        assert inventory[0]['selector']=={}
+        assert result['primary_read_scopes']==list(primary)
+        assert result['status']=='completed'
+    assert all(row['user_id']==7 and row['run_id']=='position-source' for row in calls)
+    assert all(row['selector'].get('asset')=='BTC' and row['selector'].get('quote_currency')=='EUR'
+               for row in calls if row['tool_name'] in {'read_active_setup','read_asset_scores','read_linked_strategy'})
+
+
+@pytest.mark.parametrize('duplicate',[False,True])
+def test_named_plan_inventory_does_not_turn_duplicate_labels_into_an_arbitrary_contract_target(duplicate):
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    from backend.services.finn_v2_turn_contract import build_turn_contract
+    reads=parent_reads()
+    if duplicate:reads['results'][1]['data']['setups'][0]['name']='EIGEN GEKOPPELD DAGPLAN'
+    executor,_=parent_executor(reads=reads);executor.position_plan_request=None
+    original=executor.reads.execute_tool
+    async def execute_tool(**kwargs):
+        result=await original(**kwargs)
+        if kwargs['tool_name']=='read_saved_setup_inventory':
+            result.result.update(asset_filter=None,quote_currency_filter=None,timeframe_filter=None);result.asset=None
+        return result
+    executor.reads.execute_tool=execute_tool
+    q='Eigen gekoppeld dagplan'
+    call=FinnResponsesToolCatalog().validate('get_active_plan_and_strategy',dict(asset='BTC',quote_currency='EUR',setup_name=q))
+    result=asyncio.run(executor(call))
+    contract=build_turn_contract(message=q,tool_trace=({'name':call.name,'result':result},))
+    if duplicate:
+        assert len(contract['targets'])!=1
+        from types import SimpleNamespace
+        from backend.services.finn_v2_run_service import _minimal_read_answer
+        prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+            text='Dit plan heeft een scoreband van 90–100.',tool_trace=({'result':result},),uses_previous_response=False,turn_contract=contract))
+        answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+        assert answer.status=='clarification_required' and answer.reason=='selected_setup_name_ambiguous'
+    else:assert [row['setup_id'] for row in contract['targets']]==[77]

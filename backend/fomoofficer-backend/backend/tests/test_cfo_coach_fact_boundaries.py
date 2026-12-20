@@ -1077,20 +1077,192 @@ def test_partial_account_score_coverage_requires_the_same_inventory_instrument(s
     assert 'score is 50' not in answer and 'hold' not in answer
 
 
-@pytest.mark.parametrize('variant',['same','other_bot','live','other_pair','bool_bot'])
+@pytest.mark.parametrize('variant',['same','other_bot','live','other_pair','bool_bot','empty','null'])
 def test_partial_account_decision_coverage_requires_the_same_paper_bot(variant):
     rows=selected_choice_evidence()
     rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
     setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
     setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
-    status=dict(scope='read_bot_status',status='completed',data=dict(bot_id=7,is_live=False))
+    status=dict(scope='read_bot_status',status='completed',data=dict(bot_id=7,is_live=False,
+        latest_decision=dict(decision_id=101,action='hold',decision_at='2026-12-18T13:10:00+00:00')))
     if variant=='other_bot':status['data']['bot_id']=999
     if variant=='live':status['data']['is_live']=True
     if variant=='other_pair':status['data']['pair']='SOL/USDT'
     if variant=='bool_bot':status['data']['bot_id']=True
+    if variant=='empty':status['data'].pop('latest_decision')
+    if variant=='null':status['data']['latest_decision']=None
     rows.append(status)
     q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
     answer=render_account_portfolio_source_fallback(question=q,evidence=rows,user_time_zone='Europe/Amsterdam')
     assert 'Eigen plan' in answer and '90–100' in answer
     assert 'ontbreekt in deze uitlezing de actuele score' in answer if variant=='same' else 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer
     assert 'hold' not in answer
+
+
+def _partial_account_parent_rows():
+    rows=[row for row in selected_choice_evidence() if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
+    setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
+    setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    return rows
+
+
+def _account_controller_probe(rows):
+    q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
+    draft='Je Paper-portefeuille is €248,00 waard, met €240,00 kas en €8,00 huidige positiewaarde bij €10,00 kostprijs. Je profiel is conservatief. De verdeling is vooral in kas. Toets de voorwaarden aan je profiel. Welk plan wil je bekijken?'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    return _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+
+
+def test_active_setup_and_strategy_without_linked_bot_cannot_strand_the_inventory_parent():
+    rows=_partial_account_parent_rows()
+    rows.extend(deepcopy([row for row in evidence() if row['scope'] in {'read_active_setup','read_linked_strategy'}]))
+    rows.append(dict(scope='read_linked_bot',status='unavailable',asset='SOL',data={}))
+    answer=_account_controller_probe(rows)
+    assert answer.status=='completed',answer.reason
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+    assert 'Welk plan wil je bekijken?' not in answer.text
+
+
+def test_actual_nested_history_decision_is_not_reported_unread_in_partial_account_answer():
+    rows=_partial_account_parent_rows()
+    rows.append(dict(scope='read_review_history',status='completed',asset='SOL',data=dict(
+        latest_bot_decisions=[dict(bot_id=7,is_live=False,decision_id=101,symbol='SOL',pair='SOL/EUR',
+            action='hold',decision_at='2026-12-18T13:10:00+00:00',decision_reason='Saved reason',
+            persistence_status='skipped',bot_pair_bound=True,bot_pair_configured=True)])))
+    answer=_account_controller_probe(rows)
+    assert answer.status=='completed',answer.reason
+    assert 'Eigen plan' in answer.text and '90–100' in answer.text
+    assert 'ontbreekt in deze uitlezing de actuele score' in answer.text
+    assert 'en het botbesluit' not in answer.text
+
+
+def _position_value_cost_context():
+    rows=_partial_account_parent_rows()
+    portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio')
+    portfolio['environment']='paper'
+    portfolio['bots'][0].update(name='Eigen Paper-bot',valuation_available=True,valuation_status='available')
+    q='Is dat de huidige waarde of wat ik oorspronkelijk heb ingelegd? Welke bot hoort bij die positie?'
+    previous=dict(owner_user_id=7,conversation_id='portfolio-values',terminal_status='completed',read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen plan',symbol='SOL'))
+    previous['tool_trace']=({'result':{'results':[deepcopy(next(row for row in rows if row['scope']=='read_portfolio'))]}},)
+    contract=dict(question=q,targets=[dict(setup_id=9,name='Eigen plan',evidence=dict(symbol='SOL'))])
+    return rows,q,previous,contract
+
+
+@pytest.mark.parametrize('bad',[False,True])
+@pytest.mark.parametrize('wording',[
+    'Is dat de huidige waarde of wat ik oorspronkelijk heb ingelegd? Welke bot hoort bij die positie?',
+    'Is dit de actuele positiewaarde of mijn kostbasis? Welke bot hoort bij deze positie?',
+    'Is dat de huidige waarde of wat ik oorspronkelijk heb geïnvesteerd? Lees alleen.',
+])
+def test_factual_value_cost_followup_projects_fields_instead_of_model_arithmetic(bad,wording):
+    rows,q,previous,contract=_position_value_cost_context()
+    q=wording;contract['question']=q
+    draft='Je had €10 ingelegd; dat is €2 minder dan de huidige waarde.' if bad else 'De waarde is €8 bij een geregistreerde kostprijs van €10.'
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='completed',answer.reason
+    assert answer.reason=='portfolio_value_cost_projected'
+    assert 'Eigen Paper-bot' in answer.text and 'huidige positiewaarde (Paper): €8,00' in answer.text
+    assert 'geregistreerde kostprijs (Paper): €10,00' in answer.text
+    assert 'minder dan de huidige waarde' not in answer.text and 'Controleer een verse score' not in answer.text
+
+
+@pytest.mark.parametrize('bad',['owner','conversation','not_immediate','not_completed','no_previous','previous_parent',
+    'current_target','parent','strategy','duplicate_bot','live','historical','missing_inventory','filtered_inventory',
+    'unavailable','nan_value','nan_cost','inconsistent_total','conflicting_snapshot','prior_bot','prior_strategy','prior_no_portfolio','prior_multi'])
+def test_factual_value_cost_projection_never_borrows_a_foreign_old_or_ambiguous_parent(bad):
+    rows,q,previous,contract=_position_value_cost_context()
+    portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio');bot=portfolio['bots'][0]
+    use_previous=True
+    if bad=='owner':previous['owner_user_id']=8
+    if bad=='conversation':previous['conversation_id']='other'
+    if bad=='not_immediate':previous['read_focus_is_immediate']=False
+    if bad=='not_completed':previous['terminal_status']='clarification_required'
+    if bad=='no_previous':use_previous=False
+    if bad=='previous_parent':previous['verified_setup_subject']['setup_id']=999
+    if bad=='current_target':contract['targets'][0]['setup_id']=999
+    if bad=='prior_bot':previous['tool_trace'][0]['result']['results'][0]['data']['bots'][0]['bot_id']=999
+    if bad=='prior_strategy':previous['tool_trace'][0]['result']['results'][0]['data']['bots'][0]['strategy_id']=999
+    if bad=='prior_no_portfolio':previous['tool_trace']=()
+    if bad=='prior_multi':
+        old=previous['tool_trace'][0]['result']['results'][0]['data']['bots'];old.append(dict(old[0],bot_id=8))
+    if bad=='parent':bot['setup_id']=999
+    if bad=='strategy':bot['strategy_id']=999
+    if bad=='duplicate_bot':portfolio['bots'].append(deepcopy(bot))
+    if bad=='live':bot['is_live']=True
+    if bad=='historical':portfolio['historical_snapshot']=dict(as_of='2026-12-01')
+    if bad=='missing_inventory':rows=[row for row in rows if row['scope']!='read_saved_setup_inventory']
+    if bad=='filtered_inventory':next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['asset_filter']='SOL'
+    if bad=='unavailable':next(row for row in rows if row['scope']=='read_portfolio')['status']='unavailable'
+    if bad=='nan_value':bot['position_value_eur']='NaN'
+    if bad=='nan_cost':bot['invested_eur']='NaN'
+    if bad=='inconsistent_total':portfolio['global']['total_equity']=999
+    if bad=='conflicting_snapshot':
+        other=deepcopy(next(row for row in rows if row['scope']=='read_portfolio'));other['data']['bots'][0]['invested_eur']=999;rows.append(other)
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='Je had €10 ingelegd; dat is €2 minder dan de huidige waarde.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=use_previous,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='clarification_required',answer.reason
+    assert '€10' not in answer.text and 'minder dan' not in answer.text
+
+
+@pytest.mark.parametrize('asset,quote,market',[('BTC','EUR',2),('SOL','USDT',3),('AAPL','USD',None)])
+def test_factual_value_cost_projection_uses_catalog_parent_for_each_asset(asset,quote,market):
+    rows,q,previous,contract=_position_value_cost_context()
+    portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio')
+    portfolio['bots'][0].update(symbol=asset,price_quote_currency=quote)
+    setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
+    setup.update(symbol=asset,pair=f'{asset}/{quote}',quote_currency=quote,market_id=market)
+    previous['verified_setup_subject']['symbol']=asset;contract['targets'][0]['evidence']['symbol']=asset
+    previous['tool_trace'][0]['result']['results'][0]['data']['bots'][0].update(symbol=asset,price_quote_currency=quote)
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='Je had €10 ingelegd; dat is €2 minder dan de huidige waarde.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='completed',answer.reason
+    assert f'0,1 {asset}' in answer.text and 'geregistreerde kostprijs (Paper): €10,00' in answer.text
+
+
+@pytest.mark.parametrize('variant',['same_pair','other_quote','other_asset','same_plan'])
+def test_factual_value_cost_keeps_the_verified_bot_when_other_owned_bots_exist(variant):
+    rows,q,previous,contract=_position_value_cost_context()
+    portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio');bot=portfolio['bots'][0]
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory');setup=inventory['setups'][0]
+    asset='BTC' if variant=='other_asset' else 'SOL';quote='USDT' if variant=='other_quote' else 'EUR'
+    market=3 if variant=='other_quote' else 2 if variant=='other_asset' else 1
+    other=dict(bot,bot_id=8,setup_id=9 if variant=='same_plan' else 10,strategy_id=12,symbol=asset,
+        name='Andere Paper-bot',setup_name='Eigen plan' if variant=='same_plan' else 'Ander plan',
+        strategy_name='Andere strategie',position_qty=12.4875,position_value_eur=999,invested_eur=888,
+        paper_cash_eur=50,price_quote_currency=quote)
+    portfolio['bots'].append(other)
+    portfolio['global'].update(total_equity=1297,cash_balance=290,current_position_value=1007,invested_value=898)
+    if variant=='same_plan':
+        setup['linked_bots'].append(dict(bot_id=8,strategy_id=12,is_live=False))
+        setup['linked_strategies'].append(dict(strategy_id=12,name='Andere strategie'))
+    else:
+        inventory['setups'].append(dict(setup,setup_id=10,name='Ander plan',symbol=asset,pair=f'{asset}/{quote}',
+            quote_currency=quote,market_id=market,linked_bots=[dict(bot_id=8,strategy_id=12,is_live=False)],
+            linked_strategies=[dict(strategy_id=12,name='Andere strategie')]))
+        inventory['setup_count']=2
+        previous['tool_trace'][0]['result']['results'][0]['data']=deepcopy(portfolio)
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De positie is €999 waard bij €888 kostprijs.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='completed',answer.reason
+    assert 'Eigen Paper-bot' in answer.text and 'huidige positiewaarde (Paper): €8,00' in answer.text
+    assert 'geregistreerde kostprijs (Paper): €10,00' in answer.text
+    assert 'Andere Paper-bot' not in answer.text and '999' not in answer.text and '888' not in answer.text
+    assert 'Paper-portefeuille: kas' not in answer.text
+
+
+def test_known_account_parent_never_falls_back_to_unverified_model_prose_when_projection_fails(monkeypatch):
+    import backend.services.finn_v2_coach_source_fallback as sources
+    monkeypatch.setattr(sources,'render_account_portfolio_source_fallback',lambda **kwargs:None)
+    answer=_account_controller_probe(_partial_account_parent_rows())
+    assert answer.status=='clarification_required' and answer.reason=='account_inventory_sources_unverified'
+    assert 'Welk plan wil je bekijken?' not in answer.text

@@ -4,6 +4,16 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Coherent account, value/cost and named-plan correction — local only
+
+Independent ALL78 review of2b2ce67ef is NOT_ACCEPTED_LOCAL75/78, raw70/78/CLI1 unchanged; all non-quality checks are true. The three remaining content defects concern value-versus-cost arithmetic, unused sole account-plan knowledge, and a literal selected-plan continuation without an inventory read. [Full independent review](../operations/cfo-score-band-provider-all78-2b2ce67ef-qa.md), SHA2568f975dfe75f6b6cc7a118c02f1a5555c28bec7b6d0e54f9542719858ddf74032. Source45a1d2cdc is NOT_ACCEPTED_SOURCE with two additional P2 findings: incomplete full-plan proof suppressed partial rendering, and decision availability used the wrong envelope shape. [Independent findings](../operations/cfo-score-band-source-qa-45a1d2cdc.md) remain unwaived.
+
+Measured45 gates: backend8785passed/11existing skips/0fail; canonical worker CLI0,18/18 plus registry28, Smart-DCA migration/confirmation/runtime/replay and calendar confirmation/replay. Terminal18 artifact SHA25696cfb931c74feb9416aa733d9d6f9c2e6695a1115ff8eac953f9bc5966ca5af7. These are previous-source results, not final corrective-source gates. No provider45 was dispatched.
+
+The corrective source reuses the shared typed renderer for a whole factual value/cost followup, but only with the immediate same-owner/conversation verified setup and prior held bot ID re-proved in current full owner inventory. Multiple other bots/plans remain in the original evidence; only the proved bot contributes displayed position facts. Current value, registered cost and retrieval time remain distinct; no inferred original deposit, model arithmetic or action. Unproved subjects ask a directed clarification. Named active-plan reads add owner-wide setup inventory only as a supplemental read, so canonical name uniqueness is provable without changing primary status or exact-pair selectors. Duplicate literal names clarify. Account reads prefer full typed rendering, then proved inventory facts with exact missing sources; failed postchecks never authorize a generic draft. Decision availability inspects genuine nested same-bot Paper records, not an empty operational status.
+
+Development fixture corrections preserve original assertions and all public39journeys/78turns/rubric: an identity-only operational status is no longer the positive decision fixture (real nested decision positive plus empty/null negatives); multiple legitimate bots have a proved prior-bot positive, with duplicate-current/prior-ambiguous negatives. No skip, threshold or permission waiver. Corrective eight-module validation:2336passed/326warnings/0skips/0fail, exit0; diff check clean. Final pinned source reviews, fresh full backend/provider78/worker and CI/deploy/liveQA remain required. No release candidate or deployment from this batch. Last measured public main/backend/frontend79cdb2fa, mobile upstream preserved; native session acceptance remains UNVERIFIED. The other release explicitly reached terminal QA and released the slot; this CFO task now holds the coordinated main/deploy reservation.
+
 ## Partial account source-coverage correction
 
 Frozen2b2ce67ef full backend8766passed/11existing skips/0fail. All three source

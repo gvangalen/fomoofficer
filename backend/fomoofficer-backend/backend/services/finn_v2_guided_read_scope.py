@@ -1107,3 +1107,84 @@ def render_strategy_configuration_source_readback(*, question, evidence, contrac
         text += (' Dit zijn de huidige opgeslagen waarden. Voor een vergelijking met de eerdere situatie '
                  'is ook de eerdere configuratie nodig.')
     return text
+
+
+def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
+        uses_previous_response, owner_user_id, conversation_id, contract, locale='nl', user_time_zone=None):
+    """Read current value/cost for the same verified Paper parent, never a fill."""
+    from backend.services.finn_v2_coach_source_fallback import (
+        portfolio_value_cost_read_question, _paper_inventory_parent,
+        _account_snapshot_facts, render_coach_source_fallback,
+    )
+    from backend.services.finn_v2_verified_setup_reference import verified_selected_setup, verified_selected_setup_asset
+    previous = previous or {}
+    if (not isinstance(previous,Mapping) or not str(locale).lower().startswith('nl') or not portfolio_value_cost_read_question(question)
+            or uses_previous_response is not True or type(owner_user_id) is not int or owner_user_id <= 0
+            or previous.get('owner_user_id') != owner_user_id or type(previous.get('owner_user_id')) is not int
+            or not isinstance(conversation_id,str) or not conversation_id
+            or previous.get('conversation_id') != conversation_id
+            or previous.get('terminal_status') != 'completed' or previous.get('read_focus_is_immediate') is not True):
+        return None
+    parent = verified_selected_setup(previous)
+    if not parent or type(parent[0]) is not int or parent[0] <= 0:
+        return None
+    targets = (contract or {}).get('targets') or []
+    if (len(targets) != 1 or not isinstance(targets[0],Mapping) or type(targets[0].get('setup_id')) is not int
+            or targets[0]['setup_id'] != parent[0] or targets[0].get('name') != parent[1]):
+        return None
+    reads = [row for row in evidence if row.get('scope') == 'read_portfolio']
+    if (not reads or any(row.get('status') != 'completed' or row.get('asset')
+            or not isinstance(row.get('data'),dict) for row in reads)):
+        return None
+    data = reads[-1]['data']
+    if any(_account_snapshot_facts(row['data']) != _account_snapshot_facts(data) for row in reads):
+        return None
+    if (data.get('environment') != 'paper' or data.get('valuation_available') is not True
+            or 'paper_bot_portfolio_valuation' not in (data.get('covered_scopes') or [])
+            or data.get('broker_holdings') or data.get('historical_snapshot')
+            or (data.get('global') or {}).get('currency') != 'EUR'):
+        return None
+    asset = verified_selected_setup_asset(previous,parent[0])
+    if not asset or not isinstance(data.get('bots'),list) or any(
+            not isinstance(bot,dict) or bot.get('is_live') is not False for bot in data['bots']):
+        return None
+    prior_bots = set()
+    for call in previous.get('tool_trace') or ():
+        for item in (call.get('result') or {}).get('results') or ():
+            if (not isinstance(item,Mapping) or item.get('scope') != 'read_portfolio'
+                    or item.get('status') != 'completed' or not isinstance(item.get('data'),Mapping)):
+                continue
+            old = item['data']
+            if _account_snapshot_facts(old).get('environment') != 'paper':
+                continue
+            for candidate in old.get('bots') or ():
+                if (not isinstance(candidate,Mapping) or candidate.get('is_live') is not False
+                        or candidate.get('setup_id') != parent[0] or candidate.get('symbol') != asset
+                        or any(type(candidate.get(key)) is not int or candidate[key] <= 0 for key in ('bot_id','setup_id','strategy_id'))
+                        or (qty := _number(candidate.get('position_qty'))) is None or Decimal(qty.replace(',','.')) <= 0):
+                    continue
+                prior_bots.add((candidate['bot_id'],candidate['setup_id'],candidate['strategy_id']))
+    if len(prior_bots) != 1:
+        return None  # Prior plan identity alone does not identify a held bot position.
+    prior_bot,_,prior_strategy = next(iter(prior_bots))
+    setup = _paper_inventory_parent(evidence,data['bots'],selected_setup_id=parent[0],selected_bot_id=prior_bot)
+    if not setup or (setup['setup_id'],setup['name']) != parent or setup['symbol'] != asset:
+        return None
+    bot = next(row for row in data['bots'] if row.get('bot_id') == prior_bot and row.get('setup_id') == parent[0])
+    if bot['strategy_id'] != prior_strategy:
+        return None
+    if bot.get('valuation_available') is not True or bot.get('valuation_status') != 'available':
+        return None
+    numbers = [_number(bot.get(key)) for key in ('position_qty','position_value_eur','invested_eur','paper_cash_eur')]
+    totals = [_number((data.get('global') or {}).get(key)) for key in ('total_equity','cash_balance','current_position_value','invested_value')]
+    if any(value is None for value in (*numbers,*totals)):
+        return None
+    qty,value,cost,cash = [Decimal(number.replace(',','.')) for number in numbers]
+    total,global_cash,global_value,global_cost = [Decimal(number.replace(',','.')) for number in totals]
+    if (qty <= 0 or min(value,cost,cash,total,global_cash,global_value,global_cost) < 0
+            or abs(total-global_cash-global_value) > Decimal('.01')
+            or any(first-second > Decimal('.01') for first,second in (
+                (cash,global_cash),(value,global_value),(cost,global_cost)))):
+        return None
+    return render_coach_source_fallback(asset=setup['symbol'],topics=('portfolio',),
+        evidence=evidence,question=question,user_time_zone=user_time_zone,portfolio_bot_id=prior_bot)

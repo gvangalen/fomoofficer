@@ -2412,6 +2412,49 @@ def _minimal_read_answer(
     # same turn successfully read, and this minimal path skips the semantic
     # answer verifier. Keep the result bound to the current owner's read.
     request_facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    contract = getattr(prepared.response, "turn_contract", None) or {}
+    targets = contract.get("targets") or []
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    normalize_name = FinnV2EntityResolutionService._normalized_name
+    if (getattr(prepared,"proposal_analysis",None) is None
+            and request_facts.action_polarity in {"read","evaluate"} and not request_facts.financial_execution_intent
+            and len(targets) > 1 and all(isinstance(target,dict) and normalize_name(target.get("name")) == normalize_name(message)
+                                        for target in targets)
+            and any(row.get("scope") == "read_saved_setup_inventory" and row.get("status") == "completed"
+                    and isinstance(row.get("data"),dict) and row["data"].get("complete") is True
+                    and {"asset_filter","quote_currency_filter","timeframe_filter"} <= row["data"].keys()
+                    and all(row["data"][key] is None for key in ("asset_filter","quote_currency_filter","timeframe_filter"))
+                    for row in current_evidence)):
+        question = {
+            "en": "Several saved setups share this name. Which trading pair or distinct setup do you mean?",
+            "de": "Mehrere gespeicherte Setups haben diesen Namen. Welches Handelspaar oder welches Setup meinst du?",
+        }.get(str(getattr(prepared,"locale","nl")).split("-")[0].lower(),
+              "Er zijn meerdere opgeslagen setups met deze naam. Welk handelspaar of welke onderscheidende setup bedoel je?")
+        return FinnResponsesVerifiedAnswer("clarification_required",question,
+            "selected_setup_name_ambiguous",current_evidence)
+    from backend.services.finn_v2_coach_source_fallback import portfolio_value_cost_read_question, portfolio_cost_wording_gap
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and request_facts.action_polarity in {"read", "evaluate"} and not request_facts.financial_execution_intent
+            and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            and portfolio_value_cost_read_question(message)):
+        from backend.services.finn_v2_guided_read_scope import render_verified_portfolio_value_cost_read
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        recovered = render_verified_portfolio_value_cost_read(question=message,evidence=current_evidence,
+            previous=previous,uses_previous_response=prepared.response.uses_previous_response,
+            owner_user_id=owner_user_id,conversation_id=conversation_id,contract=contract,
+            locale=getattr(prepared,"locale","nl"),user_time_zone=user_time_zone)
+        if (recovered and portfolio_cost_wording_gap(recovered,current_evidence) is None
+                and current_source_moments_supported(recovered,current_evidence,question=message,
+                    typed_recovery=True,user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered,current_evidence)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered,current_evidence,user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered,current_evidence)
+                and turn_contract_gap(contract,recovered,typed_recovery=True) is None):
+            return FinnResponsesVerifiedAnswer("completed",recovered,"portfolio_value_cost_projected",current_evidence)
+        question = "Welke Paper-positie bedoel je? Dan kan ik de huidige waarde, geregistreerde kostprijs en bijbehorende bot samen controleren."
+        return FinnResponsesVerifiedAnswer("clarification_required",question,"portfolio_value_cost_subject_unverified",current_evidence)
     if request_facts.action_polarity in {"read", "evaluate"} and not request_facts.financial_execution_intent:
         from backend.services.finn_v2_bot_decision_coach_answer import proposal_confirmation_read_answer
         confirmation_read = proposal_confirmation_read_answer(
@@ -2575,26 +2618,28 @@ def _minimal_read_answer(
         assets = mentioned_catalog_symbols(question)
         from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
         if not assets and account_portfolio_coaching_request(question):
-            recovered = render_account_portfolio_source_fallback(
-                question=question, evidence=recovery_evidence,
-                locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
-            )
-            if recovered:
-                from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-                from backend.services.finn_v2_turn_contract import turn_contract_gap
-                contract = getattr(prepared.response, "turn_contract", None)
-                from backend.services.finn_v2_coach_source_fallback import account_portfolio_coaching_gap
-                if (account_portfolio_coaching_gap(question=question, evidence=recovery_evidence, answer=recovered) is None
-                    and portfolio_cost_wording_gap(recovered, recovery_evidence) is None
-                    and current_source_moments_supported(
-                        recovered, recovery_evidence, question=question, typed_recovery=True,
-                        user_time_zone=user_time_zone,
-                    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
-                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(
-                            recovered, recovery_evidence, user_message=question)
-                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
-                        and (not contract or turn_contract_gap(contract, recovered, typed_recovery=True) is None)):
-                    return FinnResponsesVerifiedAnswer("completed", recovered, None, recovery_evidence)
+            for inventory_only in (False, True):
+                recovered = render_account_portfolio_source_fallback(
+                    question=question, evidence=recovery_evidence,
+                    inventory_only=inventory_only,
+                    locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+                )
+                if recovered:
+                    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+                    from backend.services.finn_v2_turn_contract import turn_contract_gap
+                    contract = getattr(prepared.response, "turn_contract", None)
+                    from backend.services.finn_v2_coach_source_fallback import account_portfolio_coaching_gap
+                    if (account_portfolio_coaching_gap(question=question, evidence=recovery_evidence, answer=recovered) is None
+                        and portfolio_cost_wording_gap(recovered, recovery_evidence) is None
+                        and current_source_moments_supported(
+                            recovered, recovery_evidence, question=question, typed_recovery=True,
+                            user_time_zone=user_time_zone,
+                        ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
+                            and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                                recovered, recovery_evidence, user_message=question)
+                            and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
+                            and (not contract or turn_contract_gap(contract, recovered, typed_recovery=True) is None)):
+                        return FinnResponsesVerifiedAnswer("completed", recovered, None, recovery_evidence)
         if not assets and effective_coach_plan:
             targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
             target_ids = {row.get("setup_id") for row in targets if isinstance(row, dict)}
@@ -2642,6 +2687,10 @@ def _minimal_read_answer(
         # merely echoing the plan name in model prose is not coverage proof.
         if projected := source_bound_coach_recovery():
             return replace(projected, reason="account_inventory_plan_projected")
+        return FinnResponsesVerifiedAnswer("clarification_required",
+            "De rekening- en planbronnen sluiten nog niet eenduidig op elkaar aan. "
+            "Wil je eerst de huidige Paper-positie of de opgeslagen planvoorwaarden verder controleren?",
+            "account_inventory_sources_unverified",current_evidence)
 
     from backend.services.finn_v2_coach_evidence_plan import (
         saved_score_condition_answer_gap, saved_score_condition_recovery_subject_matches,

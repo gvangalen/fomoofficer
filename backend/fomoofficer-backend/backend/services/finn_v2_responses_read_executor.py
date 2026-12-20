@@ -167,6 +167,17 @@ class FinnResponsesReadExecutor:
             call = replace(call, inputs={"asset": position_scope["asset"],
                 "quote_currency": position_scope["quote"], "environment": "paper"},
                 read_tools=tuple(dict.fromkeys((*position_prelude, *call.read_tools))))
+        named_plan_inventory = (call.name == "get_active_plan_and_strategy"
+                                and isinstance(call.inputs.get("setup_name"), str)
+                                and bool(call.inputs["setup_name"].strip())
+                                and not call.inputs.get("_selected_feed_setup_id"))
+        if named_plan_inventory:
+            # A literal name needs owner-wide uniqueness proof. Supplement the
+            # existing read, retaining its exact primary sources and selectors.
+            call = replace(call,
+                primary_read_tools=call.primary_read_tools or call.read_tools,
+                read_tools=tuple(dict.fromkeys((*call.read_tools, "read_saved_setup_inventory"))),
+                personal_context_reads=tuple(dict.fromkeys((*call.personal_context_reads, "read_saved_setup_inventory"))))
         # Preserve the selected tool's exact sources. Optional personal reads
         # are bounded separately and may fail without shortening core reads.
         primary_reads = set(call.primary_read_tools or call.read_tools)
@@ -212,6 +223,8 @@ class FinnResponsesReadExecutor:
                     if read_tool == "read_portfolio" and call.inputs.get("environment")
                     else {}
                 )
+            if named_plan_inventory and read_tool == "read_saved_setup_inventory":
+                selector = {}  # Owner comes exclusively from this executor.
             if read_tool == "read_confirmed_lessons" and self.named_personal_asset:
                 # This comes from the user's current message and the server's
                 # asset catalog, never from a model-supplied account selector.
