@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+from time import monotonic
 import re
 from datetime import datetime, timezone
 from dataclasses import replace
@@ -115,6 +117,7 @@ class FinnResponsesReadExecutor:
         self.named_personal_asset: str | None = None
         self.named_personal_pair: str | None = None
         self.position_plan_request: dict[str, str | None] | None = None
+        self.account_plan_question: str | None = None
         # One executor belongs to one owner and one Responses run. Keep only
         # facts read in this run so separate plan and market calls can be
         # compared without borrowing a prior conversation's market price.
@@ -140,6 +143,7 @@ class FinnResponsesReadExecutor:
                 "reason": "proposal_runtime_not_connected",
                 "missing_inputs": list(call.missing_inputs),
             }
+        started = monotonic()
         results: list[dict[str, Any]] = []
         shared_state: dict[str, Any] = {}
         from backend.services.finn_v2_bot_position_coach_answer import (
@@ -389,6 +393,55 @@ class FinnResponsesReadExecutor:
                     call = replace(call, inputs={**call.inputs, **position_parent})
             if read_tool == "read_indicator_configuration":
                 results.append(self._macro_catalog_evidence())
+        if call.name == "get_personal_coaching_context" and getattr(self, "account_plan_question", None):
+            from backend.services.finn_v2_coach_source_fallback import account_held_plan_read_target, _account_plan_configuration_matches
+            target = account_held_plan_read_target(self.account_plan_question, tuple(results))
+            if target:
+                parent = next(setup for item in results if item.get('scope') == 'read_saved_setup_inventory'
+                    and item.get('status') == 'completed' for setup in item['data']['setups']
+                    if setup.get('setup_id') == target['setup_id'])
+                # This ID chain came from actual owner reads, not model input.
+                # Fetch the same existing exact-plan scopes before returning
+                # the account context, even when the model would answer early.
+                scopes = ("read_active_asset", "read_active_setup", "read_linked_strategy",
+                          "read_asset_scores", "read_linked_bot", "read_bot_status", "read_review_history")
+                # Preserve base facts inside the outer 18-second tool limit.
+                budget = max(0.0, 17.0 - (monotonic() - started))
+                try:
+                    if budget <= 0:
+                        raise asyncio.TimeoutError
+                    dependent = await asyncio.wait_for(self(FinnResponsesToolCall(
+                        name="get_active_plan_and_strategy", operation_id=None, inputs=target,
+                        read_tools=scopes, required_inputs=(), missing_inputs=())), timeout=budget)
+                except asyncio.TimeoutError:
+                    dependent = {"results": [{"scope": scope, "status": "unavailable",
+                        "availability": "unavailable", "data": None,
+                        "reason": "account_plan_read_budget_exhausted"} for scope in scopes]}
+                for row in dependent.get("results") or []:
+                    data = row.get("data")
+                    if row.get("status") == "completed" and isinstance(data, dict):
+                        ids = {"read_active_setup": ("setup_id",),
+                            "read_linked_strategy": ("setup_id", "strategy_id"),
+                            "read_linked_bot": ("setup_id", "strategy_id", "bot_id"),
+                            "read_bot_status": ("bot_id",)}.get(row.get("scope"), ())
+                        mismatch = any(type(data.get(key)) is not int or data[key] != target[key] for key in ids)
+                        if row.get("scope") in {"read_active_asset", "read_active_setup", "read_linked_strategy",
+                                                "read_linked_bot", "read_asset_scores"}:
+                            pair = (None if row.get("scope") == "read_active_asset" and target['market_id'] is None
+                                    else f"{target['asset']}/{target['quote_currency']}")
+                            legacy_stock_bot = row.get('scope') == 'read_linked_bot' and target['market_id'] is None
+                            mismatch |= (data.get("symbol") != target["asset"]
+                                or data.get("quote_currency") not in ((None, target["quote_currency"]) if legacy_stock_bot else (target["quote_currency"],))
+                                or data.get("pair") not in ((None, pair) if legacy_stock_bot else (pair,))
+                                or data.get("market_id") != target['market_id']
+                                or type(data.get("market_id")) is not type(target['market_id']))
+                        if row.get('scope') in {'read_active_setup','read_linked_strategy'}:
+                            mismatch |= not _account_plan_configuration_matches(parent,data,
+                                strategy=row['scope']=='read_linked_strategy')
+                        if mismatch:
+                            row = {**row, "status": "unavailable", "availability": "unavailable",
+                                   "data": None, "reason": "account_held_plan_parent_changed"}
+                    results.append(row)
         self._add_plan_price_comparisons(results)
         if not hasattr(self, "_plan_price_sources"):
             self._plan_price_sources = []

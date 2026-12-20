@@ -447,7 +447,9 @@ def _bot_decision_clocks_supported(
         # record times separately when that source proof is available.
         if (_ZONED_CLOCK.search(clause) and re.search(
                 r"\b(?:Paper[- ](?:aankoop|verkoop|uitvoering\w*|order\w*)|uitvoeringsrecord)\b",
-                clause, re.I)):
+                clause, re.I) and any(item.get('scope') == 'read_review_history'
+                    and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
+                    and item['data'].get('paper_fills') for item in evidence)):
             return False
         subject = marker.search(clause)
         if subject is None:

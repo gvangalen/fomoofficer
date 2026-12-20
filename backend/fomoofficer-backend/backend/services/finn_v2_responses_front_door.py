@@ -3487,6 +3487,7 @@ class FinnResponsesFrontDoor:
         named_personal_assets = mentioned_catalog_symbols(message)
         if hasattr(self, "reads"):
             self.reads.position_plan_request = None
+            self.reads.account_plan_question = message
             self.reads.named_personal_asset = (
                 next(iter(named_personal_assets)) if len(named_personal_assets) == 1 else None
             )

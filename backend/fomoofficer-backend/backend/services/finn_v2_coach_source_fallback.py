@@ -1588,6 +1588,44 @@ def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_
     return setup
 
 
+def _account_plan_configuration_matches(parent, data, *, strategy=False):
+    """The owner inventory and later direct read must describe one saved plan."""
+    numeric = {'min_investment', 'base_amount', 'dca_day', 'dca_month_day',
+        *(f'{bound}_{part}_score' for bound in ('min','max')
+          for part in ('benchmark','macro','market','technical'))}
+    if strategy:
+        children = [row for row in parent.get('linked_strategies') or []
+                    if isinstance(row, dict) and row.get('strategy_id') == data.get('strategy_id')]
+        if len(children) != 1:
+            return False
+        expected = children[0]
+        fields = ('name','currency','base_amount','execution_mode')
+    else:
+        expected = parent
+        fields = ('name','timeframe','setup_type','setup_style','description','dca_day','dca_frequency',
+            'dca_month_day','dca_trigger_mode','min_investment','saved_market_condition',
+            *(f'{bound}_{part}_score' for bound in ('min','max')
+              for part in ('benchmark','macro','market','technical')))
+    for key in fields:
+        if key not in expected:
+            continue  # Legacy absence is not a new configuration assertion.
+        before, after = expected[key], data.get(key)
+        if before is None and after is None:
+            continue
+        if key in numeric:
+            if type(before) is bool or type(after) is bool:
+                return False
+            try:
+                a,b = Decimal(str(before)),Decimal(str(after))
+                if not a.is_finite() or not b.is_finite() or a != b:
+                    return False
+            except (InvalidOperation, ValueError, TypeError):
+                return False
+        elif before != after or type(before) is not type(after):
+            return False
+    return True
+
+
 def _account_inventory_read_state(setup, bot, evidence):
     """Count only completed sources for this exact stored parent/instrument."""
     rows = [row for row in evidence if row.get('status') == 'completed' and isinstance(row.get('data'),dict)]
@@ -1600,10 +1638,18 @@ def _account_inventory_read_state(setup, bot, evidence):
     setups = [row['data'] for row in rows if row.get('scope') == 'read_active_setup']
     strategies = [row['data'] for row in rows if row.get('scope') == 'read_linked_strategy']
     linked = [row['data'] for row in rows if row.get('scope') == 'read_linked_bot']
-    full_plan = bool(setups and strategies and all(same_parent(data) for data in setups)
-                     and all(same_parent(data,True) for data in strategies)
-                     and linked and all(same_parent(data,True) and type(data.get('bot_id')) is int
-                                        and data['bot_id'] == bot['bot_id'] and data.get('is_live') is False for data in linked))
+    full_plan = bool(setups and strategies and all(same_parent(data) and _account_plan_configuration_matches(setup,data) for data in setups)
+                     and all(same_parent(data,True) and _account_plan_configuration_matches(setup,data,strategy=True) for data in strategies)
+                     and linked and all((same_parent(data,True) or (
+                         (DEFAULT_ASSET_CATALOG.get(setup['symbol']) or {}).get('asset_class') in {'stock','etf'}
+                         and setup.get('market_id') is None and data.get('market_id') is None
+                         and data.get('symbol') == setup['symbol']
+                         and data.get('pair') in (None,setup['pair'])
+                         and data.get('quote_currency') in (None,setup['quote_currency'])
+                         and type(data.get('setup_id')) is int and data['setup_id'] == bot['setup_id']
+                         and type(data.get('strategy_id')) is int and data['strategy_id'] == bot['strategy_id']))
+                         and type(data.get('bot_id')) is int and data['bot_id'] == bot['bot_id']
+                         and data.get('is_live') is False for data in linked))
     score = any(row.get('scope') in {'read_asset_scores','read_setup_market_matches'}
                 and same_instrument(row['data']) and row['data'].get('source_status') == 'available'
                 and (value := _number(row['data'].get('benchmark_score'))) is not None
@@ -1638,7 +1684,7 @@ def _account_inventory_read_state(setup, bot, evidence):
     return full_plan,score,decision
 
 
-def _account_held_plan_context(evidence, bots, *, question):
+def _account_held_plan_parent(evidence, bots, *, question):
     """Prove the sole open Paper position's parent across the whole account.
 
     Other zero-position bots do not select a plan; neither does a page asset.
@@ -1659,7 +1705,15 @@ def _account_held_plan_context(evidence, bots, *, question):
     bot = held[0]
     parent = _paper_inventory_parent(evidence, bots, selected_setup_id=bot.get('setup_id'),
         selected_bot_id=bot.get('bot_id'), allow_scoped_inventory=True)
-    if parent is None or not all(_account_inventory_read_state(parent, bot, evidence)):
+    return (parent, bot) if parent is not None else None
+
+
+def _account_held_plan_context(evidence, bots, *, question):
+    resolved = _account_held_plan_parent(evidence, bots, question=question)
+    if resolved is None:
+        return None
+    parent, bot = resolved
+    if not all(_account_inventory_read_state(parent, bot, evidence)):
         return None
     scoped = exact_pair_read_evidence(evidence, parent['symbol'], parent['pair'])
     if scoped is None:
@@ -1703,6 +1757,23 @@ def _account_held_plan_context(evidence, bots, *, question):
     if not decisions or any(item[0] != decisions[0][0] for item in decisions):
         return None
     return parent, bot, scoped, decisions[0][1]
+
+
+def account_held_plan_read_target(question, evidence):
+    """Select dependent reads from the complete owner account, never the page."""
+    portfolios = [row['data'] for row in evidence if row.get('scope') == 'read_portfolio'
+        and row.get('status') == 'completed' and not row.get('asset')
+        and isinstance(row.get('data'), dict)]
+    if (not portfolios or any(row.get('environment') not in (None, 'paper') for row in portfolios)
+            or any(_account_snapshot_facts(row) != _account_snapshot_facts(portfolios[0]) for row in portfolios)):
+        return None
+    resolved = _account_held_plan_parent(evidence, portfolios[0].get('bots'), question=question)
+    if resolved is None:
+        return None
+    parent, bot = resolved
+    return dict(asset=parent['symbol'],quote_currency=parent['quote_currency'],
+        setup_id=parent['setup_id'],strategy_id=bot['strategy_id'],bot_id=bot['bot_id'],
+        market_id=parent['market_id'],environment='paper')
 
 
 def account_inventory_plan_projection_needed(question, evidence):

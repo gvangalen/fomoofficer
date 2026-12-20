@@ -95,3 +95,17 @@ def test_every_same_bot_decision_observation_keeps_its_declared_identity(scope,f
 def test_held_account_plan_does_not_authorize_an_extra_unresolved_subject(suffix):
     f,rows=fixture();portfolio=next(r['data'] for r in rows if r['scope']=='read_portfolio')
     assert _account_held_plan_context(rows,portfolio['bots'],question=f['question']+suffix) is None
+
+
+@pytest.mark.parametrize('scope,field,value',[
+    ('read_active_setup','name','Ander plan'),('read_active_setup','min_benchmark_score',45),
+    ('read_active_setup','max_benchmark_score',70),('read_active_setup','timeframe','1W'),
+    ('read_active_setup','saved_market_condition',{'kind':'none'}),
+    ('read_linked_strategy','base_amount',20),('read_linked_strategy','currency','USDT'),
+    ('read_linked_strategy','execution_mode','score'),('read_linked_strategy','name','Andere strategie')])
+def test_held_account_plan_rejects_same_id_saved_configuration_drift(scope,field,value):
+    f,rows=fixture()
+    portfolio=next(r['data'] for r in rows if r['scope']=='read_portfolio')
+    for row in rows:
+        if row['scope']==scope:row['data'][field]=value
+    assert _account_held_plan_context(rows,portfolio['bots'],question=f['question']) is None
