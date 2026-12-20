@@ -57,7 +57,7 @@ export function AutomationScreen() {
   const { openFinn } = useFinnOverlay();
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const [capitalFilter, setCapitalFilter] = useState<'all' | 'live' | 'paper'>('all');
+  const [capitalFilter, setCapitalFilter] = useState<'all' | 'live' | 'paper'>('live');
   const [filter, setFilter] = useState<AutomationFilter>('all');
   const [botActionItem, setBotActionItem] = useState<AutomationBot | null>(null);
   const [botRemoveItem, setBotRemoveItem] = useState<AutomationBot | null>(null);
@@ -202,7 +202,7 @@ export function AutomationScreen() {
           </Pressable>
         </View>
         <Text style={{ color: colors.textMuted }}>{configsResource.loading ? 'Bots laden…' : configsResource.error ? 'Aantallen tijdelijk niet beschikbaar' : `${bots.length} bots · ${activeBots.length} actief · ${liveBots.length} Live`}</Text>
-        <SegmentedControl compact items={[{key: 'all', label: 'Alle'}, {key: 'live', label: 'Live'}, {key: 'paper', label: 'Paper'}]} selected={capitalFilter} onChange={value => setCapitalFilter(value as 'all' | 'live' | 'paper')} />
+        <SegmentedControl compact items={[{key: 'live', label: 'Live'}, {key: 'paper', label: 'Paper'}, {key: 'all', label: 'Alle'}]} selected={capitalFilter} onChange={value => setCapitalFilter(value as 'all' | 'live' | 'paper')} />
         <SegmentedControl compact items={[{key: 'all', label: 'Alle statussen'}, {key: 'active', label: 'Actief'}, {key: 'paused', label: 'Niet actief'}]} selected={filter} onChange={value => setFilter(value as AutomationFilter)} />
       </View>
       {staleMessage && hasRenderableAutomationCore ? <Text style={{ color: colors.warning, marginHorizontal: 20 }}>Gegevens mogelijk verouderd: {staleMessage}</Text> : null}
