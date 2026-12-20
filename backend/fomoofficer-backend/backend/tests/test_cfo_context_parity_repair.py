@@ -30,8 +30,43 @@ def test_stock_portfolio_eur_value_cannot_borrow_usd_quote_unit():
     assert not supported("Je Paper-positie is 0,1 AAPL, met een huidige waardering van $8. De AAPL/USD-koers is $80.")
     assert not supported("Je Paper-positie is momenteel $8 waard.")
     assert not supported("Je Paper-positie is momenteel €80 waard.")
+    for wrong_value in (
+        "Mijn AAPL-positie heeft een positiewaarde van $8.",
+        "Mijn huidige AAPL-positiewaarde is $8.",
+        "De actuele waarde van mijn AAPL-positie is $8.",
+        "De waarde van mijn Paper-positie is $8.",
+        "Je positie in AAPL heeft nu een waarde van $8.",
+        "De waarde van mijn Paper-positie in AAPL is $8. De AAPL/USD-koers is $80.",
+        "De actuele positiewaarde van AAPL bedraagt $8. De AAPL/USD-koers is $80.",
+    ):
+        assert not supported(wrong_value), wrong_value
     assert supported("Je Paper-positie is 0,1 AAPL, met een huidige waardering van €8. De AAPL/USD-koers is $80.")
     assert supported("Je Paper-positie is 0,1 AAPL, met een huidige waardering van €8 en de quote is $80.")
+    assert supported("De waarde van mijn Paper-positie is €8 en de AAPL/USD-koers is $80.")
+    assert supported("De AAPL/USD-koers is 80 USD.")
+    assert supported("De AAPL-koers is $80.")
+    assert supported("De AAPL/USD-koers is USD 80.")
+    assert not supported("De waarde van mijn Paper-positie is 8 USD.")
+    assert not supported("De actuele positiewaarde van AAPL bedraagt 8 dollar.")
+    assert not supported("De actuele waarde van mijn AAPL-positie is $80.")
+    assert not supported("De actuele positiewaarde van AAPL volgens de koers is $80.")
+    coincident = deepcopy(evidence)
+    for row in coincident:
+        if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed":
+            row["data"]["price"] = 8.0
+    assert not V._amounts_supported(answer="De waarde van mijn Paper-positie is $8.",
+        message=case["question"], previous_answer="", evidence=tuple(coincident))
+    assert V._portfolio_valuation_unit_supported("De AAPL/USD-koers is $8.", tuple(coincident))
+    wrong_market = deepcopy(evidence)
+    for row in wrong_market:
+        if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed":
+            row["data"]["pair"] = "AAPL/EUR"
+    assert not V._portfolio_valuation_unit_supported("De AAPL/USD-koers is $80.", tuple(wrong_market))
+    unknown_quote_time = deepcopy(evidence)
+    for row in unknown_quote_time:
+        if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed":
+            row["data"]["source_observed_at_utc"] = None
+    assert not V._portfolio_valuation_unit_supported("De AAPL/USD-koers is $80.", tuple(unknown_quote_time))
     own_bot_id = next(row["data"]["bots"][0]["bot_id"] for row in evidence
                       if row.get("scope") == "read_portfolio" and row.get("status") == "completed")
     trace = deepcopy(evidence)
@@ -50,6 +85,11 @@ def test_stock_portfolio_eur_value_cannot_borrow_usd_quote_unit():
     assert supported("De AAPL/USD-koers is $80. Een afzonderlijke USD-raming op basis van 0,1 AAPL × $80 is $8.")
     assert not supported("Een afzonderlijke USD-raming op basis van 0,1 AAPL × $80 is $9.")
     assert not supported("Een afzonderlijke USD-raming op basis van 0,2 AAPL × $80 is $16.")
+    usd_strategy = deepcopy(evidence)
+    for row in usd_strategy:
+        if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed":
+            row["data"]["currency"] = "USD"
+    assert V._portfolio_valuation_unit_supported("De opgeslagen basisinleg is $10.", tuple(usd_strategy))
 
 
 def test_wrong_stock_portfolio_dollar_unit_recovers_current_eur_owner_facts():

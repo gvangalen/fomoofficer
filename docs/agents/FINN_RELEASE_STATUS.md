@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen b86 source review — SOURCE_BLOCKED; isolated successor pending exact review
+
+The immutable `b86fb38e7e8fdbe149d81f3dc5a588d65dc145a6` successor passed 2,279 local CFO tests but is **not cleared** by independent [QA](../operations/cfo-context-parity-source-qa-b86fb38e7.md) or [Security/Architecture](../operations/cfo-context-parity-security-architecture-b86fb38e7.md). Both found that ordinary wording could still assign an official EUR position value a USD unit; QA also found that current risk answers omitted the saved proposal status and the absence of a saved stop. `codex/cfo-provider100-proof-units-risk` addresses these two families in isolation. The new local CFO slice passed 2,280 tests and the original responses runtime module passed 1,229; these are development checks, not independent review or release acceptance. No full successor gates, provider run, PR, deployment or live acceptance is claimed for this correction.
+
 ### Frozen 0149 provider100 — NOT_ACCEPTED_LOCAL100; successor source review pending
 
 The immutable local `0149564c73794d8073b93ee798eb3dfecd7863f6` run completed its backend and worker gates, then the original 54-journey/100-question provider matrix returned raw 94/100. Independent [all-turn QA](../operations/cfo-context-parity-provider-full100-0149564c7-qa.md) found five genuine defects (95/100 accepted by content review); the two other raw judge rejects were not repair grounds. The [producer diagnosis](../operations/cfo-provider-0149564c7-producer-diagnosis.md) records the source boundaries. The isolated `codex/cfo-provider100-five-repairs` successor addresses these five only. Its local CFO regression slice passed 2,279 tests, but it has no independent source clearance, full successor gates, provider run, PR, deployment or live acceptance. Client92c remains the integration baseline; the 0149 runtime and raw artifacts remain unchanged.

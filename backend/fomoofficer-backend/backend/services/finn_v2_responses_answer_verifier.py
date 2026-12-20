@@ -2169,6 +2169,7 @@ class FinnResponsesAnswerVerifier:
     @staticmethod
     def _portfolio_valuation_unit_supported(answer: str, evidence: tuple[dict[str, Any], ...]) -> bool:
         """An official Paper position value keeps its EUR unit and owner row."""
+        from backend.services.asset_catalog_service import positive_trading_pair_mentions
         portfolios = [item["data"] for item in evidence
             if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
             and isinstance(item.get("data"), dict)]
@@ -2182,7 +2183,8 @@ class FinnResponsesAnswerVerifier:
         )
         money = re.compile(r"(?P<unit>[€$])\s*(?P<value>\d+(?:[.,]\d+)?)\b")
         for clause in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ö])|\n+", answer):
-            if re.search(r"\bUSD[-\s]*(?:raming|estimate)\b", clause, re.I):
+            native_estimate = bool(re.search(r"\bUSD[-\s]*(?:raming|estimate)\b", clause, re.I))
+            if native_estimate:
                 estimate = re.fullmatch(
                     r"\s*(?:Een|An)\s+(?:afzonderlijke|separate)\s+USD[-\s]*"
                     r"(?:raming|estimate)\s+(?:op\s+basis\s+van|based\s+on)\s+"
@@ -2220,6 +2222,57 @@ class FinnResponsesAnswerVerifier:
                         or value != qty * price or {entry[1] for entry in owner} != {qty}
                         or {entry[1] for entry in quotes} != {price}):
                     return False
+            # Each foreign-unit token needs a local source role. In
+            # particular, a USD quote never licenses a USD rendition of
+            # position_value_eur, even when the numeric values coincide.
+            if not native_estimate:
+                usd_money = re.compile(
+                    r"(?:\$\s*(?P<dollar>\d+(?:[.,]\d+)?)\b|"
+                    r"\bUSD\s*(?P<leading>\d+(?:[.,]\d+)?)\b|"
+                    r"\b(?P<trailing>\d+(?:[.,]\d+)?)\s*(?:USD|dollars?)\b)", re.I)
+                for token in usd_money.finditer(clause):
+                    prefix = clause[:token.start()]
+                    stated_pairs = positive_trading_pair_mentions(clause)
+                    try:
+                        value = Decimal((token["dollar"] or token["leading"] or token["trailing"]).replace(",", "."))
+                        market_facts = {(row["data"].get("symbol"), row["data"].get("pair"),
+                                         row["data"].get("market_id"),
+                                         row["data"].get("source_observed_at_utc"),
+                                         Decimal(str(row["data"].get("price"))))
+                            for row in evidence if row.get("scope") == "read_market_snapshot"
+                            and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                            and row["data"].get("quote_currency") == "USD"
+                            and row["data"].get("source_observed_at_utc")
+                            and (not stated_pairs or
+                                 (row["data"].get("symbol"), "USD") in stated_pairs and
+                                 row["data"].get("pair") in {None, f"{row['data'].get('symbol')}/USD"})
+                            and (not mentioned_catalog_symbols(clause)
+                                 or row["data"].get("symbol") in mentioned_catalog_symbols(clause))}
+                        strategy_facts = {(row["data"].get("setup_id"),
+                                           row["data"].get("strategy_id"),
+                                           Decimal(str(row["data"].get("base_amount"))))
+                            for row in evidence if row.get("scope") == "read_linked_strategy"
+                            and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                            and row["data"].get("currency") == "USD"
+                            and row["data"].get("base_amount") is not None}
+                    except (InvalidOperation, TypeError, ValueError):
+                        return False
+                    quote_role = bool(re.search(
+                        r"(?:^|[,;]\s*|\ben\s+|\band\s+)"
+                        r"(?:de|het|een|the|a|an)?\s*(?:actuele|current)?\s*"
+                        r"(?:[A-Za-z0-9]+(?:/[A-Za-z0-9]+)?[-\s]*)?"
+                        r"(?:koers\w*|prijs\w*|quote\w*|notering|price\w*)\b"
+                        r"(?:\s+(?:van|voor|per)\s+[A-Za-z0-9/]+)?\s*"
+                        r"(?:(?:is|was|bedraagt|staat\s+op|op|nu)\s*)?$",
+                        prefix, re.I))
+                    base_role = bool(re.search(
+                        r"\b(?:basisinleg|basisbedrag|base\s+amount|base\s+investment)\b"
+                        r"\s*(?:(?:is|was|bedraagt|van|:|=)\s*)?$", prefix, re.I))
+                    if not ((quote_role and len(market_facts) == 1
+                             and next(iter(market_facts))[4] == value)
+                            or (base_role and len(strategy_facts) == 1
+                                and next(iter(strategy_facts))[2] == value)):
+                        return False
             claim = role.search(clause)
             if not claim:
                 continue

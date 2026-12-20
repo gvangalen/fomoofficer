@@ -2511,6 +2511,7 @@ def _minimal_read_answer(
             previous=getattr(prepared, "previous_response", None),
             owner_user_id=owner_user_id, conversation_id=conversation_id)
         body = render_resolved_plan_sources(resolution, user_time_zone=user_time_zone) if resolution else None
+        risk_setup_id = ((resolution or {}).get("parent") or {}).get("setup_id") if body else None
         if not body:
             from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
             from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
@@ -2519,14 +2520,25 @@ def _minimal_read_answer(
                 tool_trace=tuple(getattr(prepared.response, "tool_trace", ()) or ()))
             assets = mentioned_catalog_symbols(message)
             if subject and len(assets) == 1:
+                risk_setup_id = subject[0]
                 body = render_coach_source_fallback(asset=next(iter(assets)),
                     topics=tuple((contract.get("coach_evidence_plan") or {}).get("topics") or ()),
                     evidence=subject[1], question=message, user_time_zone=user_time_zone,
                     selected_setup_id=subject[0])
         text = body.rsplit("Volgende controle:", 1)[0].rstrip() if body else ""
-        text += ("\nDeze bronlezing bevestigt geen automatische stopbescherming. Een stopniveau in een plan "
-                 "bewijst op zichzelf geen actieve stoporder of de valuta daarvan."
-                 "\nVolgende controle: controleer voor deze bestaande positie of er daadwerkelijk een stoporder actief is "
+        linked_stop_rows = [row["data"] for row in current
+            if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == risk_setup_id
+            and type(row["data"].get("strategy_id")) is int]
+        no_saved_stop = (body and type(risk_setup_id) is int and linked_stop_rows
+            and all("stop_loss" in row and row["stop_loss"] is None for row in linked_stop_rows)
+            and len({row["strategy_id"] for row in linked_stop_rows}) == 1)
+        text += (("\nVoor deze huidige opgeslagen strategie ontbreekt een stopniveau. "
+                  "Dit bewijst niet of er een externe stoporder actief is of in welke valuta die zou gelden.")
+                 if no_saved_stop else
+                 "\nDeze bronlezing bevestigt geen automatische stopbescherming. Een stopniveau in een plan "
+                 "bewijst op zichzelf geen actieve stoporder of de valuta daarvan.")
+        text += ("\nVolgende controle: controleer voor deze bestaande positie of er daadwerkelijk een stoporder actief is "
                  "en in welke valuta het stopniveau geldt, voordat je van automatische bescherming uitgaat.")
         if body and supported(text) and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True) is None:
             result = replace(result, text=text)

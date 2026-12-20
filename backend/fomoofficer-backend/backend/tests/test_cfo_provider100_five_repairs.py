@@ -70,7 +70,11 @@ def test_current_btc_risk_with_incidental_fill_preserves_fresh_parent_and_curren
     assert answer.status == "completed", (answer.reason, answer.text)
     assert "BTC/EUR" in answer.text and "90–100" in answer.text and "50" in answer.text
     assert "€8,00" in answer.text and "€10,00" in answer.text
-    assert "Welke" not in answer.text and "uitvoering" not in answer.text.casefold()
+    assert "Welke" not in answer.text
+    assert "status: gepland voorstel" in answer.text
+    assert "ontbreekt een stopniveau" in answer.text
+    assert "externe stoporder actief" in answer.text
+    assert "voorstel is uitgevoerd" not in answer.text
 
 
 def test_current_risk_cannot_complete_on_incomplete_parent_or_historical_fill_request():
@@ -106,6 +110,23 @@ def test_current_eth_risk_binds_actual_owner_parent_before_typed_answer():
     assert "ETH/EUR" in answer.text and "90–100" in answer.text and "50" in answer.text
     assert "€8,00" in answer.text and "€10,00" in answer.text
     assert "Welke" not in answer.text
+    assert "status: gepland voorstel" in answer.text
+    assert "ontbreekt een stopniveau" in answer.text
+    assert "externe stoporder actief" in answer.text
+    assert "voorstel is uitgevoerd" not in answer.text
+
+
+def test_current_risk_only_calls_saved_stop_missing_when_matching_strategy_says_none():
+    case = CASES["shared_owner_current_risk_incidental_fill"]
+    explicit_stop = deepcopy(case["tool_trace"])
+    for call in explicit_stop:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_linked_strategy" and row["status"] == "completed":
+                row["data"]["stop_loss"] = 7
+    answer = _checked_answer(case["question"], explicit_stop, case["answer"])
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "ontbreekt een stopniveau" not in answer.text
+    assert "geen automatische stopbescherming" in answer.text
 
 
 def test_eth_risk_does_not_choose_parent_from_incomplete_owner_inventory():
