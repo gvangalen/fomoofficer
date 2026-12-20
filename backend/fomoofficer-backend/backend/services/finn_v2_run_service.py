@@ -2203,7 +2203,7 @@ def _minimal_read_answer(
         return result
     if (FinnResponsesFrontDoor._has_explicit_bot_name(message)
             or not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message)):
-        question = "Welke opgeslagen bot bedoel je met de opgegeven naam? Ik gebruik daarvoor niet automatisch de bot van de geopende pagina."
+        question = "Welke opgeslagen bot bedoel je met de opgegeven naam of beschrijving? Ik gebruik daarvoor niet automatisch de bot van de geopende pagina."
     elif selected_bot_id is not None:
         question = (f"Het genoemde scorepaar bewijst niet welk handelspaar bot {selected_bot_id} gebruikt. "
                     f"Wil je eerst de vaste markt en de benchmarkkoppeling van bot {selected_bot_id} laten controleren?")

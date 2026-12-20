@@ -217,7 +217,7 @@ def test_unavailable_score_is_not_used_to_fill_a_personal_plan_answer():
     assert 'scorevoorwaarde is vervuld' not in answer.text.casefold()
 
 
-@pytest.mark.parametrize('boundary', ['supported', 'foreign_owner', 'missing_selected', 'partial_selected', 'other_asset', 'named_unknown', 'quoted_unknown', 'heet_unknown', 'met_naam_unknown', 'called_unknown', 'heisst_unknown', 'bare_unknown', 'lowercase_unknown', 'predicate_unknown', 'qualifier_unknown', 'appositive_unknown', 'lower_appositive_unknown', 'correction_unknown', 'state_name_unknown'])
+@pytest.mark.parametrize('boundary', ['supported', 'reported_state', 'foreign_owner', 'missing_selected', 'partial_selected', 'other_asset', 'named_unknown', 'quoted_unknown', 'heet_unknown', 'met_naam_unknown', 'called_unknown', 'heisst_unknown', 'bare_unknown', 'lowercase_unknown', 'predicate_unknown', 'qualifier_unknown', 'appositive_unknown', 'lower_appositive_unknown', 'correction_unknown', 'state_name_unknown', 'bare_noun_unknown', 'definite_noun_unknown', 'compound_unknown', 'robot_unknown', 'reported_name_unknown'])
 def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different_bot(monkeypatch, boundary):
     """Exercise the real FrontDoor input seam; the fake supplies public owner reads only."""
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
@@ -225,6 +225,8 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
 
     asset = 'ETH' if boundary == 'other_asset' else 'BTC'
     question = B18.replace('BTC', asset)
+    if boundary == 'reported_state':
+        question += ' Mijn BTC-bot zegt dat hij actief is.'
     rows = historical_rows()
     named_reference = {
         'named_unknown': 'Ik bedoel mijn bot genaamd OnbekendeRobot.',
@@ -241,6 +243,11 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
         'lower_appositive_unknown': 'Mijn BTC-bot, onbekenderobot, zegt dat data ontbreken.',
         'correction_unknown': 'Mijn bot is actief, maar ik bedoel OnbekendeRobot.',
         'state_name_unknown': 'Mijn bot is actief genaamd OnbekendeRobot.',
+        'bare_noun_unknown': 'Wat betekent bot onbekenderobot voor mijn plan?',
+        'definite_noun_unknown': 'Ik bedoel de bot onbekenderobot.',
+        'compound_unknown': 'Wat betekent mijn weekbot onbekenderobot voor mijn plan?',
+        'robot_unknown': 'Wat betekent mijn robot onbekenderobot voor mijn plan?',
+        'reported_name_unknown': 'Mijn BTC-bot zegt dat hij rustr is.',
     }.get(boundary)
     if named_reference:
         question += ' ' + named_reference
@@ -370,9 +377,9 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
             assert result['workspace_bot_read']['status'] == ('partial' if boundary == 'partial_selected' else 'unavailable')
         assert answer.status == 'clarification_required' and '129' in answer.text
         assert '41,7' in answer.text or '41.7' in answer.text
-    if boundary in {'supported', 'missing_selected', 'partial_selected'}:
+    if boundary in {'supported', 'reported_state', 'missing_selected', 'partial_selected'}:
         assert sum(call.inputs.get('bot_id') == 129 for call in calls) == 1
-    if boundary != 'supported':
+    if boundary not in {'supported', 'reported_state'}:
         assert legacy_decision['decision_reason'] not in answer.text
         assert 'bot 129 (BTC/EUR)' not in answer.text
         if named_reference:
