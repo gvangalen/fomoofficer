@@ -816,7 +816,7 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
     }
 
 
-_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
+_SCORE_NOUN = r"(?:benchmark(?:score)?(?:componenten|onderdelen)?|score(?:meting|componenten|onderdelen|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
 _SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:onderliggende\s+)?(?:benchmark)?score(?:bron(?:nen)?|meting(?:en)?|waarneming(?:en)?))"
 _SCORE_TIME_SUBJECT = rf"(?:{_SCORE_NOUN}|{_SCORE_SOURCE_ALIAS}|(?:component|deel)(?:scores?|bronnen))"
 _SCORE_CURRENT = re.compile(

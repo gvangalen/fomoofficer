@@ -95,6 +95,19 @@ parent continuity and fractional price provenance are covered. Own replay fixes
 all three recorded exchanges, not a new provider claim. Fresh shared2646passed;
 independent source reviews and final full runtime gates pending.
 
+Frozen4257 full backend8708passed/11existing skips, but Security and
+Architecture NOT CLEARED: user price identity and answer quote value were not
+both bound. Original reports retained. No provider or deployment on4257.
+Independent bf ALL78 is NOT_ACCEPTED_LOCAL74/78 (raw70/78 unchanged), including
+one unsupported all-component currentness claim beyond the three known issues.
+[Instrument/quote provenance and snapshot correction](../operations/cfo-score-band-price-binding-currentness-4257cd94c.md)
+binds user and answer numeric price fields to the same explicit instrument and
+owner quote, preserves fractional precision, rejects ambiguous/mixed inputs and
+reuses source recovery. Shared score-time noun semantics include score parts;
+a fresh policy/report does not prove a new observation. Own red regressions and
+old verdicts retained. Final focused499/shared2654pluscontroller2pass; source,
+full backend/provider78/worker18plus extras and release gates remain pending.
+
 ## Retained preceding local integration history
 
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or

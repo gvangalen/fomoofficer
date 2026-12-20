@@ -795,7 +795,8 @@ def test_non_score_match_collection_is_not_inherited_as_a_score_measurement():
     assert rows[0]['data']['benchmark_score'] == 41.7
 
 
-def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_another_measurement():
+@pytest.mark.parametrize("label",["scorecomponenten","scoreonderdelen"])
+def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_another_measurement(label):
     from backend.services.finn_v2_run_service import _minimal_read_answer
     prior = previous_score_turn(pair='ETH/EUR')
     prior['tool_trace'][0]['result']['results'].append({
@@ -804,7 +805,7 @@ def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_anot
     current[1]['data']['benchmark_score'] = 50
     question = 'Ik bedoel ETH/EUR, niet ETH/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.'
     prepared = SimpleNamespace(locale='nl', previous_response=prior, response=SimpleNamespace(
-        text='Voor ETH/EUR is de laatst beschikbare benchmarkscore 41,7. De oudste indicatorbron is van 17 december 2026 om 01:00 CET. De scorecomponenten zijn als actueel geverifieerd.',
+        text=f'Voor ETH/EUR is de laatst beschikbare benchmarkscore 41,7. De oudste indicatorbron is van 17 december 2026 om 01:00 CET. De {label} zijn als actueel geverifieerd.',
         tool_trace=({'result':{'results':current}},), uses_previous_response=True,
         turn_contract={'targets':[], 'question':question},
     ))
@@ -1103,7 +1104,7 @@ def test_correct_oldest_footer_cannot_mask_a_wrong_measurement_basis_zone(pair,m
         assert not current_source_moments_supported(prefix+wrong+footer,rows,question=f"Wat betekent mijn {pair}-plan?")
 
 
-@pytest.mark.parametrize("pointer",["De drie onderdelen","Die onderdelen","Alle componenten","The three components"])
+@pytest.mark.parametrize("pointer",["De drie onderdelen","Die onderdelen","Alle componenten","The three components","Alle drie scoreonderdelen","Alle drie benchmarkscoreonderdelen"])
 def test_component_policy_snapshot_is_not_newly_verified_via_a_parts_pointer(pointer):
     rows=score_evidence(pair="SOL/EUR")
     answer=f"De SOL/EUR-score is 41,7. {pointer} zijn als actueel geverifieerd. De oudste indicatorbron is van 17 december 2026 om 01:00 CET."

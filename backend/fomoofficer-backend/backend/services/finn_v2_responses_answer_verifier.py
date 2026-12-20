@@ -302,10 +302,10 @@ class FinnResponsesAnswerVerifier:
 
     @staticmethod
     def _user_price_comparison_supported(answer: str, message: str, evidence) -> bool:
-        """A numeric comparison with the user's price needs that actual price.
+        """Bind a user-price comparison to one explicit instrument and quote.
 
-        Qualitative 'cheaper' and account budgets are not numeric quote facts.
-        This does not turn a user price into a live/executable market source.
+        Unsupported/anaphoric or mixed-instrument comparisons use the existing
+        source recovery. A user price never becomes a market/execution source.
         """
         directions = re.findall(
             r"\b(lager|goedkoper|hoger|duurder|lower|higher)\s+(?:dan|than)\s+"
@@ -313,48 +313,85 @@ class FinnResponsesAnswerVerifier:
             answer.replace("*", ""), re.I)
         if not directions:
             return True
-        currency = r"US\$|USDT|USD|EUR|[$€]"
-        number = r"\d[\d.,]*"
-        prices = set()
-        for match in re.finditer(
-            rf"\b(?:koers|prijs|quote|notering|price)\b(?P<context>[^.!?;\n]{{0,45}}?)"
-            rf"(?:(?P<before>{currency})\s*(?P<value_before>{number})|(?P<value_after>{number})\s*(?P<after>{currency}))", message, re.I):
-            if (re.search(r"\b(?:budget|kas|cash|saldo|inleg|bedrag|kostprijs)\b", match['context'], re.I)
-                    or re.search(r"[-−]\s*$", match['context'])):
-                continue
-            quote = (match['before'] or match['after']).upper()
-            quote = 'USD' if quote in {'$', 'US$'} else 'EUR' if quote == '€' else quote
-            token = (match['value_before'] or match['value_after']).rstrip('.,')
-            # Preserve quote precision. Money's two-decimal grouping parser
-            # cannot interpret a crypto price. Ambiguous locale grouping is
-            # left unresolved rather than guessed as a user price.
-            if '.' in token and ',' in token:
+        from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_trading_pair_mentions
+        assets=mentioned_catalog_symbols(message)
+        if len(assets)!=1 or mentioned_catalog_symbols(answer)!=assets:
+            return False
+        asset=next(iter(assets)); meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
+        pairs=positive_trading_pair_mentions(message)
+        if meta.get('asset_class')=='crypto':
+            if len(pairs)!=1 or next(iter(pairs))[0]!=asset:
                 return False
-            mark = ',' if ',' in token else '.'
-            pieces = token.split(mark)
-            if len(pieces)>2 or len(pieces)==2 and len(pieces[1])==3 and pieces[0]!='0':
+            quote=next(iter(pairs))[1]
+        elif meta.get('asset_class') in {'stock','etf'}:
+            quote=meta.get('quote_currency')
+            if pairs and pairs!={(asset,quote)}:
+                return False
+        else:
+            return False
+        pair=f'{asset}/{quote}'
+        def written_prices(text):
+            values=set()
+            currency=r"US\$|(?:USDT|USD|EUR)(?!\w)|[$€]"
+            number=r"\d[\d.,]*"
+            clauses=re.split(r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)",text.replace('*',''))
+            for clause in clauses:
+                if mentioned_catalog_symbols(clause)!={asset}:
+                    continue
+                clause_pairs=positive_trading_pair_mentions(clause)
+                if (meta.get('asset_class')=='crypto' and clause_pairs!={(asset,quote)}
+                        or clause_pairs and clause_pairs!={(asset,quote)}):
+                    continue
+                for match in re.finditer(
+                    rf"\b(?:koers|prijs|quote|notering|price)\b(?P<context>[^.!?;\n]{{0,45}}?)"
+                    rf"(?:(?P<before>{currency})\s*(?P<value_before>{number})(?![\w.,])|"
+                    rf"(?P<value_after>{number})\s*(?P<after>{currency}))",clause,re.I):
+                    if (re.search(r"\b(?:budget|kas|cash|saldo|inleg|bedrag|kostprijs)\b",match['context'],re.I)
+                            or re.search(r"[-−]\s*$",match['context'])):
+                        continue
+                    unit=(match['before'] or match['after']).upper()
+                    unit='USD' if unit in {'$','US$'} else 'EUR' if unit=='€' else unit
+                    if unit!=quote:
+                        return None
+                    token=(match['value_before'] or match['value_after']).rstrip('.,')
+                    if '.' in token and ',' in token:
+                        return None
+                    mark=',' if ',' in token else '.'; pieces=token.split(mark)
+                    if len(pieces)>2 or len(pieces)==2 and len(pieces[1])==3 and pieces[0]!='0':
+                        return None
+                    try:
+                        value=Decimal(token.replace(',','.'))
+                        if not value.is_finite() or value<=0:
+                            return None
+                        values.add(value)
+                    except InvalidOperation:
+                        return None
+            return values
+        user_prices=written_prices(message); answer_prices=written_prices(answer)
+        if not user_prices or len(user_prices)!=1 or not answer_prices or len(answer_prices)!=1:
+            return False
+        observed=set()
+        for item in evidence:
+            row=item.get('data')
+            if (item.get('scope')!='read_market_snapshot' or item.get('status')!='completed'
+                    or not isinstance(row,dict) or row.get('symbol')!=asset
+                    or row.get('quote_currency')!=quote):
+                continue
+            market=row.get('market_id')
+            if (meta.get('asset_class')=='crypto' and (row.get('pair')!=pair or type(market) is not int or market<=0)
+                    or meta.get('asset_class') in {'stock','etf'} and (market is not None or row.get('pair') not in (None,pair))):
                 return False
             try:
-                prices.add((quote, Decimal(token.replace(',', '.'))))
+                value=Decimal(str(row.get('price')))
+                if not value.is_finite() or value<=0:
+                    return False
+                observed.add((market,value))
             except InvalidOperation:
                 return False
-        if len(prices)!=1:
-            return False
-        quote, user_price = next(iter(prices))
-        assets = mentioned_catalog_symbols(message)
-        observed = {(row.get('symbol'),row.get('pair'),row.get('market_id'),str(row.get('price')))
-                    for item in evidence if item.get('scope')=='read_market_snapshot'
-                    and item.get('status')=='completed' and isinstance(item.get('data'),dict)
-                    for row in (item['data'],) if row.get('quote_currency')==quote
-                    and (not assets or row.get('symbol') in assets)}
         if len(observed)!=1:
             return False
-        try:
-            current_price=Decimal(next(iter(observed))[3])
-            if (not current_price.is_finite() or not user_price.is_finite()
-                    or current_price<=0 or user_price<=0):
-                return False
-        except (InvalidOperation, ValueError):
+        current_price=next(iter(observed))[1]; user_price=next(iter(user_prices))
+        if answer_prices!={current_price}:
             return False
         return all(current_price < user_price if direction.casefold() in {'lager','goedkoper','lower'}
                    else current_price > user_price for direction in directions)

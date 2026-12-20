@@ -888,7 +888,7 @@ def test_current_strategy_readback_requires_the_entire_request_reference_to_be_u
 ])
 def test_numeric_comparison_cannot_invent_a_user_price_from_qualitative_price_or_budget(message,accepted):
     quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='AAPL',pair=None,market_id=None,quote_currency='USD',price=80)},)
-    assert FinnResponsesAnswerVerifier._price_relation_claim_supported('De quote was $80; dat is lager dan je zegt.',quote,user_message=message) is accepted
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported('De AAPL-quote was $80; dat is lager dan je zegt.',quote,user_message=message) is accepted
 
 
 def test_bad_user_price_attribution_reuses_current_personal_coach_sources():
@@ -907,4 +907,19 @@ def test_bad_user_price_attribution_reuses_current_personal_coach_sources():
 @pytest.mark.parametrize('user_price,accepted',[('0.00000010',True),('0,00000010',True),('0.00000006',False),('80,000',False)])
 def test_user_quote_comparison_preserves_fractional_crypto_price_precision(user_price,accepted):
     quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='BTC',pair='BTC/USDT',market_id=3,quote_currency='USDT',price='0.00000008')},)
-    assert FinnResponsesAnswerVerifier._price_relation_claim_supported('De koers is lager dan je zegt.',quote,user_message=f'De BTC/USDT-koers is {user_price} USDT.') is accepted
+    assert FinnResponsesAnswerVerifier._price_relation_claim_supported('De BTC/USDT-koers is 0.00000008 USDT; dat is lager dan je zegt.',quote,user_message=f'De BTC/USDT-koers is {user_price} USDT.') is accepted
+
+
+@pytest.mark.parametrize('message,answer',[
+    ('MSFT koers is $100. Wat vind je van AAPL?','De AAPL-quote is $80; dat is lager dan je zegt.'),
+    ('Wat is mijn BTC/EUR-positie? De ETH/EUR-prijs is €80.','De BTC/EUR-koers is €50; dat is lager dan je zegt.'),
+    ('Wat is BTC/USDT? De BTC-prijs is €80.','De BTC/EUR-koers is €50; dat is lager dan je zegt.'),
+    ('De AAPL-koers is $90.','De AAPL-quote is $100; dat is lager dan je zegt.'),
+    ('De BTC/USDT-koers is USDT 1e-8.','De BTC/USDT-koers is $0.00000008; dat is lager dan je zegt.'),
+    ('De BTC/USDT-koers is 100 USDTX.','De BTC/USDT-koers is 0.00000008 USDT; dat is lager dan je zegt.'),
+])
+def test_user_price_comparison_never_borrows_another_instrument_or_unmatched_answer_value(message,answer):
+    quote=({'scope':'read_market_snapshot','status':'completed','data':dict(symbol='AAPL',pair=None,market_id=None,quote_currency='USD',price=80)},
+        {'scope':'read_market_snapshot','status':'completed','data':dict(symbol='BTC',pair='BTC/EUR',market_id=2,quote_currency='EUR',price=50)},
+        {'scope':'read_market_snapshot','status':'completed','data':dict(symbol='BTC',pair='BTC/USDT',market_id=3,quote_currency='USDT',price='0.00000008')})
+    assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(answer,quote,user_message=message)
