@@ -1330,6 +1330,8 @@ function AnalysisEvidenceSectionCard({
             ]}
           >
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${row.label}: ${row.value}`}
               onPress={() => onOpenIndicatorDetail({ sectionKey: section.key, sectionTitle: section.title, row })}
               style={({ pressed }) => [
                 styles.evidenceMobileRow,
@@ -1350,8 +1352,9 @@ function AnalysisEvidenceSectionCard({
                   <Text style={[styles.evidenceMobileLabel, { color: colors.text }]}>{row.label}</Text>
                 </View>
                 <View style={styles.evidenceMobileValueWrap}>
-                  <Text style={[styles.evidenceMobileValue, { color: colors.text }]}>{row.value}</Text>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={language === 'nl' ? `Opties voor ${row.label}` : language === 'de' ? `Optionen für ${row.label}` : `Options for ${row.label}`}
                     hitSlop={10}
                     onPress={(event) => {
                       event.stopPropagation();
@@ -1363,14 +1366,10 @@ function AnalysisEvidenceSectionCard({
                   </Pressable>
                 </View>
               </View>
+              <Text style={[styles.evidenceMobileValue, { color: colors.text }]}>{row.value}</Text>
+              <Text style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}>{row.assessment}</Text>
               <View style={styles.evidenceMobileBottom}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}
-                >
-                  {row.assessment}
-                </Text>
-                <StatusChip compact label={row.development} tone={row.tone} />
+                <StatusChip compact wrap label={row.development} tone={row.tone} />
               </View>
             </Pressable>
           </SwipeActionRow>
@@ -3423,15 +3422,14 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
     fontWeight: '700',
   },
   evidenceMobileAssessment: {
-    flex: 1,
     ...typography.listRowMeta,
-    marginRight: 6,
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'left',
   },
   evidenceMobileBottom: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    minWidth: 0,
     marginTop: 2,
   },
   evidenceMobileIcon: {
@@ -3442,11 +3440,14 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
     height: 22,
     justifyContent: 'center',
     width: 22,
+    flexShrink: 0,
   },
   evidenceMobileLabel: {
     ...typography.listRowTitle,
     flex: 1,
-    paddingRight: 4,
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'left',
   },
   evidenceMobileLabelWrap: {
     alignItems: 'center',
@@ -3456,15 +3457,13 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
     minWidth: 0,
   },
   evidenceMobileValueWrap: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    marginLeft: theme.spacing.xs,
+    flexShrink: 0,
+    alignSelf: 'flex-start',
   },
   evidenceMobileRow: {
-    gap: 1,
-    paddingHorizontal: 2,
-    paddingVertical: 7,
+    minWidth: 0,
+    gap: 8,
+    paddingVertical: 12,
   },
   evidenceLastRow: {
     paddingBottom: 12,
@@ -3477,16 +3476,19 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
   },
   evidenceMobileValue: {
     ...typography.listRowTitle,
-    marginLeft: 4,
-    textAlign: 'right',
+    minWidth: 0,
+    flexShrink: 1,
+    alignSelf: 'stretch',
+    textAlign: 'left',
   },
   evidenceOverflowButton: {
     alignItems: 'center',
     borderRadius: 14,
     borderWidth: 1,
-    height: 30,
+    height: 44,
     justifyContent: 'center',
-    width: 30,
+    width: 44,
+    flexShrink: 0,
   },
   evidenceSectionBlock: {
     borderWidth: 1,
@@ -3497,6 +3499,8 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
   evidenceSectionHeader: {
     alignItems: 'center',
     flexDirection: 'row',
+    gap: 12,
+    minHeight: 44,
     justifyContent: 'space-between',
   },
   evidenceSectionScore: {
@@ -3514,11 +3518,18 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
   },
   evidenceSectionTitle: {
     ...typography.cardTitle,
+    minWidth: 0,
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   evidenceSectionTitleWrap: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'baseline',
     flexDirection: 'row',
-    gap: 10,
+    flexWrap: 'wrap',
+    columnGap: 10,
+    rowGap: 4,
   },
   analysisSectionBlockLast: {
     borderBottomWidth: 1,
