@@ -13603,7 +13603,8 @@ def test_plan_review_personal_context_keeps_missing_bot_non_blocking():
     ("MSTR", "USD"), ("AAPL", "USD"), ("SPY", "USD"),
     ("BTC", "EUR"), ("BTC", "USDT"),
 ])
-def test_plan_advice_reads_owner_wide_portfolio_even_when_it_is_a_primary_read(asset, quote):
+@pytest.mark.parametrize("personal_context_declared", [True, False])
+def test_plan_advice_reads_owner_wide_portfolio_even_when_it_is_a_primary_read(asset, quote, personal_context_declared):
     selectors = {}
 
     class Reads:
@@ -13624,7 +13625,7 @@ def test_plan_advice_reads_owner_wide_portfolio_even_when_it_is_a_primary_read(a
         original,
         read_tools=(*original.read_tools, "read_portfolio", "read_profile"),
         primary_read_tools=(*original.read_tools, "read_portfolio"),
-        personal_context_reads=("read_portfolio", "read_profile"),
+        personal_context_reads=("read_portfolio", "read_profile") if personal_context_declared else (),
     )
     result = asyncio.run(executor(call))
     assert result["status"] == "completed"

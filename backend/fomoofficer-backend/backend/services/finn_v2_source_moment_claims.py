@@ -1088,6 +1088,12 @@ def score_snapshot_claims_supported(
                               r"(?:(?:drie|3|three)\s+)?(?:onderdelen|componenten|components|parts|"
                               r"bron(?:nen)?|meting(?:en)?|waarneming(?:en)?|sources?|measurements?|observations?)\b",
                               "scorebron", sentence, flags=re.I)
+            # A bare quantified continuation has the same source subject.
+            # Require a following predicate; an explicitly named different
+            # subject must not be rewritten into a score claim.
+            sentence = re.sub(r"\b(?:alle\s+(?:drie|3)|all\s+(?:three|3))\b"
+                              r"(?=\s+(?:zijn|waren|worden|are|were)\b)",
+                              "scorebronnen", sentence, flags=re.I)
         for claim in _SCORE_CURRENT.finditer(sentence):
             prefix = sentence[max(0, claim.start()-100):claim.start()]
             # Preparatory checks, missing-current explanations and hypothetical

@@ -235,8 +235,8 @@ class FinnResponsesReadExecutor:
                     selector["pair"] = self.named_personal_pair
             if read_tool == "read_portfolio" and (call.name in {
                 "get_profile_portfolio_and_bots", "get_personal_asset_outlook",
-            } or (call.name == "get_active_plan_and_strategy"
-                  and "read_portfolio" in call.personal_context_reads)
+                "get_active_plan_and_strategy",
+            }
             or call.evaluation_operation_id in {
                 "evaluate_plan", "evaluate_setup", "evaluate_strategy", "evaluate_bot",
             }):

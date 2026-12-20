@@ -1925,13 +1925,16 @@ def fixed_execution_amount_scope_gap(answer,evidence):
         if not re.search(fixed,nearby,re.I):continue
         last_fixed=list(re.finditer(fixed,nearby,re.I))
         generic_extra=r'(?:een|elke|iedere|nog\s+een|any|an?|every)\s+(?:extra|aanvullende|verdere|additional|further)\s+(?:koop|aankoop|inleg|buy|purchase|investment)'
-        rule=r'(?:die|deze|vaste|this|that)\s+(?:regel|rule)'
+        rule=r'(?:die|deze|vaste|this|that)\s+(?:bedrag[- ]?)?(?:regel|rule)'
         for claim in re.finditer(rf'\b{generic_extra}\s+[^.!?;]{{0,150}}\b{rule}\b',clause,re.I):
             antecedent=nearby[last_fixed[-1].end():len(nearby)-len(clause)+claim.start()] if last_fixed else ''
             if re.search(r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b',antecedent,re.I):continue
             text=claim[0]
-            if not re.search(r'\b(?:afwijking|in\s+strijd|buiten|wijkt|breekt|schendt|break\w*|violat\w*|deviat\w*)\b',text,re.I):continue
+            if not re.search(r'\b(?:afwijking|in\s+strijd|buiten|wijkt|breekt|schendt|overtre\w*|break\w*|violat\w*|deviat\w*)\b',text,re.I):continue
             if re.search(r'\b(?:geen\s+|niet\s+(?:per\s+se\s+)?(?:een\s+)?|not\s+(?:a\s+)?|no\s+)(?:afwijking|in\s+strijd|buiten|violation|deviation)\b|\bwijkt\s+niet\b|\bdoes\s+not\s+(?:violate|break|deviate)\b',text,re.I):continue
+            return 'fixed_execution_amount_extended_to_total_rule'
+        causal_ban=re.search(r'\b(?:daarom|dus|therefore|thus)\b[^.!?;]{0,40}\b(?:mag|mogen|kan|kun|cannot|must|may)\b[^.!?;]{0,30}\b(?:geen|niet|no|not)\b[^.!?;]{0,30}\b(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I)
+        if causal_ban and not re.search(r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b',nearby[:len(nearby)-len(clause)+causal_ban.start()],re.I):
             return 'fixed_execution_amount_extended_to_total_rule'
         for claim in re.finditer(rf'\b{fixed}\b[^.!?;]{{0,65}}\b(?:betekent|houdt\s+in|means|implies)\b[^.!?;]{{0,80}}\b(?:geen|niet|no|cannot)\b[^.!?;]{{0,50}}\b(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I):
             if re.search(r'\b(?:betekent|houdt\s+in|means|implies)\s+(?:dus\s+)?(?:niet|not)\b',claim[0],re.I):continue

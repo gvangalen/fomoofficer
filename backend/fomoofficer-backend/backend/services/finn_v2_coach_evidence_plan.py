@@ -1635,7 +1635,8 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     coach=contract.get('coach_evidence_plan') or {}
     if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
             or not (coach.get('personal_plan_advice') or continued_setup_id is not None
-                    and asks_about_bot_plan_lineage(question))
+                    and (asks_about_bot_plan_lineage(question) or _ordinary_current_request_consumed(
+                        ' '.join(question.casefold().split()), r'(?!)', continued=True)))
             or not set(coach.get('topics') or ()).intersection({'setup','bot','portfolio'})):
         return None
     targets = contract.get('targets') or []

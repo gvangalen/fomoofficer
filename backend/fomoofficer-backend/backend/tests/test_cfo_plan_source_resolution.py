@@ -239,7 +239,8 @@ def test_plan_only_read_does_not_mint_a_model_selected_bot_focus():
     inventory['setups'][0]['linked_strategies']=[]
     q='Ik bedoel mijn SOL/EUR-plan, niet SOL/USDT. Wat is nu de eerste controle?'
     out=resolve_current_plan_sources(q,rows,contract(q,rows));text=render_resolved_plan_sources(out)
-    assert out['status']=='unique_current_parent' and text
+    assert out['status']=='conflicting_relevant_sources' and text
+    assert not out['bot_bound'] and 'spreken elkaar tegen' in text
     cert=verified_plan_source_subject(out,text,7)
     assert cert['subject_kind']=='saved_plan' and 'bot_id' not in cert and 'strategy_id' not in cert
     why='Waarom gebruikt deze bot juist die scoreband? Lees alleen.'
@@ -303,3 +304,75 @@ def test_inventory_child_strategy_conflict_cannot_mint_bot_focus(field,value):
     out=resolve_current_plan_sources(question,rows,contract(question,rows),previous=previous(rows),owner_user_id=7,conversation_id='plan-sources')
     assert out['status']=='unresolved_subject'
     assert verified_plan_source_subject(out,'Eigen plan SOL/EUR',7) is None
+
+
+@pytest.mark.parametrize('defect',['new_parent','missing_parent','different_identity','duplicate_sid'])
+@pytest.mark.parametrize('kind',['first_check','rule_origin'])
+def test_inventory_projection_conflicts_cannot_certify_a_plan(defect,kind):
+    rows=sources('SOL','EUR',1)
+    inventory=next(row for row in rows if row['scope']=='read_saved_setup_inventory')
+    narrow=deepcopy(inventory);narrow['data']['asset_filter']='SOL';narrow['data']['timeframe_filter']='4H'
+    if defect=='new_parent':narrow['data']['setups'][0].update(setup_id=10,name='Andere setup')
+    elif defect=='missing_parent':narrow['data']['setups']=[];narrow['data']['setup_count']=0
+    elif defect=='different_identity':narrow['data']['setups'][0]['name']='Andere naam'
+    elif defect=='duplicate_sid':
+        other=deepcopy(inventory['data']['setups'][0]);other.update(pair='SOL/USDT',quote_currency='USDT',market_id=3,name='USDT-plan')
+        inventory['data']['setups'].append(other);inventory['data']['setup_count']=2
+    rows.append(narrow)
+    q=('Ik bedoel mijn SOL/EUR-plan. Wat is nu de eerste controle?' if kind=='first_check' else 'Waarom gebruikt deze bot juist die scoreband? Lees alleen.')
+    out=resolve_current_plan_sources(q,rows,contract(q,rows),previous=previous(rows),owner_user_id=7,conversation_id='plan-sources')
+    assert out['status']!='unique_current_parent'
+    if defect in {'duplicate_sid','different_identity'}:
+        assert verified_plan_source_subject(out,'Eigen plan SOL/EUR',7) is None
+
+
+@pytest.mark.parametrize('filtered_time',['4H','1D'])
+def test_coherent_timeframe_projection_preserves_unique_pair_parent(filtered_time):
+    rows=sources('SOL','EUR',1)
+    inventory=next(row for row in rows if row['scope']=='read_saved_setup_inventory')
+    narrow=deepcopy(inventory);narrow['data']['asset_filter']='SOL';narrow['data']['timeframe_filter']=filtered_time
+    if filtered_time=='1D':narrow['data']['setups']=[];narrow['data']['setup_count']=0
+    rows.append(narrow)
+    q='Ik bedoel mijn SOL/EUR-plan. Wat is nu de eerste controle?'
+    out=resolve_current_plan_sources(q,rows,contract(q,rows))
+    assert out['status']=='unique_current_parent'
+
+
+def test_explicit_held_pair_can_use_its_complete_quote_filtered_inventory():
+    rows=sources('SOL','USDT',3)
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')
+    inventory.update(asset_filter='SOL',quote_currency_filter='USDT')
+    q='Hoe staat mijn SOL/USDT Paper-positie ervoor en wat zou jij in mijn situatie doen?'
+    out=resolve_current_plan_sources(q,rows,contract(q,rows))
+    assert out['status']=='unique_current_parent'
+    cert=verified_plan_source_subject(out,render_resolved_plan_sources(out),7)
+    assert cert['pair']=='SOL/USDT' and cert['bot_id']==7
+    inventory['quote_currency_filter']='EUR'
+    assert resolve_current_plan_sources(q,rows,contract(q,rows))['status']=='unresolved_subject'
+
+
+@pytest.mark.parametrize('extra',['',' Gebruik daarvoor Groei.',' Koop nu voor 10 euro.'])
+def test_style_continuation_reuses_whole_request_proof_without_promoting_unknown_targets(extra):
+    from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+    rows=sources('SOL','EUR',1)
+    q='Waarom past dat bij mijn voorzichtige handelsstijl?'+extra
+    turn=contract(q,rows)
+    turn['coach_evidence_plan']=dict(topics=['profile','setup','score','portfolio','bot'],personal_plan_advice=False)
+    out=ordinary_coach_recovery_subject(q,turn,tuple(rows),continued_setup_id=9)
+    if extra:assert out is None
+    else:assert out and out[0]==9
+
+
+def test_bound_prior_bot_cannot_erase_a_failed_current_inventory_graph():
+    rows=sources();prior=previous(rows)
+    prior['verified_setup_subject'].update(subject_kind='paper_bot',bot_id=7,strategy_id=11,pair='SOL/EUR',quote_currency='EUR',market_id=1)
+    prior['tool_trace']=({'result':{'results':deepcopy(rows)}},)
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')
+    inventory['setups'][0]['linked_strategies'][0]['setup_id']=999
+    q='Waarom gebruikt deze bot juist die scoreband? Lees alleen.'
+    out=resolve_current_plan_sources(q,rows,contract(q,rows),previous=prior,owner_user_id=7,conversation_id='plan-sources')
+    assert out['status']=='conflicting_relevant_sources' and not out['bot_bound']
+    text=render_resolved_plan_sources(out)
+    assert 'spreken elkaar tegen' in text
+    cert=verified_plan_source_subject(out,text,7)
+    assert cert is None or cert['subject_kind']=='saved_plan' and 'bot_id' not in cert

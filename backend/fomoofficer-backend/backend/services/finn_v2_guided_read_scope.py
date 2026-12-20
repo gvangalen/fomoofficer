@@ -1192,8 +1192,66 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
         evidence=evidence,question=question,user_time_zone=user_time_zone,portfolio_bot_id=prior_bot)
 
 
+def _inventory_projection_conflicts(evidence):
+    """Compare complete owner collections and their declared filtered subsets.
+
+    A subset cannot prove global uniqueness, but its positive rows and its
+    complete absence claims must still agree with a covering collection.
+    """
+    filters = (('asset_filter', 'symbol'), ('quote_currency_filter', 'quote_currency'),
+               ('timeframe_filter', 'timeframe'))
+    identity = ('setup_id', 'name', 'symbol', 'pair', 'quote_currency', 'market_id')
+    inventories, identities, conflicts = [], {}, set()
+    for item in evidence:
+        if item.get('scope') != 'read_saved_setup_inventory' or item.get('status') != 'completed':
+            continue
+        data = item.get('data')
+        if (not isinstance(data, dict) or data.get('complete') is not True
+                or not isinstance(data.get('setups'), list) or type(data.get('setup_count')) is not int
+                or data['setup_count'] != len(data['setups'])
+                or any(not isinstance(row, dict) for row in data['setups'])
+                or any(key not in data or data[key] is not None and not isinstance(data[key], str)
+                       for key, _ in filters)):
+            conflicts.add('shape')
+            continue
+        seen = set()
+        for row in data['setups']:
+            sid = row.get('setup_id')
+            if type(sid) is not int or sid <= 0 or sid in seen:
+                conflicts.add('identity')
+                continue
+            seen.add(sid)
+            values = tuple((type(row.get(key)), row.get(key)) for key in identity)
+            if sid in identities and identities[sid] != values:
+                conflicts.add('identity')
+            identities[sid] = values
+        if any(data[key] is not None and any(row.get(field) != data[key] for row in data['setups'])
+               for key, field in filters):
+            conflicts.add('membership')
+        inventories.append(data)
+    for covering in inventories:
+        for subset in inventories:
+            if not all(covering[key] is None or covering[key] == subset[key] for key, _ in filters):
+                continue
+            projected = {row['setup_id']: row for row in covering['setups']
+                         if type(row.get('setup_id')) is int and all(
+                             subset[key] is None or row.get(field) == subset[key] for key, field in filters)}
+            actual = {row['setup_id']: row for row in subset['setups'] if type(row.get('setup_id')) is int}
+            if projected.keys() != actual.keys():
+                conflicts.add('membership')
+            for sid in projected.keys() & actual.keys():
+                for key in ('min_benchmark_score', 'max_benchmark_score'):
+                    if key in projected[sid] and key in actual[sid] and projected[sid][key] != actual[sid][key]:
+                        left, right = _number(projected[sid][key]), _number(actual[sid][key])
+                        if left is None or right is None or Decimal(left.replace(',', '.')) != Decimal(right.replace(',', '.')):
+                            conflicts.add('membership')
+    return conflicts
+
+
 def _unique_pair_inventory_parent(evidence, asset, quote):
     """An exact pair selects a plan only when complete owner reads prove uniqueness."""
+    if _inventory_projection_conflicts(evidence):
+        return None
     parents = []
     filters = (('asset_filter', 'symbol'), ('quote_currency_filter', 'quote_currency'),
                ('timeframe_filter', 'timeframe'))
@@ -1280,6 +1338,9 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
         return outcome
     setups=[row['data'] for row in evidence if row.get('scope')=='read_active_setup'
         and row.get('status')=='completed' and isinstance(row.get('data'),dict)]
+    inventory_conflicts = _inventory_projection_conflicts(evidence)
+    if 'identity' in inventory_conflicts:
+        return outcome
     pairs=positive_trading_pair_mentions(question)
     prior=None
     held_certificate=None
@@ -1303,10 +1364,13 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
             if Decimal(qty.replace(',','.'))>0:held.append(bot)
         if len(held)!=1:return outcome
         bid=held[0].get('bot_id');sid=held[0].get('setup_id')
-        # All-quote owner inventory is required for an implicit held focus.
+        # All quotes are needed for an implicit focus. An explicit positive
+        # pair can also be proved by a complete inventory of that exact pair.
+        explicit_quote = next(iter(pairs))[1] if len(pairs)==1 and next(iter(pairs))[0]==asset else None
         inventories=tuple(row for row in evidence if row.get('scope')!='read_saved_setup_inventory'
             or isinstance(row.get('data'),dict) and row['data'].get('asset_filter') in (None,asset)
-            and row['data'].get('quote_currency_filter') is None and row['data'].get('timeframe_filter') is None)
+            and row['data'].get('quote_currency_filter') in ((None,explicit_quote) if explicit_quote else (None,))
+            and row['data'].get('timeframe_filter') is None)
         held_certificate=_paper_inventory_parent(inventories,bots,selected_setup_id=sid,selected_bot_id=bid,allow_scoped_inventory=True)
         if not held_certificate:return outcome
         pair=held_certificate['pair']
@@ -1386,6 +1450,11 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     current_child=(linked[0]['bot_id'],strategy_id)
     if kind=='held_position' and current_child!=(bid,held[0]['strategy_id']):return outcome
     inventory_child=_unique_plan_inventory_child(evidence,parent)
+    current_graph_conflict = inventory_child is None and any(
+        item.get('scope')=='read_saved_setup_inventory' and item.get('status')=='completed'
+        and isinstance(item.get('data'),dict) and any(
+            isinstance(row,dict) and row.get('setup_id')==sid
+            for row in item['data'].get('setups') or ()) for item in evidence)
     prior_child=None
     if kind not in {'first_check','held_position'}:
         if prior_certificate.get('subject_kind')=='paper_bot':
@@ -1402,8 +1471,8 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     if kind in {'rule_origin','alternative_rule_origin'}:
         expected_child=prior_child or inventory_child
         if expected_child is None or expected_child!=current_child or prior_child and inventory_child and prior_child!=inventory_child:return outcome
-    bot_bound=(kind=='held_position' or current_child==inventory_child or current_child==prior_child)
-    conflicts=[]
+    bot_bound=not current_graph_conflict and (kind=='held_position' or current_child==inventory_child or current_child==prior_child)
+    conflicts=['read_saved_setup_inventory'] if inventory_conflicts or current_graph_conflict else []
     for scope in ('read_active_setup','read_asset_scores','read_setup_market_matches'):
         rows=[row['data'] for row in selected if row.get('scope')==scope and row.get('status')=='completed' and isinstance(row.get('data'),dict)]
         keys=('min_benchmark_score','max_benchmark_score') if scope=='read_active_setup' else None
@@ -1422,7 +1491,8 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     if any(any(inv!=group[0] for inv in group[1:]) for group in inventory_groups.values()):conflicts.append('read_saved_setup_inventory')
     return dict(status='conflicting_relevant_sources' if conflicts else 'unique_current_parent',kind=kind,
         parent={**parent,'bot_id':linked[0]['bot_id'],'strategy_id':strategy_id},evidence=selected,
-        conflicts=tuple(sorted(set(conflicts))),origin=origin,bot_bound=bot_bound,topics=tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ()))
+        conflicts=tuple(sorted(set(conflicts))),origin=origin,bot_bound=bot_bound,inventory_graph_conflict=current_graph_conflict,
+        topics=tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ()))
 
 
 def render_resolved_plan_sources(resolution,*,user_time_zone=None):
@@ -1437,6 +1507,11 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
             evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-planvoorwaarden? Lees alleen.',
             selected_setup_id=parent['setup_id'],user_time_zone=user_time_zone)
         if body:
+            if kind=='score_snapshot_fit':
+                body=body.rsplit('Volgende controle:',1)[0].rstrip()
+                return ('Een nieuw uitleesmoment bewijst niet dat alle indicatoren opnieuw zijn waargenomen. '
+                        'De toets hieronder geldt uitsluitend voor de laatst beschikbare momentopname. Voor een beoordeling van dit moment moeten de indicatorbronnen eerst opnieuw worden gecontroleerd. '+body+
+                        '\nVolgende controle: controleer de bronupdates en een eventuele herberekening van de benchmark. Toets een daarna verkregen momentopname aan alle opgeslagen scoregrenzen en overige setupvoorwaarden.')
             return (f"Je huidige Paper-positie is via bot {parent['bot_id']} gekoppeld aan setup ‘{name}’ ({pair}). "
                     "Dit bewijst het aankoop-paar van een eerdere order niet. "+body) if kind=='held_position' else ("Een nieuw uitleesmoment bewijst niet dat alle indicatoren opnieuw zijn waargenomen. "+body if kind=='score_snapshot_fit' else body)
     lines=[f"Deze Paper-bot (bot {parent['bot_id']}) volgt setup ‘{name}’ ({pair}) via zijn gekoppelde strategie."]
@@ -1458,7 +1533,9 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
     if kind in {'rule_origin','alternative_rule_origin'}:
         lines.append('De scorevoorwaarde staat op deze opgeslagen setup. Een andere setup krijgt daardoor niet automatisch zeggenschap over deze bot. De gelezen koppeling bewijst niet waarom juist deze grenzen oorspronkelijk zijn gekozen.')
     if 'read_saved_setup_inventory' in conflicts:
-        lines.append('De huidige setup-inventarissen spreken elkaar tegen; ik kan de andere scoreband daardoor niet als huidige regel bevestigen.')
+        lines.append('De gelezen setup-inventaris en directe bot-/strategiekoppeling spreken elkaar tegen; ik kan die koppeling daardoor niet als eensluidend bevestigen.'
+                     if resolution.get('inventory_graph_conflict') else
+                     'De huidige setup-inventarissen spreken elkaar tegen; ik kan de andere scoreband daardoor niet als huidige regel bevestigen.')
         invs=[row['data'] for row in resolution['evidence'] if row.get('scope')=='read_saved_setup_inventory'
             and row.get('status')=='completed' and isinstance(row.get('data'),dict) and isinstance(row['data'].get('setups'),list)]
         for inv in invs:

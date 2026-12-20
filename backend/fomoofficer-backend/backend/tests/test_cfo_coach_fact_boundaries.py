@@ -1461,3 +1461,39 @@ def test_fixed_amount_scope_retains_real_per_execution_and_other_rule_explanatio
     from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
     rows=deepcopy(evidence());next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
     assert fixed_execution_amount_scope_gap(good,rows) is None
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10 per uitvoering. Daarom mag je geen extra aankoop doen.',
+    'Je plan gebruikt een vast bedrag van €10. Bij iedere extra aankoop overtreed je dus de vaste bedragregel.',
+])
+def test_fixed_execution_size_does_not_authorize_a_causal_cumulative_ban(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_extended_to_total_rule'
+    q='Wat betekent mijn opgeslagen SOL/EUR-plan voor mijn volgende stap? Lees alleen.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.text!=draft
+
+
+@pytest.mark.parametrize('claim', ['Alle drie zijn als actueel geverifieerd.', 'Alle 3 zijn actueel.', 'All three are verified current.'])
+def test_component_policy_freshness_does_not_make_anaphoric_components_current(claim):
+    from backend.tests.test_cfo_score_temporality import score_evidence
+    from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported
+    rows=score_evidence(pair='SOL/EUR')
+    draft='De SOL/EUR-score is 41,7. De deelscores zijn markt 30, macro 20 en technisch 100. '+claim
+    assert not score_snapshot_claims_supported(draft,rows)
+
+
+@pytest.mark.parametrize('claim', [
+    'De SOL/EUR-score is een momentopname. Alle drie zijn niet als actueel geverifieerd.',
+    'De SOL/EUR-score is een momentopname. Zijn alle drie actueel geverifieerd?',
+    'De SOL/EUR-score is een momentopname. De drie koersquotes staan apart. Alle drie zijn actueel geverifieerd.',
+])
+def test_component_anaphora_keeps_negation_questions_and_separate_quote_subjects(claim):
+    from backend.tests.test_cfo_score_temporality import score_evidence
+    from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported
+    assert score_snapshot_claims_supported(claim,score_evidence(pair='SOL/EUR'))
