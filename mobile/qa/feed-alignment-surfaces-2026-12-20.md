@@ -30,3 +30,7 @@ Independent targeted QA: **PASS on frozen source0761bf1e0**.
 - Physical native screens remain unverified; the signed artifact is ready as recorded above.
 
 No main merge or production deployment is part of this followup. This report does not imply CFO content acceptance or full mobile functional parity.
+
+## Native followup
+
+The later physical iPhone inspection and installation supersede the earlier unavailable-device state; see `iphone-visual-review-2026-12-20.md`. That report separates the native0761 observations from the final7cc4 color-only correction and its on-device recheck.
