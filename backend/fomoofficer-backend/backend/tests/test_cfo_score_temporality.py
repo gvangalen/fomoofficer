@@ -1104,7 +1104,7 @@ def test_correct_oldest_footer_cannot_mask_a_wrong_measurement_basis_zone(pair,m
         assert not current_source_moments_supported(prefix+wrong+footer,rows,question=f"Wat betekent mijn {pair}-plan?")
 
 
-@pytest.mark.parametrize("pointer",["De drie onderdelen","Die onderdelen","Alle componenten","The three components","Alle drie scoreonderdelen","Alle drie benchmarkscoreonderdelen"])
+@pytest.mark.parametrize("pointer",["De drie onderdelen","Die onderdelen","Alle componenten","The three components","Alle drie scoreonderdelen","Alle drie benchmarkscoreonderdelen","De drie bronnen","Alle drie metingen","The three sources"])
 def test_component_policy_snapshot_is_not_newly_verified_via_a_parts_pointer(pointer):
     rows=score_evidence(pair="SOL/EUR")
     answer=f"De SOL/EUR-score is 41,7. {pointer} zijn als actueel geverifieerd. De oudste indicatorbron is van 17 december 2026 om 01:00 CET."

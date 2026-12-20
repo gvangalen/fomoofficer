@@ -1084,7 +1084,8 @@ def score_snapshot_claims_supported(
             # not evidence that each component was newly measured. A named
             # quote/report/account subject above resets this pointer.
             sentence = re.sub(r"\b(?:de|die|deze|alle|the|these|all)\s+"
-                              r"(?:(?:drie|3|three)\s+)?(?:onderdelen|componenten|components|parts)\b",
+                              r"(?:(?:drie|3|three)\s+)?(?:onderdelen|componenten|components|parts|"
+                              r"bron(?:nen)?|meting(?:en)?|waarneming(?:en)?|sources?|measurements?|observations?)\b",
                               "scorebron", sentence, flags=re.I)
         for claim in _SCORE_CURRENT.finditer(sentence):
             prefix = sentence[max(0, claim.start()-100):claim.start()]

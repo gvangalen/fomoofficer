@@ -4,6 +4,27 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Latest local corrective batch (20 December 2026)
+
+Frozen bf6b0f4cc backend: 8725 passed, 11 existing skips, no failures.
+Real provider: 39 journeys / 78 turns, raw 72/78, CLI 1; all non-quality
+checks true. Original artifact SHA256
+f6e8629dc41bc60e7e558b4edce14ca147906ced9e9e732c14eee9111e9370f7.
+Independent ALL78 verdict: NOT_ACCEPTED_LOCAL, 76/78. The raw flags and
+individual unchanged-rubric assessments are retained in the
+[full review](../operations/cfo-score-band-provider-all78-bf6b0f4cc-qa.md).
+
+The next correction reuses the existing selected-setup recovery for an exact
+literal owner-resolved setup choice, requiring a complete unfiltered owner
+inventory with one canonical name. Unknown, duplicated or filtered-only names
+still clarify. It also extends the existing score-source temporal pointer
+grammar to quantified sources/measurements; a correct oldest-source footer
+cannot excuse a claim that snapshot components were newly verified.
+Own red regressions reproduced both defects; focused 378 tests now pass.
+Fresh frozen source review, full backend/provider and worker gates pending.
+No candidate, deployment or new live acceptance. Last verified public revision
+remains 79cdb2fa97f06e49de66c7a878207ece00ee339a; native remains unverified.
+
 ## Active CFO score-band and exact-pair repair (19 December 2026)
 
 Phase: `LOCAL_COHERENT_REPAIR_SOURCE_REVIEW_PENDING`. No candidate, new CI,

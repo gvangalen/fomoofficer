@@ -2682,6 +2682,12 @@ def _minimal_read_answer(
             if proof or (not mentioned_catalog_symbols(message) and account_portfolio_coaching_request(message)):
                 if recovered := source_bound_coach_recovery(ordinary_subject=proof):
                     return replace(recovered, reason="coach_score_condition_source_recovered")
+            if not coach_plan:
+                # A literal owner-resolved setup choice need not be an advice
+                # question. Reuse its existing exact-name/current-parent read
+                # recovery before asking the user to select that same plan.
+                if recovered := source_bound_coach_recovery():
+                    return replace(recovered, reason="saved_setup_score_condition_source_recovered")
         question = {
             "en": "Which saved plan should I check against its complete score range?",
             "de": "Welchen gespeicherten Plan soll ich mit seinem vollständigen Score-Bereich prüfen?",

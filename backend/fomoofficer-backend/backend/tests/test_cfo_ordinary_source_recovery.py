@@ -216,6 +216,7 @@ def test_complete_current_position_source_recovers_score_free_meaning_with_an_un
 def test_named_score_free_setup_does_not_repeat_saved_execution_amount():
     from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
     rows=current_rows();setup=next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory').update(asset_filter=None,quote_currency_filter=None)
     setup.update(min_benchmark_score=None,max_benchmark_score=None,setup_type='dca',dca_frequency='daily',dca_trigger_mode='calendar',saved_market_condition=dict(kind='none',effect='no_score_filter'))
     next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')['setups']=[dict(setup)]
     next(r['data'] for r in rows if r['scope']=='read_linked_strategy').update(base_amount=10,execution_mode='fixed',currency='EUR')
@@ -347,3 +348,27 @@ def test_targetless_explicit_pair_answer_keeps_same_chat_parent_when_sibling_quo
     previous=dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
         user_message=q,answer=answer.text,tool_trace=trace,turn_contract=c)
     assert verified_selected_setup(previous)==(9,'Eigen plan')
+
+
+@pytest.mark.parametrize('bad',[None,'unknown_name','duplicate_name','missing_inventory','filtered_inventory'])
+def test_exact_named_setup_selection_recovers_no_score_filter_in_the_full_controller(bad):
+    q='Onbekend plan' if bad=='unknown_name' else 'Eigen plan'
+    rows=current_rows(); setup=next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    setup.update(min_benchmark_score=None,max_benchmark_score=None,setup_type='dca',dca_frequency='daily',dca_trigger_mode='calendar',saved_market_condition=dict(kind='none',effect='no_score_filter'))
+    inventory=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')
+    inventory['setups']=[dict(setup)]
+    if bad!='filtered_inventory':inventory.update(asset_filter=None,quote_currency_filter=None)
+    if bad=='duplicate_name':inventory['setups'].append(dict(setup,setup_id=10,name='EIGEN  PLAN'));inventory['setup_count']=2
+    if bad=='missing_inventory':rows=[r for r in rows if r['scope']!='read_saved_setup_inventory']
+    next(r['data'] for r in rows if r['scope']=='read_linked_strategy').update(base_amount=10,execution_mode='fixed',currency='EUR')
+    c=contract(q); c.pop('coach_evidence_plan')
+    prepared=SimpleNamespace(response=SimpleNamespace(text='De score moet minstens 90 zijn om binnen je band te vallen.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    if bad:
+        assert answer.status=='clarification_required'
+    else:
+        assert answer.status=='completed',answer.reason
+        assert 'Eigen plan' in answer.text and 'geen opgeslagen scorefilter' in answer.text
+        assert 'dagelijkse' in answer.text and '10 EUR' in answer.text
+        assert '90–100' not in answer.text

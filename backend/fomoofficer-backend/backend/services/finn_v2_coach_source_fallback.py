@@ -1569,6 +1569,28 @@ def render_selected_setup_read_recovery(*, question, evidence, contract, locale=
             or str(contract.get("question") or question).strip().casefold() != question.strip().casefold()):
         return None
     asset = str((target.get("evidence") or {}).get("symbol") or "").upper()
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    normalized_name = FinnV2EntityResolutionService._normalized_name
+    inventories = [item["data"] for item in evidence
+                   if item.get("scope") == "read_saved_setup_inventory"
+                   and item.get("status") == "completed" and isinstance(item.get("data"),dict)]
+    owner_inventories = [row for row in inventories if row.get("complete") is True
+                        and {"asset_filter","quote_currency_filter","timeframe_filter"} <= row.keys()
+                        and all(row.get(key) is None for key in (
+                            "asset_filter","quote_currency_filter","timeframe_filter"))]
+    if not owner_inventories:
+        return None  # A literal label alone cannot disambiguate a filtered singleton.
+    for inventory in owner_inventories:
+        entries = inventory.get("setups")
+        if (not isinstance(entries,list) or inventory.get("setup_count") != len(entries)
+                or [row.get("setup_id") for row in entries if isinstance(row,dict)
+                    and normalized_name(row.get("name")) == normalized_name(name)] != [target["setup_id"]]):
+            return None
+    # A later covering projection must not contradict that unique owner label.
+    if any([row.get("setup_id") for row in inventory.get("setups") or [] if isinstance(row,dict)
+            and normalized_name(row.get("name")) == normalized_name(name)] != [target["setup_id"]]
+           for inventory in inventories if inventory.get("complete") is True):
+        return None
     setups = _rows(evidence, "read_active_setup", asset)
     strategies = _rows(evidence, "read_linked_strategy", asset)
     if len(setups) != 1 or len(strategies) != 1 or setups[0].get("name") != name:
