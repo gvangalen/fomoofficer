@@ -1,12 +1,14 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
+import { mobileReportCopy } from '../components/reports/mobileReportCopy';
 import desktopReflectionCopy from '../components/reports/desktopReflectionCopy.json';
 import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { TradeReviewList } from '../components/reports/TradeReviewList';
 import { useAuth } from '../auth/AuthProvider';
 import { ReportActions } from '../components/reports/ReportActions';
 import { useAnalysisResource } from '../hooks/useAnalysisResource';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -104,10 +106,24 @@ async function resolveReportPair<TMobile, TFull>(
   };
 }
 
-export function ReportScreen() {
-  const {user}=useAuth();
+/** Keep existing report/deep-link destinations compatible with the CFO hub. */
+export function ReportEntryScreen() {
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const route = useRoute<RouteProp<MainTabParamList, 'Report'>>();
+  useFocusEffect(useCallback(() => {
+    const params = route.params;
+    const section = params?.section === 'reviews' || (!params?.section && params?.tradeReviewId) ? 'reviews' : 'reports';
+    navigation.navigate('CFO', { ...params, section });
+  }, [navigation, route.params]));
+  return <View style={{ flex: 1 }}/>;
+}
+
+export function ReportScreen({ section }: { section: 'reports' | 'reviews' }) {
+  const {user}=useAuth();
+  const navigation = useNavigation<NavigationProp<MainTabParamList>>();
+  const route = useRoute<RouteProp<MainTabParamList, 'CFO'>>();
+  const activeTab = section;
+  const [reviewsVisited, setReviewsVisited] = useState(section === 'reviews' || Boolean(route.params?.tradeReviewId));
   const { openFinn } = useFinnOverlay();
   const [period, setPeriod] = useState<ReportPeriod>(route.params?.reportType || 'daily');
   const activeSymbol = route.params?.symbol ?? '';
@@ -116,6 +132,8 @@ export function ReportScreen() {
   const notificationType = route.params?.notificationType;
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const copy = mobileReportCopy[language];
+  useEffect(() => { if (section === 'reviews') setReviewsVisited(true); }, [section]);
   const periods: Array<{ id: ReportPeriod; label: string; short: string }> = [
     { id: 'daily', label: translate(language, 'report.periodTab.daily'), short: 'D' },
     { id: 'weekly', label: translate(language, 'report.periodTab.weekly'), short: 'W' },
@@ -180,42 +198,29 @@ export function ReportScreen() {
   );
   async function changePeriod(nextPeriod: ReportPeriod) {
     await triggerHaptic('selection');
-    if (reportDate) navigation.setParams({ reportDate: undefined, reportType: nextPeriod });
+    if (reportDate) navigation.setParams({ reportDate: undefined, reportType: nextPeriod, tradeReviewId: undefined });
     setPeriod(nextPeriod);
   }
 
   return (
     <ScreenContainer
       edgeToEdge={true}
-      contentInsetBottom={320}
+      scrollResetKey={section}
       refreshing={reportResource.refreshing}
       onRefresh={reportResource.refresh}
     >
-      <DesktopPageHeader page="report" />
-      <TradeReviewList key={`${user?.id}:${route.params?.tradeReviewId||0}`} initialReviewId={route.params?.tradeReviewId}/>
-      <ReportActions key={`${user?.id}:${period}:${reportDate||'latest'}:${language}`} period={period} date={reportResource.data.mobile?.report_date || (typeof reportResource.data.full?.report_date==='string'?reportResource.data.full.report_date:undefined)} onDate={date=>{navigation.setParams({reportDate:date,reportType:period});}} onGenerated={()=>{navigation.setParams({reportDate:undefined,reportType:period});reportResource.refresh();}} />
-      {reportResource.loading ? <LoadingSkeletonCard /> : null}
-
-      {!reportResource.loading ? (
-        <>
-          <ReflectionFinnSection activeSymbol={activeSymbol} period={period} />
-          <ReflectionTradingReportSection
-            periodItems={periods.map((item) => ({ key: item.id, label: item.label }))}
-            period={period}
-            report={report}
-            onChangePeriod={(value) => changePeriod(value)}
-          />
-          {reportResource.error && report.isUnavailable ? (
-            <InsightCard
-              label={translate(language, `report.period.${period}`)}
-              title={translate(language, 'report.unavailableHeadline')}
-              body={reportResource.error.message}
-              tone="warning"
-              cta={translate(language, 'portfolio.syncRefresh')}
-            />
-          ) : null}
-        </>
-      ) : null}
+      <DesktopPageHeader page="report" title={copy[section]} />
+      <ResourceStatus loading={reportResource.loading} refreshing={reportResource.refreshing} failed={Boolean(reportResource.error) || (reportResource.ready && !reportResource.data.mobile && !reportResource.data.full)} received={Boolean(reportResource.data.mobile || reportResource.data.full)} updatedAt={reportResource.updatedAt}/>
+      <View style={{ display: activeTab === 'reports' ? 'flex' : 'none', gap: 12 }}>
+        <SegmentedControl compact items={periods.map(item => ({ key: item.id, label: item.label }))} selected={period} onChange={changePeriod} />
+        <ReportActions key={`${user?.id}:${period}:${reportDate||'latest'}:${language}`} period={period} loading={reportResource.loading} date={reportResource.data.mobile?.report_date || (typeof reportResource.data.full?.report_date==='string'?reportResource.data.full.report_date:undefined)} onDate={date=>{navigation.setParams({reportDate:date,reportType:period,tradeReviewId:undefined});}} onGenerated={()=>{navigation.setParams({reportDate:undefined,reportType:period,tradeReviewId:undefined});reportResource.refresh();}} />
+        {reportResource.loading ? <LoadingSkeletonCard /> : <>
+          <ReflectionTradingReportSection key={`${period}:${reportDate || 'latest'}`} report={report} />
+          {reportResource.error && report.isUnavailable ? <Pressable accessibilityRole="button" onPress={reportResource.refresh} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>{translate(language, 'portfolio.syncRefresh')}</Text></Pressable> : null}
+          <ReflectionFinnSection key={`${user?.id}:${period}:${activeSymbol}:${language}`} activeSymbol={activeSymbol} period={period} />
+        </>}
+      </View>
+      {reviewsVisited || section === 'reviews' ? <View style={{ display: activeTab === 'reviews' ? 'flex' : 'none' }}><TradeReviewList key={user?.id} initialReviewId={route.params?.tradeReviewId}/></View> : null}
 
     </ScreenContainer>
   );
@@ -230,6 +235,7 @@ function ReflectionFinnSection({
 }) {
   const { appearance, language } = useAppPreferences();
   const reflectionCopy=desktopReflectionCopy[language as keyof typeof desktopReflectionCopy]||desktopReflectionCopy.nl;
+  const copy = mobileReportCopy[language];
   const colors = preferenceColors(appearance);
   const defaultKey: FinnReflectionKey = period === 'weekly' ? 'week' : 'today';
   const [activeKey, setActiveKey] = useState<FinnReflectionKey>(defaultKey);
@@ -237,6 +243,9 @@ function ReflectionFinnSection({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cache, setCache] = useState<Record<string, FinnReflectionResponse>>({});
+  const requestLock = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   useEffect(() => {
     setActiveKey(defaultKey);
@@ -254,7 +263,8 @@ function ReflectionFinnSection({
   const presentation = reflection ? buildFinnReflectionPresentation(reflection) : null;
 
   const loadReflection = useCallback(async (force = false) => {
-    if (!force && cache[cacheKey]) return;
+    if (requestLock.current || (!force && cache[cacheKey])) return;
+    requestLock.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -268,24 +278,24 @@ function ReflectionFinnSection({
         undefined,
         'new',
       );
+      if (!alive.current) return;
       setCache((current) => ({
         ...current,
         [cacheKey]: mapFinnReflectionEnvelope(envelope),
       }));
     } catch (nextError) {
-      setError(nextError instanceof Error ? nextError.message : 'CFO reflection kon niet worden geladen.');
+      if (alive.current) setError(nextError instanceof Error ? nextError.message : reflectionCopy.noReportText);
     } finally {
-      setLoading(false);
+      requestLock.current = false;
+      if (alive.current) setLoading(false);
     }
-  }, [activeOption.prompt, activeSymbol, cache, cacheKey, period]);
+  }, [activeOption.prompt, activeSymbol, cache, cacheKey, period, reflectionCopy.noReportText]);
 
-  useEffect(() => {
-    void loadReflection();
-  }, [loadReflection]);
+
 
   return (
-    <View style={styles.reflectionSection}>
-      <View style={[styles.reflectionCard, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
+    <View style={{ borderTopWidth: 1, borderColor: colors.borderSubtle, paddingTop: 16 }}>
+      <View style={[styles.reflectionCard, { borderWidth: 0, paddingHorizontal: 0, borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
         <View style={styles.reflectionHeaderRow}>
           <View>
             <Text style={[styles.reflectionEyebrow, { color: theme.colors.accent }]}>{reflectionCopy.sectionEyebrow}</Text>
@@ -298,19 +308,24 @@ function ReflectionFinnSection({
           items={primaryOptions}
           selected={activeKey}
           onChange={(value) => {
+            if (requestLock.current) return;
+            setError(null);
             setExpanded(false);
             setActiveKey(value as FinnReflectionKey);
           }}
         />
 
+        <Pressable accessibilityRole="button" disabled={loading} onPress={() => void loadReflection(true)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent, fontWeight: '600' }}>{loading ? copy.loadingReflection : reflection ? copy.refreshReflection : copy.loadReflection}</Text></Pressable>
+        {!reflection && !loading && !error ? <Text style={{ color: colors.textMuted, lineHeight: 21 }}>{reflectionCopy.description}</Text> : null}
+
         {loading && !reflection ? (
           <View style={[styles.reflectionConclusionBox, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
-            <Text style={[styles.reflectionConclusionBody, { color: colors.textMuted }]}>CFO reflection laden...</Text>
+            <Text style={[styles.reflectionConclusionBody, { color: colors.textMuted }]}>{copy.loadingReflection}</Text>
           </View>
         ) : null}
 
         {error && !reflection ? (
-          <InsightCard label="CFO" title="Reflection unavailable" body={error} tone="warning" cta="Retry" />
+          <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text>
         ) : null}
 
         {reflection ? (
@@ -318,18 +333,18 @@ function ReflectionFinnSection({
             <View
               style={[
                 styles.reflectionReportOverview,
-                { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted, marginTop: theme.spacing.md },
+                { borderWidth: 0, borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted, marginTop: theme.spacing.md },
               ]}
             >
               <View
-                style={[styles.reflectionFinnHeadlineCard, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
+                style={[styles.reflectionFinnHeadlineCard, { paddingHorizontal: 0, borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
               >
                 <Text style={[styles.reflectionReportOverviewLabel, { color: theme.colors.accent }]}>
-                  {activeOption.label.toUpperCase()}
+                  {primaryOptions.find(option => option.key === activeKey)?.label.toUpperCase()}
                 </Text>
                 <Text style={[styles.reflectionFinnHeadlineText, { color: colors.text }]}>{presentation?.headline ?? reflection.headline}</Text>
                 <Text style={[styles.reflectionFinnSupportText, { color: colors.textMuted }]}>
-                  {presentation?.support ?? 'CFO needs a few explicit decisions before it can identify a meaningful pattern.'}
+                  {presentation?.support ?? reflectionCopy.noReportText}
                 </Text>
               </View>
 
@@ -356,9 +371,9 @@ function ReflectionFinnSection({
 
                   <View style={[styles.reflectionFinnProgressWrap, { borderTopColor: colors.borderSubtle }]}>
                     <View style={styles.reflectionFinnProgressHeader}>
-                      <Text style={[styles.reflectionFinnProgressLabel, { color: colors.textDim }]}>Evidence collected</Text>
+                      <Text style={[styles.reflectionFinnProgressLabel, { color: colors.textDim }]}>{copy.evidence}</Text>
                       <Text style={[styles.reflectionFinnProgressValue, { color: colors.textDim }]}>
-                        {presentation.evidenceCount} of {presentation.evidenceTarget} decisions
+                        {presentation.evidenceCount} / {presentation.evidenceTarget}
                       </Text>
                     </View>
                     <View style={[styles.reflectionFinnProgressTrack, { backgroundColor: colors.borderSubtle }]}>
@@ -377,7 +392,7 @@ function ReflectionFinnSection({
                       { borderColor: colors.borderSubtle, backgroundColor: colors.surface },
                     ]}
                   >
-                    <Text style={[styles.reflectionFinnAsideLabel, { color: theme.colors.accent }]}>WHEN REFLECTION APPEARS</Text>
+                    <Text style={[styles.reflectionFinnAsideLabel, { color: theme.colors.accent }]}>{copy.reflectionContext}</Text>
                     <Text style={[styles.reflectionFinnAsideBody, { color: colors.textMuted }]}>{presentation.aside}</Text>
                   </View>
                 </>
@@ -399,15 +414,15 @@ function ReflectionFinnSection({
                   <Feather color={colors.textDim} name="file-text" size={16} />
                 </View>
                 <View style={styles.reflectionFinnActivityCopy}>
-                  <Text style={[styles.reflectionFinnActivityTitle, { color: colors.text }]}>Activity & evidence</Text>
+                  <Text style={[styles.reflectionFinnActivityTitle, { color: colors.text }]}>{copy.activity}</Text>
                   <Text style={[styles.reflectionFinnActivityBody, { color: colors.textMuted }]}>
-                    See the decisions and events behind this reflection
+                    {copy.activityHint}
                   </Text>
                 </View>
               </View>
               <View style={styles.reflectionFinnActivityMeta}>
                 <Text style={[styles.reflectionFinnActivityCount, { color: colors.textDim }]}>
-                  {presentation?.eventsCount ?? 0} events
+                  {presentation?.eventsCount ?? 0}
                 </Text>
                 <Feather color={colors.textDim} name={expanded ? 'chevron-down' : 'chevron-right'} size={18} />
               </View>
@@ -709,200 +724,34 @@ function ReflectionOverviewSection({ report }: { report: MappedReport }) {
   );
 }
 
-function ReflectionTradingReportSection({
-  onChangePeriod,
-  period,
-  periodItems,
-  report,
-}: {
-  onChangePeriod: (period: ReportPeriod) => void;
-  period: ReportPeriod;
-  periodItems: Array<{ key: ReportPeriod; label: string }>;
-  report: MappedReport;
-}) {
+function ReflectionTradingReportSection({ report }: { report: MappedReport }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const scoreItems = report.scores.slice(0, 4);
-  const sectionRows = report.fullSections.slice(0, 6);
-  const reportTitle = reflectionReportTitle(report.periodLabel);
-  const [reportExpanded, setReportExpanded] = useState(true);
-
-  return (
-    <View style={styles.reflectionSection}>
-      <View style={[styles.reflectionCard, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
-        <Text style={[styles.reflectionReportLabel, { color: theme.colors.accent }]}>
-          {translate(language, 'report.tradingReport')}
-        </Text>
-        <Text style={[styles.reflectionReportSub, { color: colors.textMuted }]}>
-          {translate(language, 'report.tradingReportSubtitle')}
-        </Text>
-
-        <SegmentedControl
-          compact
-          items={periodItems}
-          selected={period}
-          onChange={(value) => onChangePeriod(value as ReportPeriod)}
-        />
-
-        <View
-          style={[
-            styles.reflectionReportOverview,
-            { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted },
-          ]}
-        >
-          <View style={styles.reflectionReportOverviewHeader}>
-            <View style={styles.reflectionReportOverviewLead}>
-              <View style={[styles.reflectionReportAccentBar, { backgroundColor: theme.colors.accent }]} />
-              <View style={styles.reflectionReportOverviewCopy}>
-                <Text style={[styles.reflectionReportOverviewLabel, { color: theme.colors.accent }]}>
-                  {translate(language, 'report.overviewLabel')}
-                </Text>
-                <Text style={[styles.reflectionReportOverviewTitle, { color: colors.text }]}>{reportTitle}</Text>
-                <View style={styles.reflectionReportOverviewMeta}>
-                  <Feather color={colors.textDim} name="calendar" size={13} />
-                  <Text style={[styles.reflectionReportOverviewMetaText, { color: colors.textDim }]}>
-                    {translate(language, 'report.periodMeta', { date: report.dateLabel })}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <View
-              style={[
-                styles.reflectionScoreCluster,
-                { borderColor: colors.borderSubtle, backgroundColor: colors.surface },
-              ]}
-            >
-              <View style={styles.reflectionScoreGrid}>
-                {scoreItems.map((score) => (
-                  <View key={score.label} style={[styles.reflectionScoreCell, { borderColor: colors.borderSubtle }]}>
-                    <View style={[styles.reflectionScoreIconWrap, { backgroundColor: softBackgroundForTone(score.tone) }]}>
-                      <Feather color={colorForTone(score.tone)} name={iconForScoreLabel(score.label)} size={13} />
-                    </View>
-                    <Text style={[styles.reflectionScoreLabel, { color: colors.textDim }]}>{score.label}</Text>
-                    <Text style={[styles.reflectionScoreValue, { color: colorForTone(score.tone) }]}>{score.value}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          </View>
-
-          <View style={[styles.reflectionReportOverviewFooter, { borderTopColor: colors.borderSubtle }]}>
-            <View style={styles.reflectionReportOverviewStatus}>
-              <Feather color={theme.colors.accent} name="info" size={13} />
-              <Text style={[styles.reflectionReportOverviewStatusText, { color: colors.textDim }]}>
-                {translate(language, 'report.validated')}
-              </Text>
-            </View>
-            <Text style={[styles.reflectionReportOverviewStatusMeta, { color: colors.textDim }]}>
-              {translate(language, 'report.updatedAt', { value: report.updatedAt })}
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setReportExpanded((current) => !current)}
-          style={[styles.reflectionReportToggle, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
-        >
-          <Text style={[styles.reflectionReportToggleText, { color: colors.text }]}>
-            {translate(language, reportExpanded ? 'report.hideFull' : 'report.showFull')}
-          </Text>
-          <Feather
-            color={colors.textDim}
-            name={reportExpanded ? 'chevron-up' : 'chevron-down'}
-            size={16}
-          />
-        </Pressable>
-
-        {reportExpanded ? (
-          <>
-            <Text style={[styles.reflectionReportIntro, { color: colors.text }]}>
-              {translate(language, 'report.greeting')}
-            </Text>
-            <Text style={[styles.reflectionReportLead, { color: colors.textMuted }]}>
-              {translate(language, 'report.lead')}
-            </Text>
-            <Text style={[styles.reflectionReportSummary, { color: colors.textMuted }]}>
-              {report.summary || translate(language, 'report.unavailableBody')}
-            </Text>
-
-            {sectionRows.length > 0 ? (
-              <View style={styles.reflectionReportRows}>
-                {sectionRows.map((section, index) => (
-                  <View
-                    key={`${section.label}-${index}`}
-                    style={[
-                      styles.reflectionReportRow,
-                      { borderBottomColor: colors.borderSubtle },
-                      index === sectionRows.length - 1 && styles.reflectionReportRowLast,
-                    ]}
-                  >
-                    <View style={styles.reflectionReportRowLead}>
-                      <Feather
-                        color={colors.text}
-                        name={iconForReflectionSection(section.title)}
-                        size={15}
-                      />
-                      <View style={styles.reflectionReportRowCopy}>
-                        <Text style={[styles.reflectionReportRowMeta, { color: colors.textDim }]}>
-                          {section.label}
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={styles.reflectionReportExpanded}>
-                      {section.paragraphs.map((paragraph, paragraphIndex) => (
-                        <Text
-                          key={`${section.title}-${paragraphIndex}`}
-                          style={[styles.reflectionReportExpandedText, { color: colors.textMuted }]}
-                        >
-                          {paragraph}
-                        </Text>
-                      ))}
-                      {section.companions?.length ? (
-                        <View style={styles.reflectionReportCompanions}>
-                          {section.companions.slice(0, 1).map((companion, companionIndex) => (
-                            <ReflectionEmbeddedCompanion
-                              companion={companion}
-                              key={`${section.title}-${companion.type}-${companionIndex}`}
-                            />
-                          ))}
-                        </View>
-                      ) : null}
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <View style={[styles.reflectionConclusionBox, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
-                <Text style={[styles.reflectionConclusionBody, { color: colors.textMuted }]}>
-                  {translate(language, 'report.unavailableBody')}
-                </Text>
-              </View>
-            )}
-
-            <View style={[styles.reflectionConclusionBox, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
-              <Text style={[styles.reflectionConclusionTitle, { color: colors.text }]}>
-                {translate(language, 'report.conclusion')}
-              </Text>
-              <Text style={[styles.reflectionConclusionBody, { color: colors.textMuted }]}>
-                {report.conclusionTitle || report.outlook || translate(language, 'report.unavailableHeadline')}
-              </Text>
-            </View>
-
-            <View style={styles.reflectionReportFooter}>
-              <Text style={[styles.reflectionFooterMeta, { color: colors.textDim }]}>
-                {translate(language, 'report.lastReflection', { value: report.updatedAt })}
-              </Text>
-              <Text style={[styles.reflectionFooterMeta, { color: colors.success }]}>
-                {translate(language, 'report.allReviewed')}
-              </Text>
-            </View>
-          </>
-        ) : null}
-      </View>
+  const copy = mobileReportCopy[language];
+  const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set());
+  return <View style={{ gap: 16, minWidth: 0 }}>
+    <View style={{ borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 12 }}>
+      <Text style={{ color: colors.text, fontSize: 20, lineHeight: 26, fontWeight: '700' }}>{report.isUnavailable ? translate(language, 'report.unavailableHeadline') : copy.summary}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: 14, lineHeight: 22 }}>{report.summary || translate(language, 'report.unavailableBody')}</Text>
+      {!report.isUnavailable && report.scores.length > 0 ? <View style={{ borderTopWidth: 1, borderColor: colors.borderSubtle, paddingTop: 12, gap: 8 }}>
+        <Text style={{ color: colors.textDim, fontWeight: '600' }}>{copy.scores}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>{report.scores.map(score => <View key={score.label} style={{ minWidth: 100, flex: 1, gap: 4 }}><Text style={{ color: colors.textDim, fontSize: 12 }}>{language !== 'en' ? ({ Technical: 'Technisch', Market: 'Markt' } as Record<string, string>)[score.label] || score.label : score.label}</Text><Text style={{ color: colorForTone(score.tone), fontSize: 20, fontWeight: '700' }}>{score.value}/100</Text></View>)}</View>
+      </View> : null}
+      {!report.isUnavailable && report.outlook ? <View style={{ borderTopWidth: 1, borderColor: colors.borderSubtle, paddingTop: 12, gap: 6 }}><Text style={{ color: colors.text, fontWeight: '700' }}>{copy.attention}</Text><Text style={{ color: colors.textMuted, lineHeight: 22 }}>{report.outlook}</Text></View> : null}
     </View>
-  );
+    {!report.isUnavailable && report.fullSections.length > 0 ? <View style={{ gap: 4 }}>
+      <Text style={{ color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 4 }}>{copy.details}</Text>
+      {report.fullSections.map((section, index) => {
+        const expanded = expandedSections.has(index);
+        return <View key={`${section.title}-${index}`} style={{ borderBottomWidth: 1, borderColor: colors.borderSubtle }}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpandedSections(current => { const next = new Set(current); if (next.has(index)) next.delete(index); else next.add(index); return next; })} style={{ minHeight: 48, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Feather name={iconForReflectionSection(section.title)} size={18} color={colors.accent}/><Text style={{ flex: 1, minWidth: 0, color: colors.text, fontWeight: '600', lineHeight: 21 }}>{section.label || section.title}</Text><Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textDim}/>
+          </Pressable>
+          {expanded ? <View style={{ gap: 12, paddingBottom: 16 }}>{section.paragraphs.map((paragraph, paragraphIndex) => <Text key={paragraphIndex} style={{ color: colors.textMuted, lineHeight: 22 }}>{paragraph}</Text>)}{section.companions?.map((companion, companionIndex) => <ReflectionEmbeddedCompanion key={companionIndex} companion={companion}/>)}</View> : null}
+        </View>;
+      })}
+    </View> : null}
+  </View>;
 }
 
 function ReflectionEmbeddedCompanion({ companion }: { companion: ReportCompanion }) {
@@ -2271,23 +2120,6 @@ function formatDecisionMomentTitle(value: string) {
   return compactText(clean.charAt(0).toUpperCase() + clean.slice(1), 30);
 }
 
-function reflectionReportTitle(periodLabel: string) {
-  const clean = periodLabel.toLowerCase();
-  if (clean.includes('week')) return 'Weekly Report';
-  if (clean.includes('maand') || clean.includes('month')) return 'Monthly Report';
-  if (clean.includes('kwart') || clean.includes('quarter')) return 'Quarterly Report';
-  return 'Daily Report';
-}
-
-function iconForScoreLabel(label: string): keyof typeof Feather.glyphMap {
-  const clean = label.toLowerCase();
-  if (clean.includes('macro')) return 'globe';
-  if (clean.includes('technical')) return 'activity';
-  if (clean.includes('market')) return 'bar-chart-2';
-  if (clean.includes('setup')) return 'target';
-  return 'circle';
-}
-
 function iconForReflectionSection(title: string): keyof typeof Feather.glyphMap {
   const clean = title.toLowerCase();
   if (clean.includes('market')) return 'globe';
@@ -2332,14 +2164,6 @@ function colorForTone(tone: StatusTone) {
   if (tone === 'danger') return theme.colors.danger;
   if (tone === 'neutral') return theme.colors.textDim;
   return theme.colors.accent;
-}
-
-function softBackgroundForTone(tone: StatusTone) {
-  if (tone === 'success') return theme.colors.successSoft;
-  if (tone === 'warning') return theme.colors.warningSoft;
-  if (tone === 'danger') return theme.colors.dangerSoft;
-  if (tone === 'neutral') return theme.colors.surfaceMuted;
-  return theme.colors.accentSoft;
 }
 
 function compactText(value: string, maxLength: number) {

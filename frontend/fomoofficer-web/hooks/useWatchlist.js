@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useForegroundSync } from "./useForegroundSync";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { createWatchlistRequestTracker, watchlistCacheKey } from "@/lib/workspace/watchlistMembership.mjs";
 import { fetchWatchlist, addToWatchlist, removeFromWatchlist } from "@/lib/api/watchlist";
@@ -15,6 +16,7 @@ import {
 
 const WATCHLIST_CACHE_TTL_MS = 30_000;
 const activeWatchlistKeys = new Map();
+const inflightReads = new Map();
 const requestTracker = createWatchlistRequestTracker();
 
 export function invalidateWatchlist() {
@@ -51,6 +53,12 @@ function normalizeWatchlistItem(item) {
 }
 
 async function loadWatchlistShared(cacheKey, forceFresh = false) {
+  if (inflightReads.has(cacheKey)) return inflightReads.get(cacheKey);
+  const pending = readWatchlistShared(cacheKey, forceFresh);
+  inflightReads.set(cacheKey, pending);
+  try { return await pending; } finally { if (inflightReads.get(cacheKey) === pending) inflightReads.delete(cacheKey); }
+}
+async function readWatchlistShared(cacheKey, forceFresh = false) {
   if (!forceFresh && isCachedResourceFresh(cacheKey, WATCHLIST_CACHE_TTL_MS)) {
     return { data: getCachedResourceSnapshot(cacheKey, []).data || [], current: true };
   }
@@ -100,7 +108,7 @@ export function useWatchlist(options = {}) {
     const handleSync = () => loadWatchlist(true);
     const handleAuthScopeChanged = () => {
       activeCacheKeyRef.current = null;
-      requestTracker.next(cacheKey);
+      requestTracker.next(cacheKey); inflightReads.delete(cacheKey);
       clearCachedResource(cacheKey);
       setWatchlistState({ key: null, data: [] });
       setLoading(false);
@@ -111,12 +119,17 @@ export function useWatchlist(options = {}) {
     return () => {
       const remaining = (activeWatchlistKeys.get(cacheKey) || 1) - 1;
       if (remaining) activeWatchlistKeys.set(cacheKey, remaining);
-      else activeWatchlistKeys.delete(cacheKey);
+      else { activeWatchlistKeys.delete(cacheKey); requestTracker.next(cacheKey); inflightReads.delete(cacheKey); }
       unsubscribe();
       window.removeEventListener("watchlist-updated", handleSync);
       window.removeEventListener("tradamind:auth-scope-changed", handleAuthScopeChanged);
     };
   }, [autoLoad, authEpoch, cacheKey]);
+
+  useForegroundSync(async (current) => {
+    if (!cacheKey || activeCacheKeyRef.current !== cacheKey || !current()) return;
+    if (!isCachedResourceFresh(cacheKey, 3000)) await loadWatchlistShared(cacheKey, true);
+  }, autoLoad && Boolean(cacheKey), `${cacheKey}:${authEpoch}`);
 
   async function loadWatchlist(forceFresh = false) {
     if (!cacheKey || activeCacheKeyRef.current !== cacheKey) return [];
@@ -148,6 +161,7 @@ export function useWatchlist(options = {}) {
         window.removeEventListener("tradamind:auth-scope-changed", abortOnAuthChange);
       }
       if (activeCacheKeyRef.current !== cacheKey) return;
+      requestTracker.next(cacheKey); inflightReads.delete(cacheKey);
       await loadWatchlist(true);
       if (activeCacheKeyRef.current !== cacheKey) return;
       invalidateWatchlist();
@@ -170,6 +184,7 @@ export function useWatchlist(options = {}) {
         window.removeEventListener("tradamind:auth-scope-changed", abortOnAuthChange);
       }
       if (activeCacheKeyRef.current !== cacheKey) return;
+      requestTracker.next(cacheKey); inflightReads.delete(cacheKey);
       await loadWatchlist(true);
       if (activeCacheKeyRef.current !== cacheKey) return;
       invalidateWatchlist();

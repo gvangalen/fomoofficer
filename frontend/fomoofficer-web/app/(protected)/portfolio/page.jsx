@@ -7,6 +7,7 @@ import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContaine
 import { fetchBotTrades, fetchPortfolioSummary, fetchVerifiedPortfolioHistory, transferPaperCash } from "@/lib/api/botApi";
 import { getAssistantPreferences } from "@/lib/api/ai";
 import { openFinnContext } from "@/lib/finnCommandSearch";
+import { useForegroundSync } from "@/hooks/useForegroundSync";
 import { useAuth } from "@/components/auth/AuthProvider";
 import AllocationProposal from "@/components/portfolio/AllocationProposal";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/i18n";
@@ -34,6 +35,7 @@ function PortfolioPageInner() {
   const { t, locale } = useTranslation();
   const { user } = useAuth();
   const copy = t?.portfolioPage || {};
+  const ownerRef = useRef(user?.id); ownerRef.current = user?.id;
   const [environment, setEnvironment] = useState("live");
   const [loadedOverview, setLoadedOverview] = useState(null);
   const [loadedHistory, setLoadedHistory] = useState(null);
@@ -61,6 +63,7 @@ function PortfolioPageInner() {
     : null, [locale]);
 
   const load = useCallback(async () => {
+    const owner = user?.id;
     const sequence = ++requestSequence.current;
     setLoading(true);
     setError(null);
@@ -69,27 +72,38 @@ function PortfolioPageInner() {
         fetchPortfolioSummary(environment), fetchVerifiedPortfolioHistory(environment),
       ]);
       if (summary.status === "rejected") throw summary.reason;
-      if (sequence === requestSequence.current) {
-        setLoadedOverview({ environment, data: summary.value?.data || null });
-        setLoadedHistory({ environment, data: history.status === "fulfilled" ? history.value : null });
+      if (sequence === requestSequence.current && owner === ownerRef.current) {
+        setLoadedOverview({ ownerId: user?.id, environment, data: summary.value?.data || null });
+        setLoadedHistory({ ownerId: user?.id, environment, data: history.status === "fulfilled" ? history.value : null });
       }
     } catch (cause) {
-      if (sequence === requestSequence.current) {
+      if (sequence === requestSequence.current && owner === ownerRef.current) {
         setError(cause?.message || copy.loadError);
-        setLoadedOverview({ environment, data: null });
-        setLoadedHistory({ environment, data: null });
+        setLoadedOverview({ ownerId: user?.id, environment, data: null });
+        setLoadedHistory({ ownerId: user?.id, environment, data: null });
       }
     } finally {
-      if (sequence === requestSequence.current) setLoading(false);
+      if (sequence === requestSequence.current && owner === ownerRef.current) setLoading(false);
     }
-  }, [environment, copy.loadError]);
+  }, [environment, copy.loadError, user?.id]);
 
   useEffect(() => {
     load();
     window.addEventListener("portfolio:updated", load);
-    return () => window.removeEventListener("portfolio:updated", load);
+    return () => { requestSequence.current += 1; window.removeEventListener("portfolio:updated", load); };
   }, [load]);
-  useEffect(() => { setSelectedId(null); setTrades([]); }, [environment]);
+  useForegroundSync(async (current) => {
+    const sequence = requestSequence.current;
+    const [summary, history, latestTrades] = await Promise.all([
+      fetchPortfolioSummary(environment), fetchVerifiedPortfolioHistory(environment),
+      selectedId && detailTab === "transactions" ? fetchBotTrades(selectedId, 50) : Promise.resolve(null),
+    ]);
+    if (!current() || sequence !== requestSequence.current) return;
+    setLoadedOverview({ ownerId: user?.id, environment, data: summary?.data || null });
+    setLoadedHistory({ ownerId: user?.id, environment, data: history });
+    if (latestTrades) setTrades(latestTrades);
+  }, Boolean(user?.id) && !paperTransferSaving, `${user?.id}:${environment}:${selectedId}:${detailTab}`);
+  useEffect(() => { setSelectedId(null); setTrades([]); }, [environment, user?.id]);
   useEffect(() => {
     let active = true;
     setPortfolioPreferencesStatus("loading");
@@ -117,8 +131,8 @@ function PortfolioPageInner() {
 
   // A render after switching tabs must never relabel the previous environment's
   // money as the newly selected one, even before the next effect starts.
-  const overview = loadedOverview?.environment === environment ? loadedOverview.data : null;
-  const history = loadedHistory?.environment === environment ? loadedHistory.data?.points || [] : [];
+  const overview = loadedOverview?.ownerId === user?.id && loadedOverview?.environment === environment ? loadedOverview.data : null;
+  const history = loadedHistory?.ownerId === user?.id && loadedHistory?.environment === environment ? loadedHistory.data?.points || [] : [];
   const chartHistory = history.flatMap((point, index) => {
     if (index === 0 || new Date(point.ts).getTime() - new Date(history[index - 1].ts).getTime() <= 90 * 60 * 1000) return [point];
     return [{ ts: new Date(new Date(history[index - 1].ts).getTime() + 60 * 60 * 1000).toISOString(), equity_eur: null }, point];
@@ -135,7 +149,7 @@ function PortfolioPageInner() {
       .catch(() => { if (active) { setTrades([]); setTradesError(true); } })
       .finally(() => { if (active) setTradesLoading(false); });
     return () => { active = false; };
-  }, [selectedId, detailTab]);
+  }, [selectedId, detailTab, user?.id]);
 
   const preferencesReady = portfolioPreferencesStatus === "ready" && portfolioPreferencesOwner === user?.id;
   const global = overview?.global || {};

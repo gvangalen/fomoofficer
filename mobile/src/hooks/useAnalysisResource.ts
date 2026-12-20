@@ -15,10 +15,10 @@ export function useAnalysisResource<T>({ resourceKey, fallbackData, fetcher, ena
     selection: typeof selection; data: T; ready: boolean; error: Error | null;
     loading: boolean; refreshing: boolean; updatedAt: string;
   } | null>(null);
-  const load = useCallback(async (mode: 'initial' | 'refresh') => {
+  const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent') => {
     if (!enabled || !gate.isCurrent(selection)) return;
     const ticket = gate.beginRequest(selection);
-    setSnapshot(previous => ({ selection, data: previous?.selection === selection ? previous.data : fallbackData,
+    if (mode !== 'silent') setSnapshot(previous => ({ selection, data: previous?.selection === selection ? previous.data : fallbackData,
       ready: previous?.selection === selection && previous.ready, error: null,
       loading: mode === 'initial', refreshing: mode === 'refresh', updatedAt: previous?.updatedAt || '' }));
     try {
@@ -32,6 +32,7 @@ export function useAnalysisResource<T>({ resourceKey, fallbackData, fetcher, ena
         ready: previous?.selection === selection && previous.ready,
         error: error instanceof Error ? error : new Error('Analysis unavailable'), loading: false, refreshing: false,
         updatedAt: previous?.updatedAt || '' }));
+      if (mode === 'silent') throw error;
     }
     // Fallback is intentionally not a dependency: callers may pass a fresh [].
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -41,5 +42,5 @@ export function useAnalysisResource<T>({ resourceKey, fallbackData, fetcher, ena
   return { data: current?.data ?? fallbackData, ready: current?.ready ?? false,
     error: current?.error ?? null, loading: enabled && (current?.loading ?? true),
     refreshing: current?.refreshing ?? false, isStale: Boolean(current?.error),
-    updatedAt: current?.updatedAt ?? '', refresh: () => load('refresh') };
+    updatedAt: current?.updatedAt ?? '', refresh: () => load('refresh'), refreshSilent: () => load('silent') };
 }

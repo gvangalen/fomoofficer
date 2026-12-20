@@ -1,7 +1,8 @@
-import { ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useMobileChrome } from '../../hooks/useMobileChrome';
 import { DesktopWorkspaceFrame } from '../workspace/DesktopWorkspaceFrame';
 
 import { theme } from '../../constants/theme';
@@ -12,24 +13,28 @@ type ScreenContainerProps = {
   children: ReactNode;
   scroll?: boolean;
   refreshingEnabled?: boolean;
-  contentInsetBottom?: number;
   refreshing?: boolean;
   onRefresh?: () => Promise<void> | void;
   edgeToEdge?: boolean;
+  workspaceHelp?: ReactNode;
+  scrollResetKey?: string;
 };
 
 export function ScreenContainer({
   children,
   scroll = true,
   refreshingEnabled = true,
-  contentInsetBottom = 180,
   refreshing: externalRefreshing,
   onRefresh,
   edgeToEdge = false,
+  workspaceHelp,
+  scrollResetKey,
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const insets = useSafeAreaInsets();
+  const chrome = useMobileChrome();
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => { if (scrollResetKey !== undefined) scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [scrollResetKey]);
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshing = externalRefreshing ?? refreshing;
 
@@ -47,28 +52,30 @@ export function ScreenContainer({
 
   if (!scroll) {
     return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <View
           style={[
             styles.staticContent,
-            { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background },
+            { backgroundColor: colors.background },
             edgeToEdge && { paddingHorizontal: 12 },
           ]}
         >
-          <DesktopWorkspaceFrame>{children}</DesktopWorkspaceFrame>
+          <DesktopWorkspaceFrame help={workspaceHelp}>{children}</DesktopWorkspaceFrame>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView
+        ref={scrollRef}
+        automaticallyAdjustKeyboardInsets
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(contentInsetBottom, 156 + insets.bottom) },
+          { paddingBottom: chrome.contentBottom },
           edgeToEdge && { paddingHorizontal: 12 },
         ]}
         keyboardShouldPersistTaps="handled"
@@ -82,7 +89,7 @@ export function ScreenContainer({
         }
         showsVerticalScrollIndicator={false}
       >
-        <DesktopWorkspaceFrame>{children}</DesktopWorkspaceFrame>
+        <DesktopWorkspaceFrame help={workspaceHelp}>{children}</DesktopWorkspaceFrame>
       </ScrollView>
     </SafeAreaView>
   );

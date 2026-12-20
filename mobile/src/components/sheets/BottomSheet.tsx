@@ -51,6 +51,9 @@ export function BottomSheet({
           <View style={styles.header}>
             <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={labels.close}
+              accessibilityState={{ disabled: !allowClose }}
               disabled={!allowClose}
               onPress={async () => {
                 if (!allowClose) return;
@@ -85,6 +88,10 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.borderStrong,
     borderRadius: theme.radius.pill,
     borderWidth: 1,
+    minHeight: 44,
+    minWidth: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
@@ -112,6 +119,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: theme.spacing.lg,
+    gap: 12,
   },
   overlay: {
     backgroundColor: 'rgba(2, 6, 23, 0.62)',
@@ -135,6 +143,8 @@ const styles = StyleSheet.create({
   title: {
     color: theme.colors.text,
     flex: 1,
+    minWidth: 0,
+    flexShrink: 1,
     fontSize: theme.typography.title,
     fontWeight: '700',
   },

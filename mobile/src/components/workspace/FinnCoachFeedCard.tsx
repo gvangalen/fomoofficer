@@ -1,5 +1,6 @@
+import { useForegroundSync } from '../../hooks/useForegroundSync';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { useIsFocused, useNavigation, type NavigationProp } from '@react-navigation/native';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { MobileFINNFeed } from '../assistant/MobileFINNFeed';
@@ -12,7 +13,8 @@ import { visibleCoachFeedItems } from '../../services/coachFeedVisibility';
 import { useAuth } from '../../auth/AuthProvider';
 import type { MainTabParamList } from '../../navigation/MainTabNavigator';
 
-export function FinnCoachFeedCard() {
+export function FinnCoachFeedCard({ visible = true }: { visible?: boolean }) {
+  const focused = useIsFocused();
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const { language, appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
@@ -51,14 +53,8 @@ export function FinnCoachFeedCard() {
     }
   }, [history, language, user?.id]);
 
-  useEffect(() => {
-    void refresh();
-    const timer = setInterval(() => void refresh(), 60_000);
-    return () => {
-      requestGeneration.current += 1;
-      clearInterval(timer);
-    };
-  }, [refresh]);
+  useEffect(() => () => { requestGeneration.current += 1; }, [refresh]);
+  useForegroundSync(refresh, focused && visible && Boolean(user?.id), `${user?.id}:${language}:${history}`, 60_000);
 
   const handleDiscuss = (item: MobileCoachFeedItem) => {
     openFinn({

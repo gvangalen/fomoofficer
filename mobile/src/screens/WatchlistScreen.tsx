@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { HistoricalForwardReturns, BenchmarkScale } from '../components/analysis/DesktopAnalysisPanels';
 import { useAnalysisResource } from '../hooks/useAnalysisResource';
 import { MarketSearchSheet } from '../components/analysis/MarketSearchSheet';
@@ -74,6 +75,7 @@ export function WatchlistScreen() {
   const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
     fallbackData: undefined,
     fetcher: fetchOverview,
+    synchronize: isFocused,
   });
 
   const [addedClasses, setAddedClasses] = useState<Record<string, string>>({});
@@ -115,6 +117,9 @@ export function WatchlistScreen() {
   const [chartPreferenceLoaded, setChartPreferenceLoaded] = useState(false);
   const [marketSearchVisible, setMarketSearchVisible] = useState(false);
   const [marketPickerVisible, setMarketPickerVisible] = useState(false);
+  // The card unmounts while a newly selected market loads. Keep the user's
+  // category on the page so both watchlist entry points retain it.
+  const [watchlistFilter, setWatchlistFilter] = useState('all');
   const [watchlistActionAsset, setWatchlistActionAsset] = useState<MobileOverviewAsset | null>(null);
   const [watchlistRemoveAsset, setWatchlistRemoveAsset] = useState<MobileOverviewAsset | null>(null);
   const [indicatorActionRow, setIndicatorActionRow] = useState<{
@@ -403,7 +408,6 @@ export function WatchlistScreen() {
     <>
       <ScreenContainer
         edgeToEdge={true}
-        contentInsetBottom={144}
         refreshing={overviewResource.refreshing || latestResource.refreshing || chartResource.refreshing}
         onRefresh={() => {
           overviewResource.refresh();
@@ -414,6 +418,7 @@ export function WatchlistScreen() {
           topSetupsResource.refresh();
               }}
       >
+        <ResourceStatus loading={analysisBootstrapLoading || workspaceAssetResource.loading} refreshing={workspaceAssetResource.refreshing} failed={Boolean(workspaceAssetResource.error)} received={workspaceAssetResource.ready && Boolean(visibleWorkspace)} updatedAt={workspaceAssetResource.updatedAt}/>
         {analysisBootstrapLoading || workspaceAssetResource.loading ? (
           <LoadingSkeletonCard />
         ) : !selectedAsset ? (
@@ -495,7 +500,7 @@ export function WatchlistScreen() {
                 <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
               </View>
             </View>
-            <AnalysisWatchlistCard assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
+            <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
             <CompactLiveChart
               errorMessage={chartResource.error?.message}
               interval={chartInterval}
@@ -526,11 +531,6 @@ export function WatchlistScreen() {
               onOpenIndicatorDetail={openIndicatorDetail}
             />
             <HistoricalForwardReturns key={selectedSymbol} symbol={selectedSymbol}/>
-            <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'analysis-explanation', symbol: selectedSymbol, quoteCurrency: selectedQuote, prefill: `Leg de benchmark, marktfase en beschikbare indicatoren voor ${selectedSymbol}${selectedQuote ? `/${selectedQuote}` : ''} uit. Benoem ontbrekende gegevens en wat dit betekent voor mijn opgeslagen plan.` })} style={styles.phoneCfoButton}>
-              <Feather name="message-circle" size={19} color="#2563EB" />
-              <Text style={styles.phoneCfoButtonText}>{language === 'nl' ? 'Vraag CFO om uitleg' : language === 'de' ? 'CFO um Erklärung bitten' : 'Ask CFO to explain'}</Text>
-              <Feather name="arrow-up-right" size={17} color="#2563EB" />
-            </Pressable>
           </>
         )}
       </ScreenContainer>
@@ -549,7 +549,7 @@ export function WatchlistScreen() {
           onClose={() => setIndicatorManagerCategory(null)} /> : null}
       </BottomSheet>
       <BottomSheet visible={marketPickerVisible} title={language === 'nl' ? 'Markt kiezen' : 'Choose market'} onClose={() => setMarketPickerVisible(false)}>
-        <AnalysisWatchlistCard assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
+        <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
       </BottomSheet>
       <BottomSheet
         visible={Boolean(watchlistActionAsset)}
@@ -753,10 +753,9 @@ function AnalysisContextScores({
       <CardShell emphasis="standard" style={styles.phoneCard}>
 
         <Pressable
+          accessibilityRole="button"
           onPress={handleOpenTuning}
           style={({ pressed }) => [
-            styles.contextScoresCard,
-            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
             pressed && styles.contextScoresCardPressed,
           ]}
         >
@@ -877,6 +876,8 @@ function AnalysisContextScores({
 }
 
 function AnalysisWatchlistCard({
+  assetFilter,
+  onFilterChange,
   assets,
   onOpenActions,
   onOpenAsset,
@@ -885,6 +886,8 @@ function AnalysisWatchlistCard({
   selectedSymbol,
   selectedQuote,
 }: {
+  assetFilter: string;
+  onFilterChange: (filter: string) => void;
   assets: MobileOverviewAsset[];
   onOpenActions: (asset: MobileOverviewAsset) => void | Promise<void>;
   onOpenAsset: (asset: MobileOverviewAsset) => void | Promise<void>;
@@ -895,7 +898,6 @@ function AnalysisWatchlistCard({
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const [assetFilter, setAssetFilter] = useState('all');
   const visibleAssets = assetFilter === 'all' ? assets : assets.filter(asset => asset.asset_class === assetFilter);
 
   return (
@@ -903,7 +905,7 @@ function AnalysisWatchlistCard({
       <Text style={[styles.watchlistSectionTitle, { color: colors.text }]}>{translate(language, 'analysis.watchlist')}</Text>
       <View style={[styles.watchlistTabs, { flexWrap: 'wrap' }]}>
         {[['all', language === 'nl' ? 'Alles' : 'All'], ['crypto', 'Crypto'], ['stock', language === 'nl' ? 'Aandelen' : 'Stocks'], ['etf', "ETF’s"]].map(([key, label]) =>
-          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === assetFilter }} onPress={() => setAssetFilter(key)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 16, backgroundColor: assetFilter === key ? colors.surfaceMuted : 'transparent' }}>
+          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === assetFilter }} onPress={() => onFilterChange(key)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 16, backgroundColor: assetFilter === key ? colors.surfaceMuted : 'transparent' }}>
             <Text style={{ color: assetFilter === key ? colors.accent : colors.textDim, fontWeight: '600' }}>{label}</Text>
           </Pressable>)}
       </View>
@@ -1336,6 +1338,8 @@ function AnalysisEvidenceSectionCard({
             ]}
           >
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${row.label}: ${row.value}`}
               onPress={() => onOpenIndicatorDetail({ sectionKey: section.key, sectionTitle: section.title, row })}
               style={({ pressed }) => [
                 styles.evidenceMobileRow,
@@ -1356,8 +1360,9 @@ function AnalysisEvidenceSectionCard({
                   <Text style={[styles.evidenceMobileLabel, { color: colors.text }]}>{row.label}</Text>
                 </View>
                 <View style={styles.evidenceMobileValueWrap}>
-                  <Text style={[styles.evidenceMobileValue, { color: colors.text }]}>{row.value}</Text>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={language === 'nl' ? `Opties voor ${row.label}` : language === 'de' ? `Optionen für ${row.label}` : `Options for ${row.label}`}
                     hitSlop={10}
                     onPress={(event) => {
                       event.stopPropagation();
@@ -1369,14 +1374,10 @@ function AnalysisEvidenceSectionCard({
                   </Pressable>
                 </View>
               </View>
+              <Text style={[styles.evidenceMobileValue, { color: colors.text }]}>{row.value}</Text>
+              <Text style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}>{row.assessment}</Text>
               <View style={styles.evidenceMobileBottom}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}
-                >
-                  {row.assessment}
-                </Text>
-                <StatusChip compact label={row.development} tone={row.tone} />
+                <StatusChip compact wrap label={row.development} tone={row.tone} />
               </View>
             </Pressable>
           </SwipeActionRow>
@@ -1562,7 +1563,7 @@ function CompactLiveChart({
         : 'The TradingView widget did not return usable output yet. Check whether the WebView may load external scripts.');
 
   return (
-    <CardShell emphasis="standard" style={{padding:20}}>
+    <View style={{ marginBottom: 12 }}>
 
 
       {loading ? (
@@ -1588,7 +1589,7 @@ function CompactLiveChart({
           ) : null}
         </>
       )}
-    </CardShell>
+    </View>
   );
 }
 
@@ -2317,7 +2318,7 @@ function formatCompact(value: number) {
 }
 
 const styles = StyleSheet.create({
-phoneCard: { padding: 16, borderRadius: theme.radius.card },
+phoneCard: { padding: 12, borderRadius: theme.radius.card },
 phoneChartUnavailable: { paddingVertical: 36, textAlign: 'center', color: '#64748B', fontSize: 14 },
 phoneMarketHeader: { padding: 20, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, gap: 14 },
 phoneMarketControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -2344,8 +2345,6 @@ phoneScoreItem: { flex: 1, gap: 6 },
 phoneScoreLabel: { fontSize: 12, color: '#64748B' },
 phoneScoreValue: { fontSize: 17, fontWeight: '600' },
 phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 },
-phoneCfoButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 18, backgroundColor: '#EDF2FF', marginVertical: 12 },
-phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWeight: '600' },
 
   analysisActionPrimary: {
     alignItems: 'center',
@@ -2514,12 +2513,6 @@ phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWei
   },
   contextScoresHeader: {
     marginBottom: 8,
-  },
-  contextScoresCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
   },
   contextScoresCardPressed: {
     opacity: 0.92,
@@ -3437,15 +3430,14 @@ phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWei
     fontWeight: '700',
   },
   evidenceMobileAssessment: {
-    flex: 1,
     ...typography.listRowMeta,
-    marginRight: 6,
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'left',
   },
   evidenceMobileBottom: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    minWidth: 0,
     marginTop: 2,
   },
   evidenceMobileIcon: {
@@ -3456,11 +3448,14 @@ phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWei
     height: 22,
     justifyContent: 'center',
     width: 22,
+    flexShrink: 0,
   },
   evidenceMobileLabel: {
     ...typography.listRowTitle,
     flex: 1,
-    paddingRight: 4,
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'left',
   },
   evidenceMobileLabelWrap: {
     alignItems: 'center',
@@ -3470,15 +3465,13 @@ phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWei
     minWidth: 0,
   },
   evidenceMobileValueWrap: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    marginLeft: theme.spacing.xs,
+    flexShrink: 0,
+    alignSelf: 'flex-start',
   },
   evidenceMobileRow: {
-    gap: 1,
-    paddingHorizontal: 2,
-    paddingVertical: 7,
+    minWidth: 0,
+    gap: 8,
+    paddingVertical: 12,
   },
   evidenceLastRow: {
     paddingBottom: 12,
@@ -3491,26 +3484,32 @@ phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWei
   },
   evidenceMobileValue: {
     ...typography.listRowTitle,
-    marginLeft: 4,
-    textAlign: 'right',
+    minWidth: 0,
+    flexShrink: 1,
+    alignSelf: 'stretch',
+    textAlign: 'left',
   },
   evidenceOverflowButton: {
     alignItems: 'center',
     borderRadius: 14,
     borderWidth: 1,
-    height: 30,
+    height: 44,
     justifyContent: 'center',
-    width: 30,
+    width: 44,
+    flexShrink: 0,
   },
   evidenceSectionBlock: {
     borderWidth: 1,
     borderRadius: 16,
-    padding: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     marginBottom: 10,
   },
   evidenceSectionHeader: {
     alignItems: 'center',
     flexDirection: 'row',
+    gap: 12,
+    minHeight: 44,
     justifyContent: 'space-between',
   },
   evidenceSectionScore: {
@@ -3528,11 +3527,18 @@ phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWei
   },
   evidenceSectionTitle: {
     ...typography.cardTitle,
+    minWidth: 0,
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   evidenceSectionTitleWrap: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'baseline',
     flexDirection: 'row',
-    gap: 10,
+    flexWrap: 'wrap',
+    columnGap: 10,
+    rowGap: 4,
   },
   analysisSectionBlockLast: {
     borderBottomWidth: 1,

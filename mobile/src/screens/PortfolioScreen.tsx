@@ -1,6 +1,7 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import desktopPortfolioCopy from '../components/workspace/desktopPortfolioCopy.json';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { PaperCashTransfer } from '../components/portfolio/PaperCashTransfer';
 import { useAuth } from '../auth/AuthProvider';
 import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
@@ -22,6 +23,7 @@ type Trade = { id: number; side: string; qty: number; symbol: string; amount_eur
 const isKnown = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 export function PortfolioScreen() {
+  const focused = useIsFocused();
   const navigation = useNavigation<any>();
   const { user } = useAuth();
   const ownerId = user?.id ?? null;
@@ -31,16 +33,14 @@ export function PortfolioScreen() {
   const portfolioCopy = desktopPortfolioCopy[language as keyof typeof desktopPortfolioCopy] || desktopPortfolioCopy.nl;
   const { openFinn } = useFinnOverlay();
   const [environment, setEnvironment] = useState<Environment>('live');
+  const [showHelp, setShowHelp] = useState(false);
   const [period, setPeriod] = useState<1 | 7 | 30 | 'all'>(30);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detailTab, setDetailTab] = useState<DetailTab>('positions');
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [tradesLoading, setTradesLoading] = useState(false);
-  const [tradesError, setTradesError] = useState(false);
   const fetchOverview = useCallback(async () => ({ ...await intelligenceApi.portfolioSummary(environment), requestOwnerId: ownerId }) as RichOverview, [environment, ownerId]);
-  const overview = useApiResource<RichOverview | null>({ fallbackData: null, fetcher: fetchOverview });
+  const overview = useApiResource<RichOverview | null>({ fallbackData: null, fetcher: fetchOverview, synchronize: focused });
   const fetchHistory = useCallback(async () => ({ ...await intelligenceApi.portfolioValueHistory(environment), requestOwnerId: ownerId }), [environment, ownerId]);
-  const history = useApiResource({ fallbackData: null, fetcher: fetchHistory });
+  const history = useApiResource({ fallbackData: null, fetcher: fetchHistory, synchronize: focused });
   // Keep responses bound to their requested environment during fast tab changes.
   const historyPoints = ownerId !== null && history.data?.requestOwnerId === ownerId && !overview.error && !history.error && history.data?.environment === environment
     ? history.data.points.filter((point) => isKnown(point.equity_eur) && Number.isFinite(Date.parse(point.ts)))
@@ -62,18 +62,14 @@ export function PortfolioScreen() {
     ? new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) : null;
   const label = (key: string) => translate(language, `portfolio.v2.${key}` as Parameters<typeof translate>[1]);
 
-  useEffect(() => { setSelectedId(null); setTrades([]); }, [environment]);
-  useEffect(() => {
-    if (!selectedId || detailTab !== 'transactions') return;
-    let active = true;
-    setTradesLoading(true);
-    setTradesError(false);
-    intelligenceApi.botTrades(selectedId)
-      .then((items) => { if (active) setTrades(Array.isArray(items) ? items : []); })
-      .catch(() => { if (active) { setTrades([]); setTradesError(true); } })
-      .finally(() => { if (active) setTradesLoading(false); });
-    return () => { active = false; };
-  }, [selectedId, detailTab]);
+  useEffect(() => { setSelectedId(null); }, [environment]);
+  const tradeResource = useApiResource<Trade[]>({ fallbackData: [],
+    enabled: Boolean(ownerId && selectedId && detailTab === 'transactions'), synchronize: focused,
+    fetcher: useCallback(async () => selectedId ? intelligenceApi.botTrades(selectedId) : [], [ownerId, environment, selectedId, detailTab]),
+  });
+  const trades = tradeResource.data;
+  const tradesLoading = tradeResource.loading;
+  const tradesError = Boolean(tradeResource.error);
 
   const status = data?.valuation_status === 'unreconciled_live' ? label('unreconciled')
     : data?.valuation_status === 'unverified_ledger' ? label('unverifiedLedger')
@@ -84,7 +80,10 @@ export function PortfolioScreen() {
     onRefresh={() => { overview.refresh(); history.refresh(); }}>
     <View style={styles.page}>
     <View style={styles.header}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'Uitleg over Portfolio' : language === 'de' ? 'Informationen zum Portfolio' : 'About Portfolio'} accessibilityState={{ expanded: showHelp }} onPress={() => setShowHelp(value => !value)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Feather accessible={false} name="info" size={20} color={colors.accent}/></Pressable>
+      </View>
       <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><View style={[styles.switch, { borderColor: colors.border }]}>
         {(['live', 'paper'] as Environment[]).map((item) => <Pressable key={item}
           accessibilityRole="button" accessibilityState={{ selected: environment === item }}
@@ -93,32 +92,11 @@ export function PortfolioScreen() {
         </Pressable>)}
       </View><Pressable accessibilityRole="button" accessibilityLabel={language==='nl'?'Portfolio vernieuwen':'Refresh portfolio'} onPress={() => { overview.refresh(); history.refresh(); }} style={{borderRadius:12,borderWidth:1,borderColor:colors.border,padding:12}}><Feather name="refresh-cw" size={18} color={colors.text}/></Pressable></View>
     </View>
-    <Text style={{ color: colors.textDim, fontSize: 14, lineHeight: 20 }}>{language === 'nl' ? 'Bekijk je brokerbezit, Paper-portefeuille en botresultaten.' : language === 'de' ? 'Brokerbestände, Paper-Portfolio und Bot-Ergebnisse.' : 'View broker holdings, your Paper portfolio and bot results.'}</Text>
+    {showHelp ? <Text style={{ color: colors.textDim, fontSize: 14, lineHeight: 20 }}>{language === 'nl' ? 'Bekijk je brokerbezit, Paper-portefeuille en botresultaten.' : language === 'de' ? 'Brokerbestände, Paper-Portfolio und Bot-Ergebnisse.' : 'View broker holdings, your Paper portfolio and bot results.'}</Text> : null}
+    {overview.loading || overview.refreshing ? <ResourceStatus loading={overview.loading} refreshing={overview.refreshing}/> : null}
     {environment === 'paper' && <Text style={[styles.note, { color: colors.textDim }]}>{label('paperMoney')}</Text>}
-    {environment === 'live' && data?.exchange_name && <View style={styles.brokerLine}>
-      <View style={styles.statusDot} />
-      <Text style={[styles.small, { color: colors.textDim }]}>{label('brokerAccount')} · {data.exchange_name}</Text>
-    </View>}
     {overview.error && <Text style={[styles.notice, { color: colors.danger }]}>{label('loadError')}</Text>}
     {status && <Text style={[styles.notice, { color: colors.warning }]}>{status}</Text>}
-    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings')} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>{portfolioCopy.allocationTitle}</Text>
-      <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
-        invested={valuationAvailable ? global?.current_position_value : null}
-        total={valuationAvailable ? global?.total_equity : null}
-        cashLabel={label('cash')} investedLabel={label('positions')} unknown={portfolioCopy.allocationUnavailable} money={money} colors={colors} locale={locale} />
-    </View></>} />
-    <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); setTrades([]); }} />
-    {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
-      <Text style={[styles.small,{color:colors.textDim}]}>EUR-cash: {money(global?.cash_balance)}</Text>
-      {data.broker_holdings?.length ? <View style={{marginTop:16}}>
-        <View style={[styles.holdingRow,{borderBottomColor:colors.border}]}><Text style={[styles.holdingAsset,{color:colors.textDim}]}>{label('asset')}</Text><Text style={[styles.holdingQuantity,{color:colors.textDim}]}>{label('quantity')}</Text><Text style={[styles.holdingValue,{color:colors.textDim}]}>{label('value')}</Text></View>
-        {data.broker_holdings.map(holding=><View key={holding.asset} style={[styles.holdingRow,{borderBottomColor:colors.borderSubtle}]}>
-          <Text style={[styles.holdingAsset,{color:colors.text,fontWeight:'600'}]}>{holding.asset}</Text><Text style={[styles.holdingQuantity,{color:colors.text}]}>{isKnown(holding.quantity)?new Intl.NumberFormat(locale,{maximumFractionDigits:8}).format(holding.quantity):'—'}</Text><Text style={[styles.holdingValue,{color:colors.text}]}>{money(holding.value_eur)}</Text>
-        </View>)}
-      </View>:<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
-    </View>:null}
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
 
@@ -135,6 +113,24 @@ export function PortfolioScreen() {
         <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
       {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
     </View>
+    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings', { section: 'portfolio', portfolioEnvironment: environment })} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
+      <Text style={[styles.sectionTitle, { color: colors.text }]}>{portfolioCopy.allocationTitle}</Text>
+      <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
+        invested={valuationAvailable ? global?.current_position_value : null}
+        total={valuationAvailable ? global?.total_equity : null}
+        cashLabel={label('cash')} investedLabel={label('positions')} unknown={portfolioCopy.allocationUnavailable} money={money} colors={colors} locale={locale} />
+    </View></>} />
+    <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); void tradeResource.refresh(); }} />
+    {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
+      <Text style={[styles.small,{color:colors.textDim}]}>EUR-cash: {money(global?.cash_balance)}</Text>
+      {data.broker_holdings?.length ? <View style={{marginTop:16}}>
+        <View style={[styles.holdingRow,{borderBottomColor:colors.border}]}><Text style={[styles.holdingAsset,{color:colors.textDim}]}>{label('asset')}</Text><Text style={[styles.holdingQuantity,{color:colors.textDim}]}>{label('quantity')}</Text><Text style={[styles.holdingValue,{color:colors.textDim}]}>{label('value')}</Text></View>
+        {data.broker_holdings.map(holding=><View key={holding.asset} style={[styles.holdingRow,{borderBottomColor:colors.borderSubtle}]}>
+          <Text style={[styles.holdingAsset,{color:colors.text,fontWeight:'600'}]}>{holding.asset}</Text><Text style={[styles.holdingQuantity,{color:colors.text}]}>{isKnown(holding.quantity)?new Intl.NumberFormat(locale,{maximumFractionDigits:8}).format(holding.quantity):'—'}</Text><Text style={[styles.holdingValue,{color:colors.text}]}>{money(holding.value_eur)}</Text>
+        </View>)}
+      </View>:<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
+    </View>:null}
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('history')}</Text>
       <Text style={[styles.small, { color: colors.textDim }]}>{label('historyHint')}</Text>
@@ -281,13 +277,11 @@ function Metric({ label, value, colors }: { label: string; value: string; colors
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 0, paddingTop: 16, paddingBottom: 24, gap: 20 },
+  page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 24, gap: 20 },
   holdingRow: {flexDirection:'row',alignItems:'flex-start',borderBottomWidth:1,paddingVertical:12,gap:8},
   holdingAsset: {width:44,fontSize:14,flexShrink:0},
   holdingQuantity: {flex:1,minWidth:0,fontSize:14,fontVariant:['tabular-nums']},
   holdingValue: {flex:1,minWidth:0,fontSize:14,textAlign:'right',fontVariant:['tabular-nums']},
-  brokerLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 14 },
-  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#94A3B8' },
   eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
   equity: { fontSize: 40, fontWeight: '700', letterSpacing: -1.5, marginTop: 8 },
   dailyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, marginBottom: 22 },
@@ -303,7 +297,7 @@ const styles = StyleSheet.create({
   legendTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   header: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16 },
-  title: { flexShrink: 1, fontSize: 30, fontWeight: '700', letterSpacing: -0.8 },
+  title: { flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.8 },
   switch: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', padding: 3 },
   switchButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 7 },
   note: { fontSize: 12, marginTop: 10, marginBottom: 16 },
