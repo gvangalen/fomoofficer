@@ -675,7 +675,20 @@ class ReviewToolAdapter:
                         or (requested_bot and fill.get("bot_id") != requested_bot)
                         or (requested_market and fill.get("market_id") != requested_market)):
                     continue
+                # The execution row's creation clock is not the trade event
+                # clock. The owner/order-bound Paper ledger supplies a separate
+                # execution event; absent that event its time stays unknown.
+                clock_fields = {}
                 at = fill.get("executed_at")
+                if "execution_recorded_at" in fill:
+                    at = fill.get("ledger_last_execution_at")
+                    clock_fields = {
+                        key: self._utc_instant(fill[key]).isoformat() if fill.get(key) else None
+                        for key in ("execution_recorded_at", "order_created_at", "order_updated_at",
+                                    "ledger_first_execution_at", "ledger_last_execution_at")
+                    }
+                    clock_fields["execution_time_basis"] = ("paper_order_ledger_last_execute" if at
+                                                            else "execution_event_time_unverified")
                 paper_fills.append({
                     "execution_id": fill.get("execution_id"),
                     "bot_id": fill.get("bot_id"),
@@ -692,6 +705,7 @@ class ReviewToolAdapter:
                     "order_quote_amount_eur": fill.get("quote_amount_eur"),
                     "executed_at": self._utc_instant(at).isoformat() if at else None,
                     "source": fill.get("source"),
+                    **clock_fields,
                 })
         if selector and selector.get("_latest_bot_decisions_only") and review_id is None and not selected_feed_decision:
             return {

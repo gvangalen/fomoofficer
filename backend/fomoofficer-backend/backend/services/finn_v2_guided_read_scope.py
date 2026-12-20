@@ -676,8 +676,8 @@ def known_read_facts(
                 facts.append(f"Het besluit van bot {bot_id} staat als ‘{state_label}’ opgeslagen; "
                              "deze besluitstatus bewijst geen gevulde order.")
         bot_sources = [item["data"] for item in rows if item.get("scope") == "read_linked_bot"
-                       and item["data"].get("bot_id") == bot_id]
-        if (bot_sources and all(bot == bot_sources[0] for bot in bot_sources)
+                       and type(item["data"].get("bot_id")) is int and item["data"]["bot_id"] == bot_id]
+        if (bot_id > 0 and bot_sources and all(bot == bot_sources[0] for bot in bot_sources)
                 and bot_sources[0].get("is_live") is False
                 and all(type(bot_sources[0].get(key)) is int and bot_sources[0][key] > 0
                         for key in ("setup_id", "strategy_id"))
@@ -695,16 +695,56 @@ def known_read_facts(
             if parent_rows and all(parent == parent_rows[0] for parent in parent_rows) and related_ids == {source_bot["setup_id"]}:
                 parent = parent_rows[0]
                 children = [child for child in parent.get("linked_bots") or [] if isinstance(child, dict)
-                            and child.get("bot_id") == bot_id and child.get("strategy_id") == source_bot["strategy_id"]
+                            and type(child.get("bot_id")) is int and child["bot_id"] == bot_id
+                            and type(child.get("strategy_id")) is int and child["strategy_id"] == source_bot["strategy_id"]
                             and child.get("is_live") is False]
                 strategies = [child for child in parent.get("linked_strategies") or [] if isinstance(child, dict)
-                              and child.get("strategy_id") == source_bot["strategy_id"]]
-                if len(children) == len(strategies) == 1 and parent.get("name") and strategies[0].get("name"):
+                              and type(child.get("strategy_id")) is int and child["strategy_id"] == source_bot["strategy_id"]]
+                direct_parents = [item["data"] for item in rows if item.get("scope") == "read_active_setup"
+                                  and item["data"].get("setup_id") == source_bot["setup_id"]]
+                direct_strategies = [item["data"] for item in rows if item.get("scope") == "read_linked_strategy"
+                                     and item["data"].get("strategy_id") == source_bot["strategy_id"]]
+                members = [source_bot, parent, *children, *strategies, *direct_parents, *direct_strategies]
+                coherent_names = (all(member.get("name") in (None, "", parent.get("name")) for member in direct_parents)
+                    and len(strategies) == 1 and all(member.get("name") in (None, "", strategies[0].get("name")) for member in direct_strategies)
+                    and source_bot.get("setup_name") in (None, "", parent.get("name"))
+                    and source_bot.get("strategy_name") in (None, "", strategies[0].get("name")))
+                identities = {"setup_id": source_bot["setup_id"], "strategy_id": source_bot["strategy_id"], "bot_id": bot_id}
+                coherent_identity = all(type(member[key]) is int and member[key] == expected
+                    for member in members for key, expected in identities.items() if key in member)
+                from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+                symbol = source_bot.get("symbol")
+                same_asset = (isinstance(symbol, str) and symbol in DEFAULT_ASSET_CATALOG
+                    and parent.get("symbol") == symbol and (pair is None or pair.split("/")[0] == symbol)
+                    and all(member.get("symbol") in (None, symbol) for member in members))
+                declared = {key: [member[key] for member in members if member.get(key) not in (None, "")]
+                            for key in ("pair", "quote_currency", "market_id")}
+                coherent_instrument = all(not values or all(type(value) is type(values[0]) and value == values[0]
+                    for value in values) for values in declared.values())
+                coherent_instrument = coherent_instrument and all(type(value) is int and value > 0
+                    for value in declared["market_id"]) and all(isinstance(value, str)
+                    for key in ("pair", "quote_currency") for value in declared[key])
+                if same_asset and coherent_instrument:
+                    meta = DEFAULT_ASSET_CATALOG[symbol]
+                    allowed_quotes = {"EUR", "USDT"} if meta.get("asset_class") == "crypto" else {meta.get("quote_currency")}
+                    coherent_instrument = all(value in allowed_quotes for value in declared["quote_currency"])
+                    for value in declared["pair"]:
+                        parts = value.split("/")
+                        coherent_instrument = coherent_instrument and len(parts) == 2 and parts[0] == symbol and parts[1] in allowed_quotes
+                        if coherent_instrument and declared["quote_currency"]:
+                            coherent_instrument = parts[1] == declared["quote_currency"][0]
+                if (coherent_names and coherent_identity and same_asset and coherent_instrument and len(children) == len(strategies) == 1
+                        and parent.get("name") and strategies[0].get("name")):
                     from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
                     facts.append(f"De huidige opgeslagen koppeling van Paper-bot {bot_id} is setup "
                                  f"‘{safe_setup_choice_name(parent['name'])}’ en strategie "
                                  f"‘{safe_setup_choice_name(strategies[0]['name'])}’. "
                                  "Deze ouderkoppeling bewijst geen historisch orderpaar of benchmarkkoppeling.")
+                    from backend.services.finn_v2_coach_evidence_plan import _saved_score_bound
+                    lower, upper = (_saved_score_bound(parent.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+                    if lower is not None and upper is not None and lower <= upper:
+                        facts.append(f"De opgeslagen benchmarkvoorwaarde van dit ouderplan is {lower:g}–{upper:g}. "
+                                     "Dit vergelijkt de afzonderlijk gelezen score niet met een onbevestigde botbenchmark.")
         fill_groups = {}
         fill_conflict = False
         for item in rows:
@@ -730,8 +770,13 @@ def known_read_facts(
                 link = ("zonder vastgelegde besliskoppeling" if fill.get("decision_id") is None
                         else "met een eigen vastgelegde beslisreferentie; de gevraagde historische koppeling moet apart worden gecontroleerd")
                 market = ("zonder vastgelegd orderpaar" if not fill.get("pair") else "met een afzonderlijk opgeslagen orderpaar")
-                facts.append(f"In deze lezing staat een afzonderlijke Paper-uitvoering van bot {bot_id} "
+                label = "Paper-uitvoeringsboeking" if fill.get("execution_time_basis") == "paper_order_ledger_last_execute" else "Paper-uitvoering"
+                facts.append(f"In deze lezing staat een afzonderlijke {label} van bot {bot_id} "
                              f"voor €{_money(Decimal(amount.replace(',', '.')))} op {at}, {link} en {market}.")
+                recorded = _source_moment(fill.get("execution_recorded_at"), user_time_zone)
+                if recorded:
+                    facts.append(f"Het uitvoeringsrecord van bot {bot_id} is geregistreerd op {recorded}; "
+                                 "dat registratiemoment is niet het handelsmoment.")
         asset = pair.split("/", 1)[0] if pair else None
         positions = [bot for item in rows if item.get("scope") == "read_portfolio"
                      for bot in item["data"].get("bots") or []
@@ -1651,7 +1696,7 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     return dict(status='conflicting_relevant_sources' if conflicts else 'unique_current_parent',kind=kind,
         parent={**parent,'bot_id':linked[0]['bot_id'],'strategy_id':strategy_id},evidence=selected,
         conflicts=tuple(sorted(set(conflicts))),origin=origin,bot_bound=bot_bound,inventory_graph_conflict=current_graph_conflict,
-        topics=tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ()))
+        topics=tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ()),question=question)
 
 
 def render_resolved_plan_sources(resolution,*,user_time_zone=None):
@@ -1669,6 +1714,12 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
             evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-planvoorwaarden{bot_reference}? Lees alleen.',
             selected_setup_id=parent['setup_id'],user_time_zone=user_time_zone)
         if body:
+            if kind == 'held_position' and re.search(r"automatische\s+stop|stopbescherming|actieve\s+stoporder", resolution.get('question') or '', re.I):
+                body = body.rsplit('Volgende controle:', 1)[0].rstrip()
+                body += ("\nDeze bronlezing bevestigt geen automatische stopbescherming. Een stopniveau in een plan "
+                         "bewijst op zichzelf geen actieve stoporder of de valuta daarvan."
+                         "\nVolgende controle: controleer voor deze bestaande positie of er daadwerkelijk een stoporder actief is "
+                         "en in welke valuta het stopniveau geldt, voordat je van automatische bescherming uitgaat.")
             if kind=='score_snapshot_fit':
                 body=body.rsplit('Volgende controle:',1)[0].rstrip()
                 return ('Een nieuw uitleesmoment bewijst niet dat alle indicatoren opnieuw zijn waargenomen. '

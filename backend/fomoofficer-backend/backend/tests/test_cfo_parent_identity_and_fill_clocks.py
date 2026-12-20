@@ -1,0 +1,104 @@
+"""Current edge identity and Paper event/record clocks require separate proof."""
+import asyncio
+from copy import deepcopy
+from datetime import datetime, timezone
+from types import SimpleNamespace
+import pytest
+from backend.services.finn_v2_guided_read_scope import known_read_facts
+from backend.services.finn_v2_tool_adapters.review_tool_adapter import ReviewToolAdapter
+from backend.tests.test_cfo_live_partial_context_regressions import known_rows, checked_answer, B27
+from backend.tests.test_cfo_runtime_parent_regressions import position_reads, prepared_read
+from backend.tests.test_cfo_position_plan_parent import parent_reads, parent_executor
+from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
+from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+from backend.services.finn_v2_run_service import _minimal_read_answer
+
+
+@pytest.mark.parametrize('bad', [None,'legacy_missing_market','symbol','pair','quote','child_parent','strategy_parent','strategy_market','direct_strategy_symbol','direct_parent_name','market_type'])
+def test_current_named_parent_rejects_contradictory_supplied_edges(bad):
+    rows=known_rows()
+    parent=next(r['data']['setups'][0] for r in rows if r['scope']=='read_saved_setup_inventory')
+    linked=next(r['data'] for r in rows if r['scope']=='read_linked_bot')
+    # The older helper intentionally left its SOL market on this projection;
+    # establish a coherent positive control before changing one edge.
+    linked.update(symbol='BTC',pair='BTC/EUR',quote_currency='EUR',market_id=22)
+    if bad=='legacy_missing_market':
+        linked.update(pair=None,quote_currency=None,market_id=None)
+        parent.update(pair=None,quote_currency=None,market_id=None)
+    if bad=='symbol': parent['symbol']='ETH'
+    if bad=='pair': parent['pair']='BTC/USDT'
+    if bad=='quote': parent['quote_currency']='USDT'
+    if bad=='child_parent': parent['linked_bots'][0]['setup_id']=999
+    if bad=='strategy_parent': parent['linked_strategies'][0]['setup_id']=999
+    if bad=='strategy_market': parent['linked_strategies'][0]['market_id']=999
+    if bad=='market_type': parent['market_id']={'untrusted':22}
+    if bad=='direct_strategy_symbol': next(r['data'] for r in rows if r['scope']=='read_linked_strategy')['symbol']='ETH'
+    if bad=='direct_parent_name': next(r['data'] for r in rows if r['scope']=='read_active_setup')['name']='Changed after read'
+    question='Mijn BTC/EUR-score is beschikbaar, waarom zegt bot 304 dan dat benchmarkgegevens ontbreken? Wat betekent dat voor mijn plan? Lees alleen.'
+    facts=known_read_facts(question,tuple(rows),'nl','Europe/Amsterdam')
+    affirmations=[line for line in facts if 'huidige opgeslagen koppeling van Paper-bot 304' in line]
+    assert bool(affirmations) is (bad in {None,'legacy_missing_market'})
+    answer=checked_answer(question,'Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',rows)
+    assert ('huidige opgeslagen koppeling van Paper-bot 304' in answer.text) is (bad in {None,'legacy_missing_market'})
+    assert '€8' in answer.text and 'BTC/EUR' in answer.text
+
+
+def test_implicit_position_certificate_keeps_conflicting_account_identity_visible():
+    source=parent_reads();source['results'][1]['data']['quote_currency_filter']=None
+    source['results'][2]['data']['bots'].append(dict(bot_id=31,setup_id=999,strategy_id=998,
+        symbol='ETH',is_live=False,position_qty=0,position_value_eur=0,invested_eur=0,paper_cash_eur=0))
+    question='Ik heb meerdere BTC-plannen en mijn positie staat rood. Welk plan hoort bij mijn positie en wat zou jij nu met mijn bot doen? Lees alleen.'
+    assert position_plan_inventory_target(question,source,asset='BTC',quote='EUR') is None
+    executor,calls=parent_executor(source)
+    executor.named_personal_pair=None
+    executor.position_plan_request=dict(asset='BTC',quote=None,message=question)
+    result=asyncio.run(executor(FinnResponsesToolCatalog().validate('get_active_plan_and_strategy',dict(asset='BTC'))))
+    assert result['position_plan_resolution']['status']=='unresolved'
+    assert not result.get('turn_request')
+    assert not any(row['tool_name'] in {'read_active_setup','read_linked_strategy','read_linked_bot','read_bot_status'} for row in calls)
+
+
+def test_completed_current_position_answer_covers_requested_stop_uncertainty():
+    rows=position_reads(sibling_active=False)
+    prepared=prepared_read(B27,'Wacht op de opgeslagen scoreband van je plan.',[
+        dict(name='get_active_plan_and_strategy',result=dict(status='completed',results=rows))])
+    answer=_minimal_read_answer(message=B27,prepared=prepared,owner_user_id=7,
+        conversation_id='stop-risk-source',user_time_zone='Europe/Amsterdam')
+    assert answer.status in {'completed','clarification_required'}
+    assert 'stop' in answer.text.casefold() and 'bescherming' in answer.text.casefold()
+    assert not any(claim in answer.text.casefold() for claim in ('je bent automatisch beschermd','je stoporder is actief'))
+    if answer.status=='completed':
+        assert 'actief' in answer.text and 'valuta' in answer.text
+        assert answer.text.rsplit('Volgende controle:',1)[-1].casefold().find('stop')>=0
+
+
+@pytest.mark.parametrize('ledger_event', [True,False])
+def test_paper_fill_adapter_separates_record_and_ledger_clocks(ledger_event):
+    recorded=datetime(2026,12,20,10,43,tzinfo=timezone.utc)
+    order_at=datetime(2026,11,27,9,9,tzinfo=timezone.utc)
+    fill=dict(execution_id=81,bot_id=9,bot_name='Eigen Paper bot',symbol='BTC',quote_currency=None,
+        side='buy',filled_qty=.1,filled_amount_eur=10,quote_amount_eur=10,status='filled',
+        execution_environment='paper',executed_at=recorded,execution_recorded_at=recorded,
+        order_created_at=order_at,order_updated_at=order_at,
+        ledger_first_execution_at=order_at if ledger_event else None,
+        ledger_last_execution_at=order_at if ledger_event else None,source='unlinked',decision_id=None)
+    class Repo:
+        async def get_latest_bot_decisions_for_owner(self,user_id): assert user_id==7; return []
+        async def get_owner_paper_fills(self,user_id,**kwargs): assert user_id==7; return [fill]
+    class Bots:
+        async def get_bot_history(self,user_id,days): assert user_id==7; return []
+    class Closed:
+        async def recent(self,user_id,**kwargs):
+            assert user_id==7
+            return dict(status='no_data',coverage=dict(trades=0,analyzed=0,pending=0,unavailable=0),reviews=[])
+    from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
+    adapter=object.__new__(ReviewToolAdapter)
+    adapter.repository=Repo();adapter.bot_service=Bots();adapter.closed_trades=Closed();adapter.sources=FinnV2InformationSourceRegistry()
+    result=asyncio.run(adapter.execute(user_id=7,asset='BTC'))
+    observed=result['data'].paper_fills[0]
+    assert observed['source']=='unlinked' and observed['decision_id'] is None
+    assert observed['execution_recorded_at']==recorded.isoformat()
+    assert observed['order_created_at']==order_at.isoformat()
+    assert observed['executed_at']==(order_at.isoformat() if ledger_event else None)
+    assert observed['execution_time_basis']==('paper_order_ledger_last_execute' if ledger_event else 'execution_event_time_unverified')
+    assert observed['pair'] is None and observed['market_id'] is None

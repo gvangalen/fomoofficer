@@ -1338,13 +1338,17 @@ class BotRepository:
                         THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
                    e.created_at AS executed_at,
-                   CASE WHEN o.decision_id IS NULL THEN 'manual' ELSE 'decision' END AS source
+                   e.created_at AS execution_recorded_at,
+                   o.created_at AS order_created_at, o.updated_at AS order_updated_at,
+                   fill_ledger.ts AS ledger_first_execution_at,
+                   fill_ledger.last_ts AS ledger_last_execution_at,
+                   CASE WHEN o.decision_id IS NULL THEN 'unlinked' ELSE 'decision' END AS source
             FROM bot_executions e
             JOIN bot_orders o ON o.id=e.bot_order_id AND o.user_id=e.user_id
             JOIN bot_configs b ON b.id=o.bot_id AND b.user_id=e.user_id
             LEFT JOIN trading_markets tm ON tm.id=o.market_id
             LEFT JOIN LATERAL (
-              SELECT MIN(ts) AS ts,
+              SELECT MIN(ts) AS ts, MAX(ts) AS last_ts,
                      COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2) AS verified_eur,
                      CASE WHEN COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2)
                           THEN ABS(SUM(cash_delta_eur)) END AS filled_amount_eur

@@ -237,7 +237,7 @@ def position_plan_inventory_target(message: str, result: dict, *, asset: str, qu
     # the compact portfolio omitted its quote; it proves no historical fill
     # pair, purchase attribution or valuation by itself.
     from backend.services.finn_v2_coach_source_fallback import _paper_inventory_parent
-    parent = _paper_inventory_parent(tuple(result.get("results") or []), bots,
+    parent = _paper_inventory_parent(tuple(result.get("results") or []), portfolio.get("bots"),
         selected_setup_id=bot["setup_id"], selected_bot_id=bot["bot_id"],
         allow_scoped_inventory=True, instrument=instrument)
     if parent is None:
