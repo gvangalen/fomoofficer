@@ -6,11 +6,11 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_SIX_CONTEXT_REPAIR
 
-### Live runtime — independent QA active
+### Live runtime — terminal NOT_ACCEPTED
 
 PR [#1792](https://github.com/gvangalen/fomoofficer/pull/1792) is merged and deployed as exact main/backend/frontend `5cd69a8f7fd0952146a100cf86a4ed459e248103`. Exact-head [CI50655945220](https://github.com/gvangalen/fomoofficer/actions/runs/50655945220) and main [CI50657477606](https://github.com/gvangalen/fomoofficer/actions/runs/50657477606) passed all five jobs; [AutoDeploy50658510902](https://github.com/gvangalen/fomoofficer/actions/runs/50658510902) succeeded. [Public proof](../operations/cfo-six-public-deploy-proof-5cd69a8f7.json) at2026-12-20T17:48:07Z records both HTTP200, backendok, exactSHA and build17:46:34Z. [Source mapping](../operations/cfo-six-release-source-mapping-5cd69a8f7.json) confirms merge/PR application bytes equal the locally validated ec source.
 
-The existing independent46-question matrix and approved authentication/transport/runtime profiles have been activated on this frozen runtime. No live verdict is claimed yet. Build supplied only [local/CI/public proof](../operations/cfo-six-final-build-handoff-5cd69a8f7.json); authenticated QA, controlled fixture safety/cleanup and final acceptance remain independent. Main/deploy stays frozen until terminal QA. This update is on an evidence-only branch and does not change runtime.
+Independent [terminal live QA](../operations/cfo-six-live-qa-5cd69a8f7.md) completed at2026-12-20T18:39:56Z: **NOT_ACCEPTED**, all46 browser cases delivered/read, **36PASS /9P2FAIL /1UNVERIFIED**. FailuresB08/B09/B10/B12/B20/B26/B27/B31/B46 are preserved in the [sanitized repair handoff](../operations/cfo-six-live-qa-5cd69a8f7-content-failures.md); B34 historical attribution remains UNVERIFIED. Local84 acceptance does not override these failures. Both sequential approved profiles passed: auth_preflight and existing-run polling/SSE, including distinct-owner404 and equal terminal envelopes. Two temporary sessions were revoked and reuse returned401; business fixture writes/confirmations/executions/Livecalls0. Fresh browser-owner raw storage/transport and broader controlled execution remain UNTESTED. No profile remains queued/running. QA execution slot is released; Build retains the coordinated main/deploy reservation for the user-authorized follow-up batch, isolated on codex/cfo-context-parity-repair based5cd. No successor pin/full gates/PR/deploy is claimed. This evidence-only update changes no runtime.
 
 ### Preserved pre-merge build snapshot
 
