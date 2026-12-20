@@ -224,4 +224,3 @@ Every row was inspected; raw status remains original. Independent PASS rows have
 - No later source or isolated proposed fix is credited. Previous failed artifacts/verdicts remain unchanged. New source/provider/worker gates and eventual authorized live QA are still needed after the four P2 repairs.
 
 **Final scoped verdict: NOT_ACCEPTED_LOCAL,80 PASS/4 P2 FAIL out of84.**
-

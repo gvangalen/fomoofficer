@@ -205,4 +205,3 @@ All78 automatic passes were inspected. Raw columns are original; independent val
 - This is synthetic local export content QA. Official live/auth/transport/protected workflow, controlled production84, fresh-browser raw owner/transport/cursor storage and universal conversation coverage remain UNTESTED here; B34 remains UNVERIFIED. Earlier failed reports and raw grades stay preserved.
 
 **Final scoped terminal verdict: NOT_ACCEPTED_LOCAL,83 PASS/1 P2 FAIL out of84. Raw78/84CLI1 preserved.**
-

@@ -44,7 +44,9 @@
     "artifact": "/tmp/cfo-six-provider-full84-ecdadb04a.json",
     "independent_report": "/tmp/cfo-six-provider-full84-ecdadb04a-qa.md",
     "independent_passed": 84,
-    "independent_report_sha256": "4fe1d1f2f83382aa278004ad245fd4daad6ba980f8e5fd9bcdcee63c8ac2c86b"
+    "independent_report_sha256": "4fe1d1f2f83382aa278004ad245fd4daad6ba980f8e5fd9bcdcee63c8ac2c86b",
+    "independent_report_sha256_basis": "Original unmodified QA export, retained in raw_git_ref of cfo-six-report-copy-provenance-20261220.json",
+    "versioned_independent_report_sha256": "5d3ffc3ba4e1868a8dafe1ac08b1e0cc7e79f82e0933e8f4fac7b623445beb2f"
   },
   "ci": "NOT_STARTED",
   "deploy": "NOT_STARTED",
