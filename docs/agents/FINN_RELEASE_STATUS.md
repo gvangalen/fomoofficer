@@ -1,3 +1,11 @@
+# Current measured candidate: 1025 source boundary blocked; no new release
+
+Clean candidate `1025ce5be55d93563ab861fa7c0a6ae4fbf12465` passed 2,280 CFO tests and 1,229 existing runtime tests. Independent QA found no source blocker in its scoped tests; independent Security rejected clearance because the new USD strategy-base branch can attribute an AAPL strategy amount to a BTC question and finalize that answer. The prior EUR valuation/USD quote and current-risk status/stop findings are closed in scoped source tests, not provider/live acceptance. A new isolated actor-binding successor is required. No full backend, worker, provider, CI or deployment was started for 1025.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-1025ce5be.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-1025ce5be.md). Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence branch retains frozen0149 application bytes. Recording these source findings does not deploy them. Earlier rejected evidence follows unchanged.
+
+---
+
 # Current measured candidate: b86 source review blocked; no new release
 
 Candidate `b86fb38e7e8fdbe149d81f3dc5a588d65dc145a6` is clean and its 2,279 CFO tests passed. Independent QA and Security rejected source clearance: natural EUR-position valuation wording can still borrow USD from a separate quote; current BTC/ETH risk readback omits the known planned proposal status and concrete missing stop. No full backend, worker, provider, CI or deployment was started for b86. The successor must repair both families together. Current production remains `92c730c4454d61335b174d824a382472a23cad3d`; its client acceptance does not accept CFO content.
