@@ -419,9 +419,48 @@ def _bot_decision_clocks_supported(
     current_requested = bool(question and re.search(r"\b(?:bot\w*|besliss\w*)\b", question, re.I)
                              and re.search(r"\b(?:actuele|huidige|laatste|nieuwste|vandaag|nu|latest|current|"
                                            r"(?:bot)?check\w*)\b", question, re.I))
-    for clause in re.split(
+    # A Paper fill is a separate clock domain. Clauses with an explicit
+    # decision, score, quote, report or portfolio subject have their own
+    # checks below. An otherwise unattributed zoned clock cannot pass only
+    # because new prose calls the fill a transaction or booking.
+    has_paper_fills = any(item.get('scope') == 'read_review_history'
+        and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
+        and item['data'].get('paper_fills') for item in evidence)
+    masked = list(answer)
+    for start, end in _source_repair_protected_spans(answer, evidence):
+        masked[start:end] = ' ' * (end - start)
+    other_clock_subject = re.compile(
+        r"\b(?:besluit\w*|besliss\w*|beoordel\w*|hold|voorstel\w*|proposal\w*|"
+        r"bot\s*status\w*|score\w*|benchmark\w*|indicator\w*|macro\w*|"
+        r"technisch\w*|technical\w*|oudste\s+bron|koers\w*|marktprijs\w*|"
+        r"market\s+price|quote\w*|rapport\w*|portfolio\w*|portefeuille\w*|"
+        r"positiewaarde\w*|waardering\w*|valuation\w*|botkas|saldo)\b", re.I)
+    split_clauses = (
         r"(?<=[.!?])[\"”’]*\s+|\n+|;(?!\s*de gevraagde historische koppeling moet apart worden gecontroleerd\b)\s*|,\s*(?:maar|terwijl|but|however)\s+|"
-        r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)",
+        r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)"
+    )
+    if has_paper_fills:
+        for clause in re.split(split_clauses, ''.join(masked), flags=re.I):
+            clocks = list(_ZONED_CLOCK.finditer(clause))
+            if not clocks:
+                continue
+            typed_fill = _paper_fill_clock_clause(clause.strip(), evidence)
+            if typed_fill is False:
+                return False
+            if typed_fill is True:
+                continue
+            for clock in clocks:
+                prefix = clause[:clock.start()]
+                # Another source named later cannot certify this clock. A
+                # coordinated next proposition must establish its own subject.
+                boundaries = list(re.finditer(
+                    r"\s+(?:en|and|und)\s+(?=(?:de|het|mijn|the|my|die|der|das)\s+)",
+                    prefix, re.I))
+                subject_span = prefix[boundaries[-1].end():] if boundaries else prefix
+                if not other_clock_subject.search(subject_span):
+                    return False
+    for clause in re.split(
+        split_clauses,
         answer, flags=re.I,
     ):
         if (re.search(r"\b(?:botkas|kas\s+van\s+de\s+bot)\b", clause, re.I)

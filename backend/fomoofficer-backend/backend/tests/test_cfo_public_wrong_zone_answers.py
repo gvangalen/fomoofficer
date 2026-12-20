@@ -30,3 +30,18 @@ def test_paper_ledger_clock_rejection_recovers_typed_cet_event():
     assert '2026-11-27 10:09:17 CET' in answer.text
     assert 'zonder vastgelegde besliskoppeling' in answer.text
     assert answer.status=='clarification_required'
+
+
+def test_typed_paper_event_keeps_separate_proposal_and_portfolio_clocks():
+    fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
+    case=next(row for row in fixture['cases'] if row['id']=='historical_link_paper_ledger_clock')
+    evidence=tuple(row for call in case['tool_trace'] for row in (call.get('result')or{}).get('results',[]))
+    corrected=case['answer'].replace(
+        'de Paper-ledger registreert een aankoop van **0,1 BTC voor €10** om **10:09:17 UTC**.',
+        'In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 10303 '
+        'voor €10,00 op 2026-11-27 10:09:17 CET, zonder vastgelegde besliskoppeling '
+        'en zonder vastgelegd orderpaar.',
+    )
+    assert corrected != case['answer']
+    assert current_source_moments_supported(corrected,evidence,question=case['question'],
+        user_time_zone='Europe/Amsterdam')

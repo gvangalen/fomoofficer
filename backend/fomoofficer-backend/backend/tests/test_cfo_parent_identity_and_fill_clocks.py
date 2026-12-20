@@ -226,3 +226,33 @@ def test_typed_paper_ledger_event_accepts_equivalent_utc_and_cet(moment):
             f'voor €10,00 op {moment}, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar.')
     assert current_source_moments_supported(answer,rows,typed_recovery=True,
         question='Was de uitgevoerde order gekoppeld?',user_time_zone='Europe/Amsterdam')
+
+
+@pytest.mark.parametrize('claim',(
+    'De Paperboekhouding registreert een aankoop van 0,1 BTC om 10:09:17 UTC.',
+    'De transactie werd uitgevoerd om 10:09:17 UTC.',
+    'The transaction was executed at 10:09:17 UTC.',
+    'Die Transaktion wurde um 10:09:17 UTC ausgeführt.',
+    'De boeking voor mijn positie was om 10:09:17 UTC.',
+    'De Paperboekhouding registreert een aankoop om 10:09:17 UTC en de portefeuille is nu €8 waard.',
+    'De portefeuille is €8 waard en de transactie was om 10:09:17 UTC.',
+))
+def test_untyped_paper_event_clock_cannot_borrow_a_wrong_utc_wall_time(claim):
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    rows=(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[dict(
+        execution_id=176,bot_id=10303,filled_amount_eur=10,decision_id=None,pair=None,
+        executed_at='2026-11-27T09:09:17+00:00',
+        execution_time_basis='paper_order_ledger_last_execute',
+    )])),)
+    assert not current_source_moments_supported(claim,rows,
+        question='Was de uitgevoerde order gekoppeld?',user_time_zone='Europe/Amsterdam')
+
+
+def test_quoted_saved_plan_text_does_not_claim_a_paper_event_clock():
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    rows=(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[dict(
+        execution_id=176,bot_id=10303,executed_at='2026-11-27T09:09:17+00:00',
+    )])),)
+    answer='De opgeslagen planbeschrijving luidt ‘de transactie werd uitgevoerd om 10:09:17 UTC’.'
+    assert current_source_moments_supported(answer,rows,
+        question='Wat staat in mijn plan?',user_time_zone='Europe/Amsterdam')
