@@ -1398,11 +1398,21 @@ def _sole_paper_inventory_plan(question, evidence, bots):
     if (not isinstance(bots,list) or len(bots) != 1 or not isinstance(bots[0],dict)
             or bots[0].get('is_live') is not False or _ALTERNATIVE_PLAN.search(question)):
         return None
-    # A generic account question must not silently resolve an extra named/ID
-    # reference. The normal resolver owns those requests.
-    for match in re.finditer(r"\b(?:handelsplan|plan|setup|strategie|bot)\b", question, re.I):
-        if not re.match(r"\s*(?:$|[?.!;,]|(?:en|bij|voor|met|volgens|zonder|dat|dit)\b)", question[match.end():], re.I):
-            return None
+    # Prove the whole generic reference, not merely the absence of a forbidden
+    # label after "plan". An extra correction ("Ik bedoel Groei") belongs to
+    # the normal resolver even when inventory happens to contain one parent.
+    account = r'mijn\s+(?:(?:totale|hele)\s+)?(?:paper[-\s]?)?(?:portefeuille|portfolio)'
+    plan_ref = r'mijn\s+(?:(?:opgeslagen|bevestigde|huidige)\s+)?(?:handelsplan|plan|strategie)'
+    forms = (
+        rf'hoe\s+(?:staat|is)\s+{account}(?:\s+ervoor)?',
+        rf'wat\s+(?:betekent|zegt)\s+(?:dat|dit|{account})\s+(?:voor|over)\s+{plan_ref}',
+        rf'past\s+{account}\s+bij\s+{plan_ref}',
+        r'(?:houd\s+rekening\s+met|betrek)\s+(?:wat\s+ik\s+belangrijk\s+vind|mijn\s+(?:profiel|voorkeuren|handelsstijl|risicoprofiel))',
+        r'lees\s+alleen', r'wijzig\s+niets',
+    )
+    clauses = [part.strip() for part in re.split(r'[.!?;]|\ben\s+(?=wat\s+(?:betekent|zegt)\b)',question,flags=re.I) if part.strip()]
+    if not clauses or not all(any(re.fullmatch(form,clause,re.I) for form in forms) for clause in clauses):
+        return None
     bot = bots[0]
     if any(type(bot.get(key)) is not int or bot[key] <= 0 for key in ('bot_id','setup_id','strategy_id')):
         return None
@@ -1446,6 +1456,20 @@ def _sole_paper_inventory_plan(question, evidence, bots):
     if 'name' in strategies[0] and 'strategy_name' in bot and strategies[0]['name'] != bot['strategy_name']:
         return None
     return setup
+
+
+def account_inventory_plan_projection_needed(question, evidence):
+    """The existing typed renderer owns this proven partial-account explanation."""
+    from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+    if not account_portfolio_coaching_request(question):
+        return False
+    portfolios = [row['data'] for row in evidence if row.get('scope') == 'read_portfolio'
+                  and row.get('status') == 'completed' and not row.get('asset')
+                  and isinstance(row.get('data'),dict)]
+    return bool(portfolios and _sole_paper_inventory_plan(question,evidence,portfolios[-1].get('bots'))
+                and not any(row.get('status') == 'completed' and row.get('scope') in {
+                    'read_asset_scores','read_setup_market_matches','read_bot_status','read_review_history'
+                } for row in evidence))
 
 
 def render_account_portfolio_source_fallback(
@@ -1621,9 +1645,6 @@ def account_portfolio_coaching_gap(*, question, evidence, answer):
         return "account_preference_interpretation_missing"
     if any(_account_snapshot_facts(row) != _account_snapshot_facts(portfolios[-1]) for row in portfolios):
         return "account_snapshot_conflict"
-    known_plan = _sole_paper_inventory_plan(question, evidence, portfolios[-1].get('bots') or [])
-    if known_plan and known_plan['name'].casefold() not in text:
-        return 'account_known_plan_missing'
     totals=portfolios[-1].get("global") or {}
     cash=_number(totals.get("cash_balance"))
     value=_number(totals.get("current_position_value"))

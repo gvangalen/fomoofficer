@@ -2633,6 +2633,16 @@ def _minimal_read_answer(
                 return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
         return None
 
+    from backend.services.finn_v2_coach_source_fallback import account_inventory_plan_projection_needed
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            and account_inventory_plan_projection_needed(message,current_evidence)):
+        # A partial context read can prove the sole saved parent, not current
+        # eligibility. Project its known facts and exact missing next read;
+        # merely echoing the plan name in model prose is not coverage proof.
+        if projected := source_bound_coach_recovery():
+            return replace(projected, reason="account_inventory_plan_projected")
+
     from backend.services.finn_v2_coach_evidence_plan import (
         saved_score_condition_answer_gap, saved_score_condition_recovery_subject_matches,
         saved_score_condition_question,

@@ -73,7 +73,7 @@ _PERSONAL_PLAN_ADVICE = re.compile(
     r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
     r"wat\s+betekent|wat\s+doe\s+ik|zou\s+jij|"
     r"(?:moet|kan|zou)\s+ik|wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
-    r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+voor|"
+    r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+(?:voor|over)|"
     r"hoe\s+(?:kan|zou)\s+ik|hoe\s+kijk\s+je|"
     r"past\s+(?:dit|mijn)|verstandig|raadzaam|"
     r"beoordeel\w*|verbeter\w*|adviseer\w*|advies|"

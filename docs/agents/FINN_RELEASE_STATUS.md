@@ -4,6 +4,31 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Partial account projection and whole-reference correction
+
+Frozen4af backend8754passed/11existing skips/0fail; no provider was dispatched
+on4af. Security found no scoped blocker, but Architecture and source QA are
+NOT CLEARED. Original reports remain under operations. Architecture reproduced
+a name-only raw answer bypassing known-plan coverage. QA reproduced unconsumed
+corrections (“Ik bedoel Groei”, “Het heet Groei”, “Gebruik daarvoor Groei”,
+“Niet dit plan”) silently receiving the sole known parent.
+
+The existing typed account recovery now owns a proven partial account-plan
+explanation before accepting model prose; a bare name token is not coverage.
+The existing source/price/entity/profile/time/turn guards remain. Sole inventory
+parent attribution additionally consumes the entire supported generic account
+request, including read-only/profile clauses; extra unresolved references stay
+with the normal resolver. Full-controller unknown-correction negatives and
+name-only bypass tests are retained. Six-module1037passed, no original cases,
+assertions, thresholds, skips or public matrix/rubric removed or changed.
+The shared read-intent cue also recognizes “wat zegt dit over”. An exploratory
+new phrase using “bevestigde plan” was classified as confirm by the existing
+preprocessor, so it is not presented as an accepted read-only variant; the
+new account source test uses “opgeslagen plan”. No auth/action classifier was
+changed and no universal natural-language acceptance is claimed.
+Fresh frozen reviews/full backend/provider78/worker still pending. No new PR,
+CI, deployment or live verdict; last publicly measured production79cdb2fa.
+
 ## Latest coherent nominal-check, continuity and account correction
 
 Frozen f885 backend8733passed/11existing skips/0fail. Provider runtime on

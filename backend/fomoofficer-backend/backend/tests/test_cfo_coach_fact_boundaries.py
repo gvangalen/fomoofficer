@@ -964,7 +964,7 @@ def test_every_user_and_answer_price_proposition_must_be_fully_bound(message,ans
     assert not FinnResponsesAnswerVerifier._price_relation_claim_supported(answer,quote,user_message=message)
 
 
-@pytest.mark.parametrize('bad',[None,'two_plans','filtered','other_parent','other_quote','other_bot','other_strategy','conflicting_inventory','bool_count','bool_parent','child_parent','named_plan','explicit_bot','two_bots'])
+@pytest.mark.parametrize('bad',[None,'two_plans','filtered','other_parent','other_quote','other_bot','other_strategy','conflicting_inventory','bool_count','bool_parent','child_parent','named_plan','explicit_bot','two_bots','implicit_correction','renamed_correction','use_other','excluded_plan'])
 def test_account_inventory_plan_is_named_without_inventing_unread_score_or_decision(bad):
     rows=selected_choice_evidence()
     rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
@@ -986,6 +986,10 @@ def test_account_inventory_plan_is_named_without_inventing_unread_score_or_decis
     q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
     if bad=='named_plan':q=q.replace('handelsplan','plan groei')
     if bad=='explicit_bot':q+=' Ik bedoel bot 999.'
+    if bad=='implicit_correction':q+=' Ik bedoel Groei.'
+    if bad=='renamed_correction':q+=' Het heet Groei.'
+    if bad=='use_other':q+=' Gebruik daarvoor Groei.'
+    if bad=='excluded_plan':q+=' Niet dit plan.'
     answer=render_account_portfolio_source_fallback(question=q,evidence=rows,user_time_zone='Europe/Amsterdam')
     assert answer and '€248,00' in answer and 'vooral in kas' in answer
     if bad:
@@ -998,13 +1002,15 @@ def test_account_inventory_plan_is_named_without_inventing_unread_score_or_decis
         assert 'score is 50' not in answer and 'hold' not in answer
 
 
-def test_generic_account_answer_uses_the_known_inventory_plan_in_the_full_controller():
+@pytest.mark.parametrize('mentions_name',[False,True])
+def test_generic_account_answer_uses_the_known_inventory_plan_in_the_full_controller(mentions_name):
     rows=selected_choice_evidence()
     rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
     setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
     setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
     q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
     draft='Je Paper-portefeuille is €248,00 waard, met €240,00 kas en €8,00 huidige positiewaarde bij €10,00 kostprijs. Je profiel is conservatief. De verdeling is vooral in kas. Toets de voorwaarden aan je profiel. Welk plan wil je bekijken?'
+    if mentions_name:draft+=' Eigen plan.'
     prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
         text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=None))
     answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
@@ -1012,3 +1018,33 @@ def test_generic_account_answer_uses_the_known_inventory_plan_in_the_full_contro
     assert 'Eigen plan' in answer.text and '90–100' in answer.text
     assert 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer.text
     assert 'Welk plan wil je bekijken?' not in answer.text
+
+
+@pytest.mark.parametrize('extra',['Ik bedoel Groei.','Het heet Groei.','Gebruik daarvoor Groei.','Niet dit plan.'])
+def test_account_correction_does_not_make_sole_parent_the_requested_plan(extra):
+    rows=selected_choice_evidence()
+    rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
+    setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
+    setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan? '+extra
+    draft='Je Paper-portefeuille is €248,00 waard, met €240,00 kas en €8,00 huidige positiewaarde bij €10,00 kostprijs. Je profiel is conservatief. De verdeling is vooral in kas. Toets de voorwaarden aan je profiel. Welk plan wil je bekijken?'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=None))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert 'Eigen plan' not in answer.text
+    assert '€248' in answer.text or answer.status=='clarification_required'
+
+
+@pytest.mark.parametrize('q',[
+    'Wat betekent mijn Paper-portefeuille voor mijn handelsplan? Lees alleen.',
+    'Hoe is mijn Paper-portfolio? Wat zegt dit over mijn opgeslagen plan? Betrek mijn voorkeuren.',
+    'Past mijn Paper-portefeuille bij mijn plan? Houd rekening met mijn profiel.',
+])
+def test_sole_inventory_account_plan_supports_generic_question_variants(q):
+    rows=selected_choice_evidence()
+    rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
+    setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
+    setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    answer=render_account_portfolio_source_fallback(question=q,evidence=rows,user_time_zone='Europe/Amsterdam')
+    assert answer and 'Eigen plan' in answer and '90–100' in answer
+    assert 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer
