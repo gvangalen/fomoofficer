@@ -1110,3 +1110,52 @@ def test_component_policy_snapshot_is_not_newly_verified_via_a_parts_pointer(poi
     answer=f"De SOL/EUR-score is 41,7. {pointer} zijn als actueel geverifieerd. De oudste indicatorbron is van 17 december 2026 om 01:00 CET."
     assert not current_source_moments_supported(answer,rows,question="Wat is de SOL/EUR-score?")
     assert current_source_moments_supported(answer.replace("zijn als actueel geverifieerd","zijn niet als actueel geverifieerd"),rows,question="Wat is de SOL/EUR-score?")
+
+@pytest.mark.parametrize('pair',['BTC/EUR','SOL/USDT','AAPL/USD'])
+@pytest.mark.parametrize('body_clock,valid',[('17 december 2026 om 00:00:00 UTC',True),('17 december 2026 om 01:00:00 CET',True),('17 december 2026 om 01:00:00 UTC',False)])
+def test_singular_indicator_source_clock_is_checked_independently_of_correct_footer(pair,body_clock,valid):
+    answer=(f'De laatst beschikbare benchmarkscore voor {pair} was 41,7. '
+        f'De indicatorbron dateert van {body_clock}. '
+        f'De oudste indicatorbron voor {pair} is van 17 december 2026 om 01:00:00 CET.')
+    rows=score_evidence(pair=pair)
+    if pair=='AAPL/USD':
+        from backend.services.finn_v2_source_moment_claims import score_temporality
+        rows[0]['data']['market_id']=None
+        rows[0]['score_temporality']=score_temporality(rows[0]['data'],CHECKED)
+    assert current_source_moments_supported(answer,rows,question=f'Wat betekent mijn {pair}-plan?') is valid
+
+@pytest.mark.parametrize('claim,valid',[
+    ('De indicatorbron dateert van 17 december 2026 om 00:20:00 UTC.',True),
+    ('De technische indicatorbron dateert van 17 december 2026 om 00:20:00 UTC.',True),
+    ('De indicatorbronnen zijn van 17 december 2026 om 00:20:00 UTC.',False),
+    ('Alle indicatorbronnen zijn van 17 december 2026 om 00:00:00 UTC.',False),
+    ('De indicatorbron dateert van 17 december 2026 om 01:00:00 UTC.',False),
+])
+def test_one_unnamed_indicator_source_is_not_a_shared_component_clock(claim,valid):
+    rows=score_evidence()
+    rows[0]['data']['indicator_evidence']={
+        'macro':{'dxy':{'score':20,'source_observed_at':OLDEST}},
+        'technical':{'rsi':{'score':30,'source_observed_at':'2026-12-17T00:20:00+00:00'}}}
+    answer='De laatst beschikbare BTC/USDT-score was 41,7. '+claim+' De oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00:00 CET.'
+    assert current_source_moments_supported(answer,rows,question='Mijn BTC/USDT-score?') is valid
+
+
+@pytest.mark.parametrize('bad',['wrong_question_pair','missing_question_pair','two_markets','other_answer_pair','joined_advice','component_field','two_fields','history','unavailable'])
+def test_singular_clock_field_repair_never_resolves_other_or_ambiguous_sources(bad):
+    from copy import deepcopy
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    rows=list(score_evidence());q='Wat betekent mijn BTC/USDT-plan?'
+    answer=('De eerste controle is de BTC/USDT-benchmark. De laatst beschikbare score was 41,7. '
+        'De indicatorbron dateert van 17 december 2026 om 01:00:00 UTC. '
+        'De oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00:00 CET.')
+    if bad=='wrong_question_pair':q='Wat betekent mijn BTC/EUR-plan?'
+    if bad=='missing_question_pair':q='Wat betekent dat voor mij?'
+    if bad=='two_markets':
+        extra=deepcopy(rows[0]);extra['data']['market_id']=99;rows.append(extra)
+    if bad=='other_answer_pair':answer=answer.replace('BTC/USDT','BTC/EUR')
+    if bad=='joined_advice':answer=answer.replace('01:00:00 UTC.','01:00:00 UTC, koop daarom nu bij.')
+    if bad=='component_field':answer=answer.replace('De indicatorbron dateert','De technische indicatorbron dateert')
+    if bad=='two_fields':answer+=' De indicatorbron dateert van 17 december 2026 om 01:00:00 UTC.'
+    if bad=='history':q='Wat was mijn BTC/USDT-score gisteren?'
+    if bad=='unavailable':rows[0]['score_temporality']['policy_status']='unavailable'
+    assert repair_score_source_clause(answer,tuple(rows),question=q,user_time_zone='Europe/Amsterdam')==answer

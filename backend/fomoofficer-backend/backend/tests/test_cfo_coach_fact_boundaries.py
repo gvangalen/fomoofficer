@@ -1359,3 +1359,57 @@ def test_factual_value_cost_prior_repeat_may_change_only_retrieval_time():
     answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
     assert answer.status=='completed' and answer.reason=='portfolio_value_cost_projected'
     assert '€8,00' in answer.text and '€10,00' in answer.text
+
+@pytest.mark.parametrize('filters',[('SOL',None,None),(None,'EUR',None),('SOL','EUR',None),('SOL','EUR','4h')])
+def test_factual_value_cost_accepts_prior_inventory_scoped_to_same_verified_parent(filters):
+    rows,q,previous,contract=_position_value_cost_context()
+    inventory=previous['tool_trace'][0]['result']['results'][1]['data']
+    inventory['setups'][0]['timeframe']='4h'
+    next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]['timeframe']='4h'
+    inventory.update(zip(('asset_filter','quote_currency_filter','timeframe_filter'),filters))
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De positie is €8 waard bij €10 kostprijs.',tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='completed' and answer.reason=='portfolio_value_cost_projected'
+    assert '€8,00' in answer.text and '€10,00' in answer.text
+
+
+@pytest.mark.parametrize('bad',['prior_portfolio_asset','asset','quote','timeframe','missing_filter_key','boolean_filter','foreign_scope_member'])
+def test_factual_value_cost_never_relabels_foreign_or_unknown_prior_scope_as_global(bad):
+    rows,q,previous,contract=_position_value_cost_context()
+    prior_rows=previous['tool_trace'][0]['result']['results'];inventory=prior_rows[1]['data']
+    if bad=='prior_portfolio_asset':prior_rows[0]['asset']='SOL'
+    if bad=='asset':inventory['asset_filter']='BTC'
+    if bad=='quote':inventory['quote_currency_filter']='USDT'
+    if bad=='timeframe':inventory['timeframe_filter']='1w'
+    if bad=='missing_filter_key':inventory.pop('asset_filter')
+    if bad=='boolean_filter':inventory['asset_filter']=True
+    if bad=='foreign_scope_member':
+        inventory['asset_filter']='SOL'
+        inventory['setups'].append(dict(inventory['setups'][0],setup_id=10,symbol='BTC',pair='BTC/EUR'))
+        inventory['setup_count']=2
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De positie is €8 waard bij €10 kostprijs.',tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='clarification_required' and answer.reason=='portfolio_value_cost_subject_unverified'
+    assert '€8' not in answer.text
+
+
+def test_plan_followup_cannot_keep_wrong_singular_source_utc_beside_correct_footer():
+    from backend.services.finn_v2_source_moment_claims import score_temporality
+    rows=deepcopy(evidence())
+    for row in rows:
+        if row['scope']=='read_asset_scores':
+            row['data']['component_source_status']={name:'fresh' for name in ('market_score','macro_score','technical_score')}
+            row['score_temporality']=score_temporality(row['data'],row['checked_at'])
+    draft=('De eerste controle is de benchmarkscore voor SOL/EUR. Je opgeslagen plan vereist 90–100; de laatst beschikbare score was 50. '
+        'De indicatorbron dateert van 18 december 2026 om 14:02:08 UTC. '
+        'De oudste indicatorbron voor SOL/EUR is van 18 december 2026 om 14:02:08 CET.')
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,
+        turn_contract={'targets':[dict(setup_id=9,name='Eigen plan')],'coach_evidence_plan':dict(topics=['setup','score'],personal_plan_advice=True)}))
+    answer=_minimal_read_answer(message='Ik bedoel mijn SOL/EUR-plan. Wat is nu de eerste controle?',prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',answer.reason
+    assert '14:02:08 UTC' not in answer.text
+    assert '50' in answer.text and '90–100' in answer.text
+    assert current_source_moments_supported(answer.text,rows,question='Mijn SOL/EUR-plan',user_time_zone='Europe/Amsterdam')

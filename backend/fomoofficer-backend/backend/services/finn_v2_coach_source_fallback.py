@@ -1440,9 +1440,11 @@ def _sole_paper_inventory_parent(evidence,bots):
     return _paper_inventory_parent(evidence,bots)
 
 
-def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_id=None):
+def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_id=None,allow_scoped_inventory=False):
     """Use a singleton or an independently proved parent; never pick a default."""
     selected = selected_setup_id is not None or selected_bot_id is not None
+    if allow_scoped_inventory and not selected:
+        return None  # A scoped inventory can prove only an independently selected parent.
     if (not isinstance(bots,list) or any(not isinstance(bot,dict) for bot in bots)
             or selected and any(type(value) is not int or value <= 0 for value in (selected_setup_id,selected_bot_id))):
         return None
@@ -1460,7 +1462,7 @@ def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_
             or not isinstance(row.get('setups'),list) or row['setup_count'] != len(row['setups'])
             or any(not isinstance(setup,dict) for setup in row['setups'])
             or not {'asset_filter','quote_currency_filter','timeframe_filter'} <= row.keys()
-            or any(row[key] is not None for key in ('asset_filter','quote_currency_filter','timeframe_filter'))
+            or not allow_scoped_inventory and any(row[key] is not None for key in ('asset_filter','quote_currency_filter','timeframe_filter'))
             for row in inventories):
         return None
     candidates = [[setup for setup in row['setups'] if isinstance(setup,dict)
@@ -1469,6 +1471,12 @@ def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_
         return None
     setup = candidates[0][0]
     if any(entries != [setup] for entries in candidates):
+        return None
+    if allow_scoped_inventory and any(
+            row[filter_key] is not None and (type(row[filter_key]) is not str or row[filter_key] != setup.get(setup_key)
+                or any(member.get(setup_key) != row[filter_key] for member in row['setups']))
+            for row in inventories for filter_key,setup_key in (('asset_filter','symbol'),
+                ('quote_currency_filter','quote_currency'),('timeframe_filter','timeframe'))):
         return None
     asset = setup.get('symbol')
     if not isinstance(asset,str) or not isinstance(setup.get('quote_currency'),str):

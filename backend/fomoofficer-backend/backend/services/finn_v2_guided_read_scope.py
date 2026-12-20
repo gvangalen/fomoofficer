@@ -1133,7 +1133,7 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
             or targets[0]['setup_id'] != parent[0] or targets[0].get('name') != parent[1]):
         return None
     reads = [row for row in evidence if row.get('scope') == 'read_portfolio']
-    if (not reads or any(row.get('status') != 'completed' or row.get('asset')
+    if (not reads or any(row.get('status') != 'completed' or row.get('asset') is not None
             or not isinstance(row.get('data'),dict) for row in reads)):
         return None
     data = reads[-1]['data']
@@ -1153,7 +1153,7 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
         if isinstance(call,Mapping) and isinstance(call.get('result'),Mapping)
         for item in call['result'].get('results') or () if isinstance(item,dict))
     prior_reads = [item for item in prior_evidence if item.get('scope') == 'read_portfolio']
-    if (not prior_reads or any(item.get('status') != 'completed' or not isinstance(item.get('data'),dict)
+    if (not prior_reads or any(item.get('status') != 'completed' or item.get('asset') is not None or not isinstance(item.get('data'),dict)
             or _account_snapshot_facts(item['data']).get('environment') != 'paper' for item in prior_reads)):
         return None
     prior_snapshot = _account_snapshot_facts(prior_reads[0]['data'])
@@ -1168,7 +1168,7 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
                     or (qty := _number(candidate.get('position_qty'))) is None or Decimal(qty.replace(',','.')) <= 0):
                 continue
             prior_setup = _paper_inventory_parent(prior_evidence,old.get('bots'),
-                selected_setup_id=parent[0],selected_bot_id=candidate['bot_id'])
+                selected_setup_id=parent[0],selected_bot_id=candidate['bot_id'],allow_scoped_inventory=True)
             if prior_setup is None:
                 return None
             prior_bots.add((candidate['bot_id'],candidate['setup_id'],candidate['strategy_id'],

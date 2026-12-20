@@ -817,7 +817,7 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
 
 
 _SCORE_NOUN = r"(?:benchmark(?:score)?(?:componenten|onderdelen)?|score(?:meting|componenten|onderdelen|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
-_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:onderliggende\s+)?(?:benchmark)?score(?:bron(?:nen)?|meting(?:en)?|waarneming(?:en)?))"
+_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbron(?:nen)?|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:onderliggende\s+)?(?:benchmark)?score(?:bron(?:nen)?|meting(?:en)?|waarneming(?:en)?))"
 _SCORE_TIME_SUBJECT = rf"(?:{_SCORE_NOUN}|{_SCORE_SOURCE_ALIAS}|(?:component|deel)(?:scores?|bronnen))"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
@@ -1205,7 +1205,14 @@ def score_snapshot_claims_supported(
                 # Multi-component prose is accepted only when each mentioned
                 # component independently supports every clock in that clause.
                 # Ambiguous assignments fall back to the typed source summary.
-                observed = (set.intersection(*(component_clocks.get(name, set()) for name in named))
+                aliases = [match.group(0).lower() for match in re.finditer(source_alias, clause, re.I)]
+                singular_source = (not named and aliases == ["indicatorbron"]
+                    and not re.search(r"\b(?:alle|all|dezelfde|same)\b", clause, re.I))
+                # One unnamed indicator source may denote a contributing
+                # observation, not every component at a shared instant. Its
+                # declared zone must still match an actual attested instant.
+                observed = (basis_clocks if singular_source else
+                            set.intersection(*(component_clocks.get(name, set()) for name in named))
                             if named else set.intersection(*component_clocks.values()) if component_clocks else set())
                 dated = list(_DATED_MOMENT.finditer(clause))
                 if dated and (not observed or any(not any((claim := _claimed_moment(m.group(0))) is not None and _same_moment(claim, at)
@@ -1396,6 +1403,36 @@ def repair_score_source_clause(
         elif marker.group(0).startswith("op "):
             replacement = "; " + replacement
         spans.append((first, last, replacement))
+    # A standalone singular source field can carry a wrong zone even beside
+    # a correct oldest-source footer. Replace only this complete factual field
+    # with the selected score's attested oldest observation; retain all advice.
+    for clause in re.finditer(r"[^.!?\n;]+[.!?]?", plain):
+        if requested_pairs != {tuple(pair.split("/"))}:
+            continue  # This new field repair never derives the subject from model prose.
+        field = clause.group(0).strip()
+        dates = list(_DATED_MOMENT.finditer(field))
+        if len(dates) != 1:
+            continue
+        date = dates[0]
+        if (not re.fullmatch(rf"(?:De\s+)?indicatorbron(?:\s+voor\s+{re.escape(pair)})?\s+"
+                             r"(?:dateert\s+van|is\s+van)\s*", field[:date.start()], re.I)
+                or field[date.end():].strip() not in {"", "."}):
+            continue
+        stated = _claimed_moment(date.group(0))
+        if stated is None or _same_moment(stated, expected):
+            continue
+        start = clause.start() + len(clause.group(0)) - len(clause.group(0).lstrip())
+        end = clause.start() + len(clause.group(0).rstrip())
+        if not any(start >= plain.find(context) and end <= plain.find(context)+len(context)
+                   for context in contexts if plain.find(context) >= 0):
+            continue
+        first, last = offsets[start], offsets[end-1]+1
+        original = answer[first:last]
+        if ((first and answer[first-1] in "*`") or (last < len(answer) and answer[last] in "*`")
+                or original.count("**") % 2 or original.count("`") % 2):
+            continue
+        spans.append((first, last, f"De oudste indicatorbron voor {pair}: {moment}."))
+
     # A model may summarize component clocks as one compact source range.
     # The verifier intentionally does not bless its unbound endpoints. Replace
     # only a complete source-only field with the attested oldest observation;
