@@ -2186,6 +2186,74 @@ def _minimal_read_answer(
                     if isinstance(row, dict))
                 for call in prepared.response.tool_trace)
     )
+    # A decision-only question can be answered from the named bot's own
+    # latest decision even when the owner history bundle also contains fills.
+    # The incidental fill is not an execution claim about this decision.
+    latest_bot_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
+    from backend.services.finn_v2_bot_subject_claims import factual_named_latest_bot_decision
+    single_decision_only = factual_named_latest_bot_decision(message)
+    if (source_only_paper_history and len(latest_bot_ids) in {1, 2}
+            and (len(latest_bot_ids) == 2 or single_decision_only)
+            and not re.search(r"\b(?:cash|kas|portefeuille|portfolio|risicoprofiel|"
+                              r"profiel|waarde|kostprijs|kostbasis|waardering|"
+                              r"score|koers|marktprijs|stop(?:loss)?)\b", message, re.I)
+            and re.search(r"\b(?:laatst\w*|latest)\b", message, re.I)
+            and re.search(r"\b(?:besluit\w*|beslissing\w*|decision)\b", message, re.I)
+            and not re.search(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous)\b|"
+                              r"\b20\d{2}-\d{2}-\d{2}\b|\b\d{1,2}\s+\w+\s+20\d{2}\b",
+                              message, re.I)
+            and not re.search(r"\b(?:uitvoer\w*|uitgevoer\w*|order|aankoop|gekocht|filled|fill)\b", message, re.I)):
+        from backend.services.finn_v2_source_moment_partial import _multi_bot_decision_partial
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        own_decisions = [decision for row in current
+            if row.get("scope") == "read_review_history" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict)
+            for decision in row["data"].get("latest_bot_decisions") or []
+            if isinstance(decision, dict) and decision.get("bot_id") in latest_bot_ids]
+        coherent = all(type(decision.get("bot_id")) is int
+            and type(decision.get("is_live")) is bool
+            and isinstance(decision.get("symbol"), str)
+            for decision in own_decisions) and all(
+                decision == next(row for row in own_decisions if row["bot_id"] == decision["bot_id"])
+                for decision in own_decisions)
+        if len(latest_bot_ids) == 1 and own_decisions:
+            own = own_decisions[0]
+            try:
+                decision_at = datetime.fromisoformat(str(own.get("decision_at") or "").replace("Z", "+00:00"))
+            except ValueError:
+                decision_at = None
+            coherent = (coherent and str(own.get("action") or "").lower() in {"hold", "buy", "sell"}
+                and decision_at is not None and decision_at.tzinfo is not None)
+        from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+        if own_decisions and coherent and not current_owner_source_conflicts(current, question=message):
+            typed = _multi_bot_decision_partial(message, list(current), latest_bot_ids,
+                user_time_zone=user_time_zone, allow_single=True)
+            relation_question = ("Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten "
+                                 "laten controleren?" if len(latest_bot_ids) == 2 else None)
+            delivered = typed + "\n\n" + relation_question if typed and relation_question else typed
+            contract = getattr(prepared.response, "turn_contract", None) or {}
+            factual_contract = ({key: value for key, value in contract.items()
+                                 if key != "coach_evidence_plan"} if relation_question else contract)
+            if (delivered and current_source_moments_supported(delivered, current, question=message,
+                        typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                        delivered, current, user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(delivered, current)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(
+                        delivered, current, user_message=message)
+                    and FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=delivered, message=message, previous_answer="", evidence=current)
+                    and FinnResponsesAnswerVerifier._currency_units_supported(
+                        answer=delivered, message=message, previous_answer="", evidence=current)
+                    and turn_contract_gap(factual_contract,
+                        delivered, typed_recovery=True) is None):
+                if relation_question:
+                    return FinnResponsesVerifiedAnswer("clarification_required", delivered,
+                        "bot_plan_lineage_unverified", current,
+                        clarification={"question": relation_question,
+                            "reason": "bot_plan_lineage_unverified", "choices": []})
+                return FinnResponsesVerifiedAnswer("completed", delivered, "factual_bot_decision", current)
     # A history bundle may include Paper fills while the user asks only for
     # the current plan. Keep the original trace for audit and final checks;
     # omit fill details only from the typed current-coach projection. Never
@@ -2285,6 +2353,26 @@ def _minimal_read_answer(
             and FinnResponsesAnswerVerifier._price_relation_claim_supported(text,evidence,user_message=message)
             and FinnResponsesAnswerVerifier._amounts_supported(answer=text,message=message,previous_answer='',evidence=evidence)
             and FinnResponsesAnswerVerifier._currency_units_supported(answer=text,message=message,previous_answer='',evidence=evidence))
+
+    if result.status == "clarification_required" and result.reason == "bot_plan_lineage_unverified":
+        # The checked controller already rendered the two independently
+        # attested decisions. Preserve that source-bound partial instead of
+        # replacing it with a generic single-bot choice below.
+        from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
+        from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        typed = render_source_moment_partial(question=message, evidence=current,
+            locale=getattr(prepared, "locale", "nl"), require_facts=True,
+            user_time_zone=user_time_zone)
+        relation_question = "Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten laten controleren?"
+        expected = typed + "\n\n" + relation_question if typed else None
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        if (expected and result.text == expected
+                and not current_owner_source_conflicts(current, question=message)
+                and source_supported(expected, current)
+                and turn_contract_gap({key: value for key, value in contract.items()
+                    if key != "coach_evidence_plan"}, expected, typed_recovery=True) is None):
+            return result
 
     def generic_bot_choice_needed():
         if (re.search(r'\bbot\s*(?:id\s*|#\s*)?\d+\b',partial_question,re.I)
@@ -2555,11 +2643,16 @@ def _minimal_read_answer(
         return finalize(result)
     explicit_bot_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
     read_explicit_bot = len(explicit_bot_ids) == 1 and any(
-        item.get("scope") == "read_portfolio" and item.get("status") == "completed"
-        and isinstance(item.get("data"), dict) and any(
+        item.get("status") == "completed" and isinstance(item.get("data"), dict)
+        and ((item.get("scope") == "read_portfolio" and any(
             isinstance(bot, dict) and type(bot.get("bot_id")) is int
             and bot["bot_id"] in explicit_bot_ids and bot.get("is_live") is False
-            for bot in item["data"].get("bots") or []) for item in current)
+            for bot in item["data"].get("bots") or []))
+            or (item.get("scope") == "read_review_history" and any(
+                isinstance(row, dict) and type(row.get("bot_id")) is int
+                and row["bot_id"] in explicit_bot_ids and type(row.get("is_live")) is bool
+                for row in item["data"].get("latest_bot_decisions") or [])))
+        for item in current)
     owner_position_subject = current_position_plan_request(message)
     if (FinnResponsesFrontDoor._has_explicit_bot_name(message)
             or (not owner_position_subject and not read_explicit_bot

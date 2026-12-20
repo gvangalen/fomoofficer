@@ -289,6 +289,7 @@ def verified_partial_coach_subject(current_view: Mapping[str, Any]) -> dict[str,
         return None
     proof = ordinary_coach_recovery_subject(
         str(current_view.get("user_message") or ""), contract, rows, tool_trace=tuple(trace),
+        identity_only=True,
     )
     if not proof or type(proof[0]) is not int or proof[0] <= 0:
         return None

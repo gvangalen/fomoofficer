@@ -83,10 +83,10 @@ def _safe_reason(value: Any) -> str | None:
 
 def _multi_bot_decision_partial(
     question: str, completed: list[dict[str, Any]], bot_ids: set[int],
-    user_time_zone: str | None = None,
+    user_time_zone: str | None = None, *, allow_single: bool = False,
 ) -> str | None:
     """Keep a named multi-bot comparison useful when model prose is rejected."""
-    if len(bot_ids) < 2 or not re.search(
+    if len(bot_ids) < (1 if allow_single else 2) or not re.search(
         r"\b(?:besluit\w*|beslissing\w*|beoordeling\w*|voorstel\w*)\b",
         question, re.I,
     ):

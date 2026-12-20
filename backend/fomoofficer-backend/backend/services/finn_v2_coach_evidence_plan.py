@@ -1659,7 +1659,8 @@ def _ordinary_inventory_rows(evidence, *, asset: str, pair: str | None):
 def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                                     evidence: tuple[dict[str, Any], ...], *,
                                     tool_trace: tuple[dict[str, Any], ...] = (),
-                                    continued_setup_id: int | None = None):
+                                    continued_setup_id: int | None = None,
+                                    identity_only: bool = False):
     """Prove current source identity independently of rejected model prose.
 
     This is a read-recovery boundary, not a new advisory route. All object
@@ -1687,9 +1688,25 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
         # comes only from those actual reads; uniqueness and the whole request
         # are still proved below, never from a page/model default.
         requested = positive_trading_pair_mentions(question)
-        if len(requested) != 1:
+        if len(requested) == 1:
+            base, quote = next(iter(requested))
+        elif not requested:
+            # Stocks and ETFs have one catalog quote. An asset alias alone
+            # still needs a single complete owner inventory parent; the page
+            # and the last read setup never choose it.
+            assets = mentioned_catalog_symbols(question)
+            if len(assets) != 1:
+                return None
+            base = next(iter(assets))
+            meta = DEFAULT_ASSET_CATALOG.get(base) or {}
+            quote = meta.get('quote_currency') if meta.get('asset_class') in {'stock','etf'} else None
+            if not isinstance(quote, str):
+                return None
+            parents = _ordinary_inventory_rows(evidence, asset=base, pair=f'{base}/{quote}')
+            if (not parents or len(parents) != 1 or parents[0].get('market_id') is not None):
+                return None
+        else:
             return None
-        base, quote = next(iter(requested))
         candidates = [row['data'] for row in evidence
                       if row.get('scope')=='read_active_setup' and row.get('status')=='completed'
                       and isinstance(row.get('data'),dict)
@@ -1697,6 +1714,11 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
         if (not candidates or any(row!=candidates[0] for row in candidates)
                 or type(candidates[0].get('setup_id')) is not int
                 or candidates[0]['setup_id'] <= 0 or not candidates[0].get('name')):
+            return None
+        if not requested and any(
+                type(candidates[0].get(key)) is not type(parents[0].get(key))
+                or candidates[0].get(key) != parents[0].get(key)
+                for key in ('setup_id','name','symbol','pair','quote_currency','market_id')):
             return None
         target = dict(setup_id=candidates[0]['setup_id'],name=candidates[0]['name'],evidence=dict(symbol=base))
     elif len(targets) == 1 and isinstance(targets[0], dict):
@@ -1726,13 +1748,14 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                 and (row.get('market_id') != setups[0].get('market_id')
                      or type(row.get('market_id')) is not type(setups[0].get('market_id')))):
             return None
-    if verified_coach_benchmark(question, ({'result': {'results': list(scoped)}},)) is None:
+    if not identity_only and verified_coach_benchmark(question, ({'result': {'results': list(scoped)}},)) is None:
         return None
     topics = tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ())
+    identity_topics = tuple(topic for topic in topics if topic not in {'score', 'quote'}) if identity_only else topics
     # Keep raw same-ID contradictions visible, then use the explicit pair's
     # completed projection for the existing selected-source contract.
-    if (_selected_graph_raw_identity_conflicts(evidence, setups[0], scoped, topics)
-            or not _selected_setup_sources_match(scoped, asset, question, topics, sid)):
+    if (_selected_graph_raw_identity_conflicts(evidence, setups[0], scoped, identity_topics)
+            or not _selected_setup_sources_match(scoped, asset, question, identity_topics, sid)):
         return None
     strategies = [r['data'] for r in scoped if r.get('scope') == 'read_linked_strategy'
                   and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]

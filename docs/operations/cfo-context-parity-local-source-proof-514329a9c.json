@@ -1,0 +1,28 @@
+{
+  "source_sha": "514329a9cb9d2835c5624bc651249e2b584fdf98",
+  "git_status": "",
+  "processes": [
+    {
+      "pid": 55042,
+      "cwd": "/Users/gvangalen/.codex/worktrees/cfo-context-parity-clock-grammar/fomoofficer/backend/fomoofficer-backend"
+    },
+    {
+      "pid": 55043,
+      "cwd": "/Users/gvangalen/.codex/worktrees/cfo-context-parity-clock-grammar/fomoofficer/backend/fomoofficer-backend"
+    }
+  ],
+  "health": {
+    "http_status": 200,
+    "body": {
+      "status": "ok",
+      "message": "API is running",
+      "app_env": "local_finn",
+      "build": {
+        "service": "backend",
+        "commit_sha": "unknown",
+        "build_time": "unknown"
+      }
+    }
+  },
+  "limits": "Local health metadata unknown; clean Git and actual process cwd, not independent loaded-byte attestation or production proof."
+}
