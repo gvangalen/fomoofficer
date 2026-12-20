@@ -1685,6 +1685,11 @@ def current_owner_source_conflicts(evidence, *, question=''):
             return type(left) is type(right) and left==right
         return max(a[0],b[0])<min(a[1],b[1])
     decisions={}
+    # A user-named bot can have a completed owner decision read even when the
+    # optional setup inventory is unavailable. The same saved decision ID
+    # must still agree across history and current bot status observations.
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    decision_actor_ids = relevant_actor_ids | positive_bot_ids(question)
     for item in rows:
         data=item['data'];scope=item.get('scope')
         candidates=([data.get('latest_decision')] if scope=='read_bot_status' else
@@ -1694,7 +1699,7 @@ def current_owner_source_conflicts(evidence, *, question=''):
                 continue
             bot_id=decision.get('bot_id',data.get('bot_id'))
             decision_id=decision.get('decision_id')
-            if (type(bot_id) is not int or bot_id not in relevant_actor_ids
+            if (type(bot_id) is not int or bot_id not in decision_actor_ids
                     or type(decision_id) is not int or decision_id<=0):
                 continue
             known=decisions.setdefault((bot_id,decision_id),{})

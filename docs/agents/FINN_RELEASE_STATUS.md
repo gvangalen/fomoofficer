@@ -6,6 +6,19 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen 5c5 — same-decision source conflict blocks release
+
+Pin `5c5c68b4c565cf53c66f6b3806ee5d21f3361b67` remains **NOT CLEARED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-5c5c68b4c.md)
+found no additional functional gap in its scoped review, but independent
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-5c5c68b4c.md)
+reproduced a completed answer when owner history and bot status disagreed on
+the action of the same saved decision ID and optional inventory was absent.
+The isolated `codex/cfo-typed-decision-conflict` successor checks this event
+coherence for the explicitly requested owner bot without asserting an
+inventory parent. Exact-pin independent reviews and all release gates remain
+pending; the 100-case matrix, rubric and prior evidence are unchanged.
+
 ### Frozen e41 — SOURCE_BLOCKED; typed factual successor in development
 
 Combined `e41d9086737bc8196ac51a3d379b6ee277b7e667` is **SOURCE_BLOCKED**.

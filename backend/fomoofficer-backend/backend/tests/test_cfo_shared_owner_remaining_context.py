@@ -238,6 +238,46 @@ def test_mixed_cash_question_binds_owner_bot_before_page_asset_without_completin
     assert "laatste opgeslagen besluit is" not in no_decision.text
 
 
+def test_named_saved_decision_conflict_without_optional_inventory():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    turn = public_turns("shared_owner_missing_visible_score_baseline")[0]
+    history = deepcopy(turn["tool_trace"][0]["result"]["results"][0])
+    decision = history["data"]["latest_bot_decisions"][0]
+    status = {"scope": "read_bot_status", "status": "completed", "asset": "SOL",
+              "data": {"bot_id": 11130, "symbol": "SOL", "is_live": False,
+                       "latest_decision": {"bot_id": 11130, "decision_id": 3146,
+                           "action": "hold", "decision_at": decision["decision_at"],
+                           "symbol": "SOL", "pair": "SOL/EUR", "is_live": False}}}
+    question = "Wat was het laatste besluit van bot 11130? Lees alleen."
+    rows = (history, status)
+    assert "saved_decision_state" in current_owner_source_conflicts(rows, question=question)
+    prepared = SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
+        response=SimpleNamespace(text=turn["answer"], tool_trace=[{"name": "get_decision_history",
+            "result": {"results": list(rows)}}], turn_contract={"targets": []},
+            answer_kind="free_text", uses_previous_response=False))
+    rejected = _minimal_read_answer(message=question, prepared=prepared, owner_user_id=7,
+        conversation_id="public-decision-conflict", user_time_zone="Europe/Amsterdam")
+    assert rejected.status != "completed"
+    mixed = "Wat was het laatste besluit van bot 11130 en hoeveel cash heb ik? Lees alleen."
+    portfolio = next(row for call in public_turns("shared_owner_missing_visible_score_baseline")[1]["tool_trace"]
+        for row in call["result"]["results"] if row["scope"] == "read_portfolio")
+    prepared.response.tool_trace[0]["result"]["results"].append(portfolio)
+    rejected_mixed = _minimal_read_answer(message=mixed, prepared=prepared, owner_user_id=7,
+        conversation_id="public-mixed-conflict", user_time_zone="Europe/Amsterdam")
+    assert rejected_mixed.status != "completed"
+    status["data"]["latest_decision"]["action"] = "buy"
+    assert not current_owner_source_conflicts(rows, question=question)
+    completed = _minimal_read_answer(message=mixed, prepared=prepared, owner_user_id=7,
+        conversation_id="public-mixed-coherent", user_time_zone="Europe/Amsterdam")
+    assert completed.status == "completed" and "€740,00 kas" in completed.text
+    status["data"]["latest_decision"]["pair"] = "SOL/USDT"
+    assert "saved_decision_state" in current_owner_source_conflicts(rows, question=question)
+    status["data"]["latest_decision"]["pair"] = "SOL/EUR"
+    status["data"]["bot_id"] = 999
+    status["data"]["latest_decision"]["bot_id"] = 999
+    assert not current_owner_source_conflicts(rows, question=question)
+
+
 def test_negated_buy_action_does_not_exclude_its_named_owner_bot():
     from backend.services.finn_v2_bot_subject_claims import (
         factual_named_latest_bot_fields, focused_bot_id, positive_bot_ids,
