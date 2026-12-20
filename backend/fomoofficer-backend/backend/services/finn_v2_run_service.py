@@ -2124,6 +2124,7 @@ def _minimal_read_answer(
     partial_question = message
     if (facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent and not mutation_requested
             and not FinnResponsesFrontDoor._has_explicit_bot_name(message)
+            and FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message)
             and getattr(prepared, "proposal_analysis", None) is None
             and type(owner_user_id) is int and owner_user_id > 0 and references
             and all(isinstance(ref, dict) and ref == references[0]
@@ -2200,7 +2201,8 @@ def _minimal_read_answer(
         for line in known_read_facts(question, current, "nl", user_time_zone) if supported(line)))
     if not known:
         return result
-    if FinnResponsesFrontDoor._has_explicit_bot_name(message):
+    if (FinnResponsesFrontDoor._has_explicit_bot_name(message)
+            or not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message)):
         question = "Welke opgeslagen bot bedoel je met de opgegeven naam? Ik gebruik daarvoor niet automatisch de bot van de geopende pagina."
     elif selected_bot_id is not None:
         question = (f"Het genoemde scorepaar bewijst niet welk handelspaar bot {selected_bot_id} gebruikt. "

@@ -233,13 +233,13 @@ def test_missing_score_is_named_and_other_paper_bots_are_not_hidden_by_bot_zero(
                 "data": {"environment": "paper", "bots": [
                     {"bot_id": 129, "is_live": False, "symbol": "BTC",
                      "position_qty": 0, "position_value_eur": 0,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                     {"bot_id": 304, "is_live": False, "symbol": "BTC",
                      "position_qty": 0.0001, "position_value_eur": 7.41,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                     {"bot_id": 77, "is_live": True, "symbol": "BTC",
                      "position_qty": 2, "position_value_eur": 100000,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                 ]}}]}
     focused = FinnResponsesFrontDoor._focus_portfolio_on_open_bot(original, 129)
     data = focused["results"][0]["data"]
@@ -264,7 +264,7 @@ def test_incomplete_paper_asset_valuation_is_not_summed_as_complete():
                 "data": {"bots": [
                     {"bot_id": 1, "is_live": False, "symbol": "BTC",
                      "position_qty": 0, "position_value_eur": 0,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                     {"bot_id": 2, "is_live": False, "symbol": "BTC",
                      "position_qty": 0.2, "position_value_eur": None,
                      "valuation_status": "missing_price"},
@@ -302,10 +302,10 @@ def test_full_portfolio_read_without_open_bot_filter_keeps_other_paper_btc():
                  "data": {"environment": "paper", "bots": [
                      {"bot_id": 129, "is_live": False, "symbol": "BTC",
                       "position_qty": 0, "position_value_eur": 0,
-                      "valuation_status": "available"},
+                      "valuation_available": True, "valuation_status": "available"},
                      {"bot_id": 304, "is_live": False, "symbol": "BTC",
                       "position_qty": 0.0001, "position_value_eur": 7.37,
-                      "valuation_status": "available"},
+                      "valuation_available": True, "valuation_status": "available"},
                  ]}}
     facts = known_read_facts(question, (portfolio,), "nl")
     assert any("Paper-positie van bot 129: 0 BTC" in fact for fact in facts)
@@ -319,7 +319,7 @@ def test_paper_asset_value_is_displayed_as_euros_not_raw_float():
                      {"bot_id": 304, "is_live": False, "symbol": "BTC",
                       "position_qty": 0.00017557,
                       "position_value_eur": 7.462736283200001,
-                      "valuation_status": "available"},
+                      "valuation_available": True, "valuation_status": "available"},
                  ]}}
     facts = known_read_facts(question, (portfolio,), "nl")
     assert any("€7,46" in fact for fact in facts)
@@ -366,10 +366,10 @@ def test_full_read_recovery_answers_account_position_and_refreshes_score_choice(
         {"scope": "read_portfolio", "status": "completed",
          "data": {"environment": "paper", "bots": [
              {"bot_id": 129, "is_live": False, "symbol": "BTC",
-              "position_qty": 0, "position_value_eur": 0, "valuation_status": "available"},
+              "position_qty": 0, "position_value_eur": 0, "valuation_available": True, "valuation_status": "available"},
              {"bot_id": 304, "is_live": False, "symbol": "BTC",
               "position_qty": 0.0001, "position_value_eur": 7.37,
-              "valuation_status": "available"},
+              "valuation_available": True, "valuation_status": "available"},
          ]}},
     ]
     prepared = _prepared(reads=reads, tools=tuple(item["scope"] for item in reads))

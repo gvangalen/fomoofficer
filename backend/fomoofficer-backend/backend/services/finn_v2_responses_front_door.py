@@ -2096,6 +2096,7 @@ class FinnResponsesFrontDoor:
         """
         if (workspace_hints.get("page") != "/bot" or len(mentioned_assets) > 1
                 or self._has_explicit_bot_name(message)
+                or not self._page_bot_reference_is_unqualified(message)
                 or re.search(r"\b(?:ander(?:e|en)?|other|another|anderes?)\b", message, re.I)):
             return None
         raw_bot_id = workspace_hints.get("bot_id")
@@ -2152,16 +2153,60 @@ class FinnResponsesFrontDoor:
         return {"bot_id": bot_id}
 
     @staticmethod
+    def _page_bot_reference_is_unqualified(message: str) -> bool:
+        """Consume the bot's referential clause before accepting a page hint."""
+        refs = list(re.finditer(
+            r"\b(?:mijn|my|mein\w*|deze|dit|this|that|current|geopende)\s+"
+            r"(?:(?P<asset>[\w/]+)[-\s]+)?bot\b", message, re.I))
+        if refs and re.search(r"\b(?:ik\s+bedoel|i\s+mean|ich\s+meine)\b", message, re.I):
+            return False  # A correction needs its own owner resolution.
+        from backend.services.asset_catalog_service import resolve_catalog_symbol
+        state = r"(?:actief|gepauzeerd|handmatig|automatisch|geblokkeerd|active|paused|manual|automatic|blocked|aktiv|pausiert)"
+        report = r"(?:zegt|meldt|geeft|koopt|kocht|maakt|doet|blijft|werkt|heeft|had|says|reports|buys|bought|has|sagt|meldet|kauft)"
+        question = r"(?:wat|hoe|waarom|wanneer|welke|what|how|why|when|was|wie|warum)"
+        for ref in refs:
+            qualifier = ref.group("asset")
+            if qualifier and ("/" in qualifier or resolve_catalog_symbol(qualifier) is None):
+                return False
+            clause = re.split(r"[.!?;]", message[ref.end():], maxsplit=1)[0].strip()
+            if not clause:
+                continue
+            if re.fullmatch(rf",\s*{question}\b[^.!?;]*", clause, re.I):
+                continue
+            if re.fullmatch(rf"(?:is|staat|ist)\s+(?:nu\s+)?{state}(?:\s+in\s+(?:handmatige|automatische)\s+modus)?(?:,\s*{question}\b[^.!?;]*)?", clause, re.I):
+                continue
+            if re.fullmatch(r"(?:nu|vandaag|gisteren|nog|hier|weer)", clause, re.I):
+                continue
+            if re.fullmatch(rf"{report}\b[^.!?;]*", clause, re.I):
+                if re.search(r"\b(?:naam|name|heet|heten|genaamd|named|called|heißt|heisst)\b", clause, re.I):
+                    return False
+                continue
+            prior = message[:ref.start()]
+            if (re.search(rf"\b{report}\s*$", prior, re.I)
+                    and re.fullmatch(r"(?:(?:dan|nu|nog|weer)\s+)?(?:dat|of|niet|wel|geen)\b[^.!?;]*", clause, re.I)
+                    and not re.search(r"\b(?:naam|name|heet|heten|genaamd|named|called|heißt|heisst)\b", clause, re.I)):
+                continue
+            return False
+        return True
+
+    @staticmethod
     def _has_explicit_bot_name(message: str) -> bool:
         # A supplied name has its own owner resolution, including a not-found
         # result. Neither known nor unknown names inherit a page ID.
         return bool(re.search(
-            r"\bbot\s+(?:(?:genaamd|met\s+de\s+naam|called|named|namens)\b|[‘'\"“])",
-            message, re.I))
+            r"\bbot\s+(?:(?:genaamd|geheten|heet|heette|heten|"
+            r"met\s+(?:de\s+)?naam|heeft\s+(?:de|als)\s+naam|"
+            r"(?:is\s+)?(?:called|named)|with\s+(?:the\s+)?name|has\s+(?:the\s+)?name|"
+            r"namens|heißt|heisst|genannt)\b|[‘'\"“])|"
+            r"\b(?:naam\s+van|name\s+of|name\s+von)\s+(?:(?:mijn|my|mein\w*)\s+)?"
+            r"(?:[\w/]+[-\s]+)?bot\s+(?:is|ist)\s+\S",
+            message, re.I) or re.search(r"\bbot\s+[A-Z][A-Za-z0-9_-]{2,}\b", message))
 
     @staticmethod
     def _refers_to_open_bot(message: str) -> bool:
-        if FinnResponsesFrontDoor._has_explicit_bot_name(message) or re.search(r"\b(?:vergelijk\w*|compare\w*|vergleich\w*|ander(?:e|en)?|other|another)\b", message, re.I):
+        if (FinnResponsesFrontDoor._has_explicit_bot_name(message)
+                or not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message)
+                or re.search(r"\b(?:vergelijk\w*|compare\w*|vergleich\w*|ander(?:e|en)?|other|another)\b", message, re.I)):
             return False
         return bool(
             re.search(r"\bmijn\s+(?:[\w/]+[-\s]+)?bot\b", message, re.I)

@@ -217,7 +217,7 @@ def test_unavailable_score_is_not_used_to_fill_a_personal_plan_answer():
     assert 'scorevoorwaarde is vervuld' not in answer.text.casefold()
 
 
-@pytest.mark.parametrize('boundary', ['supported', 'foreign_owner', 'missing_selected', 'partial_selected', 'other_asset', 'named_unknown', 'quoted_unknown'])
+@pytest.mark.parametrize('boundary', ['supported', 'foreign_owner', 'missing_selected', 'partial_selected', 'other_asset', 'named_unknown', 'quoted_unknown', 'heet_unknown', 'met_naam_unknown', 'called_unknown', 'heisst_unknown', 'bare_unknown', 'lowercase_unknown', 'predicate_unknown', 'qualifier_unknown', 'appositive_unknown', 'lower_appositive_unknown', 'correction_unknown', 'state_name_unknown'])
 def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different_bot(monkeypatch, boundary):
     """Exercise the real FrontDoor input seam; the fake supplies public owner reads only."""
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
@@ -226,10 +226,24 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     asset = 'ETH' if boundary == 'other_asset' else 'BTC'
     question = B18.replace('BTC', asset)
     rows = historical_rows()
-    if boundary == 'named_unknown':
-        question += ' Ik bedoel mijn bot genaamd OnbekendeRobot.'
-    if boundary == 'quoted_unknown':
-        question += ' Ik bedoel mijn bot ‘OnbekendeRobot’.'
+    named_reference = {
+        'named_unknown': 'Ik bedoel mijn bot genaamd OnbekendeRobot.',
+        'quoted_unknown': 'Ik bedoel mijn bot ‘OnbekendeRobot’.',
+        'heet_unknown': 'Mijn BTC-bot heet OnbekendeRobot.',
+        'met_naam_unknown': 'Ik bedoel mijn bot met naam OnbekendeRobot.',
+        'called_unknown': 'My bot is called UnknownRobot.',
+        'heisst_unknown': 'Mein Bot heißt UnbekannterBot.',
+        'bare_unknown': 'Ik bedoel mijn bot OnbekendeRobot.',
+        'lowercase_unknown': 'Ik bedoel mijn bot onbekenderobot.',
+        'predicate_unknown': 'Mijn bot is OnbekendeRobot.',
+        'qualifier_unknown': 'Ik bedoel mijn XYZ-bot.',
+        'appositive_unknown': 'Mijn BTC-bot, OnbekendeRobot, zegt dat data ontbreken.',
+        'lower_appositive_unknown': 'Mijn BTC-bot, onbekenderobot, zegt dat data ontbreken.',
+        'correction_unknown': 'Mijn bot is actief, maar ik bedoel OnbekendeRobot.',
+        'state_name_unknown': 'Mijn bot is actief genaamd OnbekendeRobot.',
+    }.get(boundary)
+    if named_reference:
+        question += ' ' + named_reference
     portfolio = next(r['data'] for r in rows if r['scope'] == 'read_portfolio')
     portfolio['bots'].append(dict(bot_id=129, symbol='BTC', is_live=False,
         is_active=True, mode='automatic', operational_status='active',
@@ -333,7 +347,7 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     resolved = asyncio.run(front._workspace_bot_plan_selector(
         workspace_hints=dict(page='/bot', symbol='BTC', bot_id=129),
         message=question, mentioned_assets={asset}))
-    assert resolved == (None if boundary in {'foreign_owner', 'other_asset', 'named_unknown', 'quoted_unknown'} else dict(bot_id=129))
+    assert resolved == (None if boundary in {'foreign_owner', 'other_asset'} or named_reference else dict(bot_id=129))
     prepared = asyncio.run(front.run(message=question, instructions=front._model_led_instructions('nl'),
         conversation_context={}, verified_asset='BTC',
         workspace_hints=dict(page='/bot', symbol='BTC', bot_id=129)))
@@ -361,7 +375,7 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     if boundary != 'supported':
         assert legacy_decision['decision_reason'] not in answer.text
         assert 'bot 129 (BTC/EUR)' not in answer.text
-        if boundary in {'named_unknown', 'quoted_unknown'}:
+        if named_reference:
             assert not supplemental
             assert answer.reason not in {'workspace_bot_pair_unverified', 'workspace_bot_sources_unverified'}
             assert 'opgegeven naam' in answer.text

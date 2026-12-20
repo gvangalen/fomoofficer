@@ -16,6 +16,12 @@ Correction worktree/branch `codex/cfo-known-context-valuation-20261220` preserve
 
 Mobile1790 main/live `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` has been integrated locally; its terminal bounded mobile QA is complete. There is no new main/runtime candidate or deployment from this task. Other mobile draft work is excluded unless separately integrated through coordination.
 
+## Named-reference correction — local only
+
+Frozen `1ea2aff86fb3db758645a94e47a609af30344217` remains rejected by independent [QA](../operations/cfo-six-source-qa-1ea2aff86.md), [Security](../operations/cfo-six-security-1ea2aff86.md) and [Architecture](../operations/cfo-six-architecture-1ea2aff86.md) for ordinary unknown-name syntax that still inherited the page bot. Prior valuation/status blockers are closed on that revision; its full backend is **4 failed / 9,133 passed / 11 existing skips**, exit1. The four original guided-read tests omitted bot `valuation_available` while declaring `valuation_status=available`; the now-strict aggregate rejected these incomplete synthetic rows. The correction supplies both actual producer fields in nine available fixture rows; every original assertion is unchanged. No provider84 or wholeworker run was dispatched on1ea2 while source was blocked.
+
+Current branch `codex/cfo-known-context-name-proof-20261220` keeps both prior freezes unchanged. Page authority now requires each personal/deictic bot reference's clause to be consumed, with a catalog-known asset qualifier and bounded state/question predicate; an appositive, correction, unknown qualifier or residual named text cannot inherit the page ID. Explicit name syntax has separate owner resolution. New real FrontDoor controls cover named, quoted, called/heet/met naam, bare/lowercase, appositive and correction forms. The initial prefix-only experiment was rejected in read-only design feedback and is not the final proof. The final focused slice, including all previously failing original selected-parent/guided-read tests, passes **146 tests / 104 warnings / zero skips or failures**, exit0. Original39/78 provider cases and policy/rubric are structurally identical;45/84 includes six additions. Fresh pinned source reviews, complete fullbackend/worker/provider84 and eventual CI/deploy/liveQA remain required; no release candidate or deployment yet.
+
 ## Active integrated candidate — TERMINAL_NOT_ACCEPTED
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
