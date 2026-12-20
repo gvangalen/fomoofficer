@@ -753,10 +753,9 @@ function AnalysisContextScores({
       <CardShell emphasis="standard" style={styles.phoneCard}>
 
         <Pressable
+          accessibilityRole="button"
           onPress={handleOpenTuning}
           style={({ pressed }) => [
-            styles.contextScoresCard,
-            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
             pressed && styles.contextScoresCardPressed,
           ]}
         >
@@ -2317,7 +2316,7 @@ function formatCompact(value: number) {
 }
 
 const styles = StyleSheet.create({
-phoneCard: { padding: 16, borderRadius: theme.radius.card },
+phoneCard: { padding: 12, borderRadius: theme.radius.card },
 phoneChartUnavailable: { paddingVertical: 36, textAlign: 'center', color: '#64748B', fontSize: 14 },
 phoneMarketHeader: { padding: 20, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, gap: 14 },
 phoneMarketControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -2514,12 +2513,6 @@ phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWei
   },
   contextScoresHeader: {
     marginBottom: 8,
-  },
-  contextScoresCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
   },
   contextScoresCardPressed: {
     opacity: 0.92,
