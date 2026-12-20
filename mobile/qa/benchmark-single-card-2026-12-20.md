@@ -20,3 +20,14 @@ This is scoped UI evidence, not score-calculation, provider, financial-execution
 Screenshot SHA256 (local QA, not native):
 - 320px: `a314290a8bf3196f5627aedd59162a8a0e88959b6360ff82af740761df8edb98`
 - 390px: `cec97b9fa8293a10d5695da4478e0dc1648f82996748aa5047ea5e91c84a5e29`
+
+## Followup: remove duplicate Analyse footer chat entry
+
+Application source: `aea301f4a800892852b590585335d407614f413e`. Remove only the generic bottom-page explanation Pressable (`analysis-explanation`) and its two unused styles; the global composer, indicator-specific modal/menu actions, history and benchmark remain.
+
+- TypeScript, lint (0 errors / 80 existing warnings), web export, native signed Release and strict codesign passed.
+- Independent targeted QA at320/390px: generic footer CTA count0, global Open CFO-chat count1. It opens to `CFO · Analyse · BTC/EUR`, matching the selected Analyse pair; closing restores the global bar. No chat message or benchmark save was invoked. Benchmark/history remain rendered and document width equals viewport width.
+- Existing automatic requests during local navigation are the same as noted above; no claim that the entire UI run was write-free.
+- Overlay screenshots: `/tmp/mobileqa-analysis-chat-320.png`, `/tmp/mobileqa-analysis-chat-390.png`.
+- Updated native bundle SHA256: `a34be475565a86eeee264977816599fdc6f87bd1ef51993ba0c13aee62f2f5dc`.
+- Updated signed build installed and launched on the connected iPhone. The specific native Analyse footer was not independently inspected; web UI and installation evidence remain distinct.
