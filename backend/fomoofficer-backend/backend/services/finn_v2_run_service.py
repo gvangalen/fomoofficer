@@ -2511,10 +2511,34 @@ def _minimal_read_answer(
                     recovered, typed_recovery=True,
                 ) is None)):
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
+    def current_ordinary_subject():
+        if (request_facts.action_polarity not in {"read", "evaluate"}
+                or request_facts.financial_execution_intent
+                or not coach_plan
+                or not str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
+            return None
+        from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+        continued_id = None
+        if (previous.get("owner_user_id") == owner_user_id and type(owner_user_id) is int
+                and owner_user_id > 0 and conversation_id
+                and previous.get("conversation_id") == conversation_id
+                and previous.get("terminal_status") == "completed"
+                and previous.get("read_focus_is_immediate") is True):
+            from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+            prior_target = verified_selected_setup(previous)
+            continued_id = prior_target[0] if prior_target else None
+        return ordinary_coach_recovery_subject(
+            message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
+            tool_trace=tuple(getattr(prepared.response, "tool_trace", ()) or ()),
+            continued_setup_id=continued_id,
+        )
+
     def source_bound_coach_recovery(*, score_condition_subject: bool = False,
                                     hypothetical_score: Decimal | None = None,
                                     hypothetical_minimum: Decimal | None = None,
                                     ordinary_subject=None) -> FinnResponsesVerifiedAnswer | None:
+        if ordinary_subject is None and not score_condition_subject:
+            ordinary_subject = current_ordinary_subject()
         recovery_evidence = ordinary_subject[1] if ordinary_subject else current_evidence
         recovery_setup_id = ordinary_subject[0] if ordinary_subject else selected_setup_id
         from backend.services.finn_v2_turn_contract import turn_contract_gap
@@ -2653,22 +2677,8 @@ def _minimal_read_answer(
         if (request_facts.action_polarity in {"read", "evaluate"}
                 and not request_facts.financial_execution_intent
                 and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
-            from backend.services.finn_v2_coach_evidence_plan import (
-                ordinary_coach_recovery_subject, account_portfolio_coaching_request,
-            )
-            contract = getattr(prepared.response, "turn_contract", None) or {}
-            continued_id = None
-            if (previous.get("owner_user_id") == owner_user_id and type(owner_user_id) is int
-                    and owner_user_id > 0 and conversation_id
-                    and previous.get("conversation_id") == conversation_id):
-                from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
-                prior_target = verified_selected_setup(previous)
-                continued_id = prior_target[0] if prior_target else None
-            proof = ordinary_coach_recovery_subject(
-                message, contract, current_evidence,
-                tool_trace=tuple(getattr(prepared.response, "tool_trace", ()) or ()),
-                continued_setup_id=continued_id,
-            ) if coach_plan.get("personal_plan_advice") else None
+            from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+            proof = current_ordinary_subject()
             if proof or (not mentioned_catalog_symbols(message) and account_portfolio_coaching_request(message)):
                 if recovered := source_bound_coach_recovery(ordinary_subject=proof):
                     return replace(recovered, reason="coach_score_condition_source_recovered")

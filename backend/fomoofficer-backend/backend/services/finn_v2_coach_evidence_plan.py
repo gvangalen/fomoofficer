@@ -452,11 +452,13 @@ def saved_score_condition_claim_gap(
         if re.search(r"\b(?:prijs|koers|price|kurs|entry|stop|target)\b", clause, re.I) and not local_score:
             continue
         readiness = re.search(
-            r'\b(?:wacht(?:en)?|gepauzeerd)\b[^0-9;.!?]{0,80}\b(?:tot|totdat)\s+'
+            r'\b(?:wacht(?:en)?|gepauzeerd|(?:opnieuw\s+)?(?:herbeoordelen|beoordelen))\b'
+            r'[^0-9;.!?]{0,80}\b(?:tot|totdat|wanneer)\s+'
             r'(?:(?:de|je|jouw|mijn)\s+)?(?:'
             r'scorevoorwaarde(?:\s+van\s+(?:je|jouw|mijn)\s+(?:plan|setup))?\s+(?:is\s+)?(?:gehaald|vervuld)|'
-            r'(?:benchmark(?:score)?|score)\s+binnen\s+(?:(?:je|jouw|de|mijn)\s+)?'
-            r'(?:opgeslagen\s+)?(?:band|scoreband|scorezone|koopzone)\s+valt)\s*$', clause, re.I)
+            r'(?:benchmark(?:score)?|score)\s+(?:weer\s+)?binnen\s+(?:(?:je|jouw|de|mijn)\s+)?'
+            r'(?:opgeslagen\s+)?(?:band|scoreband|scorezone|koopzone)\s+valt)'
+            r'(?:\s+en\s+die\s+controle\s+bij\s+de\s+volgende\s+botcyclus\s+opnieuw\s+doen)?\s*$', clause, re.I)
         if (readiness and len(list(score_word.finditer(clause))) == 1
                 and not re.search(number, clause)):
             prefix = re.sub(r'\bpast\s+bij\b', '', clause[:readiness.start()], flags=re.I)
@@ -524,7 +526,7 @@ def saved_score_condition_claim_gap(
             subject = r'(?:(?:de|die|mijn|je|jouw|the|my|der)\s+)?(?:[a-z][a-z0-9]*/[a-z]+[- ]?)?(?:benchmark(?:score)?|score)'
             target = r'(?:(?:mijn|je|jouw|de|het|my|your|the)\s+)?(?:(?:opgeslagen|saved)\s+)?(?:scorevoorwaarde|koopzone|scorezone|scoreband|plan|setup|score\s+condition|score\s+range)'
             constraints = r'__constraint__(?:\s+(?:en|and|und)\s+__constraint__)*'
-            check_context = r'(?:(?:eerst|opnieuw)\s+|(?:vóór|voor|bij)\s+(?:een|de)\s+(?:nieuwe|volgende)\s+(?:beslissing|beoordeling|scoremeting|meting)\s+)*'
+            check_context = r'(?:(?:eerst|opnieuw)\s+|(?:vóór|voor|bij)\s+(?:een|de)\s+(?:nieuwe|volgende)\s+(?:beslissing|beoordeling|scoremeting|meting|botcontrole)\s+)*'
             score_temporal = r'(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*'
             check_form = (rf'(?:{SCORE_INSPECTION_VERBS})\s+{check_context}of\s+'
                           rf'{subject}\s+{score_temporal}(?:binnen\s+)?{constraints}\s+'
@@ -704,7 +706,7 @@ def saved_score_condition_question(question: str, contract: Mapping[str, Any],
     for kind,identity,name in bindings:
         if type(identity) is int and identity>0:
             q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d)\b',' __target__ ',q)
-        if isinstance(name,str) and name:
+        if isinstance(name,str) and name.strip():
             q=re.sub(rf'\b{kind}\s*[‘“"\']?{re.escape(name.casefold())}[’”"\']?(?!\w)',' __target__ ',q)
     q=re.sub(r'\b(?:mijn|je|deze|dit|my|your|this|meine?|deine?)\s+'
              r'(?:(?:opgeslagen|gekozen|huidige|saved|selected|current|gespeicherte?)\s+)?'
@@ -1558,6 +1560,37 @@ def verified_coach_benchmark(message: str, tool_trace: tuple[dict[str, Any], ...
             scores.add(float(value))
     return next(iter(scores)) if len(scores) == 1 else None
 
+def _ordinary_current_request_consumed(text: str, aliases: str, *, continued: bool) -> bool:
+    """Consume the whole bounded request, including every extra clause.
+
+    This grants only typed answer recovery. Unknown wording/labels belong to
+    the ordinary resolver; absence of a forbidden word is never identity proof.
+    """
+    subject = r"(?:mijn\s+)?__cfo_subject__"
+    score = rf"(?:mijn\s+)?(?:(?:{aliases})[-\s]+)?(?:benchmark(?:score)?|score)"
+    sources = r"(?:(?:mijn|de|het)\s+)?(?:score|benchmark|botbesluit|profiel|handelsstijl|Paper[-\s]?positie)"
+    reading = rf"(?:gebruik|lees|betrek)\s+{sources}(?:\s+en\s+{sources})*"
+    forms = [
+        rf"wat\s+zou\s+(?:jij|je)\s+(?:nu\s+)?doen\s+met\s+{subject}",
+        rf"wat\s+betekent\s+(?:{score}|{subject})\s+voor\s+{subject}",
+        rf"(?:en\s+)?wat\s+betekent\s+(?:dit|dat)\s+voor\s+{subject}",
+        rf"{subject}\s+(?:heeft\s+(?:weer\s+)?niets\s+gekocht|(?:kocht|koopt)\s+niet)",
+        r"is\s+dat\s+(?:nu\s+)?verstandig\s+voor\s+mij",
+        rf"(?:ik\s+bedoel|ik\s+heb\s+het\s+over|het\s+gaat\s+om)\s+{subject}",
+        rf"(?:met\s+)?{subject}\s+bedoel\s+ik",
+        reading,
+        r"lees\s+alleen",
+    ]
+    if continued:
+        forms.extend([
+            r"waarom\s+gebruikt\s+(?:hij|die|de\s+bot)\s+niet\s+(?:die|de|mijn)\s+andere\s+scoreband",
+            r"waarom\s+past\s+(?:dat|dit)\s+bij\s+mijn\s+(?:(?:voorzichtige|bevestigde|opgeslagen)\s+)?(?:handelsstijl|risicoprofiel|profiel)",
+            r"zou\s+(?:jij|je)\s+de\s+koopgrens\s+verlagen\s+zodat\s+ik\s+wel\s+kan\s+instappen",
+        ])
+    clauses = [part.strip() for part in re.split(r"[.!?;]", text) if part.strip()]
+    return bool(clauses) and all(any(re.fullmatch(form, clause, re.I) for form in forms) for clause in clauses)
+
+
 def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                                     evidence: tuple[dict[str, Any], ...], *,
                                     tool_trace: tuple[dict[str, Any], ...] = (),
@@ -1569,13 +1602,16 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     for an unknown/other target. The caller retains every final answer guard.
     """
     from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
-    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _bot_row
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _bot_row, asks_about_bot_plan_lineage
     from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    normalize_name = FinnV2EntityResolutionService._normalized_name
     from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
     facts=FinnV2RequestPreprocessorService().preprocess(message=question)
     coach=contract.get('coach_evidence_plan') or {}
     if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
-            or not coach.get('personal_plan_advice')
+            or not (coach.get('personal_plan_advice') or continued_setup_id is not None
+                    and asks_about_bot_plan_lineage(question))
             or not set(coach.get('topics') or ()).intersection({'setup','bot','portfolio'})):
         return None
     targets = contract.get('targets') or []
@@ -1619,11 +1655,24 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     # Reuse the already reviewed whole-request position proof rather than
     # treating its source-read suffix (e.g. botbesluit) as a second object.
     from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
-    position_target=position_plan_inventory_target(question,{'results':list(scoped)},
-        asset=asset,quote=str(setups[0].get('quote_currency') or ''))
-    if (position_target and position_target['setup_id']==sid
-            and position_target['strategy_id']==strategies[0]['strategy_id']):
-        return sid,tuple(scoped)
+    # A Responses turn can repeat the same full source call. The same-call
+    # resolver deliberately refuses duplicate rows, so use its original call
+    # envelopes rather than fabricating a singleton from aggregated evidence.
+    position_targets = [resolved for projection in (
+            {'results':list(scoped)},
+            *((call.get('result') or {}) for call in tool_trace))
+        if (resolved := position_plan_inventory_target(question, projection,
+            asset=asset,quote=str(setups[0].get('quote_currency') or '')))]
+    if position_targets and all(target == position_targets[0] for target in position_targets):
+        position_target = position_targets[0]
+        from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+        portfolios = [r['data'] for r in scoped if r.get('scope')=='read_portfolio'
+                      and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
+        if (position_target['setup_id']==sid
+                and position_target['strategy_id']==strategies[0]['strategy_id']
+                and portfolios and all(_account_snapshot_facts(row)==_account_snapshot_facts(portfolios[0])
+                                       for row in portfolios)):
+            return sid,tuple(scoped)
     q = ' '.join(question.casefold().split())
     bound = 0
     explicit_id = False
@@ -1649,8 +1698,8 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             return None
         bindings.append(('bot',bot.get('bot_id'),bot.get('name')))
     for kind,identity,name in bindings:
-        if isinstance(name,str) and name:
-            literal=re.escape(name.casefold())
+        if isinstance(name,str) and name.strip():
+            literal=re.escape(normalize_name(name))
             named=rf'(?:{literal}|“{literal}”|‘{literal}’|\"{literal}\"|\'{literal}\')'
             pattern=rf'(?<!\w)(?:(?:{kind})\s+)?{named}(?!\w){tail}'
             before=bound;q=re.sub(pattern,mark,q)
@@ -1672,45 +1721,37 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     if re.search(r'\b(?:score|benchmark(?:score)?)\b[^.!?;]{0,30}\d|'
                  r'\b(?:vanaf|bij|minstens)\s+\d|\bals\b[^.!?]*\b(?:score|benchmark)',q,re.I):
         return None
-    if (not bound or re.search(r'\b(?:\w*plan\w*|setups?|strategi\w*|\w*bot\w*)\b',q,re.I)
+    if ((not bound and not (continued_setup_id == sid and _ordinary_current_request_consumed(q, aliases, continued=True)))
+            or re.search(r'\b(?:\w*plan\w*|setups?|strategi\w*|\w*bot\w*)\b',q,re.I)
             or _DATE_ONLY.search(q) or re.search(r'\b(?:'+_MONTH_PATTERN+r')\b|\b(?:19|20)\d{2}\b',q,re.I)
             or re.search(r'\b(?:vorig\w*|afgelopen|gisteren|historisch\w*|yesterday|previous|draft|concept\w*|Live)\b',q,re.I)):
         return None
-    residual=re.sub(r'\b(?:kocht|koopt)\b[^.!?]{0,80}\bniet\b|\bniets\s+gekocht\b|'
-                    r'\bgeen\s+(?:Paper[-\s]?)?order(?:s)?(?:\s+geplaatst)?\b',' ',q,flags=re.I)
-    if any(char in residual for char in '\"\'“”‘’'):
-        return None  # Every quoted object label must have bound an owned name.
-    selected_pair=str(setups[0].get('pair') or '').casefold()
-    residual=re.sub(r'\b(?:niet|geen|zonder)\s+(?P<pair>[a-z][a-z0-9]*/(?:eur|usd|usdt))\b',
-                    lambda m: m.group(0) if m['pair']==selected_pair else ' ',residual,flags=re.I)
-    # A corrective referent is a whole identity clause, not ignorable prose
-    # after a generic pointer. Accept only the already bound object; unknown
-    # literal names after punctuation must remain a resolver question.
-    for clause in re.split(r'[.!?;]\s*',residual):
-        naming=r'(?:genaamd|named|called|naam(?:\s+is)?|name\s+is|ik\s+noem(?:\s+(?:het|dit))?)'
-        correction=r'(?:ik\s+bedoel|bedoel\s+ik|ik\s+heb\s+het\s+over|het\s+gaat\s+om)'
-        if re.search(rf'\b(?:{correction}|{naming})\b',clause,re.I):
-            if not re.fullmatch(rf'\s*(?:(?:ik\s+bedoel|ik\s+heb\s+het\s+over|het\s+gaat\s+om|{naming})\s+'
-                                r'(?:(?:mijn|de|het)\s+)?__cfo_subject__|'
-                                r'(?:met\s+)?__cfo_subject__\s+bedoel\s+ik)\s*[, ]*',clause,re.I):
-                return None
-    if re.search(r'\b(?:niet|geen|zonder|behalve|ander\w*|alternati\w*|other|except|maar)\b|'
-                 r'\bof\s+(?:dit|dat|die|een\s+ander)\b',residual,re.I):
+    if not _ordinary_current_request_consumed(q, aliases, continued=continued_setup_id == sid):
         return None
     inventories=[r['data'] for r in scoped if r.get('scope')=='read_saved_setup_inventory'
                  and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
     if not explicit_id and continued_setup_id != sid:
-        if (not inventories or any(r != inventories[0] for r in inventories)
-                or inventories[0].get('complete') is not True
-                or inventories[0].get('asset_filter') not in (None,asset)
-                or inventories[0].get('timeframe_filter') is not None):
+        explicit_pair = bool(positive_trading_pair_mentions(question))
+        if not inventories or any(
+                row.get('complete') is not True
+                or not isinstance(row.get('setups'),list)
+                or row.get('setup_count') != len(row.get('setups') or [])
+                or row.get('asset_filter') not in (None,asset)
+                or row.get('timeframe_filter') is not None
+                or row.get('quote_currency_filter') not in (
+                    (None,setups[0].get('quote_currency')) if explicit_pair else (None,))
+                for row in inventories):
             return None
-        matching=[r for r in inventories[0].get('setups') or [] if isinstance(r,dict)
-                  and r.get('symbol')==asset
-                  and (not positive_trading_pair_mentions(question) or r.get('pair')==setups[0].get('pair'))]
-        if (not positive_trading_pair_mentions(question)
-                and inventories[0].get('quote_currency_filter') is not None):
-            return None  # A page/model-selected quote cannot prove asset-wide uniqueness.
+        requested_rows = [[r for r in inventory.get('setups') or [] if isinstance(r,dict)
+                           and r.get('symbol')==asset
+                           and (not explicit_pair or r.get('pair')==setups[0].get('pair'))]
+                          for inventory in inventories]
+        # Global and asset-filtered complete projections may describe the same
+        # owner subject. Compare all relevant contents, never filter labels or
+        # merely the last/default singleton. Any changed/extra parent refuses.
+        matching = requested_rows[0]
+        if any(rows != matching for rows in requested_rows[1:]):
+            return None
         if named_references:
             # Names are not globally unique keys. Resolve all supplied owned
             # labels against the complete requested inventory, then require
@@ -1719,11 +1760,11 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             for kind,identity,name in named_references:
                 def matching_ids(row):
                     if kind in {'plan','setup'}:
-                        return [row.get('setup_id')] if row.get('name')==name else []
+                        return [row.get('setup_id')] if normalize_name(row.get('name'))==normalize_name(name) else []
                     field='linked_strategies' if kind=='strategie' else 'linked_bots'
                     key='strategy_id' if kind=='strategie' else 'bot_id'
                     return [child.get(key) for child in row.get(field) or []
-                            if isinstance(child,dict) and child.get('name')==name]
+                            if isinstance(child,dict) and normalize_name(child.get('name'))==normalize_name(name)]
                 candidates &= {row.get('setup_id') for row in matching if matching_ids(row)}
                 chosen=[row for row in matching if row.get('setup_id')==sid]
                 if len(chosen)!=1 or matching_ids(chosen[0]) != [identity]:

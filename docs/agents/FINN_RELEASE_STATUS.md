@@ -43,6 +43,20 @@ from full owner inventory, bind every corrective name, and render the actual
 score-free linked plan through the same shared source service. Preceding
 focused2503passed; latest473passed. Fresh frozen-source reviews/full gates pending.
 
+Frozen4af979631 full backend8651passed/11existing skips/1failed; the red
+existing unknown-name renderer assertion matches independent source QA.
+Complete real-provider78 raw66/78CLI1, originalartifactSHA256
+1404c350f886b48d18b99752bb07a68a00d4ca1d23b47fe3cbd60cf5089cc564.
+Independent ALL78 content review is pending. SourceQA4afNOT_ACCEPTED_SOURCE
+is retained with scoped Security/Architecture no-blocker reports.
+[Coherent projection/reference correction](../operations/cfo-score-band-projection-repair-4af979631.md)
+consumes every ordinary request clause, uses canonical name uniqueness, compares
+complete relevant inventory contents, shares proved Paper normalization and
+current parent/strategy joins, and reuses the same typed recovery for rejected
+cost as well as score wording. Immediate owner-bound personal follow-ups require
+fresh sources. Focused473plusstock5pass; shared2617pass; fresh final gates pending.
+No protected/prod writes by Build and no candidate/deployment/live acceptance.
+
 ## Retained preceding local integration history
 
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or

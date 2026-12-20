@@ -227,3 +227,10 @@ def test_inventory_explain_call_cannot_erase_same_call_proven_position_parent():
     assert trace['turn_request']['target_ids']==[77]
     assert [row['setup_id'] for row in result.response.turn_contract['targets']]==[77]
     assert result.proposal_analysis is None
+
+
+@pytest.mark.parametrize('asset,quote,market',[('BTC','EUR',2),('BTC','USDT',3),('SOL','USDT',4),('AAPL','USD',None)])
+def test_current_position_advice_uses_same_complete_parent_proof_for_all_instruments(asset,quote,market):
+    question=f'Hoe staat mijn {asset}/{quote} Paper-positie ervoor en wat zou jij in mijn situatie doen?'
+    assert target(parent_reads(asset,quote,market),question,asset,quote)['setup_id']==77
+    assert target(parent_reads(asset,quote,market),question+' Het heet Groei.',asset,quote) is None

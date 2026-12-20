@@ -177,10 +177,23 @@ def exact_pair_read_evidence(
                 and all(data.get(key) is None or data[key] == expected
                         for key, expected in (("pair", pair), ("quote_currency", quote),
                                               ("market_id", market))))
+    strategy_parents = {(row["data"].get("strategy_id"), row["data"].get("setup_id"))
+                        for row in evidence if linked_to_exact_parent(row)
+                        and type(row["data"].get("strategy_id")) is int}
+    def legacy_stock_bot_parent(row):
+        data = row.get("data") or {}
+        return (catalog.get("asset_class") in {"stock", "etf"}
+                and row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
+                and isinstance(data, dict) and len(parents) == 1
+                and type(data.get("setup_id")) is int and data["setup_id"] in parents
+                and type(data.get("strategy_id")) is int
+                and (data["strategy_id"], data["setup_id"]) in strategy_parents
+                and data.get("symbol") == asset and data.get("market_id") is None
+                and data.get("pair") in (None, pair) and data.get("quote_currency") in (None, quote))
     return tuple(row for row in evidence if row.get("scope") not in scopes
                  or row.get("status") == "completed" and matches(row)
                  and row["data"].get("market_id") == market
-                 or linked_to_exact_parent(row))
+                 or linked_to_exact_parent(row) or legacy_stock_bot_parent(row))
 
 
 def _selected_setup_sources_match(
@@ -263,7 +276,7 @@ def _selected_setup_sources_match(
                       and item.get("status") == "completed"]
         if not portfolios or any(
             item.get("asset") or not isinstance(item.get("data"), dict)
-            or item["data"].get("environment") != "paper"
+            or _account_snapshot_facts(item["data"]).get("environment") != "paper"
             or not isinstance(item["data"].get("bots"), list)
             or not isinstance(item["data"].get("global"), dict)
             or item["data"]["global"].get("currency") != "EUR"
@@ -355,11 +368,11 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str,
     generic = generic or re.search(
         r"\bmijn\s+(?:plan|setup)\s+en\s+bot\b(?=\s*(?:\?|$))", question, re.I,
     )
-    generic = generic or re.search(
+    generic = generic or (selected_setup_id is not None and re.search(
         rf"\bmijn\s+(?:(?:{aliases})(?:/(?:EUR|USD|USDT))?[-\s]+)?"
         r"(?:plan|setup)\s+en\s+(?:mijn\s+)?bot(?:voorstel)?\b"
         r"(?=\s*(?:[?!.;]|$))", question, re.I,
-    )
+    ))
     if selected_setup_id is not None:
         from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
         setup = _rows(evidence, "read_active_setup", asset)[0]

@@ -171,15 +171,17 @@ def test_an_explicit_owned_correction_still_binds_the_exact_current_subject(refe
     assert ordinary_coach_recovery_subject(q,contract(q),tuple(current_rows()))
 
 
-def test_a_duplicate_name_across_quotes_is_not_an_explicit_parent_identity():
+@pytest.mark.parametrize("other_name",["Eigen plan","EIGEN PLAN","Eigen  plan"])
+def test_a_duplicate_name_across_quotes_is_not_an_explicit_parent_identity(other_name):
     q='Wat zou jij doen met mijn SOL-plan? Ik bedoel Eigen plan. Lees alleen.'
     rows=current_rows();inv=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')
     inv['quote_currency_filter']=None
-    inv['setups'].append(dict(inv['setups'][0],setup_id=10,pair='SOL/USDT',quote_currency='USDT',market_id=2));inv['setup_count']=2
+    inv['setups'].append(dict(inv['setups'][0],setup_id=10,name=other_name,pair='SOL/USDT',quote_currency='USDT',market_id=2));inv['setup_count']=2
     assert ordinary_coach_recovery_subject(q,contract(q),tuple(rows)) is None
 
 
-def test_complete_current_position_source_recovers_score_free_meaning_with_an_unrelated_plan():
+@pytest.mark.parametrize("draft,reason",[("De score moet minstens 90 zijn om binnen je band te vallen.","coach_score_condition_source_recovered"),("Je hebt deze positie voor €10 gekocht.",None)])
+def test_complete_current_position_source_recovers_score_free_meaning_with_an_unrelated_plan(draft,reason):
     q='Wat betekent mijn SOL/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.'
     rows=current_rows();parent=next(r['data'] for r in rows if r['scope']=='read_active_setup')
     parent.update(min_benchmark_score=None,max_benchmark_score=None,setup_type='dca',dca_frequency='daily',dca_trigger_mode='calendar',
@@ -196,11 +198,12 @@ def test_complete_current_position_source_recovers_score_free_meaning_with_an_un
         decision_at='2026-12-18T13:12:22+00:00',decision_reason='Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.')])) )
     c=contract(q);c['coach_evidence_plan']['topics']=['setup','score','bot','portfolio']
     assert ordinary_coach_recovery_subject(q,c,tuple(rows))
-    prepared=SimpleNamespace(response=SimpleNamespace(text='De score moet minstens 90 zijn om binnen je band te vallen.',
+    prepared=SimpleNamespace(response=SimpleNamespace(text=draft,
         tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
     result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert result.status=='completed',result.reason
-    assert result.reason=='coach_score_condition_source_recovered'
+    assert result.reason==reason
+    assert draft not in result.text
     assert 'geen opgeslagen scorefilter' in result.text
     assert 'dagelijkse' in result.text and '10 EUR' in result.text
     assert '90–100' not in result.text
@@ -217,3 +220,73 @@ def test_named_score_free_setup_does_not_repeat_saved_execution_amount():
     assert text
     assert text.count('Het opgeslagen vaste bedrag is 10 EUR.')==1
     assert text.count('kalender-DCA met een dagelijkse planning')==1
+
+
+def test_ordinary_identity_compares_complete_requested_inventory_not_projection_filter_labels():
+    q='Wat zou jij doen met mijn SOL-plan? Lees alleen.'
+    rows=current_rows(); inv=next(r for r in rows if r['scope']=='read_saved_setup_inventory')
+    inv['data']['quote_currency_filter']=None
+    rows.append(deepcopy(inv)); rows[-1]['data']['asset_filter']=None
+    assert ordinary_coach_recovery_subject(q,contract(q),tuple(rows))
+    rows[-1]['data']['setups'].append(dict(inv['data']['setups'][0],setup_id=10,name='Andere USDT',pair='SOL/USDT',quote_currency='USDT',market_id=2))
+    assert ordinary_coach_recovery_subject(q,contract(q),tuple(rows)) is None
+
+
+@pytest.mark.parametrize('bad',[False,True])
+def test_selected_parent_accepts_only_independently_proved_paper_projection(bad):
+    from backend.services.finn_v2_coach_source_fallback import _selected_setup_sources_match
+    rows=current_rows(); portfolio=next(r['data'] for r in rows if r['scope']=='read_portfolio')
+    portfolio.update(environment=None,valuation_available=True,covered_scopes=['paper_bot_portfolio_valuation'],broker_holdings=[])
+    portfolio['bots'][0]['is_live']=bad
+    assert _selected_setup_sources_match(tuple(rows),'SOL','Mijn SOL/EUR-plan',('portfolio',),9) is (not bad)
+
+
+@pytest.mark.parametrize('extra',[
+    'Het heet Groei.',
+    'Gebruik daarvoor Groei.',
+    'wat ik Groei noem',
+    'Deze heet Eigen plan maar ik bedoel Groei.',
+])
+def test_ordinary_recovery_consumes_every_clause_instead_of_ignoring_unknown_referents(extra):
+    q=f'Wat zou jij doen met mijn SOL/EUR-plan? {extra} Lees alleen.'
+    rows=current_rows(); c=contract(q)
+    assert ordinary_coach_recovery_subject(q,c,tuple(rows)) is None
+    prepared=SimpleNamespace(response=SimpleNamespace(text='Bij score 50 of hoger valt je score binnen de opgeslagen band 90–100.',
+        tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').status=='clarification_required'
+
+
+@pytest.mark.parametrize('question',[
+    'Waarom past dat bij mijn voorzichtige handelsstijl?',
+    'Zou jij de koopgrens verlagen zodat ik wel kan instappen?',
+])
+@pytest.mark.parametrize('broken',[None,'foreign','not_immediate','nonterminal','extra_reference'])
+def test_personal_why_and_boundary_followup_reads_current_sources_only_for_verified_immediate_subject(question,broken):
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    from backend.tests.test_cfo_saved_score_condition import previous_plan_for_sufficiency
+    previous=previous_plan_for_sufficiency()
+    previous['turn_contract'].pop('coach_evidence_plan') # factual prior still selected one verified plan
+    if broken=='foreign':previous['owner_user_id']=8
+    if broken=='not_immediate':previous['read_focus_is_immediate']=False
+    if broken=='nonterminal':previous['terminal_status']='clarification_required'
+    if broken=='extra_reference':question+=' Het heet Groei.'
+    plan=_coaching_plan_for_question(question,previous,named_asset_count=0,read_only=True,owner_id=7)
+    if broken:assert plan is None
+    else:
+        assert plan and plan.personal_plan_advice
+        assert {'read_active_setup','read_linked_strategy','read_asset_scores','read_profile','read_portfolio'}<=set(plan.read_tools)
+
+
+@pytest.mark.parametrize('bad',[None,'parent','strategy','quote','market'])
+def test_legacy_stock_bot_without_quote_requires_exact_current_parent_and_strategy(bad):
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    rows=[dict(scope='read_active_setup',status='completed',data=dict(setup_id=9,symbol='AAPL',pair='AAPL/USD',quote_currency='USD',market_id=None)),
+        dict(scope='read_linked_strategy',status='completed',data=dict(setup_id=9,strategy_id=11,symbol='AAPL',pair='AAPL/USD',quote_currency='USD',market_id=None)),
+        dict(scope='read_linked_bot',status='completed',data=dict(setup_id=9,strategy_id=11,bot_id=7,symbol='AAPL',pair=None,quote_currency=None,market_id=None,is_live=False))]
+    bot=rows[-1]['data']
+    if bad=='parent':bot['setup_id']=10
+    if bad=='strategy':bot['strategy_id']=12
+    if bad=='quote':bot['quote_currency']='EUR'
+    if bad=='market':bot['market_id']=3
+    scoped=exact_pair_read_evidence(tuple(rows),'AAPL','Wat vind je van mijn AAPL/USD-plan?')
+    assert any(r['scope']=='read_linked_bot' for r in scoped) is (bad is None)

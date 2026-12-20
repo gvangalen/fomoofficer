@@ -334,7 +334,22 @@ def _coaching_plan_for_question(
         proposal_followup = bool(previous_response.get("terminal_kind") == "factual_source"
             and re.search(r"\btrade[-\s]?knop\b", message, re.I)
             and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", message, re.I))
-        if subject and previous_response.get("read_focus_is_immediate") is True and proposal_followup:
+        personal_followup = bool(subject and type(owner_id) is int and owner_id > 0
+            and previous_response.get("owner_user_id") == owner_id
+            and previous_response.get("terminal_status") == "completed"
+            and previous_response.get("read_focus_is_immediate") is True
+            and re.fullmatch(
+                r"\s*(?:waarom\s+past\s+(?:dat|dit)\s+bij\s+mijn\s+"
+                r"(?:(?:voorzichtige|bevestigde|opgeslagen)\s+)?(?:handelsstijl|risicoprofiel|profiel)|"
+                r"zou\s+(?:jij|je)\s+de\s+koopgrens\s+verlagen\s+zodat\s+ik\s+wel\s+kan\s+instappen)\s*[?!.]?\s*",
+                message, re.I))
+        if personal_followup:
+            # The prior owner/conversation-bound subject supplies only its ID.
+            # Style and boundary advice still require fresh sources this turn.
+            plan = CoachEvidencePlan(topics=("setup", "score", "bot", "profile", "portfolio"),
+                read_tools=tuple(dict.fromkeys((*PERSONAL_DECISION_READS, "read_profile", "read_portfolio"))),
+                next_step_required=True, personal_plan_advice=True)
+        elif subject and previous_response.get("read_focus_is_immediate") is True and proposal_followup:
             plan = CoachEvidencePlan(topics=("setup", "bot", "portfolio"),
                 read_tools=PERSONAL_DECISION_READS, next_step_required=True, personal_plan_advice=True)
         elif (plan is None and subject and previous_response.get("read_focus_is_immediate") is True

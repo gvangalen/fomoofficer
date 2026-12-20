@@ -131,10 +131,11 @@ def current_position_plan_request(message: str) -> bool:
     """
     pair = r"[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)"
     position = (rf"mijn\s+(?:(?:huidige|actuele)\s+)?(?:Paper[-\s]+)?"
-                rf"(?:{pair}[-\s]+positie|positie\s+in\s+{pair})")
+                rf"(?:{pair}[-\s]+(?:Paper[-\s]+)?positie|positie\s+in\s+{pair})")
     own_plan = (rf"mijn\s+(?:opgeslagen\s+)?(?:{pair}[-\s]+)?"
                 r"(?:(?:trade|handels)[-\s]*)?plan")
-    subject = rf"(?:wat\s+(?:betekent|zegt)|hoe\s+past)\s+{position}\s+(?:voor|over|bij|binnen)\s+{own_plan}"
+    subject = (rf"(?:(?:wat\s+(?:betekent|zegt)|hoe\s+past)\s+{position}\s+(?:voor|over|bij|binnen)\s+{own_plan}|"
+               rf"hoe\s+staat\s+{position}\s+ervoor\s+en\s+wat\s+zou\s+(?:jij|je)\s+in\s+mijn\s+situatie\s+doen)")
     scope = (r"(?:(?:de|het|mijn)\s+)?(?:(?:actuele|huidige)\s+)?"
              r"(?:benchmark(?:score)?|score|botbesluit|botstatus|profiel|koers|Paper[-\s]+positie)")
     instruction = (rf"(?:lees\s+alleen|(?:gebruik|betrek|controleer)\s+"
@@ -154,7 +155,8 @@ def position_plan_inventory_target(message: str, result: dict, *, asset: str, qu
     portfolio = _read(result, "read_portfolio")
     inventory = _read(result, "read_saved_setup_inventory")
     instrument = _read(result, "read_active_asset")
-    if (not portfolio or portfolio.get("environment") != "paper"
+    from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+    if (not portfolio or _account_snapshot_facts(portfolio).get("environment") != "paper"
             or not inventory or inventory.get("complete") is not True
             or inventory.get("asset_filter") != asset
             or inventory.get("quote_currency_filter") != quote

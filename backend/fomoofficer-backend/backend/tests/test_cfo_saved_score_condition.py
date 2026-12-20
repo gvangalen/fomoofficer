@@ -645,3 +645,15 @@ def test_shared_inspection_vocabulary_does_not_make_bounds_measured_scores(verb)
     condition=f'{verb} of de AAPL/USD-score binnen 61–75 valt.'
     assert requested_score_pair_supported(condition,rows,question='Wat betekent mijn AAPL/USD-plan?')
     assert not requested_score_pair_supported(condition+' De huidige AAPL/USD-score is 61.',rows,question='Wat betekent mijn AAPL/USD-plan?')
+
+
+@pytest.mark.parametrize('text',[
+    'Controleer bij de volgende botcontrole eerst of de benchmark binnen 61–75 valt en of de bot nog gepauzeerd staat.',
+    'Ik zou de positie laten staan en pas opnieuw beoordelen wanneer de benchmark binnen de opgeslagen band valt.',
+    'Dat past bij wachten tot de score weer binnen de opgeslagen band valt en die controle bij de volgende botcyclus opnieuw doen.',
+])
+def test_complete_saved_band_observation_and_reassessment_are_not_current_fit_or_numeric_or(text):
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_claim_gap
+    from decimal import Decimal
+    assert saved_score_condition_claim_gap(text,lower=Decimal(61),upper=Decimal(75),current_score=Decimal(36)) is None
+    assert saved_score_condition_claim_gap(text+' De huidige score voldoet nu aan je scorevoorwaarde.',lower=Decimal(61),upper=Decimal(75),current_score=Decimal(36)) is not None
