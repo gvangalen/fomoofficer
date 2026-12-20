@@ -7033,6 +7033,7 @@ class FinnResponsesFrontDoor:
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
             nonlocal selected, target_retry_used, relevance_retry_used, recommended_read_operation
+            literal_owner_setup_choice_id = None
             if smart_dca_resumed and call.operation_id is not None:
                 return {"status": "unsupported", "reason": "smart_dca_read_only_continuation"}
             if portfolio_plan_choice_id is not None and call.operation_id is not None:
@@ -7619,6 +7620,15 @@ class FinnResponsesFrontDoor:
                             or target.source == "explicit_name"
                             or (subject_reference and target.source == "active_runtime_context")
                         ):
+                            if (call.name == "get_active_plan_and_strategy"
+                                    and call.operation_id is None and not pending_operation
+                                    and getattr(target, "source", None) == "explicit_name"
+                                    and type(getattr(target, "owner_id", None)) is int
+                                    and target.owner_id == self.user_id
+                                    and type(target.entity_id) is int and target.entity_id > 0
+                                    and isinstance(getattr(target, "display_name", None), str)
+                                    and message.strip().casefold() == target.display_name.strip().casefold()):
+                                literal_owner_setup_choice_id = target.entity_id
                             call = replace(call, inputs=(
                                 {"setup_id": target.entity_id,
                                  **({"strategy_name": owner_named_strategy or call.inputs["strategy_name"]}
@@ -8004,6 +8014,19 @@ class FinnResponsesFrontDoor:
                         "asset": pair_asset, "quote_currency": pair_quote,
                         "environment": "paper",
                     })
+                if (literal_owner_setup_choice_id is not None
+                        and call.name == "get_active_plan_and_strategy"
+                        and call.inputs.get("setup_id") == literal_owner_setup_choice_id
+                        and "read_saved_setup_inventory" not in call.read_tools):
+                    # The resolver has consumed the literal owner name and
+                    # replaced it with its ID. Keep the current owner-wide
+                    # uniqueness evidence required by answer recovery; never
+                    # restore the model's discarded name as a selector.
+                    call = replace(call,
+                        primary_read_tools=call.primary_read_tools or call.read_tools,
+                        read_tools=(*call.read_tools, "read_saved_setup_inventory"),
+                        personal_context_reads=tuple(dict.fromkeys((
+                            *call.personal_context_reads, "read_saved_setup_inventory"))))
                 if call.name == "get_current_asset_scores" and mentioned_assets and len(score_scopes) > 1:
                     score_reads = [await self.reads(replace(
                         call, inputs={

@@ -229,6 +229,42 @@ def test_named_score_free_setup_does_not_repeat_saved_execution_amount():
     assert text.count('kalender-DCA met een dagelijkse planning')==1
 
 
+@pytest.mark.parametrize('inventory_state',[
+    'complete','missing','filtered','partial','duplicate_name','wrong_count','other_market','other_parent',
+])
+def test_literal_score_free_choice_controller_requires_current_owner_uniqueness(inventory_state):
+    q='Eigen plan';rows=current_rows();c=contract(q);c.pop('coach_evidence_plan')
+    setup=next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    setup.update(min_benchmark_score=None,max_benchmark_score=None,setup_type='dca',dca_frequency='daily',
+        dca_trigger_mode='calendar',saved_market_condition=dict(kind='none',effect='no_score_filter'))
+    strategy=next(r['data'] for r in rows if r['scope']=='read_linked_strategy')
+    strategy.update(base_amount=10,execution_mode='fixed',currency='EUR')
+    inv=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory')
+    inv.update(asset_filter=None,quote_currency_filter=None,setups=[deepcopy(setup)])
+    if inventory_state=='missing':rows=[r for r in rows if r['scope']!='read_saved_setup_inventory']
+    if inventory_state=='filtered':inv['asset_filter']='SOL'
+    if inventory_state=='partial':inv['complete']=False
+    if inventory_state=='duplicate_name':
+        inv['setups'].append(dict(setup,setup_id=10));inv['setup_count']=2
+    if inventory_state=='wrong_count':inv['setup_count']=2
+    if inventory_state=='other_market':strategy.update(pair='SOL/USDT',quote_currency='USDT',market_id=2)
+    if inventory_state=='other_parent':strategy['setup_id']=10
+    # Exact clause from the rejected dd3 provider exchange: this truthful
+    # absence statement reaches the existing score-condition recovery path.
+    bad='De setup vermeldt dus geen scoregrens waaraan je eerst moet voldoen.'
+    prepared=SimpleNamespace(response=SimpleNamespace(text=bad,tool_trace=({'result':{'results':rows}},),
+        uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+    result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    if inventory_state=='complete':
+        assert result.status=='completed',result.reason
+        assert 'Eigen plan' in result.text and 'geen opgeslagen scorefilter' in result.text
+        assert 'dagelijkse' in result.text and '10 EUR' in result.text
+        assert '90–100' not in result.text and 'Welk opgeslagen plan' not in result.text
+    else:
+        assert result.status!='completed'
+        assert bad not in result.text
+
+
 def test_ordinary_identity_compares_complete_requested_inventory_not_projection_filter_labels():
     q='Wat zou jij doen met mijn SOL-plan? Lees alleen.'
     rows=current_rows(); inv=next(r for r in rows if r['scope']=='read_saved_setup_inventory')

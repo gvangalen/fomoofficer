@@ -20402,6 +20402,87 @@ def test_setup_choice_resolves_user_name_when_model_points_at_clarification(monk
     assert received == [{"setup_id": 326}]
 
 
+@pytest.mark.parametrize("source,owner,entity_id,display_name,message,expected", [
+    ("explicit_name",21,326,"Eigen dagplan","Eigen dagplan",True),
+    ("active_runtime_context",21,326,"Eigen dagplan","Eigen dagplan",False),
+    ("explicit_name",22,326,"Eigen dagplan","Eigen dagplan",False),
+    ("explicit_name",21,True,"Eigen dagplan","Eigen dagplan",False),
+    ("explicit_name",21,326,"Ander plan","Eigen dagplan",False),
+    ("explicit_name",21,326,"Eigen dagplan","Toon Eigen dagplan",False),
+])
+def test_literal_owner_resolved_setup_choice_keeps_current_uniqueness_read(
+        monkeypatch,source,owner,entity_id,display_name,message,expected):
+    import backend.services.finn_v2_responses_front_door as front_module
+    fake=FakeResponses(
+        response("choice-read",calls=(tool_call("choice-call","get_active_plan_and_strategy",{
+            "setup_name":"Eigen dagplan","reference":"current_request"}),)),
+        response("choice-answer",text="Je gekozen setup heet Eigen dagplan."))
+    front=object.__new__(FinnResponsesFrontDoor)
+    front.client=SimpleNamespace(responses=fake)
+    front.user_id=21;front.run_id="literal-current-proof"
+    front.proposals=FinnResponsesProposalSelection()
+    received=[]
+    class Session:
+        async def __aenter__(self):return self
+        async def __aexit__(self,*_args):return False
+        async def commit(self):pass
+    class Reads:
+        session_factory=Session
+        async def __call__(self,call):
+            received.append(call)
+            return {"status":"completed","results":[{"scope":"read_active_setup","status":"completed",
+                "data":{"setup_id":326,"name":"Eigen dagplan"}}]}
+    class Resolver:
+        is_setup_collection_request=staticmethod(lambda _message:False)
+        references_recent_action=staticmethod(lambda *_args:False)
+        def __init__(self,_session):pass
+        async def resolve_canonical_target(self,**kwargs):
+            assert kwargs["user_id"]==21
+            return SimpleNamespace(resolution_status="resolved",source=source,owner_id=owner,
+                entity_id=entity_id,display_name=display_name)
+    monkeypatch.setattr(front_module,"FinnV2EntityResolutionService",Resolver)
+    monkeypatch.setattr(front_module.FinnV2RuntimeContractRepository,"record_responses_progress",AsyncMock())
+    front.reads=Reads()
+    asyncio.run(front.run(message=message,instructions="Gebruik bewijs",verified_asset="BTC",
+        conversation_context={},resuming_clarification=True,
+        previous_response={"answer":"Welke setup bedoel je?","tool_trace":[]}))
+    assert len(received)==1
+    call=received[0]
+    assert call.inputs=={"setup_id":entity_id}
+    assert ("read_saved_setup_inventory" in call.read_tools) is expected
+    if expected:
+        assert "read_saved_setup_inventory" in call.personal_context_reads
+        assert "read_saved_setup_inventory" not in call.primary_read_tools
+        assert set(call.primary_read_tools)==set(FinnResponsesToolCatalog().validate(
+            "get_active_plan_and_strategy",{}).read_tools)
+
+
+def test_selected_name_uniqueness_evidence_reads_entire_owner_without_primary_selector():
+    seen=[]
+    class Reads:
+        async def execute_tool(self,**kwargs):
+            seen.append(kwargs)
+            inventory=kwargs['tool_name']=='read_saved_setup_inventory'
+            return SimpleNamespace(success=True,availability='available',freshness_status='unknown',
+                source='owner_database',asset=None if inventory else 'SOL',error_codes=[],
+                result={'complete':True,'setup_count':0,'setups':[],
+                    'asset_filter':None,'quote_currency_filter':None,'timeframe_filter':None}
+                    if inventory else {})
+    executor=FinnResponsesReadExecutor(session=object(),user_id=21,run_id='literal-owner-inventory')
+    executor.reads=Reads()
+    original=FinnResponsesToolCatalog().validate('get_active_plan_and_strategy',{})
+    call=replace(original,inputs={'setup_id':326,'asset':'SOL','quote_currency':'USDT'},
+        read_tools=(*original.read_tools,'read_saved_setup_inventory'),
+        primary_read_tools=original.read_tools,personal_context_reads=('read_saved_setup_inventory',))
+    result=asyncio.run(executor(call))
+    inventory=[row for row in seen if row['tool_name']=='read_saved_setup_inventory']
+    assert len(inventory)==1 and inventory[0]['selector']=={}
+    assert all(row['user_id']==21 for row in seen)
+    assert all(row['selector']['setup_id']==326 for row in seen if row['tool_name']!='read_saved_setup_inventory')
+    assert any(row['scope']=='read_saved_setup_inventory' and row['data']['complete'] is True
+        for row in result['results'])
+
+
 def test_previous_response_reference_uses_confirmed_owner_scoped_setup_result(monkeypatch):
     import backend.services.finn_v2_responses_front_door as front_module
 
