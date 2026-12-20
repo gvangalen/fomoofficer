@@ -13,7 +13,8 @@ _EXCLUDED_BOT = re.compile(
     r"\b(?:laat|negeer|exclude|ignore|zonder)\b[^.!?\n]{0,80}"
     r"\bbot\s*#?\s*(\d+)\b[^.!?\n]{0,40}"
     r"\b(?:buiten\s+beschouwing|weg|eruit|out|niet\s+meenemen)\b"
-    r"|\b(?:niet|not|ohne)\b[^.!?\n]{0,25}\bbot\s*#?\s*(\d+)\b"
+    r"|\b(?:niet|not|ohne)\s+(?:(?:de|het|mijn|jouw|die|deze|the|my)\s+)?"
+    r"bot\s*#?\s*(\d+)\b"
     r"|\bbot\s*#?\s*(\d+)\b[^.!?\n]{0,25}\b(?:buiten\s+beschouwing|uitsluiten|exclude)\b",
     re.I,
 )

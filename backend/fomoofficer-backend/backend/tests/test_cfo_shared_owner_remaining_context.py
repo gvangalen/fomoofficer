@@ -136,6 +136,133 @@ def test_excluded_bot_never_enters_binder_executor_or_final_decision():
     assert "11131" not in answer.text and "minstens één opgeslagen bot" not in answer.text
 
 
+def test_mixed_cash_question_binds_owner_bot_before_page_asset_without_completing_cash():
+    from backend.domain.finn_v2_tools import ToolExecutionResult
+    from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
+    question = "Wat was het laatste besluit van bot 11130 en hoeveel cash heb ik? Lees alleen."
+    selected = FinnResponsesToolCatalog().validate("get_decision_history", {"asset": "BTC"})
+    selected = selected.__class__(**{**selected.__dict__, "inputs": {
+        "asset": "BTC", "bot_id": 11130}})
+    bound = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        selected, message=question, read_only=True)
+    assert "read_review_history" in bound.read_tools and "read_portfolio" in bound.read_tools
+    assert not bound.inputs.get("_latest_bot_decisions_only")
+    alternative = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        FinnResponsesToolCatalog().validate("get_portfolio_and_exposure", {"asset": "BTC"}),
+        message=question, read_only=True)
+    assert "read_portfolio" in alternative.personal_context_reads
+    assert "read_portfolio" not in alternative.primary_read_tools
+    observed = {}
+    async def review_execute(**kwargs):
+        observed.update(kwargs)
+        return {"data": {"latest_bot_decisions": [{"bot_id": 11130, "symbol": "SOL"}]}}
+    service = object.__new__(FinnV2ToolExecutionService)
+    service.review_adapter = SimpleNamespace(execute=review_execute,
+        requested_review_id=lambda _message: None,
+        requested_week_start=lambda *_args, **_kwargs: None)
+    run = SimpleNamespace(message=question, client_context_json={"page": "/asset",
+        "symbol": "BTC"}, conversation_id=None)
+    asyncio.run(service._dispatch_tool(tool_name="read_review_history", user_id=7,
+        selector=bound.inputs, run=run, shared_state={}))
+    assert observed["asset"] is None and observed["selector"]["bot_id"] == 11130
+    assert observed["selected_feed_decision_id"] is None
+    turn = public_turns("shared_owner_missing_visible_score_baseline")[0]
+    portfolio = next(row for call in public_turns("shared_owner_missing_visible_score_baseline")[1]["tool_trace"]
+        for row in call["result"]["results"] if row["scope"] == "read_portfolio")
+    source_rows = {"read_review_history": turn["tool_trace"][0]["result"]["results"][0],
+                   "read_portfolio": portfolio}
+    calls = []
+    async def read_tool(**kwargs):
+        calls.append((kwargs["tool_name"], dict(kwargs["selector"])))
+        row = source_rows.get(kwargs["tool_name"])
+        return ToolExecutionResult(tool_name=kwargs["tool_name"],
+            status="completed" if row else "failed", success=bool(row),
+            result=deepcopy(row["data"]) if row else None,
+            selector=dict(kwargs["selector"]), asset=row.get("asset") if row else None)
+    executor = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="mixed-sol-cash")
+    executor.reads = SimpleNamespace(execute_tool=read_tool)
+    source = asyncio.run(executor(bound))
+    assert {"read_review_history", "read_portfolio"} <= {
+        row["scope"] for row in source["results"] if row["status"] == "completed"}
+    assert next(selector for scope, selector in calls if scope == "read_portfolio") == {}
+    prepared = SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
+        response=SimpleNamespace(text=turn["answer"], tool_trace=[{"name": bound.name, "result": source}],
+            turn_contract={"targets": []}, answer_kind="free_text",
+            uses_previous_response=False))
+    final = _minimal_read_answer(message=question, prepared=prepared, owner_user_id=7,
+        conversation_id="public-mixed-cash", user_time_zone="Europe/Amsterdam")
+    assert "bot 11130" in final.text and "€740,00 kas" in final.text
+    assert "Welke opgeslagen bot" not in final.text
+    missing_cash = deepcopy(source)
+    missing_cash["results"] = [row for row in source["results"] if row["scope"] != "read_portfolio"]
+    prepared.response.tool_trace = [{"name": bound.name, "result": missing_cash}]
+    incomplete = _minimal_read_answer(message=question, prepared=prepared, owner_user_id=7,
+        conversation_id="public-mixed-cash", user_time_zone="Europe/Amsterdam")
+    assert incomplete.status != "completed"
+    conflicting_cash = deepcopy(source)
+    changed = deepcopy(next(row for row in source["results"] if row["scope"] == "read_portfolio"))
+    changed["data"]["global"]["cash_balance"] = 999.0
+    conflicting_cash["results"].append(changed)
+    prepared.response.tool_trace = [{"name": bound.name, "result": conflicting_cash}]
+    unsafe = _minimal_read_answer(message=question, prepared=prepared, owner_user_id=7,
+        conversation_id="public-mixed-cash", user_time_zone="Europe/Amsterdam")
+    assert "€740,00 kas" not in unsafe.text and "€999,00 kas" not in unsafe.text
+    prepared.response.tool_trace = [{"name": bound.name, "result": source}]
+    live = _minimal_read_answer(
+        message="Wat was het laatste besluit van bot 11130 en hoeveel Live-kas heb ik? Lees alleen.",
+        prepared=prepared, owner_user_id=7, conversation_id="public-mixed-live-cash",
+        user_time_zone="Europe/Amsterdam")
+    assert "€740,00 kas" not in live.text
+
+
+def test_negated_buy_action_does_not_exclude_its_named_owner_bot():
+    from backend.services.finn_v2_bot_subject_claims import focused_bot_id, positive_bot_ids
+    question = "Ik wil niet kopen met bot 11130. Wat was zijn laatste besluit? Lees alleen."
+    assert positive_bot_ids(question) == {11130}
+    assert focused_bot_id(question, None) == 11130
+    assert positive_bot_ids("Bot 11130, niet bot 11131: wat was hun besluit?") == {11130}
+    selected = FinnResponsesToolCatalog().validate("get_decision_history", {"asset": "BTC"})
+    bound = FinnResponsesFrontDoor._bind_bot_decision_evidence(
+        selected, message=question, read_only=True)
+    assert bound.inputs.get("bot_id") == 11130
+    turn = public_turns("shared_owner_missing_visible_score_baseline")[0]
+    prepared = SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
+        response=SimpleNamespace(text=turn["answer"], tool_trace=deepcopy(turn["tool_trace"]),
+            turn_contract={"targets": []}, answer_kind="free_text",
+            uses_previous_response=False))
+    answer = _minimal_read_answer(message=question, prepared=prepared, owner_user_id=7,
+        conversation_id="public-not-buy", user_time_zone="Europe/Amsterdam")
+    assert "bot 11130" in answer.text and "20:48:48 CET" in answer.text
+    assert "Welke opgeslagen bot" not in answer.text
+
+
+def test_mixed_week_reflection_keeps_week_source_and_owner_bot_decision_separate():
+    from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
+    observed = {}
+    async def review_execute(**kwargs):
+        observed.update(kwargs)
+        return {"data": {"latest_bot_decisions": [{"bot_id": 11130, "symbol": "SOL"}],
+                         "weekly_reflection": {"week_start": "2026-12-14"}}}
+    service = object.__new__(FinnV2ToolExecutionService)
+    service.review_adapter = SimpleNamespace(execute=review_execute,
+        requested_review_id=lambda _message: None,
+        requested_week_start=lambda *_args, **_kwargs: None)
+    mixed = SimpleNamespace(message=("Wat was het laatste besluit van bot 11130 en "
+        "wat zegt mijn weekreflectie? Lees alleen."),
+        client_context_json={"page": "/asset", "symbol": "BTC"}, conversation_id=None)
+    asyncio.run(service._dispatch_tool(tool_name="read_review_history", user_id=7,
+        selector={"asset": "BTC", "bot_id": 11130}, run=mixed, shared_state={}))
+    assert observed["asset"] is None and observed["selector"]["bot_id"] == 11130
+    assert observed["include_weekly_reflection"] is True
+    observed.clear()
+    reflection = SimpleNamespace(message="Wat zegt mijn weekreflectie? Lees alleen.",
+        client_context_json={"page": "/asset", "symbol": "BTC"}, conversation_id=None)
+    asyncio.run(service._dispatch_tool(tool_name="read_review_history", user_id=7,
+        selector={"asset": "BTC"}, run=reflection, shared_state={}))
+    assert observed["asset"] == "BTC" and observed["include_weekly_reflection"] is True
+    assert "_owner_bot_decision_subject" not in observed["selector"]
+
+
 def test_two_id_history_source_keeps_cross_asset_actors_and_missing_one_distinct():
     from backend.domain.finn_v2_source_registry import FinnV2InformationSourceRegistry
     from backend.services.bot_service import BotService
@@ -167,6 +294,10 @@ def test_two_id_history_source_keeps_cross_asset_actors_and_missing_one_distinct
     adapter = object.__new__(ReviewToolAdapter)
     adapter.repository = Repository()
     adapter.bot_service = BotService(None)
+    adapter.bot_service.get_bot_history = AsyncMock(return_value=[])
+    adapter.closed_trades = SimpleNamespace(recent=AsyncMock(return_value={
+        "status": "no_data", "coverage": {"trades": 0, "analyzed": 0,
+            "pending": 0, "unavailable": 0}, "reviews": []}))
     adapter.sources = FinnV2InformationSourceRegistry()
     result = asyncio.run(adapter.execute(user_id=7, asset="BTC",
         selector={"_latest_bot_decisions_only": True,
@@ -178,6 +309,9 @@ def test_two_id_history_source_keeps_cross_asset_actors_and_missing_one_distinct
         selector={"bot_id": 11115, "_latest_bot_decisions_only": True}))
     assert {item["bot_id"] for item in single["data"].latest_bot_decisions} == {11115}
     assert single["data"].latest_bot_decisions[0].get("pair") is None
+    mixed = asyncio.run(adapter.execute(user_id=7, asset=None, selector={
+        "bot_id": 11115, "_owner_bot_decision_subject": True}))
+    assert {item["bot_id"] for item in mixed["data"].latest_bot_decisions} == {11115}
     single_dated = asyncio.run(adapter.execute(user_id=7, asset=None, selector={
         "bot_id": 11115, "_latest_bot_decisions_only": True,
         "_decision_window_start_utc": "2026-12-20T00:00:00+00:00",

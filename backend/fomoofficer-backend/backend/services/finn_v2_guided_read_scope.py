@@ -429,11 +429,35 @@ def known_read_facts(
                                  message[:match.start()], re.I)
                        for match in re.finditer(re.escape(pair), message, re.I))):
             return []
-    bots = set(re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I))
-    bot_id = int(next(iter(bots))) if len(bots) == 1 else None
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    bots = positive_bot_ids(message)
+    bot_id = next(iter(bots)) if len(bots) == 1 else None
     rows = [item for item in evidence if item.get("status") == "completed"
             and isinstance(item.get("data"), Mapping)]
     facts: list[str] = []
+    if (re.search(r"\b(?:cash|kas)\b", message, re.I)
+            and not re.search(r"\bLive\b", message, re.I)):
+        from backend.services.finn_v2_coach_source_fallback import (
+            _account_paper_snapshot_amounts, _account_snapshot_facts, _money,
+        )
+        owner_portfolios = [item["data"] for item in rows
+            if item.get("scope") == "read_portfolio" and not item.get("asset")]
+        actor_modes = [bot.get("is_live") for item in rows
+            for bot in ((item["data"].get("bots") or []) if item.get("scope") == "read_portfolio"
+                        else [item["data"]] if item.get("scope") in {"read_linked_bot", "read_bot_status"}
+                        else (item["data"].get("latest_bot_decisions") or [])
+                        if item.get("scope") == "read_review_history" else [])
+            if isinstance(bot, dict) and bot_id is not None and bot.get("bot_id") == bot_id]
+        paper_actor = (bot_id is None or bool(actor_modes)
+                       and all(mode is False for mode in actor_modes))
+        if (paper_actor and owner_portfolios and all(_account_snapshot_facts(view) ==
+                                    _account_snapshot_facts(owner_portfolios[0])
+                                    for view in owner_portfolios)):
+            amounts = _account_paper_snapshot_amounts(owner_portfolios[0])
+            if amounts is not None:
+                at = _source_moment(owner_portfolios[0].get("read_at"), user_time_zone)
+                facts.append(f"Je volledige Paper-portefeuille heeft €{_money(amounts[1])} kas"
+                    + (f", uitgelezen op {at}." if at else "."))
     if pair:
         inventory_reads = [item["data"] for item in rows
                            if item.get("scope") == "read_saved_setup_inventory"]

@@ -826,26 +826,30 @@ class FinnV2ToolExecutionService:
             message = str(getattr(run, "message", "") or "")
             from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
             requested_bot_ids = positive_bot_ids(message)
-            if len(requested_bot_ids) == 2 and selector.get("_latest_bot_decisions_only"):
-                # Bind both owner actors from the actual request at the
-                # execution boundary. A legacy asset hint, model selector or
-                # page feed card cannot reduce this server-owned ID set.
-                selector = {**selector, "_latest_bot_decision_ids": sorted(requested_bot_ids)}
-                for field in ("bot_id", "pair", "quote_currency", "market_id"):
-                    selector.pop(field, None)
-            elif (selector.get("_latest_bot_decision_ids") is not None
-                  or len(requested_bot_ids) == 1 and selector.get("_latest_bot_decisions_only")):
-                # The persisted/private selector cannot attest an actor the
-                # current user explicitly excluded (or did not request).
-                selector = dict(selector)
-                selector.pop("_latest_bot_decision_ids", None)
-                if len(requested_bot_ids) == 1:
-                    selector["bot_id"] = next(iter(requested_bot_ids))
             message_review_id = self.review_adapter.requested_review_id(message)
             asks_weekly_reflection = any(
                 not re.match(r"\s*#\s*\d", message[subject.end():])
                 for subject in ReviewToolAdapter.positive_week_subjects(message)
             )
+            actor_decision_scope = (not selector.get("_selected_paper_feed_decision")
+                                    and len(requested_bot_ids) in {1, 2})
+            # Only the actual request supplies actor authority. This binds the
+            # decision subread for both factual and mixed account questions;
+            # a requested review ID or week still selects its own separate
+            # source, while selected historical feed events keep their card.
+            selector = {key: value for key, value in selector.items()
+                        if key not in {"_latest_bot_decision_ids", "_owner_bot_decision_subject"}}
+            if actor_decision_scope:
+                selector["_owner_bot_decision_subject"] = True
+                if len(requested_bot_ids) == 2:
+                    selector["_latest_bot_decision_ids"] = sorted(requested_bot_ids)
+                    for field in ("bot_id", "pair", "quote_currency", "market_id"):
+                        selector.pop(field, None)
+                else:
+                    selector["bot_id"] = next(iter(requested_bot_ids))
+                    if not selector.get("_historical_paper_decision_with_setup"):
+                        for field in ("pair", "quote_currency", "market_id"):
+                            selector.pop(field, None)
             feed_context = getattr(run, "client_context_json", {}) or {}
             selected_week = None
             if feed_context.get("page") == "/report":
@@ -866,16 +870,13 @@ class FinnV2ToolExecutionService:
             if asks_weekly_reflection and not invalid_requested_week and requested_week_start is None:
                 requested_week_start = selected_week
             feed_item_id = str(feed_context.get("feed_item_id") or "").strip()
-            if (selector.get("_historical_paper_decision_with_setup")
-                    or selector.get("_latest_bot_decision_ids")
-                    or len(requested_bot_ids) == 1 and selector.get("_latest_bot_decisions_only")):
+            if selector.get("_historical_paper_decision_with_setup") or actor_decision_scope:
                 # An explicit historical clock in a free chat outranks any
                 # feed card left in the conversation context. Two explicit
                 # owner bot IDs likewise outrank a single selected card.
                 feed_item_id = ""
             if (not feed_item_id and not selector.get("_historical_paper_decision_with_setup")
-                    and not selector.get("_latest_bot_decision_ids")
-                    and not (len(requested_bot_ids) == 1 and selector.get("_latest_bot_decisions_only"))
+                    and not actor_decision_scope
                     and getattr(run, "conversation_id", None)):
                 from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
                 saved_context = await FinnV2ConversationRepository(self.session).get_context(
@@ -898,9 +899,8 @@ class FinnV2ToolExecutionService:
                         selected_feed_snapshot = feed_item
             return await self.review_adapter.execute(
                 user_id=user_id,
-                asset=None if (not selector.get("_historical_paper_decision_with_setup")
-                               and (selector.get("_latest_bot_decision_ids")
-                                    or len(requested_bot_ids) == 1 and selector.get("_latest_bot_decisions_only")))
+                asset=None if (actor_decision_scope
+                               and not selector.get("_historical_paper_decision_with_setup"))
                      else selector.get("asset"),
                 selector=selector,
                 selected_feed_decision_id=selected_decision_id,

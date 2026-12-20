@@ -2764,10 +2764,13 @@ class FinnResponsesFrontDoor:
             *(("read_saved_setup_inventory",) if factual_named_decision else ()),
         ))),
                        primary_read_tools=tuple(dict.fromkeys((
-                           *(call.primary_read_tools or call.read_tools), *owner_bot_plan_reads,
+                           *(tool for tool in (call.primary_read_tools or call.read_tools)
+                             if not needs_portfolio or tool != "read_portfolio"),
+                           "read_review_history", *owner_bot_plan_reads,
                        ))),
                        personal_context_reads=tuple(dict.fromkeys((
                            *call.personal_context_reads,
+                           *(("read_portfolio",) if needs_portfolio else ()),
                            *(("read_saved_setup_inventory",) if factual_named_decision else ()),
                        ))))
 

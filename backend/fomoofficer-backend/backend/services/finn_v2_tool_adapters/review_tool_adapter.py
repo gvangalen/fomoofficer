@@ -539,7 +539,9 @@ class ReviewToolAdapter:
         requested_decision_ids = (selector or {}).get("_latest_bot_decision_ids")
         requested_single_bot_id = (selector or {}).get("bot_id")
         if (requested_decision_ids is None and type(requested_single_bot_id) is int
-                and requested_single_bot_id > 0 and (selector or {}).get("_latest_bot_decisions_only")):
+                and requested_single_bot_id > 0
+                and ((selector or {}).get("_latest_bot_decisions_only")
+                     or (selector or {}).get("_owner_bot_decision_subject"))):
             # An owner bot ID is a stronger source subject than a page/model
             # asset hint. Keep only that owner's actual actor before deciding
             # whether its saved market matches the user's wording.

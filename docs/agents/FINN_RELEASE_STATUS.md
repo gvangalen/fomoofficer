@@ -8,6 +8,18 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ### Current combined local source — exact review pending
 
+Combined `d283fea7146f48db50c9b232ff6dedb697e6e75c` is **SOURCE_BLOCKED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-d283fea71.md)
+confirmed that a mixed bot-decision and cash read still let a BTC page/model
+asset suppress the explicitly requested owner's SOL bot decision when the
+latest-only flag was absent. [Security's source boundary](../operations/cfo-mixed-bot-decision-source-boundary.md)
+requires positive actor identity for the decision subread while preserving
+separate reflection/review and cash coverage. A second [Security probe](../operations/cfo-bot-negation-actor-security-d283fea71.md)
+found that a negated buy action was incorrectly parsed as negation of the bot.
+The isolated `codex/cfo-positive-bot-mixed-read` successor repairs these
+source boundaries. It has no exact independent release verdict or full gates.
+The original 100-case matrix and all prior failed artifacts remain unchanged.
+
 Combined local `b2e21bbd93d113a390f44ac3ead3ec16787ca8bf` is **SOURCE_BLOCKED**.
 Independent [QA](../operations/cfo-context-parity-source-qa-b2e21bbd9.md) and
 [Security/Architecture](../operations/cfo-context-parity-security-architecture-b2e21bbd9.md)
