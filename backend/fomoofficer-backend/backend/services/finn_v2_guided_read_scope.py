@@ -1192,6 +1192,47 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
         evidence=evidence,question=question,user_time_zone=user_time_zone,portfolio_bot_id=prior_bot)
 
 
+def _unique_pair_inventory_parent(evidence, asset, quote):
+    """An exact pair selects a plan only when complete owner reads prove uniqueness."""
+    parents = []
+    filters = (('asset_filter', 'symbol'), ('quote_currency_filter', 'quote_currency'),
+               ('timeframe_filter', 'timeframe'))
+    for item in evidence:
+        if item.get('scope') != 'read_saved_setup_inventory':
+            continue
+        data = item.get('data')
+        if item.get('status') != 'completed' or not isinstance(data, dict):
+            return None
+        if any(key not in data or data[key] is not None and not isinstance(data[key], str)
+               for key, _ in filters):
+            return None
+        if data['asset_filter'] not in (None, asset) or data['quote_currency_filter'] not in (None, quote):
+            continue
+        if data['timeframe_filter'] is not None:
+            continue  # A timeframe subset cannot prove uniqueness for the whole pair.
+        rows = data.get('setups')
+        if (data.get('complete') is not True or type(data.get('setup_count')) is not int
+                or not isinstance(rows, list) or data['setup_count'] != len(rows)
+                or any(not isinstance(row, dict) for row in rows)
+                or any(data[key] is not None and any(row.get(field) != data[key] for row in rows)
+                       for key, field in filters)):
+            return None
+        if any(row.get('symbol') == asset and (not isinstance(row.get('quote_currency'), str)
+               or row.get('pair') != f"{asset}/{row['quote_currency']}") for row in rows):
+            return None
+        matched = [row for row in rows if row.get('symbol') == asset and row.get('pair') == f'{asset}/{quote}'
+                   and row.get('quote_currency') == quote]
+        if len(matched) != 1:
+            return None
+        parents.append(matched[0])
+    identity = ('setup_id', 'name', 'symbol', 'pair', 'quote_currency', 'market_id')
+    if not parents or any(any(type(row.get(key)) is not type(parents[0].get(key))
+                             or row.get(key) != parents[0].get(key) for key in identity)
+                          for row in parents[1:]):
+        return None
+    return parents[0]
+
+
 def _unique_plan_inventory_child(evidence,parent):
     """Prove a unique current child without selecting a model-nominated bot."""
     found=[]
@@ -1213,8 +1254,9 @@ def _unique_plan_inventory_child(evidence,parent):
         if any(type(child.get(key)) is not int or child[key]<=0 for key in ('bot_id','strategy_id')):return None
         if (not isinstance(strategies,list) or len([row for row in strategies if isinstance(row,dict)
                 and type(row.get('strategy_id')) is int and row['strategy_id']==child['strategy_id']])!=1):return None
-        if any(key in child and (type(child[key]) is not type(parent.get(key)) or child[key]!=parent.get(key))
-                for key in ('setup_id','symbol','pair','quote_currency','market_id')):return None
+        strategy = next(row for row in strategies if isinstance(row,dict) and row.get('strategy_id')==child['strategy_id'])
+        if any(key in member and (type(member[key]) is not type(parent.get(key)) or member[key]!=parent.get(key))
+                for member in (child,strategy) for key in ('setup_id','symbol','pair','quote_currency','market_id')):return None
         found.append((child['bot_id'],child['strategy_id']))
     return found[0] if found and all(child==found[0] for child in found) else None
 
@@ -1276,8 +1318,11 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     elif kind=='first_check':
         if len(pairs)!=1:return outcome
         asset,quote=next(iter(pairs));pair=f'{asset}/{quote}'
+        selected_parent = _unique_pair_inventory_parent(evidence,asset,quote)
+        if selected_parent is None:return outcome
         candidates=[row for row in setups if row.get('symbol')==asset and row.get('pair')==pair]
-        if not candidates or len({(row.get('setup_id'),row.get('name')) for row in candidates})!=1:return outcome
+        if not candidates or any(any(type(row.get(key)) is not type(selected_parent.get(key)) or row.get(key)!=selected_parent.get(key)
+                for key in ('setup_id','name','symbol','pair','quote_currency','market_id')) for row in candidates):return outcome
         sid=candidates[0].get('setup_id');origin='exact_user_pair'
     else:
         previous=previous or {}
@@ -1305,6 +1350,20 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     prior_certificate=(previous or {}).get('verified_setup_subject') or {}
     if kind not in {'first_check','held_position'} and any(key in prior_certificate and (type(prior_certificate[key]) is not type(parent.get(key)) or prior_certificate[key]!=parent.get(key))
             for key in ('pair','quote_currency','market_id')):return outcome
+    prior_rows=tuple(row for call in (previous or {}).get('tool_trace') or ()
+        if isinstance(call,Mapping) for row in (call.get('result') or {}).get('results') or () if isinstance(row,dict))
+    if kind not in {'first_check','held_position'}:
+        # Older subject certificates omit instrument fields. They cannot erase
+        # an instrument actually proved by the preceding owned source reads.
+        for item in prior_rows:
+            if item.get('status')!='completed' or not isinstance(item.get('data'),dict):continue
+            data=item['data']
+            rows=data.get('setups') if item.get('scope')=='read_saved_setup_inventory' else [data] if item.get('scope') in {'read_active_setup','read_linked_strategy','read_linked_bot'} else []
+            for row in rows or ():
+                if isinstance(row,dict) and type(row.get('setup_id')) is int and row['setup_id']==sid:
+                    if any(key in row and not (item.get('scope')=='read_linked_bot' and row[key] is None)
+                           and (type(row[key]) is not type(parent.get(key)) or row[key]!=parent.get(key))
+                           for key in ('symbol','pair','quote_currency','market_id')):return outcome
     scoped=exact_pair_read_evidence(evidence,asset,pair)
     if scoped is None:return outcome
     # Select only the already proved parent, not another same-asset strategy.
@@ -1333,9 +1392,13 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
             if any(type(prior_certificate.get(key)) is not int or prior_certificate[key]<=0 for key in ('bot_id','strategy_id')):return outcome
             prior_child=(prior_certificate['bot_id'],prior_certificate['strategy_id'])
         else:
-            prior_rows=tuple(row for call in (previous or {}).get('tool_trace') or ()
-                if isinstance(call,Mapping) for row in (call.get('result') or {}).get('results') or () if isinstance(row,dict))
             prior_child=_unique_plan_inventory_child(prior_rows,parent)
+            if kind in {'rule_origin','alternative_rule_origin'} and prior_child is None and any(
+                    item.get('scope')=='read_saved_setup_inventory' and item.get('status')=='completed'
+                    and isinstance(item.get('data'),dict) and any(
+                        isinstance(row,dict) and row.get('setup_id')==sid
+                        for row in item['data'].get('setups') or ()) for item in prior_rows):
+                return outcome  # A present failed prior graph is not absent evidence.
     if kind in {'rule_origin','alternative_rule_origin'}:
         expected_child=prior_child or inventory_child
         if expected_child is None or expected_child!=current_child or prior_child and inventory_child and prior_child!=inventory_child:return outcome

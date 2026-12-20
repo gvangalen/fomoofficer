@@ -232,7 +232,11 @@ def test_held_parent_never_substitutes_a_different_child_of_the_same_setup(bad):
 
 
 def test_plan_only_read_does_not_mint_a_model_selected_bot_focus():
-    rows=[row for row in sources() if row['scope']!='read_saved_setup_inventory']
+    rows=sources()
+    # Plan identity is proved; the inventory does not prove a linked child.
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')
+    inventory['setups'][0]['linked_bots']=[]
+    inventory['setups'][0]['linked_strategies']=[]
     q='Ik bedoel mijn SOL/EUR-plan, niet SOL/USDT. Wat is nu de eerste controle?'
     out=resolve_current_plan_sources(q,rows,contract(q,rows));text=render_resolved_plan_sources(out)
     assert out['status']=='unique_current_parent' and text
@@ -241,3 +245,61 @@ def test_plan_only_read_does_not_mint_a_model_selected_bot_focus():
     why='Waarom gebruikt deze bot juist die scoreband? Lees alleen.'
     prior=previous(rows);prior['verified_setup_subject']=cert
     assert resolve_current_plan_sources(why,rows,contract(why,rows),previous=prior,owner_user_id=7,conversation_id='plan-sources')['status']=='unresolved_subject'
+
+
+@pytest.mark.parametrize('defect', ['two_plans', 'missing_inventory', 'timeframe_filter', 'partial', 'count_mismatch', 'conflicting_inventory', 'misdeclared_filter'])
+def test_exact_pair_alone_requires_complete_unique_owner_parent(defect):
+    rows=sources('BTC','EUR',2)
+    inventory=next(row for row in rows if row['scope']=='read_saved_setup_inventory')
+    if defect=='two_plans':
+        other=deepcopy(inventory['data']['setups'][0]);other.update(setup_id=10,name='Tweede EUR-plan')
+        inventory['data']['setups'].append(other);inventory['data']['setup_count']=2
+    elif defect=='missing_inventory':rows.remove(inventory)
+    elif defect=='timeframe_filter':inventory['data']['timeframe_filter']='4H'
+    elif defect=='partial':inventory['data']['complete']=False
+    elif defect=='count_mismatch':inventory['data']['setup_count']=2
+    elif defect=='conflicting_inventory':
+        other=deepcopy(inventory);other['data']['setups'][0].update(setup_id=10,name='Tweede EUR-plan');rows.append(other)
+    elif defect=='misdeclared_filter':
+        inventory['data']['quote_currency_filter']='EUR'
+        other=deepcopy(inventory['data']['setups'][0]);other.update(setup_id=10,name='USDT-plan',pair='BTC/USDT',quote_currency='USDT',market_id=3)
+        inventory['data']['setups'].append(other);inventory['data']['setup_count']=2
+    question='Ik bedoel mijn BTC/EUR-plan. Wat is nu de eerste controle?'
+    out=resolve_current_plan_sources(question,rows,dict(question=question,targets=[]))
+    assert out['status']=='unresolved_subject'
+    assert verified_plan_source_subject(out,'Eigen plan BTC/EUR',7) is None
+
+
+@pytest.mark.parametrize('scope',[None,'asset','pair'])
+def test_exact_pair_uniqueness_uses_complete_covering_inventory(scope):
+    rows=sources('SOL','EUR',1);sibling(rows)
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')
+    if scope:inventory['asset_filter']='SOL'
+    if scope=='pair':
+        inventory['quote_currency_filter']='EUR';inventory['setups']=inventory['setups'][:1];inventory['setup_count']=1
+    question='Wat is de eerste controle voor mijn SOL/EUR-plan?'
+    out=resolve_current_plan_sources(question,rows,dict(question=question,targets=[]))
+    assert out['status']=='unique_current_parent' and out['parent']['setup_id']==9
+
+
+@pytest.mark.parametrize('kind',['rule_origin','score_snapshot_fit'])
+def test_legacy_subject_cannot_erase_prior_proved_instrument(kind):
+    rows=sources('SOL','EUR',1)
+    old=sources('SOL','USDT',3)
+    prior=previous(old)
+    prior['tool_trace']=({'result':{'results':old}},)
+    question=('Waarom gebruikt deze bot juist die scoreband? Lees alleen.' if kind=='rule_origin' else
+        'Is die score nu een actuele meting en voldoe ik daarmee al aan mijn opgeslagen koopzone? Noem de werkelijke oudste indicatorbron. Lees alleen.')
+    out=resolve_current_plan_sources(question,rows,contract(question,rows),previous=prior,owner_user_id=7,conversation_id='plan-sources')
+    assert out['status']=='unresolved_subject'
+
+
+@pytest.mark.parametrize('field,value',[('setup_id',999),('symbol','BTC'),('pair','SOL/USDT'),('quote_currency','USDT'),('market_id',3)])
+def test_inventory_child_strategy_conflict_cannot_mint_bot_focus(field,value):
+    rows=sources('SOL','EUR',1)
+    inventory=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')
+    inventory['setups'][0]['linked_strategies'][0][field]=value
+    question='Waarom gebruikt deze bot juist die scoreband? Lees alleen.'
+    out=resolve_current_plan_sources(question,rows,contract(question,rows),previous=previous(rows),owner_user_id=7,conversation_id='plan-sources')
+    assert out['status']=='unresolved_subject'
+    assert verified_plan_source_subject(out,'Eigen plan SOL/EUR',7) is None
