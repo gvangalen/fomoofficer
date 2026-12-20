@@ -2197,16 +2197,30 @@ def _minimal_read_answer(
                      and isinstance(item.get("data"), dict) and item["data"].get("symbol") == asset}
             source_questions.extend(partial_question + " " + pair for pair in sorted(p for p in pairs
                 if isinstance(p, str) and re.fullmatch(re.escape(asset) + r"/(?:EUR|USD|USDT)", p)))
+    from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
     known = list(dict.fromkeys(line for question in source_questions
-        for line in known_read_facts(question, current, "nl", user_time_zone) if supported(line)))
+        for line in known_read_facts(question, current, "nl", user_time_zone,
+            position_subject=current_position_plan_request(message)) if supported(line)))
     if not known:
         return result
+    explicit_bot_ids = {int(value) for value in re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I)}
+    read_explicit_bot = len(explicit_bot_ids) == 1 and any(
+        item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict) and any(
+            isinstance(bot, dict) and type(bot.get("bot_id")) is int
+            and bot["bot_id"] in explicit_bot_ids and bot.get("is_live") is False
+            for bot in item["data"].get("bots") or []) for item in current)
+    owner_position_subject = current_position_plan_request(message)
     if (FinnResponsesFrontDoor._has_explicit_bot_name(message)
-            or not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message)):
+            or (not owner_position_subject and not read_explicit_bot
+                and re.search(r"\b(?:bot|weekbot|robot)\b", message, re.I)
+                and not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message))):
         question = "Welke opgeslagen bot bedoel je met de opgegeven naam of beschrijving? Ik gebruik daarvoor niet automatisch de bot van de geopende pagina."
     elif selected_bot_id is not None:
         question = (f"Het genoemde scorepaar bewijst niet welk handelspaar bot {selected_bot_id} gebruikt. "
                     f"Wil je eerst de vaste markt en de benchmarkkoppeling van bot {selected_bot_id} laten controleren?")
+    elif owner_position_subject:
+        question = "Wil je eerst de actuele voorwaarden en botstatus bij de geregistreerde positie laten controleren?"
     elif re.search(r"\b(?:order|uitgevoer\w*|koopvoorstel|kostprijs)\b", message, re.I):
         question = "Wil je eerst de koppeling tussen het opgeslagen voorstel, de uitvoering en de huidige positie laten controleren?"
     else:

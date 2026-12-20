@@ -381,6 +381,18 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str,
                                                 quote=str(setup.get("quote_currency") or ""))
         generic = generic or bool(parent and parent["setup_id"] == selected_setup_id
                                   and len(matching) == 1 and parent["bot_id"] == matching[0].get("bot_id"))
+        if not parent and len(matching) == 1:
+            from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
+            from backend.services.finn_v2_guided_read_scope import _inventory_projection_conflicts
+            portfolios = [item["data"] for item in evidence if item.get("scope") == "read_portfolio"
+                          and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+            if (current_position_plan_request(question) and portfolios
+                    and not _inventory_projection_conflicts(evidence)
+                    and all(_account_snapshot_facts(data).get("environment") == "paper"
+                            and _account_snapshot_facts(data) == _account_snapshot_facts(portfolios[0]) for data in portfolios)):
+                certificate = _paper_inventory_parent(evidence, portfolios[0].get("bots"),
+                    selected_setup_id=selected_setup_id, selected_bot_id=matching[0].get("bot_id"), allow_scoped_inventory=True)
+                generic = generic or bool(certificate and certificate.get("setup_id") == selected_setup_id)
     if generic and len(matching) == 1:
         bot = matching[0]
         histories = _rows(evidence, "read_review_history", asset)
@@ -460,6 +472,15 @@ def _bot_evidence_consistent(
     if bot is None or bot.get("bot_id") is None:
         return False
     if asks_about_bot_plan_lineage(question) and not asks_about_bot_decision(question):
+        if (re.search(r"positie|position|portefeuille|portfolio", question, re.I)
+                and re.search(r"\b(?:plan\w*|setup\w*|strategie\w*)\b", question, re.I)):
+            # A position-to-plan explanation must not borrow a sibling plan's
+            # conditions. Pure parent-name/status lookup still uses the
+            # portfolio's IDs independently of an unrelated active setup.
+            setups = _rows(evidence, "read_active_setup", asset)
+            if setups and any(type(row.get("setup_id")) is not int
+                              or row["setup_id"] != bot.get("setup_id") for row in setups):
+                return False
         # The same owner-bound portfolio row proves both parent IDs and bot
         # status. A separate status read has no resolved bot selector here.
         if asks_about_bot_status(question):
@@ -511,6 +532,8 @@ def _requires_bound_bot(question: str, topics: tuple[str, ...]) -> bool:
         asks_about_bot_decision(question)
         or ("setup" in topics and bool(_ALTERNATIVE_PLAN.search(question)))
         or (set(topics) == {"setup", "bot"} and asks_about_bot_plan_lineage(question))
+        or ("setup" in topics and "portfolio" in topics and bool(re.search(
+            r"positie|position", question, re.I)))
         or ("portfolio" in topics and bool(re.search(
             r"\b(?:bot[-\s]?status|botbudget|budgetlimiet|botbudgetlimiet|paper[-\s]?holdbesluit)\b",
             question, re.I,
@@ -1473,7 +1496,7 @@ def _sole_paper_inventory_parent(evidence,bots):
     return _paper_inventory_parent(evidence,bots)
 
 
-def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_id=None,allow_scoped_inventory=False):
+def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_id=None,allow_scoped_inventory=False,instrument=None):
     """Use a singleton or an independently proved parent; never pick a default."""
     selected = selected_setup_id is not None or selected_bot_id is not None
     if allow_scoped_inventory and not selected:
@@ -1498,6 +1521,11 @@ def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_
             or not allow_scoped_inventory and any(row[key] is not None for key in ('asset_filter','quote_currency_filter','timeframe_filter'))
             for row in inventories):
         return None
+    if selected and any(any(isinstance(child, dict) and child.get('bot_id') == selected_bot_id
+                              for child in setup.get('linked_bots') or [])
+                        and setup.get('setup_id') != selected_setup_id
+                        for inventory in inventories for setup in inventory['setups']):
+        return None
     candidates = [[setup for setup in row['setups'] if isinstance(setup,dict)
                    and (not selected or setup.get('setup_id') == selected_setup_id)] for row in inventories]
     if any(len(entries) != 1 for entries in candidates):
@@ -1516,14 +1544,22 @@ def _paper_inventory_parent(evidence,bots,*,selected_setup_id=None,selected_bot_
         return None
     meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
     quote = setup.get('quote_currency'); market = setup.get('market_id')
+    instrument_proven = (isinstance(instrument, dict)
+        and all(type(instrument.get(key)) is type(setup.get(key)) and instrument.get(key) == setup.get(key)
+                for key in ('symbol', 'quote_currency', 'market_id'))
+        and instrument.get('pair') == (setup.get('pair') if meta.get('asset_class') == 'crypto' else None))
+    if instrument is not None and not instrument_proven:
+        return None
     if (type(setup.get('setup_id')) is not int or setup['setup_id'] != bot['setup_id']
             or not isinstance(setup.get('name'),str) or not setup['name'].strip()
             or asset != bot.get('symbol') or setup.get('pair') != f'{asset}/{quote}'
-            or quote != bot.get('price_quote_currency')
+            or (quote != bot.get('price_quote_currency')
+                and not (instrument_proven and bot.get('price_quote_currency') is None))
             or (meta.get('asset_class') == 'crypto' and (type(market) is not int or market <= 0 or quote not in {'EUR','USDT'}))
             or (meta.get('asset_class') in {'stock','etf'} and (market is not None or quote != meta.get('quote_currency')))
             or meta.get('asset_class') not in {'crypto','stock','etf'}
-            or any(key in bot and (type(bot[key]) is not type(setup.get(key)) or bot[key] != setup.get(key))
+            or any(key in bot and not (instrument_proven and bot[key] is None)
+                   and (type(bot[key]) is not type(setup.get(key)) or bot[key] != setup.get(key))
                    for key in ('pair','quote_currency','market_id'))
             or 'setup_name' in bot and bot['setup_name'] != setup['name']):
         return None

@@ -6236,12 +6236,13 @@ class FinnResponsesFrontDoor:
         from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
         if (is_read_only_turn and not pending_operation and coach_plan
                 and {"setup", "portfolio"}.issubset(coach_plan.topics)
-                and plan_pair and current_position_plan_request(message)):
+                and len(mentioned_assets) == 1 and current_position_plan_request(message)):
             # Server-owned request scope; never a model argument or page hint.
             # The normal read call resolves the position's current parent
             # before reading its plan, without a separate response route.
             self.reads.position_plan_request = {
-                "message": message, "asset": plan_pair[0], "quote": plan_pair[1],
+                "message": message, "asset": next(iter(mentioned_assets)),
+                "quote": plan_pair[1] if plan_pair else None,
             }
         if (is_read_only_turn and not pending_operation and not resuming_clarification
                 and coach_plan and coach_plan.personal_plan_advice
@@ -9952,8 +9953,7 @@ class FinnResponsesFrontDoor:
         if (is_read_only_turn and str(locale).lower().startswith("nl")
                 and not personal_saved_smart_dca
                 and result.answer_kind == "free_text" and result.tool_trace
-                and not (coach_plan and "portfolio" in coach_plan.topics
-                         and _mixed_paper_position_valuation(message))
+                and not re.search(r"\b(?:positiewaarde|waardering|kostprijs|kostbasis|huidige\s+waarde|position\s+value|cost\s+basis)\b", message, re.I)
                 and not personal_trading_decision_request(message, named_asset_count=len(mentioned_assets), read_only=True)
                 and not (coach_plan and coach_plan.personal_plan_advice and any(
                     row.get("scope") == "read_asset_scores" and (

@@ -2,7 +2,7 @@
 
 ## Verdict
 
-**NO_BLOCKER_SOURCE / SCOPED_CLEARED.** No remaining concrete blocker found within this local source/controller review. This is not provider84, full runtime, release or live acceptance.
+**NOT_ACCEPTED_SOURCE / NOT_CLEARED: one P2 weekday-plan selection defect.** The previous naming/reference failures are closed in the measured probes, but weekday agreement is not unique parent identity. This is not provider84, full runtime, release or live acceptance.
 
 Exact source `d1227a8f432b56ec7e83f2f87966af881a5bef1d`, clean `/Users/gvangalen/.codex/worktrees/cfo-known-context-whole-message/fomoofficer`. HEAD and clean status independently confirmed. Reviewed complete source/test increment from `6830abe550ba802d1bec0fd9a8fd7b46eba7ef58`, its consumers and retained six-context boundaries. No product/test edits by QA.
 
@@ -12,9 +12,25 @@ Exact source `d1227a8f432b56ec7e83f2f87966af881a5bef1d`, clean `/Users/gvangalen
 
 The helper is still shared by workspace selection, open-bot reference detection and the minimal-answer wrapper. Its result is only page-hint eligibility, not proof of bot ownership, market binding, score availability, action permission or answer correctness. Those existing downstream guards remain required. No new read tool, action, permission, storage contract or price/score authority introduced by this increment.
 
-The weekday-plan form derives its vocabulary from the existing weekday enum. Manual inspection confirms `_workspace_bot_plan_selector` still checks the owner-resolved setup's weekly cadence and requested saved day; grammar recognition is not itself schedule proof. Physical-page/property/state positives remain bounded. Unsupported paraphrases return to ordinary resolution rather than being asserted universally understood.
+The weekday-plan form derives its vocabulary from the existing weekday enum. `_workspace_bot_plan_selector` checks the owner-resolved setup's weekly cadence and requested saved day, but does not prove that the owner has only one matching plan; see the P2 below. Physical-page/property/state positives remain bounded. Unsupported paraphrases return to ordinary resolution rather than being asserted universally understood.
 
 Only five negative parameter cases were added to the existing public test; prior assertions remain unchanged. No rubric/threshold, original case, or action boundary was weakened in this increment.
+
+## P2: two owned weekday plans still select the page parent
+
+Locations: `backend/fomoofficer-backend/backend/services/finn_v2_responses_front_door.py:2216` (weekday-only form confers eligibility) and `:2128` (only the page parent's cadence/day is compared), followed by the owner collection read used for known-name checks but not matching-plan uniqueness.
+
+Build relayed Architecture's finding after QA had drafted the naming-only clearance. Before issuing a terminal verdict, QA read that report, inspected the actual selector/repository source and independently reproduced the defect with a separate in-memory owner fixture. The draft clearance is superseded by this single terminal NOT_ACCEPTED_SOURCE report.
+
+Exact question: `Hoe past mijn vrijdagplan bij de scores en mijn portfolio? Lees alleen.`
+
+Independent setup: owner7, page `/bot`/BTC/bot129, owner-resolved bot129 -> strategy21 -> setup19. Both setup19 `Alpha` and setup29 `Beta` belong to this synthetic owner, both are BTC, `dca_frequency='weekly'`, `dca_day=5`. Neither name occurs in the question. The owner setup collection actually returns both rows. The real `_workspace_bot_plan_selector` returns `{'bot_id': 129}` rather than None. No read executor or provider call is needed for this selector probe.
+
+The probe replaced only the resolver's backing repositories with AsyncMock owner data and an in-memory async session context; it did not replace the selector, grammar, weekday enum, match or output. The Friday enum was read from `_WEEKDAY_REFERENCES`, not assumed. This proves the ambiguity at the selection seam; it is not a full provider/UI output or persistence claim.
+
+Expected: a weekday-only reference with multiple matching owned plans must stay with ordinary plan resolution/clarification. An owned page bot whose parent happens to share that weekday is a valid candidate, not proof of the user's intended parent. Preserve the existing positive unique-Friday regression rather than deleting weekday support. Require a unique matching owner plan and equality to the verified page parent, with strict IDs/day/weekly metadata and fail-closed missing/conflicting data.
+
+Collection completeness also matters: `backend/infrastructure/repositories/setup_repository.py:136` caps `get_all_setups` at 200, and `get_user_setups:142` aliases that query. Therefore a result at this cap does not establish full-owner uniqueness. Do not silently treat that bounded collection as exhaustive.
 
 ## Independent probes
 
@@ -81,4 +97,4 @@ Matrix deep-comparison with deployed baseline `2157f7841401af9aa50a8ddd0498a4626
 
 No source or tests changed; no ordinary/protected business mutations, production access, real provider calls, browser, auth/transport, persisted conversation or cursor proof performed by QA. Older failing source/content/live verdicts remain unchanged; B34 remains UNVERIFIED. Earlier baseline-red counts attest their originally pinned test revision, not every later-added parameter case.
 
-Residual risk: the deliberately finite language grammar can route valid unfamiliar formulations to the ordinary resolver; its actual usefulness and completed source/persistence behavior require the fresh complete provider84 and runtime gates. Full backend and canonical worker validation on this exact source, and later deployment-specific independent live QA, remain separate requirements. Scoped source clearance is not permission to waive any of those gates.
+Residual risk: the deliberately finite language grammar can route valid unfamiliar formulations to the ordinary resolver; its actual usefulness and completed source/persistence behavior require fresh complete provider84 and runtime gates. The weekday P2 must be resolved and independently re-reviewed first. Full backend and canonical worker validation on the final exact source, and later deployment-specific independent live QA, remain separate requirements. Passing source slices cannot waive any of those gates.
