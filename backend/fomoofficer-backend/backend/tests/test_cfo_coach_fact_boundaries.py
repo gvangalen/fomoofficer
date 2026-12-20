@@ -1331,3 +1331,31 @@ def test_factual_value_cost_real_contract_and_renderer_keep_same_position_bounda
     else:
         assert answer.status=='completed' and answer.reason=='portfolio_value_cost_projected'
         assert '€8,00' in answer.text and '€10,00' in answer.text
+
+@pytest.mark.parametrize('bad',['duplicate_other_asset','duplicate_other_parent','contradictory_snapshot','live_snapshot','unavailable_snapshot'])
+def test_factual_value_cost_rejects_conflicting_prior_whole_account(bad):
+    rows,q,previous,contract=_position_value_cost_context()
+    prior_rows=previous['tool_trace'][0]['result']['results'];old=prior_rows[0]['data']
+    if bad.startswith('duplicate'):
+        old['bots'].append(dict(old['bots'][0],setup_id=10,strategy_id=12,
+            symbol='BTC' if bad=='duplicate_other_asset' else 'SOL'))
+    else:
+        other=deepcopy(prior_rows[0]);prior_rows.append(other)
+        if bad=='contradictory_snapshot':other['data']['bots'][0]['position_qty']=2
+        if bad=='live_snapshot':other['data']['environment']='live'
+        if bad=='unavailable_snapshot':other['status']='unavailable'
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De positie is €8 waard bij €10 kostprijs.',tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='clarification_required' and answer.reason=='portfolio_value_cost_subject_unverified'
+    assert '€8' not in answer.text
+
+
+def test_factual_value_cost_prior_repeat_may_change_only_retrieval_time():
+    rows,q,previous,contract=_position_value_cost_context()
+    prior_rows=previous['tool_trace'][0]['result']['results'];other=deepcopy(prior_rows[0]);other['data']['read_at']='2026-12-18T14:00:00+00:00';prior_rows.append(other)
+    prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
+        text='De positie is €8 waard bij €10 kostprijs.',tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
+    answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
+    assert answer.status=='completed' and answer.reason=='portfolio_value_cost_projected'
+    assert '€8,00' in answer.text and '€10,00' in answer.text

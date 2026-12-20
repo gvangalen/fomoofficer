@@ -4,6 +4,12 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Whole prior-snapshot coherence — local corrective continuation
+
+Immutable c832 provider39/78 completed raw74/78/CLI1; every non-quality check is true. Artifact SHA2566e37a4357a0b39e090db168a4df0bfa321a8b65020f6cd937c61db7bcb5de9f7. Independent ALL78 content review is pending, including all raw passes. No raw flag has been relabelled. Frozen07 Architecture has no scoped blocker, but Security is NOT CLEARED: the prior parent helper received only the candidate row, so prior whole-account duplicate bot IDs were not checked. [Architecture](../operations/cfo-source-architecture-07d6ab8b9.md), [Security](../operations/cfo-source-security-07d6ab8b9.md). Source QA/full07 backend remain in progress.
+
+Corrective development passes the entire original prior Paper snapshot into the existing parent proof, and requires coherent completed prior account snapshots. A read_at-only repetition remains valid; changed position facts, mixed Live, unavailable or duplicated prior bot identities clarify. Original evidence is retained, no synthetic singleton is substituted. Own five red probes and one read-clock-only positive are retained; after correction329module/2606eleven-module tests pass,326warnings/0skips/0fail, exit0; diff check clean. No public78/rubric, original assertions or authority removed. New pinned review/full backend/provider78/worker still required. No PR/deploy or new live verdict from this batch; public79cdb2fa/mobile source remain unchanged.
+
 ## Exact prior instrument, valuation clock and producer boundary — corrective local work
 
 Frozen c832 full backend8831passed/11skips/0fail, exit0; skip reasons are retained in its -ra log (including the existing Sunday pre-fixture boundary). Its immutable real-provider78 run is still in progress; no partial result is acceptance. Independent source QA, Security and Architecture are NOT CLEARED. Original pinned reports: [QA](../operations/cfo-source-qa-c83214ef7.md), [Security](../operations/cfo-source-security-c83214ef7.md), [Architecture](../operations/cfo-source-architecture-c83214ef7.md). All four P2 findings remain retained, not waived: current contract production loses a valid multi-plan factual continuation; conflicting same-BID/different-parent rows broaden rendering; prior same-ID/base-asset proof permits a reconfigured quote; read_at can conceal an old or unknown valuation_as_of.
