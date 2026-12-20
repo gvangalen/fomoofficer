@@ -1633,6 +1633,29 @@ def current_owner_source_conflicts(evidence, *, question=''):
                 conflicts.add('direct_actor_state')
             known.setdefault(key,value)
     # A decision ID is one saved event across current owner reads.
+    from datetime import datetime, timedelta
+    from backend.services.finn_v2_source_moment_claims import _utc
+    def decision_moment_interval(value):
+        if isinstance(value,datetime):
+            instant=_utc(value)
+            return (instant,instant+timedelta(microseconds=1)) if instant else None
+        if not isinstance(value,str):
+            return None
+        # Bot status intentionally drops subseconds; history keeps them. A
+        # coarser observation covers its stated second, while two fine source
+        # observations must still agree at their own supported precision.
+        match=re.search(r'[T ]\d{2}:\d{2}:\d{2}(?:\.(\d{1,6}))?(?:Z|[+-]\d{2}:\d{2})$',value)
+        instant=_utc(value) if match else None
+        if instant is None:
+            return None
+        digits=len(match.group(1) or '')
+        width=timedelta(microseconds=10**(6-digits)) if digits else timedelta(seconds=1)
+        return instant,instant+width
+    def same_supported_moment(left,right):
+        a,b=decision_moment_interval(left),decision_moment_interval(right)
+        if a is None or b is None:
+            return type(left) is type(right) and left==right
+        return max(a[0],b[0])<min(a[1],b[1])
     decisions={}
     for item in rows:
         data=item['data'];scope=item.get('scope')
@@ -1652,6 +1675,12 @@ def current_owner_source_conflicts(evidence, *, question=''):
             reason=decision.get('decision_reason') or decision.get('reason') or decision.get('safety_reason')
             if reason is not None:fields['saved_reason']=reason
             for key,value in fields.items():
+                if key=='decision_at':
+                    observed=known.setdefault(key,[])
+                    if any(not same_supported_moment(value,prior) for prior in observed):
+                        conflicts.add('saved_decision_state')
+                    observed.append(value)
+                    continue
                 typed=(type(value),value)
                 if key in known and known[key]!=typed:
                     conflicts.add('saved_decision_state')

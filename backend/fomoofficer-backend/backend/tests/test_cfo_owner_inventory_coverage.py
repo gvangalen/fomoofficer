@@ -613,3 +613,52 @@ def test_excluded_asset_cannot_add_an_unrelated_source_conflict_or_fact():
         conversation_id='public-excluded-direct-plan',user_time_zone='Europe/Amsterdam')
     assert answer.reason!='current_owner_sources_conflict',answer.text
     assert 'BTC/EUR' not in answer.text
+
+
+@pytest.mark.parametrize('case,conflict',[('producer_precision',False),('z_equivalent',False),
+    ('offset_equivalent',False),('real_hour',True),('real_date',True),
+    ('fine_history_disagreement',True),('changed_action',True),('changed_reason',True)])
+def test_same_saved_decision_compares_supported_source_instant_precision(case,conflict):
+    from datetime import datetime, timezone
+    from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
+    from backend.services.finn_v2_tool_adapters.review_tool_adapter import ReviewToolAdapter
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=[row for call in trace for row in call.get('result',{}).get('results',[])]
+    raw=datetime(2026,12,20,12,1,32,123456,tzinfo=timezone.utc)
+    status=display_source_moment(raw).isoformat()
+    history=ReviewToolAdapter._utc_instant(raw).isoformat()
+    for row in rows:
+        if row['scope']=='read_bot_status':row['data']['latest_decision']['decision_at']=status
+        if row['scope']=='read_review_history':row['data']['latest_bot_decisions'][0]['decision_at']=history
+    if case=='z_equivalent':
+        for row in rows:
+            if row['scope']=='read_review_history':row['data']['latest_bot_decisions'][0]['decision_at']='2026-12-20T12:01:32Z'
+    elif case=='offset_equivalent':
+        for row in rows:
+            if row['scope']=='read_review_history':row['data']['latest_bot_decisions'][0]['decision_at']='2026-12-20T13:01:32+01:00'
+    elif case=='real_hour':
+        for row in rows:
+            if row['scope']=='read_review_history':row['data']['latest_bot_decisions'][0]['decision_at']='2026-12-20T13:01:32+00:00'
+    elif case=='real_date':
+        for row in rows:
+            if row['scope']=='read_review_history':row['data']['latest_bot_decisions'][0]['decision_at']='2026-12-21T12:01:32+00:00'
+    elif case=='fine_history_disagreement':
+        extra=deepcopy(next(row for row in rows if row['scope']=='read_review_history'))
+        extra['data']['latest_bot_decisions'][0]['decision_at']='2026-12-20T12:01:32.654321+00:00'
+        trace[0]['result']['results'].append(extra)
+    elif case in {'changed_action','changed_reason'}:
+        for row in rows:
+            if row['scope']!='read_review_history':continue
+            decision=row['data']['latest_bot_decisions'][0]
+            if case=='changed_action':decision['action']='buy'
+            else:decision['decision_reason']='Andere opgeslagen reden.'
+    current=tuple(row for call in trace for row in call.get('result',{}).get('results',[]))
+    assert ('saved_decision_state' in current_owner_source_conflicts(current,question=f['question'])) is conflict
+    if case=='producer_precision':
+        prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+            response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+                tool_trace=tuple(trace),turn_contract=f['turn_contract'],uses_previous_response=False))
+        answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+            conversation_id='public-decision-producer-precision',user_time_zone='Europe/Amsterdam')
+        assert answer.status=='completed',answer.text
