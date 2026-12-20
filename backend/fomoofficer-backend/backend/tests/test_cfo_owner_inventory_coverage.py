@@ -175,3 +175,28 @@ def test_legacy_cover_uses_supplied_equal_subset_children_without_inventing_them
     assert projected is not None
     assert projected[0]['linked_bots']==rows[1]['data']['setups'][0]['linked_bots']
     assert 'linked_bots' not in rows[0]['data']['setups'][0]
+
+
+@pytest.mark.parametrize('kind,field,value',[
+    ('linked_bots','setup_id',999),('linked_bots','pair','AAPL/EUR'),
+    ('linked_bots','symbol','BTC'),('linked_bots','quote_currency','EUR'),
+    ('linked_bots','market_id',2),('linked_bots','mode','automatic'),
+    ('linked_bots','bot_id',8283.0),('linked_bots','strategy_id',12602.0),
+    ('linked_strategies','setup_id',999),('linked_strategies','pair','AAPL/EUR'),
+    ('linked_strategies','symbol','BTC'),('linked_strategies','quote_currency','EUR'),
+])
+def test_equal_nested_views_do_not_authorize_false_parent_edges(kind,field,value):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        if row['scope']=='read_saved_setup_inventory':row['data']['setups'][0][kind][0][field]=value
+    assert ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace)) is None
+
+
+@pytest.mark.parametrize('environment',['live','unknown',False])
+def test_explicit_incompatible_portfolio_declaration_is_not_paper_authority(environment):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        if row['scope']=='read_portfolio':row['data']['environment']=environment
+    assert ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace)) is None

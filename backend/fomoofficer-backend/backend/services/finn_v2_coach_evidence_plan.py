@@ -1637,6 +1637,12 @@ def _ordinary_inventory_rows(evidence, *, asset: str, pair: str | None):
                         or (key == 'linked_bots' and (type(child.get('is_live')) is not bool
                             or type(child.get('strategy_id')) is not int or child['strategy_id'] <= 0))
                         for child in children)
+                        or any(any(field in child and (child[field] != expected
+                            or type(child[field]) is not type(expected))
+                            for field, expected in (
+                                ('setup_id', parent['setup_id']),
+                                *((field, parent.get(field)) for field in ('symbol', 'pair', 'quote_currency', 'market_id'))))
+                            for child in children)
                         or len({child[identity] for child in children}) != len(children)
                         or key in parent and parent[key] != children):
                     return None
@@ -1875,7 +1881,8 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                 and not any('environment' in row and row['environment'] is None for row in portfolios)):
             return None  # A Paper-only collection cannot exclude a Live sibling.
         for portfolio in portfolios:
-            if not isinstance(portfolio.get('bots'), list):
+            if (not isinstance(portfolio.get('bots'), list)
+                    or portfolio.get('environment') not in (None, 'paper')):
                 return None
             if any(not isinstance(row, dict) or type(row.get('is_live')) is not bool
                    for row in portfolio['bots']):
@@ -1885,5 +1892,10 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                           and str(row.get('symbol') or '').upper().split('/', 1)[0] == asset]
             if (len(owner_bots) != 1 or any(owner_bots[0].get(key) != bot.get(key)
                     for key in ('bot_id', 'setup_id', 'strategy_id'))):
+                return None
+            if children and any(key in children[0] and (
+                    children[0][key] != owner_bots[0].get(key)
+                    or type(children[0][key]) is not type(owner_bots[0].get(key)))
+                    for key in ('mode', 'is_active', 'operational_status')):
                 return None
     return sid, tuple(scoped)
