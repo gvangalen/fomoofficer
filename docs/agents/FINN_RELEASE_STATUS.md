@@ -6,14 +6,61 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
-### Frozen5c17 — full backend BLOCKED; exact-pair read-target correction pending
+### Current0149 — exact source clear; fresh full gates running
 
-Exact application source `5c17de92e815b898b467a1e729946ccbfe6762f7`, branch `codex/cfo-typed-decision-conflict`, is clean and has independent [QA](../operations/cfo-context-parity-source-qa-5c17de92e.md) **NO_BLOCKER_SOURCE** (87 tests) and [Security/Architecture](../operations/cfo-context-parity-security-architecture-5c17de92e.md) **scoped CLEARED** (50 tests). The complete producer-to-finalizer bot/cash case completes with only requested verified facts; missing/conflicting/mode/extra-topic and same-event status/history conflict controls remain bounded, including when optional inventory is unavailable. Author12-module514tests passed. These are source checks, not provider or live acceptance.
+Application pin `0149564c73794d8073b93ee798eb3dfecd7863f6`, branch `codex/cfo-explicit-pair-actor-coverage`, has independent [QA](../operations/cfo-context-parity-source-qa-0149564c7.md) **NO_BLOCKER_SOURCE** (201 tests) and [Security/Architecture](../operations/cfo-context-parity-security-architecture-0149564c7.md) **scoped source CLEAR** (120 tests). Author14-module608tests passed. The actual ReadExecutor separates an explicitly named coherent owner-pair read subject from a proven held position. All potentially relevant actors count before quantity/parent validation; malformed second actors cannot fabricate uniqueness, while complete unique-held proof remains available. These are source checks, not provider or live acceptance.
 
-The [whole canonical worker command](../operations/cfo-context-parity-worker-gate-5c17de92e.json) is terminal CLI0:18/18contracts,28registry and all SmartDCA/Calendar migration, confirmation and replay checks PASS; broker orders/Livebots/Livecalls/production connections0. Artifact SHA256 `e60ceaa6eabddce8a42daff9c8c651c435a395f4c61f9b254285157df4cb1135`. The [fresh complete backend](../operations/cfo-context-parity-backend-gate-5c17de92e.json) is terminal CLI1:1failed/9,659passed/11existing skips/2,839warnings/486.73s. The original exact-pair positive read-target assertion fails: ownerBTC/USDT bot/setup is known but optional quantity is absent, so the new unique-held helper returnsNone instead of the exact requestedUSDT read subject. The siblingEUR negative stillpasses. Original assertions remain unchanged. Source reviews/worker passes do not waive this fullbackend regression. No provider100/PR/deploy; a separate successor repairs explicit exact-pair enrichment without weakening implicit held-position proof or siblingquote boundaries. The [local proof](../operations/cfo-context-parity-local-source-proof-5c17de92e.json) records clean Git, actual API72057/worker72056 process cwd and HTTP200/local_finn. Build metadata is unknown; this proves process cwd/health, not independent loaded-byte attestation or production identity. Existing local PostgreSQL/Redis volumes and queues were retained; no reset, downgrade or production migration.
+Fresh full backend and the whole canonical worker command are running on exact0149; no final new-source gate or provider100 result is yet claimed. The [local proof](../operations/cfo-context-parity-local-source-proof-0149564c7.json) records clean Git, actual API76250/worker76252 source cwd, HTTP200/local_finn. Build metadata is unknown: this proves cwd/health, not independent loaded-byte attestation or production identity. Existing local PostgreSQL/Redis volumes and queues were retained; no reset, downgrade or production migration.
 
-Frontend/mobile/ops/.github remain byte-identical to released main92c; [all eight frontend scripts](../operations/cfo-context-parity-frontend-gates-92c.json) passed on frontendtree4dbbca1134af8ae542fb08b784929ea3400dfec5. The generated development export was archived, then tracked92c bytes restored. All54journeys/100questions, rubric, runner and original19assertions remain unchanged. No new CFO PR/CI/deploy/live acceptance. Main/deploy remains reserved by root; production stays on the separately accepted bounded client release92c. This evidence worktree is docs-only relative to the application pin and does not change the running source.
+[Previous complete5c17 backend](../operations/cfo-context-parity-backend-gate-5c17de92e.json) remains CLI1:1failed/9,659passed/11existing skips/2,839warnings/486.73s, original explicit-USDT positive read-target assertion. The [previous whole5c17 worker](../operations/cfo-context-parity-worker-gate-5c17de92e.json) passed18/18+28+allDCAextras, broker/Live/prod0; it does not waive the backend failure or substitute for fresh0149 gates. Original assertions remain unchanged.
 
+Frontend/mobile/ops/.github remain byte-identical to released main92c; [all eight frontend scripts](../operations/cfo-context-parity-frontend-gates-92c.json) passed on frontendtree4dbbca1134af8ae542fb08b784929ea3400dfec5. The generated development export was archived and tracked92c bytes restored. All54journeys/100questions, rubric, runner and original19assertions remain unchanged. Production remains main92c; root reserves main/deploy. No new CFO PR/CI/deploy/live acceptance. This local evidence branch merges docs with the exact application bytes of0149; it does not mutate the frozen running source.
+
+
+### Frozen 51c41 — same-pair actor ambiguity SOURCE_BLOCKED
+
+Pin `51c41a358e5a8c824f75c1734e385de9e1a6708e` is **NOT CLEARED** in
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-51c41a358.md):
+a second owner Paper bot on the same pair with malformed quantity could
+disappear before unique-parent selection. Independent
+[QA](../operations/cfo-context-parity-source-qa-51c41a358.md) found no
+separate visible answer error in its narrower review. The isolated
+`codex/cfo-explicit-pair-actor-coverage` successor counts every possibly
+relevant owner actor before quantity and parent checks; a complete positive
+holding remains separate proof when the other actor's zero quantity is
+valid. Only a coherently known other instrument is excluded. No prior gate
+or raw failure is waived. Exact-pin reviews and fresh full gates are pending;
+the 100-case matrix, rubric and original assertions remain unchanged.
+
+### Frozen be49 — exact-pair read flow SOURCE_BLOCKED
+
+Pin `be49cef9b252264adbc6825cdb0aea246075077f` is **NOT CLEARED** in
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-be49cef9b.md):
+its helper was not used by the actual explicit-pair ReadExecutor path, and a
+contradictory symbol/pair row could be selected. Independent
+[QA](../operations/cfo-context-parity-source-qa-be49cef9b.md) found no separate
+visible holding claim in its narrower review. The isolated
+`codex/cfo-explicit-pair-source-coherence` successor uses the same complete
+owner inventory, fresh instrument and parent graph in the real explicit-pair
+read path; an unknown or zero position quantity grants a read target only
+when the user actually names that exact pair. It cannot certify a holding.
+The original implicit positive-quantity requirement and all original tests
+remain. Exact-pin reviews and fresh full gates are pending; no provider,
+runtime, PR or deployment occurred.
+
+### Frozen 5c17 — backend regression; explicit-pair read-target successor
+
+Pin `5c17de92e815b898b467a1e729946ccbfe6762f7` is not a release candidate.
+Its complete backend suite exited CLI1 with one original position-parent
+regression (9,659 passed, 11 existing skips). The read target wrongly required
+a known positive position quantity even when the user explicitly named the
+owner bot's exact BTC/USDT pair. The separate complete worker gate passed,
+but it cannot waive the backend failure. The isolated
+`codex/cfo-explicit-pair-read-target` successor selects an exact-pair read
+target only when one coherent owner Paper bot matches; implicit held-position
+selection still requires a positive quantity. The original matrix, rubric,
+assertions and all previous failed evidence are retained. Independent source
+reviews and fresh full gates are pending; no provider, PR or deploy occurred.
 
 ### Frozen 5c5 — same-decision source conflict blocks release
 

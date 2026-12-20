@@ -207,6 +207,7 @@ class FinnResponsesReadExecutor:
                 position_parent = position_plan_inventory_target(
                     position_scope["message"], {"results": results},
                     asset=position_scope["asset"], quote=position_scope["quote"],
+                    read_subject_only=True,
                 )
                 if position_parent:
                     call = replace(call, inputs={**call.inputs, **position_parent})
