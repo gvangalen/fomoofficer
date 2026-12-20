@@ -1192,6 +1192,14 @@ def render_verified_portfolio_value_cost_read(*, question, evidence, previous,
         evidence=evidence,question=question,user_time_zone=user_time_zone,portfolio_bot_id=prior_bot)
 
 
+def _inventory_filter_matches(key, value, actual):
+    # The inventory producer filters stored timeframe strings with .upper().
+    # Compare that view without changing either original source value.
+    if key=='timeframe_filter' and isinstance(value,str) and isinstance(actual,str):
+        return value.upper()==actual.upper()
+    return type(value) is type(actual) and value==actual
+
+
 def _inventory_projection_conflicts(evidence):
     """Compare complete owner collections and their declared filtered subsets.
 
@@ -1225,17 +1233,17 @@ def _inventory_projection_conflicts(evidence):
             if sid in identities and identities[sid] != values:
                 conflicts.add('identity')
             identities[sid] = values
-        if any(data[key] is not None and any(row.get(field) != data[key] for row in data['setups'])
+        if any(data[key] is not None and any(not _inventory_filter_matches(key,data[key],row.get(field)) for row in data['setups'])
                for key, field in filters):
             conflicts.add('membership')
         inventories.append(data)
     for covering in inventories:
         for subset in inventories:
-            if not all(covering[key] is None or covering[key] == subset[key] for key, _ in filters):
+            if not all(covering[key] is None or _inventory_filter_matches(key,covering[key],subset[key]) for key, _ in filters):
                 continue
             projected = {row['setup_id']: row for row in covering['setups']
                          if type(row.get('setup_id')) is int and all(
-                             subset[key] is None or row.get(field) == subset[key] for key, field in filters)}
+                             subset[key] is None or _inventory_filter_matches(key,subset[key],row.get(field)) for key, field in filters)}
             actual = {row['setup_id']: row for row in subset['setups'] if type(row.get('setup_id')) is int}
             if projected.keys() != actual.keys():
                 conflicts.add('membership')
@@ -1298,7 +1306,7 @@ def _unique_plan_inventory_child(evidence,parent):
         data=item.get('data')
         if item.get('scope')!='read_saved_setup_inventory' or item.get('status')!='completed' or not isinstance(data,dict):continue
         filters=(('asset_filter','symbol'),('quote_currency_filter','quote_currency'),('timeframe_filter','timeframe'))
-        if any(data.get(key) is not None and data.get(key)!=parent.get(field) for key,field in filters):continue
+        if any(data.get(key) is not None and not _inventory_filter_matches(key,data[key],parent.get(field)) for key,field in filters):continue
         if (data.get('complete') is not True or type(data.get('setup_count')) is not int
                 or not isinstance(data.get('setups'),list) or data['setup_count']!=len(data['setups'])
                 or any(not isinstance(row,dict) for row in data['setups'])
@@ -1514,7 +1522,10 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
                         '\nVolgende controle: controleer de bronupdates en een eventuele herberekening van de benchmark. Toets een daarna verkregen momentopname aan alle opgeslagen scoregrenzen en overige setupvoorwaarden.')
             return (f"Je huidige Paper-positie is via bot {parent['bot_id']} gekoppeld aan setup ‘{name}’ ({pair}). "
                     "Dit bewijst het aankoop-paar van een eerdere order niet. "+body) if kind=='held_position' else ("Een nieuw uitleesmoment bewijst niet dat alle indicatoren opnieuw zijn waargenomen. "+body if kind=='score_snapshot_fit' else body)
-    lines=[f"Deze Paper-bot (bot {parent['bot_id']}) volgt setup ‘{name}’ ({pair}) via zijn gekoppelde strategie."]
+    graph_conflict=resolution.get('inventory_graph_conflict') is True
+    lines=([f"De directe uitlezing noemt setup ‘{name}’ ({pair}). De huidige bronnen bevestigen niet eensluidend dat bot {parent['bot_id']} via zijn strategie aan deze setup is gekoppeld."]
+           if graph_conflict else
+           [f"Deze Paper-bot (bot {parent['bot_id']}) volgt setup ‘{name}’ ({pair}) via zijn gekoppelde strategie."])
     if 'read_active_setup' not in conflicts:
         bounds=('min_benchmark_score','max_benchmark_score')
         if any(key not in parent for key in bounds):return None
@@ -1531,7 +1542,9 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
             lines.append(f'De opgeslagen benchmarkscore heeft een bovengrens van {hi}.')
         else:return None
     if kind in {'rule_origin','alternative_rule_origin'}:
-        lines.append('De scorevoorwaarde staat op deze opgeslagen setup. Een andere setup krijgt daardoor niet automatisch zeggenschap over deze bot. De gelezen koppeling bewijst niet waarom juist deze grenzen oorspronkelijk zijn gekozen.')
+        lines.append('Deze setupvoorwaarde kan ik daardoor niet als bevestigde regel van die bot uitleggen. De oorspronkelijke reden voor deze grenzen blijkt niet uit de gelezen gegevens.'
+                     if graph_conflict else
+                     'De scorevoorwaarde staat op deze opgeslagen setup. Een andere setup krijgt daardoor niet automatisch zeggenschap over deze bot. De gelezen koppeling bewijst niet waarom juist deze grenzen oorspronkelijk zijn gekozen.')
     if 'read_saved_setup_inventory' in conflicts:
         lines.append('De gelezen setup-inventaris en directe bot-/strategiekoppeling spreken elkaar tegen; ik kan die koppeling daardoor niet als eensluidend bevestigen.'
                      if resolution.get('inventory_graph_conflict') else
@@ -1551,7 +1564,7 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
     # Keep the existing turn's requested same-parent facts, without importing
     # an inconsistent alternative plan's bounds into this bot's answer.
     requested_topics=tuple(topic for topic in resolution.get('topics') or () if topic in {'profile','setup','score','bot','portfolio'})
-    if requested_topics and not (conflicts-{'read_saved_setup_inventory'}):
+    if requested_topics and not graph_conflict and not (conflicts-{'read_saved_setup_inventory'}):
         details=render_coach_source_fallback(asset=parent['symbol'],topics=requested_topics,
             evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-plan en bot {parent["bot_id"]}? Lees alleen.',
             selected_setup_id=parent['setup_id'],user_time_zone=user_time_zone)

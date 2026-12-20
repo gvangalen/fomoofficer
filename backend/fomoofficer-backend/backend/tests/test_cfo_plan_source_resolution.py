@@ -374,5 +374,29 @@ def test_bound_prior_bot_cannot_erase_a_failed_current_inventory_graph():
     assert out['status']=='conflicting_relevant_sources' and not out['bot_bound']
     text=render_resolved_plan_sources(out)
     assert 'spreken elkaar tegen' in text
+    assert 'Deze Paper-bot (bot 7) volgt setup' not in text
+    assert 'De scorevoorwaarde staat op deze opgeslagen setup' not in text
+    assert 'niet als bevestigde regel' in text
+    answer=minimal(q,rows,prior=prior)
+    assert answer.status in {'completed','clarification_required'}
+    assert 'Deze Paper-bot (bot 7) volgt setup' not in answer.text
+    assert 'niet als bevestigde regel' in answer.text
     cert=verified_plan_source_subject(out,text,7)
     assert cert is None or cert['subject_kind']=='saved_plan' and 'bot_id' not in cert
+
+
+@pytest.mark.parametrize('stored_timeframe',['4h','4H'])
+def test_inventory_projection_matches_producer_timeframe_case_semantics(stored_timeframe):
+    rows=sources('SOL','EUR',1)
+    setup=next(row['data'] for row in rows if row['scope']=='read_active_setup')
+    setup['timeframe']=stored_timeframe
+    inventory=next(row for row in rows if row['scope']=='read_saved_setup_inventory')
+    inventory['data']['setups'][0]['timeframe']=stored_timeframe
+    narrow=deepcopy(inventory);narrow['data'].update(asset_filter='SOL',timeframe_filter='4H')
+    rows.append(narrow)
+    q='Ik bedoel mijn SOL/EUR-plan. Wat is nu de eerste controle?'
+    out=resolve_current_plan_sources(q,rows,contract(q,rows))
+    assert out['status']=='unique_current_parent',out['conflicts']
+    assert inventory['data']['setups'][0]['timeframe']==stored_timeframe
+    narrow['data']['timeframe_filter']='1D'
+    assert resolve_current_plan_sources(q,rows,contract(q,rows))['status']!='unique_current_parent'
