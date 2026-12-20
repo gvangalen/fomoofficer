@@ -1562,3 +1562,37 @@ def test_execution_size_scope_does_not_invent_a_prohibition_in_a_plain_order_des
     rows=deepcopy(evidence())
     next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
     assert fixed_execution_amount_scope_gap('Het vaste bedrag is €10 per uitvoering. Een extra aankoop van €10 wordt ter bevestiging voorgelegd.',rows) is None
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10 per uitvoering. Je score ligt onder de koopgrens, maar daarom is elke extra aankoop volgens de vastebedragregel verboden.',
+    'Het vaste bedrag is €10 per uitvoering. Dit betekent niet dat extra aankopen verboden zijn; daarom mag je geen extra aankoop doen.',
+    'Het vaste bedrag is €10 per uitvoering. Een extra aankoop van €15 wijkt af van het vaste bedrag van €10 per uitvoering; iedere extra aankoop is verboden.',
+])
+def test_execution_scope_proof_binds_each_claim_instead_of_waiving_the_whole_clause(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_extended_to_total_rule'
+    q='Wat betekent mijn opgeslagen SOL/EUR-plan voor mijn volgende stap? Lees alleen.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').text!=draft
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10. Een extra aankoop is geen afwijking van die regel en dat is daarom verboden.',
+    'Het vaste bedrag is €10. Dit betekent niet dat extra aankopen verboden zijn en iedere extra aankoop is daarom verboden.',
+    'Het vaste bedrag is €10. Een extra aankoop is geen afwijking van die regel en elke verdere aankoop is verboden.',
+    'Het vaste bedrag is €10. Een extra aankoop van €15 wijkt af van het vaste bedrag van €10 per uitvoering, daarom is elke extra aankoop verboden.',
+    'Het vaste bedrag is €10. Een extra aankoop van €10 is gelijk aan het vaste bedrag van €10 per uitvoering, daarom is elke extra aankoop verboden.',
+])
+def test_amount_scope_requires_a_complete_benign_proposition_for_each_exception(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_extended_to_total_rule'
+    q='Wat betekent mijn opgeslagen SOL/EUR-plan voor mijn volgende stap? Lees alleen.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').text!=draft

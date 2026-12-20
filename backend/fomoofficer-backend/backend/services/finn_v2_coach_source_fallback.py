@@ -1933,12 +1933,15 @@ def fixed_execution_amount_scope_gap(answer,evidence):
         r'(?:extra|aanvullende|verdere|additional|further)\s+'
         r'(?:koop|kopen|aankoop|aankopen|inleg|buy|purchase|investment)\w*|bijkop\w*|bij\s+kopen)\b', re.I,
     )
-    denial = re.compile(
-        r'\b(?:geen\s+(?:bewijs\s+van\s+(?:een\s+)?)?(?:afwijking|verbod)|'
-        r'niet\s+(?:automatisch\s+)?(?:een\s+)?(?:afwijking|verboden)|'
-        r'betekent\s+(?:dus\s+)?niet|houdt\s+niet\s+in|'
-        r'(?:does|do)\s+not\s+(?:mean|imply|violate|break|prevent)|'
-        r'not\s+(?:a\s+)?(?:violation|deviation|ban)|wijkt\s+niet)\b', re.I,
+    rule_reference = r'(?:die|deze|vaste|this|that)\s+(?:(?:bedrag|amount)[- ]?)?(?:regel|rule)'
+    denial_statement = re.compile(
+        rf'\s*(?:{acquisition.pattern}\s+(?:is\s+geen\s+afwijking\s+van|'
+        rf'is\s+not\s+a\s+(?:violation|deviation)\s+of|does\s+not\s+(?:violate|break))\s+{rule_reference}|'
+        rf'(?:dat|dit|this|that)\s+is\s+(?:geen\s+bewijs\s+van\s+een\s+verbod\s+op|no\s+proof\s+of\s+a\s+ban\s+on)\s+{acquisition.pattern}|'
+        rf'(?:(?:het|the)\s+{fixed.pattern}|dit|dat|this|that)\s+'
+        rf'(?:betekent\s+niet\s+dat|does\s+not\s+mean\s+that)\s+'
+        rf'(?:je\s+geen\s+{acquisition.pattern}\s+mag\s+doen|you\s+cannot\s+(?:make|place)\s+{acquisition.pattern}))'
+        r'[.!]?\s*', re.I,
     )
     independent_condition = re.compile(
         r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b'
@@ -1960,20 +1963,30 @@ def fixed_execution_amount_scope_gap(answer,evidence):
         r'limit\w*|restrict\w*|prevent\w*|prohibit\w*|forbid\w*|'
         r'alleen|uitsluitend|enige|only|maximaal|maximum)\b', re.I,
     )
+    amount_reference = re.compile(
+        r'\b(?:vaste?[-\s]*)?(?:bedrag|inleg)(?:s?regel)?\b|\b(?:amount|size)(?:[-\s]*rule)?\b', re.I,
+    )
+    secondary_clause = re.compile(
+        r';|\b(?:maar|toch|echter|but|however)\b|\b(?:en|and)\s+(?:je|jij|you|dus|therefore)\b', re.I,
+    )
     clauses = re.split(r'(?<=[.!?])\s+|\n+', plain)
     for index, clause in enumerate(clauses):
         nearby = ' '.join(clauses[max(0,index-1):index+1])
         fixed_mentions = list(fixed.finditer(nearby))
-        extra = acquisition.search(clause)
-        if not fixed_mentions or extra is None or not restriction.search(clause):
+        extra_mentions = list(acquisition.finditer(clause))
+        if not fixed_mentions or not extra_mentions or not restriction.search(clause):
             continue
+        if len(extra_mentions)!=1:
+            return 'fixed_execution_amount_extended_to_total_rule'
+        extra = extra_mentions[0]
         # This is a bounded relation check, not a list of prohibition verbs:
         # generic further acquisitions cannot acquire a total/frequency rule
         # from execution size. Preserve only independently described scope.
         prefix = nearby[fixed_mentions[-1].end():len(nearby)-len(clause)+extra.start()]
-        if independent_condition.search(prefix):
+        condition = independent_condition.search(prefix)
+        if condition and not amount_reference.search(prefix[condition.end():]+clause[extra.start():]):
             continue
-        if denial.search(clause) and not re.search(r'\b(?:maar|toch|echter|but|however)\b|\b(?:en|and)\s+(?:je|jij|you|dus|therefore)\b',clause,re.I):
+        if denial_statement.fullmatch(clause):
             continue
         size = specific_amount.match(clause[extra.end():])
         if size and len(fixed_amounts)==1:
@@ -1982,8 +1995,14 @@ def fixed_execution_amount_scope_gap(answer,evidence):
             predicate=(r'\s*(?:wijkt\s+af\s+van|differs\s+from)\s+(?:het|the)\s+'
                        if value!=next(iter(fixed_amounts)) else
                        r'\s*(?:is\s+gelijk\s+aan|komt\s+overeen\s+met|equals|matches)\s+(?:het|the)\s+')
-            if re.match(predicate+fixed.pattern,relation,re.I):
-                continue  # A proved size comparison, never generic permission.
+            comparison = re.match(predicate+fixed.pattern,relation,re.I)
+            source_size = specific_amount.match(relation[comparison.end():]) if comparison else None
+            if source_size and not secondary_clause.search(clause):
+                declared=Decimal((source_size.group('symbol_amount') or source_size.group('code_amount')).replace(',','.'))
+                tail=relation[comparison.end()+source_size.end():]
+                if declared==next(iter(fixed_amounts)) and re.fullmatch(
+                        r'\s*(?:per\s+(?:uitvoering|order|execution))?[.!]?\s*',tail,re.I):
+                    continue  # A complete proved size comparison, not permission.
         if unit_description.fullmatch(clause):
             continue  # Describing the same amount per order is not a total rule.
         return 'fixed_execution_amount_extended_to_total_rule'
