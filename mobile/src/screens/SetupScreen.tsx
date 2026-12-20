@@ -456,7 +456,7 @@ export function SetupScreen() {
             hasLinkedStrategy={hasLinkedStrategy}
             isStale={isStale}
             onOpenSetup={() => setManualSetupId(activePlanItem.id)}
-            onOpenStrategy={() => setStrategyEditPlan({ plan: activePlanItem, strategyId: activePlanItem.strategyId })}
+            onOpenStrategy={() => { if (activePlanItem.strategyId) setStrategyEditPlan({ plan: activePlanItem, strategyId: activePlanItem.strategyId }); else setSheet('strategy'); }}
             onReviewBot={() => setSheet('confirm')}
             setup={setup}
             strategy={strategy}
