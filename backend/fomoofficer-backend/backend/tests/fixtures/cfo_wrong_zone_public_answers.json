@@ -1,0 +1,936 @@
+{
+  "synthetic_local_only": true,
+  "cases": [
+    {
+      "id": "score_free_setup_selection",
+      "question": "Quality BTC EUR Dagkoop 27 nov",
+      "answer": "Voor **Quality BTC EUR Dagkoop 27 nov** is de opgeslagen regel een dagelijkse kalender-DCA van **€10 vast**. Er staat **geen scorefilter** opgeslagen, dus de benchmarkscore van 50 is geen voorwaarde in dit plan. De scorebron is van 20 december 2026; de oudste gebruikte indicatormeting was die dag om 12:58:57 UTC. Het huidige opgeslagen plan geeft daarmee geen scoregrens om op te wachten.\n\nDe gekoppelde bot staat gepauzeerd en in handmatige modus. De laatste beoordeling was een *hold* op 20 december 2026 om 13:06:57 CET, met als reden: “Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.” Dat is de reden van die beoordeling, geen opgeslagen scorefilter voor deze setup.\n\nConcrete volgende stap: controleer de overige opgeslagen uitvoerings- en risicoregels van de strategie voordat je beoordeelt of een geplande aankoop aan de voorwaarden voldoet. De oudste indicatorbron voor de laatst beschikbare BTC/EUR-score is van 2026-12-20 12:58:57 CET.",
+      "tool_trace": [
+        {
+          "name": "get_active_plan_and_strategy",
+          "result": {
+            "tool": "get_active_plan_and_strategy",
+            "status": "completed",
+            "results": [
+              {
+                "data": {
+                  "name": "Quality BTC EUR Dagkoop 27 nov",
+                  "pair": "BTC/EUR",
+                  "setups": [],
+                  "symbol": "BTC",
+                  "dca_day": null,
+                  "setup_id": 17268,
+                  "market_id": 2,
+                  "timeframe": "4H",
+                  "setup_type": "dca",
+                  "description": null,
+                  "setup_count": null,
+                  "setup_style": null,
+                  "dca_day_name": null,
+                  "dca_frequency": "daily",
+                  "dca_month_day": null,
+                  "min_investment": null,
+                  "quote_currency": "EUR",
+                  "max_macro_score": null,
+                  "min_macro_score": null,
+                  "dca_trigger_mode": "calendar",
+                  "max_market_score": null,
+                  "min_market_score": null,
+                  "max_benchmark_score": null,
+                  "max_technical_score": null,
+                  "min_benchmark_score": null,
+                  "min_technical_score": null,
+                  "saved_market_condition": {
+                    "kind": "none",
+                    "effect": "no_score_filter",
+                    "source": "saved_score_bounds",
+                    "purchase_guaranteed": false
+                  }
+                },
+                "as_of": null,
+                "asset": "BTC",
+                "scope": "read_active_setup",
+                "reason": null,
+                "source": "setups",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "name": "Quality BTC EUR Dagkoop 27 nov Strategie",
+                  "pair": "BTC/EUR",
+                  "entry": "100",
+                  "symbol": "BTC",
+                  "targets": [
+                    "120"
+                  ],
+                  "currency": "EUR",
+                  "setup_id": 17268,
+                  "market_id": 2,
+                  "stop_loss": "70",
+                  "timeframe": "4H",
+                  "entry_type": null,
+                  "setup_name": "Quality BTC EUR Dagkoop 27 nov",
+                  "setup_type": "trade",
+                  "base_amount": 10.0,
+                  "strategy_id": 12628,
+                  "entry_signal": null,
+                  "risk_profile": null,
+                  "score_source": null,
+                  "low_threshold": null,
+                  "score_weights": null,
+                  "execution_mode": "fixed",
+                  "high_threshold": null,
+                  "level_geometry": {
+                    "status": "completed",
+                    "targets": [
+                      {
+                        "price": "120",
+                        "reward_to_risk": "0.67",
+                        "reward_per_unit": "20"
+                      }
+                    ],
+                    "boundary": "Static arithmetic from saved levels, not current market evidence or suitability.",
+                    "direction": "long",
+                    "risk_per_unit": "30",
+                    "entry_stop_distance_percent": "30.00"
+                  },
+                  "price_currency": null,
+                  "quote_currency": "EUR",
+                  "dca_amount_mode": null,
+                  "dca_score_bands": [],
+                  "low_score_percent": null,
+                  "mid_score_percent": null,
+                  "high_score_percent": null,
+                  "score_weights_policy": null,
+                  "price_currency_status": "unconfirmed",
+                  "benchmark_zone_percents": null,
+                  "market_price_comparison": {
+                    "reason": "plan_currency_unconfirmed",
+                    "status": "unavailable",
+                    "symbol": "BTC",
+                    "setup_id": 17268,
+                    "strategy_id": 12628
+                  }
+                },
+                "as_of": "2026-12-20 12:18:57.715271",
+                "asset": "BTC",
+                "scope": "read_linked_strategy",
+                "reason": null,
+                "source": "strategies",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "pair": "BTC/EUR",
+                  "as_of": "2026-12-20",
+                  "symbol": "BTC",
+                  "market_id": 2,
+                  "source_status": "available",
+                  "quote_currency": "EUR",
+                  "benchmark_score": 50.0,
+                  "reported_scores": {
+                    "macro_score": 20.0,
+                    "market_score": 30.0,
+                    "technical_score": 100.0
+                  },
+                  "benchmark_weights": {
+                    "macro_score": 0.3333333333333333,
+                    "market_score": 0.3333333333333333,
+                    "technical_score": 0.3333333333333333
+                  },
+                  "indicator_evidence": {
+                    "macro": {
+                      "dxy": {
+                        "score": 20,
+                        "value": 102.2,
+                        "weight": 0.01,
+                        "rule_origin": "system_template",
+                        "normalized_value": 100.0,
+                        "source_observed_at": "2026-12-20T11:58:57+00:00"
+                      }
+                    },
+                    "market": {
+                      "price": {
+                        "score": 30,
+                        "value": 80.0,
+                        "weight": 0.01,
+                        "rule_origin": "system_template",
+                        "normalized_value": 0.0,
+                        "source_observed_at": "2026-12-20T11:58:57+00:00"
+                      }
+                    },
+                    "technical": {
+                      "rsi": {
+                        "score": 100,
+                        "value": 80.0,
+                        "weight": 0.01,
+                        "rule_origin": "system_template",
+                        "normalized_value": 87.17948717948718,
+                        "source_observed_at": "2026-12-20T12:16:57+00:00"
+                      }
+                    }
+                  },
+                  "component_source_status": {
+                    "macro_score": "fresh",
+                    "market_score": "fresh",
+                    "technical_score": "fresh"
+                  },
+                  "market_quote_source_ref": {
+                    "market_id": 2,
+                    "measurement_id": 15507,
+                    "source_observed_at_utc": "2026-12-20T12:16:57+00:00"
+                  },
+                  "component_source_observed_at": {
+                    "macro": {
+                      "dxy": "2026-12-20T11:58:57+00:00"
+                    },
+                    "market": {
+                      "price": "2026-12-20T11:58:57+00:00"
+                    },
+                    "technical": {
+                      "rsi": "2026-12-20T12:16:57+00:00"
+                    }
+                  },
+                  "component_status_explanation": {
+                    "macro_score": "The saved score is verified against the configured indicator readings.",
+                    "market_score": "The saved score is verified against the configured indicator readings.",
+                    "technical_score": "The saved score is verified against the configured indicator readings."
+                  },
+                  "component_indicator_source_status": {
+                    "macro": {
+                      "dxy": "fresh"
+                    },
+                    "market": {
+                      "price": "fresh"
+                    },
+                    "technical": {
+                      "rsi": "fresh"
+                    }
+                  },
+                  "oldest_indicator_source_observed_at": "2026-12-20T11:58:57+00:00"
+                },
+                "as_of": "2026-12-20",
+                "asset": "BTC",
+                "scope": "read_asset_scores",
+                "reason": null,
+                "source": "daily_scores_and_source_indicators",
+                "status": "completed",
+                "freshness": "fresh",
+                "checked_at": "2026-12-20T12:19:16+00:00",
+                "availability": "available",
+                "freshness_basis": "report_date_only_not_indicator_observation",
+                "score_temporality": {
+                  "kind": "last_available_snapshot",
+                  "checked_at": "2026-12-20T12:19:16+00:00",
+                  "report_date": "2026-12-20",
+                  "policy_status": "available",
+                  "source_clock_valid": true,
+                  "read_time_is_not_source_time": true,
+                  "oldest_indicator_source_observed_at": "2026-12-20T11:58:57+00:00"
+                }
+              },
+              {
+                "data": {
+                  "pair": "BTC/EUR",
+                  "as_of": "2026-12-20T12:16:57+00:00",
+                  "price": 80.0,
+                  "source": "market_data",
+                  "symbol": "BTC",
+                  "volume": null,
+                  "market_id": 2,
+                  "change_24h": -3.0,
+                  "source_ref": {
+                    "market_id": 2,
+                    "measurement_id": 15507,
+                    "source_observed_at_utc": "2026-12-20T12:16:57+00:00"
+                  },
+                  "price_provider": "local_quality_fixture",
+                  "quote_currency": "EUR",
+                  "source_observed_at": "2026-12-20T12:16:57+00:00",
+                  "source_observed_at_utc": "2026-12-20T12:16:57+00:00",
+                  "source_observed_at_amsterdam": "2026-12-20 13:16:57 CET"
+                },
+                "as_of": "2026-12-20T12:16:57+00:00",
+                "asset": "BTC",
+                "scope": "read_market_snapshot",
+                "reason": null,
+                "source": "market_data",
+                "status": "completed",
+                "freshness": "fresh",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "mode": "manual",
+                  "name": "Quality BTC EUR Dagkoop 27 nov Bot",
+                  "pair": "BTC/EUR",
+                  "bot_id": 8309,
+                  "symbol": "BTC",
+                  "is_live": false,
+                  "setup_id": 17268,
+                  "is_active": false,
+                  "market_id": 2,
+                  "setup_name": "Quality BTC EUR Dagkoop 27 nov",
+                  "strategy_id": 12628,
+                  "strategy_name": "Quality BTC EUR Dagkoop 27 nov Strategie",
+                  "quote_currency": "EUR",
+                  "budget_total_eur": 100.0,
+                  "operational_status": "paused",
+                  "budget_limit_enabled": true,
+                  "paper_initial_cash_eur": 250.0
+                },
+                "as_of": "2026-12-20 12:18:57+00:00",
+                "asset": "BTC",
+                "scope": "read_linked_bot",
+                "reason": null,
+                "source": "bot_configs",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "mode": "manual",
+                  "bot_id": 8309,
+                  "cadence": "daily",
+                  "is_live": false,
+                  "read_at": "2026-12-20T12:19:16.262222+00:00",
+                  "last_run": null,
+                  "is_active": false,
+                  "latest_decision": {
+                    "action": "hold",
+                    "reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                    "next_step": "Wacht op de volgende botcyclus.",
+                    "decision_at": "2026-12-20T12:06:57+00:00",
+                    "decision_id": 2653,
+                    "reason_code": "skipped",
+                    "exit_trigger": null,
+                    "safety_state": "skipped",
+                    "decision_kind": "assessment",
+                    "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                    "guardrail_reason": null,
+                    "execution_failure": null,
+                    "safety_checked_at": null,
+                    "persistence_status": "skipped",
+                    "decision_at_amsterdam": "2026-12-20 13:06:57 CET"
+                  },
+                  "operational_status": "paused"
+                },
+                "as_of": "2026-12-20 12:18:57+00:00",
+                "asset": "BTC",
+                "scope": "read_bot_status",
+                "reason": null,
+                "source": "bot_configs",
+                "status": "completed",
+                "freshness": "fresh",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "setups": [
+                    {
+                      "name": "Andere BTC/EUR setup zonder deze bot",
+                      "pair": "BTC/EUR",
+                      "symbol": "BTC",
+                      "dca_day": null,
+                      "setup_id": 17269,
+                      "market_id": 2,
+                      "timeframe": "4H",
+                      "setup_type": "trade",
+                      "description": null,
+                      "linked_bots": [],
+                      "setup_style": null,
+                      "dca_day_name": null,
+                      "dca_frequency": null,
+                      "dca_month_day": null,
+                      "min_investment": null,
+                      "quote_currency": "EUR",
+                      "max_macro_score": null,
+                      "min_macro_score": null,
+                      "dca_trigger_mode": "calendar",
+                      "max_market_score": null,
+                      "min_market_score": null,
+                      "linked_strategies": [],
+                      "max_benchmark_score": "60",
+                      "max_technical_score": null,
+                      "min_benchmark_score": "45",
+                      "min_technical_score": null,
+                      "saved_market_condition": {
+                        "kind": "custom",
+                        "effect": "setup_eligibility_only",
+                        "source": "saved_score_bounds",
+                        "benchmark_score_max": 60.0,
+                        "benchmark_score_min": 45.0,
+                        "purchase_guaranteed": false
+                      }
+                    },
+                    {
+                      "name": "Quality BTC EUR Dagkoop 27 nov",
+                      "pair": "BTC/EUR",
+                      "symbol": "BTC",
+                      "dca_day": null,
+                      "setup_id": 17268,
+                      "market_id": 2,
+                      "timeframe": "4H",
+                      "setup_type": "dca",
+                      "description": null,
+                      "linked_bots": [
+                        {
+                          "mode": "manual",
+                          "name": "Quality BTC EUR Dagkoop 27 nov Bot",
+                          "bot_id": 8309,
+                          "is_live": false,
+                          "strategy_id": 12628
+                        }
+                      ],
+                      "setup_style": null,
+                      "dca_day_name": null,
+                      "dca_frequency": "daily",
+                      "dca_month_day": null,
+                      "min_investment": null,
+                      "quote_currency": "EUR",
+                      "max_macro_score": null,
+                      "min_macro_score": null,
+                      "dca_trigger_mode": "calendar",
+                      "max_market_score": null,
+                      "min_market_score": null,
+                      "linked_strategies": [
+                        {
+                          "name": "Quality BTC EUR Dagkoop 27 nov Strategie",
+                          "currency": "EUR",
+                          "base_amount": "10",
+                          "strategy_id": 12628,
+                          "execution_mode": "fixed"
+                        }
+                      ],
+                      "max_benchmark_score": null,
+                      "max_technical_score": null,
+                      "min_benchmark_score": null,
+                      "min_technical_score": null,
+                      "saved_market_condition": {
+                        "kind": "none",
+                        "effect": "no_score_filter",
+                        "source": "saved_score_bounds",
+                        "purchase_guaranteed": false
+                      }
+                    }
+                  ],
+                  "complete": true,
+                  "setup_count": 2,
+                  "asset_filter": null,
+                  "timeframe_filter": null,
+                  "quote_currency_filter": null,
+                  "confirmation_rule_field_available": false
+                },
+                "as_of": null,
+                "asset": null,
+                "scope": "read_saved_setup_inventory",
+                "reason": null,
+                "source": "setups",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              }
+            ],
+            "evidence_boundary": "This reads saved setup and strategy configuration, source-verified Score 2.0 components, a separately dated latest market quote, and the linked bot status with its latest decision when available, not an owner-scoped risk evaluation. A price in indicator evidence is a historical score measurement; use only read_market_snapshot for the latest quoted price, and state its full source date including year, clock time, time zone and freshness. A numeric dca_day is a stored weekday code, not a user-facing day; use dca_day_name and translate it into the answer language. A chart timeframe, DCA frequency, and broad profile goal do not record the owner's holding horizon. Ask for the intended period before classifying the saved setup as long-term accumulation or short-term trading. Stored entry, stop-loss, target and amount values must be described as existing settings, never as an instruction to trade at those levels or as proof that this plan suits the user's goals or risk style. price_currency_status=unconfirmed means the saved level currency is unknown; the base amount currency is separate. Compare a current price with entry only when market_price_comparison.status=available, using its typed relation_to_entry. Otherwise say the comparison is unavailable. For a factual readback, answer only the fields the user asked about; do not add an unsolicited suitability warning or suggest a trade. For a question about an extra amount outside a scheduled DCA purchase, compare it with the saved strategy base amount and cadence when those fields were read; keep that comparison separate from a judgment about available cash or suitability. For a question about following a rule the user says they have, distinguish that user statement from verified saved fields. Give a brief conditional process answer: what the rule would require checking and why FOMO alone does not prove its conditions are met. Do not recite unrelated setup fields. Do not claim the current market satisfies the rule. If the user asks whether a trade is personally suitable now, say which evaluation is still needed. When comparing current scores for different saved pairs, name each pair and its score date or indicator source time. A score without its own pair and time must not be presented as a fresh cross-plan comparison. budget_limit_enabled=false means that this bot's optional total budget cap is disabled; it does not itself block a manual Paper order. paper_initial_cash_eur is starting virtual cash, not proof of current cash. A budget cap is distinct from current Paper cash and from whether the bot is paused. Scores are source-verified last-available Score 2.0 snapshots, not live observations. When citing a numeric score include its oldest_indicator_source_observed_at with full date, clock and zone, even on a followup or account summary. Never call a score/current components fresh or current on the basis of as_of, checked_at, tool freshness or a newer price. Component fresh means eligible under each source-specific age policy, not newly measured today. Only reported_scores with a fresh component_source_status are available. A null component is unknown, not zero. Use one short paragraph without headings or a raw backend inventory. A benchmark_score is available only when all three components are fresh. Do not infer a trading signal or personal suitability from a score alone.",
+            "plan_price_boundary": "Use only a comparison with status=available and its typed relation_to_entry. An unavailable comparison does not establish which price is higher.",
+            "primary_read_scopes": [
+              "read_active_setup",
+              "read_linked_strategy",
+              "read_asset_scores",
+              "read_market_snapshot",
+              "read_linked_bot",
+              "read_bot_status"
+            ],
+            "plan_price_comparisons": [
+              {
+                "reason": "plan_currency_unconfirmed",
+                "status": "unavailable",
+                "symbol": "BTC",
+                "setup_id": 17268,
+                "strategy_id": 12628
+              }
+            ],
+            "decision_reason_boundary": "latest_decision.decision_reason is the saved explanation for that decision. guardrail_reason is a separate execution/safety outcome, not its causal reason. Use the saved reason when explaining why the bot decided; name an execution block separately and never turn 'no proposal' into a quoted saved reason. If decision_reason is absent, say the saved explanation is unavailable.",
+            "personal_context_boundary": "Supplemental profile, portfolio, plan inventory or reflection facts are owner-bound context for the current coaching question. They do not replace the selected tool's exact-source evidence, prove a behavior pattern, or authorize an action. A user-confirmed lesson is a reflection, not an instruction or original plan. Do not use a base-only crypto review to claim a lesson for a particular trading pair."
+          },
+          "status": "completed",
+          "call_id": "call_abc0a2b302204d4c8aa417d04c85eb52",
+          "arguments": {
+            "asset": "BTC",
+            "reference": "current_request",
+            "timeframe": null,
+            "setup_name": "Quality BTC EUR Dagkoop 27 nov",
+            "strategy_name": "Quality BTC EUR Dagkoop 27 nov Strategie",
+            "quote_currency": "EUR"
+          },
+          "tool_elapsed_ms": 384.88,
+          "provider_elapsed_ms": 971.63
+        }
+      ]
+    },
+    {
+      "id": "historical_link_current_value_first_turn",
+      "question": "Bot 8341 had een koopvoorstel op 27 november. Is de uitgevoerde order daaraan gekoppeld en was die zeker BTC/EUR? Wat zijn nu positiewaarde en kostprijs? Lees alleen.",
+      "answer": "**Niet bewezen dat de uitvoering aan het koopvoorstel gekoppeld was.** Bot 8341 had op **27 november 2026 om 10:08:17 CET** een voorstel met status *gepland* voor BTC/EUR. De geregistreerde Paper-aankoop van 0,1 BTC staat om **10:09:17 UTC** vermeld, maar heeft geen beslissingskoppeling; de registratie bewijst dus een uitvoering voor deze bot, niet dat die uit dit voorstel voortkwam. De oorspronkelijke tijdzone van de uitvoering is niet bevestigd.\n\n**BTC/EUR was evenmin bevestigd voor die order.** Het voorstel en de huidige botwaardering zijn BTC/EUR, maar het uitvoeringsrecord zelf vermeldt geen paar of markt-ID.\n\nVoor de huidige Paper-positie van bot 8341:\n- **Positiewaarde:** €8\n- **Kostprijs/investering:** €10\n- **Ongerealiseerd resultaat:** −€2\n\n**Volgende check:** controleer of er een order- of beursrecord bestaat dat deze uitvoering expliciet aan beslissings-ID 2685 en BTC/EUR koppelt.",
+      "tool_trace": [
+        {
+          "name": "get_decision_history",
+          "result": {
+            "tool": "get_decision_history",
+            "status": "completed",
+            "results": [
+              {
+                "data": {
+                  "items": [],
+                  "paper_fills": [
+                    {
+                      "pair": null,
+                      "side": "buy",
+                      "bot_id": 8341,
+                      "source": "unlinked",
+                      "symbol": "BTC",
+                      "bot_name": "Quality BTC EUR Rustig plan Bot",
+                      "market_id": null,
+                      "filled_qty": "0.1",
+                      "decision_id": null,
+                      "executed_at": "2026-11-27T09:09:17+00:00",
+                      "execution_id": 160,
+                      "order_created_at": "2026-11-27T09:09:17+00:00",
+                      "order_updated_at": "2026-11-27T09:09:17+00:00",
+                      "filled_amount_eur": "10",
+                      "execution_time_basis": "paper_order_ledger_last_execute",
+                      "execution_recorded_at": "2026-12-20T12:25:08.265721+00:00",
+                      "order_quote_amount_eur": "10",
+                      "ledger_last_execution_at": "2026-11-27T09:09:17+00:00",
+                      "execution_time_zone_basis": "legacy_naive_utc_convention",
+                      "ledger_first_execution_at": "2026-11-27T09:09:17+00:00",
+                      "displayed_trade_amount_eur": "10.0",
+                      "execution_time_zone_verified": false
+                    }
+                  ],
+                  "closed_trades": [],
+                  "weekly_reflection": null,
+                  "closed_trade_status": "no_data",
+                  "latest_bot_decisions": [
+                    {
+                      "pair": "BTC/EUR",
+                      "action": "buy",
+                      "bot_id": 8341,
+                      "symbol": "BTC",
+                      "is_live": false,
+                      "bot_name": "Quality BTC EUR Rustig plan Bot",
+                      "decision_at": "2026-11-27T09:08:17+00:00",
+                      "decision_id": 2685,
+                      "decision_kind": "assessment",
+                      "safety_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "bot_pair_bound": true,
+                      "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "persistence_status": "planned",
+                      "bot_pair_configured": true,
+                      "decision_at_amsterdam": "2026-11-27 10:08:17 CET"
+                    }
+                  ],
+                  "closed_trade_coverage": {},
+                  "selected_feed_decision": null,
+                  "closed_trade_review_ids": [],
+                  "referenced_bot_decisions": [
+                    {
+                      "pair": "BTC/EUR",
+                      "action": "buy",
+                      "bot_id": 8341,
+                      "symbol": "BTC",
+                      "is_live": false,
+                      "bot_name": "Quality BTC EUR Rustig plan Bot",
+                      "amount_eur": "10",
+                      "decision_at": "2026-11-27T09:08:17+00:00",
+                      "decision_id": 2685,
+                      "safety_state": "missing",
+                      "decision_kind": "assessment",
+                      "safety_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "bot_pair_bound": true,
+                      "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "guardrail_reason": null,
+                      "paper_order_filled": false,
+                      "persistence_status": "planned",
+                      "safety_reason_code": "missing",
+                      "bot_pair_configured": true,
+                      "decision_at_amsterdam": "2026-11-27 10:08:17 CET"
+                    }
+                  ]
+                },
+                "as_of": "2026-11-27 09:08:17+00:00",
+                "asset": "BTC",
+                "scope": "read_review_history",
+                "reason": null,
+                "source": "bot_decisions",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "setups": [
+                    {
+                      "name": "Quality BTC EUR Rustig plan",
+                      "pair": "BTC/EUR",
+                      "symbol": "BTC",
+                      "dca_day": null,
+                      "setup_id": 17302,
+                      "market_id": 2,
+                      "timeframe": "4H",
+                      "setup_type": "trade",
+                      "description": null,
+                      "linked_bots": [
+                        {
+                          "mode": "manual",
+                          "name": "Quality BTC EUR Rustig plan Bot",
+                          "bot_id": 8341,
+                          "is_live": false,
+                          "strategy_id": 12660
+                        }
+                      ],
+                      "setup_style": null,
+                      "dca_day_name": null,
+                      "dca_frequency": null,
+                      "dca_month_day": null,
+                      "min_investment": null,
+                      "quote_currency": "EUR",
+                      "max_macro_score": null,
+                      "min_macro_score": null,
+                      "dca_trigger_mode": "calendar",
+                      "max_market_score": null,
+                      "min_market_score": null,
+                      "linked_strategies": [
+                        {
+                          "name": "Quality BTC EUR Rustig plan Strategie",
+                          "currency": "EUR",
+                          "base_amount": "10",
+                          "strategy_id": 12660,
+                          "execution_mode": "fixed"
+                        }
+                      ],
+                      "max_benchmark_score": "100",
+                      "max_technical_score": null,
+                      "min_benchmark_score": "90",
+                      "min_technical_score": null,
+                      "saved_market_condition": {
+                        "kind": "custom",
+                        "effect": "setup_eligibility_only",
+                        "source": "saved_score_bounds",
+                        "benchmark_score_max": 100.0,
+                        "benchmark_score_min": 90.0,
+                        "purchase_guaranteed": false
+                      }
+                    }
+                  ],
+                  "complete": true,
+                  "setup_count": 1,
+                  "asset_filter": "BTC",
+                  "timeframe_filter": null,
+                  "quote_currency_filter": "EUR",
+                  "confirmation_rule_field_available": false
+                },
+                "as_of": null,
+                "asset": "BTC",
+                "scope": "read_saved_setup_inventory",
+                "reason": null,
+                "source": "setups",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              }
+            ],
+            "evidence_boundary": "If read_review_history.selected_feed_decision is present, it is the exact owner-verified historical Paper decision selected by the trader. Discuss that decision first, with its decision_at_amsterdam and paper_order_status. A later latest_bot_decisions row does not negate it. A closed_trades row is separate proof of a completed trade, not proof that the selected decision never occurred when absent. A saved daily report is a snapshot from its generation time, not the latest bot check or market quote. When a later bot check exists, name both source moments separately. Call the earlier decision a report snapshot, not 'stale data' or 'verouderde data' solely because it came from that report. When comparing its price with a current market read, give each source moment with the full date including year, clock time and the user's requested time zone. The report asset's market_snapshot.source_observed_at_amsterdam is its saved quote source in Amsterdam time; do not leave it in UTC when the user asks for CET or CEST. read_review_history.latest_bot_decisions contains the exact latest saved decision for each owner bot, including older decisions and decision_at_amsterdam. Match an explicit bot name, asset and Paper/Live mode to those rows. If several bots match, ask which bot the user means. The portfolio read alone does not contain decision history. read_review_history.paper_fills contains bounded, owner-verified Paper executions. A filled execution proves a fill; a saved decision does not. Match bot ID, market_id (when available), asset, side and executed_at before answering about a purchase or sale. order_quote_amount_eur is the requested order amount, not independently calculated proceeds. Absence from this bounded recent list does not prove that no older fill exists. The action (for example hold) does not replace the saved safety_state. If safety_state is blocked or error, say the trade was blocked, no order was placed, and give the saved safety_reason when present. Do not invent a missing reason or treat hold as approval to trade. Do not shorten a dated report source to a day and month merely because the user's question omitted the year."
+          },
+          "status": "completed",
+          "call_id": "call_07f7423527cf48e482bc5393dea4bf1d",
+          "arguments": {
+            "asset": "BTC/EUR",
+            "timeframe": null
+          },
+          "tool_elapsed_ms": 104.65,
+          "provider_elapsed_ms": 608.81
+        },
+        {
+          "name": "get_portfolio_and_exposure",
+          "result": {
+            "tool": "get_portfolio_and_exposure",
+            "status": "completed",
+            "results": [
+              {
+                "data": {
+                  "bots": [
+                    {
+                      "mode": "manual",
+                      "name": "Quality BTC EUR Rustig plan Bot",
+                      "bot_id": 8341,
+                      "equity": 248.0,
+                      "symbol": "BTC",
+                      "is_live": false,
+                      "cash_eur": 240.0,
+                      "fx_as_of": null,
+                      "setup_id": 17302,
+                      "is_active": false,
+                      "result_eur": -2.0,
+                      "setup_name": "Quality BTC EUR Rustig plan",
+                      "price_as_of": "2026-12-20T12:23:08+00:00",
+                      "strategy_id": 12660,
+                      "invested_eur": 10.0,
+                      "position_qty": 0.1,
+                      "strategy_name": "Quality BTC EUR Rustig plan Strategie",
+                      "paper_cash_eur": 240.0,
+                      "fx_eur_per_unit": 1.0,
+                      "budget_total_eur": 100.0,
+                      "realized_pnl_eur": 0.0,
+                      "valuation_status": "available",
+                      "operational_status": "paused",
+                      "position_value_eur": 8.0,
+                      "source_price_as_of": "2026-12-20T12:23:08",
+                      "unrealized_pnl_eur": -2.0,
+                      "valuation_available": true,
+                      "budget_limit_enabled": true,
+                      "price_quote_currency": "EUR",
+                      "portfolio_initialized": true
+                    }
+                  ],
+                  "global": {
+                    "currency": "EUR",
+                    "cash_balance": 240.0,
+                    "realized_pnl": 0.0,
+                    "total_equity": 248.0,
+                    "invested_value": 10.0,
+                    "unrealized_pnl": -2.0,
+                    "allocations_pct": {
+                      "BTC": 3.23,
+                      "Cash": 96.77
+                    },
+                    "total_budget_limit": 100.0,
+                    "current_position_value": 8.0
+                  },
+                  "read_at": "2026-12-20T12:25:10.238802+00:00",
+                  "environment": "paper",
+                  "read_at_utc": "2026-12-20T12:25:10+00:00",
+                  "exchange_name": null,
+                  "covered_scopes": [
+                    "paper_bot_portfolio_valuation",
+                    "budget",
+                    "exposure"
+                  ],
+                  "broker_holdings": [],
+                  "excluded_scopes": [
+                    "broker_account_total",
+                    "trade_transaction_history",
+                    "tax_records",
+                    "tax_calculations"
+                  ],
+                  "valuation_as_of": "2026-12-20T12:23:08+00:00",
+                  "valuation_status": "available",
+                  "read_at_amsterdam": "2026-12-20 13:25:10 CET",
+                  "reserved_cash_eur": null,
+                  "available_cash_eur": null,
+                  "balance_time_basis": null,
+                  "historical_snapshot": null,
+                  "valuation_as_of_utc": "2026-12-20T12:23:08+00:00",
+                  "valuation_available": true,
+                  "unallocated_cash_eur": null,
+                  "valuation_as_of_amsterdam": "2026-12-20 13:23:08 CET"
+                },
+                "as_of": "2026-12-20 12:23:08+00:00",
+                "asset": "BTC",
+                "scope": "read_portfolio",
+                "reason": null,
+                "source": "bot_portfolios",
+                "status": "completed",
+                "freshness": "fresh",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "items": [
+                    "Botbeslissing, geen bevestigde gesloten trade: 2026-11-27 10:08:17 CET (2026-11-27T09:08:17+00:00 UTC): bot Quality BTC EUR Rustig plan Bot (BTC) actie buy; opslagstatus planned; veiligheidsstatus missing; uitleg niet beschikbaar",
+                    "Gesloten-tradedekking: disabled; 0 bevestigde trades in 30 dagen. Exchange-uitvoeringen tellen alleen na bewezen sluiting of expliciete gebruikersbevestiging als gesloten trade; oudere trades kunnen ontbreken; botbeslissingen hierboven zijn geen trade-uitkomsten."
+                  ],
+                  "paper_fills": [
+                    {
+                      "pair": null,
+                      "side": "buy",
+                      "bot_id": 8341,
+                      "source": "unlinked",
+                      "symbol": "BTC",
+                      "bot_name": "Quality BTC EUR Rustig plan Bot",
+                      "market_id": null,
+                      "filled_qty": "0.1",
+                      "decision_id": null,
+                      "executed_at": "2026-11-27T09:09:17+00:00",
+                      "execution_id": 160,
+                      "order_created_at": "2026-11-27T09:09:17+00:00",
+                      "order_updated_at": "2026-11-27T09:09:17+00:00",
+                      "filled_amount_eur": "10",
+                      "execution_time_basis": "paper_order_ledger_last_execute",
+                      "execution_recorded_at": "2026-12-20T12:25:08.265721+00:00",
+                      "order_quote_amount_eur": "10",
+                      "ledger_last_execution_at": "2026-11-27T09:09:17+00:00",
+                      "execution_time_zone_basis": "legacy_naive_utc_convention",
+                      "ledger_first_execution_at": "2026-11-27T09:09:17+00:00",
+                      "displayed_trade_amount_eur": "10.0",
+                      "execution_time_zone_verified": false
+                    }
+                  ],
+                  "closed_trades": [],
+                  "weekly_reflection": null,
+                  "closed_trade_status": "disabled",
+                  "latest_bot_decisions": [
+                    {
+                      "pair": "BTC/EUR",
+                      "action": "buy",
+                      "bot_id": 8341,
+                      "symbol": "BTC",
+                      "is_live": false,
+                      "bot_name": "Quality BTC EUR Rustig plan Bot",
+                      "decision_at": "2026-11-27T09:08:17+00:00",
+                      "decision_id": 2685,
+                      "decision_kind": "assessment",
+                      "safety_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "bot_pair_bound": true,
+                      "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "persistence_status": "planned",
+                      "bot_pair_configured": true,
+                      "decision_at_amsterdam": "2026-11-27 10:08:17 CET"
+                    }
+                  ],
+                  "closed_trade_coverage": {
+                    "trades": 0,
+                    "pending": 0,
+                    "analyzed": 0,
+                    "unavailable": 0
+                  },
+                  "selected_feed_decision": null,
+                  "closed_trade_review_ids": [],
+                  "referenced_bot_decisions": [
+                    {
+                      "pair": "BTC/EUR",
+                      "action": "buy",
+                      "bot_id": 8341,
+                      "symbol": "BTC",
+                      "is_live": false,
+                      "bot_name": "Quality BTC EUR Rustig plan Bot",
+                      "amount_eur": "10",
+                      "decision_at": "2026-11-27T09:08:17+00:00",
+                      "decision_id": 2685,
+                      "safety_state": "missing",
+                      "decision_kind": "assessment",
+                      "safety_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "bot_pair_bound": true,
+                      "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                      "guardrail_reason": null,
+                      "paper_order_filled": false,
+                      "persistence_status": "planned",
+                      "safety_reason_code": "missing",
+                      "bot_pair_configured": true,
+                      "decision_at_amsterdam": "2026-11-27 10:08:17 CET"
+                    }
+                  ]
+                },
+                "as_of": "2026-11-27 09:08:17+00:00",
+                "asset": "BTC",
+                "scope": "read_review_history",
+                "reason": null,
+                "source": "bot_decisions_and_finn_trade_reviews",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              },
+              {
+                "data": {
+                  "setups": [
+                    {
+                      "name": "Quality BTC EUR Rustig plan",
+                      "pair": "BTC/EUR",
+                      "symbol": "BTC",
+                      "dca_day": null,
+                      "setup_id": 17302,
+                      "market_id": 2,
+                      "timeframe": "4H",
+                      "setup_type": "trade",
+                      "description": null,
+                      "linked_bots": [
+                        {
+                          "mode": "manual",
+                          "name": "Quality BTC EUR Rustig plan Bot",
+                          "bot_id": 8341,
+                          "is_live": false,
+                          "strategy_id": 12660
+                        }
+                      ],
+                      "setup_style": null,
+                      "dca_day_name": null,
+                      "dca_frequency": null,
+                      "dca_month_day": null,
+                      "min_investment": null,
+                      "quote_currency": "EUR",
+                      "max_macro_score": null,
+                      "min_macro_score": null,
+                      "dca_trigger_mode": "calendar",
+                      "max_market_score": null,
+                      "min_market_score": null,
+                      "linked_strategies": [
+                        {
+                          "name": "Quality BTC EUR Rustig plan Strategie",
+                          "currency": "EUR",
+                          "base_amount": "10",
+                          "strategy_id": 12660,
+                          "execution_mode": "fixed"
+                        }
+                      ],
+                      "max_benchmark_score": "100",
+                      "max_technical_score": null,
+                      "min_benchmark_score": "90",
+                      "min_technical_score": null,
+                      "saved_market_condition": {
+                        "kind": "custom",
+                        "effect": "setup_eligibility_only",
+                        "source": "saved_score_bounds",
+                        "benchmark_score_max": 100.0,
+                        "benchmark_score_min": 90.0,
+                        "purchase_guaranteed": false
+                      }
+                    }
+                  ],
+                  "complete": true,
+                  "setup_count": 1,
+                  "asset_filter": "BTC",
+                  "timeframe_filter": null,
+                  "quote_currency_filter": "EUR",
+                  "confirmation_rule_field_available": false
+                },
+                "as_of": null,
+                "asset": "BTC",
+                "scope": "read_saved_setup_inventory",
+                "reason": null,
+                "source": "setups",
+                "status": "completed",
+                "freshness": "unknown",
+                "availability": "available"
+              }
+            ],
+            "evidence_boundary": "For a saved bot, bots[].operational_status=paused means it is paused; do not call that bot inactive, removed, or broken. Each bots[].budget_total_eur is that saved bot's own budget limit. For a manual Paper bot, budget_total_eur=0 disables only that optional cap; it does not itself prevent orders and does not supply cash. A paused bot or missing Paper cash is a separate reason why an order cannot run. global.total_budget_limit is the sum across the selected bots, not a separate budget for one bot. When asked about a particular bot's budget, use its matching bot row and never say its budget is missing when that field is present. A budget limit is not available cash or invested capital. bots[].paper_cash_eur, when present, is virtual simulation cash for that specific Paper bot, never broker cash. When global.cash_balance is present for Paper, it is already the account-wide total; bot cash rows are components or separate views and must not be added to it. A null global.cash_balance may mean Paper and Live balances have different meanings; do not add or infer them. For Live, the full broker account is counted once. available_cash_eur is broker free EUR, while reserved_cash_eur is not available to allocate. A Live bot's cash_eur is an explicit display allocation of free EUR, not an exchange reservation or permission to spend. A Live bot without an allocation has unknown cash. If a broker holding cannot be priced or reconciled, do not infer the missing total from bot budgets. balance_time_basis=retrieval means the balance time is when FINN fetched it, not a provider timestamp. When price_quote_currency is not EUR, a raw market price cannot be treated as a EUR position value without a verified FX conversion; explain the unavailable valuation plainly. A result_eur is realized plus unrealized ledger P&L, not a return percentage. Never call a change in equity investment return without accounting for deposits and withdrawals. For a named bot, use that bot row's strategy_name, setup_name and mode when present; missing fields do not prove that no link exists. data.read_at is when FINN fetched the records, not the date of a market price. Use data.read_at_amsterdam for the user-facing Paper portfolio read time; if also stating UTC, use data.read_at_utc for that same instant. A bot's price_as_of is its market-price date; the outer as_of is the oldest required price date when a valuation is available. If valuation_available is false, do not infer cash or equity from budgets. Translate technical field names such as as_of into natural language. A bot portfolio row with valuation_available=true, symbol and price_quote_currency identifies its CURRENT valuation pair. State that known valuation pair before asking which saved plan should guide a future decision. Do not describe that planning choice as missing current position identity. This valuation pair does not prove the pair of a historical purchase: only an owner-read filled order with its own market binding proves that. Keep cost, current value and fills separate. The position bot's setup_id and strategy_id are its EXISTING plan parent links. When those links identify one saved plan, assess that current linked plan first and give its concrete next check. Several saved plans do not make that current parent unknown. A possible future plan switch is a separate choice; do not make the user choose a parent again instead of answering about the linked position."
+          },
+          "status": "completed",
+          "call_id": "call_14ef76ff80bd424f88451ef28187e700",
+          "arguments": {
+            "asset": "BTC/EUR",
+            "timeframe": null,
+            "environment": "paper"
+          },
+          "tool_elapsed_ms": 153.25,
+          "provider_elapsed_ms": 783.47
+        }
+      ]
+    }
+  ]
+}

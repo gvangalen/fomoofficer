@@ -150,3 +150,28 @@ def test_legacy_missing_child_list_needs_unfiltered_owner_portfolio(environment)
             else:row['data']['environment']=environment
     result=ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace))
     assert (result is not None)==(environment is None)
+
+
+@pytest.mark.parametrize('bad',['unknown_mode','other_bot','empty','duplicate','malformed'])
+def test_legacy_cover_cannot_hide_supplied_subset_children(bad):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        if row['scope']=='read_saved_setup_inventory':
+            parent=row['data']['setups'][0]
+            if row['data']['quote_currency_filter'] is None:parent.pop('linked_bots')
+            elif bad=='unknown_mode':parent['linked_bots'][0]['is_live']=None
+            elif bad=='other_bot':parent['linked_bots'][0]['bot_id']=999
+            elif bad=='empty':parent['linked_bots']=[]
+            elif bad=='duplicate':parent['linked_bots'].append(deepcopy(parent['linked_bots'][0]))
+            elif bad=='malformed':parent['linked_bots'].append(None)
+    assert ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace)) is None
+
+
+def test_legacy_cover_uses_supplied_equal_subset_children_without_inventing_them():
+    rows=inventories()
+    rows[0]['data']['setups'][0].pop('linked_bots')
+    projected=_ordinary_inventory_rows(tuple(rows),asset='AAPL',pair=None)
+    assert projected is not None
+    assert projected[0]['linked_bots']==rows[1]['data']['setups'][0]['linked_bots']
+    assert 'linked_bots' not in rows[0]['data']['setups'][0]

@@ -1620,16 +1620,30 @@ def _ordinary_inventory_rows(evidence, *, asset: str, pair: str | None):
         return None
     # Collection coverage does not itself compare nested bot/strategy edges.
     # A complete subset may corroborate, never contradict, a selected parent.
-    parents = {row['setup_id']: row for row in snapshots[0]}
+    parents = {row['setup_id']: dict(row) for row in snapshots[0]}
     for item in evidence:
         if item.get('scope') != 'read_saved_setup_inventory' or item.get('status') != 'completed':
             continue
         for row in item['data']['setups']:
             parent = parents.get(row['setup_id'])
-            if parent and any(key in parent and key in row and parent[key] != row[key]
-                              for key in ('linked_bots', 'linked_strategies')):
-                return None
-    return snapshots[0]
+            if parent is None:
+                continue
+            for key, identity in (('linked_bots', 'bot_id'), ('linked_strategies', 'strategy_id')):
+                if key not in row:
+                    continue  # An absent legacy field is not an empty collection.
+                children = row[key]
+                if (not isinstance(children, list) or any(not isinstance(child, dict)
+                        or type(child.get(identity)) is not int or child[identity] <= 0
+                        or (key == 'linked_bots' and (type(child.get('is_live')) is not bool
+                            or type(child.get('strategy_id')) is not int or child['strategy_id'] <= 0))
+                        for child in children)
+                        or len({child[identity] for child in children}) != len(children)
+                        or key in parent and parent[key] != children):
+                    return None
+                # Preserve the supplied complete child view when a legacy
+                # covering row omitted it; never erase contradictory evidence.
+                parent[key] = children
+    return [parents[row['setup_id']] for row in snapshots[0]]
 
 
 def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],

@@ -40,7 +40,7 @@ _DATED_MOMENT = re.compile(
 _ZONED_CLOCK = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:UTC|CET|CEST)\b", re.I)
 OLDEST_SCORE_SOURCE_MARKER = (
     r"(?:oudste\s+(?:(?:onderliggende|gebruikte)\s+)?"
-    r"(?:indicatorbron|indicatorwaarneming|bronmeting|bron|meting|waarneming)|"
+    r"(?:indicatorbron|indicatorwaarneming|indicatormeting|bronmeting|bron|meting|waarneming)|"
     r"oldest\s+(?:indicator\s+)?source)"
 )
 _DATE_ONLY = re.compile(
@@ -436,12 +436,19 @@ def _bot_decision_clocks_supported(
             if stated is None or not any(at is not None and _same_moment(stated, at) for at in observed):
                 return False
             continue
-        if typed_recovery:
-            paper_clock = _paper_fill_clock_clause(clause, evidence)
-            if paper_clock is not None:
-                if not paper_clock:
-                    return False
-                continue
+        paper_clock = _paper_fill_clock_clause(clause, evidence)
+        if paper_clock is not None:
+            if not paper_clock:
+                return False
+            continue
+        # A booking/record clock is not the earlier bot decision clock. Free
+        # prose must not borrow a local wall time and relabel it UTC; the
+        # existing typed fill renderer can state the owner-bound event and
+        # record times separately when that source proof is available.
+        if (_ZONED_CLOCK.search(clause) and re.search(
+                r"\b(?:Paper[- ](?:aankoop|verkoop|uitvoering\w*|order\w*)|uitvoeringsrecord)\b",
+                clause, re.I)):
+            return False
         subject = marker.search(clause)
         if subject is None:
             continue
