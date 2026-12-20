@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../layout/ResourceStatus';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -30,7 +31,7 @@ export function ConversationHistory() {
         <Text style={{ color: colors.accent, fontWeight: '700', textAlign: 'left' }}>＋ {nl ? 'Nieuw gesprek' : 'New conversation'}</Text>
       </Pressable>
     </View>
-    {history.loading ? <ActivityIndicator /> : null}
+    <ResourceStatus loading={history.loading} refreshing={history.refreshing} failed={Boolean(history.error)} received={history.ready} updatedAt={history.updatedAt}/>
     {error || history.error ? <Pressable onPress={() => void history.refresh()}><Text style={{ color: colors.danger }}>{error || (nl ? 'Gesprekken laden mislukt. Tik om opnieuw te proberen.' : 'Unable to load conversations. Tap to retry.')}</Text></Pressable> : null}
     {!history.loading && !history.error && history.data.length === 0 ? <Text style={{ color: colors.textDim }}>{nl ? 'Nog geen opgeslagen gesprekken.' : 'No saved conversations yet.'}</Text> : null}
     {(Array.isArray(history.data) ? history.data : []).map(item => <Pressable key={item.id} disabled={Boolean(opening)} accessibilityRole="button" accessibilityState={{ selected: item.id === sessionId }} onPress={() => void select(item.id)}

@@ -1,7 +1,8 @@
 import { ReactNode, useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useMobileChrome } from '../../hooks/useMobileChrome';
 import { DesktopWorkspaceFrame } from '../workspace/DesktopWorkspaceFrame';
 
 import { theme } from '../../constants/theme';
@@ -12,7 +13,6 @@ type ScreenContainerProps = {
   children: ReactNode;
   scroll?: boolean;
   refreshingEnabled?: boolean;
-  contentInsetBottom?: number;
   refreshing?: boolean;
   onRefresh?: () => Promise<void> | void;
   edgeToEdge?: boolean;
@@ -22,14 +22,13 @@ export function ScreenContainer({
   children,
   scroll = true,
   refreshingEnabled = true,
-  contentInsetBottom = 180,
   refreshing: externalRefreshing,
   onRefresh,
   edgeToEdge = false,
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const insets = useSafeAreaInsets();
+  const chrome = useMobileChrome();
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshing = externalRefreshing ?? refreshing;
 
@@ -64,11 +63,12 @@ export function ScreenContainer({
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(contentInsetBottom, 156 + insets.bottom) },
+          { paddingBottom: chrome.contentBottom },
           edgeToEdge && { paddingHorizontal: 12 },
         ]}
         keyboardShouldPersistTaps="handled"

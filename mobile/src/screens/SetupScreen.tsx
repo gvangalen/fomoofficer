@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
 import { LinkedStrategyEditor } from '../components/plans/LinkedStrategyEditor';
 import { mobilePlanApi, type SavedPlanRecord } from '../services/mobilePlanApi';
@@ -410,7 +411,6 @@ export function SetupScreen() {
 
   return (
     <ScreenContainer
-      contentInsetBottom={340}
       edgeToEdge={true}
       refreshing={
         overviewResource.refreshing ||
@@ -431,6 +431,7 @@ export function SetupScreen() {
         ]);
       }}
     >
+      <ResourceStatus loading={loading} refreshing={planStrategiesResource.refreshing || activeSetupResource.refreshing} failed={isStale} received={Boolean(activeSetupResource.data || overviewResource.data || strategyResource.data || planStrategiesResource.data.length) || (!loading && !isStale)}/>
       {notificationType ? (
         <NotificationContextCard
           activeAsset={activeAsset}

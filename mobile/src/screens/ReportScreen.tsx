@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { mobileReportCopy } from '../components/reports/mobileReportCopy';
 import desktopReflectionCopy from '../components/reports/desktopReflectionCopy.json';
 import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
@@ -195,17 +196,17 @@ export function ReportScreen() {
   return (
     <ScreenContainer
       edgeToEdge={true}
-      contentInsetBottom={320}
       refreshing={reportResource.refreshing}
       onRefresh={reportResource.refresh}
     >
       <DesktopPageHeader page="report" />
+      <ResourceStatus loading={reportResource.loading} refreshing={reportResource.refreshing} failed={Boolean(reportResource.error) || (reportResource.ready && !reportResource.data.mobile && !reportResource.data.full)} received={Boolean(reportResource.data.mobile || reportResource.data.full)} updatedAt={reportResource.updatedAt}/>
       <View style={{ flexDirection: 'row', gap: 20, borderBottomWidth: 1, borderColor: colors.border, marginBottom: 12 }}>
         {(['reports', 'reviews'] as const).map(tab => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => { setActiveTab(tab); if (tab === 'reviews') setReviewsVisited(true); else navigation.setParams({ tradeReviewId: undefined }); }} style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: activeTab === tab ? colors.accent : 'transparent' }}><Text style={{ color: activeTab === tab ? colors.accent : colors.textDim, fontWeight: '700', fontSize: 15 }}>{copy[tab]}</Text></Pressable>)}
       </View>
       <View style={{ display: activeTab === 'reports' ? 'flex' : 'none', gap: 12 }}>
         <SegmentedControl compact items={periods.map(item => ({ key: item.id, label: item.label }))} selected={period} onChange={changePeriod} />
-        <ReportActions key={`${user?.id}:${period}:${reportDate||'latest'}:${language}`} period={period} date={reportResource.data.mobile?.report_date || (typeof reportResource.data.full?.report_date==='string'?reportResource.data.full.report_date:undefined)} onDate={date=>{navigation.setParams({reportDate:date,reportType:period,tradeReviewId:undefined});}} onGenerated={()=>{navigation.setParams({reportDate:undefined,reportType:period,tradeReviewId:undefined});reportResource.refresh();}} />
+        <ReportActions key={`${user?.id}:${period}:${reportDate||'latest'}:${language}`} period={period} loading={reportResource.loading} date={reportResource.data.mobile?.report_date || (typeof reportResource.data.full?.report_date==='string'?reportResource.data.full.report_date:undefined)} onDate={date=>{navigation.setParams({reportDate:date,reportType:period,tradeReviewId:undefined});}} onGenerated={()=>{navigation.setParams({reportDate:undefined,reportType:period,tradeReviewId:undefined});reportResource.refresh();}} />
         {reportResource.loading ? <LoadingSkeletonCard /> : <>
           <ReflectionTradingReportSection key={`${period}:${reportDate || 'latest'}`} report={report} />
           {reportResource.error && report.isUnavailable ? <Pressable accessibilityRole="button" onPress={reportResource.refresh} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>{translate(language, 'portfolio.syncRefresh')}</Text></Pressable> : null}

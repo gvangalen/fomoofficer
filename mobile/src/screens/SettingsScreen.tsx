@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { TraderProfileEditor } from '../components/profile/TraderProfileEditor';
@@ -281,11 +282,8 @@ export function SettingsScreen() {
         >
           <Text style={styles.backText}>{labels.back}</Text>
         </Pressable>
-        <StatusChip
-          compact
-          label={healthResource.isStale ? 'API stale' : 'API live'}
-          tone={healthResource.isStale ? 'warning' : 'success'}
-        />
+        <ResourceStatus loading={healthResource.loading} refreshing={healthResource.refreshing} failed={healthResource.isStale} received={Boolean(healthResource.data)}/>
+
       </View>
 
       <DesktopPageHeader page="profile" />

@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMobileChrome } from '../../hooks/useMobileChrome';
 
 import { useIntelligenceContext } from '../../contexts/ActiveIntelligenceContext';
 import { useFinnOverlay } from '../../contexts/FinnOverlayContext';
@@ -10,29 +9,23 @@ import { preferenceColors, useAppPreferences } from '../../preferences/AppPrefer
 import { triggerHaptic } from '../../utils/haptics';
 
 export function FloatingFinnComposer() {
-  const [keyboardVisible, setKeyboardVisible] = useState(Keyboard.isVisible());
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
-  const insets = useSafeAreaInsets();
+  const chrome = useMobileChrome();
   const { language, appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const { context } = useIntelligenceContext();
   const neutral = ['Portfolio', 'CFO', 'Settings', 'Reflection'].includes(context.screen || '');
   const { openFinn, isOpen } = useFinnOverlay();
-  if (isOpen || keyboardVisible) return null;
-  return <View pointerEvents="box-none" style={[styles.wrap, { bottom: 80 + Math.max(insets.bottom, 12) }]}>
+  if (isOpen || chrome.keyboardVisible) return null;
+  return <View pointerEvents="box-none" style={[styles.wrap, { bottom: chrome.composerBottom }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'Open CFO-chat' : language === 'de' ? 'CFO-Chat öffnen' : 'Open CFO chat'}
       onPress={async () => {
         await triggerHaptic('selection');
-        openFinn({ prefill: '', source: 'floating-composer', symbol: neutral ? null : context.asset, quoteCurrency: neutral ? null : context.quoteCurrency });
-      }} style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
+        openFinn({ prefill: '', source: 'floating-composer', focusInput: true, symbol: neutral ? null : context.asset, quoteCurrency: neutral ? null : context.quoteCurrency });
+      }} style={({ pressed }) => [styles.pill, { minHeight: chrome.composerHeight }, pressed && styles.pressed]}>
       <GlassBackdrop />
-      <Feather name="plus" size={22} color={colors.text} />
-      <Text numberOfLines={1} style={[styles.label, { color: colors.textMuted }]}>{language === 'nl' ? 'Vraag CFO…' : language === 'de' ? 'Frag CFO…' : 'Ask CFO…'}</Text>
-      <View style={[styles.openIcon, { backgroundColor: colors.accent }]}><Feather name="send" size={19} color="#FFFFFF" /></View>
+      <Feather accessible={false} name="message-circle" size={22} color={colors.text} />
+      <Text numberOfLines={1} style={[styles.label, { color: colors.textMuted }]}>{language === 'nl' ? 'Stel een vraag aan CFO…' : language === 'de' ? 'Frag CFO…' : 'Ask CFO…'}</Text>
+      <View style={[styles.openIcon, { backgroundColor: colors.accent }]}><Feather accessible={false} name="chevron-right" size={21} color="#FFFFFF" /></View>
     </Pressable>
   </View>;
 }

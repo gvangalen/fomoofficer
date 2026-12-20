@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { BotBacktest } from '../components/bots/BotBacktest';
 import { ManualOrderPanel } from '../components/bots/ManualOrderPanel';
 import { AllBotTrades } from '../components/bots/AllBotTrades';
@@ -176,7 +177,6 @@ export function AutomationScreen() {
   return (
     <ScreenContainer
       edgeToEdge={true}
-      contentInsetBottom={320}
       refreshing={
         overviewResource.refreshing ||
         configsResource.refreshing ||
@@ -192,6 +192,7 @@ export function AutomationScreen() {
       }}
     >
       <DesktopPageHeader page="bots" />
+      <ResourceStatus loading={loading} refreshing={configsResource.refreshing || portfoliosResource.refreshing} failed={Boolean(staleMessage)} received={bots.length > 0 || (!configsResource.loading && !portfoliosResource.loading && !staleMessage)}/>
       <View style={{flexDirection:'row',gap:20,borderBottomWidth:1,borderColor:colors.border}}>{(['bots','trades'] as const).map(view=><Pressable key={view} accessibilityRole="tab" accessibilityState={{selected:pageView===view}} onPress={()=>setPageView(view)} style={{minHeight:44,justifyContent:'center',paddingBottom:12,borderBottomWidth:2,borderBottomColor:pageView===view?colors.accent:'transparent'}}><Text style={{color:pageView===view?colors.accent:colors.textDim,fontSize:14,fontWeight:'700'}}>{view==='bots'?'Bots':'Alle trades'}</Text></Pressable>)}</View>
       {pageView==='trades'?<AllBotTrades refreshKey={tradesRefreshKey}/>:<>
       <View style={[styles.automationSection, { gap: 12 }]}>

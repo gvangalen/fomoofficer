@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import desktopPortfolioCopy from '../components/workspace/desktopPortfolioCopy.json';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -84,7 +85,7 @@ export function PortfolioScreen() {
     onRefresh={() => { overview.refresh(); history.refresh(); }}>
     <View style={styles.page}>
     <View style={styles.header}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{translate(language, 'workspace.portfolio')}</Text>
       <View style={{flexDirection:'row',gap:8,alignItems:'center'}}><View style={[styles.switch, { borderColor: colors.border }]}>
         {(['live', 'paper'] as Environment[]).map((item) => <Pressable key={item}
           accessibilityRole="button" accessibilityState={{ selected: environment === item }}
@@ -93,6 +94,7 @@ export function PortfolioScreen() {
         </Pressable>)}
       </View><Pressable accessibilityRole="button" accessibilityLabel={language==='nl'?'Portfolio vernieuwen':'Refresh portfolio'} onPress={() => { overview.refresh(); history.refresh(); }} style={{borderRadius:12,borderWidth:1,borderColor:colors.border,padding:12}}><Feather name="refresh-cw" size={18} color={colors.text}/></Pressable></View>
     </View>
+    <ResourceStatus loading={overview.loading} refreshing={overview.refreshing} failed={Boolean(overview.error)} received={Boolean(data)} updatedAt={overview.updatedAt}/>
     <Text style={{ color: colors.textDim, fontSize: 14, lineHeight: 20 }}>{language === 'nl' ? 'Bekijk je brokerbezit, Paper-portefeuille en botresultaten.' : language === 'de' ? 'Brokerbestände, Paper-Portfolio und Bot-Ergebnisse.' : 'View broker holdings, your Paper portfolio and bot results.'}</Text>
     {environment === 'paper' && <Text style={[styles.note, { color: colors.textDim }]}>{label('paperMoney')}</Text>}
     {environment === 'live' && data?.exchange_name && <View style={styles.brokerLine}>
@@ -281,7 +283,7 @@ function Metric({ label, value, colors }: { label: string; value: string; colors
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 0, paddingTop: 16, paddingBottom: 24, gap: 20 },
+  page: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 24, gap: 20 },
   holdingRow: {flexDirection:'row',alignItems:'flex-start',borderBottomWidth:1,paddingVertical:12,gap:8},
   holdingAsset: {width:44,fontSize:14,flexShrink:0},
   holdingQuantity: {flex:1,minWidth:0,fontSize:14,fontVariant:['tabular-nums']},
@@ -303,7 +305,7 @@ const styles = StyleSheet.create({
   legendTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   header: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16 },
-  title: { flexShrink: 1, fontSize: 30, fontWeight: '700', letterSpacing: -0.8 },
+  title: { flexShrink: 1, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.8 },
   switch: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', padding: 3 },
   switchButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 7 },
   note: { fontSize: 12, marginTop: 10, marginBottom: 16 },

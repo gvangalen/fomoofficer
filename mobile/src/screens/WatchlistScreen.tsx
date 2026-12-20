@@ -1,3 +1,4 @@
+import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { HistoricalForwardReturns, BenchmarkScale } from '../components/analysis/DesktopAnalysisPanels';
 import { useAnalysisResource } from '../hooks/useAnalysisResource';
 import { MarketSearchSheet } from '../components/analysis/MarketSearchSheet';
@@ -403,7 +404,6 @@ export function WatchlistScreen() {
     <>
       <ScreenContainer
         edgeToEdge={true}
-        contentInsetBottom={144}
         refreshing={overviewResource.refreshing || latestResource.refreshing || chartResource.refreshing}
         onRefresh={() => {
           overviewResource.refresh();
@@ -414,6 +414,7 @@ export function WatchlistScreen() {
           topSetupsResource.refresh();
               }}
       >
+        <ResourceStatus loading={analysisBootstrapLoading || workspaceAssetResource.loading} refreshing={workspaceAssetResource.refreshing} failed={Boolean(workspaceAssetResource.error)} received={workspaceAssetResource.ready && Boolean(visibleWorkspace)} updatedAt={workspaceAssetResource.updatedAt}/>
         {analysisBootstrapLoading || workspaceAssetResource.loading ? (
           <LoadingSkeletonCard />
         ) : !selectedAsset ? (

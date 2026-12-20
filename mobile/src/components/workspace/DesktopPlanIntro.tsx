@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import planCopy from './desktopPlanCopy.json';
 export function DesktopPlanIntro({onCreate,planName,hasStrategy}:{onCreate:()=>void;planName?:string;hasStrategy:boolean}) {
  const {language,appearance}=useAppPreferences();const colors=preferenceColors(appearance);const copy=planCopy[language as keyof typeof planCopy]||planCopy.nl;
+ const compact=useWindowDimensions().width<768;const [showHelp,setShowHelp]=useState(false);
  const steps=[['layers',copy.setupTerm,copy.setupHelp],['activity',copy.strategyTerm,copy.strategyHelp],['shield',copy.planTerm,copy.planHelp]] as const;
  const advice=planName ? `${planName}: ${hasStrategy ? copy.strategyTerm : copy.missingStrategy}.` : copy.noPlansBody;
+ if(compact)return <View style={{gap:8}}><View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:12}}><Pressable accessibilityRole="button" onPress={onCreate} style={[styles.button,{marginTop:0,backgroundColor:colors.accent}]}><Feather name="plus" size={17} color="#fff"/><Text style={styles.buttonText}>{copy.newPlan}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{expanded:showHelp}} onPress={()=>setShowHelp(v=>!v)} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:colors.accent}}>{language==='nl'?'Werkwijze':language==='de'?'Ablauf':'Workflow'}</Text></Pressable></View>{showHelp?<View style={{gap:8}}><Text style={[styles.body,{color:colors.textDim}]}>{copy.intro}</Text>{steps.map(([,title,description])=><Text key={title} style={{color:colors.textDim,lineHeight:21}}>{title}: {description}</Text>)}<Text style={{color:colors.textDim,lineHeight:21}}>{advice}</Text></View>:null}</View>;
  return <>
  <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
   <View style={styles.header}><Text style={[styles.eyebrow,{color:colors.accent}]}>{copy.eyebrow}</Text><Text style={[styles.title,{color:colors.text}]}>{copy.heading}</Text><Text style={[styles.body,{color:colors.textDim}]}>{copy.intro}</Text>

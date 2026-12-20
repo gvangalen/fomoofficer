@@ -11,6 +11,7 @@ const ACTIVE_FINN_SESSION_ID_KEY = 'active_finn_session_id';
 const historyItems = (detail: FinnV2ConversationDetail): AssistantFeedItem[] => (detail.messages || []).filter(item => item.content?.trim()).map((item, index) => ({ id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id, feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason }));
 
 type FinnOverlayParams = {
+  focusInput?: boolean;
   contextMetric?: string;
   feedItemId?: string;
   prefill?: string;
@@ -39,6 +40,7 @@ export function FinnOverlayProvider({ children }: { children: ReactNode }) {
 
 function ScopedFinnOverlayProvider({ children, accountKey }: { children: ReactNode; accountKey: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [focusSequence, setFocusSequence] = useState(0);
   const [params, setParams] = useState<FinnOverlayParams | null>(null);
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<AssistantFeedItem[]>([]);
@@ -129,6 +131,7 @@ function ScopedFinnOverlayProvider({ children, accountKey }: { children: ReactNo
       {children}
       <Modal
         animationType="fade"
+        onShow={() => setFocusSequence(value => value + 1)}
         onRequestClose={closeFinn}
         presentationStyle="overFullScreen"
         statusBarTranslucent={true}
@@ -138,6 +141,8 @@ function ScopedFinnOverlayProvider({ children, accountKey }: { children: ReactNo
         <SafeAreaProvider>
           <FinnOverlaySheet
             key={`${accountKey}:${conversationVersion}`}
+            focusInput={params?.focusInput === true}
+            focusSequence={focusSequence}
             initialProposalId={pendingProposalId}
             prefill={params?.prefill}
             source={params?.source}

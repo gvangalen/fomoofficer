@@ -6,6 +6,7 @@ import { AutomationScreen } from '../screens/AutomationScreen';
 import { GlassBackdrop } from '../components/layout/GlassBackdrop';
 import { FloatingFinnComposer } from '../components/layout/FloatingFinnComposer';
 import { CFOScreen } from '../screens/CFOScreen';
+import { useMobileChrome } from '../hooks/useMobileChrome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PortfolioScreen } from '../screens/PortfolioScreen';
 import { ReportScreen } from '../screens/ReportScreen';
@@ -51,13 +52,13 @@ export function MainTabNavigator() {
   const { updateContext } = useIntelligenceContext();
   const colors = preferenceColors(appearance);
   const insets = useSafeAreaInsets();
-  const bottomOffset = Math.max(insets.bottom, 12);
+  const chrome = useMobileChrome();
   const tabLabel = (name: keyof MainTabParamList) => name === 'CFO' ? 'CFO'
     : name === 'Watchlist' ? translate(language, 'workspace.analysis')
     : name === 'Setup' ? 'Plan'
     : name === 'Automation' ? 'Bots'
     : name === 'Portfolio' ? translate(language, 'workspace.portfolio')
-    : name === 'Report' ? translate(language, 'workspace.reflection')
+    : name === 'Report' ? language === 'nl' ? 'Rapporten' : language === 'de' ? 'Berichte' : 'Reports'
     : translate(language, 'workspace.settings');
 
 
@@ -107,14 +108,14 @@ export function MainTabNavigator() {
             position: 'absolute',
             start: 12,
             end: 12,
-            bottom: bottomOffset,
+            bottom: chrome.tabBottom,
             backgroundColor: 'transparent',
             borderTopWidth: 0,
             borderWidth: 1,
             borderColor: appearance === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.18)',
             borderRadius: 32,
             overflow: 'hidden',
-            height: 64,
+            height: chrome.tabHeight,
             paddingBottom: 6,
             paddingTop: 6,
             paddingHorizontal: 5,

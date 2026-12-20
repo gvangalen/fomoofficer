@@ -7,7 +7,7 @@ import { useAnalysisResource } from '../../hooks/useAnalysisResource';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { mobileReportCopy } from './mobileReportCopy';
 
-export function ReportActions({ period, date, onDate, onGenerated }: { period: ExportPeriod; date?: string; onDate: (date: string) => void; onGenerated: () => void }) {
+export function ReportActions({ period, date, loading = false, onDate, onGenerated }: { loading?: boolean; period: ExportPeriod; date?: string; onDate: (date: string) => void; onGenerated: () => void }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const copy = mobileReportCopy[language];
@@ -42,7 +42,7 @@ export function ReportActions({ period, date, onDate, onGenerated }: { period: E
   }
   const button = { minHeight: 44, paddingVertical: 10, paddingHorizontal: 8, justifyContent: 'center' as const };
   return <View style={{ gap: 8 }}>
-    <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{validReportDate(date) ? date : copy.noDate}</Text>
+    <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{loading ? language === 'nl' ? 'Rapport laden…' : language === 'de' ? 'Bericht wird geladen…' : 'Loading report…' : validReportDate(date) ? date : copy.noDate}</Text>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: showHistory }} disabled={busy} onPress={() => setShowHistory(v => !v)} style={button}><Text style={{ color: colors.accent }}>{showHistory ? copy.closeHistory : copy.previous}</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !validReportDate(date) }} disabled={busy || !validReportDate(date)} onPress={pdf} style={[button, { opacity: busy || !validReportDate(date) ? 0.4 : 1 }]}><Text style={{ color: colors.accent }}>{copy.pdf}</Text></Pressable>
