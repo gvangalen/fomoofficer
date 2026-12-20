@@ -3493,7 +3493,8 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
   evidenceSectionBlock: {
     borderWidth: 1,
     borderRadius: 16,
-    padding: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     marginBottom: 10,
   },
   evidenceSectionHeader: {
