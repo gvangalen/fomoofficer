@@ -91,6 +91,8 @@ def test_current_factual_pair_read_does_not_fall_back_to_old_plan_selection(sele
     ('Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.',{'benchmark_score','oldest_indicator_source'}),
     ('Vergelijk de benchmarkscore en oudste onderliggende meting van AAPL/USD en SPY/USD.',{'benchmark_score','oldest_indicator_source'}),
     ('Wat is de scorestatus van BTC/EUR?',{'availability'}),
+    ('Wat is de BTC/USDT-score? Lees alleen.',{'benchmark_score'}),
+    ('Wat is de benchmarkscore voor BTC/USDT en de oudste indicatorbron? Lees alleen.',{'benchmark_score','oldest_indicator_source'}),
 ])
 def test_factual_projection_contract_positively_covers_its_requested_fields(question,fields):
     from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
@@ -129,6 +131,54 @@ def test_correct_factual_model_answer_keeps_existing_delivery_path():
 def test_factual_field_contract_does_not_consume_user_placeholders_or_unknown_requests(question):
     from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
     assert not _covered_factual_score_fields(question)
+
+
+@pytest.mark.parametrize('question',[
+    'Wat is de score van de oudste indicatorbron voor BTC/USDT? Lees alleen.',
+    'Welke score is van de oudste onderliggende meting voor BTC/USDT? Lees alleen.',
+])
+def test_indicator_score_relation_is_not_an_independent_benchmark_and_time_request(question):
+    from copy import deepcopy
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    rows=list(deepcopy(time_only_score_read()))
+    data=rows[1]['data']
+    data['reported_scores']={'macro_score':20,'technical_score':25,'market_score':80}
+    data['component_source_observed_at']={
+        'macro':{'dxy':'2026-12-17T00:00:54+00:00'},
+        'technical':{'rsi':'2026-12-17T00:10:54+00:00'},
+        'market':{'price':'2026-12-17T00:10:54+00:00'}}
+    data['indicator_evidence']={
+        group:{name:{'score':score,'source_observed_at':data['component_source_observed_at'][group][name]}}
+        for group,name,score in [('macro','dxy',20),('technical','rsi',25),('market','price',80)]}
+    draft='De oudste indicatorbron is DXY, met score 20. De benchmarkscore is 41,7. Die ligt onder de band van je plan.'
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text=draft,uses_previous_response=False,
+            tool_trace=({'result':{'results':rows}},),turn_contract={'question':question,'targets':[]}))
+    result=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert not _covered_factual_score_fields(question)
+    from backend.services.finn_v2_source_moment_partial import _factual_score_request_fields,factual_score_read_pairs
+    assert _factual_score_request_fields(question)==frozenset({'oldest_indicator_score'})
+    assert factual_score_read_pairs(question,rows) is None
+    if result.status=='completed':
+        assert 'DXY' in result.text and '20' in result.text
+    else:
+        assert result.status=='clarification_required',(result.reason,result.text)
+        assert 'indicator' in result.text.lower()
+
+
+def test_independently_requested_benchmark_and_oldest_source_keep_their_factual_route():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    q='Wat is de benchmarkscore voor BTC/USDT en de oudste indicatorbron? Lees alleen.'
+    rows=time_only_score_read()
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='BTC/USDT heeft score 41,7. Die ligt onder de band van je plan.',
+            uses_previous_response=False,tool_trace=({'result':{'results':list(rows)}},),
+            turn_contract={'question':q,'targets':[]}))
+    result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result.reason
+    assert '41,7' in result.text and '2026-12-17 01:00:54 CET' in result.text
+    assert 'plan' not in result.text.lower()
 
 
 @pytest.mark.parametrize('change',['wrong_pair','bool_market','missing_score','conflicting_score'])

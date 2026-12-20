@@ -2981,6 +2981,13 @@ def _minimal_read_answer(
             text = partial
             typed_source_moment_recovery = True
         else:
+            from backend.services.finn_v2_source_moment_partial import _factual_score_request_fields
+            if (str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+                    and _factual_score_request_fields(message) == frozenset({"oldest_indicator_score"})):
+                question = "Wil je de toegekende indicatorscore of de oorspronkelijke meetwaarde van de oudste bron weten?"
+                reason = "indicator_score_relation_unverified"
+                return FinnResponsesVerifiedAnswer("clarification_required", question, reason, current_evidence,
+                    clarification={"question": question, "reason": reason, "choices": []})
             return FinnResponsesVerifiedAnswer(
                 "unavailable", "Ik kan de bronmomenten in dit antwoord niet verifiëren.",
                 "source_moment_conflicts_with_source", evidence,
