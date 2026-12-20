@@ -1514,6 +1514,10 @@ def conflict_safe_read_evidence(question, evidence):
 
 def current_owner_source_conflicts(evidence, *, question=''):
     """Contradictory completed owner observations cannot grant a joined answer."""
+    owner_parent_ids={parent['setup_id'] for item in evidence if item.get('scope')=='read_saved_setup_inventory'
+        and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+        and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups']
+        if isinstance(parent,dict) and type(parent.get('setup_id')) is int}
     evidence = _current_question_source_rows(question,evidence)
     conflicts = set(_inventory_projection_conflicts(evidence)) - {'shape'}
     rows = [item for item in evidence if item.get('status') == 'completed'
@@ -1584,6 +1588,41 @@ def current_owner_source_conflicts(evidence, *, question=''):
                                    or type(child[k]) is not type(actual[k]))
                                    for k in ('strategy_id','mode','is_live','is_active','operational_status')):
                                 conflicts.add('child_direct_state')
+    # Direct node observations belong to the same parent/instrument graph,
+    # not merely to the source kind selected by one completing renderer.
+    from backend.services.finn_v2_coach_source_fallback import _account_plan_configuration_matches
+    parents={parent['setup_id']:parent for item in rows if item.get('scope')=='read_saved_setup_inventory'
+        and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups']
+        if isinstance(parent,dict) and type(parent.get('setup_id')) is int and parent['setup_id']>0}
+    strategy_parents={child['strategy_id']:parent for parent in parents.values()
+        for child in (parent.get('linked_strategies') if isinstance(parent.get('linked_strategies'),list) else [])
+        if isinstance(child,dict) and type(child.get('strategy_id')) is int}
+    for item in rows:
+        data=item['data'];scope=item.get('scope')
+        if scope not in {'read_active_setup','read_linked_strategy'}:continue
+        sid=data.get('setup_id');strategy=data.get('strategy_id')
+        parent=(strategy_parents.get(strategy) if scope=='read_linked_strategy' and type(strategy) is int else None) or (parents.get(sid) if type(sid) is int else None)
+        if parent is None:
+            if scope=='read_active_setup' and sid is not None and (type(sid) is not int or sid not in owner_parent_ids):
+                covers=any(inv.get('complete') is True and inv.get('asset_filter') in (None,data.get('symbol'))
+                    and inv.get('quote_currency_filter') in (None,data.get('quote_currency'))
+                    and (inv.get('timeframe_filter') is None or 'timeframe' in data and _inventory_filter_matches('timeframe_filter',inv['timeframe_filter'],data['timeframe']))
+                    for row in rows if row.get('scope')=='read_saved_setup_inventory' for inv in [row['data']])
+                if covers:conflicts.add('direct_setup_absent_from_inventory')
+            continue
+        for key in ('setup_id','symbol','pair','quote_currency','market_id'):
+            if key in data and data[key] is not None and (data[key]!=parent.get(key) or type(data[key]) is not type(parent.get(key))):
+                conflicts.add('direct_node_identity')
+        if scope=='read_linked_strategy':
+            known=parent.get('linked_strategies')
+            if strategy is not None and (type(strategy) is not int or isinstance(known,list) and not any(isinstance(c,dict) and c.get('strategy_id')==strategy for c in known)):
+                conflicts.add('direct_strategy_identity');continue
+            child=next((c for c in known if isinstance(c,dict) and c.get('strategy_id')==strategy),None) if isinstance(known,list) else None
+            if child is None:continue
+            expected={**parent,'linked_strategies':[{k:v for k,v in child.items() if k in data}]}
+        else:expected={k:v for k,v in parent.items() if k in data}
+        if not _account_plan_configuration_matches(expected,data,strategy=scope=='read_linked_strategy'):
+            conflicts.add('direct_node_configuration')
     return conflicts
 
 

@@ -307,7 +307,10 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str,
     matching = [bot for bot in bots if isinstance(bot, dict) and bot.get("is_live") is False
                 and (not active_requested or bot.get("is_active") is True)
                 and str(bot.get("symbol") or "").upper().split("/", 1)[0] == asset]
+    owner_matching=list(matching)
+    generic_actor_unique=len(owner_matching)==1
     if selected_setup_id is not None:
+        generic_actor_unique=sum(type(bot.get('setup_id')) is int and bot['setup_id']==selected_setup_id for bot in owner_matching)==1
         if not _selected_setup_sources_match(evidence, asset, question, (), selected_setup_id):
             return None
         strategies = _rows(evidence, "read_linked_strategy", asset)
@@ -379,8 +382,10 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str,
         setup = _rows(evidence, "read_active_setup", asset)[0]
         parent = position_plan_inventory_target(question, {"results": list(evidence)}, asset=asset,
                                                 quote=str(setup.get("quote_currency") or ""))
-        generic = generic or bool(parent and parent["setup_id"] == selected_setup_id
+        position_bound=bool(parent and parent["setup_id"] == selected_setup_id
                                   and len(matching) == 1 and parent["bot_id"] == matching[0].get("bot_id"))
+        generic_actor_unique=generic_actor_unique or position_bound
+        generic = generic or position_bound
         if not parent and len(matching) == 1:
             from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
             from backend.services.finn_v2_guided_read_scope import _inventory_projection_conflicts
@@ -393,7 +398,7 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str,
                 certificate = _paper_inventory_parent(evidence, portfolios[0].get("bots"),
                     selected_setup_id=selected_setup_id, selected_bot_id=matching[0].get("bot_id"), allow_scoped_inventory=True)
                 generic = generic or bool(certificate and certificate.get("setup_id") == selected_setup_id)
-    if generic and len(matching) == 1:
+    if generic and len(matching) == 1 and generic_actor_unique:
         bot = matching[0]
         histories = _rows(evidence, "read_review_history", asset)
         decisions = [row for data in histories for row in data.get("latest_bot_decisions") or []
@@ -437,7 +442,7 @@ def _bot_row(question: str, evidence: tuple[dict[str, Any], ...], asset: str,
     if generic_reference:
         # A generic label can equal a literal saved bot name. It still does
         # not select that bot when another Paper-bot shares the asset.
-        return matching[0] if len(matching) == 1 else None
+        return matching[0] if len(matching) == 1 and generic_actor_unique else None
     if len(named) == 1:
         return named[0]
     if named or len(matching) != 1:

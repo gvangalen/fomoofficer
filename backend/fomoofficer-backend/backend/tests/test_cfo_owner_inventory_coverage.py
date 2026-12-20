@@ -298,3 +298,53 @@ def test_full_conflict_boundary_keeps_typed_actor_edges_and_bot_fact_scope(bad):
     assert 'Wacht met bijkopen volgens dit plan' not in answer.text
     assert '90–100' not in answer.text
     if bad=='bot_extra_asset':assert 'SOL/EUR' not in answer.text
+
+
+
+@pytest.mark.parametrize('scope,field,value',[
+    ('read_linked_strategy','setup_id',999),('read_linked_strategy','strategy_id',999),
+    ('read_linked_strategy','pair','AAPL/EUR'),('read_linked_strategy','market_id',999),
+    ('read_active_setup','setup_id',999),('read_active_setup','min_benchmark_score',45),
+    ('read_linked_strategy','base_amount',20)])
+def test_direct_plan_nodes_cannot_bypass_the_final_owner_graph(scope,field,value):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    for c in f['tool_trace']:
+        for row in c.get('result',{}).get('results',[]):
+            if row['scope']==scope:row['data'][field]=value
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(f['tool_trace']),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-direct-node-conflict',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required',answer.text
+    assert 'Wacht met bijkopen volgens dit plan' not in answer.text
+    assert '90–100' not in answer.text
+
+
+@pytest.mark.parametrize('same_strategy',[False,True])
+@pytest.mark.parametrize('reuse_completed_draft',[False,True])
+def test_generic_bot_needs_owner_choice_before_any_completing_renderer(same_strategy,reuse_completed_draft):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    def prepared(text):return SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text=text,tool_trace=tuple(f['tool_trace']),turn_contract=f['turn_contract'],uses_previous_response=False))
+    draft='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.'
+    if reuse_completed_draft:
+        baseline=_minimal_read_answer(message=f['question'],prepared=prepared(draft),owner_user_id=7,
+            conversation_id='public-generic-bot-baseline',user_time_zone='Europe/Amsterdam')
+        assert baseline.status=='completed';draft=baseline.text
+    for c in f['tool_trace']:
+        for row in c.get('result',{}).get('results',[]):
+            data=row.get('data') or {}
+            if row['scope']=='read_portfolio':
+                other=deepcopy(data['bots'][0]);other.update(bot_id=999,position_qty=0)
+                if not same_strategy:other['strategy_id']=777
+                data['bots'].append(other)
+            if row['scope']=='read_saved_setup_inventory':
+                parent=data['setups'][0];other=deepcopy(parent['linked_bots'][0]);other['bot_id']=999
+                if not same_strategy:
+                    other['strategy_id']=777;parent['linked_strategies'].append({**parent['linked_strategies'][0],'strategy_id':777})
+                parent['linked_bots'].append(other)
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared(draft),owner_user_id=7,
+        conversation_id='public-generic-bot-choice',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required',answer.text
+    assert 'welke' in answer.text.casefold() and 'bot' in answer.text.casefold()

@@ -2122,16 +2122,53 @@ def _minimal_read_answer(
             and FinnResponsesAnswerVerifier._amounts_supported(answer=text,message=message,previous_answer='',evidence=evidence)
             and FinnResponsesAnswerVerifier._currency_units_supported(answer=text,message=message,previous_answer='',evidence=evidence))
 
+    def generic_bot_choice_needed():
+        if (re.search(r'\bbot\s*(?:id\s*|#\s*)?\d+\b',partial_question,re.I)
+                or FinnResponsesFrontDoor._has_explicit_bot_name(message)
+                or not re.search(r'\b(?:mijn|deze|die)\b[^.!?;]{0,80}\b(?:Paper[- ]?bot|weekbot|bot)\b',message,re.I)):
+            return False
+        from backend.services.finn_v2_guided_read_scope import _current_question_source_rows, resolve_current_plan_sources
+        scoped=_current_question_source_rows(partial_question,current)
+        paper_only=bool(re.search(r'\bPaper[- ]?bot\b',message,re.I))
+        actors={bot['bot_id'] for item in scoped if item.get('scope')=='read_portfolio'
+            and isinstance(item.get('data'),dict) and isinstance(item['data'].get('bots'),list)
+            for bot in item['data']['bots'] if isinstance(bot,dict) and type(bot.get('bot_id')) is int
+            and bot['bot_id']>0 and (not paper_only or bot.get('is_live') is not True)}
+        if len(actors)<2:return False
+        from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+        contract=getattr(prepared.response,'turn_contract',None) or {}
+        if ordinary_coach_recovery_subject(message,contract,current,tool_trace=tuple(prepared.response.tool_trace)):
+            return False
+        resolved=resolve_current_plan_sources(message,current,contract,previous=getattr(prepared,'previous_response',None),
+            owner_user_id=owner_user_id,conversation_id=conversation_id)
+        if resolved and resolved.get('status') in {'unique_current_parent','conflicting_relevant_sources'}:
+            if resolved.get('bot_bound'):
+                return False
+            # A verified immediate parent may still have one own bot even
+            # while a different parent's inventory membership is disputed.
+            parent_id=(resolved.get('parent') or {}).get('setup_id')
+            if resolved.get('origin')=='verified_previous_parent' and type(parent_id) is int:
+                parent_actors={bot['bot_id'] for item in scoped if item.get('scope')=='read_portfolio'
+                    and isinstance(item.get('data'),dict) and isinstance(item['data'].get('bots'),list)
+                    for bot in item['data']['bots'] if isinstance(bot,dict) and type(bot.get('bot_id')) is int
+                    and bot['bot_id']>0 and type(bot.get('setup_id')) is int and bot['setup_id']==parent_id
+                    and (not paper_only or bot.get('is_live') is not True)}
+                if len(parent_actors)==1:
+                    return False
+        return True
+
     def finalize(result):
+        unresolved_bot = generic_bot_choice_needed() if (getattr(prepared,'proposal_analysis',None) is None
+            and facts.action_polarity in {'read','evaluate'} and not mutation_requested) else False
         if (result.status != 'unavailable' and getattr(prepared, 'proposal_analysis', None) is None
                 and facts.action_polarity in {'read','evaluate'} and not mutation_requested
                 and re.search(r'\b(?:plan\w*|setup\w*|strateg\w*|bot\w*|positie\w*|position\w*|portefeuille|portfolio)\b',message,re.I)
-                and current_owner_source_conflicts(current,question=partial_question)):
+                and (current_owner_source_conflicts(current,question=partial_question) or unresolved_bot)):
             # This final boundary applies to every completing recovery path.
             # Retain independent plan/score facts, never a contradicted bot join
             # or a Paper valuation from an explicitly Live source declaration.
             independent = conflict_safe_read_evidence(partial_question,current)
-            if result.reason=='current_plan_source_resolved':
+            if not unresolved_bot and result.reason=='current_plan_source_resolved':
                 from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
                 resolved=resolve_current_plan_sources(message,current,getattr(prepared.response,'turn_contract',None) or {},
                     previous=getattr(prepared,'previous_response',None),owner_user_id=owner_user_id,conversation_id=conversation_id)
@@ -2163,11 +2200,14 @@ def _minimal_read_answer(
                 lines=[]
             if re.search(r'automatische\s+stop|stopbescherming|actieve\s+stoporder',message,re.I):
                 lines.append('Dit bevestigt geen automatische stopbescherming; ook de valuta van een eventueel stopniveau is hiermee niet bevestigd.')
-            question = 'Wil je de koppeling tussen het opgeslagen plan en de botgegevens opnieuw laten controleren?'
-            text = '\n'.join(['De gelezen plan- en botgegevens spreken elkaar tegen.', *lines,
+            question = ('Welke opgeslagen bot bedoel je? Er zijn meerdere passende bots in je account.' if unresolved_bot
+                else 'Wil je de koppeling tussen het opgeslagen plan en de botgegevens opnieuw laten controleren?')
+            reason='current_owner_bot_ambiguous' if unresolved_bot else 'current_owner_sources_conflict'
+            heading='Ik kan nog niet vaststellen welke van je bots je bedoelt.' if unresolved_bot else 'De gelezen plan- en botgegevens spreken elkaar tegen.'
+            text = '\n'.join([heading, *lines,
                 'Ik behandel deze afzonderlijke feiten daarom niet als één bewezen koppeling.', question])
-            return FinnResponsesVerifiedAnswer('clarification_required',text,'current_owner_sources_conflict',current,
-                clarification={'question':question,'reason':'current_owner_sources_conflict','choices':[]})
+            return FinnResponsesVerifiedAnswer('clarification_required',text,reason,current,
+                clarification={'question':question,'reason':reason,'choices':[]})
         return result
 
     from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
