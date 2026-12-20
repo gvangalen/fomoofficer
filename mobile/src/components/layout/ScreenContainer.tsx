@@ -47,12 +47,12 @@ export function ScreenContainer({
 
   if (!scroll) {
     return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
         <View
           style={[
             styles.staticContent,
             { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background },
-            edgeToEdge && { paddingHorizontal: 16 },
+            edgeToEdge && { paddingHorizontal: 12 },
           ]}
         >
           <DesktopWorkspaceFrame>{children}</DesktopWorkspaceFrame>
@@ -62,14 +62,14 @@ export function ScreenContainer({
   }
 
   return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: appearance === 'light' ? '#F3F6FB' : colors.background }]}>
       <ScrollView
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
           { paddingBottom: Math.max(contentInsetBottom, 156 + insets.bottom) },
-          edgeToEdge && { paddingHorizontal: 16 },
+          edgeToEdge && { paddingHorizontal: 12 },
         ]}
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     gap: 8,
     minWidth: '100%',
     width: '100%',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingTop: 20,
   },
   scroll: {
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: '100%',
     width: '100%',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingTop: 20,
   },
 });
