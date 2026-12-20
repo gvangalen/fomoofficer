@@ -1,0 +1,50 @@
+{
+  "frontend_tree": "4dbbca1134af8ae542fb08b784929ea3400dfec5",
+  "results": [
+    {
+      "command": "npm run typecheck",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-typecheck.log"
+    },
+    {
+      "command": "npm run lint:i18n",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-lint-i18n.log"
+    },
+    {
+      "command": "npm run test:i18n",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-test-i18n.log"
+    },
+    {
+      "command": "npm run test:commands",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-test-commands.log"
+    },
+    {
+      "command": "npm run test:proposals",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-test-proposals.log"
+    },
+    {
+      "command": "npm run test:setups",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-test-setups.log"
+    },
+    {
+      "command": "npm run audit:high",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-audit-high.log"
+    },
+    {
+      "command": "npm run build",
+      "exit_code": 0,
+      "log": "/tmp/cfo-context-parity-integrated-92c-frontend-build.log"
+    }
+  ],
+  "generated_export": {
+    "archive": "/tmp/cfo-context-parity-integrated-92c-frontend-build-out.tar.gz",
+    "sha256": "64515c49c6e1e8cc457fc0d4b2b92c5afe7316aeb2f2730f4a795f30e9941715",
+    "restored": "exact tracked92c out; only newly generated untracked outfiles removed after archive; source tree retained byteequal92c"
+  }
+}

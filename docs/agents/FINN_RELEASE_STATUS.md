@@ -6,6 +6,15 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen5c17 — full backend BLOCKED; exact-pair read-target correction pending
+
+Exact application source `5c17de92e815b898b467a1e729946ccbfe6762f7`, branch `codex/cfo-typed-decision-conflict`, is clean and has independent [QA](../operations/cfo-context-parity-source-qa-5c17de92e.md) **NO_BLOCKER_SOURCE** (87 tests) and [Security/Architecture](../operations/cfo-context-parity-security-architecture-5c17de92e.md) **scoped CLEARED** (50 tests). The complete producer-to-finalizer bot/cash case completes with only requested verified facts; missing/conflicting/mode/extra-topic and same-event status/history conflict controls remain bounded, including when optional inventory is unavailable. Author12-module514tests passed. These are source checks, not provider or live acceptance.
+
+The [whole canonical worker command](../operations/cfo-context-parity-worker-gate-5c17de92e.json) is terminal CLI0:18/18contracts,28registry and all SmartDCA/Calendar migration, confirmation and replay checks PASS; broker orders/Livebots/Livecalls/production connections0. Artifact SHA256 `e60ceaa6eabddce8a42daff9c8c651c435a395f4c61f9b254285157df4cb1135`. The [fresh complete backend](../operations/cfo-context-parity-backend-gate-5c17de92e.json) is terminal CLI1:1failed/9,659passed/11existing skips/2,839warnings/486.73s. The original exact-pair positive read-target assertion fails: ownerBTC/USDT bot/setup is known but optional quantity is absent, so the new unique-held helper returnsNone instead of the exact requestedUSDT read subject. The siblingEUR negative stillpasses. Original assertions remain unchanged. Source reviews/worker passes do not waive this fullbackend regression. No provider100/PR/deploy; a separate successor repairs explicit exact-pair enrichment without weakening implicit held-position proof or siblingquote boundaries. The [local proof](../operations/cfo-context-parity-local-source-proof-5c17de92e.json) records clean Git, actual API72057/worker72056 process cwd and HTTP200/local_finn. Build metadata is unknown; this proves process cwd/health, not independent loaded-byte attestation or production identity. Existing local PostgreSQL/Redis volumes and queues were retained; no reset, downgrade or production migration.
+
+Frontend/mobile/ops/.github remain byte-identical to released main92c; [all eight frontend scripts](../operations/cfo-context-parity-frontend-gates-92c.json) passed on frontendtree4dbbca1134af8ae542fb08b784929ea3400dfec5. The generated development export was archived, then tracked92c bytes restored. All54journeys/100questions, rubric, runner and original19assertions remain unchanged. No new CFO PR/CI/deploy/live acceptance. Main/deploy remains reserved by root; production stays on the separately accepted bounded client release92c. This evidence worktree is docs-only relative to the application pin and does not change the running source.
+
+
 ### Frozen 5c5 — same-decision source conflict blocks release
 
 Pin `5c5c68b4c565cf53c66f6b3806ee5d21f3361b67` remains **NOT CLEARED**.
