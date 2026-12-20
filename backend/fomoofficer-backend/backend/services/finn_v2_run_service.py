@@ -2027,6 +2027,59 @@ def _plain_strategy_guided_mode_transition(
     )
 
 
+def _verified_journey_strategy_collecting_without_rule(
+    *, prepared: FinnResponsesFrontDoorResult, context: dict, run_id: str,
+    run_message: str, expanded_message: str, owner_user_id: int,
+    owner_setup_name: str, rule_block: dict,
+) -> bool:
+    """Keep the confirmed setup's empty strategy draft after a bare yes.
+
+    This proves only that no new strategy rule was requested on this turn.
+    Missing fields, proposal confirmation and all execution gates remain.
+    """
+    if (not owner_setup_name or rule_block
+            or not re.fullmatch(r"(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)",
+                                str(run_message or "").strip(), re.I)
+            or prepared.response.response_id != f"verified-journey-next-{run_id}"
+            or len(prepared.response.tool_trace) != 1):
+        return False
+    trace = prepared.response.tool_trace[0]
+    if (trace.get("name") != "verified_journey_next_step"
+            or trace.get("status") != "completed"
+            or (trace.get("result") or {}).get("operation_id") != "create_strategy"):
+        return False
+    journey = dict(context.get("verified_journey_affirmative") or {})
+    action = dict(context.get("immediate_previous_action_result") or {})
+    setup_id = journey.get("setup_id")
+    if (context.get("strict_immediate_action_lineage") is not True
+            or journey.get("operation_id") != "create_strategy"
+            or type(setup_id) is not int or setup_id <= 0
+            or action.get("owner_user_id") != owner_user_id
+            or action.get("operation_id") != "create_setup"
+            or action.get("result_status") != "succeeded"
+            or str(action.get("entity_id") or "") != str(setup_id)
+            or (action.get("canonical_entity") or {}).get("strategy_id")):
+        return False
+    selected = getattr(prepared, "proposal_analysis", None)
+    plan = getattr(selected, "request_plan", None)
+    if getattr(plan, "operation_id", None) != "create_strategy":
+        return False
+    state = dict(getattr(plan, "operation_state", None) or {})
+    collected = dict(state.get("collected_inputs") or {})
+    sources = dict(state.get("input_sources") or {})
+    return bool(
+        state.get("status") == "collecting"
+        and not _strategy_rule_is_unencoded(expanded_message)
+        and state.get("guided_history_truncated") is False
+        and state.get("original_request") == expanded_message
+        and state.get("guided_user_messages") == [expanded_message]
+        and collected.get("setup_id") == setup_id
+        and set(collected) <= {"setup_id", "symbol"}
+        and sources.get("setup_id") == "verified_owner_target"
+        and state.get("state_revision") == 1
+    )
+
+
 def _simple_coach_experiment_enabled() -> bool:
     return (
         os.getenv("APP_ENV") == "local_finn"
@@ -7544,6 +7597,13 @@ class FinnV2RunService:
                             elif _plain_strategy_guided_mode_transition(
                                 guided_messages, owner_setup_name=owner_setup_name,
                                 strategy_name=str(strategy_inputs.get("name") or ""),
+                            ):
+                                coverage = "none"
+                            elif _verified_journey_strategy_collecting_without_rule(
+                                prepared=prepared, context=context, run_id=run_id,
+                                run_message=run_message, expanded_message=message,
+                                owner_user_id=user_id, owner_setup_name=owner_setup_name,
+                                rule_block=strategy_rule_block,
                             ):
                                 coverage = "none"
                             elif guided_origin and _strategy_rule_is_unencoded(guided_origin):

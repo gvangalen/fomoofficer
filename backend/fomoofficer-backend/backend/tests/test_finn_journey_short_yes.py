@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 
 from backend.services.finn_v2_execution_service import FinnV2ExecutionService
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
@@ -8,6 +9,7 @@ from backend.services.finn_v2_run_service import (
     _complete_named_guided_strategy_proposal,
     _verified_feed_strategy_affirmative_message,
     _verified_journey_affirmative_message,
+    _verified_journey_strategy_collecting_without_rule,
 )
 
 
@@ -95,6 +97,58 @@ def test_verified_short_yes_selects_next_contract_without_model_owned_parent():
     assert plan.operation_id == "create_strategy"
     assert plan.operation_state.get("collected_inputs", {}).get("setup_id") == 17
     assert prepared.response.response_id_reusable is False
+
+
+def test_postselection_short_yes_keeps_verified_parent_when_rule_review_is_unavailable():
+    context = _context("create_setup")
+    context["verified_journey_affirmative"] = {
+        "operation_id": "create_strategy", "setup_id": 17,
+    }
+    message = ("Bereid een strategie voor mijn bestaande BTC/USDT-setup met ID 17 voor. "
+               "Maak geen nieuwe setup. Vraag naar ontbrekende keuzes en leg de strategie ter bevestiging voor.")
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=42,
+                                   run_id="journey-rule-gate", model_led_coach=True)
+    prepared = asyncio.run(front.run(message=message, instructions="",
+        conversation_context=context, verified_asset="BTC", locale="nl"))
+    state = prepared.proposal_analysis.request_plan.operation_state
+    assert state["status"] == "collecting"
+    assert state["collected_inputs"]["setup_id"] == 17
+    assert "name" in state["missing_required_inputs"]
+    assert _verified_journey_strategy_collecting_without_rule(
+        prepared=prepared, context=context, run_id="journey-rule-gate",
+        run_message="ja", expanded_message=message, owner_user_id=42,
+        owner_setup_name="Matrix Nieuwe Setup", rule_block={})
+
+    for changed in (
+        {"owner_user_id": 43},
+        {"run_message": "ja, koop alleen als RSI onder 30 staat"},
+        {"rule_block": {"original_message": "koop alleen als RSI onder 30 staat"}},
+        {"run_id": "another-run"},
+        {"owner_setup_name": ""},
+    ):
+        arguments = dict(prepared=prepared, context=context,
+            run_id="journey-rule-gate", run_message="ja", expanded_message=message,
+            owner_user_id=42, owner_setup_name="Matrix Nieuwe Setup", rule_block={})
+        arguments.update(changed)
+        assert not _verified_journey_strategy_collecting_without_rule(**arguments)
+    for changed in (
+        {"strict_immediate_action_lineage": False},
+        {"verified_journey_affirmative": {"operation_id": "create_strategy", "setup_id": 18}},
+        {"immediate_previous_action_result": {**context["immediate_previous_action_result"],
+            "operation_id": "update_setup"}},
+        {"immediate_previous_action_result": {**context["immediate_previous_action_result"],
+            "canonical_entity": {"strategy_id": 44}}},
+    ):
+        assert not _verified_journey_strategy_collecting_without_rule(
+            prepared=prepared, context={**context, **changed}, run_id="journey-rule-gate",
+            run_message="ja", expanded_message=message, owner_user_id=42,
+            owner_setup_name="Matrix Nieuwe Setup", rule_block={})
+    unsafe = deepcopy(prepared)
+    unsafe.proposal_analysis.request_plan.operation_state["collected_inputs"]["entry_signal"] = "RSI < 30"
+    assert not _verified_journey_strategy_collecting_without_rule(
+        prepared=unsafe, context=context, run_id="journey-rule-gate",
+        run_message="ja", expanded_message=message, owner_user_id=42,
+        owner_setup_name="Matrix Nieuwe Setup", rule_block={})
 
 
 def test_short_yes_rejects_combined_or_resolved_journey(monkeypatch):
