@@ -290,3 +290,18 @@ def test_legacy_stock_bot_without_quote_requires_exact_current_parent_and_strate
     if bad=='market':bot['market_id']=3
     scoped=exact_pair_read_evidence(tuple(rows),'AAPL','Wat vind je van mijn AAPL/USD-plan?')
     assert any(r['scope']=='read_linked_bot' for r in scoped) is (bad is None)
+
+
+@pytest.mark.parametrize('drift',[False,True])
+def test_repeated_position_reads_require_every_complete_inventory_to_keep_the_parent_link(drift):
+    q='Wat betekent mijn SOL/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.'
+    first=current_rows()
+    inventory=next(r['data'] for r in first if r['scope']=='read_saved_setup_inventory')
+    inventory['setups'][0].update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],
+        linked_strategies=[dict(strategy_id=11,name='Eigen strategie')])
+    next(r['data'] for r in first if r['scope']=='read_portfolio')['environment']='paper'
+    second=deepcopy(first)
+    if drift:next(r['data'] for r in second if r['scope']=='read_saved_setup_inventory')['setups'][0]['linked_bots']=[]
+    proof=ordinary_coach_recovery_subject(q,contract(q),tuple(first+second),tool_trace=(
+        {'result':{'results':first}}, {'result':{'results':second}}))
+    assert bool(proof) is (not drift)

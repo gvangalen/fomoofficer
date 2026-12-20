@@ -1591,6 +1591,25 @@ def _ordinary_current_request_consumed(text: str, aliases: str, *, continued: bo
     return bool(clauses) and all(any(re.fullmatch(form, clause, re.I) for form in forms) for clause in clauses)
 
 
+def _ordinary_inventory_rows(evidence, *, asset: str, pair: str | None):
+    """All complete covering snapshots must agree on relevant owner contents."""
+    inventories=[r['data'] for r in evidence if r.get('scope')=='read_saved_setup_inventory'
+                 and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
+    if not inventories or any(
+            row.get('complete') is not True
+            or not isinstance(row.get('setups'),list)
+            or row.get('setup_count') != len(row.get('setups') or [])
+            or row.get('asset_filter') not in (None,asset)
+            or row.get('timeframe_filter') is not None
+            or row.get('quote_currency_filter') not in ((None,pair.split('/')[1]) if pair else (None,))
+            for row in inventories):
+        return None
+    snapshots = [[r for r in inventory['setups'] if isinstance(r,dict)
+                  and r.get('symbol')==asset and (pair is None or r.get('pair')==pair)]
+                 for inventory in inventories]
+    return snapshots[0] if all(rows==snapshots[0] for rows in snapshots) else None
+
+
 def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                                     evidence: tuple[dict[str, Any], ...], *,
                                     tool_trace: tuple[dict[str, Any], ...] = (),
@@ -1663,7 +1682,8 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             *((call.get('result') or {}) for call in tool_trace))
         if (resolved := position_plan_inventory_target(question, projection,
             asset=asset,quote=str(setups[0].get('quote_currency') or '')))]
-    if position_targets and all(target == position_targets[0] for target in position_targets):
+    if (position_targets and all(target == position_targets[0] for target in position_targets)
+            and _ordinary_inventory_rows(scoped,asset=asset,pair=setups[0].get('pair')) is not None):
         position_target = position_targets[0]
         from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
         portfolios = [r['data'] for r in scoped if r.get('scope')=='read_portfolio'
@@ -1728,29 +1748,10 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
         return None
     if not _ordinary_current_request_consumed(q, aliases, continued=continued_setup_id == sid):
         return None
-    inventories=[r['data'] for r in scoped if r.get('scope')=='read_saved_setup_inventory'
-                 and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
     if not explicit_id and continued_setup_id != sid:
-        explicit_pair = bool(positive_trading_pair_mentions(question))
-        if not inventories or any(
-                row.get('complete') is not True
-                or not isinstance(row.get('setups'),list)
-                or row.get('setup_count') != len(row.get('setups') or [])
-                or row.get('asset_filter') not in (None,asset)
-                or row.get('timeframe_filter') is not None
-                or row.get('quote_currency_filter') not in (
-                    (None,setups[0].get('quote_currency')) if explicit_pair else (None,))
-                for row in inventories):
-            return None
-        requested_rows = [[r for r in inventory.get('setups') or [] if isinstance(r,dict)
-                           and r.get('symbol')==asset
-                           and (not explicit_pair or r.get('pair')==setups[0].get('pair'))]
-                          for inventory in inventories]
-        # Global and asset-filtered complete projections may describe the same
-        # owner subject. Compare all relevant contents, never filter labels or
-        # merely the last/default singleton. Any changed/extra parent refuses.
-        matching = requested_rows[0]
-        if any(rows != matching for rows in requested_rows[1:]):
+        matching = _ordinary_inventory_rows(scoped, asset=asset,
+            pair=setups[0].get('pair') if positive_trading_pair_mentions(question) else None)
+        if matching is None:
             return None
         if named_references:
             # Names are not globally unique keys. Resolve all supplied owned

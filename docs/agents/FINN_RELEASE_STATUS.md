@@ -57,6 +57,14 @@ cost as well as score wording. Immediate owner-bound personal follow-ups require
 fresh sources. Focused473plusstock5pass; shared2617pass; fresh final gates pending.
 No protected/prod writes by Build and no candidate/deployment/live acceptance.
 
+Frozen da04c284e source review: Security scoped no-blocker/148tests;
+Architecture NOT CLEARED because a later inventory call losing the parent link
+could be ignored when only successful position-target projections were compared.
+Own regression reproduced1failed/1passed. Corrective development shares one
+complete relevant inventory-content comparison before both position and ordinary
+identity recovery; a changed/missing linked bot now refuses. Original strict
+same-call duplicate-read tests remain unchanged. No provider on da04, no release.
+
 ## Retained preceding local integration history
 
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or
