@@ -176,18 +176,22 @@ def test_stop_question_does_not_keep_unverified_active_protection(monkeypatch,cl
 
 
 @pytest.mark.parametrize('bad',[None,'event_as_record','record_as_event','wrong_bot','missing_event','conflict','amount','link','pair'])
-def test_paper_fill_clock_claims_use_their_own_event_or_record(bad):
+@pytest.mark.parametrize('linked',[False,True])
+def test_paper_fill_clock_claims_use_their_own_event_or_record(bad,linked):
     from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
     fill=dict(execution_id=81,bot_id=304,filled_amount_eur=10,decision_id=None,pair=None,executed_at='2026-11-27T09:09:17+00:00',
         execution_recorded_at='2026-12-20T10:43:15+00:00',execution_time_basis='paper_order_ledger_last_execute')
     rows=[dict(scope='read_review_history',status='completed',data=dict(paper_fills=[fill]))]
     event='In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 304 voor €10,00 op 2026-11-27 10:09:17 CET, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar.'
+    if linked:
+        fill['decision_id']=123
+        event=event.replace('zonder vastgelegde besliskoppeling','met een eigen vastgelegde beslisreferentie; de gevraagde historische koppeling moet apart worden gecontroleerd')
     record='Het uitvoeringsrecord van bot 304 is geregistreerd op 2026-12-20 11:43:15 CET; dat registratiemoment is niet het handelsmoment.'
     if bad=='event_as_record':event=event.replace('2026-11-27 10:09:17','2026-12-20 11:43:15')
     if bad=='record_as_event':record=record.replace('2026-12-20 11:43:15','2026-11-27 10:09:17')
     if bad=='wrong_bot':fill['bot_id']=305
     if bad=='amount':fill['filled_amount_eur']=9.88
-    if bad=='link':fill['decision_id']=123
+    if bad=='link':fill['decision_id']=None if linked else 123
     if bad=='pair':fill['pair']='BTC/USDT'
     if bad=='missing_event':fill['executed_at']=None
     if bad=='conflict':rows.append(dict(scope='read_review_history',status='completed',data=dict(paper_fills=[{**fill,'executed_at':'2026-11-28T09:09:17+00:00'}])))

@@ -308,12 +308,15 @@ def _paper_fill_clock_clause(clause: str, evidence: tuple[dict[str, Any], ...]) 
     Repeated observations must agree before the distinct clock is accepted.
     """
     event = re.fullmatch(r"In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot (\d+) "
-        r"voor €(?P<amount>[\d.,]+) op [^\n]+, (?:zonder vastgelegde besliskoppeling|"
+        r"voor €(?P<amount>[\d.,]+) op 20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (?:UTC|CET|CEST), (?:zonder vastgelegde besliskoppeling|"
         r"met een eigen vastgelegde beslisreferentie; de gevraagde historische koppeling moet apart worden gecontroleerd) "
         r"en (?:zonder vastgelegd orderpaar|met een afzonderlijk opgeslagen orderpaar)\.?", clause)
-    record = re.fullmatch(r"Het uitvoeringsrecord van bot (\d+) is geregistreerd op [^;\n]+", clause.rstrip('.'))
+    record = re.fullmatch(r"Het uitvoeringsrecord van bot (\d+) is geregistreerd op 20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (?:UTC|CET|CEST)", clause.rstrip('.'))
     match = event or record
     if match is None:
+        if (re.match(r"(?:In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking|Het uitvoeringsrecord van bot)\b", clause)
+                and (_DATED_MOMENT.search(clause) or _ZONED_CLOCK.search(clause))):
+            return False
         return None
     bot_id = int(match.group(1))
     fills = {}
@@ -417,7 +420,7 @@ def _bot_decision_clocks_supported(
                              and re.search(r"\b(?:actuele|huidige|laatste|nieuwste|vandaag|nu|latest|current|"
                                            r"(?:bot)?check\w*)\b", question, re.I))
     for clause in re.split(
-        r"(?<=[.!?])[\"”’]*\s+|\n+|;\s*|,\s*(?:maar|terwijl|but|however)\s+|"
+        r"(?<=[.!?])[\"”’]*\s+|\n+|;(?!\s*de gevraagde historische koppeling moet apart worden gecontroleerd\b)\s*|,\s*(?:maar|terwijl|but|however)\s+|"
         r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)",
         answer, flags=re.I,
     ):
