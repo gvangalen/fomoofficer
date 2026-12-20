@@ -1,0 +1,60 @@
+{
+  "source_sha": "ecdadb04a3e24037036e2cd73a8ca3fa85a30023",
+  "worktree": "/Users/gvangalen/.codex/worktrees/cfo-known-context-fill-nonempty/fomoofficer",
+  "git_clean": true,
+  "backend": {
+    "passed": 9584,
+    "skipped_existing": 11,
+    "warnings": 2839,
+    "duration_seconds": 458.3,
+    "cli_exit": 0,
+    "log_sha256": "92bb8ed85503dabc4eb08556e64d9a34712222741fdaabb2a56a9e91914362a4"
+  },
+  "whole_worker": {
+    "action_contracts_passed": 18,
+    "action_contracts_total": 18,
+    "registry_tests": 28,
+    "smart_dca_and_calendar_extras": "terminal_pass",
+    "cli_exit": 0,
+    "broker_orders": 0,
+    "live_calls": 0,
+    "production_connections": 0,
+    "artifact_sha256": "b58d7224c7e31d7e0e98ababb99c34e551c6d8b22d70b83ac9b130d1a45addc3"
+  },
+  "source_reviews": {
+    "qa": "NO_BLOCKER_SOURCE",
+    "qa_report_sha256": "4c9bb982180b2c7798f2a63aa4e597971146a218151a74c4647728a38d295ff9",
+    "security_structural": "SCOPED_CLEARED",
+    "security_report_sha256": "2ff846ea28591e782e3e86cbff111373d0b62e1dbba890a6a2259a3b1e474355"
+  },
+  "frontend": {
+    "tree": "a86e8589c2f3065269189ed8d0b1acec091742e1",
+    "identical_main_f5_and_577_evidence": true,
+    "seven_script_results": "allCLI0",
+    "artifact_sha256": "3400654f5de4a8a9fc9fcde0f725e637eea815ad699d64d0e0250ad48fa2f467",
+    "fresh_CI_still_required": true
+  },
+  "provider_full84": {
+    "status": "TERMINAL_ACCEPTED_LOCAL84/84_INDEPENDENT;RAW80/84CLI1_UNCHANGED",
+    "turns": 84,
+    "raw_passed": 80,
+    "cli_exit": 1,
+    "technical_checks": "10flags84/84true",
+    "artifact_sha256": "4f68b4938d6911d41548baaaa0ff94379b6df16be5ac75496f03f412948eafe1",
+    "artifact": "/tmp/cfo-six-provider-full84-ecdadb04a.json",
+    "independent_report": "/tmp/cfo-six-provider-full84-ecdadb04a-qa.md",
+    "independent_passed": 84,
+    "independent_report_sha256": "4fe1d1f2f83382aa278004ad245fd4daad6ba980f8e5fd9bcdcee63c8ac2c86b",
+    "independent_report_sha256_basis": "Original unmodified QA export, retained in raw_git_ref of cfo-six-report-copy-provenance-20261220.json",
+    "versioned_independent_report_sha256": "5d3ffc3ba4e1868a8dafe1ac08b1e0cc7e79f82e0933e8f4fac7b623445beb2f"
+  },
+  "ci": "NOT_STARTED",
+  "deploy": "NOT_STARTED",
+  "live_qa": "NOT_STARTED",
+  "limits": [
+    "B34 historical execution-to-position attribution unverified",
+    "EN/DE safe fallback is not complete multilingual history rendering",
+    "local build health SHA unknown: cleanGit and actualprocesscwd proof only",
+    "no universal coach acceptance"
+  ]
+}

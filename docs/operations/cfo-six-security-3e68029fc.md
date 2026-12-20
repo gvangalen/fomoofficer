@@ -1,0 +1,15 @@
+# Security and structural source review — 3e68029fc
+
+**Pin:** `3e68029fc334ef680fa73a7340cf814879454423`, clean worktree `/Users/gvangalen/.codex/worktrees/cfo-known-context-journey-final/fomoofficer`. Read-only incremental review against previously cleared Paper-fill source boundary `842bc330ae76550f1922f027fafb8618b3e8682b`.
+
+## Verdict: scoped source clearance
+
+The new `_verified_journey_strategy_collecting_without_rule` is a narrow classification of an empty strategy draft after a bare affirmative reply. It does **not** create or confirm a strategy or bypass missing fields. It is called only in the existing strategy rule-coverage gate and can set coverage to `none` only when the raw user message is an exact short affirmative, the response has the server-built `verified-journey-next-<current run>` marker and sole completed `verified_journey_next_step` trace, the immediately preceding persisted action is a successful `create_setup` for the same owner and exact setup ID, and the fresh proposal state is first-revision `collecting` for `create_strategy`. The state must contain only server-verified setup ID and optional symbol, exactly the server-expanded first message, no truncated guided history, no strategy rule block, and no unencoded rule in that message. The caller re-reads the setup through owner-scoped repository lookup before considering this branch.
+
+The `verified-journey-next` marker is emitted by the front door's deterministic next-step branch using the current run ID, not by normal provider prose. The lineage context is projected from the immediately preceding persisted runtime contract; a stale, foreign-owner, failed, other-operation, or combined setup-and-strategy result does not satisfy the helper. The raw `ja, koop ...` or any extra constraint fails the full-message match. The existing proposal validation, missing-input questions, confirmation, and execution gates remain downstream and unchanged. No new action, auth permission, tool, storage contract, or public endpoint was added.
+
+The new negative tests cover foreign owner, changed run marker, different previous action, mismatched parent ID, already-linked strategy, rule block, nonbare user input, and collected entry signal. My exact-pin targeted run passed 96 tests across `test_finn_journey_short_yes.py`, `test_cfo_parent_identity_and_fill_clocks.py`, and `test_cfo_public_wrong_zone_answers.py`; the journey file alone passed 8 tests. Architecture's separate 21 focused case count and any later provider/backend/worker/live results are not my measurements.
+
+## Structural conclusion and bound
+
+The exception changes the interpretation of one first-turn collecting draft, not the action boundary. Its provenance is tied to current run marker, immediate same-owner action lineage, and verified parent state; rule-bearing user text remains subject to ordinary coverage review. The Paper-fill source-only boundary from `842` is unchanged. This source clearance does not establish that the full end-to-end journey or live deployment passes independent QA.

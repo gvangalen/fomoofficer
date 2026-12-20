@@ -1869,6 +1869,11 @@ class FinnResponsesFrontDoor:
             "pair and the report date if that score is in the report read. If "
             "it is absent, explicitly say the saved numeric score is unavailable; "
             "do not fill it from a later current score. "
+            "For Paper fills, keep execution_recorded_at, order_created_at/order_updated_at and "
+            "ledger_first_execution_at/ledger_last_execution_at separate. If execution_time_zone_verified is false, explicitly qualify the legacy UTC convention: original timezone is unproved, never a proved exchange execution time. execution_time_basis declares "
+            "whether executed_at is an owner/order-bound Paper-ledger event; an execution-record creation "
+            "time is not a trade event. source=unlinked means no decision link, not proof of manual origin. "
+            "Never infer a manual action, historical market or advice-to-fill link from a missing decision ID. "
             "Keep the oldest indicator source moment distinct from the latest "
             "market quote and the report date in your reasoning. Mention those "
             "clocks to the trader when asked about provenance or freshness, or "
@@ -2095,6 +2100,8 @@ class FinnResponsesFrontDoor:
         explicitly different asset always take precedence over that hint.
         """
         if (workspace_hints.get("page") != "/bot" or len(mentioned_assets) > 1
+                or self._has_explicit_bot_name(message)
+                or not self._page_bot_reference_is_unqualified(message)
                 or re.search(r"\b(?:ander(?:e|en)?|other|another|anderes?)\b", message, re.I)):
             return None
         raw_bot_id = workspace_hints.get("bot_id")
@@ -2132,8 +2139,30 @@ class FinnResponsesFrontDoor:
                 or int(setup.get("dca_day") or 0) not in mentioned_days
             ):
                 return None
+            owner_setups = await resolver.setups.get_user_setups(self.user_id)
+            if mentioned_days and not self._refers_to_open_bot(message):
+                # A weekday plan is not a bot identity. Prove a unique current
+                # owner plan before following the page's lineage. The existing
+                # repository caps this list at 200; reaching that cap cannot
+                # prove uniqueness beyond the returned window.
+                if len(mentioned_days) != 1 or len(owner_setups) >= 200:
+                    return None
+                matching_ids = []
+                for row in owner_setups:
+                    if str(row.get("dca_frequency") or "").lower() != "weekly":
+                        continue
+                    day = row.get("dca_day")
+                    if type(day) is not int or day not in range(1, 8):
+                        return None
+                    if day in mentioned_days:
+                        identity = row.get("setup_id", row.get("id"))
+                        if type(identity) is not int or identity <= 0:
+                            return None
+                        matching_ids.append(identity)
+                if matching_ids != [int(strategy["setup_id"])]:
+                    return None
             named_objects = (
-                [("setup", dict(row)) for row in await resolver.setups.get_user_setups(self.user_id)]
+                [("setup", dict(row)) for row in owner_setups]
                 + [("strategy", dict(row)) for row in await resolver.strategies.query_strategies(self.user_id, {})]
                 + [("bot", dict(row)) for row in await resolver.bots.get_bot_configs(self.user_id)]
             )
@@ -2151,10 +2180,129 @@ class FinnResponsesFrontDoor:
         return {"bot_id": bot_id}
 
     @staticmethod
+    def _page_bot_reference_is_unqualified(message: str) -> bool:
+        """Prove the whole request preserves an unnamed page subject.
+
+        This is conservative page-hint authority, not the general language
+        resolver. Every clause must be consumed; unknown language/identity
+        belongs to the ordinary owner resolver rather than the open page.
+        """
+        from backend.services.asset_catalog_service import resolve_catalog_symbol
+
+        state = r"(?:actief|gepauzeerd|handmatig|automatisch|geblokkeerd|active|paused|manual|automatic|blocked|aktiv|pausiert)"
+        page_anchor = (
+            r"(?:heb\s+ik\s+op\s+(?:deze\s+pagina|dit\s+scherm)\s+open|"
+            r"die\s+ik\s+hier\s+(?:bekijk|open\s+heb)|hier(?:\s+open)?|here|"
+            r"op\s+(?:deze\s+pagina|dit\s+scherm|mijn\s+scherm)|"
+            r"on\s+(?:this\s+page|this\s+screen)|auf\s+(?:dieser\s+seite|diesem\s+bildschirm))"
+        )
+        property_questions = (
+            r"(?:aan|bij)\s+welke\s+strategie\s+is\s+hij\s+gekoppeld",
+            r"kan\s+hij\s+(?:nu\s+)?een\s+Paper[-\s]?order\s+plaatsen",
+            r"wat\s+betekent\s+(?:dat|dit|hij)\s+voor\s+mijn\s+(?:plan|positie|strategie)",
+            r"wat\s+(?:is|zijn)\s+(?:zijn|de)\s+(?:status|strategie|setup|voorwaarden)",
+            rf"waarom\s+(?:is|staat)\s+hij\s+(?:nu\s+)?{state}",
+            r"hoe\s+(?:past|werkt)\s+(?:hij|dit|dat)\s+(?:bij|voor)\s+mijn\s+plan",
+            r"noem\s+zijn\s+naam\s+en\s+gekoppelde\s+strategie",
+            r"welke\s+strategie\s+hoort\s+(?:erbij|hierbij)",
+        )
+        report = r"(?:zegt|meldt|geeft|koopt|kocht|maakt|doet|blijft|werkt|heeft|had|says|reports|buys|bought|has|sagt|meldet|kauft)"
+
+        def full(pattern, value):
+            return re.fullmatch(pattern, value, re.I) is not None
+
+        def report_payload(body):
+            body = re.sub(r"^(?:(?:dan|nu|nog|weer)\s+)?(?:(?:dat|that|dass)\s+)?", "", body, flags=re.I)
+            pronoun = r"(?:hij|zij|het|die|deze|he|she|it|er|sie)"
+            if full(rf"{pronoun}\s+(?:(?:nu|now)\s+)?{state}\s+(?:is|was|ist)", body):
+                return True
+            if full(rf"{pronoun}\s+(?:is|was|ist)\s+(?:(?:nu|now)\s+)?{state}", body):
+                return True
+            subject = r"(?:(?:de|het|the)\s+)?(?:actuele\s+)?(?:benchmark(?:gegevens|data|score)?|scores?|gegevens|data)"
+            missing = r"(?:ontbreekt|ontbreken|missing|unavailable|(?:niet|not)\s+(?:compleet|beschikbaar|complete|available)|onvoldoende)"
+            return full(rf"{subject}\s+(?:{missing}(?:\s+(?:is|zijn|are))?|(?:is|zijn|are)\s+{missing})", body)
+
+        reference = re.compile(
+            r"\b(?:(?:mijn|my|mein\w*|deze|dit|this|that|current|geopende)\s+"
+            r"(?:(?P<asset>[\w/]+)[-\s]+)?bot|(?:(?:de|the|der|welke)\s+)?bot)\b", re.I)
+        prefixes = (
+            r"", r"(?:waarom\s+)?(?:zegt|meldt)", r"(?:waarom|why|warum)\s+(?:kan|is)",
+            r"leg\s+uit\s+waarom", r"welke",
+            r"wat\s+betekent(?:\s+het\s+(?:laatste\s+)?besluit\s+van)?",
+        )
+        weekdays = "|".join(re.escape(word) for words in _WEEKDAY_REFERENCES.values() for word in words)
+        has_reference = False
+        for raw in re.split(r"[.!?;,]", message):
+            clause = re.sub(r"^en\s+", "", raw.strip(), flags=re.I)
+            if not clause:
+                continue
+            if full(r"(?:lees\s+alleen|alleen\s+uitleg)", clause):
+                continue
+            if any(full(pattern, clause) for pattern in property_questions):
+                continue
+            if full(rf"hoe\s+past\s+mijn\s+(?:{weekdays})(?:s?plan)(?:\s+bij\s+de\s+scores\s+en\s+mijn\s+portfolio)?", clause):
+                # The existing owner lineage resolver separately verifies the
+                # requested weekday against the selected saved schedule.
+                has_reference = True
+                continue
+            score = re.fullmatch(r"(?:mijn\s+)?(?P<asset>[A-Z0-9]+)(?:/[A-Z0-9]+)?[-\s]+score\s+is\s+beschikbaar", clause, re.I)
+            if score and resolve_catalog_symbol(score.group("asset")):
+                continue
+            refs = list(reference.finditer(clause))
+            if len(refs) != 1:
+                return False
+            ref = refs[0]
+            qualifier = ref.group("asset")
+            if qualifier and ("/" in qualifier or resolve_catalog_symbol(qualifier) is None):
+                return False
+            prefix, tail = clause[:ref.start()].strip(), clause[ref.end():].strip()
+            if not any(full(pattern, prefix) for pattern in prefixes):
+                return False
+            has_reference = True
+            anchor = re.match(rf"{page_anchor}\b", tail, re.I)
+            if anchor:
+                suffix = tail[anchor.end():].strip()
+                if (not suffix or full(rf"(?:is\s+)?{state}", suffix)
+                    or full(r"(?:nu|vandaag)\s+geen\s+(?:Paper[-\s]?)?(?:aankoop|order)\s+(?:uitvoeren|plaatsen)", suffix)
+                    or full(r"(?:nu\s+)?niet\s+(?:klaar|gereed)\s+is\s+om\s+op\s+papier\s+[A-Z0-9/]+\s+te\s+(?:kopen|verkopen)", suffix)):
+                    continue
+                return False
+            if not tail or full(r"(?:voor|over)\s+mijn\s+(?:plan|positie|strategie)", tail):
+                continue
+            if full(rf"(?:is|staat|ist)\s+(?:nu\s+)?{state}(?:\s+in\s+(?:handmatige|automatische)\s+modus)?", tail):
+                continue
+            if full(r"(?:nu|vandaag|gisteren|nog|hier|weer)", tail):
+                continue
+            reported = re.fullmatch(rf"{report}\s+(?P<body>.+)", tail, re.I)
+            if reported and report_payload(reported.group("body")):
+                continue
+            if full(rf"(?:waarom\s+)?{report}", prefix) and report_payload(tail):
+                continue
+            return False
+        return has_reference
+
+    @staticmethod
+    def _has_explicit_bot_name(message: str) -> bool:
+        # A supplied name has its own owner resolution, including a not-found
+        # result. Neither known nor unknown names inherit a page ID.
+        return bool(re.search(
+            r"\bbot\s+(?:(?:genaamd|geheten|heet|heette|heten|"
+            r"met\s+(?:de\s+)?naam|heeft\s+(?:de|als)\s+naam|"
+            r"(?:is\s+)?(?:called|named)|with\s+(?:the\s+)?name|has\s+(?:the\s+)?name|"
+            r"namens|heißt|heisst|genannt)\b|[‘'\"“])|"
+            r"\b(?:naam\s+van|name\s+of|name\s+von)\s+(?:(?:mijn|my|mein\w*)\s+)?"
+            r"(?:[\w/]+[-\s]+)?bot\s+(?:is|ist)\s+\S",
+            message, re.I) or re.search(r"\bbot\s+[A-Z][A-Za-z0-9_-]{2,}\b", message))
+
+    @staticmethod
     def _refers_to_open_bot(message: str) -> bool:
-        if re.search(r"\b(?:vergelijk\w*|compare\w*|vergleich\w*|ander(?:e|en)?|other|another)\b", message, re.I):
+        if (FinnResponsesFrontDoor._has_explicit_bot_name(message)
+                or not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message)
+                or re.search(r"\b(?:vergelijk\w*|compare\w*|vergleich\w*|ander(?:e|en)?|other|another)\b", message, re.I)):
             return False
         return bool(
+            re.search(r"\bmijn\s+(?:[\w/]+[-\s]+)?bot\b", message, re.I)
+            or
             re.search(r"\b(?:deze|dit|this|current|geopende)\s+bot\b", message, re.I)
             or re.search(
                 r"\b(?:de|the|der|die)\s+bot\b.{0,80}"
@@ -3339,6 +3487,7 @@ class FinnResponsesFrontDoor:
         named_personal_assets = mentioned_catalog_symbols(message)
         if hasattr(self, "reads"):
             self.reads.position_plan_request = None
+            self.reads.account_plan_question = message
             self.reads.named_personal_asset = (
                 next(iter(named_personal_assets)) if len(named_personal_assets) == 1 else None
             )
@@ -6093,12 +6242,13 @@ class FinnResponsesFrontDoor:
         from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
         if (is_read_only_turn and not pending_operation and coach_plan
                 and {"setup", "portfolio"}.issubset(coach_plan.topics)
-                and plan_pair and current_position_plan_request(message)):
+                and len(mentioned_assets) == 1 and current_position_plan_request(message)):
             # Server-owned request scope; never a model argument or page hint.
             # The normal read call resolves the position's current parent
             # before reading its plan, without a separate response route.
             self.reads.position_plan_request = {
-                "message": message, "asset": plan_pair[0], "quote": plan_pair[1],
+                "message": message, "asset": next(iter(mentioned_assets)),
+                "quote": plan_pair[1] if plan_pair else None,
             }
         if (is_read_only_turn and not pending_operation and not resuming_clarification
                 and coach_plan and coach_plan.personal_plan_advice
@@ -7031,8 +7181,11 @@ class FinnResponsesFrontDoor:
                 return False
             return bool(re.search(r"\b(deze|dit|die|genoemde|concept|voorstel|kaart|this|that|draft)\b", latest))
 
+        workspace_bot_supplement = None
+
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
             nonlocal selected, target_retry_used, relevance_retry_used, recommended_read_operation
+            nonlocal workspace_bot_supplement
             literal_owner_setup_choice_id = None
             if smart_dca_resumed and call.operation_id is not None:
                 return {"status": "unsupported", "reason": "smart_dca_read_only_continuation"}
@@ -8042,6 +8195,33 @@ class FinnResponsesFrontDoor:
                     }
                 else:
                     read_result = await self.reads(call)
+                if (visible_bot_reference and is_read_only_turn and not pending_operation
+                        and call.operation_id is None and not focused_bot_id(message, None)):
+                    # Preserve two referents: the user's explicit score pair
+                    # and the owner-verified open bot. A quote selector must
+                    # not silently replace an unbound legacy bot with another.
+                    selected_bot = (workspace_selector or (workspace_bot_supplement or {}).get("selector")
+                        or await self._workspace_bot_plan_selector(
+                            workspace_hints=workspace_hints, message=message, mentioned_assets=mentioned_assets))
+                    if selected_bot:
+                        bot_call = replace(call, inputs=selected_bot,
+                            read_tools=("read_linked_bot", "read_bot_status", "read_review_history"),
+                            primary_read_tools=("read_linked_bot", "read_bot_status", "read_review_history"),
+                            personal_context_reads=())
+                        if workspace_bot_supplement is None:
+                            workspace_bot_supplement = {"selector": selected_bot,
+                                "read_tools": list(bot_call.read_tools), "result": await self.reads(bot_call)}
+                        selected_result = workspace_bot_supplement["result"]
+                        statuses = (read_result.get("status"), selected_result.get("status"))
+                        read_result = {**read_result,
+                            "status": ("completed" if all(status == "completed" for status in statuses)
+                                       else "partial" if any(status in {"completed", "partial"} for status in statuses)
+                                       else "unavailable"),
+                            "results": [*(read_result.get("results") or []), *(selected_result.get("results") or [])],
+                            "workspace_bot_read": {"selector": selected_bot,
+                                "read_tools": workspace_bot_supplement["read_tools"], "status": selected_result.get("status")},
+                            "workspace_bot_reference": {"bot_id": selected_bot["bot_id"], "owner_user_id": self.user_id,
+                                "asset": next(iter(mentioned_assets)) if len(mentioned_assets) == 1 else None}}
                 if call.name == "get_personal_asset_outlook" and len(mentioned_assets) == 1:
                     named_asset = next(iter(mentioned_assets))
                     workspace_symbol = str(
@@ -9779,8 +9959,7 @@ class FinnResponsesFrontDoor:
         if (is_read_only_turn and str(locale).lower().startswith("nl")
                 and not personal_saved_smart_dca
                 and result.answer_kind == "free_text" and result.tool_trace
-                and not (coach_plan and "portfolio" in coach_plan.topics
-                         and _mixed_paper_position_valuation(message))
+                and not re.search(r"\b(?:positiewaarde|waardering|kostprijs|kostbasis|huidige\s+waarde|position\s+value|cost\s+basis)\b", message, re.I)
                 and not personal_trading_decision_request(message, named_asset_count=len(mentioned_assets), read_only=True)
                 and not (coach_plan and coach_plan.personal_plan_advice and any(
                     row.get("scope") == "read_asset_scores" and (

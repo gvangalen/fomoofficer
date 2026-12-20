@@ -18,6 +18,11 @@ from backend.services.asset_catalog_service import (
 _PAIR = re.compile(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", re.I)
 _BOT_ID = re.compile(r"\bbot\s*#?\s*(\d+)\b", re.I)
 _FACTUAL_SCORE_PROJECTED_FIELDS = frozenset({"benchmark_score", "oldest_indicator_source", "availability"})
+_MEASUREMENT_RECENCY_QUESTION = re.compile(
+    r"[.!?]\s*(?:zijn\s+(?:dit|dat|deze)(?:\s+scores)?\s+"
+    r"(?:nieuwe?\s+)?(?:actuele?\s+)?metingen|"
+    r"zijn\s+deze\s+metingen\s+(?:nieuw|actueel))\s*\?[\s.!?]*$", re.I,
+)
 
 
 def is_mixed_bot_position_question(question: str) -> bool:
@@ -278,6 +283,11 @@ def _covered_factual_score_fields(question: str) -> frozenset[str]:
     text = _factual_score_projection_text(question)
     if text is None:
         return frozenset()
+    recency = _MEASUREMENT_RECENCY_QUESTION.search(text)
+    if recency:
+        # Consume a complete independent question, never discard an unknown
+        # field or relation merely because it contains a freshness keyword.
+        text = text[:recency.start()]
     article = r"(?:(?:de|het|die)\s+)?"
     qualifiers = r"(?:(?:laatst|laatste|meest\s+recent(?:e)?|beschikbare|bekende|huidige|actuele|geverifieerde|geldige)\s+){0,3}"
     benchmark = rf"{article}{qualifiers}(?:benchmarkscores?|benchmark|scores?)(?:\s*/\s*100)?"
@@ -299,6 +309,8 @@ def _covered_factual_score_fields(question: str) -> frozenset[str]:
         ("oldest_indicator_source", r"\boudste\b"),
         ("availability", r"\b(?:bronstatus|scorestatus|beschikbaarheid)\b"),
     ) if re.search(pattern, text)}
+    if recency:
+        fields.add("availability")
     return frozenset(fields)
 
 
@@ -704,4 +716,7 @@ def render_source_moment_partial(
             lines.append("Welk van deze ontbrekende onderdelen wil je eerst laten controleren?")
     elif asks_preview:
         lines.append("Wil je dat ik de handmatige preview en de bijbehorende setup apart controleer?")
+    if factual_pairs and "availability" in (requested_fields or ()):
+        lines.append("Dit zijn de laatst beschikbare momentopnamen met hun oorspronkelijke bronmomenten. "
+                     "Een nieuwe uitlezing of rapportdatum bewijst geen nieuwe actuele indicatormetingen.")
     return "\n\n".join(lines)

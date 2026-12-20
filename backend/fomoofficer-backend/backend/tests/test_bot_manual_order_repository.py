@@ -97,7 +97,12 @@ def test_paper_execution_ledger_keeps_the_order_pair():
                 # against a real table to check persisted pair lineage.
                 if "INSERT INTO bot_portfolios" in str(query):
                     return None
-                return connection.execute(query, parameters)
+                # SQLite lacks PostgreSQL AT TIME ZONE. Keep exercising the
+                # real lineage/idempotency SQL with its UTC NOW() function;
+                # the PostgreSQL producer contract is checked separately.
+                sql = str(query)
+                assert "(NOW() AT TIME ZONE 'UTC')" in sql
+                return connection.execute(text(sql.replace("(NOW() AT TIME ZONE 'UTC')", "NOW()")), parameters)
 
         repo = BotRepository(LedgerSession())
         asyncio.run(repo.insert_bot_ledger(7, 9, 17, "BTC", -5, 0.00005, 100000))

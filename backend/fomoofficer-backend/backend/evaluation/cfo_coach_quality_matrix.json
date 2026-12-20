@@ -1013,6 +1013,96 @@
           "score"
         ]
       ]
+    },
+    {
+      "id": "partial_context_position_plan",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "same_pair",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Wat betekent mijn huidige BTC/EUR-positie voor mijn plan? Gebruik mijn score en Paper-bot. Lees alleen."
+      ]
+    },
+    {
+      "id": "selected_legacy_bot_explicit_other_score",
+      "asset": "BTC",
+      "quote": "USDT",
+      "secondary_quote": "EUR",
+      "fixture": "legacy",
+      "held_instrument_index": 1,
+      "selected_bot_page": true,
+      "topics": [
+        "plan",
+        "score",
+        "bot"
+      ],
+      "questions": [
+        "Mijn BTC/EUR-score is beschikbaar, waarom zegt mijn BTC-bot dan dat benchmarkgegevens ontbreken? Wat betekent dat voor mijn plan? Lees alleen."
+      ]
+    },
+    {
+      "id": "historical_link_current_value_first_turn",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "unlinked_fill",
+      "historical_decision_at": "2026-11-27T09:08:17+00:00",
+      "topics": [
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Bot {bot_id} had een koopvoorstel op 27 november. Is de uitgevoerde order daaraan gekoppeld en was die zeker BTC/EUR? Wat zijn nu positiewaarde en kostprijs? Lees alleen."
+      ]
+    },
+    {
+      "id": "mixed_personal_risk_without_stop",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "same_pair",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Bitcoin daalt en mijn positie staat rood. Wat zou jij doen met mijn plan, mijn botvoorstel en het risico als er geen automatische stop is? Lees alleen."
+      ]
+    },
+    {
+      "id": "multiple_plans_held_position_question",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "same_pair",
+      "topics": [
+        "plan",
+        "score",
+        "bot",
+        "portfolio"
+      ],
+      "questions": [
+        "Ik heb meerdere Bitcoin-plannen en mijn positie staat rood. Welk plan hoort bij mijn positie en wat zou jij nu met mijn bot doen? Lees alleen."
+      ]
+    },
+    {
+      "id": "pair_score_comparison_measurement_recency",
+      "asset": "BTC",
+      "quote": "EUR",
+      "secondary_quote": "USDT",
+      "fixture": "trade",
+      "old_macro_hours": 48,
+      "topics": [
+        "score"
+      ],
+      "questions": [
+        "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van BTC/EUR en BTC/USDT. Zijn dit nieuwe actuele metingen? Lees alleen."
+      ]
     }
   ]
 }

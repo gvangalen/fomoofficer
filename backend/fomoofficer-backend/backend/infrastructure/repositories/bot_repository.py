@@ -669,7 +669,7 @@ class BotRepository:
             VALUES (:user_id,:bot_id,:order_id,:symbol,
                     (SELECT market_id FROM bot_orders
                      WHERE id=:order_id AND user_id=:user_id AND bot_id=:bot_id),
-                    'execute',:cash_delta,:qty_delta,:price_eur,0,:valuation_version,NOW())
+                    'execute',:cash_delta,:qty_delta,:price_eur,0,:valuation_version,(NOW() AT TIME ZONE 'UTC'))
             ON CONFLICT (user_id, order_id, entry_type, fill_sequence) WHERE entry_type = 'execute' AND order_id IS NOT NULL DO NOTHING
             RETURNING id
         """)
@@ -1337,14 +1337,18 @@ class BotRepository:
                                       <= GREATEST(0.05, 0.01 * fill_ledger.filled_amount_eur)))
                         THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
-                   e.created_at AS executed_at,
-                   CASE WHEN o.decision_id IS NULL THEN 'manual' ELSE 'decision' END AS source
+                   fill_ledger.last_ts AS executed_at,
+                   e.created_at AS execution_recorded_at,
+                   o.created_at AS order_created_at, o.updated_at AS order_updated_at,
+                   fill_ledger.ts AS ledger_first_execution_at,
+                   fill_ledger.last_ts AS ledger_last_execution_at,
+                   CASE WHEN o.decision_id IS NULL THEN 'unlinked' ELSE 'decision' END AS source
             FROM bot_executions e
             JOIN bot_orders o ON o.id=e.bot_order_id AND o.user_id=e.user_id
             JOIN bot_configs b ON b.id=o.bot_id AND b.user_id=e.user_id
             LEFT JOIN trading_markets tm ON tm.id=o.market_id
             LEFT JOIN LATERAL (
-              SELECT MIN(ts) AS ts,
+              SELECT MIN(ts) AS ts, MAX(ts) AS last_ts,
                      COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2) AS verified_eur,
                      CASE WHEN COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2)
                           THEN ABS(SUM(cash_delta_eur)) END AS filled_amount_eur
@@ -1370,10 +1374,10 @@ class BotRepository:
               AND (CAST(:market_id AS BIGINT) IS NULL OR o.market_id=CAST(:market_id AS BIGINT))
               AND (CAST(:decision_id AS BIGINT) IS NULL OR o.decision_id=CAST(:decision_id AS BIGINT))
               AND (CAST(:executed_from AS TIMESTAMPTZ) IS NULL
-                   OR e.created_at >= CAST(:executed_from AS TIMESTAMPTZ))
+                   OR (fill_ledger.last_ts AT TIME ZONE 'UTC') >= CAST(:executed_from AS TIMESTAMPTZ))
               AND (CAST(:executed_until AS TIMESTAMPTZ) IS NULL
-                   OR e.created_at < CAST(:executed_until AS TIMESTAMPTZ))
-            ORDER BY executed_at DESC, e.id DESC
+                   OR (fill_ledger.last_ts AT TIME ZONE 'UTC') < CAST(:executed_until AS TIMESTAMPTZ))
+            ORDER BY executed_at DESC NULLS LAST, e.created_at DESC, e.id DESC
             LIMIT :limit
         """), {"user_id": user_id, "asset": asset.upper() if asset else None,
                "quote_currency": quote_currency.upper() if quote_currency else None,

@@ -1540,7 +1540,7 @@ def record_bot_ledger_entry(
                 symbol, market_id, cash_delta_eur, qty_delta, price_eur, note, meta,
                 fill_sequence, valuation_version, ts
             )
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,(NOW() AT TIME ZONE 'UTC'))
             ON CONFLICT (user_id, order_id, entry_type, fill_sequence)
             WHERE entry_type = 'execute' AND order_id IS NOT NULL
             DO NOTHING

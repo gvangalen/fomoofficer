@@ -38,9 +38,12 @@ _DATED_MOMENT = re.compile(
     re.I,
 )
 _ZONED_CLOCK = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:UTC|CET|CEST)\b", re.I)
+# This shape is only a fail-closed trigger when a completed Paper fill exists.
+# It deliberately does not infer a timezone from prose, ISO offsets or GMT.
+_CLOCK_SHAPE = re.compile(r"(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?!\d)")
 OLDEST_SCORE_SOURCE_MARKER = (
     r"(?:oudste\s+(?:(?:onderliggende|gebruikte)\s+)?"
-    r"(?:indicatorbron|indicatorwaarneming|bronmeting|bron|meting|waarneming)|"
+    r"(?:indicatorbron|indicatorwaarneming|indicatormeting|bronmeting|bron|meting|waarneming)|"
     r"oldest\s+(?:indicator\s+)?source)"
 )
 _DATE_ONLY = re.compile(
@@ -301,6 +304,59 @@ def _one_requested_paper_exit_decision(
     return (bot_id, symbol, decision_at), False
 
 
+def _paper_fill_clock_clause(clause: str, evidence: tuple[dict[str, Any], ...]) -> bool | None:
+    """Verify canonical typed Paper event/record labels against one own fill.
+
+    This is not a decision, portfolio read or exchange execution clock.
+    Repeated observations must agree before the distinct clock is accepted.
+    """
+    event = re.fullmatch(r"In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot (\d+) "
+        r"voor €(?P<amount>[\d.,]+) op 20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (?:UTC|CET|CEST), (?:zonder vastgelegde besliskoppeling|"
+        r"met een eigen vastgelegde beslisreferentie; de gevraagde historische koppeling moet apart worden gecontroleerd) "
+        r"en (?:zonder vastgelegd orderpaar|met een afzonderlijk opgeslagen orderpaar)\.?", clause)
+    record = re.fullmatch(r"Het uitvoeringsrecord van bot (\d+) is geregistreerd op 20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (?:UTC|CET|CEST)", clause.rstrip('.'))
+    match = event or record
+    if match is None:
+        if (re.match(r"(?:In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking|Het uitvoeringsrecord van bot)\b", clause)
+                and (_DATED_MOMENT.search(clause) or _ZONED_CLOCK.search(clause))):
+            return False
+        return None
+    bot_id = int(match.group(1))
+    fills = {}
+    for item in evidence:
+        if item.get("scope") != "read_review_history" or item.get("status") != "completed" or not isinstance(item.get("data"), dict):
+            continue
+        for fill in item["data"].get("paper_fills") or []:
+            if not isinstance(fill, dict) or type(fill.get("bot_id")) is not int or fill["bot_id"] != bot_id:
+                continue
+            identity = fill.get("execution_id")
+            if type(identity) is not int or identity <= 0 or identity in fills and fills[identity] != fill:
+                return False
+            fills[identity] = fill
+    if len(fills) != 1:
+        return False
+    fill = next(iter(fills.values()))
+    if event and fill.get("execution_time_basis") != "paper_order_ledger_last_execute":
+        return False
+    if event:
+        if (("zonder vastgelegde besliskoppeling" in clause) != (fill.get("decision_id") is None)
+                or ("zonder vastgelegd orderpaar" in clause) != (not fill.get("pair"))):
+            return False
+        try:
+            stated_amount = Decimal(event.group("amount").replace(".", "").replace(",", "."))
+            amount = Decimal(str(fill.get("filled_amount_eur")))
+            if not amount.is_finite() or amount <= 0 or stated_amount != amount.quantize(Decimal("0.01")):
+                return False
+        except (InvalidOperation, ValueError, TypeError):
+            return False
+    observed = _utc(fill.get("executed_at" if event else "execution_recorded_at"))
+    claim = _claimed_moment(clause)
+    return (observed is not None and claim is not None
+        and len(list(_DATED_MOMENT.finditer(clause))) == 1
+        and len(list(_ZONED_CLOCK.finditer(clause))) == 1
+        and _same_moment(claim, observed))
+
+
 def _bot_decision_clocks_supported(
     answer: str, evidence: tuple[dict[str, Any], ...], *, question: str | None = None,
     typed_recovery: bool = False, user_time_zone: str | None = None,
@@ -366,9 +422,26 @@ def _bot_decision_clocks_supported(
     current_requested = bool(question and re.search(r"\b(?:bot\w*|besliss\w*)\b", question, re.I)
                              and re.search(r"\b(?:actuele|huidige|laatste|nieuwste|vandaag|nu|latest|current|"
                                            r"(?:bot)?check\w*)\b", question, re.I))
+    # A Paper fill is a separate clock domain. Free prose cannot establish
+    # which clock a zoned time describes. The existing source-only renderer
+    # emits a canonical fill clause and the verifier checks its own fill ID,
+    # amount and event/record moment below.
+    has_paper_fills = any(item.get('scope') == 'read_review_history'
+        and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
+        and item['data'].get('paper_fills') for item in evidence)
+    split_clauses = (
+        r"(?<=[.!?])[\"”’]*\s+|\n+|;(?!\s*de gevraagde historische koppeling moet apart worden gecontroleerd\b)\s*|,\s*(?:maar|terwijl|but|however)\s+|"
+        r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)"
+    )
+    if has_paper_fills:
+        for clause in re.split(split_clauses, answer, flags=re.I):
+            if not _CLOCK_SHAPE.search(clause):
+                continue
+            typed_fill = _paper_fill_clock_clause(clause.strip(), evidence)
+            if typed_fill is False or typed_fill is None and not typed_recovery:
+                return False
     for clause in re.split(
-        r"(?<=[.!?])[\"”’]*\s+|\n+|;\s*|,\s*(?:maar|terwijl|but|however)\s+|"
-        r"\s+en\s+(?=(?:de\s+)?(?:Paper[- ]portefeuille|bot\s*status\w*)\b)",
+        split_clauses,
         answer, flags=re.I,
     ):
         if (re.search(r"\b(?:botkas|kas\s+van\s+de\s+bot)\b", clause, re.I)
@@ -383,6 +456,21 @@ def _bot_decision_clocks_supported(
             if stated is None or not any(at is not None and _same_moment(stated, at) for at in observed):
                 return False
             continue
+        paper_clock = _paper_fill_clock_clause(clause, evidence)
+        if paper_clock is not None:
+            if not paper_clock:
+                return False
+            continue
+        # A booking/record clock is not the earlier bot decision clock. Free
+        # prose must not borrow a local wall time and relabel it UTC; the
+        # existing typed fill renderer can state the owner-bound event and
+        # record times separately when that source proof is available.
+        if (_ZONED_CLOCK.search(clause) and re.search(
+                r"\b(?:Paper[- ](?:ledger|aankoop|verkoop|uitvoering\w*|order\w*)|uitvoeringsrecord|uitvoering(?:stijd)?)\b",
+                clause, re.I) and any(item.get('scope') == 'read_review_history'
+                    and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
+                    and item['data'].get('paper_fills') for item in evidence)):
+            return False
         subject = marker.search(clause)
         if subject is None:
             continue

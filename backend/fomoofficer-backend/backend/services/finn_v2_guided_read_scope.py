@@ -218,7 +218,7 @@ def verified_paper_asset_positions(bots: list[Any]) -> list[dict[str, Any]]:
         bot_id = row.get("bot_id")
         key = (symbol, bot_id)
         if (type(bot_id) is not int or bot_id <= 0 or key in seen
-                or row.get("valuation_status") != "available"
+                or row.get("valuation_status") != "available" or row.get("valuation_available") is not True
                 or type(qty) not in {int, float} or type(value) not in {int, float}
                 or not math.isfinite(qty) or not math.isfinite(value)
                 or qty < 0 or value < 0):
@@ -407,12 +407,15 @@ def render_setup_inventory_source_question(evidence, contract, *, locale="nl", u
 
 def known_read_facts(
     message: str, evidence: tuple[dict[str, Any], ...], locale: str,
-    user_time_zone: str | None = None,
+    user_time_zone: str | None = None, *, position_subject: bool | None = None,
 ) -> list[str]:
     """State only small, unambiguous facts from this turn's completed owner reads."""
     language = str(locale or "nl").split("-", 1)[0].lower()
     if language != "nl":
         return []
+    from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
+    if position_subject is None:
+        position_subject = current_position_plan_request(message)
     pairs = {pair.upper() for pair in re.findall(
         r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
     )}
@@ -434,26 +437,43 @@ def known_read_facts(
     if pair:
         inventory_reads = [item["data"] for item in rows
                            if item.get("scope") == "read_saved_setup_inventory"]
-        inventory_consistent = bool(inventory_reads) and all(
-            data == inventory_reads[0] and data.get("complete") is True
-            and data.get("asset_filter") in {None, pair.split("/")[0]}
-            and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
-            and data.get("timeframe_filter") is None
-            and isinstance(data.get("setups"), list)
-            and (data.get("setup_count") is None or data["setup_count"] == len(data["setups"]))
-            for data in inventory_reads
-        )
-        inventory_filtered = bool(inventory_reads) and all(
-            data == inventory_reads[0] and data.get("complete") is True
-            and data.get("asset_filter") in {None, pair.split("/")[0]}
-            and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
-            and isinstance(data.get("timeframe_filter"), str) and bool(data["timeframe_filter"])
-            and isinstance(data.get("setups"), list)
-            and (data.get("setup_count") is None or data["setup_count"] == len(data["setups"]))
-            for data in inventory_reads)
-        inventories = [entry for entry in inventory_reads[0]["setups"]
+        inventory_conflicts = _inventory_projection_conflicts(tuple(
+            item for item in rows if item.get("scope") == "read_saved_setup_inventory"))
+        covering = [data for data in inventory_reads
+                    if data.get("complete") is True
+                    and data.get("asset_filter") in {None, pair.split("/")[0]}
+                    and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
+                    and data.get("timeframe_filter") is None]
+        filtered = [data for data in inventory_reads
+                    if data.get("complete") is True
+                    and data.get("asset_filter") in {None, pair.split("/")[0]}
+                    and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
+                    and isinstance(data.get("timeframe_filter"), str) and data["timeframe_filter"]]
+        # Legacy positive projections may omit collection metadata. Their
+        # listed IDs/names can still be stated; they cannot supply the strong
+        # parent certificate used for selection or plan-condition advice.
+        positive_view = (bool(inventory_reads) and inventory_conflicts <= {"shape"}
+            and all(data == inventory_reads[0] and data.get("complete") is True
+                and data.get("asset_filter") in {None, pair.split("/")[0]}
+                and data.get("quote_currency_filter") in {None, pair.split("/")[1]}
+                and data.get("timeframe_filter") is None
+                and isinstance(data.get("setups"), list)
+                and (data.get("setup_count") is None or type(data["setup_count"]) is int
+                     and data["setup_count"] == len(data["setups"]))
+                and all(isinstance(entry, dict) and type(entry.get("setup_id")) is int
+                        and entry["setup_id"] > 0 for entry in data["setups"])
+                and len({entry["setup_id"] for entry in data["setups"]}) == len(data["setups"])
+                for data in inventory_reads))
+        if positive_view:
+            inventory_conflicts = set()
+        inventory_consistent = bool(covering) and not inventory_conflicts
+        inventory_filtered = bool(filtered) and not covering and not inventory_conflicts
+        # A complete covering collection and its declared subset are different
+        # views of one owner graph, not competing full-dict snapshots.
+        view = covering[0] if inventory_consistent else {}
+        inventories = [entry for entry in view.get("setups", [])
                        if isinstance(entry, Mapping) and str(entry.get("pair") or "").upper() == pair
-                       and type(entry.get("setup_id")) is int] if inventory_consistent else []
+                       and type(entry.get("setup_id")) is int]
         inventory_ids = {entry.get("setup_id") for entry in inventories}
         # A complete inventory can prove the position's parent even when a
         # default active-setup read picked a different saved plan. Keep the
@@ -465,11 +485,46 @@ def known_read_facts(
                      and decision.get("bot_pair_bound") is True
                      and str(decision.get("pair") or "").upper() == pair
                      and (bot_id is None or decision.get("bot_id") == bot_id)]
-        unique_decisions = {decision.get("decision_id"): decision for decision in decisions
-                            if type(decision.get("decision_id")) is int}
+        unique_decisions = {}
+        decision_conflict = False
+        identity_fields = ("decision_id", "bot_id", "symbol", "pair", "bot_pair_bound", "is_live",
+                           "action", "decision_reason", "decision_at", "market_id")
+        for decision in decisions:
+            identity = decision.get("decision_id")
+            if type(identity) is not int or identity <= 0:
+                decision_conflict = True
+                continue
+            prior = unique_decisions.get(identity)
+            if prior and any(type(prior.get(key)) is not type(decision.get(key)) or prior.get(key) != decision.get(key)
+                             for key in identity_fields):
+                decision_conflict = True
+            unique_decisions[identity] = decision
+        decisions = list(unique_decisions.values()) if not decision_conflict else []
         linked_fact = None
+        if position_subject is True and inventory_consistent:
+            from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts, _paper_inventory_parent
+            portfolios = [item["data"] for item in rows if item.get("scope") == "read_portfolio"]
+            if (portfolios and all(_account_snapshot_facts(data).get("environment") == "paper" for data in portfolios)
+                    and all(_account_snapshot_facts(data) == _account_snapshot_facts(portfolios[0]) for data in portfolios)):
+                current_bots = portfolios[0].get("bots") or []
+                held = [bot for bot in current_bots if isinstance(bot, dict)
+                        and bot.get("symbol") == pair.split("/")[0] and bot.get("is_live") is False
+                        and type(bot.get("position_qty")) in {int, float}
+                        and math.isfinite(bot["position_qty"]) and bot["position_qty"] > 0]
+                if len(held) == 1:
+                    compatible = tuple(item for item in rows if item.get("scope") != "read_saved_setup_inventory"
+                        or item["data"].get("asset_filter") in {None, pair.split("/")[0]}
+                        and item["data"].get("quote_currency_filter") in {None, pair.split("/")[1]}
+                        and item["data"].get("timeframe_filter") is None)
+                    parent = _paper_inventory_parent(compatible, current_bots,
+                        selected_setup_id=held[0].get("setup_id"), selected_bot_id=held[0].get("bot_id"), allow_scoped_inventory=True)
+                    if parent and parent.get("pair") == pair:
+                        from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+                        linked_fact = (f"Volgens de huidige opgeslagen koppeling hoort deze Paper-positie bij "
+                            f"setup ‘{safe_setup_choice_name(parent['name'])}’ en bot {held[0]['bot_id']}. "
+                            "Deze huidige ouderkoppeling bewijst geen oorspronkelijke aankoop of historische orderkoppeling.")
         if (len(unique_decisions) == 1 and
-                (bot_id is not None or not re.search(r"\bbot\b", message, re.I))):
+                (bot_id is not None or position_subject is True or not re.search(r"\bbot\b", message, re.I))):
             decision = next(iter(unique_decisions.values()))
             linked = [bot for item in rows if item.get("scope") == "read_portfolio"
                       for bot in item["data"].get("bots") or []
@@ -514,7 +569,7 @@ def known_read_facts(
                   and not re.search(r"[\x00-\x1f\x7f]", data["name"])}
         if inventory_filtered:
             pass  # Explain this limit after the independently known facts.
-        elif inventory_reads and not inventory_consistent:
+        elif inventory_conflicts:
             facts.append(f"De gelezen setupinventaris voor {pair} is niet eenduidig; ik kies geen plan uit tegenstrijdige bronnen.")
         elif len(inventory_ids) > 1 and not any(
             str(entry.get("name") or "").strip().casefold() in message.casefold()
@@ -595,19 +650,140 @@ def known_read_facts(
             str(decision.get("decision_at") or ""),
             str(decision.get("pair") or "").upper() if decision.get("bot_pair_bound") is True else "",
             decision.get("is_live"),
+            str(decision.get("decision_reason") or ""),
+            str(decision.get("persistence_status") or ""),
         ) for item in rows if item.get("scope") == "read_review_history"
              for decision in item["data"].get("latest_bot_decisions") or []
              if isinstance(decision, Mapping) and decision.get("bot_id") == bot_id
              and isinstance(decision.get("action"), str)}
         if len(decisions) == 1:
-            action, raw_moment, decision_pair, is_live = next(iter(decisions))
+            action, raw_moment, decision_pair, is_live, raw_reason, persistence_status = next(iter(decisions))
             moment = _source_moment(raw_moment, user_time_zone)
             environment = "Live" if is_live is True else "Paper" if is_live is False else ""
-            relation = (f"voor {decision_pair}" if decision_pair
+            historical_order = bool(re.search(r"\b(?:order|uitvoering|uitgevoer\w*|koopvoorstel)\b", message, re.I))
+            relation = (f"voor {decision_pair}" if decision_pair and not historical_order
+                        else "zonder bewijs van een historisch orderpaar" if historical_order
                         else "zonder bevestigd handelspaar")
             facts.append(f"{environment + ' ' if environment else ''}bot {bot_id}: "
                          f"laatste opgeslagen besluit ‘{action}’ {relation}"
                          + (f" van {moment}." if moment else "; beslismoment onbekend."))
+            from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
+            reason = bounded_decision_reason(raw_reason)
+            if reason:
+                facts.append(f"De afzonderlijk opgeslagen beslisreden van bot {bot_id} is: ‘{reason}’.")
+            state_label = {"planned": "gepland", "skipped": "overgeslagen", "executed": "uitgevoerd"}.get(persistence_status)
+            if state_label:
+                facts.append(f"Het besluit van bot {bot_id} staat als ‘{state_label}’ opgeslagen; "
+                             "deze besluitstatus bewijst geen gevulde order.")
+        bot_sources = [item["data"] for item in rows if item.get("scope") == "read_linked_bot"
+                       and type(item["data"].get("bot_id")) is int and item["data"]["bot_id"] == bot_id]
+        if (bot_id > 0 and bot_sources and all(bot == bot_sources[0] for bot in bot_sources)
+                and bot_sources[0].get("is_live") is False
+                and all(type(bot_sources[0].get(key)) is int and bot_sources[0][key] > 0
+                        for key in ("setup_id", "strategy_id"))
+                and not _inventory_projection_conflicts(tuple(item for item in rows
+                    if item.get("scope") == "read_saved_setup_inventory"))):
+            source_bot = bot_sources[0]
+            parent_rows = [entry for item in rows if item.get("scope") == "read_saved_setup_inventory"
+                           and item["data"].get("complete") is True
+                           for entry in item["data"].get("setups") or []
+                           if isinstance(entry, dict) and entry.get("setup_id") == source_bot["setup_id"]]
+            related_ids = {entry.get("setup_id") for item in rows if item.get("scope") == "read_saved_setup_inventory"
+                           for entry in item["data"].get("setups") or [] if isinstance(entry, dict)
+                           and any(isinstance(child, dict) and child.get("bot_id") == bot_id
+                                   for child in entry.get("linked_bots") or [])}
+            if parent_rows and all(parent == parent_rows[0] for parent in parent_rows) and related_ids == {source_bot["setup_id"]}:
+                parent = parent_rows[0]
+                children = [child for child in parent.get("linked_bots") or [] if isinstance(child, dict)
+                            and type(child.get("bot_id")) is int and child["bot_id"] == bot_id
+]
+                strategies = [child for child in parent.get("linked_strategies") or [] if isinstance(child, dict)
+                              and type(child.get("strategy_id")) is int and child["strategy_id"] == source_bot["strategy_id"]]
+                direct_parents = [item["data"] for item in rows if item.get("scope") == "read_active_setup"
+                                  and item["data"].get("setup_id") == source_bot["setup_id"]]
+                direct_strategies = [item["data"] for item in rows if item.get("scope") == "read_linked_strategy"
+                                     and item["data"].get("strategy_id") == source_bot["strategy_id"]]
+                members = [source_bot, parent, *children, *strategies, *direct_parents, *direct_strategies]
+                coherent_names = (all(member.get("name") in (None, "", parent.get("name")) for member in direct_parents)
+                    and len(strategies) == 1 and all(member.get("name") in (None, "", strategies[0].get("name")) for member in direct_strategies)
+                    and source_bot.get("setup_name") in (None, "", parent.get("name"))
+                    and source_bot.get("strategy_name") in (None, "", strategies[0].get("name")))
+                identities = {"setup_id": source_bot["setup_id"], "strategy_id": source_bot["strategy_id"], "bot_id": bot_id}
+                coherent_identity = all(type(member[key]) is int and member[key] == expected
+                    for member in members for key, expected in identities.items() if key in member)
+                from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+                symbol = source_bot.get("symbol")
+                same_asset = (isinstance(symbol, str) and symbol in DEFAULT_ASSET_CATALOG
+                    and parent.get("symbol") == symbol and (pair is None or pair.split("/")[0] == symbol)
+                    and all(member.get("symbol") in (None, symbol) for member in members))
+                declared = {key: [member[key] for member in members if member.get(key) not in (None, "")]
+                            for key in ("pair", "quote_currency", "market_id")}
+                coherent_instrument = all(not values or all(type(value) is type(values[0]) and value == values[0]
+                    for value in values) for values in declared.values())
+                coherent_instrument = coherent_instrument and all(type(value) is int and value > 0
+                    for value in declared["market_id"]) and all(isinstance(value, str)
+                    for key in ("pair", "quote_currency") for value in declared[key])
+                if same_asset and coherent_instrument:
+                    meta = DEFAULT_ASSET_CATALOG[symbol]
+                    allowed_quotes = {"EUR", "USDT"} if meta.get("asset_class") == "crypto" else {meta.get("quote_currency")}
+                    coherent_instrument = all(value in allowed_quotes for value in declared["quote_currency"])
+                    for value in declared["pair"]:
+                        parts = value.split("/")
+                        coherent_instrument = coherent_instrument and len(parts) == 2 and parts[0] == symbol and parts[1] in allowed_quotes
+                        if coherent_instrument and declared["quote_currency"]:
+                            coherent_instrument = parts[1] == declared["quote_currency"][0]
+                if (coherent_names and coherent_identity and same_asset and coherent_instrument
+                        and all(type(child.get("strategy_id")) is int and child["strategy_id"] == source_bot["strategy_id"]
+                                and child.get("is_live") is False for child in children)
+                        and len(children) == len(strategies) == 1
+                        and parent.get("name") and strategies[0].get("name")):
+                    from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
+                    facts.append(f"De huidige opgeslagen koppeling van Paper-bot {bot_id} is setup "
+                                 f"‘{safe_setup_choice_name(parent['name'])}’ en strategie "
+                                 f"‘{safe_setup_choice_name(strategies[0]['name'])}’. "
+                                 "Deze ouderkoppeling bewijst geen historisch orderpaar of benchmarkkoppeling.")
+                    from backend.services.finn_v2_coach_evidence_plan import _saved_score_bound
+                    lower, upper = (_saved_score_bound(parent.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+                    coherent_bounds = all(
+                        tuple(_saved_score_bound(member.get(key)) for key in ("min_benchmark_score", "max_benchmark_score")) == (lower, upper)
+                        for member in direct_parents)
+                    if lower is not None and upper is not None and lower <= upper and coherent_bounds:
+                        facts.append(f"De opgeslagen benchmarkvoorwaarde van dit ouderplan is {lower:g}–{upper:g}. "
+                                     "Dit vergelijkt de afzonderlijk gelezen score niet met een onbevestigde botbenchmark.")
+        fill_groups = {}
+        fill_conflict = False
+        for item in rows:
+            if item.get("scope") != "read_review_history":
+                continue
+            for fill in item["data"].get("paper_fills") or []:
+                if not isinstance(fill, dict) or fill.get("bot_id") != bot_id:
+                    continue
+                identity = fill.get("execution_id")
+                if type(identity) is not int or identity <= 0:
+                    fill_conflict = True
+                    continue
+                if identity in fill_groups and fill_groups[identity] != fill:
+                    fill_conflict = True
+                fill_groups[identity] = fill
+        if len(fill_groups) == 1 and not fill_conflict:
+            fill = next(iter(fill_groups.values()))
+            amount, quantity = _number(fill.get("filled_amount_eur")), _number(fill.get("filled_qty"))
+            at = _source_moment(fill.get("executed_at"), user_time_zone)
+            if (fill.get("side") in {"buy", "sell"} and at and amount is not None and quantity is not None
+                    and Decimal(amount.replace(",", ".")) > 0 and Decimal(quantity.replace(",", ".")) > 0):
+                from backend.services.finn_v2_coach_source_fallback import _money
+                link = ("zonder vastgelegde besliskoppeling" if fill.get("decision_id") is None
+                        else "met een eigen vastgelegde beslisreferentie; de gevraagde historische koppeling moet apart worden gecontroleerd")
+                market = ("zonder vastgelegd orderpaar" if not fill.get("pair") else "met een afzonderlijk opgeslagen orderpaar")
+                label = "Paper-uitvoeringsboeking" if fill.get("execution_time_basis") == "paper_order_ledger_last_execute" else "Paper-uitvoering"
+                facts.append(f"In deze lezing staat een afzonderlijke {label} van bot {bot_id} "
+                             f"voor €{_money(Decimal(amount.replace(',', '.')))} op {at}, {link} en {market}.")
+                if fill.get("execution_time_zone_verified") is False:
+                    facts.append("De boekingsklok wordt volgens de bestaande UTC-conventie gelezen; de oorspronkelijke tijdzone is niet afzonderlijk bewezen. Dit is geen bewezen beursuitvoeringstijd.")
+                recorded = _source_moment(fill.get("execution_recorded_at"), user_time_zone)
+                if recorded:
+                    facts.append(f"Het uitvoeringsrecord van bot {bot_id} is geregistreerd op {recorded}; "
+                                 "dat registratiemoment is niet het handelsmoment.")
         asset = pair.split("/", 1)[0] if pair else None
         positions = [bot for item in rows if item.get("scope") == "read_portfolio"
                      for bot in item["data"].get("bots") or []
@@ -620,6 +796,32 @@ def known_read_facts(
             if quantity is not None and re.fullmatch(r"[A-Z][A-Z0-9]{0,14}", symbol):
                 facts.append(f"Paper-positie van bot {bot_id}: {quantity} {symbol}; "
                              "deze positielezing bewijst geen handelspaar voor het botbesluit.")
+        snapshots = [item["data"] for item in rows if item.get("scope") == "read_portfolio"
+                     and item["data"].get("environment") in {None, "paper"}]
+        selected = [[bot for bot in data.get("bots") or []
+                     if isinstance(bot, Mapping) and bot.get("bot_id") == bot_id] for data in snapshots]
+        if (type(bot_id) is int and bot_id > 0 and selected
+                and all(len(group) == 1 for group in selected)
+                and all(group[0] == selected[0][0] for group in selected)
+                and all(data.get("valuation_available") is True for data in snapshots)):
+            bot = selected[0][0]
+            qty, value, cost = (bot.get(key) for key in ("position_qty", "position_value_eur", "invested_eur"))
+            symbol = str(bot.get("symbol") or "").upper().split("/")[0]
+            if (bot.get("is_live") is False and symbol
+                    and (asset is None or symbol == asset)
+                    and all(type(n) in {int, float} and math.isfinite(n) and n >= 0 for n in (qty, cost))
+                    and qty > 0):
+                from backend.services.finn_v2_coach_source_fallback import _money
+                valued = (bot.get("valuation_available") is True and bot.get("valuation_status") == "available"
+                          and type(value) in {int, float} and math.isfinite(value) and value >= 0)
+                value_text = f"gelezen positiewaarde €{_money(value)}; " if valued else "positiewaarde niet geverifieerd; "
+                facts.append(f"Voor Paper-bot {bot_id}: {value_text}geregistreerde kostprijs €{_money(cost)}. "
+                             "Dit bewijst geen oorspronkelijke aankoop of orderkoppeling.")
+                if valued:
+                    valuation_moments = {data.get("valuation_as_of") for data in snapshots}
+                    moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
+                              if len(valuation_moments) == 1 else None)
+                    facts.append(f"Paper-waardering op {moment}." if moment else "Het waarderingsmoment is in deze uitlezing onbekend.")
     named_assets = _read_asset_mentions(message)
     position_asset = pair.split("/", 1)[0] if pair else next(iter(named_assets)) if len(named_assets) == 1 else None
     if position_asset and re.search(r"positie|position|portefeuille|portfolio", message, re.I):
@@ -663,7 +865,7 @@ def known_read_facts(
         elif bot_id is not None and re.search(r"\bPaper\b", message, re.I):
             facts.append(f"De positie van bot {bot_id} zegt niet hoeveel {asset} "
                          "je in je totale Paper-botportefeuille hebt; die moet ik apart controleren.")
-    return facts[:6]
+    return facts[:10]
 
 
 def complete_score_source_moments(
@@ -1200,6 +1402,499 @@ def _inventory_filter_matches(key, value, actual):
     return type(value) is type(actual) and value==actual
 
 
+def _current_question_source_rows(question, evidence):
+    """Narrow conflict observations, without granting completeness or a join."""
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, positive_trading_pair_mentions
+    assets = positive_catalog_symbol_mentions(question)
+    pairs = positive_trading_pair_mentions(question)
+    bot_ids = {int(value) for value in re.findall(r'\bbot\s*(?:id\s*|#\s*)?(\d+)\b',question,re.I)}
+    bot_parents=set()
+    for item in evidence:
+        data=item.get('data')
+        if item.get('status')!='completed' or not isinstance(data,dict):continue
+        candidates=(data.get('bots') or []) if item.get('scope')=='read_portfolio' and isinstance(data.get('bots'),list) else [data] if item.get('scope') in {'read_linked_bot','read_bot_status'} else []
+        bot_parents.update(row['setup_id'] for row in candidates if isinstance(row,dict)
+            and type(row.get('bot_id')) is int and row['bot_id'] in bot_ids
+            and type(row.get('setup_id')) is int and row['setup_id']>0)
+    parents=[parent for item in evidence if item.get('scope')=='read_saved_setup_inventory'
+        and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+        and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups'] if isinstance(parent,dict)]
+    def child_ids(parent,field,key):
+        children=parent.get(field)
+        return {child[key] for child in children if isinstance(child,dict) and type(child.get(key)) is int and child[key]>0} if isinstance(children,list) else set()
+    def primary(parent):
+        if bot_ids:
+            return bool(child_ids(parent,'linked_bots','bot_id') & bot_ids) or parent.get('setup_id') in bot_parents
+        return (not assets or parent.get('symbol') in assets) and (not pairs or not parent.get('pair')
+            or tuple(str(parent['pair']).split('/')) in pairs)
+    selected={id(parent) for parent in parents if primary(parent)}
+    relevant_bots=set(bot_ids);relevant_strategies=set()
+    changed=True
+    while changed:
+        changed=False
+        for parent in parents:
+            bots=child_ids(parent,'linked_bots','bot_id');strategies=child_ids(parent,'linked_strategies','strategy_id')
+            if id(parent) in selected or bots & relevant_bots or strategies & relevant_strategies:
+                before=(len(selected),len(relevant_bots),len(relevant_strategies))
+                selected.add(id(parent));relevant_bots.update(bots);relevant_strategies.update(strategies)
+                changed |= before!=(len(selected),len(relevant_bots),len(relevant_strategies))
+    def relevant(parent):return id(parent) in selected
+    scoped=[]
+    for item in evidence:
+        data=item.get('data')
+        if item.get('status')!='completed' or not isinstance(data,dict):
+            continue
+        if item.get('scope')=='read_saved_setup_inventory' and isinstance(data.get('setups'),list):
+            parents=[row for row in data['setups'] if isinstance(row,dict) and relevant(row)]
+            scoped.append({**item,'data':{**data,'setups':parents,'setup_count':len(parents)}})
+        elif item.get('scope')=='read_portfolio' and (assets or bot_ids) and isinstance(data.get('bots'),list):
+            bots=[row for row in data['bots'] if not isinstance(row,dict) or (assets and row.get('symbol') in assets)
+                  or row.get('bot_id') in relevant_bots]
+            if bots:scoped.append({**item,'data':{**data,'bots':bots}})
+        else:scoped.append(item)
+    return tuple(scoped)
+
+
+def conflict_safe_read_evidence(question, evidence):
+    """Retain independent observations only for an attested exact instrument."""
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions, positive_trading_pair_mentions
+    assets=positive_catalog_symbol_mentions(question);requested=positive_trading_pair_mentions(question)
+    ids={int(value) for value in re.findall(r'\bbot\s*#?\s*(\d+)\b',question,re.I)}
+    permit_instruments=True
+    if ids and not assets and not requested:
+        subjects=set()
+        for item in evidence:
+            data=item.get('data')
+            if item.get('status')!='completed' or not isinstance(data,dict):continue
+            bots=data.get('bots',[]) if item.get('scope')=='read_portfolio' and isinstance(data.get('bots'),list) else [data] if item.get('scope') in {'read_linked_bot','read_bot_status'} else []
+            for bot in bots:
+                if not isinstance(bot,dict) or type(bot.get('bot_id')) is not int or bot['bot_id'] not in ids:continue
+                symbol=bot.get('symbol');quote=bot.get('quote_currency') or bot.get('price_quote_currency')
+                if symbol and quote:subjects.add((symbol,quote))
+        permit_instruments=len(subjects)==1
+        requested=subjects if permit_instruments else set()
+    anchors={}; safe=[]
+    for item in evidence:
+        data=item.get('data')
+        if not permit_instruments or item.get('scope')!='read_active_asset' or item.get('status')!='completed' or not isinstance(data,dict):
+            continue
+        symbol,quote=data.get('symbol'),data.get('quote_currency');market=data.get('market_id')
+        meta=DEFAULT_ASSET_CATALOG.get(symbol) or {};kind=meta.get('asset_class');pair=(symbol,quote)
+        if (assets and symbol not in assets) or (requested and pair not in requested):continue
+        valid=(kind=='crypto' and type(market) is int and market>0 and quote in {'EUR','USDT'}
+               and data.get('pair')==f'{symbol}/{quote}' or kind in {'stock','etf'} and market is None
+               and quote==meta.get('quote_currency') and data.get('pair') is None)
+        if valid:anchors.setdefault(pair,[]).append(item)
+    for pair,observations in anchors.items():
+        markets={(type(row['data'].get('market_id')),row['data'].get('market_id')) for row in observations}
+        if len(markets)!=1:continue
+        safe.extend(observations);market=observations[0]['data'].get('market_id')
+        for item in evidence:
+            data=item.get('data')
+            if (item.get('scope') in {'read_active_setup','read_asset_scores'} and item.get('status')=='completed'
+                    and isinstance(data,dict) and data.get('symbol')==pair[0] and data.get('quote_currency')==pair[1]
+                    and data.get('pair')==f'{pair[0]}/{pair[1]}' and data.get('market_id')==market
+                    and type(data.get('market_id')) is type(market)):
+                safe.append(item)
+    portfolios=[item for item in evidence if item.get('scope')=='read_portfolio' and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
+    selected_ids=set(ids)
+    if not selected_ids:
+        selected_ids={bot['bot_id'] for item in portfolios for bot in item['data'].get('bots',[])
+            if isinstance(bot,dict) and type(bot.get('bot_id')) is int and (not assets or bot.get('symbol') in assets)}
+    contradicted=any(item['data'].get('environment') not in (None,'paper')
+        or any(not isinstance(bot,dict) or (bot.get('bot_id') in selected_ids and bot.get('is_live') is not False)
+               for bot in item['data'].get('bots',[])) for item in portfolios
+        if isinstance(item['data'].get('bots'),list) and any(isinstance(bot,dict) and bot.get('bot_id') in selected_ids for bot in item['data']['bots']))
+    if not contradicted:
+        safe.extend(item for item in portfolios if item['data'].get('environment') in (None,'paper')
+            and isinstance(item['data'].get('bots'),list)
+            and all(isinstance(bot,dict) and bot.get('is_live') is False for bot in item['data']['bots']))
+    return tuple(safe)
+
+
+def current_owner_source_conflicts(evidence, *, question=''):
+    """Contradictory completed owner observations cannot grant a joined answer."""
+    # Keep the original collection's authority before the question-scoped
+    # projection changes its row count. A partial or malformed collection may
+    # be observed, but it cannot restore a parent excluded by a complete read.
+    filters=(('asset_filter','symbol'),('quote_currency_filter','quote_currency'),
+             ('timeframe_filter','timeframe'))
+    def complete_inventory(item):
+        if item.get('scope')!='read_saved_setup_inventory' or item.get('status')!='completed':
+            return None
+        data=item.get('data')
+        if (not isinstance(data,dict) or data.get('complete') is not True
+                or not isinstance(data.get('setups'),list)
+                or type(data.get('setup_count')) is not int
+                or data['setup_count']!=len(data['setups'])
+                or any(key not in data or data[key] is not None and type(data[key]) is not str
+                       for key,_ in filters)):
+            return None
+        seen=set()
+        for parent in data['setups']:
+            sid=parent.get('setup_id') if isinstance(parent,dict) else None
+            if (type(sid) is not int or sid<=0 or sid in seen
+                    or any(data[key] is not None and not _inventory_filter_matches(key,data[key],parent.get(field))
+                           for key,field in filters)):
+                return None
+            seen.add(sid)
+        return data
+    complete_inventories=[data for item in evidence if (data:=complete_inventory(item)) is not None]
+    authoritative_rows={id(parent) for data in complete_inventories for parent in data['setups']}
+    evidence = _current_question_source_rows(question,evidence)
+    conflicts = set(_inventory_projection_conflicts(evidence)) - {'shape'}
+    rows = [item for item in evidence if item.get('status') == 'completed'
+            and isinstance(item.get('data'), dict)]
+    direct_bots = [item['data'] for item in rows if item.get('scope') in {'read_linked_bot','read_bot_status'}]
+    for item in rows:
+        if item.get('scope') != 'read_portfolio':
+            continue
+        data=item['data']; bots=data.get('bots')
+        if not isinstance(bots,list):
+            continue
+        if (data.get('environment') not in (None,'paper','live')
+                or any(not isinstance(bot,dict) for bot in bots)):
+            conflicts.add('portfolio_declaration')
+            continue
+        if any((data.get('environment')=='paper' and bot.get('is_live') is True)
+               or (data.get('environment')=='live' and bot.get('is_live') is False) for bot in bots):
+            conflicts.add('portfolio_environment')
+        direct_bots.extend(bots)
+    actor_parents={}
+    for item in rows:
+        if item.get('scope') != 'read_saved_setup_inventory':
+            continue
+        parents=item['data'].get('setups')
+        if not isinstance(parents,list):
+            continue
+        for parent in parents:
+            if not isinstance(parent,dict):
+                continue  # The collection shape validator already rejects it.
+            for field,key in (('linked_bots','bot_id'),('linked_strategies','strategy_id')):
+                if field not in parent:
+                    continue
+                children=parent[field]
+                if not isinstance(children,list):
+                    conflicts.add('child_shape');continue
+                seen=set()
+                for child in children:
+                    if (not isinstance(child,dict) or type(child.get(key)) is not int
+                            or child[key]<=0 or child[key] in seen):
+                        conflicts.add('child_identity');continue
+                    seen.add(child[key])
+                    identity=(field,child[key]);parent_id=parent.get('setup_id')
+                    if identity in actor_parents and actor_parents[identity]!=parent_id:conflicts.add('child_multiple_parents')
+                    actor_parents[identity]=parent_id
+                    if field=='linked_bots' and (type(child.get('strategy_id')) is not int
+                            or child['strategy_id']<=0 or type(child.get('is_live')) is not bool):
+                        conflicts.add('child_identity')
+                    expected={k:parent.get(k) for k in ('setup_id','symbol','pair','quote_currency','market_id')}
+                    if any(k in child and (child[k]!=v or type(child[k]) is not type(v)) for k,v in expected.items()):
+                        conflicts.add('child_parent')
+                    if (field=='linked_bots' and child.get('price_quote_currency') is not None
+                            and child['price_quote_currency']!=parent.get('quote_currency')):
+                        conflicts.add('child_parent')
+                    if field=='linked_bots':
+                        for actual in direct_bots:
+                            if actual.get('bot_id') != child['bot_id']:
+                                continue
+                            if type(actual.get('bot_id')) is not int:
+                                conflicts.add('child_direct_identity')
+                            if any(k in actual and actual[k] is not None and (actual[k]!=expected[k]
+                                   or type(actual[k]) is not type(expected[k])) for k in ('setup_id',)):
+                                conflicts.add('child_direct_parent')
+                            if actual.get('symbol') is None:
+                                continue  # Unbound legacy instrument metadata grants no current join.
+                            if any(k in actual and actual[k] is not None and (actual[k]!=expected[k]
+                                   or type(actual[k]) is not type(expected[k])) for k in ('pair','quote_currency','market_id')):
+                                conflicts.add('child_direct_instrument')
+                            if actual['symbol'] != parent.get('symbol'):
+                                conflicts.add('child_direct_identity');continue
+                            if any(k in child and k in actual and (child[k]!=actual[k]
+                                   or type(child[k]) is not type(actual[k]))
+                                   for k in ('strategy_id','mode','is_live','is_active','operational_status','name','price_quote_currency')):
+                                conflicts.add('child_direct_state')
+    # Separate direct status reads are observations, not successive authority
+    # where the last one may silently replace a contradictory earlier one.
+    direct_states={}
+    relevant_actor_ids={key for field,key in actor_parents if field=='linked_bots'}
+    state_fields=('setup_id','strategy_id','symbol','pair','quote_currency','market_id',
+                  'name','price_quote_currency','is_live','is_active','mode','operational_status')
+    for actual in direct_bots:
+        bot_id=actual.get('bot_id')
+        if type(bot_id) is not int or bot_id not in relevant_actor_ids:
+            continue
+        known=direct_states.setdefault(bot_id,{})
+        for key in state_fields:
+            if key not in actual or actual[key] is None:
+                continue
+            value=(type(actual[key]),actual[key])
+            if key in known and known[key]!=value:
+                conflicts.add('direct_actor_state')
+            known.setdefault(key,value)
+    # A decision ID is one saved event across current owner reads.
+    from datetime import datetime, timedelta
+    from backend.services.finn_v2_source_moment_claims import _utc
+    def decision_moment_interval(value):
+        if isinstance(value,datetime):
+            instant=_utc(value)
+            return (instant,instant+timedelta(microseconds=1)) if instant else None
+        if not isinstance(value,str):
+            return None
+        # Bot status intentionally drops subseconds; history keeps them. A
+        # coarser observation covers its stated second, while two fine source
+        # observations must still agree at their own supported precision.
+        match=re.search(r'[T ]\d{2}:\d{2}:\d{2}(?:\.(\d{1,6}))?(?:Z|[+-]\d{2}:\d{2})$',value)
+        instant=_utc(value) if match else None
+        if instant is None:
+            return None
+        digits=len(match.group(1) or '')
+        width=timedelta(microseconds=10**(6-digits)) if digits else timedelta(seconds=1)
+        return instant,instant+width
+    def same_supported_moment(left,right):
+        a,b=decision_moment_interval(left),decision_moment_interval(right)
+        if a is None or b is None:
+            return type(left) is type(right) and left==right
+        return max(a[0],b[0])<min(a[1],b[1])
+    decisions={}
+    for item in rows:
+        data=item['data'];scope=item.get('scope')
+        candidates=([data.get('latest_decision')] if scope=='read_bot_status' else
+            data.get('latest_bot_decisions') or [] if scope=='read_review_history' else [])
+        for decision in candidates:
+            if not isinstance(decision,dict):
+                continue
+            bot_id=decision.get('bot_id',data.get('bot_id'))
+            decision_id=decision.get('decision_id')
+            if (type(bot_id) is not int or bot_id not in relevant_actor_ids
+                    or type(decision_id) is not int or decision_id<=0):
+                continue
+            known=decisions.setdefault((bot_id,decision_id),{})
+            fields={key:decision[key] for key in ('action','decision_at','pair','symbol','market_id',
+                'is_live','setup_id','strategy_id') if key in decision and decision[key] is not None}
+            reason=decision.get('decision_reason') or decision.get('reason') or decision.get('safety_reason')
+            if reason is not None:fields['saved_reason']=reason
+            for key,value in fields.items():
+                if key=='decision_at':
+                    observed=known.setdefault(key,[])
+                    if any(not same_supported_moment(value,prior) for prior in observed):
+                        conflicts.add('saved_decision_state')
+                    observed.append(value)
+                    continue
+                typed=(type(value),value)
+                if key in known and known[key]!=typed:
+                    conflicts.add('saved_decision_state')
+                known.setdefault(key,typed)
+    # Direct node observations belong to the same parent/instrument graph,
+    # not merely to the source kind selected by one completing renderer.
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions
+    from backend.services.finn_v2_coach_source_fallback import _account_plan_configuration_matches
+    parent_rows=[parent for item in rows if item.get('scope')=='read_saved_setup_inventory'
+        and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups']
+        if id(parent) in authoritative_rows]
+    parents={};known_parents={};known_children={}
+    child_fields=(('linked_bots','bot_id'),('linked_strategies','strategy_id'))
+    bot_fields=('strategy_id','is_live','mode','is_active','operational_status','name',
+                'price_quote_currency','setup_id','symbol','pair','quote_currency','market_id')
+    for parent in parent_rows:
+        sid=parent['setup_id']
+        known=known_parents.setdefault(sid,{})
+        common={key:value for key,value in known.items() if key in parent}
+        if not _account_plan_configuration_matches(common,parent):
+            conflicts.add('inventory_configuration')
+        for key,value in parent.items():
+            known.setdefault(key,value)
+        # A supplied empty child list is an absence claim. A missing legacy
+        # list is unknown. Accumulate the first supplied value per field so
+        # omitted, value A, value B is compared just like value A, value B.
+        for field,key in child_fields:
+            if field not in parent:
+                continue
+            children=parent[field]
+            if not isinstance(children,list):
+                conflicts.add('inventory_child_configuration');continue
+            observed={}
+            for child in children:
+                child_id=child.get(key) if isinstance(child,dict) else None
+                if type(child_id) is not int or child_id<=0 or child_id in observed:
+                    conflicts.add('inventory_child_configuration');continue
+                observed[child_id]=child
+            identity=(sid,field)
+            prior=known_children.get(identity)
+            if prior is None:
+                known_children[identity]={child_id:dict(child) for child_id,child in observed.items()}
+                continue
+            if prior.keys()!=observed.keys():
+                conflicts.add('inventory_child_configuration')
+            for child_id,child in observed.items():
+                if child_id not in prior:
+                    continue
+                saved=prior[child_id]
+                if field=='linked_bots':
+                    if any(type(saved[name]) is not type(child[name]) or saved[name]!=child[name]
+                           for name in bot_fields if name in saved and name in child
+                           and saved[name] is not None and child[name] is not None):
+                        conflicts.add('inventory_child_configuration')
+                else:
+                    common_child={name:value for name,value in saved.items() if name in child}
+                    if not _account_plan_configuration_matches(
+                            {'linked_strategies':[common_child]},child,strategy=True):
+                        conflicts.add('inventory_child_configuration')
+                    if any(type(saved[name]) is not type(child[name]) or saved[name]!=child[name]
+                           for name in ('setup_id','symbol','pair','quote_currency','market_id')
+                           if name in saved and name in child and saved[name] is not None and child[name] is not None):
+                        conflicts.add('inventory_child_configuration')
+                for name,value in child.items():
+                    if value is not None and (name not in saved or saved[name] is None):
+                        saved[name]=value
+        parents.setdefault(sid,parent)
+    strategy_parents={child['strategy_id']:parent for parent in parent_rows
+        for child in (parent.get('linked_strategies') if isinstance(parent.get('linked_strategies'),list) else [])
+        if isinstance(child,dict) and type(child.get('strategy_id')) is int}
+    strategy_rows={}
+    for parent in parent_rows:
+        for child in (parent.get('linked_strategies') if isinstance(parent.get('linked_strategies'),list) else []):
+            if not isinstance(child,dict) or type(child.get('strategy_id')) is not int:
+                continue
+            prior=strategy_rows.get(child['strategy_id'])
+            if prior is not None:
+                common={key:value for key,value in prior.items() if key in child}
+                if not _account_plan_configuration_matches({'linked_strategies':[common]},child,strategy=True):
+                    conflicts.add('inventory_configuration')
+            strategy_rows.setdefault(child['strategy_id'],child)
+    direct_nodes={}
+    requested_assets=positive_catalog_symbol_mentions(question)
+    for item in rows:
+        scope=item.get('scope');data=item['data']
+        key='setup_id' if scope=='read_active_setup' else 'strategy_id' if scope=='read_linked_strategy' else None
+        if key is None or type(data.get(key)) is not int or data[key]<=0:
+            continue
+        if (data[key] not in (parents if scope=='read_active_setup' else strategy_parents)
+                and data.get('symbol') not in requested_assets):
+            continue  # An unrelated direct node cannot block this owner's question.
+        identity=(scope,data[key]);known=direct_nodes.setdefault(identity,{})
+        if known:
+            common={field:value for field,value in known.items() if field in data}
+            if not _account_plan_configuration_matches(
+                    {'linked_strategies':[common]} if scope=='read_linked_strategy' else common,
+                    data,strategy=scope=='read_linked_strategy'):
+                conflicts.add('direct_node_repeated')
+            if any(type(known[field]) is not type(data[field]) or known[field]!=data[field]
+                   for field in ('setup_id','strategy_id','symbol','pair','quote_currency','market_id')
+                   if field in known and field in data and known[field] is not None and data[field] is not None):
+                conflicts.add('direct_node_repeated')
+        for field,value in data.items():
+            known.setdefault(field,value)
+    for item in rows:
+        data=item['data'];scope=item.get('scope')
+        if scope not in {'read_active_setup','read_linked_strategy'}:continue
+        sid=data.get('setup_id');strategy=data.get('strategy_id')
+        parent=(strategy_parents.get(strategy) if scope=='read_linked_strategy' and type(strategy) is int else None) or (parents.get(sid) if type(sid) is int else None)
+        relevant_asset=(any(parent_row.get('symbol')==data.get('symbol') for parent_row in parent_rows)
+            or data.get('symbol') in requested_assets)
+        if scope=='read_active_setup' and relevant_asset and sid is not None:
+            for inventory in complete_inventories:
+                if all(inventory[key] is None or _inventory_filter_matches(key,inventory[key],data.get(field))
+                       for key,field in filters):
+                    if type(sid) is not int or not any(row['setup_id']==sid for row in inventory['setups']):
+                        conflicts.add('direct_setup_absent_from_inventory')
+        if scope=='read_linked_strategy' and relevant_asset and sid is not None:
+            for inventory in complete_inventories:
+                if not all(inventory[key] is None or _inventory_filter_matches(key,inventory[key],data.get(field))
+                           for key,field in filters):
+                    continue
+                matching=[row for row in inventory['setups'] if type(sid) is int and row['setup_id']==sid]
+                if not matching:
+                    conflicts.add('direct_strategy_absent_from_inventory')
+                elif type(strategy) is int and isinstance(matching[0].get('linked_strategies'),list) and not any(
+                        isinstance(child,dict) and type(child.get('strategy_id')) is int
+                        and child['strategy_id']==strategy for child in matching[0]['linked_strategies']):
+                    conflicts.add('direct_strategy_absent_from_inventory')
+        if parent is None:
+            continue
+        for key in ('setup_id','symbol','pair','quote_currency','market_id'):
+            if key in {'pair','quote_currency','market_id'} and parent.get(key) is None:
+                # Legacy crypto inventory may omit the market; that absence
+                # neither proves nor contradicts a direct current market.
+                # A stock/ETF market ID, however, contradicts its canonical
+                # catalog instrument, whose market ID is always null.
+                if not (key=='market_id' and data.get(key) is not None
+                        and (DEFAULT_ASSET_CATALOG.get(parent.get('symbol')) or {}).get('asset_class') in {'stock','etf'}):
+                    continue
+            if key in data and data[key] is not None and (data[key]!=parent.get(key) or type(data[key]) is not type(parent.get(key))):
+                conflicts.add('direct_node_identity')
+        if scope=='read_linked_strategy':
+            known=parent.get('linked_strategies')
+            if strategy is not None and (type(strategy) is not int or isinstance(known,list) and not any(isinstance(c,dict) and c.get('strategy_id')==strategy for c in known)):
+                conflicts.add('direct_strategy_identity');continue
+            child=next((c for c in known if isinstance(c,dict) and c.get('strategy_id')==strategy),None) if isinstance(known,list) else None
+            if child is None:continue
+            expected={**parent,'linked_strategies':[{k:v for k,v in child.items() if k in data}]}
+        else:expected={k:v for k,v in parent.items() if k in data}
+        if not _account_plan_configuration_matches(expected,data,strategy=scope=='read_linked_strategy'):
+            conflicts.add('direct_node_configuration')
+    # A complete parent child list is also an absence claim for direct bot
+    # reads. The selected bot may be coherent while a second, unlisted bot
+    # falsely claims that same relevant parent; filtering only selected IDs
+    # would hide the incompatible edge. Missing legacy lists prove nothing.
+    relevant_child_parents=None
+    from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+    if not requested_assets and account_portfolio_coaching_request(question):
+        from backend.services.finn_v2_coach_source_fallback import (
+            _account_held_plan_parent, _account_paper_snapshot_amounts, _account_snapshot_facts,
+        )
+        account_portfolios=[item['data'] for item in rows if item.get('scope')=='read_portfolio'
+            and not item.get('asset')]
+        paper_snapshot=bool(account_portfolios and all(
+            _account_paper_snapshot_amounts(data) is not None
+            and _account_snapshot_facts(data)==_account_snapshot_facts(account_portfolios[0])
+            for data in account_portfolios))
+        held=(_account_held_plan_parent(tuple(rows),account_portfolios[0].get('bots'),question=question)
+              if paper_snapshot else None)
+        relevant_child_parents={held[0]['setup_id']} if held else set()
+    for item in rows:
+        if item.get('scope') not in {'read_linked_bot','read_bot_status'}:
+            continue
+        data=item['data'];sid=data.get('setup_id');bid=data.get('bot_id')
+        parent=parents.get(sid) if type(sid) is int else None
+        if parent is None or relevant_child_parents is not None and sid not in relevant_child_parents:
+            continue  # An unbound or unrelated actor does not select this parent.
+        if relevant_child_parents is None:
+            # Outside a separately proved held-account parent, a legacy bot
+            # with no confirmed market is only a saved bot reference. It may
+            # report its own decision beside an EUR score, but cannot claim
+            # this inventory's current pair or be negated by its child list.
+            meta=DEFAULT_ASSET_CATALOG.get(parent.get('symbol')) or {}
+            if item.get('scope')!='read_linked_bot' or (
+                    meta.get('asset_class')=='crypto' and not (
+                        data.get('pair')==parent.get('pair')
+                        and type(data.get('market_id')) is int
+                        and data['market_id']==parent.get('market_id')
+                        and data.get('symbol') in (None,parent.get('symbol'))
+                        and data.get('quote_currency') in (None,parent.get('quote_currency')))
+                    or meta.get('asset_class') in {'stock','etf'} and not (
+                        data.get('symbol')==parent.get('symbol')
+                        and data.get('market_id') is None and parent.get('market_id') is None
+                        and data.get('pair') in (None,parent.get('pair'))
+                        and data.get('quote_currency') in (None,parent.get('quote_currency')))
+                    or meta.get('asset_class') not in {'crypto','stock','etf'}):
+                continue
+        for inventory in complete_inventories:
+            if not all(inventory[key] is None or _inventory_filter_matches(
+                    key,inventory[key],parent.get(field)) for key,field in filters):
+                continue
+            saved=next((row for row in inventory['setups']
+                if type(row.get('setup_id')) is int and row['setup_id']==sid),None)
+            if saved is None or 'linked_bots' not in saved:
+                continue
+            children=saved['linked_bots']
+            if (not isinstance(children,list) or type(bid) is not int or bid<=0
+                    or not any(isinstance(child,dict) and type(child.get('bot_id')) is int
+                               and child['bot_id']==bid for child in children)):
+                conflicts.add('direct_bot_absent_from_inventory')
+    return conflicts
+
+
 def _inventory_projection_conflicts(evidence):
     """Compare complete owner collections and their declared filtered subsets.
 
@@ -1501,7 +2196,7 @@ def resolve_current_plan_sources(question,evidence,contract,*,previous=None,owne
     return dict(status='conflicting_relevant_sources' if conflicts else 'unique_current_parent',kind=kind,
         parent={**parent,'bot_id':linked[0]['bot_id'],'strategy_id':strategy_id},evidence=selected,
         conflicts=tuple(sorted(set(conflicts))),origin=origin,bot_bound=bot_bound,inventory_graph_conflict=current_graph_conflict,
-        topics=tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ()))
+        topics=tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ()),question=question)
 
 
 def render_resolved_plan_sources(resolution,*,user_time_zone=None):

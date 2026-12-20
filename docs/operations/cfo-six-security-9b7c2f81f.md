@@ -1,0 +1,15 @@
+# Security and structural source review — 9b7c2f81f
+
+**Pin:** `9b7c2f81f2fec86ee4a10a8f533456259fead130`, clean worktree `/Users/gvangalen/.codex/worktrees/cfo-known-context-pair-proof-release/fomoofficer`. Read-only incremental review against `f7bf027e2d58aec00a92545efa5ebbfec8c7a583` and the previously cleared source graph. This is source review, not full backend, worker, provider, or live QA acceptance.
+
+## Verdict: scoped source clearance
+
+The correction restores `_selected_setup_sources_match` as a raw-evidence validator for its existing direct callers. It no longer silently narrows every caller to an explicit pair. This preserves the older selected portfolio and nullable canonical stock/ETF contracts. Only `ordinary_coach_recovery_subject`, after resolving a positive requested pair and matching the completed owner setup ID/name, calls `_selected_graph_raw_identity_conflicts` on the unprojected evidence and then applies the existing selected-source contract to the already proven pair projection. Thus sibling quotes cannot veto the selected pair, while a second observation of the same selected setup, strategy, or bot identity remains visible before projection.
+
+The call ordering matters: the explicit pair does not itself supply owner or parent authority. The ordinary route still requires a positive typed setup ID, the target/source name match, exact market and score evidence, complete inventory coverage, full Paper portfolio actor checks, and later answer/source guards. The raw identity helper checks supplied contradictory instrument/parent fields from active setup, inventory, linked strategy, bot status, and portfolio. The previously cleared `current_owner_source_conflicts` remains the final cross-source consistency layer. No authentication, action executor, new read service, database, or API contract changed.
+
+The new BTC/SOL EUR/USDT zero-position tests use the subject's proven pair projection when they call the renderer; they no longer assume a direct renderer can safely select among raw sibling quotes. The five ambiguity/foreign-ID negatives remain. My own exact-pin targeted run passed 290 tests across `test_cfo_exact_pair_zero_position.py`, `test_cfo_ordinary_source_recovery.py`, `test_cfo_owner_inventory_coverage.py`, and `test_cfo_parent_identity_and_fill_clocks.py`. This includes the prior decision-clock, graph, exclusion, direct-caller, and canonical stock cases in those files. Build's broader 700 and 640 runs are separate evidence and not my measurements.
+
+## Structural conclusion
+
+The selected-source contract has one meaning again for direct callers: all supplied rows must cohere. The pair-specific recovery path now performs a separate, explicit projection only after the owner parent is proven, and it checks same-ID raw contradictions first. This separation is structurally safer than changing the shared validator's meaning. It addresses the three reported regressions without broadening source or action authority. Final backend, worker, provider, CI, deployment identity, and independent live QA remain separate gates.

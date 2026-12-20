@@ -1572,14 +1572,19 @@ def _ordinary_current_request_consumed(text: str, aliases: str, *, continued: bo
     the ordinary resolver; absence of a forbidden word is never identity proof.
     """
     subject = r"(?:mijn\s+)?__cfo_subject__"
-    score = rf"(?:mijn\s+)?(?:(?:{aliases})[-\s]+)?(?:benchmark(?:score)?|score)"
+    score = rf"(?:(?:de|mijn)\s+)?(?:(?:actuele|huidige|gelezen|laatst\s+beschikbare)\s+)?(?:(?:{aliases})[-\s]+)?(?:benchmark(?:score)?|score)"
     sources = r"(?:(?:mijn|de|het)\s+)?(?:score|benchmark|botbesluit|profiel|handelsstijl|Paper[-\s]?positie)"
     reading = rf"(?:gebruik|lees|betrek)\s+{sources}(?:\s+en\s+{sources})*"
     forms = [
         rf"wat\s+zou\s+(?:jij|je)\s+(?:nu\s+)?doen\s+met\s+{subject}",
         rf"wat\s+betekent\s+(?:{score}|{subject})\s+voor\s+{subject}",
         rf"(?:en\s+)?wat\s+betekent\s+(?:dit|dat)\s+voor\s+{subject}",
+        rf"past\s+{score}\s+(?:nu\s+)?bij\s+{subject}",
+        rf"waarom\s+(?:kocht|koopt)\s+{subject}\s+niet",
         rf"{subject}\s+(?:heeft\s+(?:weer\s+)?niets\s+gekocht|(?:kocht|koopt)\s+niet)",
+        rf"(?:{aliases})\s+(?:is|staat)\s+(?:(?:vandaag|nu)\s+)?(?:goedkoper|duurder|lager|hoger),\s*maar\s+{subject}\s+(?:kocht|koopt)\s+niet",
+        r"zou\s+(?:jij|je)\s+(?:nu\s+)?handmatig\s+(?:instappen|bijkopen)\s+of\s+wachten",
+        rf"(?:en\s+)?wat\s+moet\s+ik\s+met\s+{subject}\s+doen",
         r"is\s+dat\s+(?:nu\s+)?verstandig\s+voor\s+mij",
         rf"(?:ik\s+bedoel|ik\s+heb\s+het\s+over|het\s+gaat\s+om)\s+{subject}",
         rf"(?:met\s+)?{subject}\s+bedoel\s+ik",
@@ -1592,27 +1597,59 @@ def _ordinary_current_request_consumed(text: str, aliases: str, *, continued: bo
             r"waarom\s+past\s+(?:dat|dit)\s+bij\s+mijn\s+(?:(?:voorzichtige|bevestigde|opgeslagen)\s+)?(?:handelsstijl|risicoprofiel|profiel)",
             r"zou\s+(?:jij|je)\s+de\s+koopgrens\s+verlagen\s+zodat\s+ik\s+wel\s+kan\s+instappen",
         ])
-    clauses = [part.strip() for part in re.split(r"[.!?;]", text) if part.strip()]
+    clauses = [part.strip() for part in re.split(r"[.!?;]|,?\s+en\s+(?=waarom\b)", text, flags=re.I) if part.strip()]
     return bool(clauses) and all(any(re.fullmatch(form, clause, re.I) for form in forms) for clause in clauses)
 
 
 def _ordinary_inventory_rows(evidence, *, asset: str, pair: str | None):
-    """All complete covering snapshots must agree on relevant owner contents."""
-    inventories=[r['data'] for r in evidence if r.get('scope')=='read_saved_setup_inventory'
-                 and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
-    if not inventories or any(
-            row.get('complete') is not True
-            or not isinstance(row.get('setups'),list)
-            or row.get('setup_count') != len(row.get('setups') or [])
-            or row.get('asset_filter') not in (None,asset)
-            or row.get('timeframe_filter') is not None
-            or row.get('quote_currency_filter') not in ((None,pair.split('/')[1]) if pair else (None,))
-            for row in inventories):
+    """Use complete covers for uniqueness; reconcile every declared subset."""
+    from backend.services.finn_v2_guided_read_scope import _inventory_projection_conflicts
+    if _inventory_projection_conflicts(evidence):
+        return None
+    inventories = [r['data'] for r in evidence if r.get('scope') == 'read_saved_setup_inventory'
+        and r.get('status') == 'completed' and isinstance(r.get('data'), dict)
+        and r['data'].get('asset_filter') in (None, asset)
+        and r['data'].get('timeframe_filter') is None
+        and r['data'].get('quote_currency_filter') in ((None, pair.split('/')[1]) if pair else (None,))]
+    if not inventories:
         return None
     snapshots = [[r for r in inventory['setups'] if isinstance(r,dict)
                   and r.get('symbol')==asset and (pair is None or r.get('pair')==pair)]
                  for inventory in inventories]
-    return snapshots[0] if all(rows==snapshots[0] for rows in snapshots) else None
+    if not all(rows == snapshots[0] for rows in snapshots):
+        return None
+    # Collection coverage does not itself compare nested bot/strategy edges.
+    # A complete subset may corroborate, never contradict, a selected parent.
+    parents = {row['setup_id']: dict(row) for row in snapshots[0]}
+    for item in evidence:
+        if item.get('scope') != 'read_saved_setup_inventory' or item.get('status') != 'completed':
+            continue
+        for row in item['data']['setups']:
+            parent = parents.get(row['setup_id'])
+            if parent is None:
+                continue
+            for key, identity in (('linked_bots', 'bot_id'), ('linked_strategies', 'strategy_id')):
+                if key not in row:
+                    continue  # An absent legacy field is not an empty collection.
+                children = row[key]
+                if (not isinstance(children, list) or any(not isinstance(child, dict)
+                        or type(child.get(identity)) is not int or child[identity] <= 0
+                        or (key == 'linked_bots' and (type(child.get('is_live')) is not bool
+                            or type(child.get('strategy_id')) is not int or child['strategy_id'] <= 0))
+                        for child in children)
+                        or any(any(field in child and (child[field] != expected
+                            or type(child[field]) is not type(expected))
+                            for field, expected in (
+                                ('setup_id', parent['setup_id']),
+                                *((field, parent.get(field)) for field in ('symbol', 'pair', 'quote_currency', 'market_id'))))
+                            for child in children)
+                        or len({child[identity] for child in children}) != len(children)
+                        or key in parent and parent[key] != children):
+                    return None
+                # Preserve the supplied complete child view when a legacy
+                # covering row omitted it; never erase contradictory evidence.
+                parent[key] = children
+    return [parents[row['setup_id']] for row in snapshots[0]]
 
 
 def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
@@ -1626,7 +1663,7 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     for an unknown/other target. The caller retains every final answer guard.
     """
     from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
-    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _bot_row, asks_about_bot_plan_lineage
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _selected_graph_raw_identity_conflicts, _bot_row, asks_about_bot_plan_lineage
     from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
     from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
     normalize_name = FinnV2EntityResolutionService._normalized_name
@@ -1688,7 +1725,10 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     if verified_coach_benchmark(question, ({'result': {'results': list(scoped)}},)) is None:
         return None
     topics = tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ())
-    if not _selected_setup_sources_match(scoped, asset, question, topics, sid):
+    # Keep raw same-ID contradictions visible, then use the explicit pair's
+    # completed projection for the existing selected-source contract.
+    if (_selected_graph_raw_identity_conflicts(evidence, setups[0], scoped, topics)
+            or not _selected_setup_sources_match(scoped, asset, question, topics, sid)):
         return None
     strategies = [r['data'] for r in scoped if r.get('scope') == 'read_linked_strategy'
                   and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
@@ -1730,6 +1770,7 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     bound = 0
     explicit_id = False
     named_references = []
+    explicit_bot_reference = False
     def mark(match):
         nonlocal bound
         before = q[max(0,match.start()-55):match.start()]
@@ -1756,9 +1797,13 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             named=rf'(?:{literal}|“{literal}”|‘{literal}’|\"{literal}\"|\'{literal}\')'
             pattern=rf'(?<!\w)(?:(?:{kind})\s+)?{named}(?!\w){tail}'
             before=bound;q=re.sub(pattern,mark,q)
-            if bound > before:named_references.append((kind,identity,name))
+            if bound > before:
+                named_references.append((kind,identity,name))
+                explicit_bot_reference |= kind == 'bot'
         if type(identity) is int and identity > 0:
-            before=bound;q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit_id |= bound > before
+            id_kind = r'(?:paper[-\s]*)?bot' if kind == 'bot' else kind
+            before=bound;q=re.sub(rf'\b{id_kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit_id |= bound > before
+            explicit_bot_reference |= kind == 'bot' and bound > before
     meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
     aliases=[asset,setups[0].get('pair'),meta.get('display_name'),*meta.get('aliases',[])]
     aliases='|'.join(re.escape(a.casefold()) for a in sorted({str(a) for a in aliases if a},key=len,reverse=True))
@@ -1811,4 +1856,61 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             args=call.get('arguments') or {}
             if args.get('setup_ids'):
                 return None  # A filtered singleton does not prove a unique generic plan.
+    if bot_requested and not explicit_bot_reference:
+        # A selected strategy/linked-bot read is not owner-wide uniqueness.
+        # Check the unfiltered owner collections before granting a generic
+        # bot reference. Position-specific attribution was independently
+        # proved above; this branch must not guess among sibling bots.
+        owner_parents = _ordinary_inventory_rows(scoped, asset=asset,
+            pair=setups[0].get('pair') if positive_trading_pair_mentions(question) else None)
+        if owner_parents is None:
+            return None
+        if any('linked_bots' in parent and (not isinstance(parent['linked_bots'], list) or any(
+                not isinstance(child, dict) or type(child.get('is_live')) is not bool
+                for child in parent['linked_bots'])) for parent in owner_parents):
+            return None
+        paper_explicit = bool(re.search(r'\bPaper[-\s]?bot\b', question, re.I))
+        explicit_pair_actor = positive_trading_pair_mentions(question) == {
+            (asset, str(setups[0].get('quote_currency') or ''))}
+        children = [child for parent in owner_parents for child in parent.get('linked_bots', [])
+                    if not paper_explicit or child['is_live'] is False]
+        if (any('linked_bots' in parent for parent in owner_parents) and
+                (len(children) != 1 or children[0].get('bot_id') != bot.get('bot_id')
+                 or children[0].get('strategy_id') != bot.get('strategy_id'))):
+            return None
+        portfolios = [r['data'] for r in scoped if r.get('scope') == 'read_portfolio'
+                      and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
+        if not portfolios:
+            return None
+        if (not paper_explicit and any('linked_bots' not in parent for parent in owner_parents)
+                and not any('environment' in row and row['environment'] is None for row in portfolios)):
+            return None  # A Paper-only collection cannot exclude a Live sibling.
+        for portfolio in portfolios:
+            if (not isinstance(portfolio.get('bots'), list)
+                    or portfolio.get('environment') not in (None, 'paper')):
+                return None
+            if any(not isinstance(row, dict) or type(row.get('is_live')) is not bool
+                   for row in portfolio['bots']):
+                return None
+            owner_bots = [row for row in portfolio['bots'] if isinstance(row, dict)
+                          and (not paper_explicit or row['is_live'] is False)
+                          and str(row.get('symbol') or '').upper().split('/', 1)[0] == asset]
+            if explicit_pair_actor:
+                # The full Paper snapshot still contains sibling quotes. The
+                # selected parent and its one child, not the base asset alone,
+                # define the actor of an explicit pair question.
+                ids = [row.get('bot_id') for row in owner_bots]
+                if (any(type(identity) is not int or identity <= 0 for identity in ids)
+                        or len(set(ids)) != len(ids)):
+                    return None
+                owner_bots = [row for row in owner_bots
+                              if row.get('setup_id') == sid]
+            if (len(owner_bots) != 1 or any(owner_bots[0].get(key) != bot.get(key)
+                    for key in ('bot_id', 'setup_id', 'strategy_id'))):
+                return None
+            if children and any(key in children[0] and (
+                    children[0][key] != owner_bots[0].get(key)
+                    or type(children[0][key]) is not type(owner_bots[0].get(key)))
+                    for key in ('mode', 'is_active', 'operational_status')):
+                return None
     return sid, tuple(scoped)

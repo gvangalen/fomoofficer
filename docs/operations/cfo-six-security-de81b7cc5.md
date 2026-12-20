@@ -1,0 +1,9 @@
+# Interim Security source review — de81b7cc5
+
+**Pin:** `de81b7cc5a8dcc1adcde25e008b1d0722759eb43`, clean worktree `/Users/gvangalen/.codex/worktrees/cfo-known-context-fill-clock-proof/fomoofficer`. Read-only incremental review from blocked `46365671a46cb32e436da88689edab060034006d`.
+
+**Verdict: NOT CLEARED (P2).** The new generic guard rejects the original Paperboekhouding, transactie NL/EN/DE, and same-clause portfolio-after-fill variants. Typed Paper event UTC/CET, proposal and valuation clocks still pass the positive tests. My targeted suite on this pin: 92 passed across fill-clock, captured wrong-zone, and partial-context tests.
+
+A different mixed proposition still launders the wrong execution clock through an unrelated approved source subject. In the retained `historical_link_current_value_first_turn/1` answer, replace only the fill sentence with `de koers was bekend en een aankoop werd geboekt om **10:09:17 UTC**.`. `current_source_moments_supported` returns `True` with no diagnostics, although the owner-bound `executed_at` is `2026-11-27T09:09:17+00:00`. `het rapport noemt een transactie om **10:09:17 UTC**.` also returns `True`. `other_clock_subject` matches `koers` or `rapport` before the clock, but the subsequent predicate attributes the same clock to an acquisition/transaction. The guard checks subject presence before the clock, not the clock's actual proposition. These are concrete variants of the same captured source-time failure, not a generic NLU claim.
+
+A correction should prevent an approved quote/report/portfolio subject from certifying a later fill predicate's clock in the same proposition while retaining genuine quote/report/portfolio clocks and the existing typed fill proof. No product files were edited; no provider, production, or protected QA calls were made.

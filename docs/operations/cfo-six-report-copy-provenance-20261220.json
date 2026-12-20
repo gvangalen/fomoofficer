@@ -1,0 +1,33 @@
+{
+  "raw_reports_preserved_in_git_history_and_private_archive": true,
+  "normalizations": [
+    {
+      "path": "docs/operations/cfo-six-provider-full84-9b7c2f81f-qa.md",
+      "raw_git_ref": "1ba114af0495d578152781e49f07cb93ff401025",
+      "raw_sha256": "ffbb29086899fd1ec8d10b2a8c59ee359a959fcf51317ecc48a29aa6511b8870",
+      "versioned_eof_normalized_sha256": "fd73072e65f8460143e7917068695cd0e2c6e3c5368bfcedc6341bada194833d",
+      "only_change": "remove redundant trailing newline characters; content, raw grades and verdict unchanged"
+    },
+    {
+      "path": "docs/operations/cfo-six-provider-full84-d40a0ed03-qa.md",
+      "raw_git_ref": "1ba114af0495d578152781e49f07cb93ff401025",
+      "raw_sha256": "24a0f436d44b913ed3feabdf9d5d697ac3e32427040ab44c72d78b53f9e95216",
+      "versioned_eof_normalized_sha256": "583f052ef9bbc70230e2bd646d1c87078acc84293522a02a78d92f6e57b46354",
+      "only_change": "remove redundant trailing newline characters; content, raw grades and verdict unchanged"
+    },
+    {
+      "path": "docs/operations/cfo-six-provider-full84-db51f1868-qa.md",
+      "raw_git_ref": "1ba114af0495d578152781e49f07cb93ff401025",
+      "raw_sha256": "f1fd0718b21f0328166940b3bbc31a5f6d5a38b4081be757e9274867fd559d6f",
+      "versioned_eof_normalized_sha256": "fb773ca2d29f12824641038a001553620c90c6c3d9a8314f4cb4648ce4f25ff5",
+      "only_change": "remove redundant trailing newline characters; content, raw grades and verdict unchanged"
+    },
+    {
+      "path": "docs/operations/cfo-six-provider-full84-ecdadb04a-qa.md",
+      "raw_git_ref": "1ba114af0495d578152781e49f07cb93ff401025",
+      "raw_sha256": "4fe1d1f2f83382aa278004ad245fd4daad6ba980f8e5fd9bcdcee63c8ac2c86b",
+      "versioned_eof_normalized_sha256": "5d3ffc3ba4e1868a8dafe1ac08b1e0cc7e79f82e0933e8f4fac7b623445beb2f",
+      "only_change": "remove redundant trailing newline characters; content, raw grades and verdict unchanged"
+    }
+  ]
+}

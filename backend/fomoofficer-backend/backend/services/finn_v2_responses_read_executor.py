@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
+from time import monotonic
 import re
 from datetime import datetime, timezone
 from dataclasses import replace
@@ -114,7 +116,8 @@ class FinnResponsesReadExecutor:
         self.verified_review_id: int | None = None
         self.named_personal_asset: str | None = None
         self.named_personal_pair: str | None = None
-        self.position_plan_request: dict[str, str] | None = None
+        self.position_plan_request: dict[str, str | None] | None = None
+        self.account_plan_question: str | None = None
         # One executor belongs to one owner and one Responses run. Keep only
         # facts read in this run so separate plan and market calls can be
         # compared without borrowing a prior conversation's market price.
@@ -140,13 +143,16 @@ class FinnResponsesReadExecutor:
                 "reason": "proposal_runtime_not_connected",
                 "missing_inputs": list(call.missing_inputs),
             }
+        started = monotonic()
         results: list[dict[str, Any]] = []
         shared_state: dict[str, Any] = {}
         from backend.services.finn_v2_bot_position_coach_answer import (
-            current_position_plan_request, position_plan_inventory_target,
+            current_position_plan_request, position_plan_inventory_target, position_plan_read_target,
         )
         position_scope = getattr(self, "position_plan_request", None)
-        position_prelude = ("read_active_asset", "read_saved_setup_inventory", "read_portfolio")
+        implicit_position_quote = isinstance(position_scope, dict) and position_scope.get("quote") is None
+        position_prelude = (("read_saved_setup_inventory", "read_portfolio", "read_active_asset")
+                            if implicit_position_quote else ("read_active_asset", "read_saved_setup_inventory", "read_portfolio"))
         position_parent = None
         position_attempted = False
         position_bound_reads = {
@@ -157,15 +163,16 @@ class FinnResponsesReadExecutor:
                 and "read_active_setup" in call.read_tools
                 and current_position_plan_request(position_scope.get("message", ""))
                 and position_scope.get("asset") == self.named_personal_asset
-                and f"{position_scope.get('asset')}/{position_scope.get('quote')}" == self.named_personal_pair
+                and (self.named_personal_pair is None if implicit_position_quote else
+                     f"{position_scope.get('asset')}/{position_scope.get('quote')}" == self.named_personal_pair)
                 and not call.inputs.get("_selected_feed_setup_id")):
             position_scope = None
         if position_scope:
             # Discard model-selected parent/name/page selectors. Only this
             # current generic position request plus real owner reads can bind
             # a parent. Prelude rows stay in this same call's evidence trace.
-            call = replace(call, inputs={"asset": position_scope["asset"],
-                "quote_currency": position_scope["quote"], "environment": "paper"},
+            call = replace(call, inputs={"asset": position_scope["asset"], "environment": "paper",
+                **({"quote_currency": position_scope["quote"]} if position_scope.get("quote") else {})},
                 read_tools=tuple(dict.fromkeys((*position_prelude, *call.read_tools))))
         named_plan_inventory = (call.name == "get_active_plan_and_strategy"
                                 and isinstance(call.inputs.get("setup_name"), str)
@@ -183,9 +190,19 @@ class FinnResponsesReadExecutor:
         primary_reads = set(call.primary_read_tools or call.read_tools)
         if position_scope:
             primary_reads.update(position_prelude)
+            primary_reads.update(position_bound_reads.intersection(call.read_tools))
         supplemental_reads = set(call.personal_context_reads) - primary_reads
         for read_tool in call.read_tools:
-            if position_scope and read_tool not in position_prelude and not position_attempted:
+            if position_scope and implicit_position_quote and read_tool == "read_active_asset" and not position_attempted:
+                # Read only this owner position's recorded parent instrument.
+                # The inventory/instrument certificate is checked below before
+                # any dependent plan, status or history read is permitted.
+                candidate = position_plan_read_target(position_scope["message"], {"results": results}, asset=position_scope["asset"])
+                if candidate:
+                    call = replace(call, inputs={**call.inputs, **candidate})
+                else:
+                    position_attempted = True
+            if position_scope and not implicit_position_quote and read_tool not in position_prelude and not position_attempted:
                 position_attempted = True
                 position_parent = position_plan_inventory_target(
                     position_scope["message"], {"results": results},
@@ -193,7 +210,8 @@ class FinnResponsesReadExecutor:
                 )
                 if position_parent:
                     call = replace(call, inputs={**call.inputs, **position_parent})
-            if position_scope and position_attempted and not position_parent and read_tool in position_bound_reads:
+            if (position_scope and position_attempted and not position_parent
+                    and read_tool in (position_bound_reads | ({"read_active_asset", "read_asset_scores", "read_market_snapshot", "read_setup_market_matches"} if implicit_position_quote else set()))):
                 # Explicitly not executed: no newest-setup/first-bot fallback
                 # is allowed after a missing or ambiguous parent proof.
                 results.append({"scope": read_tool, "status": "unavailable",
@@ -252,6 +270,12 @@ class FinnResponsesReadExecutor:
                     # The personal outlook names Paper cash and positions. A
                     # mixed Paper/Live projection cannot provide those totals.
                     selector = {**selector, "environment": "paper"}
+            if read_tool == "read_portfolio" and call.name == "get_personal_coaching_context":
+                from backend.services.finn_v2_coach_source_fallback import _account_plan_request_consumed
+                question = getattr(self, "account_plan_question", None)
+                if (_account_plan_request_consumed(question)
+                        and re.search(r"\bPaper[-\s]?(?:portefeuille|portfolio)\b", question, re.I)):
+                    selector = {"environment": "paper"}  # Explicit user mode, never the page.
             if position_scope and read_tool == "read_portfolio":
                 selector = {"environment": "paper"}
             if (read_tool == "read_review_history" and call.name == "get_closed_trade_review"
@@ -365,8 +389,65 @@ class FinnResponsesReadExecutor:
             if read_tool == "read_active_asset" and result.success:
                 evidence["resolution_source"] = shared_state.get("resolution_source")
             results.append(evidence)
+            if position_scope and implicit_position_quote and read_tool == "read_active_asset":
+                position_attempted = True
+                quote = data.get("quote_currency") if result.success and isinstance(data, dict) else None
+                position_parent = position_plan_inventory_target(position_scope["message"], {"results": results},
+                    asset=position_scope["asset"], quote=quote) if isinstance(quote, str) else None
+                if position_parent:
+                    position_scope = {**position_scope, "quote": quote}
+                    call = replace(call, inputs={**call.inputs, **position_parent})
             if read_tool == "read_indicator_configuration":
                 results.append(self._macro_catalog_evidence())
+        if call.name == "get_personal_coaching_context" and getattr(self, "account_plan_question", None):
+            from backend.services.finn_v2_coach_source_fallback import account_held_plan_read_target, _account_plan_configuration_matches
+            target = account_held_plan_read_target(self.account_plan_question, tuple(results))
+            if target:
+                parent = next(setup for item in results if item.get('scope') == 'read_saved_setup_inventory'
+                    and item.get('status') == 'completed' for setup in item['data']['setups']
+                    if setup.get('setup_id') == target['setup_id'])
+                # This ID chain came from actual owner reads, not model input.
+                # Fetch the same existing exact-plan scopes before returning
+                # the account context, even when the model would answer early.
+                scopes = ("read_active_asset", "read_active_setup", "read_linked_strategy",
+                          "read_asset_scores", "read_linked_bot", "read_bot_status", "read_review_history")
+                # Preserve base facts inside the outer 18-second tool limit.
+                budget = max(0.0, 17.0 - (monotonic() - started))
+                try:
+                    if budget <= 0:
+                        raise asyncio.TimeoutError
+                    dependent = await asyncio.wait_for(self(FinnResponsesToolCall(
+                        name="get_active_plan_and_strategy", operation_id=None, inputs=target,
+                        read_tools=scopes, required_inputs=(), missing_inputs=())), timeout=budget)
+                except asyncio.TimeoutError:
+                    dependent = {"results": [{"scope": scope, "status": "unavailable",
+                        "availability": "unavailable", "data": None,
+                        "reason": "account_plan_read_budget_exhausted"} for scope in scopes]}
+                for row in dependent.get("results") or []:
+                    data = row.get("data")
+                    if row.get("status") == "completed" and isinstance(data, dict):
+                        ids = {"read_active_setup": ("setup_id",),
+                            "read_linked_strategy": ("setup_id", "strategy_id"),
+                            "read_linked_bot": ("setup_id", "strategy_id", "bot_id"),
+                            "read_bot_status": ("bot_id",)}.get(row.get("scope"), ())
+                        mismatch = any(type(data.get(key)) is not int or data[key] != target[key] for key in ids)
+                        if row.get("scope") in {"read_active_asset", "read_active_setup", "read_linked_strategy",
+                                                "read_linked_bot", "read_asset_scores"}:
+                            pair = (None if row.get("scope") == "read_active_asset" and target['market_id'] is None
+                                    else f"{target['asset']}/{target['quote_currency']}")
+                            legacy_stock_bot = row.get('scope') == 'read_linked_bot' and target['market_id'] is None
+                            mismatch |= (data.get("symbol") != target["asset"]
+                                or data.get("quote_currency") not in ((None, target["quote_currency"]) if legacy_stock_bot else (target["quote_currency"],))
+                                or data.get("pair") not in ((None, pair) if legacy_stock_bot else (pair,))
+                                or data.get("market_id") != target['market_id']
+                                or type(data.get("market_id")) is not type(target['market_id']))
+                        if row.get('scope') in {'read_active_setup','read_linked_strategy'}:
+                            mismatch |= not _account_plan_configuration_matches(parent,data,
+                                strategy=row['scope']=='read_linked_strategy')
+                        if mismatch:
+                            row = {**row, "status": "unavailable", "availability": "unavailable",
+                                   "data": None, "reason": "account_held_plan_parent_changed"}
+                    results.append(row)
         self._add_plan_price_comparisons(results)
         if not hasattr(self, "_plan_price_sources"):
             self._plan_price_sources = []
