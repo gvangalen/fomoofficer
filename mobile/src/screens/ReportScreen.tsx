@@ -118,6 +118,7 @@ export function ReportScreen() {
   const reportDate = route.params?.reportDate;
   const reportType = route.params?.reportType;
   const notificationType = route.params?.notificationType;
+  const requestedSection = route.params?.section;
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const copy = mobileReportCopy[language];
@@ -125,6 +126,14 @@ export function ReportScreen() {
     if (route.params?.tradeReviewId) { setReviewsVisited(true); setActiveTab('reviews'); }
     else if (reportDate || reportType) setActiveTab('reports');
   }, [route.params?.tradeReviewId, reportDate, reportType]);
+  useEffect(() => {
+    if (!requestedSection) return;
+    setActiveTab(requestedSection);
+    if (requestedSection === 'reviews') setReviewsVisited(true);
+    // Consume this navigation request so repeated CFO shortcuts work after
+    // a user switches tabs, without overriding existing dated/deep links.
+    navigation.setParams({ section: undefined });
+  }, [navigation, requestedSection]);
   const periods: Array<{ id: ReportPeriod; label: string; short: string }> = [
     { id: 'daily', label: translate(language, 'report.periodTab.daily'), short: 'D' },
     { id: 'weekly', label: translate(language, 'report.periodTab.weekly'), short: 'W' },

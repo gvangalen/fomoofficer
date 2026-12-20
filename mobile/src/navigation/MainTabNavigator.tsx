@@ -28,7 +28,7 @@ export type MainTabParamList = {
   Setup: { notificationType?: string; symbol?: string } | undefined;
   Automation: { notificationType?: string; symbol?: string } | undefined;
   Portfolio: undefined;
-  Report: { notificationType?: string; symbol?: string; tradeReviewId?:number; reportDate?: string; reportType?: 'daily' | 'weekly' | 'monthly' | 'quarterly' } | undefined;
+  Report: { section?: 'reports' | 'reviews'; notificationType?: string; symbol?: string; tradeReviewId?:number; reportDate?: string; reportType?: 'daily' | 'weekly' | 'monthly' | 'quarterly' } | undefined;
   Settings: { portfolioEnvironment?: 'live' | 'paper'; section?: 'portfolio' | 'trader' } | undefined;
 };
 

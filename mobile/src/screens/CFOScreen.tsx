@@ -2,31 +2,45 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { ConversationHistory } from '../components/assistant/ConversationHistory';
 import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
-import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import type { MainTabParamList } from '../navigation/MainTabNavigator';
 
 export function CFOScreen() {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const { openFinn, isOpen } = useFinnOverlay();
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
-  const copy = language === 'nl' ? { sub: 'Jouw financiële overzicht', updates: 'Updates', chat: 'Gesprek', reports: 'Bekijk je rapporten' } : language === 'de' ? { sub: 'Dein Finanzüberblick', updates: 'Updates', chat: 'Gespräch', reports: 'Berichte ansehen' } : { sub: 'Your financial overview', updates: 'Updates', chat: 'Conversation', reports: 'View your reports' };
-  const openChat = () => openFinn({ source: 'cfo-tab', symbol: null, quoteCurrency: null });
+  const copy = language === 'nl'
+    ? { sub: 'Updates en rapporten', trading: 'Traderapport', tradingHint: 'Markt, portefeuille en beslissingen', reflection: 'Reflectierapport', reflectionHint: 'Afgesloten trades en lessen' }
+    : language === 'de'
+      ? { sub: 'Updates und Berichte', trading: 'Tradingbericht', tradingHint: 'Markt, Portfolio und Entscheidungen', reflection: 'Reflexionsbericht', reflectionHint: 'Geschlossene Trades und Lehren' }
+      : { sub: 'Updates and reports', trading: 'Trading report', tradingHint: 'Market, portfolio and decisions', reflection: 'Reflection report', reflectionHint: 'Closed trades and lessons' };
+  const reports = [
+    { section: 'reports' as const, label: copy.trading, hint: copy.tradingHint, icon: 'bar-chart-2' as const },
+    { section: 'reviews' as const, label: copy.reflection, hint: copy.reflectionHint, icon: 'book-open' as const },
+  ];
   return <ScreenContainer>
     <View style={styles.page}>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>CFO</Text>
       <Text style={[styles.subtitle, { color: colors.textDim }]}>{copy.sub}</Text>
-      <Pressable onPress={() => navigation.navigate('Report')} accessibilityRole="button" style={[styles.report, { borderColor: colors.borderSubtle }]}><Feather name="file-text" size={21} color={colors.accent} /><Text style={[styles.reportText, { color: colors.text }]}>{copy.reports}</Text><Feather name="chevron-right" size={20} color={colors.textDim} /></Pressable>
-      <View style={[styles.tabs, { backgroundColor: colors.surfaceMuted }]}>
-        <View style={[styles.tab, { backgroundColor: colors.accent }]}><Text style={styles.activeLabel}>{copy.updates}</Text></View>
-        <Pressable onPress={openChat} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} style={styles.tab}><Text style={[styles.tabLabel, { color: colors.text }]}>{copy.chat}</Text></Pressable>
+      <View style={[styles.reports, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}>
+        {reports.map((report, index) => <Pressable key={report.section} onPress={() => navigation.navigate('Report', { section: report.section, tradeReviewId: undefined, reportDate: undefined, reportType: undefined, symbol: undefined, notificationType: undefined })} accessibilityRole="button" accessibilityLabel={report.label} style={[styles.report, index > 0 && { borderTopWidth: 1, borderTopColor: colors.borderSubtle }]}>
+          <Feather name={report.icon} size={21} color={colors.accent}/>
+          <View style={styles.reportCopy}><Text style={[styles.reportText, { color: colors.text }]}>{report.label}</Text><Text style={[styles.hint, { color: colors.textDim }]}>{report.hint}</Text></View>
+          <Feather name="chevron-right" size={18} color={colors.textDim}/>
+        </Pressable>)}
       </View>
       <FinnCoachFeedCard />
-      <ConversationHistory />
     </View>
   </ScreenContainer>;
 }
-const styles = StyleSheet.create({ page: { padding: 0, gap: 18 }, title: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -1 }, subtitle: { fontSize: 14, lineHeight: 21 }, tabs: { flexDirection: 'row', padding: 4, borderRadius: 12 }, tab: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 9 }, activeLabel: { color: '#fff', fontSize: 15, fontWeight: '700' }, tabLabel: { fontSize: 15, fontWeight: '700' }, report: { borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }, reportText: { flex: 1, fontSize: 16, fontWeight: '600' } });
+const styles = StyleSheet.create({
+  page: { padding: 0, gap: 16 },
+  title: { fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -1 },
+  subtitle: { fontSize: 14, lineHeight: 21 },
+  reports: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12 },
+  report: { minHeight: 72, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reportCopy: { flex: 1, minWidth: 0, gap: 3 },
+  reportText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  hint: { fontSize: 12, lineHeight: 18 },
+});

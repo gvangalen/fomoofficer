@@ -1,4 +1,5 @@
 import { BrandMark } from '../assets/BrandMark';
+import { ConversationHistory } from './ConversationHistory';
 import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
 import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -315,7 +316,7 @@ export function FinnOverlaySheet({ focusInput = false, focusSequence = 0, initia
                 </View>
               </View>
               <View style={styles.headerActions}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSavedPlans }} accessibilityLabel={copy.savedPlans} onPress={() => setShowSavedPlans((current) => !current)} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSavedPlans }} accessibilityLabel={showSavedPlans ? language === 'nl' ? 'Terug naar gesprek' : language === 'de' ? 'Zurück zum Gespräch' : 'Back to conversation' : language === 'nl' ? 'Gesprekken en tradeplannen' : language === 'de' ? 'Gespräche und Handelspläne' : 'Conversations and trade plans'} onPress={() => { inputRef.current?.blur(); setShowSavedPlans((current) => !current); }} style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}>
                   <Feather color={colors.text} name={showSavedPlans ? 'message-circle' : 'list'} size={21} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={copy.newConversation} disabled={proposalSaving} onPress={() => {
@@ -362,6 +363,7 @@ export function FinnOverlaySheet({ focusInput = false, focusSequence = 0, initia
               ) : null}
 
               {showSavedPlans ? <ScrollView style={styles.messages} contentContainerStyle={styles.feed}>
+                <ConversationHistory disabled={proposalSaving}/>
                 <Text style={[styles.headerTitle, { color: colors.text }]}>{copy.savedPlans}</Text>
                 {savedPlans.length === 0 ? <Text style={[styles.messageText, { color: colors.textMuted }]}>{copy.emptyPlans}</Text> : null}
                 {savedPlans.slice(0, 10).map((record) => {
