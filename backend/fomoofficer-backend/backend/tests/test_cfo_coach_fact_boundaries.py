@@ -1003,11 +1003,13 @@ def test_account_inventory_plan_is_named_without_inventing_unread_score_or_decis
 
 
 @pytest.mark.parametrize('mentions_name',[False,True])
-def test_generic_account_answer_uses_the_known_inventory_plan_in_the_full_controller(mentions_name):
+@pytest.mark.parametrize('score_read',[False,True])
+def test_generic_account_answer_uses_the_known_inventory_plan_in_the_full_controller(mentions_name,score_read):
     rows=selected_choice_evidence()
     rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
     setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
     setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    if score_read:rows.append(deepcopy(next(row for row in evidence() if row['scope']=='read_asset_scores')))
     q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
     draft='Je Paper-portefeuille is €248,00 waard, met €240,00 kas en €8,00 huidige positiewaarde bij €10,00 kostprijs. Je profiel is conservatief. De verdeling is vooral in kas. Toets de voorwaarden aan je profiel. Welk plan wil je bekijken?'
     if mentions_name:draft+=' Eigen plan.'
@@ -1016,7 +1018,11 @@ def test_generic_account_answer_uses_the_known_inventory_plan_in_the_full_contro
     answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert answer.status=='completed',answer.reason
     assert 'Eigen plan' in answer.text and '90–100' in answer.text
-    assert 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer.text
+    if score_read:
+        assert 'ontbreekt in deze uitlezing het botbesluit' in answer.text
+        assert 'ontbreken in deze uitlezing de actuele score' not in answer.text
+    else:
+        assert 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer.text
     assert 'Welk plan wil je bekijken?' not in answer.text
 
 
@@ -1048,3 +1054,43 @@ def test_sole_inventory_account_plan_supports_generic_question_variants(q):
     answer=render_account_portfolio_source_fallback(question=q,evidence=rows,user_time_zone='Europe/Amsterdam')
     assert answer and 'Eigen plan' in answer and '90–100' in answer
     assert 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer
+
+
+@pytest.mark.parametrize('scope',['read_asset_scores','read_setup_market_matches'])
+@pytest.mark.parametrize('variant',['same','other_pair','other_market','other_asset','unavailable','bool_score'])
+def test_partial_account_score_coverage_requires_the_same_inventory_instrument(scope,variant):
+    rows=selected_choice_evidence()
+    rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
+    setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
+    setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    score=deepcopy(next(row for row in evidence() if row['scope']=='read_asset_scores'));score['scope']=scope
+    if variant=='other_pair':score['data'].update(pair='SOL/USDT',quote_currency='USDT')
+    if variant=='other_market':score['data']['market_id']=99
+    if variant=='other_asset':score['data']['symbol']='BTC'
+    if variant=='unavailable':score['status']='unavailable'
+    if variant=='bool_score':score['data']['benchmark_score']=True
+    rows.append(score)
+    q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
+    answer=render_account_portfolio_source_fallback(question=q,evidence=rows,user_time_zone='Europe/Amsterdam')
+    assert 'Eigen plan' in answer and '90–100' in answer
+    assert 'ontbreekt in deze uitlezing het botbesluit' in answer if variant=='same' else 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer
+    assert 'score is 50' not in answer and 'hold' not in answer
+
+
+@pytest.mark.parametrize('variant',['same','other_bot','live','other_pair','bool_bot'])
+def test_partial_account_decision_coverage_requires_the_same_paper_bot(variant):
+    rows=selected_choice_evidence()
+    rows=[row for row in rows if row['scope'] in {'read_profile','read_portfolio','read_saved_setup_inventory'}]
+    setup=next(row['data'] for row in rows if row['scope']=='read_saved_setup_inventory')['setups'][0]
+    setup.update(linked_bots=[dict(bot_id=7,strategy_id=11,is_live=False)],linked_strategies=[dict(strategy_id=11)])
+    status=dict(scope='read_bot_status',status='completed',data=dict(bot_id=7,is_live=False))
+    if variant=='other_bot':status['data']['bot_id']=999
+    if variant=='live':status['data']['is_live']=True
+    if variant=='other_pair':status['data']['pair']='SOL/USDT'
+    if variant=='bool_bot':status['data']['bot_id']=True
+    rows.append(status)
+    q='Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan?'
+    answer=render_account_portfolio_source_fallback(question=q,evidence=rows,user_time_zone='Europe/Amsterdam')
+    assert 'Eigen plan' in answer and '90–100' in answer
+    assert 'ontbreekt in deze uitlezing de actuele score' in answer if variant=='same' else 'ontbreken in deze uitlezing de actuele score en het botbesluit' in answer
+    assert 'hold' not in answer

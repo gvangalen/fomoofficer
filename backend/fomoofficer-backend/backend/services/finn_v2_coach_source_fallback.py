@@ -1458,6 +1458,32 @@ def _sole_paper_inventory_plan(question, evidence, bots):
     return setup
 
 
+def _account_inventory_read_state(setup, bot, evidence):
+    """Count only completed sources for this exact stored parent/instrument."""
+    rows = [row for row in evidence if row.get('status') == 'completed' and isinstance(row.get('data'),dict)]
+    def same_instrument(data):
+        return all(type(data.get(key)) is type(setup.get(key)) and data.get(key) == setup.get(key)
+                   for key in ('symbol','pair','quote_currency','market_id'))
+    def same_parent(data, strategy=False):
+        return (same_instrument(data) and type(data.get('setup_id')) is int and data['setup_id'] == bot['setup_id']
+                and (not strategy or type(data.get('strategy_id')) is int and data['strategy_id'] == bot['strategy_id']))
+    setups = [row['data'] for row in rows if row.get('scope') == 'read_active_setup']
+    strategies = [row['data'] for row in rows if row.get('scope') == 'read_linked_strategy']
+    full_plan = bool(setups and strategies and all(same_parent(data) for data in setups)
+                     and all(same_parent(data,True) for data in strategies))
+    score = any(row.get('scope') in {'read_asset_scores','read_setup_market_matches'}
+                and same_instrument(row['data']) and row['data'].get('source_status') == 'available'
+                and (value := _number(row['data'].get('benchmark_score'))) is not None
+                and 0 <= Decimal(value.replace(',','.')) <= 100 for row in rows)
+    decision = any(row.get('scope') in {'read_bot_status','read_review_history'}
+                   and type(row['data'].get('bot_id')) is int and row['data']['bot_id'] == bot['bot_id']
+                   and row['data'].get('is_live') is False
+                   and all(key not in row['data'] or type(row['data'][key]) is type(setup.get(key))
+                           and row['data'][key] == setup.get(key) for key in ('symbol','pair','quote_currency','market_id'))
+                   for row in rows)
+    return full_plan,score,decision
+
+
 def account_inventory_plan_projection_needed(question, evidence):
     """The existing typed renderer owns this proven partial-account explanation."""
     from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
@@ -1466,10 +1492,9 @@ def account_inventory_plan_projection_needed(question, evidence):
     portfolios = [row['data'] for row in evidence if row.get('scope') == 'read_portfolio'
                   and row.get('status') == 'completed' and not row.get('asset')
                   and isinstance(row.get('data'),dict)]
-    return bool(portfolios and _sole_paper_inventory_plan(question,evidence,portfolios[-1].get('bots'))
-                and not any(row.get('status') == 'completed' and row.get('scope') in {
-                    'read_asset_scores','read_setup_market_matches','read_bot_status','read_review_history'
-                } for row in evidence))
+    if not portfolios or not (setup := _sole_paper_inventory_plan(question,evidence,portfolios[-1].get('bots'))):
+        return False
+    return not _account_inventory_read_state(setup,portfolios[-1]['bots'][0],evidence)[0]
 
 
 def render_account_portfolio_source_fallback(
@@ -1581,10 +1606,8 @@ def render_account_portfolio_source_fallback(
         # Inventory facts can identify the sole saved parent without pretending
         # that a score/decision was fetched by this partial personal-context read.
         setup = _sole_paper_inventory_plan(question, evidence, bots)
-        score_or_decision_read = any(row.get('status') == 'completed' and row.get('scope') in {
-            'read_asset_scores','read_setup_market_matches','read_bot_status','read_review_history'
-        } for row in evidence)
-        if setup and not score_or_decision_read:
+        full_plan,score_read,decision_read = _account_inventory_read_state(setup,bots[0],evidence) if setup else (False,False,False)
+        if setup and not full_plan:
             import json
             lo,hi = (_number(setup.get(key)) for key in ('min_benchmark_score','max_benchmark_score'))
             band = ''
@@ -1600,9 +1623,15 @@ def render_account_portfolio_source_fallback(
             lines = lines[:-2]
             lines.append('Je gelezen planinventaris bevat één plan: ' + json.dumps(setup['name'],ensure_ascii=False)
                          + f" voor {setup['pair']}{band}; dit is gekoppeld aan je Paper-bot.")
-            lines.append('Voor dit plan ontbreken in deze uitlezing de actuele score en het botbesluit; '
-                         'de planinventaris bewijst nog niet of de voorwaarden nu vervuld zijn.')
-            lines.append(f"Volgende controle: lees voor {setup['pair']} de nieuwste score en het besluit van deze Paper-bot, "
+            if not score_read and not decision_read:
+                lines.append('Voor dit plan ontbreken in deze uitlezing de actuele score en het botbesluit.')
+            elif not decision_read:
+                lines.append('Voor dit plan ontbreekt in deze uitlezing het botbesluit.')
+            elif not score_read:
+                lines.append('Voor dit plan ontbreekt in deze uitlezing de actuele score.')
+            lines.append('De actuele setup en gekoppelde strategie zijn in deze uitlezing nog niet samen voor dit plan geverifieerd; '
+                         'de planinventaris bewijst niet of de voorwaarden nu vervuld zijn.')
+            lines.append(f"Volgende controle: lees voor {setup['pair']} het actuele plan en de gekoppelde strategie, samen met de bijbehorende score en het besluit van deze Paper-bot, "
                          'en toets die aan de opgeslagen voorwaarden en je voorkeuren. Wil je dat plan nu verder bekijken?')
         return "\n".join(lines)
     lines.append("Welke bot of welk plan wil je verder bekijken?")

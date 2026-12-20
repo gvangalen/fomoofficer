@@ -4,6 +4,30 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Partial account source-coverage correction
+
+Frozen2b2ce67ef full backend8766passed/11existing skips/0fail. All three source
+roles report no scoped blocker. Real provider39journeys/78turns completed
+raw70/78CLI1; every non-quality check is true, including the formerly missing
+SPY followup plan-source coverage. Original artifact SHA256
+c36d74fee25adf3267ea722f083de2979e14dd77bd5033655653aedd59f185c9.
+Independent ALL78 content review remains pending; raw flags are not relabelled.
+Own actual exchange shows the account question still falls back generically
+when a later matching score read suppresses the inventory projection despite
+no active-setup/strategy or bot-decision source. No candidate/deploy/live verdict.
+
+Corrective development counts full current plan coverage only for the same
+stored parent/strategy/instrument, independently of whether a score read was
+made. Existing account fallback attributes saved inventory facts while stating
+only the exact missing sources. Score and decision coverage require matching
+pair/market and matching Paper bot identity respectively; foreign/unavailable
+read scopes cannot suppress a missing-source statement. It does not derive
+score fit, buy/hold or execution from the inventory. Fully read current plan
+rendering remains first. Own2red/2positive controller probes reproduce the old
+score-presence denial; six-module1056passed after correction. Fresh pinned
+reviews, full backend/provider78/worker still pending. Last measured public
+production remains79cdb2fa; this task has not created a release candidate.
+
 ## Partial account projection and whole-reference correction
 
 Frozen4af backend8754passed/11existing skips/0fail; no provider was dispatched
