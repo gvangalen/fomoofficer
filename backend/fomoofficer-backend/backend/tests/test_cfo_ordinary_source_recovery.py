@@ -180,8 +180,9 @@ def test_a_duplicate_name_across_quotes_is_not_an_explicit_parent_identity(other
     assert ordinary_coach_recovery_subject(q,contract(q),tuple(rows)) is None
 
 
+@pytest.mark.parametrize("repeat",[False,True])
 @pytest.mark.parametrize("draft,reason",[("De score moet minstens 90 zijn om binnen je band te vallen.","coach_score_condition_source_recovered"),("Je hebt deze positie voor €10 gekocht.",None)])
-def test_complete_current_position_source_recovers_score_free_meaning_with_an_unrelated_plan(draft,reason):
+def test_complete_current_position_source_recovers_score_free_meaning_with_an_unrelated_plan(draft,reason,repeat):
     q='Wat betekent mijn SOL/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.'
     rows=current_rows();parent=next(r['data'] for r in rows if r['scope']=='read_active_setup')
     parent.update(min_benchmark_score=None,max_benchmark_score=None,setup_type='dca',dca_frequency='daily',dca_trigger_mode='calendar',
@@ -198,8 +199,10 @@ def test_complete_current_position_source_recovers_score_free_meaning_with_an_un
         decision_at='2026-12-18T13:12:22+00:00',decision_reason='Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.')])) )
     c=contract(q);c['coach_evidence_plan']['topics']=['setup','score','bot','portfolio']
     assert ordinary_coach_recovery_subject(q,c,tuple(rows))
+    trace=({'result':{'results':rows}},)
+    if repeat:trace += ({'result':{'results':deepcopy(rows)}},)
     prepared=SimpleNamespace(response=SimpleNamespace(text=draft,
-        tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
+        tool_trace=trace,uses_previous_response=False,turn_contract=c),previous_response=None,locale='nl',proposal_analysis=None)
     result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert result.status=='completed',result.reason
     assert result.reason==reason

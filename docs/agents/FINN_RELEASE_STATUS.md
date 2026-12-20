@@ -65,6 +65,20 @@ complete relevant inventory-content comparison before both position and ordinary
 identity recovery; a changed/missing linked bot now refuses. Original strict
 same-call duplicate-read tests remain unchanged. No provider on da04, no release.
 
+Frozen da04 full backend8684passed/11existing skips (370.54s). The earlier
+complete4af provider artifact is independently NOT_ACCEPTED_LOCAL70/78: eight
+actual failures, raw66/78unchanged; no new unsafe autopass found. Full ledger
+retained in operations. Webbuild succeeds on unchanged frontendtree0fdac30.
+Frozen88ea sourceQA NOT_ACCEPTED_SOURCE despite957passingtests: identical
+repeated position envelopes prove the parent but renderer again calls the strict
+same-call resolver on their aggregate and asks a spurious plan question. Security
+and Architecture scoped sourceclear is not an output-quality waiver.
+Corrective projection now retains one original proved parent envelope through
+rendering/coverage, only after ALL relevant inventory contents and account
+snapshots agree; original evidence is retained for audit. Six controller/helper
+checks pass including identical repeat/no-filter score+cost and conflicting
+inventory refusal. Fresh final source/full gates pending; no new deploy.
+
 ## Retained preceding local integration history
 
 Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or

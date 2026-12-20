@@ -1677,14 +1677,14 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     # A Responses turn can repeat the same full source call. The same-call
     # resolver deliberately refuses duplicate rows, so use its original call
     # envelopes rather than fabricating a singleton from aggregated evidence.
-    position_targets = [resolved for projection in (
+    position_targets = [(resolved, projection) for projection in (
             {'results':list(scoped)},
             *((call.get('result') or {}) for call in tool_trace))
         if (resolved := position_plan_inventory_target(question, projection,
             asset=asset,quote=str(setups[0].get('quote_currency') or '')))]
-    if (position_targets and all(target == position_targets[0] for target in position_targets)
+    if (position_targets and all(target[0] == position_targets[0][0] for target in position_targets)
             and _ordinary_inventory_rows(scoped,asset=asset,pair=setups[0].get('pair')) is not None):
-        position_target = position_targets[0]
+        position_target, parent_projection = position_targets[0]
         from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
         portfolios = [r['data'] for r in scoped if r.get('scope')=='read_portfolio'
                       and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
@@ -1692,7 +1692,14 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                 and position_target['strategy_id']==strategies[0]['strategy_id']
                 and portfolios and all(_account_snapshot_facts(row)==_account_snapshot_facts(portfolios[0])
                                        for row in portfolios)):
-            return sid,tuple(scoped)
+            # Keep one original, proved parent envelope through rendering and
+            # coverage. Every covering inventory and account snapshot above
+            # was checked before collapsing these equivalent repeated scopes.
+            parent_scopes = {'read_active_asset','read_saved_setup_inventory','read_portfolio'}
+            canonical = tuple(row for row in scoped if row.get('scope') not in parent_scopes)
+            canonical += tuple(row for row in parent_projection.get('results') or []
+                               if isinstance(row,dict) and row.get('scope') in parent_scopes)
+            return sid,canonical
     q = ' '.join(question.casefold().split())
     bound = 0
     explicit_id = False
