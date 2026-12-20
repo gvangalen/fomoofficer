@@ -1,0 +1,12 @@
+{
+  "source_sha": "ecdadb04a3e24037036e2cd73a8ca3fa85a30023",
+  "baseline": "f5f3bfa73d817a757cbe84a5e07fb313f43026ff",
+  "original_journeys_unchanged": true,
+  "baseline_journeys": 39,
+  "candidate_journeys": 45,
+  "candidate_questions": 84,
+  "other_matrix_fields_unchanged": true,
+  "qa_regression_sha256": "073a19a23e0b08fff1a8d8285b64e94add69187cece6b44221aa97a06d9816f9",
+  "frontend_tree": "a86e8589c2f3065269189ed8d0b1acec091742e1",
+  "baseline_frontend_tree": "a86e8589c2f3065269189ed8d0b1acec091742e1"
+}

@@ -6,7 +6,23 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_SIX_CONTEXT_REPAIR
 
-User explicitly requested the six remaining faults repaired, fully validated/deployed and independently retested. Current development branch `codex/cfo-known-context-account-plan-20261220`; [active scope](../operations/cfo-six-context-repair-goal-20261220.md). No runtime release candidate or deployment has been created. Final mobile1790 main/live `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` is integrated and its deployment slot was released. Other mobile draft1791 is excluded. Historical2157 and all failed development evidence remain below; chronological snapshots are not current release acceptance.
+Build-gate snapshot at 2026-12-20T17:17:31.821353+00:00, before PR/CI/deployment. Application pin `ecdadb04a3e24037036e2cd73a8ca3fa85a30023`; release integration branch `codex/cfo-six-context-release-20261220`. The user's mandate remains: repair B05/B18/B26/B27/B31/B40 together, deploy and independently retest. [Scope and live acceptance goal](../operations/cfo-six-context-repair-goal-20261220.md). Mobile1790 main `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` is the integrated baseline; draft1791 is excluded.
+
+Measured evidence on that immutable application source:
+
+- Full backend: **9,584 passed / 11 existing skips**, CLI0,458.30s. No new skip or reduced threshold.
+- Complete canonical real worker command: **18/18** action contracts,28registry tests, all SmartDCA/Calendar migration, confirmation and replay checks, CLI0. Broker orders,Live calls and production connections:0. Artifact SHA256 `b58d7224c7e31d7e0e98ababb99c34e551c6d8b22d70b83ac9b130d1a45addc3`.
+- Independent incremental [source QA](../operations/cfo-six-source-qa-ecdadb04a.md): **NO_BLOCKER_SOURCE**. [Security and structural source review](../operations/cfo-six-security-ecdadb04a.md): scoped clear. The blank-answer and verified-journey continuation failures are separately preserved in earlier reports.
+- Real provider45journeys/84questions: independent [ALL84 content review](../operations/cfo-six-provider-full84-ecdadb04a-qa.md) **ACCEPTED_LOCAL84/84**. Raw automatic80/84,passed=false,CLI1 remains unchanged. Four raw rejects are individually adjudicated against the original rubric and actual tool projections; no raw result was rewritten. All10non-quality flags are84/84true. Artifact SHA256 `4f68b4938d6911d41548baaaa0ff94379b6df16be5ac75496f03f412948eafe1`.
+- The frontend has exact unchanged tree `a86e8589c2f3065269189ed8d0b1acec091742e1`; all seven [measured scripts](../operations/cfo-six-frontend-checks-577d1d61e.json) passed on those bytes. Exact-head/main CI remain required. [Baseline preservation](../operations/cfo-six-preserved-baseline-ecdadb04a.json) verifies original39/78 cases/rubric and the original QA parent regressions unchanged.
+
+[Build ledger](../operations/cfo-six-final-gate-ledger-ecdadb04a.json) records the source/gate mapping. Raw synthetic artifacts and prior failures are archived locally with a [checksum manifest](../operations/cfo-six-preserved-raw-artifact-manifest-20261220.json); sanitized source/content reports are versioned here. This snapshot is not production acceptance: exact-head/main CI, last Auto Deploy, public matching backend/frontend SHA and the existing independent46-question/auth/transport matrix remain required at this stage. Subsequent public identity and terminal live-QA evidence belong in the PR release record and an evidence-only branch while live QA freezes runtime.
+
+Historical B34 execution-to-position attribution remains **UNVERIFIED**. EN/DE history fallback is a safe localized question, not complete multilingual factual rendering. One setup-choice follow-up has a recorded nonblocking continuity weakness. No universal CFO-answer or live-trading acceptance is inferred from this bounded local matrix.
+
+## Historical development snapshots — retained failures, not current acceptance
+
+The chronological development snapshots below preserve earlier source/backend/runtime failures and their then-current branches. Their wording does not supersede the measured application snapshot above.
 
 ## Six-context development correction — not a release candidate
 
