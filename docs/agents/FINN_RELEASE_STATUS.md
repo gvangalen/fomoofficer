@@ -4,7 +4,7 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Active integrated candidate — LIVE_QA_IN_PROGRESS
+## Active integrated candidate — TERMINAL_NOT_ACCEPTED
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
 Validated application source: `aeb8f4e185e9848280d24a6f66c40cdca3e2ca2e`.
@@ -17,7 +17,7 @@ Final runtime PR: [#1789](https://github.com/gvangalen/fomoofficer/pull/1789). F
 
 Build public identity proof at **2026-12-20T08:20:13.815500Z**: Git main, backend `/api/health` and frontend `/build-info.json` all report that exact SHA; both HTTP200, backend status `ok`, both build times `2026-12-20T08:18:07Z`. [Sanitized public proof](../operations/cfo-score-band-public-proof-2157f7841.json). This is availability/identity only, no authenticated content or transport claim.
 
-Independent live assignment: the existing QA Agent evaluates the previously agreed **46-question live matrix plus existing approved authentication/transport profiles**, immutable SHA above. No expanded fixture/action rights, new-run storage/cursor claim or production business writes by Build. Verdict **PENDING**. Main/deploy remains frozen until terminal QA. This status is maintained on a separate evidence branch without another runtime/main deployment.
+Independent live assignment: the existing QA Agent evaluates the previously agreed **46-question live matrix plus existing approved authentication/transport profiles**, immutable SHA above. No expanded fixture/action rights, new-run storage/cursor claim or production business writes by Build. Terminal [independent live QA](../operations/cfo-score-band-live-qa-2157f7841.md): **NOT_ACCEPTED; 39 PASS / 6 FAIL / 1 provenance-UNVERIFIED**, all 46 questions executed. Confirmed failed cases B05/B18/B26/B27/B31/B40; historical attribution B34 remains unverified, not asserted fabricated. Original BTC/USDT-versus-EUR and AAPL full-band repair pass. Both approved auth/transport profiles PASS, zero business/confirmation/execution/Live writes. Report SHA256 `455c21adde05e1b385670ba45fa8c41c035bf817ca9922059c5e8e9d21013102`. Official QA is terminal; local follow-up reproduction may proceed without changing the deployed candidate. This status is maintained on a separate evidence branch without another runtime/main deployment.
 
 [Complete measured local gates](../operations/cfo-score-band-local-gates-aeb8f4e18.md): **9,101 backend tests passed / 11 existing skips / zero failures**; expanded 14-module regression slice **2,775 passed**, no skips/failures. The entire canonical worker command exited 0: **18/18 contracts, registry 28**, all additional migration/Smart DCA/Calendar DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Existing assertions and public39/78 cases/rubric were not weakened.
 

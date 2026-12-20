@@ -1,6 +1,6 @@
 ## Current immutable live candidate
 
-PR1789 live SHA `2157f7841401af9aa50a8ddd0498a46260ebf75c`; exact-head/main CI and last Auto Deploy passed. Public identity proof at 2026-12-20T08:20:13.815500Z: Git main/backend/frontend exact SHA, HTTP200/backendok. Independent agreed 46-question matrix plus existing approved auth/transport profiles now assigned to existing QA Agent; verdict pending. No new fixture/action rights, Build protected workflow invocation or production business writes. No main/deploy changes until terminal QA. Canonical current status: FINN_RELEASE_STATUS.md on this evidence branch; preceding development evidence follows unchanged.
+PR1789 live SHA `2157f7841401af9aa50a8ddd0498a46260ebf75c`; exact-head/main CI and last Auto Deploy passed. Public identity proof at 2026-12-20T08:20:13.815500Z: Git main/backend/frontend exact SHA, HTTP200/backendok. Independent agreed 46-question matrix plus existing approved auth/transport profiles now assigned to existing QA Agent; terminal NOT_ACCEPTED: 39pass/6fail/1historical-provenance-unverified; auth and existing-run transport pass. Six exact failures retained in cfo-score-band-live-qa-2157f7841.md for local reproduction; original USDT/EUR and AAPL full-band regressions pass. No new fixture/action rights, Build protected workflow invocation or production business writes. No main/deploy changes until terminal QA. Canonical current status: FINN_RELEASE_STATUS.md on this evidence branch; preceding development evidence follows unchanged.
 
 # Active local repair: complete saved score-band meaning
 
