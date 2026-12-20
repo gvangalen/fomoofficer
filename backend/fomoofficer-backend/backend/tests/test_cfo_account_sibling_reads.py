@@ -11,6 +11,7 @@ from backend.services.finn_v2_coach_source_fallback import (
     _account_inventory_read_state, render_account_portfolio_source_fallback,
 )
 from backend.services.finn_v2_run_service import _minimal_read_answer
+from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
 
 
 def public_case():
@@ -99,3 +100,61 @@ def test_same_held_bot_state_conflict_still_fails_the_final_source_boundary():
     assert answer.status == "clarification_required"
     assert answer.reason == "current_owner_sources_conflict"
     assert "90–100" not in answer.text or "hold" not in answer.text
+
+
+@pytest.mark.parametrize("strategy_id", [14851, 14852, 999])
+def test_complete_held_parent_rejects_an_unlisted_direct_bot_child(strategy_id):
+    case, contract, _ = public_case()
+    own = next(row for call in case["tool_trace"] for row in call["result"]["results"]
+               if row["scope"] == "read_linked_bot" and row["data"].get("bot_id") == 9644)
+    extra = deepcopy(own)
+    extra["data"].update(bot_id=999, setup_id=20434, strategy_id=strategy_id)
+    case["tool_trace"].append({"result": {"results": [extra]}})
+    rows = tuple(row for call in case["tool_trace"] for row in call["result"]["results"])
+    assert "direct_bot_absent_from_inventory" in current_owner_source_conflicts(rows, question=case["question"])
+    answer = account_answer(case, contract)
+    assert answer.status == "clarification_required", (answer.reason, answer.text)
+    assert not ("ETH/EUR" in answer.text and "90–100" in answer.text and "hold" in answer.text)
+
+
+def test_unlisted_status_child_requires_a_supplied_parent_and_complete_child_list():
+    case, _, _ = public_case()
+    rows = [row for call in case["tool_trace"] for row in call["result"]["results"]]
+    own = next(row for row in rows if row["scope"] == "read_bot_status" and row["data"].get("bot_id") == 9644)
+    extra = deepcopy(own)
+    extra["data"].update(bot_id=999, setup_id=20434, strategy_id=14851)
+    assert "direct_bot_absent_from_inventory" in current_owner_source_conflicts(
+        tuple(rows+[extra]), question=case["question"])
+    extra["data"].pop("setup_id")
+    assert "direct_bot_absent_from_inventory" not in current_owner_source_conflicts(
+        tuple(rows+[extra]), question=case["question"])
+    for row in rows:
+        if row["scope"] == "read_saved_setup_inventory":
+            for parent in row["data"]["setups"]:
+                if parent.get("setup_id") == 20434:
+                    parent.pop("linked_bots", None)
+    extra["data"]["setup_id"] = 20434
+    assert "direct_bot_absent_from_inventory" not in current_owner_source_conflicts(
+        tuple(rows+[extra]), question=case["question"])
+
+
+def test_sibling_read_order_does_not_change_the_proved_held_parent():
+    case, contract, _ = public_case()
+    case["tool_trace"] = [case["tool_trace"][0], *reversed(case["tool_trace"][1:])]
+    answer = account_answer(case, contract)
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert all(value in answer.text for value in ("ETH/EUR", "90–100", "50", "hold", "€498,00"))
+
+
+def test_unlisted_actor_under_zero_position_sibling_does_not_block_held_parent():
+    case, contract, _ = public_case()
+    own = next(row for call in case["tool_trace"] for row in call["result"]["results"]
+               if row["scope"] == "read_linked_bot" and row["data"].get("bot_id") == 9645)
+    extra = deepcopy(own)
+    extra["data"].update(bot_id=999, setup_id=20435, strategy_id=14852)
+    case["tool_trace"].append({"result": {"results": [extra]}})
+    rows = tuple(row for call in case["tool_trace"] for row in call["result"]["results"])
+    assert "direct_bot_absent_from_inventory" not in current_owner_source_conflicts(rows, question=case["question"])
+    answer = account_answer(case, contract)
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "ETH/EUR" in answer.text and "90–100" in answer.text and "hold" in answer.text

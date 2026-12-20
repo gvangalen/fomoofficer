@@ -1833,6 +1833,39 @@ def current_owner_source_conflicts(evidence, *, question=''):
         else:expected={k:v for k,v in parent.items() if k in data}
         if not _account_plan_configuration_matches(expected,data,strategy=scope=='read_linked_strategy'):
             conflicts.add('direct_node_configuration')
+    # A complete parent child list is also an absence claim for direct bot
+    # reads. The selected bot may be coherent while a second, unlisted bot
+    # falsely claims that same relevant parent; filtering only selected IDs
+    # would hide the incompatible edge. Missing legacy lists prove nothing.
+    relevant_child_parents=None
+    from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+    if not requested_assets and account_portfolio_coaching_request(question):
+        from backend.services.finn_v2_coach_source_fallback import _account_held_plan_parent
+        account_portfolios=[item['data'] for item in rows if item.get('scope')=='read_portfolio'
+            and not item.get('asset') and item['data'].get('environment')=='paper']
+        held=(_account_held_plan_parent(tuple(rows),account_portfolios[0].get('bots'),question=question)
+              if account_portfolios else None)
+        relevant_child_parents={held[0]['setup_id']} if held else set()
+    for item in rows:
+        if item.get('scope') not in {'read_linked_bot','read_bot_status'}:
+            continue
+        data=item['data'];sid=data.get('setup_id');bid=data.get('bot_id')
+        parent=parents.get(sid) if type(sid) is int else None
+        if parent is None or relevant_child_parents is not None and sid not in relevant_child_parents:
+            continue  # An unbound or unrelated actor does not select this parent.
+        for inventory in complete_inventories:
+            if not all(inventory[key] is None or _inventory_filter_matches(
+                    key,inventory[key],parent.get(field)) for key,field in filters):
+                continue
+            saved=next((row for row in inventory['setups']
+                if type(row.get('setup_id')) is int and row['setup_id']==sid),None)
+            if saved is None or 'linked_bots' not in saved:
+                continue
+            children=saved['linked_bots']
+            if (not isinstance(children,list) or type(bid) is not int or bid<=0
+                    or not any(isinstance(child,dict) and type(child.get('bot_id')) is int
+                               and child['bot_id']==bid for child in children)):
+                conflicts.add('direct_bot_absent_from_inventory')
     return conflicts
 
 
