@@ -1,3 +1,11 @@
+# Current measured candidate: eb56 claim-side source boundary blocked
+
+Clean `eb56f744467cdc0d917f32add36be23dc1ebe78f` passed exact stable 2,291 CFO and 1,229 existing runtime tests. Independent QA cleared its question-side source scope, but Security rejected clearance: the correct AAPL question/source USD basis can still be attributed in the answer to an unproved strategy/setup/bot or Live mode. This is the remaining claim-side tuple boundary, not a new feature request. All measured negative drafts and prior corrections are preserved. No full backend, worker, provider, CI or deployment was started for eb56; an isolated complete claim-side successor is required.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-eb56f7444.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-eb56f7444.md). Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. This docs-only evidence branch retains frozen0149 application bytes; previous failed-source/run history follows unchanged.
+
+---
+
 # Current measured candidate: 1025 source boundary blocked; no new release
 
 Clean candidate `1025ce5be55d93563ab861fa7c0a6ae4fbf12465` passed 2,280 CFO tests and 1,229 existing runtime tests. Independent QA found no source blocker in its scoped tests; independent Security rejected clearance because the new USD strategy-base branch can attribute an AAPL strategy amount to a BTC question and finalize that answer. The prior EUR valuation/USD quote and current-risk status/stop findings are closed in scoped source tests, not provider/live acceptance. A new isolated actor-binding successor is required. No full backend, worker, provider, CI or deployment was started for 1025.
