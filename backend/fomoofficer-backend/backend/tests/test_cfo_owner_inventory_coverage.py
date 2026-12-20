@@ -1,0 +1,152 @@
+"""A compatible subset corroborates a covering owner collection, not a default."""
+from copy import deepcopy
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import pytest
+from backend.services.finn_v2_coach_evidence_plan import _ordinary_inventory_rows, ordinary_coach_recovery_subject
+from backend.services.finn_v2_run_service import _minimal_read_answer
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+
+
+def inventories(asset='AAPL',quote='USD',market=None):
+    parent=dict(setup_id=7,name='Eigen plan',symbol=asset,pair=f'{asset}/{quote}',quote_currency=quote,
+        market_id=market,timeframe='4H',min_benchmark_score=90,max_benchmark_score=100,
+        linked_bots=[dict(bot_id=31,strategy_id=12,is_live=False)],
+        linked_strategies=[dict(strategy_id=12,name='Eigen strategie')])
+    global_row=dict(scope='read_saved_setup_inventory',status='completed',data=dict(complete=True,
+        setup_count=1,asset_filter=None,quote_currency_filter=None,timeframe_filter=None,setups=[parent]))
+    subset=deepcopy(global_row);subset['data'].update(asset_filter=asset,quote_currency_filter=quote)
+    return [global_row,subset]
+
+
+@pytest.mark.parametrize('asset,quote,market',[('AAPL','USD',None),('BTC','EUR',2),('BTC','USDT',3),('SOL','EUR',4)])
+def test_implicit_asset_uniqueness_comes_from_covering_not_equal_quote_subset(asset,quote,market):
+    rows=inventories(asset,quote,market)
+    assert _ordinary_inventory_rows(tuple(rows),asset=asset,pair=None)==rows[0]['data']['setups']
+    assert _ordinary_inventory_rows(tuple(rows[1:]),asset=asset,pair=None) is None
+
+
+@pytest.mark.parametrize('bad',['empty_subset','extra_id','duplicate_id','name','pair','band',
+    'membership','incomplete','count','missing_selector','bot_edge','strategy_edge','empty_edges'])
+def test_every_subset_must_agree_with_the_complete_owner_cover(bad):
+    rows=inventories();part=rows[1]['data'];parent=part['setups'][0]
+    if bad=='empty_subset':part.update(setups=[],setup_count=0)
+    if bad=='extra_id':part['setups'].append({**parent,'setup_id':8});part['setup_count']=2
+    if bad=='duplicate_id':part['setups'].append(deepcopy(parent));part['setup_count']=2
+    if bad=='name':parent['name']='Ander plan'
+    if bad=='pair':parent['pair']='AAPL/EUR'
+    if bad=='band':parent['min_benchmark_score']=45
+    if bad=='membership':part['quote_currency_filter']='EUR'
+    if bad=='incomplete':rows[0]['data']['complete']=False
+    if bad=='count':part['setup_count']=2
+    if bad=='missing_selector':part.pop('timeframe_filter')
+    if bad=='bot_edge':parent['linked_bots'][0]['bot_id']=999
+    if bad=='strategy_edge':parent['linked_strategies'][0]['strategy_id']=999
+    if bad=='empty_edges':parent['linked_bots']=[]
+    assert _ordinary_inventory_rows(tuple(rows),asset='AAPL',pair=None) is None
+
+
+def test_covering_keeps_other_quote_parent_visible_and_timeframe_subset_has_no_authority():
+    rows=inventories('BTC','EUR',2)
+    rows[0]['data']['setups'].append({**rows[0]['data']['setups'][0],'setup_id':8,'name':'Ander paar',
+        'pair':'BTC/USDT','quote_currency':'USDT','market_id':3})
+    rows[0]['data']['setup_count']=2
+    result=_ordinary_inventory_rows(tuple(rows),asset='BTC',pair=None)
+    assert result is not None and len(result)==2
+    rows=inventories();rows[1]['data']['timeframe_filter']='4H'
+    assert _ordinary_inventory_rows(tuple(rows),asset='AAPL',pair=None)==rows[0]['data']['setups']
+    assert _ordinary_inventory_rows(tuple(rows[1:]),asset='AAPL',pair=None) is None
+
+
+@pytest.mark.parametrize('fixture_name',['cfo_generic_owner_covering_read_context.json','cfo_current_score_owner_read_context.json'])
+def test_generic_owner_bot_recovery_uses_complete_sources_while_page_is_ineligible(fixture_name):
+    f=json.loads((Path(__file__).parent/'fixtures'/fixture_name).read_text())
+    assert f['synthetic_local_only'] is True
+    q=f['question'];trace=tuple(f['tool_trace']);rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    assert not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(q)
+    assert not FinnResponsesFrontDoor._has_explicit_bot_name(q)
+    subject=ordinary_coach_recovery_subject(q,f['turn_contract'],rows,tool_trace=trace)
+    assert subject is not None
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=trace,turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=q,prepared=prepared,owner_user_id=7,
+        conversation_id='generic-proved-owner',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed',(answer.reason,answer.text)
+    assert '90–100' in answer.text and '50' in answer.text and ('AAPL/USD' if 'Apple' in q else 'SOL/EUR') in answer.text
+    assert 'wacht' in answer.text.casefold() and 'welke opgeslagen bot' not in answer.text.casefold()
+    for suffix in (' Gebruik plan Rustr.',' En mijn andere bot?',' Koop nu voor mij.',' Vorige maandag dan?'):
+        assert ordinary_coach_recovery_subject(q+suffix,f['turn_contract'],rows,tool_trace=trace) is None
+
+
+@pytest.mark.parametrize('edge',['linked_bots','linked_strategies'])
+def test_generic_owner_recovery_rejects_subset_child_conflict(edge):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    narrow=next(r['data'] for r in rows if r['scope']=='read_saved_setup_inventory' and r['data']['quote_currency_filter']=='USD')
+    child=narrow['setups'][0][edge][0]
+    child['bot_id' if edge=='linked_bots' else 'strategy_id']=999
+    assert ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace)) is None
+
+
+@pytest.mark.parametrize('unknown_mode',[False,True])
+@pytest.mark.parametrize('separate_strategy',[False,True])
+@pytest.mark.parametrize('projection',['both','portfolio','inventory'])
+def test_generic_bot_never_uses_selected_child_to_hide_owner_sibling(separate_strategy,projection,unknown_mode):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        data=row.get('data') or {}
+        if row['scope']=='read_portfolio' and projection in {'both','portfolio'}:
+            other=deepcopy(data['bots'][0]);other.update(bot_id=999,position_qty=0)
+            if separate_strategy:other['strategy_id']=777
+            if unknown_mode:other['is_live']=None
+            data['bots'].append(other)
+        if row['scope']=='read_saved_setup_inventory' and projection in {'both','inventory'}:
+            parent=data['setups'][0];other=deepcopy(parent['linked_bots'][0]);other['bot_id']=999
+            if separate_strategy:
+                other['strategy_id']=777
+                parent['linked_strategies'].append({**parent['linked_strategies'][0],'strategy_id':777})
+            if unknown_mode:other['is_live']=None
+            parent['linked_bots'].append(other)
+    assert ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace)) is None
+
+
+@pytest.mark.parametrize('bad',[None,{},'unknown'])
+def test_generic_owner_uniqueness_requires_valid_portfolio_items(bad):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        if row['scope']=='read_portfolio':row['data']['bots'].append(bad)
+    assert ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace)) is None
+
+
+@pytest.mark.parametrize('paper_explicit',[False,True])
+def test_generic_bot_needs_environment_or_owner_uniqueness(paper_explicit):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_current_score_owner_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        data=row.get('data') or {}
+        if row['scope']=='read_portfolio':
+            other=deepcopy(data['bots'][0]);other.update(bot_id=999,is_live=True,position_qty=0)
+            data['bots'].append(other)
+        if row['scope']=='read_saved_setup_inventory':
+            parent=data['setups'][0];other=deepcopy(parent['linked_bots'][0]);other.update(bot_id=999,is_live=True)
+            parent['linked_bots'].append(other)
+    question=f['question'].replace('mijn bot','mijn Paper-bot') if paper_explicit else f['question']
+    result=ordinary_coach_recovery_subject(question,f['turn_contract'],rows,tool_trace=tuple(trace))
+    assert (result is not None)==paper_explicit
+
+
+@pytest.mark.parametrize('environment',['paper',None,'missing'])
+def test_legacy_missing_child_list_needs_unfiltered_owner_portfolio(environment):
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_current_score_owner_read_context.json').read_text())
+    trace=f['tool_trace'];rows=tuple(r for call in trace for r in (call.get('result')or{}).get('results',[]))
+    for row in rows:
+        if row['scope']=='read_saved_setup_inventory':row['data']['setups'][0].pop('linked_bots')
+        if row['scope']=='read_portfolio':
+            if environment=='missing':row['data'].pop('environment',None)
+            else:row['data']['environment']=environment
+    result=ordinary_coach_recovery_subject(f['question'],f['turn_contract'],rows,tool_trace=tuple(trace))
+    assert (result is not None)==(environment is None)
