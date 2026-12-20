@@ -566,3 +566,26 @@ def test_distinct_saved_decision_ids_are_not_one_conflicting_event():
     other=deepcopy(history)
     other['data']['latest_bot_decisions'][0].update(decision_id=9999,action='buy')
     assert not current_owner_source_conflicts(tuple([*rows,other]),question=f['question'])
+
+
+def test_unrelated_repeated_direct_setup_cannot_block_a_bound_apple_answer():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=[row for call in trace for row in call.get('result',{}).get('results',[])]
+    def prepared(text):return SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text=text,tool_trace=tuple(trace),turn_contract=f['turn_contract'],uses_previous_response=False))
+    baseline=_minimal_read_answer(message=f['question'],prepared=prepared('Ik kan dit nog niet onderbouwen met betrouwbare gegevens.'),
+        owner_user_id=7,conversation_id='public-apple-baseline',user_time_zone='Europe/Amsterdam')
+    assert baseline.status=='completed'
+    source=next(row for row in rows if row['scope']=='read_active_setup')
+    for day in (1,2):
+        unrelated=deepcopy(source)
+        unrelated['data'].update(setup_id=999,name='Ander SOL-plan',symbol='SOL',
+            pair='SOL/EUR',quote_currency='EUR',market_id=77,dca_day=day)
+        trace[0]['result']['results'].append(unrelated)
+    current=tuple(row for call in trace for row in call.get('result',{}).get('results',[]))
+    assert not current_owner_source_conflicts(current,question=f['question'])
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared(baseline.text),owner_user_id=7,
+        conversation_id='public-unrelated-direct-plan',user_time_zone='Europe/Amsterdam')
+    assert answer.reason!='current_owner_sources_conflict',answer.text
+    assert 'AAPL/USD' in answer.text and 'SOL/EUR' not in answer.text

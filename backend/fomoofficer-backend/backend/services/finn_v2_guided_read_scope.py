@@ -1734,11 +1734,15 @@ def current_owner_source_conflicts(evidence, *, question=''):
                     conflicts.add('inventory_configuration')
             strategy_rows.setdefault(child['strategy_id'],child)
     direct_nodes={}
+    requested_assets=mentioned_catalog_symbols(question)
     for item in rows:
         scope=item.get('scope');data=item['data']
         key='setup_id' if scope=='read_active_setup' else 'strategy_id' if scope=='read_linked_strategy' else None
         if key is None or type(data.get(key)) is not int or data[key]<=0:
             continue
+        if (data[key] not in (parents if scope=='read_active_setup' else strategy_parents)
+                and data.get('symbol') not in requested_assets):
+            continue  # An unrelated direct node cannot block this owner's question.
         identity=(scope,data[key]);known=direct_nodes.setdefault(identity,{})
         if known:
             common={field:value for field,value in known.items() if field in data}
