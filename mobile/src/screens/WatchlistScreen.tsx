@@ -526,11 +526,6 @@ export function WatchlistScreen() {
               onOpenIndicatorDetail={openIndicatorDetail}
             />
             <HistoricalForwardReturns key={selectedSymbol} symbol={selectedSymbol}/>
-            <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'analysis-explanation', symbol: selectedSymbol, quoteCurrency: selectedQuote, prefill: `Leg de benchmark, marktfase en beschikbare indicatoren voor ${selectedSymbol}${selectedQuote ? `/${selectedQuote}` : ''} uit. Benoem ontbrekende gegevens en wat dit betekent voor mijn opgeslagen plan.` })} style={styles.phoneCfoButton}>
-              <Feather name="message-circle" size={19} color="#2563EB" />
-              <Text style={styles.phoneCfoButtonText}>{language === 'nl' ? 'Vraag CFO om uitleg' : language === 'de' ? 'CFO um Erklärung bitten' : 'Ask CFO to explain'}</Text>
-              <Feather name="arrow-up-right" size={17} color="#2563EB" />
-            </Pressable>
           </>
         )}
       </ScreenContainer>
@@ -2343,8 +2338,6 @@ phoneScoreItem: { flex: 1, gap: 6 },
 phoneScoreLabel: { fontSize: 12, color: '#64748B' },
 phoneScoreValue: { fontSize: 17, fontWeight: '600' },
 phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 },
-phoneCfoButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 18, backgroundColor: '#EDF2FF', marginVertical: 12 },
-phoneCfoButtonText: { flex: 1, color: theme.colors.accent, fontSize: 15, fontWeight: '600' },
 
   analysisActionPrimary: {
     alignItems: 'center',
