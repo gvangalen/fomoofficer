@@ -8,11 +8,11 @@ Status: canonical
 - PR: #1791; tested candidate `716985ae17408cbd0ccc6db3ac921caf50025955`.
 - Client application source: `db490a4c310279f86d0e40d23e6c0da86e9d5707`.
 - Main merge: `92c730c4454d61335b174d824a382472a23cad3d`.
-- Phase: LIVE exact main/backend/frontend SHA verified; independent bounded live QA handoff ready, verdict pending.
+- Phase: LIVE exact main/backend/frontend SHA verified; independent bounded read-only client QA TERMINAL ACCEPTED.
 - Exact-head CI `50671699114` and main CI `50673052744`: all five jobs succeeded. Last Auto Deploy `50674194515`: SUCCESS.
 - Backend tree `7a71678714ac1e5c0fe12442098d9f19b539828e` and ops tree `147ef42f716994d63c47ed273e5c69fa45782a6f` are unchanged from prior production/main `5cd69a8f7fd0952146a100cf86a4ed459e248103`. No action contract, provider/controller implementation or POST authorization was changed.
 - Frontend tree `4dbbca1134af8ae542fb08b784929ea3400dfec5`; mobile tree `0242d70b948a5658bac47c6291493ed949a83281`. The merge and tested candidate have identical application/export trees.
-- Main/deploy slot is reserved for this client release through stable deployment identity and the independent, bounded live QA handoff below. Other backend repairs remain local and are excluded.
+- No official client QA remains active. All release evidence is complete; Build releases the coordinated main/deploy slot with the explicit terminal handoff. Separate backend repairs remain excluded from this release.
 
 Public proof: [`mobile/qa/evidence/cross-device-sync-public-92c-2026-12-20.json`](../../mobile/qa/evidence/cross-device-sync-public-92c-2026-12-20.json). System curl verified TLS using the normal trust store; Python's local certificate-bundle failure was not bypassed.
 
@@ -36,7 +36,12 @@ Actual OS hidden/focus transitions, native gesture/keyboard QA and Android devic
 - Active bounded goal: [`docs/operations/mobile-sync-readonly-live-qa-2026-12-20.md`](../operations/mobile-sync-readonly-live-qa-2026-12-20.md).
 - Existing QA Agent retains responsibility for fixture authentication, any QA-exclusive runner bindings and its independent verdict. Build must not access the protected fixture, sealed material or QA-only storage.
 - Allowed live scope: existing read-only authenticated preflight and existing-run polling/SSE owner-isolation profiles, plus public deployment/client-artifact parity. No new run/dispatch, business/confirmation/execution/Live writes, ordinary-user access or sealed matrix is added to this goal.
-- State: stable deployment measured at 2026-12-20T20:15:15.248038+00:00; both public surfaces HTTP200, backend status ok/production and both report the exact target. Main remains the target and the latest Auto Deploy succeeded. Ready for the explicit independent handoff; verdict pending. Missing permissions or observability remain blocked/unverified, never inferred as a pass.
+- State: **ACCEPTED**, terminal independent verdict for the explicit read-only live client goal. Public deployment identity remains exact92c; no newer pending deployment was observed by QA.
+- Auth preflight workflow `50674789651`: PASS, artifact SHA256 `3a4bc3fa07e207784619d410d8f11a5289e7d24e8db4b1809adb1149568379e7`. Checkout/marker/backend/frontend exact target; /me200, temporary SID created/revoked and reuse401.
+- Existing-run transport workflow `50674948785`: PASS, artifact SHA256 `36badd1e4365365c36f7c03e816f69c1256ac9346f762dbdbfaa606bc6fb8b6e`. Existing own READ poll/SSE200 and matching terminal envelope; other-owner poll/SSE404 before streaming. No new chatrun/dispatch.
+- Public /portfolio, /asset and /bot artifacts:35/35 unique JS chunks byte-identical to the exact tracked92c export, no local API18001 URL. Auth/transport sidecars matched. Businessfixture/confirmation/execution/Live writes0; temporary audit SIDs revoked.
+- Sanitized terminal live report: [`mobile/qa/evidence/cross-device-sync-live-92c-2026-12-20.json`](../../mobile/qa/evidence/cross-device-sync-live-92c-2026-12-20.json), SHA256 `949abe5fd326eb169b0aaaabc2ddd7e17155ada0b4b350fd437ef992f9e7412b`.
+- This acceptance is bounded: authenticated existing-run read transport and public artifact parity, not a new production chat/write test, independent native-device interaction, or general CFO-answer acceptance.
 
 ## Preserved backend status boundary
 

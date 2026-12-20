@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "target_sha": "92c730c4454d61335b174d824a382472a23cad3d",
+  "verdict": "ACCEPTED_BOUNDED_READ_ONLY_LIVE_SCOPE",
+  "production_identity": {
+    "remote_main_exact": true,
+    "latest_main_ci": {"run_id": 50673052744, "status": "completed", "conclusion": "success"},
+    "latest_auto_deploy": {"run_id": 50674194515, "status": "completed", "conclusion": "success"},
+    "newer_deploy_pending": false,
+    "backend_health": {"http_status": 200, "status": "ok", "app_env": "production", "sha_exact": true},
+    "frontend_build_info": {"http_status": 200, "sha_exact": true, "build_time": "2026-12-20T20:12:16Z"}
+  },
+  "client_artifact": {
+    "tested_client_source": "db490a4c310279f86d0e40d23e6c0da86e9d5707",
+    "frontend_tree": "4dbbca1134af8ae542fb08b784929ea3400dfec5",
+    "mobile_tree": "0242d70b948a5658bac47c6291493ed949a83281",
+    "merged_trees_equal_tested_candidate": true,
+    "public_routes": ["/portfolio", "/asset", "/bot"],
+    "public_route_html_http_200": true,
+    "public_chunk_counts_by_route": {"portfolio": 23, "asset": 27, "bot": 26},
+    "unique_public_js_chunks": 35,
+    "exact_sha256_matches_to_tracked_export": 35,
+    "local_api_18001_hits": 0
+  },
+  "protected_profiles": [
+    {
+      "profile": "auth_preflight",
+      "workflow_run_id": 50674789651,
+      "workflow_url": "https://github.com/gvangalen/fomoofficer/actions/runs/50674789651",
+      "outcome": "passed",
+      "artifact_sha256": "3a4bc3fa07e207784619d410d8f11a5289e7d24e8db4b1809adb1149568379e7",
+      "artifact_sidecar_matches": true,
+      "checkout_marker_public_identity_exact": true,
+      "fixture_auth_http": 200,
+      "auth_sessions_created": 1,
+      "auth_sessions_revoked": 1,
+      "revoked_session_http": 401,
+      "business_fixture_writes": 0
+    },
+    {
+      "profile": "existing_run_transport_audit",
+      "workflow_run_id": 50674948785,
+      "workflow_url": "https://github.com/gvangalen/fomoofficer/actions/runs/50674948785",
+      "outcome": "passed",
+      "artifact_sha256": "36badd1e4365365c36f7c03e816f69c1256ac9346f762dbdbfaa606bc6fb8b6e",
+      "artifact_sidecar_matches": true,
+      "completed_read_without_execution": true,
+      "own_poll_http": 200,
+      "own_sse_http": 200,
+      "terminal_envelopes_equal": true,
+      "foreign_poll_http": 404,
+      "foreign_sse_http": 404,
+      "foreign_sse_denied_before_stream": true,
+      "auth_sessions_created": 1,
+      "auth_sessions_revoked": 1,
+      "revoked_session_http": 401,
+      "business_fixture_writes": 0
+    }
+  ],
+  "safety": {"fixture_action_flags": [false, false], "manifest": "none", "bundle": false, "confirmation_calls": 0, "execution_calls": 0, "live_trading_calls": 0, "live_bot_activation_calls": 0, "ordinary_account_access": false},
+  "limits": [
+    "The existing-run transport probe tests an older completed protected READ run, not a new browser run on this release.",
+    "No production chat dispatch, watchlist write, Paper order, Live order, or ordinary-user mutation was attempted.",
+    "Real bidirectional chat/watchlist/Paper writes were independently accepted only on isolated local backend and disposable accounts.",
+    "Public chunk identity does not prove signed native iPhone or Android interaction; QA performed no device interaction.",
+    "This client-scope verdict is not general CFO answer/content acceptance and does not resolve prior backend QA findings."
+  ]
+}
