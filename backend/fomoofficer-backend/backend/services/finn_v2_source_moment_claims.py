@@ -2110,24 +2110,51 @@ def visible_score_baseline_asserted(
     if len(score_clauses) != 1:
         return False
     other = [clause for clause in clauses if clause != score_clauses[0]]
+    setups = [item['data'] for item in evidence
+              if item.get('scope') == 'read_active_setup' and item.get('status') == 'completed'
+              and isinstance(item.get('data'), dict) and item['data'].get('pair') == pair]
+    setup = setups[0] if setups and all(row == setups[0] for row in setups) else None
+    checked_text = plain
     for clause in other:
-        source_clause = re.fullmatch(
+        source_part = re.fullmatch(
             r'(?:(?:de|het)\s+)?oudste\s+(?:onderliggende\s+)?(?:indicatorbron|bronmeting)\s+'
-            r'(?:(?:(?:is|was|dateert)\s+)?(?:van|uit|op)\s+)?\S.+', clause, re.I)
-        # A previous completed answer can contain other proved owner facts.
-        # Admit those by subject, never a free referential correction of the
-        # score assertion or a second score assertion under another pair.
-        neutral_owner_fact = (
-            re.match(r'(?:mijn|je|het|de|een|er|voor|bij)\s+', clause, re.I)
-            and re.search(r'\b(?:plan|setup|strategie|bot|stoporder|positie|portefeuille|profiel)\b',
-                          clause, re.I)
-            and not re.search(r'\b(?:score(?!band)|benchmark(?:score)?|correctie|onjuist|fout)\b',
-                              clause, re.I)
-        )
-        if not (source_clause or neutral_owner_fact):
+            r'(?:(?:(?:is|was|dateert)\s+)?(?:van|uit|op)\s+)?(.+)', clause, re.I)
+        source_clause = bool(source_part and (
+            _DATED_MOMENT.fullmatch(source_part[1]) or _DATE_ONLY.fullmatch(source_part[1])))
+        if source_part and _DATE_ONLY.fullmatch(source_part[1]):
+            date_text = source_part[1]
+            try:
+                if re.fullmatch(r'20\d{2}-\d{2}-\d{2}', date_text):
+                    stated_day = datetime.fromisoformat(date_text).date()
+                else:
+                    day, month, year = re.fullmatch(
+                        r'(\d{1,2})\s+([A-Za-z]+)\s+(20\d{2})', date_text, re.I).groups()
+                    stated_day = datetime(int(year), _MONTHS[month.lower()], int(day)).date()
+            except (AttributeError, KeyError, ValueError):
+                return False
+            observed = {_utc(item['data'].get('oldest_indicator_source_observed_at'))
+                        for item in evidence if item.get('scope') == 'read_asset_scores'
+                        and item.get('status') == 'completed' and isinstance(item.get('data'), dict)
+                        and item['data'].get('pair') == pair}
+            if (len(observed) != 1 or None in observed
+                    or not all(at.date() == stated_day == at.astimezone(_AMSTERDAM).date()
+                               for at in observed)):
+                return False
+            attested = next(iter(observed))
+            checked_text = checked_text.replace(clause,
+                f"De oudste indicatorbron is van {attested.strftime('%Y-%m-%d %H:%M:%S UTC')}", 1)
+        band = re.fullmatch(
+            r'(?:je|het|mijn)\s+opgeslagen\s+(?:plan|setup)'
+            r'(?:\s+opgeslagen\s+setupnaam)?\s+heeft\s+een\s+band\s+van\s+'
+            r'(\d+(?:[.,]\d+)?)\s*[–-]\s*(\d+(?:[.,]\d+)?)', clause, re.I)
+        band_proved = bool(band and setup and all(type(setup.get(key)) in {int, float}
+            for key in ('min_benchmark_score', 'max_benchmark_score'))
+            and Decimal(band[1].replace(',', '.')) == Decimal(str(setup['min_benchmark_score']))
+            and Decimal(band[2].replace(',', '.')) == Decimal(str(setup['max_benchmark_score'])))
+        if not (source_clause or band_proved):
             return False
     return not other or bool(evidence) and current_source_moments_supported(
-        plain, evidence, question=f'Wat is de score voor {pair}?',
+        checked_text, evidence, question=f'Wat is de score voor {pair}?',
     )
 
 

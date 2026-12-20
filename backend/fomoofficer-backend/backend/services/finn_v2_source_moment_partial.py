@@ -150,8 +150,11 @@ def _multi_bot_decision_partial(
         decision_at = _source_moment(row.get("decision_at"), user_time_zone)
         # Keep bot ID and its clock in one proposition so the common clock
         # verifier cannot lose the actor at a sentence boundary.
-        at = f" op {decision_at}" if decision_at else " met onbevestigd beslismoment"
-        line = f"Bot #{bot_id} ({environment}): het {moment} opgeslagen besluit{at} is {decision}."
+        state, separator, note = decision.partition("; ")
+        at = f", op {decision_at}" if decision_at else ", beslismoment onbevestigd"
+        line = f"Bot #{bot_id} ({environment}): het {moment} opgeslagen besluit is {state}{at}."
+        if separator:
+            line += f" {note}."
         pair = str(row.get("pair") or "").upper()
         if row.get("bot_pair_bound") is True and _PAIR.fullmatch(pair):
             line += f" Het vaste botpaar is {pair}."

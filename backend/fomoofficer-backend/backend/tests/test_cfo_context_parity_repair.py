@@ -241,7 +241,7 @@ def test_two_pair_bound_bots_never_get_an_invented_unbound_bot_question():
     assert "zonder bevestigd handelspaar" not in answer.text
     assert "Welke opgeslagen planrelatie" in answer.text
     assert "2026-12-20 13:00:00 UTC" in answer.text
-    assert "met onbevestigd beslismoment" in answer.text
+    assert "beslismoment onbevestigd" in answer.text
 
 
 def test_two_bot_projection_refuses_conflicting_decision_clock_for_one_actor():
@@ -452,15 +452,19 @@ def test_visible_score_baseline_with_attested_source_clock_is_comparable():
                                            evidence=prior_rows)
     assert verified_score_read_comparison(question=question, current=current, previous=previous,
         uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is not None
-    quoted_name = (positive + " Je opgeslagen plan ‘Eigen plan’ heeft een band van 90–100. "
-                   "Er is geen stoporder bevestigd.")
+    date_only = "De score voor SOL/EUR was 50. De oudste indicatorbron was van 18 december 2026."
+    previous["answer"] = date_only
+    assert visible_score_baseline_asserted(date_only, pair="SOL/EUR", value=50,
+                                           evidence=prior_rows)
+    assert verified_score_read_comparison(question=question, current=current, previous=previous,
+        uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is not None
+    quoted_name = positive + " Je opgeslagen plan ‘Eigen plan’ heeft een band van 90–100."
     previous["answer"] = quoted_name
     assert visible_score_baseline_asserted(quoted_name, pair="SOL/EUR", value=50,
                                            evidence=prior_rows)
     assert verified_score_read_comparison(question=question, current=current, previous=previous,
         uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is not None
-    composite = (positive + " Je opgeslagen plan heeft een band van 90–100. "
-                 "Er is geen stoporder bevestigd.")
+    composite = positive + " Je opgeslagen plan heeft een band van 90–100."
     previous["answer"] = composite
     assert visible_score_baseline_asserted(composite, pair="SOL/EUR", value=50,
                                            evidence=prior_rows)
@@ -487,6 +491,12 @@ def test_visible_score_baseline_with_attested_source_clock_is_comparable():
         "De score voor SOL/EUR was 50. De oudste indicatorbron is van 2026-12-18 15:02:08 CET.",
         "De score voor SOL/EUR was 50. Dat bleek onjuist; ik kan die score niet bevestigen.",
         "De score voor SOL/EUR was 50. Correctie: dat was alleen jouw vraag.",
+        "De score voor SOL/EUR was 50. De oudste indicatorbron is van 2026-12-18 14:02:08 CET. Je plan zegt dat dit niet zo is.",
+        "De score voor SOL/EUR was 50. De oudste indicatorbron is van 2026-12-18 14:02:08 CET. Het plan herroept die waarde.",
+        "De score voor SOL/EUR was 50. De oudste indicatorbron is van 2026-12-18 14:02:08 CET en het plan herroept die waarde.",
+        "De score voor SOL/EUR was 50. Je opgeslagen plan heeft een band van 45–60.",
+        "De score voor SOL/EUR was 50. De oudste indicatorbron was van 17 december 2026.",
+        positive + " Er is geen stoporder bevestigd.",
         "De score was 50. Het BTC/USDT-plan vraagt een andere controle.",
         'Je vroeg: "De score voor SOL/EUR was 50." De oudste indicatorbron is van 2026-12-18 14:02:08 CET.',
         'Je opgeslagen plan ‘Eigen plan’ zegt: "De score voor SOL/EUR was 50."',
