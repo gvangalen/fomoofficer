@@ -185,9 +185,11 @@ def test_two_named_bots_with_one_explicit_pair_keep_separate_saved_decisions():
     history = {"scope": "read_review_history", "status": "completed", "data": {
         "latest_bot_decisions": [
             {"bot_id": 129, "symbol": "BTC", "bot_pair_bound": False, "pair": None,
-             "action": "hold", "is_live": False},
+             "action": "hold", "is_live": False,
+             "decision_at": "2026-12-20T13:00:00+00:00"},
             {"bot_id": 304, "symbol": "BTC", "bot_pair_bound": True,
-             "pair": "BTC/EUR", "action": "buy", "is_live": False},
+             "pair": "BTC/EUR", "action": "buy", "is_live": False,
+             "decision_at": "2026-11-27T09:08:55+00:00"},
         ],
     }}
     prepared = SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
@@ -201,6 +203,15 @@ def test_two_named_bots_with_one_explicit_pair_keep_separate_saved_decisions():
     assert "Bot #129" in answer.text and "Bot #304" in answer.text
     assert "vast handelspaar voor deze bot is niet bevestigd" in answer.text
     assert "vaste botpaar is BTC/EUR" in answer.text
+    assert "Bot #129" in answer.text and "2026-12-20 13:00:00 UTC" in answer.text
+    assert "Bot #304" in answer.text and "2026-11-27 09:08:55 UTC" in answer.text
+    assert answer.text.index("2026-12-20 13:00:00 UTC") < answer.text.index("Bot #304")
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    assert current_source_moments_supported(answer.text, (history,), question=question,
+                                            typed_recovery=True)
+    assert not current_source_moments_supported(
+        answer.text.replace("2026-12-20 13:00:00 UTC", "2026-12-20 14:00:00 UTC"),
+        (history,), question=question, typed_recovery=True)
 
 
 def test_two_pair_bound_bots_never_get_an_invented_unbound_bot_question():
@@ -210,7 +221,8 @@ def test_two_pair_bound_bots_never_get_an_invented_unbound_bot_question():
     history = {"scope": "read_review_history", "status": "completed", "data": {
         "latest_bot_decisions": [
             {"bot_id": 129, "symbol": "BTC", "bot_pair_bound": True,
-             "pair": "BTC/EUR", "action": "hold", "is_live": False},
+             "pair": "BTC/EUR", "action": "hold", "is_live": False,
+             "decision_at": "2026-12-20T13:00:00+00:00"},
             {"bot_id": 304, "symbol": "BTC", "bot_pair_bound": True,
              "pair": "BTC/EUR", "action": "buy", "is_live": False},
         ],
@@ -228,6 +240,31 @@ def test_two_pair_bound_bots_never_get_an_invented_unbound_bot_question():
     assert answer.text.count("vaste botpaar is BTC/EUR") == 2
     assert "zonder bevestigd handelspaar" not in answer.text
     assert "Welke opgeslagen planrelatie" in answer.text
+    assert "2026-12-20 13:00:00 UTC" in answer.text
+    assert "met onbevestigd beslismoment" in answer.text
+
+
+def test_two_bot_projection_refuses_conflicting_decision_clock_for_one_actor():
+    from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
+    question = "Vergelijk bot 129 met mijn BTC/EUR-bot 304: wat betekent hun laatste besluit? Lees alleen."
+    rows = [
+        {"bot_id": 129, "action": "hold", "is_live": False,
+         "decision_at": "2026-12-20T13:00:00+00:00"},
+        {"bot_id": 129, "action": "hold", "is_live": False,
+         "decision_at": "2026-12-20T14:00:00+00:00"},
+        {"bot_id": 304, "action": "buy", "is_live": False,
+         "bot_pair_bound": True, "pair": "BTC/EUR",
+         "decision_at": "2026-11-27T09:08:55+00:00"},
+    ]
+    evidence = ({"scope": "read_review_history", "status": "completed",
+                 "data": {"latest_bot_decisions": rows}},)
+    answer = render_source_moment_partial(question=question, evidence=evidence,
+                                          require_facts=True)
+    assert answer and "bot #129" in answer and "Bot #304" in answer
+    assert "Voor bot #129 kan ik geen eenduidig opgeslagen besluit bevestigen" in answer
+    assert "2026-12-20 13:00:00 UTC" not in answer
+    assert "2026-12-20 14:00:00 UTC" not in answer
+    assert "2026-11-27 09:08:55 UTC" in answer
 
 
 def test_two_bot_projection_never_promotes_a_conflicting_pair_or_action_request():
@@ -398,6 +435,68 @@ def test_score_change_since_previous_answer_requires_visible_score_baseline():
     assert changed_plan.status == "clarification_required"
     assert changed_plan.reason == "score_comparison_plan_changed"
     assert not changed_plan.text.startswith("Ja")
+
+
+def test_visible_score_baseline_with_attested_source_clock_is_comparable():
+    from backend.services.finn_v2_source_moment_claims import (
+        verified_score_read_comparison, visible_score_baseline_asserted,
+    )
+    from backend.tests.test_cfo_verified_score_comparison import comparison_rows, prior_response
+    previous = prior_response()
+    current = tuple(comparison_rows(25))
+    prior_rows = tuple(previous["tool_trace"][0]["result"]["results"])
+    question = "Is de score voor ditzelfde plan veranderd sinds je vorige antwoord? Lees alleen."
+    positive = "De score voor SOL/EUR was 50. De oudste indicatorbron is van 2026-12-18 14:02:08 CET."
+    previous["answer"] = positive
+    assert visible_score_baseline_asserted(positive, pair="SOL/EUR", value=50,
+                                           evidence=prior_rows)
+    assert verified_score_read_comparison(question=question, current=current, previous=previous,
+        uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is not None
+    quoted_name = (positive + " Je opgeslagen plan ‘Eigen plan’ heeft een band van 90–100. "
+                   "Er is geen stoporder bevestigd.")
+    previous["answer"] = quoted_name
+    assert visible_score_baseline_asserted(quoted_name, pair="SOL/EUR", value=50,
+                                           evidence=prior_rows)
+    assert verified_score_read_comparison(question=question, current=current, previous=previous,
+        uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is not None
+    composite = (positive + " Je opgeslagen plan heeft een band van 90–100. "
+                 "Er is geen stoporder bevestigd.")
+    previous["answer"] = composite
+    assert visible_score_baseline_asserted(composite, pair="SOL/EUR", value=50,
+                                           evidence=prior_rows)
+    assert verified_score_read_comparison(question=question, current=current, previous=previous,
+        uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is not None
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+    from backend.services.finn_v2_responses_loop import FinnResponsesResult
+    prepared = FinnResponsesFrontDoorResult(
+        response=FinnResponsesResult(text="Ik kan de wijziging niet zien.", response_id="draft",
+            tool_trace=({"result": {"results": current}},), uses_previous_response=True,
+            turn_contract={"targets": []}), proposal_analysis=None,
+        previous_response=previous, locale="nl")
+    delivered = _minimal_read_answer(message=question, prepared=prepared,
+        owner_user_id=7, conversation_id="conv-7", user_time_zone="Europe/Amsterdam")
+    assert delivered.status == "completed" and delivered.reason == "score_read_comparison"
+    assert "van 50" in delivered.text and "naar 25" in delivered.text
+    semicolon = "Laatst gelezen score voor SOL/EUR: 50/100; oudste indicatorbron 2026-12-18 13:02:08 UTC."
+    previous["answer"] = semicolon
+    assert visible_score_baseline_asserted(semicolon, pair="SOL/EUR", value=50,
+                                           evidence=prior_rows)
+    assert verified_score_read_comparison(question=question, current=current, previous=previous,
+        uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is not None
+    for denied in (
+        "De score voor SOL/EUR was 50. De oudste indicatorbron is van 2026-12-18 15:02:08 CET.",
+        "De score voor SOL/EUR was 50. Dat bleek onjuist; ik kan die score niet bevestigen.",
+        "De score voor SOL/EUR was 50. Correctie: dat was alleen jouw vraag.",
+        "De score was 50. Het BTC/USDT-plan vraagt een andere controle.",
+        'Je vroeg: "De score voor SOL/EUR was 50." De oudste indicatorbron is van 2026-12-18 14:02:08 CET.',
+        'Je opgeslagen plan ‘Eigen plan’ zegt: "De score voor SOL/EUR was 50."',
+        "Als de score voor SOL/EUR 50 was, zou ik opnieuw controleren.",
+    ):
+        previous["answer"] = denied
+        assert not visible_score_baseline_asserted(denied, pair="SOL/EUR", value=50,
+                                                   evidence=prior_rows)
+        assert verified_score_read_comparison(question=question, current=current, previous=previous,
+            uses_previous_response=True, owner_user_id=7, conversation_id="conv-7") is None
 
 
 def test_incomplete_coach_reply_carries_only_proved_owner_setup_subject():

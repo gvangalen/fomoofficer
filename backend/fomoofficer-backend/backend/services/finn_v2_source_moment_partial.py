@@ -83,6 +83,7 @@ def _safe_reason(value: Any) -> str | None:
 
 def _multi_bot_decision_partial(
     question: str, completed: list[dict[str, Any]], bot_ids: set[int],
+    user_time_zone: str | None = None,
 ) -> str | None:
     """Keep a named multi-bot comparison useful when model prose is rejected."""
     if len(bot_ids) < 2 or not re.search(
@@ -145,7 +146,12 @@ def _multi_bot_decision_partial(
                     else actions.get(action, "niet eenduidig vastgelegd"))
         moment = "laatste" if source == "latest_bot_decisions" else "gevonden historische"
         environment = "Live" if is_live else "Paper"
-        line = f"Bot #{bot_id} ({environment}): het {moment} opgeslagen besluit is {decision}."
+        from backend.services.finn_v2_coach_source_fallback import _source_moment
+        decision_at = _source_moment(row.get("decision_at"), user_time_zone)
+        # Keep bot ID and its clock in one proposition so the common clock
+        # verifier cannot lose the actor at a sentence boundary.
+        at = f" op {decision_at}" if decision_at else " met onbevestigd beslismoment"
+        line = f"Bot #{bot_id} ({environment}): het {moment} opgeslagen besluit{at} is {decision}."
         pair = str(row.get("pair") or "").upper()
         if row.get("bot_pair_bound") is True and _PAIR.fullmatch(pair):
             line += f" Het vaste botpaar is {pair}."
@@ -343,7 +349,7 @@ def factual_score_answer_needs_recovery(question: str, evidence, answer: str) ->
 
 def render_source_moment_partial(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
-    require_facts: bool = False,
+    require_facts: bool = False, user_time_zone: str | None = None,
 ) -> str | None:
     """Recover a useful read-only answer without repeating an unverified clock."""
     language = str(locale or "nl").split("-")[0].lower()
@@ -374,7 +380,8 @@ def render_source_moment_partial(
         from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
         facts = FinnV2RequestPreprocessorService().preprocess(message=question)
         if facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent:
-            if multi_bot := _multi_bot_decision_partial(question, completed, requested_bot_ids):
+            if multi_bot := _multi_bot_decision_partial(
+                    question, completed, requested_bot_ids, user_time_zone):
                 return multi_bot
     if len(assets) < 2 and len(pairs) < 2 and not score_pair_correction and not factual_pairs:
         return None

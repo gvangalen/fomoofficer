@@ -2719,7 +2719,10 @@ def _checked_minimal_read_answer(
             and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
         prior_visible_score = any(
             visible_score_baseline_asserted(previous.get("answer"),
-                pair=str(row.get("pair") or ""), value=row.get("benchmark_score"))
+                pair=str(row.get("pair") or ""), value=row.get("benchmark_score"),
+                evidence=tuple(item for call in previous.get("tool_trace") or []
+                    for item in (call.get("result") or {}).get("results") or []
+                    if isinstance(item, dict)))
             and score is not None
             and all(row.get(key) == score.get(key)
                     for key in ("symbol", "quote_currency", "market_id", "pair"))
@@ -3122,6 +3125,7 @@ def _checked_minimal_read_answer(
         recovered = render_source_moment_partial(
             question=message, evidence=current_evidence,
             locale=getattr(prepared, "locale", "nl"), require_facts=True,
+            user_time_zone=user_time_zone,
         )
         contract = getattr(prepared.response, "turn_contract", None)
         if (recovered

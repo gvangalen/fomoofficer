@@ -2067,7 +2067,10 @@ def current_source_moments_supported(
     return True
 
 
-def visible_score_baseline_asserted(answer: str, *, pair: str, value: int | float) -> bool:
+def visible_score_baseline_asserted(
+    answer: str, *, pair: str, value: int | float,
+    evidence: tuple[dict[str, Any], ...] = (),
+) -> bool:
     """Accept only a visible positive score sentence as a comparison baseline."""
     if not isinstance(answer, str) or type(value) not in {int, float}:
         return False
@@ -2080,10 +2083,52 @@ def visible_score_baseline_asserted(answer: str, *, pair: str, value: int | floa
         rf'(?:laatst\s+gelezen\s+score|benchmarkscore)\s+voor\s+{bound_pair}\s*:\s*'
         rf'{number}(?:\s*/\s*100)?',
     )
-    # A later clause can retract an earlier score. Do not select one positive
-    # sentence from a corrected, quoted, conditional or composite reply.
-    whole = answer.strip().removesuffix('.').strip()
-    return any(re.fullmatch(pattern, whole, re.I) for pattern in positive)
+    # Consume the entire visible answer. A positive sentence may have its
+    # attested oldest-source clock alongside it, but a quoted, conditional or
+    # later corrected score must never become a comparison baseline.
+    # A quoted saved setup label is data, never a quoted score assertion.
+    # Replace only exact names from the previous completed owner read, then
+    # reject every remaining quotation mark.
+    plain = answer
+    names = {str(item['data'].get('name')) for item in evidence
+             if item.get('scope') == 'read_active_setup' and item.get('status') == 'completed'
+             and isinstance(item.get('data'), dict) and isinstance(item['data'].get('name'), str)
+             and item['data']['name']}
+    for name in sorted(names, key=len, reverse=True):
+        for left, right in (("‘", "’"), ("“", "”"), ('"', '"'), ("'", "'"), ('`', '`')):
+            plain = plain.replace(f'{left}{name}{right}', 'opgeslagen setupnaam')
+    if any(char in plain for char in '\"“”‘’`'):
+        return False
+    mentioned_pairs = {f'{base.upper()}/{quote.upper()}' for base, quote in
+                       re.findall(r'\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b', plain, re.I)}
+    if mentioned_pairs and mentioned_pairs != {pair.upper()}:
+        return False
+    clauses = [part.strip().rstrip('.!?').strip() for part in
+               re.split(r'(?<=[.!?])\s+|;\s*', plain.strip()) if part.strip()]
+    score_clauses = [clause for clause in clauses
+                     if any(re.fullmatch(pattern, clause, re.I) for pattern in positive)]
+    if len(score_clauses) != 1:
+        return False
+    other = [clause for clause in clauses if clause != score_clauses[0]]
+    for clause in other:
+        source_clause = re.fullmatch(
+            r'(?:(?:de|het)\s+)?oudste\s+(?:onderliggende\s+)?(?:indicatorbron|bronmeting)\s+'
+            r'(?:(?:(?:is|was|dateert)\s+)?(?:van|uit|op)\s+)?\S.+', clause, re.I)
+        # A previous completed answer can contain other proved owner facts.
+        # Admit those by subject, never a free referential correction of the
+        # score assertion or a second score assertion under another pair.
+        neutral_owner_fact = (
+            re.match(r'(?:mijn|je|het|de|een|er|voor|bij)\s+', clause, re.I)
+            and re.search(r'\b(?:plan|setup|strategie|bot|stoporder|positie|portefeuille|profiel)\b',
+                          clause, re.I)
+            and not re.search(r'\b(?:score(?!band)|benchmark(?:score)?|correctie|onjuist|fout)\b',
+                              clause, re.I)
+        )
+        if not (source_clause or neutral_owner_fact):
+            return False
+    return not other or bool(evidence) and current_source_moments_supported(
+        plain, evidence, question=f'Wat is de score voor {pair}?',
+    )
 
 
 def verified_score_read_comparison(
@@ -2196,7 +2241,8 @@ def verified_score_read_comparison(
     # numeric baseline rather than a value that was only present in its trace.
     if re.search(r'\b(?:vorige antwoord|previous answer)\b', question, re.I):
         if not visible_score_baseline_asserted(
-                previous.get('answer'), pair=before['pair'], value=before['benchmark_score']):
+                previous.get('answer'), pair=before['pair'], value=before['benchmark_score'],
+                evidence=tuple(prior['evidence'])):
             return None
     if any(before[key]!=after[key] for key in ('symbol','quote_currency','market_id','pair')):
         return None
