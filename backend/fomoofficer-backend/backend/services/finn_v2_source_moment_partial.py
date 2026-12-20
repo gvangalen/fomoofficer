@@ -232,11 +232,49 @@ def has_unverified_factual_score_read(question: str, evidence) -> bool:
         and _coherent_unavailable_score(item["data"]) for item in evidence))
 
 
+def _covered_factual_score_fields(question: str) -> frozenset[str]:
+    """Prove this renderer covers every requested field, not just its subject.
+
+    This is only field coverage. Callers must separately prove factual intent
+    and the current instrument with ``factual_score_read_pairs``.
+    """
+    if "@pair@" in question.casefold():
+        return frozenset()  # A user-supplied placeholder is not a parsed pair.
+    text = _PAIR.sub("@pair@", question.casefold())
+    text = re.sub(r"^\s*ik\s+bedoel\s+@pair@\s*,?\s*niet\s+@pair@\s*[.!?]?", " ", text)
+    text = re.sub(r"\b(?:lees\s+alleen|alleen\s+lezen|verander\s+niets)\b", " ", text)
+    fields = set()
+    for field, pattern in (
+        ("oldest_indicator_source", r"\boudste\s+(?:onderliggende\s+)?(?:indicatorbron|indicator(?:bron)?meting|bronmoment|bronmeting|bron|meting)\b"),
+        ("benchmark_score", r"\b(?:benchmarkscores?|benchmark|scores?)\b"),
+        ("availability", r"\b(?:bronstatus|scorestatus|beschikbaarheid)\b"),
+    ):
+        if re.search(pattern, text):
+            fields.add(field)
+            text = re.sub(pattern, " ", text)
+    text = text.replace("@pair@", " ")
+    # Unknown nouns, numbers or extra predicates remain unconsumed. In
+    # particular, component/indicator-value/weight/explanation questions must
+    # retain their normal answer coverage rather than lose requested facts.
+    text = re.sub(r"\b(?:wat|welke|is|zijn|de|het|en|van|voor|toon|geef|vergelijk|"
+                  r"nu|vandaag|laatst|laatste|beschikbare|beschikbaar|bekende|bekend|"
+                  r"huidige|actuele|meest|recent|recente|geverifieerde|geldige)\b", " ", text)
+    if not fields or re.search(r"[^\s,.;:!?()'\"‘’“”–—-]", text):
+        return frozenset()
+    return frozenset(fields)
+
+
 def factual_score_answer_needs_recovery(question: str, evidence, answer: str) -> bool:
     """A factual read must expose each verified benchmark, not deny its existence."""
     pairs = factual_score_read_pairs(question, evidence)
     if not pairs:
         return False
+    if (_covered_factual_score_fields(question) and re.search(
+            r"\b(?:plan\w*|setup\w*|strateg\w*|scoreband\w*|scorezone\w*|koopzone\w*|scoregrens\w*|instapvoorwaard\w*)\b",
+            answer, re.I)):
+        # A current factual score request must not become dependent on old
+        # plan evidence merely because the model appended an unasked clause.
+        return True
     if has_unverified_factual_score_read(question, evidence):
         return True
     from backend.services.finn_v2_source_moment_claims import score_claim_contexts

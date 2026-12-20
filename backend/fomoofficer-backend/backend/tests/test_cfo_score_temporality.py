@@ -48,6 +48,106 @@ def time_only_score_read(pair='BTC/USDT', market_id=21):
                  data=dict(symbol=asset, pair=pair, quote_currency=quote, market_id=market_id)), *rows)
 
 
+@pytest.mark.parametrize('selected,excluded,market',[
+    ('BTC/USDT','BTC/EUR',21),('BTC/EUR','BTC/USDT',22),
+    ('SOL/USDT','SOL/EUR',21),('AAPL/USD','SPY/USD',None),
+])
+@pytest.mark.parametrize('contamination',['old_plan','wrong_clock','both'])
+def test_current_factual_pair_read_does_not_fall_back_to_old_plan_selection(selected,excluded,market,contamination):
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    rows=time_only_score_read(selected,market)
+    q=f'Ik bedoel {selected}, niet {excluded}. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.'
+    clock='01:00:54 UTC' if contamination in {'wrong_clock','both'} else '01:00:54 CET'
+    draft=(f'Voor {selected} is de laatst beschikbare benchmarkscore 41,7. '
+        f'De oudste indicatorbron is van 17 december 2026 om {clock}.')
+    if contamination in {'old_plan','both'}:
+        draft+=' De score ligt onder de opgeslagen band van 90–100 voor je plan.'
+    prior_rows=[]
+    for sid,pair in enumerate((selected,excluded),9):
+        asset,quote=pair.split('/')
+        prior_rows.append(dict(scope='read_active_setup',status='completed',asset=asset,data=dict(
+            setup_id=sid,name=f'Plan {sid}',symbol=asset,pair=pair,quote_currency=quote,
+            market_id=None if quote=='USD' else 21 if quote=='USDT' else 22,
+            min_benchmark_score=90,max_benchmark_score=100)))
+    previous=dict(owner_user_id=7,conversation_id='factual-pair',terminal_status='completed',
+        read_focus_is_immediate=True,answer='Je plan vraagt 90–100.',
+        tool_trace=({'result':{'results':prior_rows}},),
+        turn_contract={'targets':[dict(setup_id=9,name='Plan 9',evidence={'symbol':selected.split('/')[0]})]})
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=previous,
+        response=SimpleNamespace(text=draft,uses_previous_response=True,
+            tool_trace=({'result':{'results':list(rows)}},),turn_contract={'question':q,'targets':[]}))
+    result=_minimal_read_answer(message=q,prepared=prepared,owner_user_id=7,
+        conversation_id='factual-pair',user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result.reason
+    assert selected in result.text and '41,7' in result.text
+    assert '2026-12-17 01:00:54 CET' in result.text
+    assert excluded not in result.text
+    assert '90–100' not in result.text and 'Welk opgeslagen plan' not in result.text
+
+
+@pytest.mark.parametrize('question,fields',[
+    ('de score',{'benchmark_score'}),
+    ('Wat is de laatst beschikbare benchmarkscore voor BTC/USDT?',{'benchmark_score'}),
+    ('Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.',{'benchmark_score','oldest_indicator_source'}),
+    ('Vergelijk de benchmarkscore en oudste onderliggende meting van AAPL/USD en SPY/USD.',{'benchmark_score','oldest_indicator_source'}),
+    ('Wat is de scorestatus van BTC/EUR?',{'availability'}),
+])
+def test_factual_projection_contract_positively_covers_its_requested_fields(question,fields):
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    assert _covered_factual_score_fields(question)==frozenset(fields)
+
+
+@pytest.mark.parametrize('extra',[
+    'en de componenten','en de deelscores','en de macro-score','en de marktscore',
+    'en de technische score','en de weging','en de waarde van RSI','en de indicatorwaarden',
+    'en waarom die zo laag is','en leg de berekening uit','en mijn portefeuillewaarde',
+    'en de prijs','en het tijdstip van de scoreberekening','en score 70',
+])
+def test_factual_projection_never_discards_uncovered_requested_information(extra):
+    from backend.services.finn_v2_source_moment_partial import (
+        _covered_factual_score_fields,factual_score_answer_needs_recovery)
+    q=f'Wat is de benchmarkscore voor BTC/USDT {extra}? Lees alleen.'
+    assert not _covered_factual_score_fields(q)
+    assert not factual_score_answer_needs_recovery(q,time_only_score_read(),
+        'BTC/USDT heeft benchmarkscore 41,7. Die ligt onder de band van je plan.')
+
+
+def test_correct_factual_model_answer_keeps_existing_delivery_path():
+    from backend.services.finn_v2_source_moment_partial import factual_score_answer_needs_recovery
+    assert not factual_score_answer_needs_recovery(
+        'Wat is de laatst beschikbare score en oudste indicatorbron voor BTC/USDT? Lees alleen.',
+        time_only_score_read(),
+        'BTC/USDT heeft benchmarkscore 41,7. De oudste indicatorbron is 17 december 2026 om 01:00:54 CET.')
+
+
+@pytest.mark.parametrize('question',[
+    'Wat is de score voor @pair@?',
+    'Ik bedoel @pair@, niet @pair@. Wat is de score?',
+    'Toon niet de score voor BTC/USDT.',
+    'Wat is de score voor BTC/USDT en onbekende gegevens?',
+])
+def test_factual_field_contract_does_not_consume_user_placeholders_or_unknown_requests(question):
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    assert not _covered_factual_score_fields(question)
+
+
+@pytest.mark.parametrize('change',['wrong_pair','bool_market','missing_score','conflicting_score'])
+def test_factual_projection_does_not_acquire_an_unproved_pair(change):
+    from copy import deepcopy
+    from backend.services.finn_v2_source_moment_partial import factual_score_answer_needs_recovery
+    rows=list(deepcopy(time_only_score_read()))
+    if change=='wrong_pair':
+        for row in rows:row['data'].update(pair='BTC/EUR',quote_currency='EUR',market_id=22)
+    if change=='bool_market':
+        for row in rows:row['data']['market_id']=True
+    if change=='missing_score':rows=rows[:1]
+    if change=='conflicting_score':
+        rows.append(deepcopy(rows[-1]));rows[-1]['data']['benchmark_score']=50
+    assert not factual_score_answer_needs_recovery(
+        'Wat is de laatst beschikbare score voor BTC/USDT? Lees alleen.',tuple(rows),
+        'De score is 41,7 en je plan vraagt 90–100.')
+
+
 @pytest.mark.parametrize('pair,market', [('BTC/USDT',21),('SOL/EUR',22),('AAPL/USD',None),('SPY/USD',None)])
 @pytest.mark.parametrize('clock', ['00:00 UTC', '**00:00 UTC**', '00:00:54 UTC', '01:00 UTC'])
 def test_time_only_oldest_field_uses_attested_date_not_report_date(pair, market, clock):

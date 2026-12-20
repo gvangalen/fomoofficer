@@ -4,6 +4,20 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Current factual score turn and old plan contamination — local correction
+
+Frozen application `5c1353a184cfed467f6277f977b65e68a13fb075` has [source QA](../operations/cfo-source-qa-5c1353a18.md), [Security](../operations/cfo-source-security-5c1353a18.md) and [Architecture](../operations/cfo-source-architecture-5c1353a18.md) scoped clearance. [Measured local gates](../operations/cfo-score-band-local-gates-5c1353a18.md): backend **9,048 passed / 11 existing skips / zero failures**; complete canonical worker command exit 0, 18/18 contracts, registry 28 and all extra migration/DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Independent focused selected-name provider QA accepted 3/3 only.
+
+The complete 5c provider run remains raw **69/78, CLI 1**, with all non-quality checks true; SHA256 `1ceaec58503fc9d696b8e704e2417bf4c6b8b2412b690b14133223a08da571f3`. Independent [ALL78 QA](../operations/cfo-provider-all78-5c1353a18-qa.md) is **NOT_ACCEPTED_LOCAL 77/78**. The literal selected-name defect is closed in the full artifact. One different P2 remains: an explicit factual SOL/USDT score/source question gets a generic plan-selection question. All earlier raw grades, failure reports and the nonblocking same-currency/amount diagnostic-copy P3 remain unchanged.
+
+[Diagnosis](../operations/cfo-factual-pair-turn-design-5c.md): current exact-pair score/source evidence and the existing typed renderer are sufficient. Because the model already printed 41.7, factual recovery was skipped despite an extra old-plan clause and a CET clock mislabeled UTC. The later old-plan verifier then asked for a plan before current source recovery could answer the actual question.
+
+Corrective development adds positive field coverage in the existing source-moment module, alongside the existing factual-intent/current-pair proof. The narrow renderer covers benchmark score, oldest indicator source and availability; unknown extra fields, components, weights, indicator values and explanations keep their normal coverage path. Only an unrequested plan/scoreband clause in a fully covered factual request triggers current-only typed recovery before old-plan checks. Correct complete factual model answers keep their existing path. Existing postguards remain unchanged; no new tools, reads, storage, auth or trading authority.
+
+Own multi-asset whole-controller reproduction: **8 red failures, 4 existing clock-only controls passed**; corrective 12/12 passed for BTC/EUR, BTC/USDT, SOL/USDT and AAPL/USD. Three full modules passed 432 cases; the broader 13-module slice passed **2,685 / zero skips / zero failures**. A final placeholder guard and four negative coverage cases then passed in the full affected three-module suite: **436 passed**. An in-memory replay of the exact 5c exchange now returns completed SOL/USDT 41.7 with oldest source 20 December 06:53:19 CET, without the EUR pair or a plan-band question. This replay is not provider, persistence or live attestation.
+
+Fresh pinned source QA/Security/Architecture, full backend, provider78 and canonical worker gates remain required before one runtime PR, exact CI/deploy and independent live QA. Public main remains last verified `79cdb2fa`; web/mobile trees and all execution gates are unchanged. No production writes or official QA by Build.
+
 ## Literal selected-name current evidence — local correction
 
 Frozen application source `dd3ea8798e2583e1006df67b96fd10ef24340906` has independent scoped [source QA](../operations/cfo-source-qa-dd3ea8798.md), [Security](../operations/cfo-source-security-dd3ea8798.md) and [Architecture](../operations/cfo-source-architecture-dd3ea8798.md) clearance. Full backend9033passed/11existing skips/0fail; canonical local worker wholeCLI0,18/18contracts,registry28 and all migration/Calendar/SmartDCA/replay extras pass. Broker orders, Live trading calls and production connections were zero. Full frontend same-tree validation passed, including lint:i18n; web/mobile trees remain exactly upstream79cdb2fa.
