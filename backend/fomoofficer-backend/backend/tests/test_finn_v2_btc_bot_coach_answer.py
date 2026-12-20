@@ -170,6 +170,9 @@ def test_explicit_pair_parent_read_target_needs_unique_owned_actor_not_position_
     assert position_plan_read_target(question, own, asset='BTC') is None
     own['results'][0]['data']['bots'][1]['is_live'] = True
     assert position_plan_read_target(question, own, asset='BTC') is None
+    conflicting = portfolio([dict(held, symbol='BTC/USDT', pair='BTC/EUR',
+                                  trading_pair='BTC/EUR', quote_currency='EUR')])
+    assert position_plan_read_target('Mijn BTC/EUR-positie en bot', conflicting, asset='BTC') is None
 
 
 def test_enriched_position_answer_is_rebuilt_from_same_owner_parent_before_acceptance():

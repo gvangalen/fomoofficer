@@ -6,6 +6,22 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen be49 — exact-pair read flow SOURCE_BLOCKED
+
+Pin `be49cef9b252264adbc6825cdb0aea246075077f` is **NOT CLEARED** in
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-be49cef9b.md):
+its helper was not used by the actual explicit-pair ReadExecutor path, and a
+contradictory symbol/pair row could be selected. Independent
+[QA](../operations/cfo-context-parity-source-qa-be49cef9b.md) found no separate
+visible holding claim in its narrower review. The isolated
+`codex/cfo-explicit-pair-source-coherence` successor uses the same complete
+owner inventory, fresh instrument and parent graph in the real explicit-pair
+read path; an unknown or zero position quantity grants a read target only
+when the user actually names that exact pair. It cannot certify a holding.
+The original implicit positive-quantity requirement and all original tests
+remain. Exact-pin reviews and fresh full gates are pending; no provider,
+runtime, PR or deployment occurred.
+
 ### Frozen 5c17 — backend regression; explicit-pair read-target successor
 
 Pin `5c17de92e815b898b467a1e729946ccbfe6762f7` is not a release candidate.

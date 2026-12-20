@@ -70,6 +70,58 @@ def test_position_parent_intent_does_not_consume_unknown_names_history_or_action
     assert not current_position_plan_request(question+' '+tail)
 
 
+@pytest.mark.parametrize('quantity', [None, 0])
+def test_explicit_pair_read_executor_binds_unique_owner_parent_without_holding_claim(quantity):
+    question = 'Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.'
+    assert current_position_plan_request(question)
+    source = parent_reads('BTC', 'EUR', 2)
+    portfolio = source['results'][2]['data']
+    portfolio['bots'][0]['position_qty'] = quantity
+    rows = {row['scope']: row['data'] for row in source['results']}
+    parent = rows['read_saved_setup_inventory']['setups'][1]
+    common = {key: parent[key] for key in ('symbol', 'pair', 'quote_currency', 'market_id')}
+    rows.update(read_active_setup=parent,
+        read_linked_strategy=dict(common, setup_id=77, strategy_id=12),
+        read_linked_bot=dict(common, setup_id=77, strategy_id=12, bot_id=31, is_live=False),
+        read_bot_status=dict(bot_id=31, is_live=False),
+        read_asset_scores=dict(common, benchmark_score=50),
+        read_market_snapshot=dict(common, price=80))
+    calls = []
+    async def execute_tool(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(result=deepcopy(rows.get(kwargs['tool_name'], {})),
+            success=True, as_of=None, selector=kwargs['selector'], availability='available',
+            freshness_status='fresh', source='public_owner_fixture', asset='BTC', error_codes=[])
+    executor = FinnResponsesReadExecutor(session=object(), user_id=7, run_id='explicit-pair-read')
+    executor.reads = SimpleNamespace(execute_tool=execute_tool)
+    executor.named_personal_asset = 'BTC'
+    executor.named_personal_pair = 'BTC/EUR'
+    executor.position_plan_request = dict(asset='BTC', quote='EUR', message=question)
+    call = FinnResponsesToolCatalog().validate('get_active_plan_and_strategy', {'asset':'BTC'})
+    result = asyncio.run(executor(call))
+    assert result['position_plan_resolution']['status'] == 'resolved_current_parent'
+    bound = [row for row in calls if row['tool_name'] in {'read_active_setup','read_linked_strategy','read_linked_bot'}]
+    assert bound and all(row['selector']['setup_id'] == 77 and row['selector']['bot_id'] == 31
+                         and row['selector']['quote_currency'] == 'EUR' for row in bound)
+    assert portfolio['bots'][0]['position_qty'] == quantity
+    # A contradictory portfolio instrument cannot become the read target.
+    portfolio['bots'][0].update(symbol='BTC/USDT', pair='BTC/EUR', quote_currency='EUR')
+    calls.clear()
+    rejected = asyncio.run(executor(call))
+    assert rejected['position_plan_resolution']['status'] == 'unresolved'
+    assert not [row for row in calls if row['tool_name'] in {'read_active_setup','read_linked_strategy','read_linked_bot'}]
+    # A model/page quote alone is not the user's explicit pair selection.
+    portfolio['bots'][0].update(symbol='BTC', pair=None, quote_currency=None)
+    implicit_message = ('Mijn Bitcoinpositie staat rood en ik heb meerdere plannen. '
+                        'Wat zou jij in mijn situatie doen? Lees alleen.')
+    assert current_position_plan_request(implicit_message)
+    executor.position_plan_request = dict(asset='BTC', quote='EUR', message=implicit_message)
+    calls.clear()
+    no_user_pair = asyncio.run(executor(call))
+    assert no_user_pair['position_plan_resolution']['status'] == 'unresolved'
+    assert not [row for row in calls if row['tool_name'] in {'read_active_setup','read_linked_strategy','read_linked_bot'}]
+
+
 @pytest.mark.parametrize('amount,display', [(9.88,'€9,88'), (10.5,'€10,50')])
 def test_separate_fill_keeps_fractional_amount_and_its_own_date(amount, display):
     from backend.services.finn_v2_guided_read_scope import known_read_facts
