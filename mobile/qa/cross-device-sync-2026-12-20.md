@@ -32,9 +32,9 @@ Final independent runtime verdict: **ACCEPTED_LOCAL_WEB_SCOPE** on clientdb490 w
 
 New same-open-conversation chat M→D appeared in1.664s (assistant backend1.662s); D→M appeared in4.354s (assistant1.684s). Receiving drafts remained exact. A historical guided fixture allowed later plain turns to arrive (desktop3.968s); an unseen new guided review was not imported after5s on either client. The three synthetic guided test-run clones were exactly removed, retaining real harmless chats and the two Paper fills. Current exports read both watchlist assets and both Paper order statuses/values; other owner remains isolated. Independent targeted tests:20/20.
 
-[Sanitized terminal report](evidence/cross-device-sync-db490-2026-12-20.json), SHA256`244a26b6933fe3ffc01fea7e4fd7b0e0884718af03a92ee5fa8d586a77901b75`. Exact-head CI50671699114 is running. No third order, protected FINN fixture, production business write or Live order was used.
+[Sanitized terminal report](evidence/cross-device-sync-db490-2026-12-20.json), SHA256`244a26b6933fe3ffc01fea7e4fd7b0e0884718af03a92ee5fa8d586a77901b75`. Exact-head CI50671699114 and main CI50673052744 passed all five jobs; Auto Deploy50674194515 succeeded. No third order, protected FINN fixture, production business write or Live order was used.
 
 Native install and launch on the connected iPhone both returned success after strict signature verification; bundle hash is recorded above. Actual native typing/background/screen behavior remains separate from this local web/API acceptance. Headless Chromium retained visible state when changing tabs, so OS hidden/focus timing is not claimed; deterministic read-loop tests cover pause/resume/retirement/backoff.
 
 
-Production desktop deployment is not yet claimed. General CFO answer-quality acceptance is outside this client synchronization scope; earlier backend QA findings remain separate.
+Production is live as main/backend/frontend92c730c4454d61335b174d824a382472a23cad3d, public HTTP200/statusok proof measured2026-12-20T20:15:15.248038+00:00. Independent bounded read-only production QA is pending; local web/API acceptance does not assert that outcome. General CFO answer-quality acceptance is outside this client synchronization scope; earlier backend QA findings remain separate.

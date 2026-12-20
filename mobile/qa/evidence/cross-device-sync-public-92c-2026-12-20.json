@@ -1,0 +1,24 @@
+{
+  "observed_at": "2026-12-20T20:15:15.248038+00:00",
+  "expected_sha": "92c730c4454d61335b174d824a382472a23cad3d",
+  "tls_verified": true,
+  "client": "system curl",
+  "backend": {
+    "http_status": 200,
+    "status": "ok",
+    "app_env": "production",
+    "build": {
+      "service": "backend",
+      "commit_sha": "92c730c4454d61335b174d824a382472a23cad3d",
+      "build_time": "2026-12-20T20:12:16Z"
+    }
+  },
+  "frontend": {
+    "http_status": 200,
+    "build": {
+      "service": "frontend",
+      "commit_sha": "92c730c4454d61335b174d824a382472a23cad3d",
+      "build_time": "2026-12-20T20:12:16Z"
+    }
+  }
+}
