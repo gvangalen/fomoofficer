@@ -2341,8 +2341,15 @@ def _minimal_read_answer(
     }:
         result = replace(result, status="unavailable", reason="source_answer_unavailable")
     if source_only_paper_history and result.status == "completed":
+        language = str(getattr(prepared, "locale", "nl") or "nl").lower().split("-", 1)[0]
+        question = {
+            "nl": "Welke uitvoeringsdatum of welk uitvoerings-ID wil je voor deze bot laten controleren?",
+            "en": "Which execution date or execution ID should I check for this bot?",
+            "de": "Welches Ausführungsdatum oder welche Ausführungs-ID soll ich für diesen Bot prüfen?",
+        }.get(language, "Which execution date or execution ID should I check for this bot?")
         result = FinnResponsesVerifiedAnswer(
-            "unavailable", "", "source_moment_conflicts_with_source", current,
+            "clarification_required", question, "source_moment_conflicts_with_source", current,
+            clarification={"question": question, "reason": "source_moment_conflicts_with_source", "choices": []},
         )
     references = [(call.get("result") or {}).get("workspace_bot_reference")
                   for call in prepared.response.tool_trace

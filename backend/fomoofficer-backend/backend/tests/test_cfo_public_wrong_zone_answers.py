@@ -84,3 +84,45 @@ def test_historical_paper_fill_answer_uses_owner_typed_facts_regardless_of_model
     assert '2026-11-27 10:09:17 CET' in answer.text
     assert '€8,00' in answer.text and '€10,00' in answer.text
     assert 'gepland' in answer.text and 'zonder vastgelegde besliskoppeling' in answer.text
+
+
+@pytest.mark.parametrize(('locale', 'question', 'raw', 'expected'), (
+    ('en', 'When was the transaction of bot 10303 executed? Read only.',
+     'The transaction occurred at noon.', 'Which execution date or execution ID'),
+    ('de', 'Wann wurde die Transaktion von Bot 10303 ausgeführt? Nur lesen.',
+     'Die Transaktion fand mittags statt.', 'Welches Ausführungsdatum oder welche Ausführungs-ID'),
+    ('nl', 'Wanneer werd de transactie van bot 999 uitgevoerd? Lees alleen.',
+     'Dat gebeurde rond het middaguur.', 'Welke uitvoeringsdatum of welk uitvoerings-ID'),
+))
+def test_source_only_paper_history_always_has_safe_question_when_facts_cannot_match(
+        locale, question, raw, expected):
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.tests.test_cfo_runtime_parent_regressions import prepared_read
+    fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
+    case=next(row for row in fixture['cases'] if row['id']=='historical_link_paper_ledger_clock')
+    prepared=prepared_read(question,raw,case['tool_trace'])
+    prepared.locale=locale
+    answer=_minimal_read_answer(message=question,prepared=prepared,owner_user_id=7,
+        conversation_id='synthetic-ledger-clock',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required'
+    assert expected in answer.text
+    assert answer.clarification and answer.clarification['question'] in answer.text
+    assert raw not in answer.text
+    if '999' in question:
+        assert '10303' not in answer.text
+        assert '2026-11-27 10:09:17 CET' not in answer.text
+
+
+def test_source_only_paper_history_keeps_matching_bot_typed_facts():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.tests.test_cfo_runtime_parent_regressions import prepared_read
+    fixture=json.loads((Path(__file__).parent/'fixtures/cfo_wrong_zone_public_answers.json').read_text())
+    case=next(row for row in fixture['cases'] if row['id']=='historical_link_paper_ledger_clock')
+    question='Wanneer werd de transactie van bot 10303 uitgevoerd? Lees alleen.'
+    answer=_minimal_read_answer(message=question,
+        prepared=prepared_read(question,'Dat gebeurde rond het middaguur.',case['tool_trace']),
+        owner_user_id=7,conversation_id='synthetic-ledger-clock',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required'
+    assert '2026-11-27 10:09:17 CET' in answer.text
+    assert '10303' in answer.text
+    assert 'middaguur' not in answer.text
