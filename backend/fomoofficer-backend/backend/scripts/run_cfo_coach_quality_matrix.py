@@ -138,6 +138,16 @@ def seed(journey):
     user=_create_local_user(); owner=user['id']; instruments=[]
     now=datetime.now(timezone.utc).replace(microsecond=0)
     symbol=journey['asset']; quote=journey['quote'];kind=journey['fixture']
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    catalog=DEFAULT_ASSET_CATALOG.get(symbol) or {}
+    assert catalog.get('asset_class') in {'crypto','stock','etf'}
+    bounds=journey.get('setup_score_bounds')
+    if bounds is not None:
+        assert kind=='trade' and set(bounds)=={'lower','upper'}
+        lo,hi=bounds['lower'],bounds['upper']
+        assert any(value is not None for value in (lo,hi))
+        assert all(value is None or type(value) in (int,float) and 0<=value<=100 for value in (lo,hi))
+        assert lo is None or hi is None or lo<=hi
     quotes=[quote] + ([journey['secondary_quote']] if journey.get('secondary_quote') else
                       ['USDT'] if kind in {'ambiguous','legacy'} and quote=='EUR' else [])
     with sync_engine.begin() as c:
@@ -152,7 +162,7 @@ def seed(journey):
                 SET eur_per_unit=1,provider='local_quality_fixture',provider_pair=EXCLUDED.provider_pair,
                 source_price=1,observed_at=NOW()"""),dict(q=currency,p='EUR'+currency))
         for index,q in enumerate(quotes):
-            crypto=symbol not in {'AAPL','MSFT'};market=None
+            crypto=catalog['asset_class']=='crypto';market=None
             if crypto:
                 market=c.execute(text("""INSERT INTO trading_markets(asset_symbol,quote_currency,venue,provider,provider_symbol,tradingview_symbol,source_verified_at,is_active)
                     VALUES(:s,:q,'BINANCE','binance',:p,:tv,NOW(),TRUE)
@@ -166,6 +176,9 @@ def seed(journey):
                 dca_frequency=:freq,dca_day=:day,dca_trigger_mode=:trigger WHERE id=:i AND user_id=:u"""),
                 dict(m=bound_market,lo=None if kind=='score_free' else 0 if kind=='weekly' else 90,freq='daily' if kind=='score_free' else 'weekly' if kind=='weekly' else None,
                      day='monday' if kind=='weekly' else None,trigger='calendar',i=setup,u=owner))
+            if bounds is not None:
+                c.execute(text('UPDATE setups SET min_benchmark_score=:lo,max_benchmark_score=:hi WHERE id=:i AND user_id=:u'),
+                    dict(lo=bounds['lower'],hi=bounds['upper'],i=setup,u=owner))
             if kind=='score_free':
                 c.execute(text('UPDATE setups SET max_benchmark_score=NULL WHERE id=:i AND user_id=:u'),dict(i=setup,u=owner))
             c.execute(text("""UPDATE strategies SET market_id=:m,symbol=:s,setup_type=:typ,
@@ -316,7 +329,7 @@ def snapshot(owner):
         bot=bots[row['bot_id']]
         market_id=bot['market_id'] or strategy_market.get(bot['strategy_id'])
         quote=market_quote.get(market_id) if market_id else facts['catalog_instruments'][row['symbol']]['quote_currency']
-        if market_id is None and row['symbol'] not in {'AAPL','MSFT'}:
+        if market_id is None and facts['catalog_instruments'][row['symbol']]['asset_class']=='crypto':
             quote=None  # An unbound crypto bot has no proven pair.
         source=quotes.get((row['symbol'],quote,market_id)) if quote else None
         eur_per_unit=1 if quote=='EUR' else fx.get(quote)

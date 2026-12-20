@@ -301,10 +301,142 @@ class FinnResponsesAnswerVerifier:
         return True
 
     @staticmethod
+    def _user_price_comparison_supported(answer: str, message: str, evidence) -> bool:
+        """Bind a user-price comparison to one explicit instrument and quote.
+
+        Unsupported/anaphoric or mixed-instrument comparisons use the existing
+        source recovery. A user price never becomes a market/execution source.
+        """
+        comparison = re.compile(
+            r"\b(lager|goedkoper|hoger|duurder|lower|higher)\s+(?:dan|than)\s+"
+            r"(?:(?:wat|what)\s+)?(?:je|jij|u|you)\s+(?:zegt|zei|noemt|noemde|said|say|mentioned)\b", re.I)
+        directions = comparison.findall(answer.replace("*", ""))
+        if not directions:
+            return True
+        from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_trading_pair_mentions
+        assets=mentioned_catalog_symbols(message)
+        if len(assets)!=1 or mentioned_catalog_symbols(answer)!=assets:
+            return False
+        asset=next(iter(assets)); meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
+        pairs=positive_trading_pair_mentions(message)
+        if meta.get('asset_class')=='crypto':
+            if len(pairs)!=1 or next(iter(pairs))[0]!=asset:
+                return False
+            quote=next(iter(pairs))[1]
+        elif meta.get('asset_class') in {'stock','etf'}:
+            quote=meta.get('quote_currency')
+            if pairs and pairs!={(asset,quote)}:
+                return False
+        else:
+            return False
+        pair=f'{asset}/{quote}'
+        aliases=[asset,pair,meta.get('display_name'),*(meta.get('aliases') or [])]
+        alias_pattern='|'.join(re.escape(value) for value in sorted(
+            {str(value) for value in aliases if value},key=len,reverse=True))
+        def written_prices(text, *, answer_claim=False):
+            values=set()
+            currency=r"US\$|(?:USDT|USD|EUR)(?!\w)|[$€]"
+            number=r"\d[\d.,]*"
+            separator = r"(?<!\d)[.!?\n]|[.!?\n](?!\d)" if answer_claim else r"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)"
+            clauses=[clause for clause in re.split(separator,text.replace('*','')) if clause.strip()]
+            if not answer_claim and len(clauses)!=1:
+                return None  # Compound/corrective user text needs normal resolution.
+            for clause in clauses:
+                claims=list(comparison.finditer(clause)) if answer_claim else []
+                if answer_claim and not claims:
+                    continue
+                if mentioned_catalog_symbols(clause)!={asset}:
+                    if claims:
+                        return None
+                    continue
+                clause_pairs=positive_trading_pair_mentions(clause)
+                if (meta.get('asset_class')=='crypto' and clause_pairs!={(asset,quote)}
+                        or clause_pairs and clause_pairs!={(asset,quote)}):
+                    if claims:
+                        return None
+                    continue
+                fields=list(re.finditer(
+                    rf"\b(?:koers|prijs|quote|notering|price)\b"
+                    rf"(?P<context>\s*(?:(?:van|voor)\s+(?:{alias_pattern})\s*)?"
+                    rf"(?:(?:is|was|van|op|staat\s+op|ligt\s+op)\s*)?)"
+                    rf"(?:(?P<before>{currency})\s*(?P<value_before>{number})(?![\w.,]|\s+\d)|"
+                    rf"(?P<value_after>{number})\s*(?P<after>{currency}))",clause,re.I))
+                if not fields:
+                    if claims:
+                        return None
+                    continue
+                if '__price__' in clause.casefold() or '__asset__' in clause.casefold():
+                    return None
+                consumed=clause
+                for field in reversed(fields):
+                    consumed=consumed[:field.start()]+' __price__ '+consumed[field.end():]
+                consumed=re.sub(rf'(?<!\w)(?:{alias_pattern})(?!\w)','__asset__',consumed,flags=re.I)
+                base=r'(?:(?:de|het|een|mijn)\s+)?(?:__asset__[-\s]*)?__price__(?:\s+voor\s+__asset__)?'
+                form=(rf'{base}\s*[,;:]?\s*(?:(?:dat|die|dit|de|het|that|this|it)\s+)?'
+                      rf'(?:(?:is|ligt|staat|was)\s+)?{comparison.pattern}' if answer_claim
+                      else rf'(?:{base}|ik\s+bedoel\s+(?:een\s+)?__price__(?:\s+voor\s+__asset__)?)')
+                if not re.fullmatch(rf'\s*{form}\s*',consumed,re.I):
+                    return None
+                for match in fields:
+                    if (re.search(r"\b(?:budget|kas|cash|saldo|inleg|bedrag|kostprijs)\b",match['context'],re.I)
+                            or re.search(r"[-−]\s*$|\d",match['context'])):
+                        if answer_claim:
+                            return None
+                        continue
+                    unit=(match['before'] or match['after']).upper()
+                    unit='USD' if unit in {'$','US$'} else 'EUR' if unit=='€' else unit
+                    if unit!=quote:
+                        return None
+                    token=(match['value_before'] or match['value_after']).rstrip('.,')
+                    if '.' in token and ',' in token:
+                        return None
+                    mark=',' if ',' in token else '.'; pieces=token.split(mark)
+                    if len(pieces)>2 or len(pieces)==2 and len(pieces[1])==3 and pieces[0]!='0':
+                        return None
+                    try:
+                        value=Decimal(token.replace(',','.'))
+                        if not value.is_finite() or value<=0:
+                            return None
+                        values.add(value)
+                    except InvalidOperation:
+                        return None
+            return values
+        user_prices=written_prices(message); answer_prices=written_prices(answer,answer_claim=True)
+        if not user_prices or len(user_prices)!=1 or not answer_prices or len(answer_prices)!=1:
+            return False
+        observed=set()
+        for item in evidence:
+            row=item.get('data')
+            if (item.get('scope')!='read_market_snapshot' or item.get('status')!='completed'
+                    or not isinstance(row,dict) or row.get('symbol')!=asset
+                    or row.get('quote_currency')!=quote):
+                continue
+            market=row.get('market_id')
+            if (meta.get('asset_class')=='crypto' and (row.get('pair')!=pair or type(market) is not int or market<=0)
+                    or meta.get('asset_class') in {'stock','etf'} and (market is not None or row.get('pair') not in (None,pair))):
+                return False
+            try:
+                value=Decimal(str(row.get('price')))
+                if not value.is_finite() or value<=0:
+                    return False
+                observed.add((market,value))
+            except InvalidOperation:
+                return False
+        if len(observed)!=1:
+            return False
+        current_price=next(iter(observed))[1]; user_price=next(iter(user_prices))
+        if answer_prices!={current_price}:
+            return False
+        return all(current_price < user_price if direction.casefold() in {'lager','goedkoper','lower'}
+                   else current_price > user_price for direction in directions)
+
+    @staticmethod
     def _price_relation_claim_supported(
-        answer: str, evidence: tuple[dict[str, Any], ...],
+        answer: str, evidence: tuple[dict[str, Any], ...], *, user_message: str | None = None,
     ) -> bool:
         """Check explicit saved quote and price direction against owner-read facts."""
+        if user_message is not None and not FinnResponsesAnswerVerifier._user_price_comparison_supported(answer,user_message,evidence):
+            return False
         def stated_quote(token: str) -> str:
             token = token.upper()
             return "USD" if token in {"$", "US$"} else "EUR" if token == "€" else token
@@ -1929,6 +2061,9 @@ class FinnResponsesAnswerVerifier:
         cls, *, answer: str, message: str, previous_answer: str,
         evidence: tuple[dict[str, Any], ...],
     ) -> bool:
+        from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+        if fixed_execution_amount_scope_gap(answer,evidence):
+            return False
         # Saved entry, stop and target prices are not an investment amount.
         # Their values are checked against the linked strategy separately by
         # _saved_strategy_levels_supported. Do not reject an otherwise grounded
@@ -4056,7 +4191,7 @@ class FinnResponsesAnswerVerifier:
             )
         if (
             result.answer_kind == "free_text"
-            and not self._price_relation_claim_supported(result.text, evidence)
+            and not self._price_relation_claim_supported(result.text, evidence, user_message=message)
         ):
             return FinnResponsesVerifiedAnswer(
                 "unavailable",

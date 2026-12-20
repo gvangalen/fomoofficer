@@ -4,6 +4,459 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
+## Active integrated candidate — CI_FIXTURE_CORRECTION
+
+Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
+Validated application source: `aeb8f4e185e9848280d24a6f66c40cdca3e2ca2e`.
+Last verified public/main baseline: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
+The candidate's evidence completion changes documentation only; Git identifies its exact head. Runtime identity always comes from Git and public deployment surfaces, not this document's own commit SHA. Runtime PR #1789 was created at b25d28e87417d97adf5dcb4d512ce747e7161af6. Exact-head CI50596782719 failed both canonical backend attempts on the same collection-aged future-time test; four other jobs passed. No merge/deployment/new live verdict exists yet.
+
+CI first attempt: 9,097 passed / 14 skips / one failure in 617.90s; retry: same counts in 598.81s. The Twelve Data future-time fixture computed now+10 minutes during collection; after a long suite it was no longer beyond the production future-time rejection threshold. The correction evaluates the same ten-minute future value at simulated response time. The existing ValueError/error-code assertion and missing/invalid-time cases remain unchanged; runtime/provider/frontend/mobile/ops source is unchanged. The entire affected module passes locally: 20 passed / 15 warnings. Independent [test QA](../operations/cfo-ci-future-time-fixture-qa.md) reports NO_BLOCKER_TEST and independently repeats all 20 tests. Fresh exact-head CI remains required; no retry is relabelled as a pass.
+
+[Complete measured local gates](../operations/cfo-score-band-local-gates-aeb8f4e18.md): **9,101 backend tests passed / 11 existing skips / zero failures**; expanded 14-module regression slice **2,775 passed**, no skips/failures. The entire canonical worker command exited 0: **18/18 contracts, registry 28**, all additional migration/Smart DCA/Calendar DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Existing assertions and public39/78 cases/rubric were not weakened.
+
+Scoped [source QA](../operations/cfo-source-qa-aeb8f4e18.md), [Security](../operations/cfo-source-security-aeb8f4e18.md) and [Architecture](../operations/cfo-source-architecture-aeb8f4e18.md) have no blocking finding. The separate real-provider action-alignment probe is **8/8, CLI0**, independently accepted for that artifact only, with no tool/proposal/confirmation/execution/broker/production calls. It does not replace the worker gate.
+
+The complete real-provider matrix has [independent ALL78 acceptance](../operations/cfo-provider-all78-aeb8f4e18-qa.md): **ACCEPTED_LOCAL 78/78**. Raw **72/78, CLI1** is explicitly retained; six individual grader adjudications and partial/minimum passes use the original six-axis rubric and thresholds. Artifact SHA256 `f03c21f2dfff09e6a81899bdbd7683e7235a1433efde09e51d37d991ca48f57a`; report SHA256 `73fa376b9128c9103dcd634147d67d8ced338e5ecdfe5ec16e4090f1e87e6ade`. No exported owner/transport flag is relabelled as independent authentication, storage or cursor attestation.
+
+Frontend/mobile/ops source is preserved from the upstream baseline. Applicable unchanged-tree frontend checks passed: typecheck, 152 command tests, 13 proposal tests, 61 i18n tests, lint:i18n, build and dependency audit0. No native mobile acceptance is inferred. Every earlier failed source/content/backend/worker/live verdict and the nonblocking same-currency conflicting-amount diagnostic-copy P3 remain open as recorded. This is bounded ticker/field/turn coverage, not a universal alias/language/coaching guarantee.
+
+Next required steps: successful exact-head CI, main CI and the last Auto Deploy; Build public identity/availability proof; then the existing independent QA Agent's agreed **46-question live matrix plus existing approved authentication/transport profiles** on the immutable final public SHA. Build does not run protected QA or access its fixture/holdout. No merge/deploy or candidate replacement during official QA. No production business writes by Build.
+
+## Catalog subjects and proposal/execution distinction — local correction
+
+Frozen `b1aecc619332cf4c830b8c4d30fdd0d7471fb4f7` has scoped [QA](../operations/cfo-source-qa-b1aecc619.md), [Security](../operations/cfo-source-security-b1aecc619.md) and [Architecture](../operations/cfo-source-architecture-b1aecc619.md) source clearance. The [independent focused provider review](../operations/cfo-provider-focus-b1aecc619-qa.md) is **ACCEPTED_LOCAL 12/12 only**, raw 12/12 and CLI 0, with no overrides. Artifact SHA256 `e8958fb77409f5532c91506e7e05ffa233d45afb505974907c9042ec7de31a5f`. This does not substitute for the complete 78-turn matrix or failed full gates below.
+
+The full b1 backend remains **4 failed / 9,089 passed / 11 existing skips**, exit 1. Original failing cases require bare catalog asset-score forms for BTC, AAPL and SOL, plus a two-pair comparison with their oldest sources. No assertion was weakened. Corrective syntax uses the existing catalog's crypto/stock/ETF symbols, separately from current pair/market identity proof; macro indices and indicator names are not turned into trading-asset subjects. The comparison tail explicitly coordinates each pair's oldest source. A new DXY negative first failed because DXY is a catalog index; restricting normalization to the same trading-asset classes closed it. All three affected modules then passed **1,665 tests**. User-supplied placeholders remain rejected.
+
+The complete b1 canonical worker command also remains **CLI 1**. Its initial 18/18 contracts, 28 registry tests and migration probe passed, but the additional confirmed Smart DCA runtime probe failed on `no_buy`, before the Calendar probe could run. The phase artifact SHA256 `06dd1d167782bc4a618375de59ad4c9498f6314cee364bf49bdff48de61509b7` attests only its 18-contract phase, not a passed whole command. Local owned fixture run `finn-v2-run-aa0d168440574309bb61921cd85eab74` shows both proposal calls rejected as `tool_not_relevant_to_request`, followed by a READ answer incorrectly saying the proposal cannot be made. No proposal or execution was produced for that turn. This is retained as a real failed gate, not relabelled as a transient pass.
+
+Corrective development clarifies the existing provider action-alignment prompt: an explicitly requested new draft is distinct from a prohibition on buying, starting a bot or placing an order; refusing the proposal itself or asking only for an illustrative example is still not authorization. The classifier's False result is still honored, no deterministic override was added, and target resolution, input validation, separate confirmation and execution controls are untouched. A fresh exact-source real-provider alignment proof and the entire canonical worker command remain required.
+
+The final expanded 14-module slice includes the previously missed account/score-read module: **2,775 passed / 331 warnings / zero skips / zero failures**, exit 0. All original cases/rubric, previous failed source/provider/backend/worker logs and the known nonblocking amount-copy P3 remain retained. A full b1 provider78 run was not dispatched while full gates were red. Fresh pinned reviews and all final gates, CI/deploy and independent live QA remain required; public main is last verified79cdb2fa, web/mobile/ops source preserved. No production writes or official QA by Build.
+
+## Factual field relations and inherited source fallback — local correction
+
+Frozen `242c3cf28aad4c7187b614f81b81e3463a7df670` has full backend **9,088 passed / 11 existing skips / zero failures**, exit 0. Complete canonical worker command: exit 0, 18/18 contracts, registry 28 and all extra migration/DCA/replay checks passed; broker orders, Live trading calls and production connections were zero. Artifact SHA256 `c12cb6e4ad23507193e71f1ecaeb90af5a703b980c92d496f3fde0f1d6c090df`.
+
+[Independent source QA](../operations/cfo-source-qa-242c3cf28.md) is **NOT_ACCEPTED_SOURCE** despite scoped [Security](../operations/cfo-source-security-242c3cf28.md) and [Architecture](../operations/cfo-source-architecture-242c3cf28.md) clearance. Its independent 12-module run passed 2,636 cases, but a P2 semantic probe showed that a score belonging to the oldest indicator was incorrectly certified as two independent benchmark/time fields. QA also reproduced the visible information loss on 5c, so this is not falsely attributed entirely to the new recovery trigger. The new positive coverage certificate is nevertheless invalid for that relation and must be repaired through the inherited fallback too.
+
+The focused real-provider artifact is independently **ACCEPTED_LOCAL 6/6 only**, including the original SOL/USDT correction, the BTC correction and partial-score comparison. Raw **5/6, CLI 1** remains unchanged; artifact SHA256 `ccf0e9dc7d7843718265a306d4ef6e73892f7f1baeb8fb39d20761ad57c29c1a`. The actual sole raw rejection is BTC/USDT turn 2, individually adjudicated in QA's report. No previous full-matrix verdict is transferred. A full242 provider run was not dispatched while the source blocker was known.
+
+Corrective development replaces word removal with a complete coordinated-field grammar. An independent benchmark and oldest-source request is distinct from a score *of* that source. The existing factual pair selector and every source-only fallback now share requested-field coverage; unsupported quantities cannot receive a benchmark/time-only completed answer through another entry point. The separate oldest-indicator-score quantity is retained as a request type, outside the benchmark renderer. If the ordinary component answer cannot pass source verification, it asks a narrow indicator-score versus measurement question instead of publishing a generic failure or an unrelated benchmark. Correct component answers retain their ordinary verification path. No new read, numeric authority, service, auth or trading action.
+
+Own two relational red probes are retained. The first corrected selector stopped the wrong completed projection but still returned unavailable; the subsequent targeted clarification closes that whole-controller boundary. An initial 13-module run retained **4 failures / 2,687 passes** in the original quoted-profile-goal tests: the full field grammar missed an article before a pair-prefixed score. The grammar now supports that original form; none of those assertions or fixtures were weakened. All four affected modules then passed **840 cases**, including the original quote-preservation tests and the independent-field counterpart. The final complete 13-module slice passed **2,694 cases / 332 warnings / zero skips / zero failures**, exit 0.
+
+Final pinned source reviews, complete backend/provider78/worker validation, exact CI/deployment and independent live QA remain required. All previous failed reports, raw grades and the same-currency conflicting-amount diagnostic-copy P3 remain retained. Public main remains last verified79cdb2fa, and frontend/mobile/ops source is preserved. No production writes or official QA by Build.
+
+## Current factual score turn and old plan contamination — local correction
+
+Frozen application `5c1353a184cfed467f6277f977b65e68a13fb075` has [source QA](../operations/cfo-source-qa-5c1353a18.md), [Security](../operations/cfo-source-security-5c1353a18.md) and [Architecture](../operations/cfo-source-architecture-5c1353a18.md) scoped clearance. [Measured local gates](../operations/cfo-score-band-local-gates-5c1353a18.md): backend **9,048 passed / 11 existing skips / zero failures**; complete canonical worker command exit 0, 18/18 contracts, registry 28 and all extra migration/DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Independent focused selected-name provider QA accepted 3/3 only.
+
+The complete 5c provider run remains raw **69/78, CLI 1**, with all non-quality checks true; SHA256 `1ceaec58503fc9d696b8e704e2417bf4c6b8b2412b690b14133223a08da571f3`. Independent [ALL78 QA](../operations/cfo-provider-all78-5c1353a18-qa.md) is **NOT_ACCEPTED_LOCAL 77/78**. The literal selected-name defect is closed in the full artifact. One different P2 remains: an explicit factual SOL/USDT score/source question gets a generic plan-selection question. All earlier raw grades, failure reports and the nonblocking same-currency/amount diagnostic-copy P3 remain unchanged.
+
+[Diagnosis](../operations/cfo-factual-pair-turn-design-5c.md): current exact-pair score/source evidence and the existing typed renderer are sufficient. Because the model already printed 41.7, factual recovery was skipped despite an extra old-plan clause and a CET clock mislabeled UTC. The later old-plan verifier then asked for a plan before current source recovery could answer the actual question.
+
+Corrective development adds positive field coverage in the existing source-moment module, alongside the existing factual-intent/current-pair proof. The narrow renderer covers benchmark score, oldest indicator source and availability; unknown extra fields, components, weights, indicator values and explanations keep their normal coverage path. Only an unrequested plan/scoreband clause in a fully covered factual request triggers current-only typed recovery before old-plan checks. Correct complete factual model answers keep their existing path. Existing postguards remain unchanged; no new tools, reads, storage, auth or trading authority.
+
+Own multi-asset whole-controller reproduction: **8 red failures, 4 existing clock-only controls passed**; corrective 12/12 passed for BTC/EUR, BTC/USDT, SOL/USDT and AAPL/USD. Three full modules passed 432 cases; the broader 13-module slice passed **2,685 / zero skips / zero failures**. A final placeholder guard and four negative coverage cases then passed in the full affected three-module suite: **436 passed**. An in-memory replay of the exact 5c exchange now returns completed SOL/USDT 41.7 with oldest source 20 December 06:53:19 CET, without the EUR pair or a plan-band question. This replay is not provider, persistence or live attestation.
+
+Fresh pinned source QA/Security/Architecture, full backend, provider78 and canonical worker gates remain required before one runtime PR, exact CI/deploy and independent live QA. Public main remains last verified `79cdb2fa`; web/mobile trees and all execution gates are unchanged. No production writes or official QA by Build.
+
+## Literal selected-name current evidence — local correction
+
+Frozen application source `dd3ea8798e2583e1006df67b96fd10ef24340906` has independent scoped [source QA](../operations/cfo-source-qa-dd3ea8798.md), [Security](../operations/cfo-source-security-dd3ea8798.md) and [Architecture](../operations/cfo-source-architecture-dd3ea8798.md) clearance. Full backend9033passed/11existing skips/0fail; canonical local worker wholeCLI0,18/18contracts,registry28 and all migration/Calendar/SmartDCA/replay extras pass. Broker orders, Live trading calls and production connections were zero. Full frontend same-tree validation passed, including lint:i18n; web/mobile trees remain exactly upstream79cdb2fa.
+
+Complete dd3 real-provider39/78 is raw73/78,CLI1,all non-quality checks true. ArtifactSHA256453026b6e622a1c87095ce8f55ac3186e3fc459a256cac512e60fe646a6a9cfb. Independent [ALL78 review](../operations/cfo-provider-all78-dd3ea8798-qa.md) is NOT_ACCEPTED_LOCAL77/78: four raw false failures are individually adjudicated, while score_free_setup_selection/3 genuinely repeats plan selection despite a correct current exact-name read. No failed raw grade or earlier verdict is relabelled.
+
+[Current name-read diagnosis](../operations/cfo-selected-name-read-design-dd3.md): FrontDoor correctly resolves the literal owned setup name and strips the model name in favor of its ID. That also removes the ReadExecutor trigger supplying the current global owner inventory required by existing safe answer recovery. The original model clause is truthful: “De setup vermeldt dus geen scoregrens waaraan je eerst moet voldoen.” The existing bounded score verifier routes it to recovery; absent uniqueness evidence makes that recovery ask for the already chosen plan.
+
+Corrective development preserves the bound ID and all owner/pair/market/duplicate-name checks. Only a current resolver explicit_name result with matching owner, positive integer ID and an exactly literal current user-name match may append the existing owner-wide inventory read as supplemental evidence immediately before execution. The original primary sources remain primary; the model name is not restored as a selector. No new tool, authority, storage, action or grammar waiver is added. Current complete unfiltered inventory remains required by recovery.
+
+Own FrontDoor red1/negative5 pass retained; focused8 pass after correction. Both complete affected modules1324passed/325warnings/0skips/0fail, exit0. The new whole-controller probe initially used an unrelated standalone range-declaration rather than the rejected provider clause; all8 failed and that diagnostic log is retained. Using the actual rejected provider clause, the complete inventory recovers while missing/filtered/partial/duplicate/count/market/parent cases all refuse:8pass. This is not a claim of universal semantic verification of every standalone declared-range sentence. Existing tests/assertions, public39/78 and rubric remain unchanged.
+
+Fresh pinned source QA/Security/Architecture, full backend, provider78 and canonical worker gates remain required before PR/CI/deployment and independent live QA. dd3 remains pinned and its failed provider verdict retained; publicmain79cdb2fa unchanged. One dd3 nonblocking source P3 about ambiguous same-currency amounts remains tracked. No official production QA or production writes by Build.
+
+## Monetary-unit proof and complete independent-condition relation — local correction
+
+Frozen3b66 full backend9021passed/11skips/0fail, exit0. [QA3b66](../operations/cfo-source-qa-3b66d62e6.md) remains NOT_ACCEPTED_SOURCE on two P2s: numeric comparison discarded monetary units, and a score predicate still exempted a later numeric/anaphoric total-amount claim. [Security3b66](../operations/cfo-source-security-3b66d62e6.md)/[Architecture3b66](../operations/cfo-source-architecture-3b66d62e6.md) reject the dimensional proof. Earlier compound-exception cases are closed, not retroactively cleared in previous verdicts. No full3b66 provider/worker gate was dispatched while blockers are known.
+
+Corrective development preserves the complete unique fixed-size source as amount plus currency. Proposed and referenced amounts must have that same known EUR/USD/USDT unit before any numerical equality/difference proof is admitted; mixed/unknown source units do not select a convenient candidate and no FX rate is inferred. Nonrestrictive equality is checked too. When source recovery cannot supply a truthful answer, the clarification explicitly concerns missing monetary/conversion evidence, not a fictional total-budget rule. This is a read-answer boundary, not an action or new conversion service.
+
+The independent-condition exception now consumes the complete bounded premise and its consequence, tied to that same condition; it does not rely on absence of selected amount nouns. A current score/calendar predicate cannot authorize a different claim about an implicit monetary maximum. Original independent-condition, plain-description, denial and genuine per-execution controls remain unchanged.
+
+Own six monetary-unit red failures plus three natural same-unit positives retained. All45relation cases pass after correction, including four whole-controller currency cases with the targeted currency clarification. Whole fact-boundary module399passed/104warnings. The natural Dutch van form was already green in the pre-correction three-unit positive probes and independently confirmed in QA3b66; it is not claimed as a syntax fix. A local missing-parenthesis collection error and the intermediate unguarded nonrestrictive equality failure are retained; neither is a final gate. Final13-module2634passed/332warnings/0skips/0fail, exit0. Fresh pinned source reviews/fullbackend/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved. Public39/78/rubric and execution gates unchanged.
+
+## Claim-local amount-scope exceptions — local correction
+
+Frozenbcd2614thirteen-module tests passed, but independent [QAbcd](../operations/cfo-source-qa-bcdde955a.md) and [Securitybcd](../operations/cfo-source-security-bcdde955a.md) remain rejected: a legitimate first denial, score condition or numeric comparison could exempt a later affirmative cumulative prohibition in the same sentence. [Architecturebcd](../operations/cfo-source-architecture-bcdde955a.md) clears only the scoped structural boundary. The five original015wordings are closed; this does not accept a recognized second claim. Fullbcd backend9013passed/11skips/0fail, exit0; no fullbcd provider/worker gate was dispatched while blockers are known.
+
+Corrective development counts every recognized additional-acquisition mention; an exception for one proposition cannot waive a compound restrictive sentence. A score/calendar predicate cannot authorize a conclusion later attributed to the amount rule. Benign denial now needs a complete bounded proposition rather than absence of selected adverse connectors. A specific-size comparison must consume its complete remainder, repeat the actual unique source execution size and prove the numeric relation; unconsumed trailing restrictions remain rejected. Ordinary nonrestrictive descriptions and original truthful scope controls remain supported. No new action, permission, advisory/storage layer or public matrix/rubric changes.
+
+Own three red compound probes retained; corrected36focused relation cases pass, including the four independently supplied QA variants and an anaphoric second-predicate negative. Final13-module2622passed/332warnings/0skips/0fail, exit0. Fresh pinned source reviews/fullbackend/provider78/worker and exact CI/deploy/independent live QA remain required. No partial gate is acceptance. Publicmain79cdb2fa/mobile source preserved; no PR/deploy/new live verdict.
+
+## Execution-size scope relation — bounded local correction
+
+Frozen015 full backend9000passed/11skips/0fail, exit0. [Source QA015](../operations/cfo-source-qa-015e2549c.md) closes the exact inventory-absence, requested-decision and original-reason compatibility findings, but remains NOT_ACCEPTED_SOURCE on one execution-size→cumulative-ban family with five ordinary equivalent wordings. [Security015](../operations/cfo-source-security-015e2549c.md)/[Architecture015](../operations/cfo-source-architecture-015e2549c.md) are scoped clear, not aggregate acceptance. Independent [ALL78 on6ab](../operations/cfo-provider-all78-6ab9ad3d4-qa.md) is NOT_ACCEPTED_LOCAL77/78, raw70/78/CLI1 unchanged; only the explicitly requested score-free bot decision is missing. Artifact SHA2565bee7fbb41d2d24f4f2aab6bc44707abe09e77c1c07bb056485d5068225b0689, all non-quality flags true. The exact failed BTC/EUR exchange replays completed on the correction with hold/time/reason, position8/cost10, daily10EUR and the explicit no-current-score-rule distinction. This is diagnostic replay, not provider/persistence acceptance.
+
+Corrective development replaces modal/connector-order templates with a bounded relation check: fixed per-execution size plus a generic restrictive additional-acquisition claim needs its own source scope. Supported per-execution numeric comparisons, explicit denial of a total-rule inference, and an independently described score/calendar condition remain distinct; ordinary nonrestrictive order-description text is not turned into a prohibition. A specific extra amount alone is not proof: its comparison must agree with the single source execution size, and a denial cannot hide a second opposing clause. No new advisory/action/storage service or execution gate; the shared verifier and existing source projection remain consumers.
+
+Five independently supplied source-family red probes failed before correction; original supported-control assertions remain. Own focused24relation cases passed before additional exception negatives, and2610thirteen-module tests passed before the final whitelist tightening. A new false same-size comparison probe exposed an omitted restriction stem; that case is corrected and the original failing27-pass/1-fail and2613-pass/1-fail logs remain retained. The final fresh thirteen-module run is still in progress; no partial or red test is claimed final. Fresh pinned source reviews/full backend/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved. Public39/78/rubric unchanged.
+
+## Complete current absence and requested decision facts — local correction
+
+Frozenaf9 full backend4failed/8991passed/11skips; frozen6ab4failed/8993passed/11skips. All four are the retained existing held-position/no-score-filter recovery reason assertions; neither full gate is green. [QAaf9](../operations/cfo-source-qa-af9ffa81e.md) and [QA6ab](../operations/cfo-source-qa-6ab9ad3d4.md) independently reproduce three remaining P2s: complete current inventory absence loses to old bot focus, reordered amount-ban causality, and an early held projection drops the explicitly requested bot decision. [Security6ab](../operations/cfo-source-security-6ab9ad3d4.md)/[Architecture6ab](../operations/cfo-source-architecture-6ab9ad3d4.md) clear only their incremental scopes; aggregate source remains rejected. Immutable6ab full provider78 is in progress and will finish unchanged.
+
+Independent [af9 focused provider content](../operations/cfo-provider-focus-af9ffa81e-qa.md) is ACCEPTED_LOCAL9/9 under unchanged rubric; raw7/9/CLI1 retained. It proves the tested style/position followups and two explicit BTC quote directions, not full78 or source completeness. No ledger/original acquisition facts are inferred from registered cost; a narrow factual score does not require unsolicited suitability advice.
+
+Corrective development treats a complete covering inventory omitting the selected parent as a present graph conflict, not absence of evidence; invalid collection proof cannot mint a current bot focus. The same shared renderer carries all requested same-parent bot/portfolio topics through its early return. Saved decision_reason is read with the existing safety_reason fallback, and a saved benchmark reason is explicitly separated from a current no-score-filter setup. Existing held-recovery classification is preserved when the already approved whole-request proof applies: the original draft's score-condition violation keeps its existing reason, otherwise the existing no-rejection classification remains. The typed held prefix/persisted source certificate remains intact; no reason assertion is removed or relabelled.
+
+The amount guard now recognizes the same causal modal ban with the connector before or after the modal. Original four recovery assertions remain unchanged; their content checks now additionally require the actual hold reason and the no-current-score-rule distinction. Focused539passed/104warnings; final thirteen-module2601passed/332warnings/0skips/0fail, exit0, after these source changes. The first attempt to reuse a partial-reader reason whitelist discarded/rephrased legitimate saved reasons and caused8focused failures; it was removed in favor of the existing factual-reader reason fields. All failed logs remain retained. Fresh pinned source reviews/full backend/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved.
+
+## Conflicting bot-link wording and producer timeframe equivalence — local correction
+
+Frozenaf9 final nine-module2193passed/326warnings/0fail. Its focused real-provider5journeys/9turns completed raw7/9/CLI1, every non-quality check true; artifact SHA256803f141ba2c04525dae8149a0112c00af47c9e26cd6ad63c1a0f757f69f44dea. The style continuation now answers rather than reselecting a plan; the position followup supplies value8/cost10, bot name and distinct valuation/read clocks; the narrow factual score is source-qualified. Two raw rejections remain for independent content adjudication, not relabelled. Full freshaf9 backend is still running; no fullaf9 provider78 or canonical worker was dispatched while source blockers remain.
+
+[Securityaf9](../operations/cfo-source-security-af9ffa81e.md) rejects unqualified bot-link wording before a conflicting-source caveat. [Architectureaf9](../operations/cfo-source-architecture-af9ffa81e.md) rejects a valid4h/4H timeframe subset falsely marked contradictory. Corrective rendering now names only the directly read setup and its stored limits when the current child graph conflicts. It explicitly withholds bot-rule attribution, does not append ordinary bot/plan prose that would reinstate that claim, and retains targeted source comparison. The existing no-fresh-bot-certificate boundary stays. Timeframe membership/projected subsets use the producer's upper-case equivalence without changing either source value; genuinely different timeframes and cross-filter parent IDs still fail.
+
+Focused447passed/104warnings; full minimal-controller conflict assertions and valid/invalid timeframe variants are included. No public matrix/rubric, source authority, child identity, execution gate or permission expansion. Fresh pinned source reviews, full backend/provider78/worker, CI/deploy/public SHA and independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved.
+
+## Inventory projection coherence and continuation source boundary — local correction
+
+Frozen04e complete provider39/78 is raw72/78/CLI1, all exported non-quality checks true. Artifact SHA256b4aeea2a1bfe58803744f58166c4d8c95787c96cf75722b038254f0ad3788d5a. Independent [ALL78](../operations/cfo-provider-all78-04e2e3f2e-qa.md) is NOT_ACCEPTED_LOCAL75/78: a known-plan style followup, a known-position value/cost followup, and a bare all-three-components currentness claim fail. The two old-source answers and whole-account deliberate scope choice receive individually justified content passes; raw flags remain unchanged. Frozen788 backend8967passed/11skips/0fail. Source [QA04e](../operations/cfo-source-qa-04e2e3f2e.md), [QA788](../operations/cfo-source-qa-7889e8b26.md), [Security788](../operations/cfo-source-security-7889e8b26.md) and [Architecture788](../operations/cfo-source-architecture-7889e8b26.md) remain rejected, not retrospectively cleared.
+
+Corrective development reconciles complete inventory collections with all their declared complete subsets: positive membership, complete absence, globally unique setup IDs and stable identity must agree. A subset cannot prove global uniqueness and cannot silently contradict a covering collection. A present failed current child graph is marked as a source conflict even with a valid prior bot certificate; it cannot mint a fresh coherent bot focus. The plan-only fixture now also expects the conflicting-source status when its complete empty-child inventory contradicts direct child reads; its no-bot-certificate assertions are retained and strengthened.
+
+A positively written held pair may use complete inventory scoped to that exact quote, while implicit held focus still needs all quotes. This fixes the actual first-turn-to-persisted-focus seam for a SOL/USDT value/cost continuation without rewriting evidence. Existing whole-request continuation grammar already recognizes the style question; the recovery eligibility gate now uses that shared grammar with prior verified subject rather than requiring a new explicit plan noun. All get_active_plan_and_strategy portfolio reads now request the owner-wide account context even when a primary read has no personal_context_reads flag. Asset and quote remain on the actual plan/score reads, and explicit portfolio-operation filters remain unchanged. Five previously unflagged primary-read probes fail before this producer correction; all10 variants pass afterwards.
+
+The fixed-execution-size guard now also refuses causal cumulative bans and compound amount-rule violations. The source-time guard follows a bare quantified component subject (all three/alle drie) only while the established subject is the score; questions, negation and separately named quote subjects remain distinct. The exact independently failed04e answer is admitted by pinned788 and rejected by the correction as score_snapshot_promoted_to_current. An initial six-test red dispatch overlapped a source edit and is not a valid immutable red proof; the explicit pinned before/after reproduction is retained instead. No original matrix/rubric/threshold or execution permission changes.
+
+Measured before the final component delta:2187nine-module tests passed, including original tool-runtime tests; six original failed exchanges replay completed on the correction. Later fresh final source/backend/provider78/worker and exact CI/deploy/independent live QA remain required. Reconstructed local replays are not persistence/provider attestation; the two new04e continuations require fresh provider runtime proof. No PR/deploy/new live verdict. Last independently checked Git main79cdb2fa, frontend/mobile trees unchanged.
+
+## Exact-pair parent uniqueness and legacy conflict — local correction
+
+Frozen04e full backend8950passed/11skips/0fail, exit0; complete provider78 still running unchanged. Independent [Security](../operations/cfo-source-security-04e2e3f2e.md) and [Architecture](../operations/cfo-source-architecture-04e2e3f2e.md) are NOT CLEARED. Three source gaps are retained: pair alone selected a model-read parent despite two same-pair owned plans; an old certificate lacking pair erased a proved prior instrument conflict; optional inventory strategy-parent metadata was ignored. No source or runtime acceptance is inferred from backend green.
+
+Corrective development requires complete covering owner inventories to prove exactly one parent for an explicit pair; timeframe-only subsets, malformed counts/filters, multiple same-pair plans and conflicting identities remain unresolved. Prior completed instrument evidence is checked even when an old subject certificate lacks pair. Missing optional legacy bot fields are absence of proof, while a positive different prior instrument is a conflict. Linked strategy parent/instrument metadata is checked alongside linked bot metadata before minting bot focus; a present failed prior graph is not replaced by a current child.
+
+Seven new pair-identity red probes failed as expected before correction. Initial422-case corrective run exposed the new plan-only test's no-inventory assumption: its fixture now proves plan uniqueness through complete inventory with empty child lists; its saved-plan-only certificate and no bot promotion assertions remain unchanged. Missing-inventory rejection has its own new negative test. Corrective focused422passed; all six original failed exchanges replay completed, preserving the original declared market and full scoreband. These local replays do not attest provider/persistence. Fresh pinned reviews/fullbackend/provider78/worker and exact CI/deploy/independent live QA still required. No PR or deployment; public79cdb2fa/mobile source preserved. Public39/78/rubric and execution gates unchanged.
+
+## Shared current-plan source resolution — corrective local work
+
+Frozen706 backend:8886passed/11skips/0fail. Its complete real-provider matrix remains raw69/78, CLI1, all non-quality checks true; artifact SHA2563674058ca7d51833f458cc267c6d9347e4d114e12fe6fca55a9cd89371622347. Independent [ALL78 review](../operations/cfo-provider-all78-7064019dc-qa.md) is NOT_ACCEPTED_LOCAL76/78: a per-execution fixed amount became a categorical extra-buy prohibition, and an old-score followup lost its selected plan. [Source QA](../operations/cfo-source-qa-7064019dc.md) also found generated source-time text edited inside an attributed stored profile quotation. Earlier9e [ALL78 review](../operations/cfo-provider-all78-9e43f69fc-qa.md) is NOT_ACCEPTED_LOCAL73/78; raw68/78/CLI1 is unchanged. No failed verdict is relabelled.
+
+Corrective development uses one source outcome for rendering and persisted setup focus: unresolved subject, unique current parent, or conflicting relevant sources. It proves current owner inventory, held Paper position, exact pair/market and parent/child relationship rather than choosing the last read. A prior subject must belong to this owner/conversation and be immediate; fresh sources must still agree. Prose only checks visible consistency and cannot nominate an alternative plan. Relevant inventory conflicts retain the known parent and ask for a targeted reread; they do not invent an alternative band or waive turn coverage. Existing strict mixed-market renderer guards remain. The existing frontdoor already binds recognized subject references to fresh owner-scoped setup-ID reads; no additional read executor or storage service is introduced. Design findings: [Architecture](../operations/cfo-context-continuity-architecture-design.md), [Security](../operations/cfo-context-continuity-security-design.md).
+
+The same correction protects attributed literal/JSON/multiline profile text from numeric source-time editing, separates fixed execution size from timing/cumulative budget rules, and retains the proved subject for the old-source snapshot-fit followup. Original public39/78 matrix, rubric, original assertions, action permissions and execution gates remain unchanged.
+
+Own focused405passed/104warnings; all six original local failed exchanges replay completed with their exact source data, including EUR held-parent focus and USDT old-score focus. Replays use own synthetic local records and reconstructed previous metadata, not provider or persistence attestation. Initial strict mixed-market assertion and missing-parent-pair exception failures remain in local logs; both are corrected without changing original assertions. Full fresh backend/source QA/Security/Architecture/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy or new live acceptance; last verified public main/backend/frontend79cdb2fa, mobile source preserved.
+
+## Scoped prior-parent proof and independent score-clock repair — local only
+
+Independent c832 ALL78 review is NOT_ACCEPTED_LOCAL77/78 (raw74/78/CLI1 unchanged): four raw rejections are individually adjudicated, while an automatic pass has a false UTC body sentence beside a correct CET footer. [Full unchanged-rubric ledger](../operations/cfo-provider-all78-c83214ef7-qa.md). Frozen07 backend8845passed/11skips/0fail, exit0. [QA07](../operations/cfo-source-qa-07d6ab8b9.md) and [QA9e](../operations/cfo-source-qa-9e43f69fc.md) retain a real producer-to-consumer mismatch: prior position inventory is complete but legitimately asset/quote filtered. [Architecture9e](../operations/cfo-source-architecture-9e43f69fc.md) additionally rejects asset-filtered prior portfolio rows; [Security9e](../operations/cfo-source-security-9e43f69fc.md) has no scoped blocker after whole-snapshot duplicate checks. No aggregate source clearance is inferred. No full9e backend/worker was dispatched once these source blockers were known.
+
+Immutable9e provider39/78 completed raw68/78/CLI1, every non-quality check true. Artifact SHA2569b63560ed44bcdf6a313a9074b653aa5eec9e5137a8032119d9f29b713277ade; its independent ALL78 review is pending. The known value/cost followup unnecessarily clarifies. Complete raw outputs and earlier failures remain retained, not relabelled.
+
+Corrective development adds only a private opt-in for the already selected prior SID/BID inventory proof: complete/count/list, exact chosen parent/children and all supplied filters/returned rows must agree. Prior owner portfolio is still unfiltered and coherent; current inventory remains full/unfiltered. Filter metadata and original evidence are never rewritten. Genuine filtered prior producer data now replays through the real current contract/controller with correct bot8/10 fields and separate valuation/read times; diagnostic metadata is explicit reconstruction, not loader attestation.
+
+The shared source-time verifier now recognizes a singular indicator-source claim and checks its declared zone against attested contributing observations. This does not turn one source into a shared clock for all components. Existing source-only repair may replace one complete standalone singular-source field by the attested oldest observation only for the user's exact positively requested pair and one coherent available source candidate; all normal fact/time/turn gates remain. Other pairs, missing requested pair, multiple markets/fields, historical/unavailable source, component-specific text or a field joined to advice remain unchanged/rejected. The original c832 BTC/EUR exchange replays completed with03:46:31CET and no false03:46:31UTC, without a provider call or production write.
+
+Own prior-scope red5failed/5passed; corrected339module and2616eleven-module passed before clock delta. Initial new clock fixture lacked component-policy status and used invalid stock market22; these were corrected to actual complete-source policy metadata and stock marketNone, without changing expected timestamps or original tests. The new missing-question-pair negative initially exposed an over-broad standalone-field repair; exact user-pair binding now closes it. Last two-module653passed/103warnings; final clean eleven-module2641passed/326warnings/0skips/0fail, exit0, diff check clean. Fresh pinned reviews/full backend/provider78/worker remain pending. Public39/78/rubric, original tests and execution rights are unchanged. Public main/backend/frontend79cdb2fa, no new candidate/deploy/live acceptance.
+
+## Whole prior-snapshot coherence — local corrective continuation
+
+Immutable c832 provider39/78 completed raw74/78/CLI1; every non-quality check is true. Artifact SHA2566e37a4357a0b39e090db168a4df0bfa321a8b65020f6cd937c61db7bcb5de9f7. Independent ALL78 content review is pending, including all raw passes. No raw flag has been relabelled. Frozen07 Architecture has no scoped blocker, but Security is NOT CLEARED: the prior parent helper received only the candidate row, so prior whole-account duplicate bot IDs were not checked. [Architecture](../operations/cfo-source-architecture-07d6ab8b9.md), [Security](../operations/cfo-source-security-07d6ab8b9.md). Source QA/full07 backend remain in progress.
+
+Corrective development passes the entire original prior Paper snapshot into the existing parent proof, and requires coherent completed prior account snapshots. A read_at-only repetition remains valid; changed position facts, mixed Live, unavailable or duplicated prior bot identities clarify. Original evidence is retained, no synthetic singleton is substituted. Own five red probes and one read-clock-only positive are retained; after correction329module/2606eleven-module tests pass,326warnings/0skips/0fail, exit0; diff check clean. No public78/rubric, original assertions or authority removed. New pinned review/full backend/provider78/worker still required. No PR/deploy or new live verdict from this batch; public79cdb2fa/mobile source remain unchanged.
+
+## Exact prior instrument, valuation clock and producer boundary — corrective local work
+
+Frozen c832 full backend8831passed/11skips/0fail, exit0; skip reasons are retained in its -ra log (including the existing Sunday pre-fixture boundary). Its immutable real-provider78 run is still in progress; no partial result is acceptance. Independent source QA, Security and Architecture are NOT CLEARED. Original pinned reports: [QA](../operations/cfo-source-qa-c83214ef7.md), [Security](../operations/cfo-source-security-c83214ef7.md), [Architecture](../operations/cfo-source-architecture-c83214ef7.md). All four P2 findings remain retained, not waived: current contract production loses a valid multi-plan factual continuation; conflicting same-BID/different-parent rows broaden rendering; prior same-ID/base-asset proof permits a reconfigured quote; read_at can conceal an old or unknown valuation_as_of.
+
+Corrective development now proves the prior held bot against its own complete owner inventory and compares its exact prior/current pair, quote and market. Supplied conflicting prior metadata, missing prior inventory or multiple bot identities clarify. Current bot-ID uniqueness is checked over the entire account before parent filtering and again before rendering. The real turn-contract builder recognizes the same whole factual pointer through one shared pure predicate; it inherits only the existing verified prior setup, without choosing a default from multiple plans. Tests now exercise the real producer-to-controller seam. Factual value is labelled last-calculated; valuation_as_of is shown separately from read_at, or explicitly unknown. No freshness claim or original-deposit inference is made from retrieval time alone.
+
+Own source-review red reproductions:8failed before correction; producer seam4failed before correction. Initial clock test asserted a different display format and failed despite correct ISO source time; corrected to the exact existing ISO/CET formatter, retaining source date/time assertion. Final corrective eleven-module run:2600passed/326warnings/0skips/0fail, exit0; diff check clean. Fresh pinned source reviews/full backend/provider78/worker gates remain pending. Public39/78/rubric, original tests and execution permissions remain unchanged. Current public main/backend/frontend79cdb2fa; this task has not created a new candidate or deployed. Source runtime c832 stays unchanged while its complete78 finishes; corrections are isolated in a separate worktree.
+
+## Coherent account, value/cost and named-plan correction — local only
+
+Independent ALL78 review of2b2ce67ef is NOT_ACCEPTED_LOCAL75/78, raw70/78/CLI1 unchanged; all non-quality checks are true. The three remaining content defects concern value-versus-cost arithmetic, unused sole account-plan knowledge, and a literal selected-plan continuation without an inventory read. [Full independent review](../operations/cfo-score-band-provider-all78-2b2ce67ef-qa.md), SHA2568f975dfe75f6b6cc7a118c02f1a5555c28bec7b6d0e54f9542719858ddf74032. Source45a1d2cdc is NOT_ACCEPTED_SOURCE with two additional P2 findings: incomplete full-plan proof suppressed partial rendering, and decision availability used the wrong envelope shape. [Independent findings](../operations/cfo-score-band-source-qa-45a1d2cdc.md) remain unwaived.
+
+Measured45 gates: backend8785passed/11existing skips/0fail; canonical worker CLI0,18/18 plus registry28, Smart-DCA migration/confirmation/runtime/replay and calendar confirmation/replay. Terminal18 artifact SHA25696cfb931c74feb9416aa733d9d6f9c2e6695a1115ff8eac953f9bc5966ca5af7. These are previous-source results, not final corrective-source gates. No provider45 was dispatched.
+
+The corrective source reuses the shared typed renderer for a whole factual value/cost followup, but only with the immediate same-owner/conversation verified setup and prior held bot ID re-proved in current full owner inventory. Multiple other bots/plans remain in the original evidence; only the proved bot contributes displayed position facts. Current value, registered cost and retrieval time remain distinct; no inferred original deposit, model arithmetic or action. Unproved subjects ask a directed clarification. Named active-plan reads add owner-wide setup inventory only as a supplemental read, so canonical name uniqueness is provable without changing primary status or exact-pair selectors. Duplicate literal names clarify. Account reads prefer full typed rendering, then proved inventory facts with exact missing sources; failed postchecks never authorize a generic draft. Decision availability inspects genuine nested same-bot Paper records, not an empty operational status.
+
+Development fixture corrections preserve original assertions and all public39journeys/78turns/rubric: an identity-only operational status is no longer the positive decision fixture (real nested decision positive plus empty/null negatives); multiple legitimate bots have a proved prior-bot positive, with duplicate-current/prior-ambiguous negatives. No skip, threshold or permission waiver. Corrective eight-module validation:2336passed/326warnings/0skips/0fail, exit0; diff check clean. Final pinned source reviews, fresh full backend/provider78/worker and CI/deploy/liveQA remain required. No release candidate or deployment from this batch. Last measured public main/backend/frontend79cdb2fa, mobile upstream preserved; native session acceptance remains UNVERIFIED. The other release explicitly reached terminal QA and released the slot; this CFO task now holds the coordinated main/deploy reservation.
+
+## Partial account source-coverage correction
+
+Frozen2b2ce67ef full backend8766passed/11existing skips/0fail. All three source
+roles report no scoped blocker. Real provider39journeys/78turns completed
+raw70/78CLI1; every non-quality check is true, including the formerly missing
+SPY followup plan-source coverage. Original artifact SHA256
+c36d74fee25adf3267ea722f083de2979e14dd77bd5033655653aedd59f185c9.
+Independent ALL78 content review remains pending; raw flags are not relabelled.
+Own actual exchange shows the account question still falls back generically
+when a later matching score read suppresses the inventory projection despite
+no active-setup/strategy or bot-decision source. No candidate/deploy/live verdict.
+
+Corrective development counts full current plan coverage only for the same
+stored parent/strategy/instrument, independently of whether a score read was
+made. Existing account fallback attributes saved inventory facts while stating
+only the exact missing sources. Score and decision coverage require matching
+pair/market and matching Paper bot identity respectively; foreign/unavailable
+read scopes cannot suppress a missing-source statement. It does not derive
+score fit, buy/hold or execution from the inventory. Fully read current plan
+rendering remains first. Own2red/2positive controller probes reproduce the old
+score-presence denial; six-module1056passed after correction. Fresh pinned
+reviews, full backend/provider78/worker still pending. Last measured public
+production remains79cdb2fa; this task has not created a release candidate.
+
+## Partial account projection and whole-reference correction
+
+Frozen4af backend8754passed/11existing skips/0fail; no provider was dispatched
+on4af. Security found no scoped blocker, but Architecture and source QA are
+NOT CLEARED. Original reports remain under operations. Architecture reproduced
+a name-only raw answer bypassing known-plan coverage. QA reproduced unconsumed
+corrections (“Ik bedoel Groei”, “Het heet Groei”, “Gebruik daarvoor Groei”,
+“Niet dit plan”) silently receiving the sole known parent.
+
+The existing typed account recovery now owns a proven partial account-plan
+explanation before accepting model prose; a bare name token is not coverage.
+The existing source/price/entity/profile/time/turn guards remain. Sole inventory
+parent attribution additionally consumes the entire supported generic account
+request, including read-only/profile clauses; extra unresolved references stay
+with the normal resolver. Full-controller unknown-correction negatives and
+name-only bypass tests are retained. Six-module1037passed, no original cases,
+assertions, thresholds, skips or public matrix/rubric removed or changed.
+The shared read-intent cue also recognizes “wat zegt dit over”. An exploratory
+new phrase using “bevestigde plan” was classified as confirm by the existing
+preprocessor, so it is not presented as an accepted read-only variant; the
+new account source test uses “opgeslagen plan”. No auth/action classifier was
+changed and no universal natural-language acceptance is claimed.
+Fresh frozen reviews/full backend/provider78/worker still pending. No new PR,
+CI, deployment or live verdict; last publicly measured production79cdb2fa.
+
+## Latest coherent nominal-check, continuity and account correction
+
+Frozen f885 backend8733passed/11existing skips/0fail. Provider runtime on
+0db (runtime-identical to f885, tests/docs-only diff) completed39journeys/78turns,
+raw69/78CLI1. Original artifact SHA256
+4ef028f99a49643859a77291959909d229e526dd77d333810f0b45a98b403e36.
+Independent ALL78 NOT_ACCEPTED_LOCAL75/78 content, joint74/78 because
+bounded_score_spy/2 also failed the existing source-coverage flag. Three real
+content defects: nominal “controle is of” falsely treated as numeric OR in
+two known-plan replies, and unused sole inventory plan in a partial account
+read. Raw grades/flags and individual unchanged-rubric assessments are retained
+[here](../operations/cfo-score-band-provider-all78-0db94ae72-qa.md).
+
+The shared claim checker now recognizes only complete anchored nominal
+inspection clauses; independent false-current and lower-only-sufficiency
+claims remain rejected. The shared personal decision intent recognizes
+score-zone membership and requires current plan reads on an immediate verified
+followup. Existing account fallback may attribute the sole inventory plan only
+with coherent full unfiltered owner inventory and exact one-Paper-bot parent/
+strategy/instrument lineage. It names saved bounds separately from unread
+current score/decision sources. Multiple, filtered, conflicting or explicitly
+foreign references retain clarification. No new read service, auth or execution
+permissions. Own retained raw exchanges replay usefully; six-module1025passed.
+Fresh frozen source reviews/full backend/provider78/worker still pending.
+No candidate, deployment or new live acceptance; last publicly measured79cdb2fa.
+
+## Selected-recovery regression fixture reconciliation
+
+Source QA on 0db94ae72 is NOT_ACCEPTED_SOURCE: 19 existing selected-name
+recovery tests lacked the new full owner inventory. The same six-module
+regression slice is now 1004 passed after adding that authentic-shaped
+inventory only to dedicated selected-choice fixtures. All original assertions,
+wrong-parent/pair/market/profile/calendar mutations are preserved; positives
+are asserted before safety mutations. No runtime source, public provider
+matrix or rubric changed. Fresh full backend and source re-review pending.
+[Original source verdict](../operations/cfo-score-band-source-qa-0db94ae72.md).
+The provider run remains frozen on 0db94ae72; its results are attributed to
+that revision, with runtime tree identity required for this tests-only revision.
+
+## Latest local corrective batch (20 December 2026)
+
+Frozen bf6b0f4cc backend: 8725 passed, 11 existing skips, no failures.
+Real provider: 39 journeys / 78 turns, raw 72/78, CLI 1; all non-quality
+checks true. Original artifact SHA256
+f6e8629dc41bc60e7e558b4edce14ca147906ced9e9e732c14eee9111e9370f7.
+Independent ALL78 verdict: NOT_ACCEPTED_LOCAL, 76/78. The raw flags and
+individual unchanged-rubric assessments are retained in the
+[full review](../operations/cfo-score-band-provider-all78-bf6b0f4cc-qa.md).
+
+The next correction reuses the existing selected-setup recovery for an exact
+literal owner-resolved setup choice, requiring a complete unfiltered owner
+inventory with one canonical name. Unknown, duplicated or filtered-only names
+still clarify. It also extends the existing score-source temporal pointer
+grammar to quantified sources/measurements; a correct oldest-source footer
+cannot excuse a claim that snapshot components were newly verified.
+Own red regressions reproduced both defects; focused 378 tests now pass.
+Fresh frozen source review, full backend/provider and worker gates pending.
+No candidate, deployment or new live acceptance. Last verified public revision
+remains 79cdb2fa97f06e49de66c7a878207ece00ee339a; native remains unverified.
+
+## Active CFO score-band and exact-pair repair (19 December 2026)
+
+Phase: `LOCAL_COHERENT_REPAIR_SOURCE_REVIEW_PENDING`. No candidate, new CI,
+deployment or live acceptance for this CFO batch. Intended integration branch
+`codex/cfo-score-band-integrated-release-20261219`; isolated corrective work on
+`codex/cfo-score-band-review-repair-20261219`. Production last publicly measured
+main/backend/frontend is79cdb2fa97f06e49de66c7a878207ece00ee339a (HTTP200/ok,
+public proof2026-12-19T22:46:06Z). The mobile release owner explicitly released
+its slot after bounded public identity PASS; native remains BLOCKED/UNVERIFIED.
+All upstream mobile application code and relative-time tests are preserved.
+
+Frozen378418f71 full backend8583passed/10existing skips/1failed (first full
+source contract intercepted). Full provider39journeys/78turns raw65/78CLI1,
+all non-quality checks true. Original artifact SHA256
+3f4324847550ad423968c4ec54269491d331444d55513f07abbd38cba42044fc.
+Independent ALL78 NOT_ACCEPTED_LOCAL68/78; full ledger retained under
+operations. Old70f raw66/78 and independent72/78 remain unchanged. Both actual
+content failures and unsafe automatic passes are repaired, never relabelled.
+[Measured diagnosis and coherent correction](../operations/cfo-score-band-runtime-recovery-378418f71.md).
+
+Current correction reuses one existing read call for current position lineage,
+removes unrequested model chart-duration filters, restores typed source recovery
+only after a positively bound ordinary current subject/account, and tightens
+measurement-basis clocks/component snapshot wording. Original tests/rubric remain.
+Preceding focused2491passed; latest component-pointer283passed. Fresh source QA,
+Security/Architecture, full backend/provider78/worker18plus extras are pending;
+unchanged frontend tree0fdac30f2bf6deb94dedcff2e31f347d0dd47c2f retains measured
+70f typecheck/152commands/13proposals/61i18n/audit0 proof. No source review replaces
+runtime acceptance. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+
+Frozen696881f07 full backend completed8633passed/11skips, but source QA,
+Architecture and reopened Security are NOT CLEARED. Original reports and
+[measured binding correction](../operations/cfo-score-band-source-binding-696881f07.md)
+are retained. No provider, candidate or deployment on696. Corrections preserve
+the proved parent across inventory projection, prove implicit pair/name identity
+from full owner inventory, bind every corrective name, and render the actual
+score-free linked plan through the same shared source service. Preceding
+focused2503passed; latest473passed. Fresh frozen-source reviews/full gates pending.
+
+Frozen4af979631 full backend8651passed/11existing skips/1failed; the red
+existing unknown-name renderer assertion matches independent source QA.
+Complete real-provider78 raw66/78CLI1, originalartifactSHA256
+1404c350f886b48d18b99752bb07a68a00d4ca1d23b47fe3cbd60cf5089cc564.
+Independent ALL78 content review is pending. SourceQA4afNOT_ACCEPTED_SOURCE
+is retained with scoped Security/Architecture no-blocker reports.
+[Coherent projection/reference correction](../operations/cfo-score-band-projection-repair-4af979631.md)
+consumes every ordinary request clause, uses canonical name uniqueness, compares
+complete relevant inventory contents, shares proved Paper normalization and
+current parent/strategy joins, and reuses the same typed recovery for rejected
+cost as well as score wording. Immediate owner-bound personal follow-ups require
+fresh sources. Focused473plusstock5pass; shared2617pass; fresh final gates pending.
+No protected/prod writes by Build and no candidate/deployment/live acceptance.
+
+Frozen da04c284e source review: Security scoped no-blocker/148tests;
+Architecture NOT CLEARED because a later inventory call losing the parent link
+could be ignored when only successful position-target projections were compared.
+Own regression reproduced1failed/1passed. Corrective development shares one
+complete relevant inventory-content comparison before both position and ordinary
+identity recovery; a changed/missing linked bot now refuses. Original strict
+same-call duplicate-read tests remain unchanged. No provider on da04, no release.
+
+Frozen da04 full backend8684passed/11existing skips (370.54s). The earlier
+complete4af provider artifact is independently NOT_ACCEPTED_LOCAL70/78: eight
+actual failures, raw66/78unchanged; no new unsafe autopass found. Full ledger
+retained in operations. Webbuild succeeds on unchanged frontendtree0fdac30.
+Frozen88ea sourceQA NOT_ACCEPTED_SOURCE despite957passingtests: identical
+repeated position envelopes prove the parent but renderer again calls the strict
+same-call resolver on their aggregate and asks a spurious plan question. Security
+and Architecture scoped sourceclear is not an output-quality waiver.
+Corrective projection now retains one original proved parent envelope through
+rendering/coverage, only after ALL relevant inventory contents and account
+snapshots agree; original evidence is retained for audit. Six controller/helper
+checks pass including identical repeat/no-filter score+cost and conflicting
+inventory refusal. Fresh final source/full gates pending; no new deploy.
+
+Frozenbf139c240 full backend8688passed/11existing skips, webbuild passed;
+sourceQA NO_BLOCKER_SOURCE, Security/Architecture scoped clear. Complete provider
+39journeys/78turns raw70/78CLI1, all non-quality checks true. Originalartifact
+SHA2568f1ed1c28856a39fb8572a95519bbe4bd79cd042dbd1d812f33d609da38b8973.
+Independent ALL78 adjudication pending. Two explicit USDT questions still ask a
+generic plan question after complete correct instrument reads because the model
+contract has no target and a future waiting clause is conservatively rejected.
+A raw AAPL answer also invents a numeric user price attribution. These remain
+failed development evidence; no candidate/deploy was created.
+[Scoped proof and price-provenance correction](../operations/cfo-score-band-empty-projection-repair-bf139c240.md)
+retains the shared route, positive explicit userpair and complete current owner
+inventory/parent proof; no page/implicit default or action change. Same-chat
+parent continuity and fractional price provenance are covered. Own replay fixes
+all three recorded exchanges, not a new provider claim. Fresh shared2646passed;
+independent source reviews and final full runtime gates pending.
+
+Frozen4257 full backend8708passed/11existing skips, but Security and
+Architecture NOT CLEARED: user price identity and answer quote value were not
+both bound. Original reports retained. No provider or deployment on4257.
+Independent bf ALL78 is NOT_ACCEPTED_LOCAL74/78 (raw70/78 unchanged), including
+one unsupported all-component currentness claim beyond the three known issues.
+[Instrument/quote provenance and snapshot correction](../operations/cfo-score-band-price-binding-currentness-4257cd94c.md)
+binds user and answer numeric price fields to the same explicit instrument and
+owner quote, preserves fractional precision, rejects ambiguous/mixed inputs and
+reuses source recovery. Shared score-time noun semantics include score parts;
+a fresh policy/report does not prove a new observation. Own red regressions and
+old verdicts retained. Final focused499/shared2654pluscontroller2pass; source,
+full backend/provider78/worker18plus extras and release gates remain pending.
+
+Frozen64a5 Architecture is NOT CLEARED: a correct quote elsewhere could
+supply a premise for a wrong comparison in another sentence. Security's scoped
+no-blocker report is retained, not an outcome waiver. No provider on64a5.
+[Same-proposition correction](../operations/cfo-score-band-price-proposition-repair-64a5cd371.md)
+requires the actual comparison's directly preceding source-matching instrument
+price field and closed copula, not unrelated correct numbers. Whitespace-grouped
+user numbers cannot yield partial tokens. Red4failed retained; focused24pass.
+Fresh source/final full gates pending. No candidate or deployment in this batch.
+
+Frozen64a5 full backend8717passed/11existing skips, but its source block
+remains. Frozen45082 Architecture NOT CLEARED: an incompatible comparison
+clause could be skipped after a valid one; scoped Security no-blocker retained.
+No provider/deployment on45082. [Closed price proof](../operations/cfo-score-band-closed-price-proof-45082e91b.md)
+consumes every compared proposition and the simple explicit user price clause;
+wrong pair/extra subject/unsupported or compound wording cannot borrow another
+valid premise. Unsupported claims use existing source recovery. Focused28pass;
+all final independent/source/runtime/release gates remain pending.
+
+## Retained preceding local integration history
+
+Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or
+new CFO deployment is claimed. Branch `codex/cfo-score-band-integrated-release-20261219`.
+Local corrective source `edda3453d` is merged with released mobile main
+`79cdb2fa97f06e49de66c7a878207ece00ee339a`; only this status file conflicted.
+All upstream mobile application code and the stronger relative-time fixture
+are preserved. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+
+The preceding integrated source70f5d2e7e passed8483backend/10existing skips,
+frontend typecheck152commands/13proposals/61i18n/audit0. Its complete78turn
+real-provider matrix is raw66/78, CLI1, not accepted; original artifact hash
+and measured corrective diagnosis are retained in
+[development evidence](../operations/cfo-score-band-integrated-provider-70f5d2e7e.md).
+The corrective CFO suite passed1210tests. Final integrated full backend,
+real-provider78, canonical worker18plus extras and independent source/content
+reviews remain required. Prior raw/source/live failures stay unchanged.
+
+The mobile release owner explicitly released the deployment slot after terminal
+bounded QA: public identity PASS; native session/navigation BLOCKED/UNVERIFIED
+because the phone relocked. No native acceptance is inferred. Reported exact-head
+CI50546458701, mainCI50547365221 and AutoDeploy50548279242 succeeded; exact
+main/backend/frontend79cdb2fa. Their evidence-only branch is
+`codex/mobile-release-evidence-20261219`, tip082112250. No official QA remains
+active from that task. These are attributed handoff facts, not a broader CFO verdict.
+
+7e7d9d75e source review was NOT CLEARED (Security and Architecture):
+historical/year/month and alternate/unknown subject variants could select the
+current position parent. Reports are retained under docs/operations. Its full
+backend gate was interrupted, exit2 after4949passed/6skipped, before provider.
+Corrective source replaces negative keyword scope with affirmative whole-subject
+matching;63position-parent tests pass. No earlier failure is retroactively cleared.
+Fresh frozen-source reviews and final full runtime gates remain pending.
+
+## Retained mobile release preparation history
+
+The following upstream preparation record is retained verbatim as historical
+evidence; it is superseded by the terminal handoff above, not an active slot.
+
 ## Active mobile release: PR #1786 (19 December 2026)
 
 Only active release goal in this worktree: publish PR #1786 and install its
@@ -28800,3 +29253,45 @@ An additional 37-case public parity runner was tried and did not pass. Its old D
 | Main CI and Auto Deploy | [Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37420888542) and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37421015126) completed success for `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Public backend health and frontend build-info | On 2026-10-06 both returned HTTP 200 and SHA `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Independent authenticated live QA | Pending for this candidate; only QA owns the fixture and verdict. |
+
+## Retained local score-band development history
+
+
+Phase: `LOCAL_INTEGRATION_GATES_PENDING`.
+Integrated local branch `codex/cfo-score-band-integrated-release-20261219`
+combines CFO source0fe88d9a0 with the upstream frozen mobile head4f0b645559.
+The earlier proof/repair branches remain retained; none is a deployed CFO candidate. Main/live1a7b4ce0a is the last measured CFO baseline; the separately
+authorized mobile release owns the main/deploy/independent-QA slot until its
+explicit terminal handoff. No main/deploy by this task during that reservation.
+[Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+All earlier source/live/raw-provider failures remain retained unchanged.
+Frozenbba414924 source QA, Security and Architecture establish no scoped source
+blocker; source QA independently731tests plus numeric/controller probes pass.
+Full bba backend8436passed/10existing skips. Targeted bba provider14 completed
+raw13/14/CLI1, all technical checks true, with one real failure: assetless
+score-sufficiency followup omits the required current active-plan read and asks
+unnecessarily which plan. [Measured diagnosis and artifact hash](../operations/cfo-score-band-runtime-read-intent-bba414924.md).
+
+Corrective development only adds score/benchmark ... genoeg/voldoende to the
+existing read-only personal-coaching intent classifier and explicit score
+criteria to the existing setup domain. It retains owner/subject, pair/market,
+proposal/action and typed-answer boundaries; numeric referents remain ephemeral.
+Own8red reproduced missing read requirements; fresh ten-module focused1096pass.
+Security/Architecture source delta reviews on0fe88d9a0 have no scoped blocker.
+The fresh formerly failing lower-only provider journey completes2/2raw/CLI0
+(all technical checks true); originalartifactSHA2561b58ede959771e828c8b902ffc1e1854969403d4c444d66791163aceebc8a375.
+Independent source delta QA and final integrated provider78/backend/worker gates
+remain pending. After the mobile merge, prove final source-tree identity before
+creating any release candidate. No new PR/CI/deployment/live acceptance.
+
+Public matrix39journeys/78turns retains original34/64 and rubric unchanged.
+Complete2a provider75raw55/75CLI1 and93e9target11raw9/11CLI1 remain failed prior
+development evidence. Current typed condition/next-check uses both saved limits,
+separates points from sufficient intervals and from measured score, and labels
+read snapshots and unknown future scores. No production writes by Build.
+Frontend entire tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous
+measured typecheck/152commands/13proposals/audit0/build-export baseline.
+No protected production QA is active for this local CFO batch; existing QA
+Agent is reserved for the other release and will not be reassigned concurrently.
+All prior failure and scope limits remain unchanged.
+

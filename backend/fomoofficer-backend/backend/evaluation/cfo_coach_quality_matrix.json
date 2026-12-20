@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source": "Traderlogboek 8 november–18 december 2026; openbare Build-regressies, geen sealed QA-materiaal",
+  "source": "Traderlogboek 8 november–18 december 2026 en gesaniteerde scoreband-handoff 19 december; openbare Build-regressies, geen sealed QA-materiaal",
   "axes": [
     "facts",
     "source_time",
@@ -852,6 +852,166 @@
       ],
       "questions": [
         "Wat is de SOL/EUR-score, niet BTC/USDT? Lees alleen."
+      ]
+    },
+    {
+      "id": "bounded_score_aapl",
+      "asset": "AAPL",
+      "quote": "USD",
+      "fixture": "trade",
+      "setup_score_bounds": {
+        "lower": 61,
+        "upper": 75
+      },
+      "topics": [
+        "plan",
+        "score"
+      ],
+      "questions": [
+        "Wat betekent de benchmark voor mijn opgeslagen AAPL/USD-plan en mijn volgende controle? Lees alleen.",
+        "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+        "Als de score later 76 is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen.",
+        "Is de score 70 genoeg voor mijn opgeslagen plan? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "bounded_score_sol",
+      "asset": "SOL",
+      "quote": "EUR",
+      "fixture": "trade",
+      "setup_score_bounds": {
+        "lower": 10,
+        "upper": 40
+      },
+      "topics": [
+        "plan",
+        "score"
+      ],
+      "questions": [
+        "Wat betekent de benchmark voor mijn opgeslagen SOL/EUR-plan en mijn volgende controle? Lees alleen.",
+        "Voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+        "Is de score 40 genoeg voor mijn opgeslagen plan? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "bounded_score_spy",
+      "asset": "SPY",
+      "quote": "USD",
+      "fixture": "trade",
+      "setup_score_bounds": {
+        "lower": 45,
+        "upper": 60
+      },
+      "topics": [
+        "plan",
+        "score"
+      ],
+      "questions": [
+        "Wat betekent de benchmark voor mijn opgeslagen SPY/USD-plan en mijn volgende controle? Lees alleen.",
+        "Valt de score dan al binnen mijn opgeslagen koopzone? Lees alleen.",
+        "Is de score 76 genoeg voor mijn opgeslagen plan? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "lower_only_score_sol",
+      "asset": "SOL",
+      "quote": "USDT",
+      "fixture": "trade",
+      "setup_score_bounds": {
+        "lower": 61,
+        "upper": null
+      },
+      "topics": [
+        "plan",
+        "score"
+      ],
+      "questions": [
+        "Wat betekent de benchmark voor mijn opgeslagen SOL/USDT-plan en mijn volgende controle? Lees alleen.",
+        "Is de score vanaf 61 genoeg voor mijn opgeslagen plan? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ]
+      ]
+    },
+    {
+      "id": "upper_only_score_btc",
+      "asset": "BTC",
+      "quote": "EUR",
+      "fixture": "trade",
+      "setup_score_bounds": {
+        "lower": null,
+        "upper": 40
+      },
+      "topics": [
+        "plan",
+        "score"
+      ],
+      "questions": [
+        "Wat betekent de benchmark voor mijn opgeslagen BTC/EUR-plan en mijn volgende controle? Lees alleen.",
+        "Past de score bij mijn opgeslagen plan? Lees alleen."
+      ],
+      "required_topics_by_turn": [
+        [
+          "plan",
+          "score"
+        ],
+        [
+          "plan",
+          "score"
+        ]
       ]
     }
   ]

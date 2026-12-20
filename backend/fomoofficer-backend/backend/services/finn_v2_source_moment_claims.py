@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+import json
 import re
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -816,8 +817,8 @@ def score_temporality(data: dict[str, Any], checked_at: Any) -> dict[str, Any]:
     }
 
 
-_SCORE_NOUN = r"(?:benchmark(?:score)?|score(?:meting|componenten|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
-_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbronnen|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:onderliggende\s+)?(?:benchmark)?score(?:bron(?:nen)?|meting(?:en)?|waarneming(?:en)?))"
+_SCORE_NOUN = r"(?:benchmark(?:score)?(?:componenten|onderdelen)?|score(?:meting|componenten|onderdelen|bron(?:nen)?|s)?|Bewertung|Scorekomponenten)"
+_SCORE_SOURCE_ALIAS = r"(?:bronwaarnemingen|indicatorbron(?:nen)?|indicatorwaarnemingen|indicatorgegevens|(?:onderliggende\s+)?indicatoren|onderliggende\s+metingen|metingen\s+eronder|(?:onderliggende\s+)?(?:benchmark)?score(?:bron(?:nen)?|meting(?:en)?|waarneming(?:en)?))"
 _SCORE_TIME_SUBJECT = rf"(?:{_SCORE_NOUN}|{_SCORE_SOURCE_ALIAS}|(?:component|deel)(?:scores?|bronnen))"
 _SCORE_CURRENT = re.compile(
     rf"\b(?:actue(?:el|le)|huidige|verse?|recent(?:e)?|current|fresh|live|aktuell\w*|frisch\w*)\s+"
@@ -868,6 +869,7 @@ def score_positive_pair_mentions(value: str) -> set[tuple[str, str]]:
 
 def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambiguous: bool = False, assertion_only: bool = False) -> list[str] | None:
     """One numeric/pair parser for score verification and source completion."""
+    from backend.services.finn_v2_coach_evidence_plan import SCORE_INSPECTION_VERBS
     positive_trading_pair_mentions = score_positive_pair_mentions
     plain = text.replace("*", "").replace("`", "")
     named_pairs = positive_trading_pair_mentions(plain)
@@ -899,6 +901,20 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                 continue
             if assertion_only:
                 before, after = sentence[:number.start()], sentence[number.end():]
+                if re.search(r"\b(?:(?:bij|als)\s+(?:een\s+)?hypothetische\s+"
+                             r"(?:benchmark(?:score)?|score)\s+(?:van\s+)?|"
+                             r"(?:elke|iedere)\s+hypothetische\s+(?:benchmark(?:score)?|score)\s+vanaf\s+)$", before, re.I):
+                    # This occurrence is explicitly a scenario point, not a
+                    # measured score. Later current assertions remain checked
+                    # independently; the plan-condition guard proves its fit.
+                    continue
+                if (re.search(rf"\b(?:{SCORE_INSPECTION_VERBS})\b[^;.!?]{{0,140}}\b(?:of|whether|ob)\b", before, re.I)
+                        and re.search(r"\b(?:benchmark(?:score)?|score)\s+"
+                                      r"(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*"
+                                      r"(?:minstens|hoogstens|maximaal|ten\s+minste|ten\s+hoogste)\s*$", before, re.I)):
+                    # A numeric limit in an explicit inspection request is not
+                    # a measured score; later finite assertions are not waived.
+                    continue
                 if re.search(r"\b(?:niet|geen|not|no|nicht|kein)(?:\s+(?:meer|langer|longer))?\s*$", before, re.I):
                     continue
                 score_words = list(re.finditer(rf"\b{_SCORE_NOUN}\b", before, re.I))
@@ -929,7 +945,7 @@ def score_claim_contexts(text: str, value: float, pair: tuple[str, str], *, ambi
                 saved_bound = bool(re.search(
                     r"\b(?:vraagt|vereist|verlangt|requires?|minimum|maxim(?:um|aal)|"
                     r"ondergrens|bovengrens|koopgrens|drempel|threshold|voorwaarde\w*|"
-                    r"scoreband|bandbreedte|toets)\b|\bcontroleer\b[^;.!?]*\bof\b|\b(?:setup|plan)\b[^;.!?]*\b(?:staat|geldt)\b",
+                    rf"scoreband|bandbreedte|toets)\b|\b(?:{SCORE_INSPECTION_VERBS})\b[^;.!?]*\b(?:of|whether|ob)\b|\b(?:setup|plan)\b[^;.!?]*\b(?:staat|geldt)\b",
                     condition_prefix, re.I))
                 # A saved "between X and Y" band is not an observed score.
                 if saved_bound and (re.search(r"\b(?:tussen|between)\s*$", before, re.I)
@@ -1064,6 +1080,20 @@ def score_snapshot_claims_supported(
             sentence = re.sub(r"\b(?:die|deze|dit|dat|de|this|that|the|diese\w*)\s+"
                               r"(?:bron(?:nen)?|meting|waarneming|snapshot|source|measurement|observation)\b",
                               "scorebron", sentence, flags=re.I)
+        if score_subject:
+            # "The three parts" after a score is still its source snapshot,
+            # not evidence that each component was newly measured. A named
+            # quote/report/account subject above resets this pointer.
+            sentence = re.sub(r"\b(?:de|die|deze|alle|the|these|all)\s+"
+                              r"(?:(?:drie|3|three)\s+)?(?:onderdelen|componenten|components|parts|"
+                              r"bron(?:nen)?|meting(?:en)?|waarneming(?:en)?|sources?|measurements?|observations?)\b",
+                              "scorebron", sentence, flags=re.I)
+            # A bare quantified continuation has the same source subject.
+            # Require a following predicate; an explicitly named different
+            # subject must not be rewritten into a score claim.
+            sentence = re.sub(r"\b(?:alle\s+(?:drie|3)|all\s+(?:three|3))\b"
+                              r"(?=\s+(?:zijn|waren|worden|are|were)\b)",
+                              "scorebronnen", sentence, flags=re.I)
         for claim in _SCORE_CURRENT.finditer(sentence):
             prefix = sentence[max(0, claim.start()-100):claim.start()]
             # Preparatory checks, missing-current explanations and hypothetical
@@ -1129,6 +1159,30 @@ def score_snapshot_claims_supported(
             }
             for clocks in component_clocks.values():
                 clocks.discard(None)
+            # A correct oldest-source footer cannot validate a separately
+            # asserted basis timestamp in the score sentence. "Based on
+            # measurements" describes contributing observations, not the
+            # report/read clock or all components at one shared instant.
+            basis_clocks = {expected}
+            basis_clocks.update(at for clocks in component_clocks.values() for at in clocks)
+            for basis in re.finditer(
+                r"\b(?:gebaseerd\s+op|op\s+basis\s+van|based\s+on)\s+"
+                r"(?:de\s+)?(?:metingen|waarnemingen|measurements|observations)\b", text, re.I,
+            ):
+                clause = re.split(r"(?<=[.!?])\s+|\n+|;", text[basis.end():], maxsplit=1)[0]
+                dated = list(_DATED_MOMENT.finditer(clause))
+                if any(not (claimed := _claimed_moment(m.group(0)))
+                       or not any(_same_moment(claimed, at) for at in basis_clocks) for m in dated):
+                    return reject("score_measurement_basis_clock_mismatch")
+                for clock in _REPORT_CLOCK.finditer(clause):
+                    if any(m.start() <= clock.start() and clock.end() <= m.end() for m in dated):
+                        continue
+                    zone = clock["zone"].upper()
+                    if not any((local := at if zone == "UTC" else at.astimezone(_AMSTERDAM)).tzname() == zone
+                               and local.hour == int(clock["hour"]) and local.minute == int(clock["minute"])
+                               and (clock["second"] is None or local.second == int(clock["second"]))
+                               for at in basis_clocks):
+                        return reject("score_measurement_basis_clock_mismatch")
             source_alias = _SCORE_SOURCE_ALIAS
             source_subject = rf"(?:(?:de|the)\s+)?(?:{source_alias}|scores?|benchmark|macro|markt|market|technisch\w*|technical)\b"
             # Validate component/source statements independently from an
@@ -1158,7 +1212,14 @@ def score_snapshot_claims_supported(
                 # Multi-component prose is accepted only when each mentioned
                 # component independently supports every clock in that clause.
                 # Ambiguous assignments fall back to the typed source summary.
-                observed = (set.intersection(*(component_clocks.get(name, set()) for name in named))
+                aliases = [match.group(0).lower() for match in re.finditer(source_alias, clause, re.I)]
+                singular_source = (not named and aliases == ["indicatorbron"]
+                    and not re.search(r"\b(?:alle|all|dezelfde|same)\b", clause, re.I))
+                # One unnamed indicator source may denote a contributing
+                # observation, not every component at a shared instant. Its
+                # declared zone must still match an actual attested instant.
+                observed = (basis_clocks if singular_source else
+                            set.intersection(*(component_clocks.get(name, set()) for name in named))
                             if named else set.intersection(*component_clocks.values()) if component_clocks else set())
                 dated = list(_DATED_MOMENT.finditer(clause))
                 if dated and (not observed or any(not any((claim := _claimed_moment(m.group(0))) is not None and _same_moment(claim, at)
@@ -1193,6 +1254,29 @@ def score_snapshot_claims_supported(
             if not any(moment and _same_moment(moment, expected) for moment in moments):
                 return reject("score_oldest_source_moment_omitted")
     return True
+
+
+def _source_repair_protected_spans(answer, evidence):
+    """Quoted/source-attributed data is immutable during prose clock repair."""
+    spans = [(match.start(),match.end()) for match in re.finditer(
+        r'"(?:\\.|[^"\\])*"|“[^”]*”|‘[^’]*’|(?<!\w)\'(?:\\.|[^\'\\])*\'(?!\w)|`[^`]*`',
+        answer, re.S)]
+    custom_keys = {"portfolio_goal","trader_context","name","description","decision_reason","safety_reason"}
+    literals = set()
+    def collect(value):
+        if isinstance(value,dict):
+            for key,child in value.items():
+                if key in custom_keys and isinstance(child,str) and child:
+                    literals.add(child)
+                collect(child)
+        elif isinstance(value,(list,tuple)):
+            for child in value:
+                collect(child)
+    collect(evidence)
+    for value in literals:
+        for literal in {value,json.dumps(value,ensure_ascii=False)[1:-1],json.dumps(value)[1:-1]}:
+            spans.extend((match.start(),match.end()) for match in re.finditer(re.escape(literal),answer))
+    return spans
 
 
 def repair_score_source_clause(
@@ -1349,6 +1433,36 @@ def repair_score_source_clause(
         elif marker.group(0).startswith("op "):
             replacement = "; " + replacement
         spans.append((first, last, replacement))
+    # A standalone singular source field can carry a wrong zone even beside
+    # a correct oldest-source footer. Replace only this complete factual field
+    # with the selected score's attested oldest observation; retain all advice.
+    for clause in re.finditer(r"[^.!?\n;]+[.!?]?", plain):
+        if requested_pairs != {tuple(pair.split("/"))}:
+            continue  # This new field repair never derives the subject from model prose.
+        field = clause.group(0).strip()
+        dates = list(_DATED_MOMENT.finditer(field))
+        if len(dates) != 1:
+            continue
+        date = dates[0]
+        if (not re.fullmatch(rf"(?:De\s+)?indicatorbron(?:\s+voor\s+{re.escape(pair)})?\s+"
+                             r"(?:dateert\s+van|is\s+van)\s*", field[:date.start()], re.I)
+                or field[date.end():].strip() not in {"", "."}):
+            continue
+        stated = _claimed_moment(date.group(0))
+        if stated is None or _same_moment(stated, expected):
+            continue
+        start = clause.start() + len(clause.group(0)) - len(clause.group(0).lstrip())
+        end = clause.start() + len(clause.group(0).rstrip())
+        if not any(start >= plain.find(context) and end <= plain.find(context)+len(context)
+                   for context in contexts if plain.find(context) >= 0):
+            continue
+        first, last = offsets[start], offsets[end-1]+1
+        original = answer[first:last]
+        if ((first and answer[first-1] in "*`") or (last < len(answer) and answer[last] in "*`")
+                or original.count("**") % 2 or original.count("`") % 2):
+            continue
+        spans.append((first, last, f"De oudste indicatorbron voor {pair}: {moment}."))
+
     # A model may summarize component clocks as one compact source range.
     # The verifier intentionally does not bless its unbound endpoints. Replace
     # only a complete source-only field with the attested oldest observation;
@@ -1382,6 +1496,8 @@ def repair_score_source_clause(
     if len(spans) != 1:
         return answer
     first, last, replacement = spans[0]
+    if any(first < end and start < last for start,end in _source_repair_protected_spans(answer,evidence)):
+        return answer
     corrected = re.sub(r"\s*[–—]\s*;", ";", answer[:first] + replacement + answer[last:])
     return corrected if current_source_moments_supported(
         corrected, evidence, question=question, user_time_zone=user_time_zone,

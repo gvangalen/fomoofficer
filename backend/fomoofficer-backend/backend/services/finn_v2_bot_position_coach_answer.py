@@ -122,6 +122,114 @@ def render_bot_position_coaching(
 POSITION_PLAN_READS = ("read_active_setup", "read_linked_strategy", "read_asset_scores", "read_profile")
 
 
+def current_position_plan_request(message: str) -> bool:
+    """Prove the whole current-position subject before implicit parent choice.
+
+    This is deliberately affirmative: arbitrary tails, historical qualifiers,
+    other/named plans and instructions remain on the normal model/read route.
+    No inventory default may stand in for an unrecognized subject.
+    """
+    pair = r"[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)"
+    position = (rf"mijn\s+(?:(?:huidige|actuele)\s+)?(?:Paper[-\s]+)?"
+                rf"(?:{pair}[-\s]+(?:Paper[-\s]+)?positie|positie\s+in\s+{pair})")
+    own_plan = (rf"mijn\s+(?:opgeslagen\s+)?(?:{pair}[-\s]+)?"
+                r"(?:(?:trade|handels)[-\s]*)?plan")
+    subject = (rf"(?:(?:wat\s+(?:betekent|zegt)|hoe\s+past)\s+{position}\s+(?:voor|over|bij|binnen)\s+{own_plan}|"
+               rf"hoe\s+staat\s+{position}\s+ervoor\s+en\s+wat\s+zou\s+(?:jij|je)\s+in\s+mijn\s+situatie\s+doen)")
+    scope = (r"(?:(?:de|het|mijn)\s+)?(?:(?:actuele|huidige)\s+)?"
+             r"(?:benchmark(?:score)?|score|botbesluit|botstatus|profiel|koers|Paper[-\s]+positie)")
+    instruction = (rf"(?:lees\s+alleen|(?:gebruik|betrek|controleer)\s+"
+                   rf"{scope}(?:(?:\s+en\s+|,\s*){scope})*)")
+    return re.fullmatch(rf"\s*{subject}(?:\s*[?!.;]\s*{instruction})*\s*[?!.]?\s*", message, re.I) is not None
+
+
+def position_plan_inventory_target(message: str, result: dict, *, asset: str, quote: str) -> dict | None:
+    """Select a position's current parent only through complete owner lineage.
+
+    A pairless portfolio row does not prove a historical order pair. Its
+    current parent IDs need independent exact-instrument inventory proof.
+    """
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, positive_trading_pair_mentions
+    if not current_position_plan_request(message) or positive_trading_pair_mentions(message) != {(asset, quote)}:
+        return None
+    portfolio = _read(result, "read_portfolio")
+    inventory = _read(result, "read_saved_setup_inventory")
+    instrument = _read(result, "read_active_asset")
+    from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+    if (not portfolio or _account_snapshot_facts(portfolio).get("environment") != "paper"
+            or not inventory or inventory.get("complete") is not True
+            or inventory.get("asset_filter") != asset
+            or inventory.get("quote_currency_filter") != quote
+            or inventory.get("timeframe_filter") is not None
+            or not isinstance(inventory.get("setups"), list)
+            or inventory.get("setup_count") != len(inventory["setups"])
+            or not instrument or instrument.get("symbol") != asset
+            or instrument.get("quote_currency") != quote):
+        return None
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    market = instrument.get("market_id")
+    pair = f"{asset}/{quote}"
+    if catalog.get("asset_class") == "crypto":
+        if type(market) is not int or market <= 0 or instrument.get("pair") != pair:
+            return None
+    elif (catalog.get("asset_class") not in {"stock", "etf"}
+          or quote != catalog.get("quote_currency") or market is not None
+          or instrument.get("pair") is not None):
+        return None
+    bots = [bot for bot in portfolio.get("bots") or [] if isinstance(bot, dict)
+            and str(bot.get("symbol") or "").upper().split("/")[0] == asset]
+    if len(bots) != 1 or bots[0].get("is_live") is not False:
+        return None
+    bot = bots[0]
+    if not all(type(bot.get(key)) is int and bot[key] > 0
+               for key in ("setup_id", "strategy_id", "bot_id")):
+        return None
+    try:
+        qty = Decimal(str(bot.get("position_qty")))
+        if not qty.is_finite() or qty <= 0:
+            return None
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    if (bot.get("symbol") not in {asset, pair}
+            or any(bot.get(key) not in (None, "", pair) for key in ("pair", "trading_pair"))
+            or bot.get("quote_currency") not in (None, quote)
+            or bot.get("market_id") not in (None, market)
+            or (bot.get("market_id") is not None and type(bot["market_id"]) is not int)):
+        return None
+    rows = inventory["setups"]
+    names = [str(row.get("name") or "") for row in rows if isinstance(row, dict)]
+    names += [str(item.get("name") or "") for row in rows if isinstance(row, dict)
+              for key in ("linked_strategies", "linked_bots")
+              for item in row.get(key) or [] if isinstance(item, dict)]
+    normalized = " ".join(message.casefold().split())
+    if any(name.strip() and " ".join(name.casefold().split()) in normalized for name in names):
+        return None
+    parents = [row for row in rows if isinstance(row, dict)
+               and type(row.get("setup_id")) is int and row["setup_id"] == bot["setup_id"]]
+    if len(parents) != 1:
+        return None
+    parent = parents[0]
+    linked_bots = parent.get("linked_bots")
+    strategies = parent.get("linked_strategies")
+    if (parent.get("symbol") != asset or parent.get("pair") != pair
+            or parent.get("quote_currency") != quote or parent.get("market_id") != market
+            or type(parent.get("market_id")) is not type(market)
+            or not isinstance(linked_bots, list) or len(linked_bots) != 1
+            or not isinstance(linked_bots[0], dict)
+            or linked_bots[0].get("is_live") is not False
+            or type(linked_bots[0].get("bot_id")) is not int
+            or linked_bots[0]["bot_id"] != bot["bot_id"]
+            or type(linked_bots[0].get("strategy_id")) is not int
+            or linked_bots[0]["strategy_id"] != bot["strategy_id"]
+            or not isinstance(strategies, list)
+            or len([row for row in strategies if isinstance(row, dict)
+                    and type(row.get("strategy_id")) is int
+                    and row["strategy_id"] == bot["strategy_id"]]) != 1):
+        return None
+    return {"asset": asset, "quote_currency": quote, "environment": "paper",
+            "setup_id": bot["setup_id"], "strategy_id": bot["strategy_id"], "bot_id": bot["bot_id"]}
+
+
 def position_plan_read_target(message: str, portfolio_result: dict, *, asset: str) -> dict | None:
     """Use the sole owner Paper position's parents, with exact-pair proof.
 

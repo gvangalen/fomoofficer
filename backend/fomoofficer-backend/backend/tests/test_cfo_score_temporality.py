@@ -48,6 +48,164 @@ def time_only_score_read(pair='BTC/USDT', market_id=21):
                  data=dict(symbol=asset, pair=pair, quote_currency=quote, market_id=market_id)), *rows)
 
 
+@pytest.mark.parametrize('selected,excluded,market',[
+    ('BTC/USDT','BTC/EUR',21),('BTC/EUR','BTC/USDT',22),
+    ('SOL/USDT','SOL/EUR',21),('AAPL/USD','SPY/USD',None),
+])
+@pytest.mark.parametrize('contamination',['old_plan','wrong_clock','both'])
+def test_current_factual_pair_read_does_not_fall_back_to_old_plan_selection(selected,excluded,market,contamination):
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    rows=time_only_score_read(selected,market)
+    q=f'Ik bedoel {selected}, niet {excluded}. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.'
+    clock='01:00:54 UTC' if contamination in {'wrong_clock','both'} else '01:00:54 CET'
+    draft=(f'Voor {selected} is de laatst beschikbare benchmarkscore 41,7. '
+        f'De oudste indicatorbron is van 17 december 2026 om {clock}.')
+    if contamination in {'old_plan','both'}:
+        draft+=' De score ligt onder de opgeslagen band van 90–100 voor je plan.'
+    prior_rows=[]
+    for sid,pair in enumerate((selected,excluded),9):
+        asset,quote=pair.split('/')
+        prior_rows.append(dict(scope='read_active_setup',status='completed',asset=asset,data=dict(
+            setup_id=sid,name=f'Plan {sid}',symbol=asset,pair=pair,quote_currency=quote,
+            market_id=None if quote=='USD' else 21 if quote=='USDT' else 22,
+            min_benchmark_score=90,max_benchmark_score=100)))
+    previous=dict(owner_user_id=7,conversation_id='factual-pair',terminal_status='completed',
+        read_focus_is_immediate=True,answer='Je plan vraagt 90–100.',
+        tool_trace=({'result':{'results':prior_rows}},),
+        turn_contract={'targets':[dict(setup_id=9,name='Plan 9',evidence={'symbol':selected.split('/')[0]})]})
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=previous,
+        response=SimpleNamespace(text=draft,uses_previous_response=True,
+            tool_trace=({'result':{'results':list(rows)}},),turn_contract={'question':q,'targets':[]}))
+    result=_minimal_read_answer(message=q,prepared=prepared,owner_user_id=7,
+        conversation_id='factual-pair',user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result.reason
+    assert selected in result.text and '41,7' in result.text
+    assert '2026-12-17 01:00:54 CET' in result.text
+    assert excluded not in result.text
+    assert '90–100' not in result.text and 'Welk opgeslagen plan' not in result.text
+
+
+@pytest.mark.parametrize('question,fields',[
+    ('de score',{'benchmark_score'}),
+    ('Wat is de laatst beschikbare benchmarkscore voor BTC/USDT?',{'benchmark_score'}),
+    ('Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.',{'benchmark_score','oldest_indicator_source'}),
+    ('Vergelijk de benchmarkscore en oudste onderliggende meting van AAPL/USD en SPY/USD.',{'benchmark_score','oldest_indicator_source'}),
+    ('Wat is de scorestatus van BTC/EUR?',{'availability'}),
+    ('Wat is de BTC/USDT-score? Lees alleen.',{'benchmark_score'}),
+    ('Wat is de benchmarkscore voor BTC/USDT en de oudste indicatorbron? Lees alleen.',{'benchmark_score','oldest_indicator_source'}),
+])
+def test_factual_projection_contract_positively_covers_its_requested_fields(question,fields):
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    assert _covered_factual_score_fields(question)==frozenset(fields)
+
+
+@pytest.mark.parametrize('extra',[
+    'en de componenten','en de deelscores','en de macro-score','en de marktscore',
+    'en de technische score','en de weging','en de waarde van RSI','en de indicatorwaarden',
+    'en waarom die zo laag is','en leg de berekening uit','en mijn portefeuillewaarde',
+    'en de prijs','en het tijdstip van de scoreberekening','en score 70',
+])
+def test_factual_projection_never_discards_uncovered_requested_information(extra):
+    from backend.services.finn_v2_source_moment_partial import (
+        _covered_factual_score_fields,factual_score_answer_needs_recovery)
+    q=f'Wat is de benchmarkscore voor BTC/USDT {extra}? Lees alleen.'
+    assert not _covered_factual_score_fields(q)
+    assert not factual_score_answer_needs_recovery(q,time_only_score_read(),
+        'BTC/USDT heeft benchmarkscore 41,7. Die ligt onder de band van je plan.')
+
+
+def test_correct_factual_model_answer_keeps_existing_delivery_path():
+    from backend.services.finn_v2_source_moment_partial import factual_score_answer_needs_recovery
+    assert not factual_score_answer_needs_recovery(
+        'Wat is de laatst beschikbare score en oudste indicatorbron voor BTC/USDT? Lees alleen.',
+        time_only_score_read(),
+        'BTC/USDT heeft benchmarkscore 41,7. De oudste indicatorbron is 17 december 2026 om 01:00:54 CET.')
+
+
+@pytest.mark.parametrize('question',[
+    'Wat is de score voor @pair@?',
+    'Ik bedoel @pair@, niet @pair@. Wat is de score?',
+    'Wat is de score voor @asset@?',
+    'Wat is de @asset@-score?',
+    'Toon niet de score voor BTC/USDT.',
+    'Wat is de score voor BTC/USDT en onbekende gegevens?',
+])
+def test_factual_field_contract_does_not_consume_user_placeholders_or_unknown_requests(question):
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    assert not _covered_factual_score_fields(question)
+
+
+@pytest.mark.parametrize('indicator',['RSI','DXY','MACD','price'])
+def test_factual_field_contract_does_not_turn_indicator_names_into_catalog_assets(indicator):
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    assert not _covered_factual_score_fields(f'Wat is de {indicator}-score voor BTC/USDT? Lees alleen.')
+
+
+@pytest.mark.parametrize('question',[
+    'Wat is de score van de oudste indicatorbron voor BTC/USDT? Lees alleen.',
+    'Welke score is van de oudste onderliggende meting voor BTC/USDT? Lees alleen.',
+])
+def test_indicator_score_relation_is_not_an_independent_benchmark_and_time_request(question):
+    from copy import deepcopy
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.services.finn_v2_source_moment_partial import _covered_factual_score_fields
+    rows=list(deepcopy(time_only_score_read()))
+    data=rows[1]['data']
+    data['reported_scores']={'macro_score':20,'technical_score':25,'market_score':80}
+    data['component_source_observed_at']={
+        'macro':{'dxy':'2026-12-17T00:00:54+00:00'},
+        'technical':{'rsi':'2026-12-17T00:10:54+00:00'},
+        'market':{'price':'2026-12-17T00:10:54+00:00'}}
+    data['indicator_evidence']={
+        group:{name:{'score':score,'source_observed_at':data['component_source_observed_at'][group][name]}}
+        for group,name,score in [('macro','dxy',20),('technical','rsi',25),('market','price',80)]}
+    draft='De oudste indicatorbron is DXY, met score 20. De benchmarkscore is 41,7. Die ligt onder de band van je plan.'
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text=draft,uses_previous_response=False,
+            tool_trace=({'result':{'results':rows}},),turn_contract={'question':question,'targets':[]}))
+    result=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert not _covered_factual_score_fields(question)
+    from backend.services.finn_v2_source_moment_partial import _factual_score_request_fields,factual_score_read_pairs
+    assert _factual_score_request_fields(question)==frozenset({'oldest_indicator_score'})
+    assert factual_score_read_pairs(question,rows) is None
+    if result.status=='completed':
+        assert 'DXY' in result.text and '20' in result.text
+    else:
+        assert result.status=='clarification_required',(result.reason,result.text)
+        assert 'indicator' in result.text.lower()
+
+
+def test_independently_requested_benchmark_and_oldest_source_keep_their_factual_route():
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    q='Wat is de benchmarkscore voor BTC/USDT en de oudste indicatorbron? Lees alleen.'
+    rows=time_only_score_read()
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='BTC/USDT heeft score 41,7. Die ligt onder de band van je plan.',
+            uses_previous_response=False,tool_trace=({'result':{'results':list(rows)}},),
+            turn_contract={'question':q,'targets':[]}))
+    result=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam')
+    assert result.status=='completed',result.reason
+    assert '41,7' in result.text and '2026-12-17 01:00:54 CET' in result.text
+    assert 'plan' not in result.text.lower()
+
+
+@pytest.mark.parametrize('change',['wrong_pair','bool_market','missing_score','conflicting_score'])
+def test_factual_projection_does_not_acquire_an_unproved_pair(change):
+    from copy import deepcopy
+    from backend.services.finn_v2_source_moment_partial import factual_score_answer_needs_recovery
+    rows=list(deepcopy(time_only_score_read()))
+    if change=='wrong_pair':
+        for row in rows:row['data'].update(pair='BTC/EUR',quote_currency='EUR',market_id=22)
+    if change=='bool_market':
+        for row in rows:row['data']['market_id']=True
+    if change=='missing_score':rows=rows[:1]
+    if change=='conflicting_score':
+        rows.append(deepcopy(rows[-1]));rows[-1]['data']['benchmark_score']=50
+    assert not factual_score_answer_needs_recovery(
+        'Wat is de laatst beschikbare score voor BTC/USDT? Lees alleen.',tuple(rows),
+        'De score is 41,7 en je plan vraagt 90–100.')
+
+
 @pytest.mark.parametrize('pair,market', [('BTC/USDT',21),('SOL/EUR',22),('AAPL/USD',None),('SPY/USD',None)])
 @pytest.mark.parametrize('clock', ['00:00 UTC', '**00:00 UTC**', '00:00:54 UTC', '01:00 UTC'])
 def test_time_only_oldest_field_uses_attested_date_not_report_date(pair, market, clock):
@@ -795,7 +953,8 @@ def test_non_score_match_collection_is_not_inherited_as_a_score_measurement():
     assert rows[0]['data']['benchmark_score'] == 41.7
 
 
-def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_another_measurement():
+@pytest.mark.parametrize("label",["scorecomponenten","scoreonderdelen"])
+def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_another_measurement(label):
     from backend.services.finn_v2_run_service import _minimal_read_answer
     prior = previous_score_turn(pair='ETH/EUR')
     prior['tool_trace'][0]['result']['results'].append({
@@ -804,7 +963,7 @@ def test_explicit_pair_followup_recovers_current_read_instead_of_asking_for_anot
     current[1]['data']['benchmark_score'] = 50
     question = 'Ik bedoel ETH/EUR, niet ETH/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.'
     prepared = SimpleNamespace(locale='nl', previous_response=prior, response=SimpleNamespace(
-        text='Voor ETH/EUR is de laatst beschikbare benchmarkscore 41,7. De oudste indicatorbron is van 17 december 2026 om 01:00 CET. De scorecomponenten zijn als actueel geverifieerd.',
+        text=f'Voor ETH/EUR is de laatst beschikbare benchmarkscore 41,7. De oudste indicatorbron is van 17 december 2026 om 01:00 CET. De {label} zijn als actueel geverifieerd.',
         tool_trace=({'result':{'results':current}},), uses_previous_response=True,
         turn_contract={'targets':[], 'question':question},
     ))
@@ -1089,3 +1248,72 @@ def test_attached_infinitive_cannot_attest_a_completed_current_score_check(claim
     answer=_minimal_read_answer(message=question,prepared=prepared,user_time_zone='Europe/Amsterdam')
     assert answer.text != text
     assert claim not in answer.text
+
+
+@pytest.mark.parametrize("pair,market",[("MSFT/USD",None),("SOL/EUR",22),("BTC/USDT",21)])
+@pytest.mark.parametrize("phrase",["gebaseerd op metingen","op basis van waarnemingen","based on measurements"])
+def test_correct_oldest_footer_cannot_mask_a_wrong_measurement_basis_zone(pair,market,phrase):
+    rows=time_only_score_read(pair,market)
+    prefix=f"De laatst beschikbare {pair}-score is 41,7, {phrase} van 17 december 2026 om "
+    footer=". De oudste indicatorbron voor die score is van 2026-12-17 01:00:54 CET."
+    for correct in ("00:00:54 UTC","01:00:54 CET","00:00 UTC","01:00 CET"):
+        assert current_source_moments_supported(prefix+correct+footer,rows,question=f"Wat betekent mijn {pair}-plan?")
+    for wrong in ("01:00:54 UTC","00:00:54 CET","01:00 UTC","00:00 CET"):
+        assert not current_source_moments_supported(prefix+wrong+footer,rows,question=f"Wat betekent mijn {pair}-plan?")
+
+
+@pytest.mark.parametrize("pointer",["De drie onderdelen","Die onderdelen","Alle componenten","The three components","Alle drie scoreonderdelen","Alle drie benchmarkscoreonderdelen","De drie bronnen","Alle drie metingen","The three sources"])
+def test_component_policy_snapshot_is_not_newly_verified_via_a_parts_pointer(pointer):
+    rows=score_evidence(pair="SOL/EUR")
+    answer=f"De SOL/EUR-score is 41,7. {pointer} zijn als actueel geverifieerd. De oudste indicatorbron is van 17 december 2026 om 01:00 CET."
+    assert not current_source_moments_supported(answer,rows,question="Wat is de SOL/EUR-score?")
+    assert current_source_moments_supported(answer.replace("zijn als actueel geverifieerd","zijn niet als actueel geverifieerd"),rows,question="Wat is de SOL/EUR-score?")
+
+@pytest.mark.parametrize('pair',['BTC/EUR','SOL/USDT','AAPL/USD'])
+@pytest.mark.parametrize('body_clock,valid',[('17 december 2026 om 00:00:00 UTC',True),('17 december 2026 om 01:00:00 CET',True),('17 december 2026 om 01:00:00 UTC',False)])
+def test_singular_indicator_source_clock_is_checked_independently_of_correct_footer(pair,body_clock,valid):
+    answer=(f'De laatst beschikbare benchmarkscore voor {pair} was 41,7. '
+        f'De indicatorbron dateert van {body_clock}. '
+        f'De oudste indicatorbron voor {pair} is van 17 december 2026 om 01:00:00 CET.')
+    rows=score_evidence(pair=pair)
+    if pair=='AAPL/USD':
+        from backend.services.finn_v2_source_moment_claims import score_temporality
+        rows[0]['data']['market_id']=None
+        rows[0]['score_temporality']=score_temporality(rows[0]['data'],CHECKED)
+    assert current_source_moments_supported(answer,rows,question=f'Wat betekent mijn {pair}-plan?') is valid
+
+@pytest.mark.parametrize('claim,valid',[
+    ('De indicatorbron dateert van 17 december 2026 om 00:20:00 UTC.',True),
+    ('De technische indicatorbron dateert van 17 december 2026 om 00:20:00 UTC.',True),
+    ('De indicatorbronnen zijn van 17 december 2026 om 00:20:00 UTC.',False),
+    ('Alle indicatorbronnen zijn van 17 december 2026 om 00:00:00 UTC.',False),
+    ('De indicatorbron dateert van 17 december 2026 om 01:00:00 UTC.',False),
+])
+def test_one_unnamed_indicator_source_is_not_a_shared_component_clock(claim,valid):
+    rows=score_evidence()
+    rows[0]['data']['indicator_evidence']={
+        'macro':{'dxy':{'score':20,'source_observed_at':OLDEST}},
+        'technical':{'rsi':{'score':30,'source_observed_at':'2026-12-17T00:20:00+00:00'}}}
+    answer='De laatst beschikbare BTC/USDT-score was 41,7. '+claim+' De oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00:00 CET.'
+    assert current_source_moments_supported(answer,rows,question='Mijn BTC/USDT-score?') is valid
+
+
+@pytest.mark.parametrize('bad',['wrong_question_pair','missing_question_pair','two_markets','other_answer_pair','joined_advice','component_field','two_fields','history','unavailable'])
+def test_singular_clock_field_repair_never_resolves_other_or_ambiguous_sources(bad):
+    from copy import deepcopy
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    rows=list(score_evidence());q='Wat betekent mijn BTC/USDT-plan?'
+    answer=('De eerste controle is de BTC/USDT-benchmark. De laatst beschikbare score was 41,7. '
+        'De indicatorbron dateert van 17 december 2026 om 01:00:00 UTC. '
+        'De oudste indicatorbron voor BTC/USDT is van 17 december 2026 om 01:00:00 CET.')
+    if bad=='wrong_question_pair':q='Wat betekent mijn BTC/EUR-plan?'
+    if bad=='missing_question_pair':q='Wat betekent dat voor mij?'
+    if bad=='two_markets':
+        extra=deepcopy(rows[0]);extra['data']['market_id']=99;rows.append(extra)
+    if bad=='other_answer_pair':answer=answer.replace('BTC/USDT','BTC/EUR')
+    if bad=='joined_advice':answer=answer.replace('01:00:00 UTC.','01:00:00 UTC, koop daarom nu bij.')
+    if bad=='component_field':answer=answer.replace('De indicatorbron dateert','De technische indicatorbron dateert')
+    if bad=='two_fields':answer+=' De indicatorbron dateert van 17 december 2026 om 01:00:00 UTC.'
+    if bad=='history':q='Wat was mijn BTC/USDT-score gisteren?'
+    if bad=='unavailable':rows[0]['score_temporality']['policy_status']='unavailable'
+    assert repair_score_source_clause(answer,tuple(rows),question=q,user_time_zone='Europe/Amsterdam')==answer

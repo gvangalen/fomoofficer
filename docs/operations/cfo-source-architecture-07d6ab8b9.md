@@ -1,0 +1,9 @@
+# Architecture review — 07d6ab8b9dce862649038626cb3a856b1aff4090
+
+Read-only review of the clean application delta from c83214ef797af0ef360a0ec39f47be46fde172f0 in `/Users/gvangalen/.codex/worktrees/cfo-position-instrument-clock-repair/fomoofficer`. **No scoped Architecture blocker found.** This is source review, not backend/provider/live acceptance.
+
+The factual Paper value/cost renderer now labels €8 as the *last calculated* position value and separately prints `valuation_as_of` as `Waarderingsmoment` and `read_at` as the retrieval moment. If valuation time is missing or invalid it says that the amount does not establish a current valuation. This closes my c832 clock blocker without inventing a freshness threshold or using retrieval time as valuation time. Local controller tests cover an old valuation time and missing/invalid moments.
+
+The prior bot reference now needs a completed owner/conversation-bound immediate turn, a positive verified setup target, prior positive held bot, and a complete owner inventory proving that bot's pair, quote and market. Current inventory and Paper bot must retain the exact setup name, strategy, bot ID and instrument identity. The same whole-request factual predicate is shared by the turn-contract builder and final renderer, so a current multi-plan inventory can inherit only the previously verified setup. Duplicate bot IDs in the current portfolio are rejected before rendering, and the renderer itself requires exactly one row for its server-selected bot ID. Other owner bots remain in the evidence and cannot donate value or cost.
+
+I ran a focused two-module source slice: 52 passed. No provider, production or protected QA calls were made. The remaining scope is deliberately narrow: it answers the factual value-versus-registered-cost follow-up, and does not infer a historical fill or original deposit from the registered cost.

@@ -334,7 +334,22 @@ def _coaching_plan_for_question(
         proposal_followup = bool(previous_response.get("terminal_kind") == "factual_source"
             and re.search(r"\btrade[-\s]?knop\b", message, re.I)
             and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", message, re.I))
-        if subject and previous_response.get("read_focus_is_immediate") is True and proposal_followup:
+        personal_followup = bool(subject and type(owner_id) is int and owner_id > 0
+            and previous_response.get("owner_user_id") == owner_id
+            and previous_response.get("terminal_status") == "completed"
+            and previous_response.get("read_focus_is_immediate") is True
+            and re.fullmatch(
+                r"\s*(?:waarom\s+past\s+(?:dat|dit)\s+bij\s+mijn\s+"
+                r"(?:(?:voorzichtige|bevestigde|opgeslagen)\s+)?(?:handelsstijl|risicoprofiel|profiel)|"
+                r"zou\s+(?:jij|je)\s+de\s+koopgrens\s+verlagen\s+zodat\s+ik\s+wel\s+kan\s+instappen)\s*[?!.]?\s*",
+                message, re.I))
+        if personal_followup:
+            # The prior owner/conversation-bound subject supplies only its ID.
+            # Style and boundary advice still require fresh sources this turn.
+            plan = CoachEvidencePlan(topics=("setup", "score", "bot", "profile", "portfolio"),
+                read_tools=tuple(dict.fromkeys((*PERSONAL_DECISION_READS, "read_profile", "read_portfolio"))),
+                next_step_required=True, personal_plan_advice=True)
+        elif subject and previous_response.get("read_focus_is_immediate") is True and proposal_followup:
             plan = CoachEvidencePlan(topics=("setup", "bot", "portfolio"),
                 read_tools=PERSONAL_DECISION_READS, next_step_required=True, personal_plan_advice=True)
         elif (plan is None and subject and previous_response.get("read_focus_is_immediate") is True
@@ -3323,6 +3338,7 @@ class FinnResponsesFrontDoor:
     ) -> FinnResponsesFrontDoorResult:
         named_personal_assets = mentioned_catalog_symbols(message)
         if hasattr(self, "reads"):
+            self.reads.position_plan_request = None
             self.reads.named_personal_asset = (
                 next(iter(named_personal_assets)) if len(named_personal_assets) == 1 else None
             )
@@ -6074,6 +6090,16 @@ class FinnResponsesFrontDoor:
             if asset.upper() in mentioned_assets
         }
         plan_pair = _explicit_personal_plan_pair(message)
+        from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
+        if (is_read_only_turn and not pending_operation and coach_plan
+                and {"setup", "portfolio"}.issubset(coach_plan.topics)
+                and plan_pair and current_position_plan_request(message)):
+            # Server-owned request scope; never a model argument or page hint.
+            # The normal read call resolves the position's current parent
+            # before reading its plan, without a separate response route.
+            self.reads.position_plan_request = {
+                "message": message, "asset": plan_pair[0], "quote": plan_pair[1],
+            }
         if (is_read_only_turn and not pending_operation and not resuming_clarification
                 and coach_plan and coach_plan.personal_plan_advice
                 and not (self._asks_about_bot_decision(message) or asks_bot_decision_advice(message, allow_other_domains=True))
@@ -7007,6 +7033,7 @@ class FinnResponsesFrontDoor:
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
             nonlocal selected, target_retry_used, relevance_retry_used, recommended_read_operation
+            literal_owner_setup_choice_id = None
             if smart_dca_resumed and call.operation_id is not None:
                 return {"status": "unsupported", "reason": "smart_dca_read_only_continuation"}
             if portfolio_plan_choice_id is not None and call.operation_id is not None:
@@ -7593,6 +7620,15 @@ class FinnResponsesFrontDoor:
                             or target.source == "explicit_name"
                             or (subject_reference and target.source == "active_runtime_context")
                         ):
+                            if (call.name == "get_active_plan_and_strategy"
+                                    and call.operation_id is None and not pending_operation
+                                    and getattr(target, "source", None) == "explicit_name"
+                                    and type(getattr(target, "owner_id", None)) is int
+                                    and target.owner_id == self.user_id
+                                    and type(target.entity_id) is int and target.entity_id > 0
+                                    and isinstance(getattr(target, "display_name", None), str)
+                                    and message.strip().casefold() == target.display_name.strip().casefold()):
+                                literal_owner_setup_choice_id = target.entity_id
                             call = replace(call, inputs=(
                                 {"setup_id": target.entity_id,
                                  **({"strategy_name": owner_named_strategy or call.inputs["strategy_name"]}
@@ -7710,6 +7746,14 @@ class FinnResponsesFrontDoor:
                     from backend.services.finn_v2_bot_decision_advice_contract import requested_bot_environment
                     explicit_environment = requested_bot_environment(message)
                     bundled_inputs = dict(call.inputs)
+                    # A model/page chart duration cannot narrow the owner's
+                    # saved-plan inventory. Only a duration written by this
+                    # user belongs to the current plan question.
+                    user_timeframe = FinnV2SetupInputCatalog.explicit_chart_timeframe_from_text(message)
+                    if user_timeframe:
+                        bundled_inputs["timeframe"] = user_timeframe
+                    else:
+                        bundled_inputs.pop("timeframe", None)
                     if explicit_environment in {"paper", "live"}:
                         bundled_inputs["environment"] = explicit_environment
                     if not mentioned_assets and (coach_plan.personal_plan_advice
@@ -7970,6 +8014,19 @@ class FinnResponsesFrontDoor:
                         "asset": pair_asset, "quote_currency": pair_quote,
                         "environment": "paper",
                     })
+                if (literal_owner_setup_choice_id is not None
+                        and call.name == "get_active_plan_and_strategy"
+                        and call.inputs.get("setup_id") == literal_owner_setup_choice_id
+                        and "read_saved_setup_inventory" not in call.read_tools):
+                    # The resolver has consumed the literal owner name and
+                    # replaced it with its ID. Keep the current owner-wide
+                    # uniqueness evidence required by answer recovery; never
+                    # restore the model's discarded name as a selector.
+                    call = replace(call,
+                        primary_read_tools=call.primary_read_tools or call.read_tools,
+                        read_tools=(*call.read_tools, "read_saved_setup_inventory"),
+                        personal_context_reads=tuple(dict.fromkeys((
+                            *call.personal_context_reads, "read_saved_setup_inventory"))))
                 if call.name == "get_current_asset_scores" and mentioned_assets and len(score_scopes) > 1:
                     score_reads = [await self.reads(replace(
                         call, inputs={
@@ -8817,7 +8874,20 @@ class FinnResponsesFrontDoor:
                         call.answer_mode
                         if call.answer_mode != "list" or explicit_list else None
                     )
-                    if resolved_setup_ids or verified_answer_mode:
+                    position_resolution = read_result.get("position_plan_resolution") or {}
+                    if position_resolution.get("status") == "resolved_current_parent":
+                        parent_id = position_resolution.get("setup_id")
+                        proved_request = read_result.get("turn_request") or {}
+                        if (type(parent_id) is not int or parent_id <= 0
+                                or proved_request.get("target_ids") != [parent_id]
+                                or (resolved_setup_ids and set(resolved_setup_ids) != {parent_id})):
+                            return {"status": "unavailable", "reason": "position_plan_selection_conflict",
+                                    "results": []}
+                        # A model's collection answer mode cannot erase a
+                        # current owner parent already proved in this call.
+                        read_result["turn_request"] = {**proved_request,
+                            "target_ids": [parent_id], "answer_type": "explain"}
+                    elif resolved_setup_ids or verified_answer_mode:
                         read_result["turn_request"] = {
                             "target_ids": resolved_setup_ids,
                             **({"answer_type": verified_answer_mode} if verified_answer_mode else {}),

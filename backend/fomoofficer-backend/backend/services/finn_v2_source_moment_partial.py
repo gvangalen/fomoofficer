@@ -17,6 +17,7 @@ from backend.services.asset_catalog_service import (
 
 _PAIR = re.compile(r"\b([A-Z][A-Z0-9]*)/(EUR|USD|USDT)\b", re.I)
 _BOT_ID = re.compile(r"\bbot\s*#?\s*(\d+)\b", re.I)
+_FACTUAL_SCORE_PROJECTED_FIELDS = frozenset({"benchmark_score", "oldest_indicator_source", "availability"})
 
 
 def is_mixed_bot_position_question(question: str) -> bool:
@@ -150,12 +151,9 @@ def _multi_bot_decision_partial(
 
 
 
-def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
-    """Resolve only an instrument-bound factual score read, never plan advice."""
+def _factual_score_request_fields(question: str) -> frozenset[str] | None:
+    """Distinguish another request type from uncovered factual score fields."""
     from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
-    from backend.services.asset_catalog_service import (
-        DEFAULT_ASSET_CATALOG, excluded_trading_pair_mentions, positive_catalog_symbol_mentions,
-    )
     from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
     # A current score read cannot answer a requested historical instant.
     if (_DATE_ONLY.search(question)
@@ -167,6 +165,27 @@ def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
             or set(facts.explicit_entities) & {"portfolio", "plan", "setup", "strategy", "bot", "profile", "report"}
             or not re.search(r"\b(?:score\w*|benchmark\w*)\b", question, re.I)
             or re.search(r"\b(?:wat is een|wat betekent een|definieer|definition|weging\w*|configur\w*)\b", question, re.I)):
+        return None
+    fields = _covered_factual_score_fields(question)
+    if fields:
+        return fields
+    text = _factual_score_projection_text(question)
+    if text is not None and re.fullmatch(
+        r"\s*(?:wat\s+is\s+(?:de\s+)?score|welke\s+score\s+is)\s+van\s+(?:de\s+)?"
+        r"oudste\s+(?:onderliggende\s+)?(?:indicatorbron|meting)"
+        r"(?:\s+(?:van|voor)\s+@pair@(?:\s*(?:,|en)\s*@pair@)*)?[\s.!?]*", text,
+    ):
+        return frozenset({"oldest_indicator_score"})
+    return frozenset()
+
+
+def factual_score_read_pairs(question: str, evidence) -> set[str] | None:
+    """Resolve only a fully covered factual score read, never plan advice."""
+    from backend.services.asset_catalog_service import (
+        DEFAULT_ASSET_CATALOG, excluded_trading_pair_mentions, positive_catalog_symbol_mentions,
+    )
+    fields = _factual_score_request_fields(question)
+    if not fields or not fields <= _FACTUAL_SCORE_PROJECTED_FIELDS:
         return None
     pairs = {f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(question)}
     excluded = {f"{base}/{quote}" for base, quote in excluded_trading_pair_mentions(question)}
@@ -232,11 +251,68 @@ def has_unverified_factual_score_read(question: str, evidence) -> bool:
         and _coherent_unavailable_score(item["data"]) for item in evidence))
 
 
+def _factual_score_projection_text(question: str) -> str | None:
+    """Normalize only parsed instruments and complete read-only directives."""
+    if any(token in question.casefold() for token in ("@pair@", "@asset@")):
+        return None  # A user-supplied placeholder is not a parsed pair.
+    text = _PAIR.sub("@pair@", question.casefold())
+    # Catalog recognition is syntax only here. The current-read selector
+    # still proves that this named asset belongs to the actual exact pair.
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    for symbol in mentioned_catalog_symbols(question):
+        if (DEFAULT_ASSET_CATALOG.get(symbol) or {}).get("asset_class") not in {"crypto", "stock", "etf"}:
+            continue
+        text = re.sub(rf"\b{re.escape(symbol.casefold())}\b", "@asset@", text)
+    text = re.sub(r"^\s*ik\s+bedoel\s+@pair@\s*,?\s*niet\s+@pair@\s*[.!?]?", " ", text)
+    text = re.sub(r"\b(?:lees\s+alleen|alleen\s+lezen|verander\s+niets)\b", " ", text)
+    text = re.sub(r"\bhoud\s+beide\s+paren\s+gescheiden\b", " ", text)
+    text = re.sub(r",\s*niet\s+@pair@\s*(?=[.!?]|$)", " ", text)
+    return text
+
+
+def _covered_factual_score_fields(question: str) -> frozenset[str]:
+    """Prove the independent fields and relations covered by this renderer.
+
+    Callers must separately prove factual intent and the current instrument.
+    """
+    text = _factual_score_projection_text(question)
+    if text is None:
+        return frozenset()
+    article = r"(?:(?:de|het|die)\s+)?"
+    qualifiers = r"(?:(?:laatst|laatste|meest\s+recent(?:e)?|beschikbare|bekende|huidige|actuele|geverifieerde|geldige)\s+){0,3}"
+    benchmark = rf"{article}{qualifiers}(?:benchmarkscores?|benchmark|scores?)(?:\s*/\s*100)?"
+    subject = r"(?:@pair@|@asset@)"
+    bound_benchmark = rf"{article}{subject}\s*[-–—]?\s*{qualifiers}(?:benchmarkscores?|benchmark|scores?)(?:\s*/\s*100)?"
+    oldest = rf"{article}oudste\s+(?:onderliggende\s+)?(?:indicatorbron|indicator(?:bron)?meting|bronmoment|bronmeting|bron|meting)"
+    availability = rf"{article}(?:bronstatus|scorestatus|beschikbaarheid)"
+    scope = rf"(?:\s+(?:van|voor)\s+{subject}(?:\s*(?:,|en)\s*{subject})*)?"
+    field = rf"(?:{bound_benchmark}|{benchmark}|{oldest}|{availability}){scope}"
+    # Coordination requests independent fields. Possession ('score van de
+    # oudste bron') requests a different quantity and cannot be erased as
+    # connector words. Unknown fields/relations remain outside this renderer.
+    source_tail = r"(?:\s+met\s+(?:hun|de|het|bijbehorende)\s+oudste\s+(?:indicatorbron|bron|meting|bronmoment))?"
+    request = rf"\s*(?:(?:wat|welke)\s+(?:is|zijn)\s+|(?:toon|geef|vergelijk)\s+)?{field}(?:\s*(?:,|en)\s*{field})*{source_tail}[\s.!?]*"
+    if not re.fullmatch(request, text):
+        return frozenset()
+    fields = {name for name, pattern in (
+        ("benchmark_score", r"\b(?:benchmarkscores?|benchmark|scores?)\b"),
+        ("oldest_indicator_source", r"\boudste\b"),
+        ("availability", r"\b(?:bronstatus|scorestatus|beschikbaarheid)\b"),
+    ) if re.search(pattern, text)}
+    return frozenset(fields)
+
+
 def factual_score_answer_needs_recovery(question: str, evidence, answer: str) -> bool:
     """A factual read must expose each verified benchmark, not deny its existence."""
     pairs = factual_score_read_pairs(question, evidence)
     if not pairs:
         return False
+    if (_covered_factual_score_fields(question) and re.search(
+            r"\b(?:plan\w*|setup\w*|strateg\w*|scoreband\w*|scorezone\w*|koopzone\w*|scoregrens\w*|instapvoorwaard\w*)\b",
+            answer, re.I)):
+        # A current factual score request must not become dependent on old
+        # plan evidence merely because the model appended an unasked clause.
+        return True
     if has_unverified_factual_score_read(question, evidence):
         return True
     from backend.services.finn_v2_source_moment_claims import score_claim_contexts
@@ -260,6 +336,12 @@ def render_source_moment_partial(
     """Recover a useful read-only answer without repeating an unverified clock."""
     language = str(locale or "nl").split("-")[0].lower()
     if language != "nl":
+        return None
+    requested_fields = _factual_score_request_fields(question)
+    if requested_fields is not None and (not requested_fields or not requested_fields <= _FACTUAL_SCORE_PROJECTED_FIELDS):
+        # Every entry point shares field coverage, including the inherited
+        # generic source fallback. A truthful benchmark cannot replace an
+        # explicitly requested indicator score or other uncovered quantity.
         return None
     assets = mentioned_catalog_symbols(question)
     mentioned_pairs = {match.group(0).upper() for match in _PAIR.finditer(question)}
