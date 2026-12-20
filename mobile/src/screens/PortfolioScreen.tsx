@@ -5,7 +5,7 @@ import { PaperCashTransfer } from '../components/portfolio/PaperCashTransfer';
 import { useAuth } from '../auth/AuthProvider';
 import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { ScreenContainer } from '../components/layout/ScreenContainer';
@@ -112,12 +112,12 @@ export function PortfolioScreen() {
     {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
       <Text style={[styles.small,{color:colors.textDim}]}>EUR-cash: {money(global?.cash_balance)}</Text>
-      {data.broker_holdings?.length ? <ScrollView horizontal showsHorizontalScrollIndicator style={{marginTop:16}}><View style={{minWidth:320}}>
+      {data.broker_holdings?.length ? <View style={{marginTop:16}}>
         <View style={[styles.holdingRow,{borderBottomColor:colors.border}]}><Text style={[styles.holdingAsset,{color:colors.textDim}]}>{label('asset')}</Text><Text style={[styles.holdingQuantity,{color:colors.textDim}]}>{label('quantity')}</Text><Text style={[styles.holdingValue,{color:colors.textDim}]}>{label('value')}</Text></View>
         {data.broker_holdings.map(holding=><View key={holding.asset} style={[styles.holdingRow,{borderBottomColor:colors.borderSubtle}]}>
           <Text style={[styles.holdingAsset,{color:colors.text,fontWeight:'600'}]}>{holding.asset}</Text><Text style={[styles.holdingQuantity,{color:colors.text}]}>{isKnown(holding.quantity)?new Intl.NumberFormat(locale,{maximumFractionDigits:8}).format(holding.quantity):'—'}</Text><Text style={[styles.holdingValue,{color:colors.text}]}>{money(holding.value_eur)}</Text>
         </View>)}
-      </View></ScrollView>:<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
+      </View>:<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
     </View>:null}
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
@@ -281,11 +281,11 @@ function Metric({ label, value, colors }: { label: string; value: string; colors
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 16, paddingTop: 32, paddingBottom: 32, gap: 32 },
-  holdingRow: {flexDirection:'row',borderBottomWidth:1,paddingVertical:12,gap:12},
-  holdingAsset: {width:56,fontSize:14},
-  holdingQuantity: {width:116,fontSize:14,fontVariant:['tabular-nums']},
-  holdingValue: {width:124,fontSize:14,textAlign:'right',fontVariant:['tabular-nums']},
+  page: { paddingHorizontal: 0, paddingTop: 16, paddingBottom: 24, gap: 20 },
+  holdingRow: {flexDirection:'row',alignItems:'flex-start',borderBottomWidth:1,paddingVertical:12,gap:8},
+  holdingAsset: {width:44,fontSize:14,flexShrink:0},
+  holdingQuantity: {flex:1,minWidth:0,fontSize:14,fontVariant:['tabular-nums']},
+  holdingValue: {flex:1,minWidth:0,fontSize:14,textAlign:'right',fontVariant:['tabular-nums']},
   brokerLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 14 },
   statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#94A3B8' },
   eyebrow: { fontSize: 12, fontWeight: '600', letterSpacing: 0.5 },
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   switch: { borderWidth: 1, borderRadius: 10, flexDirection: 'row', padding: 3 },
   switchButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 7 },
   note: { fontSize: 12, marginTop: 10, marginBottom: 16 },
-  card: { borderRadius: 16, borderWidth: 1, padding: 20, marginBottom: 0 },
+  card: { borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 0 },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   metric: { flexBasis: '44%', flexGrow: 1, minWidth: 0 },
   metricValue: { fontSize: 20, fontWeight: '700', marginTop: 4 },
