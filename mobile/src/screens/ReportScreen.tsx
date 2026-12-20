@@ -8,7 +8,7 @@ import { ReportActions } from '../components/reports/ReportActions';
 import { useAnalysisResource } from '../hooks/useAnalysisResource';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -106,34 +106,34 @@ async function resolveReportPair<TMobile, TFull>(
   };
 }
 
-export function ReportScreen() {
-  const {user}=useAuth();
+/** Keep existing report/deep-link destinations compatible with the CFO hub. */
+export function ReportEntryScreen() {
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
   const route = useRoute<RouteProp<MainTabParamList, 'Report'>>();
-  const [activeTab, setActiveTab] = useState<'reports' | 'reviews'>(route.params?.tradeReviewId ? 'reviews' : 'reports');
-  const [reviewsVisited, setReviewsVisited] = useState(Boolean(route.params?.tradeReviewId));
+  useFocusEffect(useCallback(() => {
+    const params = route.params;
+    const section = params?.section === 'reviews' || (!params?.section && params?.tradeReviewId) ? 'reviews' : 'reports';
+    navigation.navigate('CFO', { ...params, section });
+  }, [navigation, route.params]));
+  return <View style={{ flex: 1 }}/>;
+}
+
+export function ReportScreen({ section }: { section: 'reports' | 'reviews' }) {
+  const {user}=useAuth();
+  const navigation = useNavigation<NavigationProp<MainTabParamList>>();
+  const route = useRoute<RouteProp<MainTabParamList, 'CFO'>>();
+  const activeTab = section;
+  const [reviewsVisited, setReviewsVisited] = useState(section === 'reviews' || Boolean(route.params?.tradeReviewId));
   const { openFinn } = useFinnOverlay();
   const [period, setPeriod] = useState<ReportPeriod>(route.params?.reportType || 'daily');
   const activeSymbol = route.params?.symbol ?? '';
   const reportDate = route.params?.reportDate;
   const reportType = route.params?.reportType;
   const notificationType = route.params?.notificationType;
-  const requestedSection = route.params?.section;
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const copy = mobileReportCopy[language];
-  useEffect(() => {
-    if (route.params?.tradeReviewId) { setReviewsVisited(true); setActiveTab('reviews'); }
-    else if (reportDate || reportType) setActiveTab('reports');
-  }, [route.params?.tradeReviewId, reportDate, reportType]);
-  useEffect(() => {
-    if (!requestedSection) return;
-    setActiveTab(requestedSection);
-    if (requestedSection === 'reviews') setReviewsVisited(true);
-    // Consume this navigation request so repeated CFO shortcuts work after
-    // a user switches tabs, without overriding existing dated/deep links.
-    navigation.setParams({ section: undefined });
-  }, [navigation, requestedSection]);
+  useEffect(() => { if (section === 'reviews') setReviewsVisited(true); }, [section]);
   const periods: Array<{ id: ReportPeriod; label: string; short: string }> = [
     { id: 'daily', label: translate(language, 'report.periodTab.daily'), short: 'D' },
     { id: 'weekly', label: translate(language, 'report.periodTab.weekly'), short: 'W' },
@@ -205,14 +205,12 @@ export function ReportScreen() {
   return (
     <ScreenContainer
       edgeToEdge={true}
+      scrollResetKey={section}
       refreshing={reportResource.refreshing}
       onRefresh={reportResource.refresh}
     >
-      <DesktopPageHeader page="report" />
+      <DesktopPageHeader page="report" title={copy[section]} />
       <ResourceStatus loading={reportResource.loading} refreshing={reportResource.refreshing} failed={Boolean(reportResource.error) || (reportResource.ready && !reportResource.data.mobile && !reportResource.data.full)} received={Boolean(reportResource.data.mobile || reportResource.data.full)} updatedAt={reportResource.updatedAt}/>
-      <View style={{ flexDirection: 'row', gap: 20, borderBottomWidth: 1, borderColor: colors.border, marginBottom: 12 }}>
-        {(['reports', 'reviews'] as const).map(tab => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: activeTab === tab }} onPress={() => { setActiveTab(tab); if (tab === 'reviews') setReviewsVisited(true); else navigation.setParams({ tradeReviewId: undefined }); }} style={{ minHeight: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: activeTab === tab ? colors.accent : 'transparent' }}><Text style={{ color: activeTab === tab ? colors.accent : colors.textDim, fontWeight: '700', fontSize: 15 }}>{copy[tab]}</Text></Pressable>)}
-      </View>
       <View style={{ display: activeTab === 'reports' ? 'flex' : 'none', gap: 12 }}>
         <SegmentedControl compact items={periods.map(item => ({ key: item.id, label: item.label }))} selected={period} onChange={changePeriod} />
         <ReportActions key={`${user?.id}:${period}:${reportDate||'latest'}:${language}`} period={period} loading={reportResource.loading} date={reportResource.data.mobile?.report_date || (typeof reportResource.data.full?.report_date==='string'?reportResource.data.full.report_date:undefined)} onDate={date=>{navigation.setParams({reportDate:date,reportType:period,tradeReviewId:undefined});}} onGenerated={()=>{navigation.setParams({reportDate:undefined,reportType:period,tradeReviewId:undefined});reportResource.refresh();}} />
@@ -222,7 +220,7 @@ export function ReportScreen() {
           <ReflectionFinnSection key={`${user?.id}:${period}:${activeSymbol}:${language}`} activeSymbol={activeSymbol} period={period} />
         </>}
       </View>
-      {reviewsVisited ? <View style={{ display: activeTab === 'reviews' ? 'flex' : 'none' }}><TradeReviewList key={user?.id} initialReviewId={route.params?.tradeReviewId}/></View> : null}
+      {reviewsVisited || section === 'reviews' ? <View style={{ display: activeTab === 'reviews' ? 'flex' : 'none' }}><TradeReviewList key={user?.id} initialReviewId={route.params?.tradeReviewId}/></View> : null}
 
     </ScreenContainer>
   );

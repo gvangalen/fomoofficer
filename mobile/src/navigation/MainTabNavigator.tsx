@@ -9,7 +9,7 @@ import { CFOScreen } from '../screens/CFOScreen';
 import { useMobileChrome } from '../hooks/useMobileChrome';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PortfolioScreen } from '../screens/PortfolioScreen';
-import { ReportScreen } from '../screens/ReportScreen';
+import { ReportEntryScreen } from '../screens/ReportScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AdminScreen } from '../screens/AdminScreen';
 import { StrategyScreen } from '../screens/StrategyScreen';
@@ -20,15 +20,17 @@ import { WorkspaceHeader } from '../components/layout/WorkspaceHeader';
 import { translate } from '../i18n';
 import { useIntelligenceContext } from '../contexts/ActiveIntelligenceContext';
 
+export type ReportNavigationParams = { section?: 'reports' | 'reviews'; notificationType?: string; symbol?: string; tradeReviewId?: number; reportDate?: string; reportType?: 'daily' | 'weekly' | 'monthly' | 'quarterly' };
+
 export type MainTabParamList = {
   Admin: undefined;
-  CFO: undefined;
+  CFO: ReportNavigationParams | undefined;
   Strategy: undefined;
   Watchlist: undefined;
   Setup: { notificationType?: string; symbol?: string } | undefined;
   Automation: { notificationType?: string; symbol?: string } | undefined;
   Portfolio: undefined;
-  Report: { section?: 'reports' | 'reviews'; notificationType?: string; symbol?: string; tradeReviewId?:number; reportDate?: string; reportType?: 'daily' | 'weekly' | 'monthly' | 'quarterly' } | undefined;
+  Report: ReportNavigationParams | undefined;
   Settings: { portfolioEnvironment?: 'live' | 'paper'; section?: 'portfolio' | 'trader' } | undefined;
 };
 
@@ -83,7 +85,7 @@ export function MainTabNavigator() {
           },
         })}
         screenOptions={({ route, navigation }) => ({
-          header: () => <WorkspaceHeader routeName={route.name} onOpenProfile={() => navigation.navigate('Settings')} onBackToCFO={route.name === 'Report' ? () => navigation.navigate('CFO') : undefined} />,
+          header: () => <WorkspaceHeader routeName={route.name} onOpenProfile={() => navigation.navigate('Settings')} />,
           headerStatusBarHeight: 0,
           headerStyle: {
             height: 56 + insets.top,
@@ -138,7 +140,7 @@ export function MainTabNavigator() {
         <Tab.Screen name="CFO" component={CFOScreen} />
         <Tab.Screen name="Admin" component={AdminScreen} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
         <Tab.Screen name="Strategy" component={StrategyScreen} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
-        <Tab.Screen name="Report" component={ReportScreen} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
+        <Tab.Screen name="Report" component={ReportEntryScreen} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
         <Tab.Screen
           name="Settings"
           component={SettingsScreen}

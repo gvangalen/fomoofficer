@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,6 +17,7 @@ type ScreenContainerProps = {
   onRefresh?: () => Promise<void> | void;
   edgeToEdge?: boolean;
   workspaceHelp?: ReactNode;
+  scrollResetKey?: string;
 };
 
 export function ScreenContainer({
@@ -27,10 +28,13 @@ export function ScreenContainer({
   onRefresh,
   edgeToEdge = false,
   workspaceHelp,
+  scrollResetKey,
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const chrome = useMobileChrome();
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => { if (scrollResetKey !== undefined) scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [scrollResetKey]);
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshing = externalRefreshing ?? refreshing;
 
@@ -65,6 +69,7 @@ export function ScreenContainer({
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView
+        ref={scrollRef}
         automaticallyAdjustKeyboardInsets
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"

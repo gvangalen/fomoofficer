@@ -4,12 +4,12 @@ import desktopWorkspaceCopy from './desktopWorkspaceCopy.json';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import copy from './desktopPageCopy.json';
-export function DesktopPageHeader({page}:{page:'bots'|'profile'|'report'}) {
+export function DesktopPageHeader({page,title}:{page:'bots'|'profile'|'report';title?:string}) {
  const {language,appearance}=useAppPreferences();const colors=preferenceColors(appearance);
  const compact=useWindowDimensions().width<768;const [showHelp,setShowHelp]=useState(false);
  const helpCopy=desktopWorkspaceCopy[language as keyof typeof desktopWorkspaceCopy]||desktopWorkspaceCopy.nl;
  const steps=page==='bots'?helpCopy.steps.automation:page==='report'?helpCopy.steps.reflection:[];
- const content=(copy[language as keyof typeof copy]||copy.nl)[page];
+ const base=(copy[language as keyof typeof copy]||copy.nl)[page];const content={...base,title:title??base.title};
  if(compact)return <View style={{gap:8}}><View style={{flexDirection:'row',alignItems:'center',gap:12}}><Text accessibilityRole="header" style={{flex:1,minWidth:0,color:colors.text,fontSize:24,lineHeight:32,fontWeight:'700'}}>{content.title}</Text><Pressable accessibilityRole="button" accessibilityLabel={language==='nl'?`Uitleg over ${content.title}`:language==='de'?`Informationen: ${content.title}`:`About ${content.title}`} accessibilityState={{expanded:showHelp}} onPress={()=>setShowHelp(v=>!v)} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Feather accessible={false} name="info" size={20} color={colors.accent}/></Pressable></View>{showHelp?<View style={{gap:8}}><Text style={{color:colors.textDim,lineHeight:21}}>{content.subtitle}</Text>{steps.map(step=><Text key={step.label} style={{color:colors.textDim,lineHeight:21}}>{step.label}: {step.description}</Text>)}</View>:null}</View>;
  return <View style={[styles.header,{borderLeftColor:colors.accent}]}>
   <Text style={[styles.label,{color:colors.accent}]}>{content.eyebrow}</Text>

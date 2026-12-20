@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandMark } from '../assets/BrandMark';
@@ -11,7 +10,6 @@ import { translate, type TranslationKey } from '../../i18n';
 type WorkspaceHeaderProps = {
   routeName: keyof MainTabParamList;
   onOpenProfile: () => void;
-  onBackToCFO?: () => void;
 };
 
 const ROUTE_LABELS: Record<keyof MainTabParamList, TranslationKey | null> = {
@@ -20,7 +18,7 @@ const ROUTE_LABELS: Record<keyof MainTabParamList, TranslationKey | null> = {
   Portfolio: 'workspace.portfolio', Strategy: 'workspace.myPlan', Report: 'workspace.reflection', Settings: 'workspace.settings', CFO: null,
 };
 
-export function WorkspaceHeader({ routeName, onOpenProfile, onBackToCFO }: WorkspaceHeaderProps) {
+export function WorkspaceHeader({ routeName, onOpenProfile }: WorkspaceHeaderProps) {
   const insets = useSafeAreaInsets();
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
@@ -30,7 +28,7 @@ export function WorkspaceHeader({ routeName, onOpenProfile, onBackToCFO }: Works
   const initials = userInitials(user?.first_name, user?.last_name, user?.email);
   return <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
     <View style={styles.row}>
-      {onBackToCFO ? <Pressable onPress={onBackToCFO} accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'Terug naar CFO-overzicht' : language === 'de' ? 'Zurück zur CFO-Übersicht' : 'Back to CFO overview'} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}><Feather accessible={false} name="chevron-left" size={22} color={colors.text}/><Text style={{ color: colors.text, fontSize: 14, fontWeight: '600' }}>CFO</Text></Pressable> : <BrandMark size={36} color={colors.text}/>}
+      <BrandMark size={36} color={colors.text}/>
       <View style={styles.identity}>
         <Text style={[styles.brand, { color: colors.text }]}>Fomo Officer</Text>
         <Text style={[styles.context, { color: colors.textDim }]}>{label}</Text>
@@ -53,7 +51,6 @@ function userInitials(firstName?: string | null, lastName?: string | null, email
 const styles = StyleSheet.create({
   container: { borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 20 },
   row: { height: 56, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  backButton: { minWidth: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   identity: { flex: 1 },
   logo: { width: 30, height: 30, resizeMode: 'contain' },
   brand: { fontSize: 17, fontWeight: '700', letterSpacing: -0.5 },
