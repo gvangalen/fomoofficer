@@ -1663,7 +1663,7 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     for an unknown/other target. The caller retains every final answer guard.
     """
     from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
-    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _bot_row, asks_about_bot_plan_lineage
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _selected_graph_raw_identity_conflicts, _bot_row, asks_about_bot_plan_lineage
     from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
     from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
     normalize_name = FinnV2EntityResolutionService._normalized_name
@@ -1725,7 +1725,10 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
     if verified_coach_benchmark(question, ({'result': {'results': list(scoped)}},)) is None:
         return None
     topics = tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ())
-    if not _selected_setup_sources_match(evidence, asset, question, topics, sid):
+    # Keep raw same-ID contradictions visible, then use the explicit pair's
+    # completed projection for the existing selected-source contract.
+    if (_selected_graph_raw_identity_conflicts(evidence, setups[0], scoped, topics)
+            or not _selected_setup_sources_match(scoped, asset, question, topics, sid)):
         return None
     strategies = [r['data'] for r in scoped if r.get('scope') == 'read_linked_strategy'
                   and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]

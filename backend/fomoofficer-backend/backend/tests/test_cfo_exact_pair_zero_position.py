@@ -88,9 +88,10 @@ def test_explicit_pair_zero_position_keeps_own_bot_and_separate_sibling(asset, q
     q, first, second, foreign, contract = pair_case(asset, quote)
     rows = first + second + [foreign]
     trace = ({"result": {"results": first}}, {"result": {"results": second+[foreign]}})
-    assert ordinary_coach_recovery_subject(q, contract, tuple(rows), tool_trace=trace)
+    proof = ordinary_coach_recovery_subject(q, contract, tuple(rows), tool_trace=trace)
+    assert proof
     rendered = render_coach_source_fallback(asset=asset, topics=("setup", "score", "bot", "portfolio"),
-        evidence=tuple(rows), question=q, user_time_zone="Europe/Amsterdam", selected_setup_id=9)
+        evidence=proof[1], question=q, user_time_zone="Europe/Amsterdam", selected_setup_id=9)
     assert rendered and "90–100" in rendered and "Eigen bot" in rendered
     assert "0 " + asset in rendered and "0,1 " + asset not in rendered
     prepared = SimpleNamespace(response=SimpleNamespace(

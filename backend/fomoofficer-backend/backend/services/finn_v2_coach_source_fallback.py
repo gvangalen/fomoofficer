@@ -203,18 +203,6 @@ def _selected_setup_sources_match(
     *, inventory_setup: dict[str, Any] | None = None,
 ) -> bool:
     """Keep every claim in a selected-plan answer on the same saved market."""
-    raw_evidence = evidence
-    evidence = exact_pair_read_evidence(evidence, asset, question)
-    if evidence is None:
-        return False
-    # A sibling quote read has no authority over the requested pair, but a
-    # second observation of the *same* saved parent or actor may contradict
-    # it. Check those identities before the pair projection removes them.
-    selected = [item['data'] for item in evidence
-        if item.get('scope') == 'read_active_setup' and item.get('status') == 'completed'
-        and isinstance(item.get('data'), dict) and item['data'].get('setup_id') == selected_setup_id]
-    if selected and _selected_graph_raw_identity_conflicts(raw_evidence, selected[0], evidence, topics):
-        return False
     setups = [item.get("data") for item in evidence
               if item.get("scope") == "read_active_setup"
               and item.get("status") == "completed"]
