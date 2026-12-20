@@ -1580,6 +1580,9 @@ def _ordinary_current_request_consumed(text: str, aliases: str, *, continued: bo
         rf"wat\s+betekent\s+(?:{score}|{subject})\s+voor\s+{subject}",
         rf"(?:en\s+)?wat\s+betekent\s+(?:dit|dat)\s+voor\s+{subject}",
         rf"{subject}\s+(?:heeft\s+(?:weer\s+)?niets\s+gekocht|(?:kocht|koopt)\s+niet)",
+        rf"(?:{aliases})\s+(?:is|staat)\s+(?:(?:vandaag|nu)\s+)?(?:goedkoper|duurder|lager|hoger),\s*maar\s+{subject}\s+(?:kocht|koopt)\s+niet",
+        r"zou\s+(?:jij|je)\s+(?:nu\s+)?handmatig\s+(?:instappen|bijkopen)\s+of\s+wachten",
+        rf"(?:en\s+)?wat\s+moet\s+ik\s+met\s+{subject}\s+doen",
         r"is\s+dat\s+(?:nu\s+)?verstandig\s+voor\s+mij",
         rf"(?:ik\s+bedoel|ik\s+heb\s+het\s+over|het\s+gaat\s+om)\s+{subject}",
         rf"(?:met\s+)?{subject}\s+bedoel\s+ik",
@@ -1758,7 +1761,8 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
             before=bound;q=re.sub(pattern,mark,q)
             if bound > before:named_references.append((kind,identity,name))
         if type(identity) is int and identity > 0:
-            before=bound;q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit_id |= bound > before
+            id_kind = r'(?:paper[-\s]*)?bot' if kind == 'bot' else kind
+            before=bound;q=re.sub(rf'\b{id_kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit_id |= bound > before
     meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
     aliases=[asset,setups[0].get('pair'),meta.get('display_name'),*meta.get('aliases',[])]
     aliases='|'.join(re.escape(a.casefold()) for a in sorted({str(a) for a in aliases if a},key=len,reverse=True))
