@@ -416,3 +416,153 @@ def test_complete_owner_inventory_rejects_foreign_direct_strategy_with_both_ids_
     assert answer.status=='clarification_required',answer.text
     assert answer.reason=='current_owner_sources_conflict'
     assert 'Wacht met bijkopen volgens dit plan' not in answer.text
+
+
+@pytest.mark.parametrize('bad',['missing_bot','missing_strategy','bot_mode','bot_active','bot_strategy'])
+def test_repeated_complete_owner_child_views_cannot_rejoin_missing_or_changed_actor(bad):
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    inventories=[row for call in f['tool_trace'] for row in call.get('result',{}).get('results',[])
+                 if row.get('scope')=='read_saved_setup_inventory']
+    covering=next(row for row in inventories if row['data']['asset_filter'] is None)
+    narrow=next(row for row in inventories if row['data']['asset_filter']=='AAPL')
+    parent=narrow['data']['setups'][0]
+    if bad=='missing_bot':parent['linked_bots']=[]
+    elif bad=='missing_strategy':parent['linked_strategies']=[]
+    elif bad=='bot_mode':parent['linked_bots'][0]['mode']='automatic'
+    elif bad=='bot_active':
+        covering['data']['setups'][0]['linked_bots'][0]['is_active']=False
+        parent['linked_bots'][0]['is_active']=True
+    else:parent['linked_bots'][0]['strategy_id']=999
+    rows=tuple(row for call in f['tool_trace'] for row in call.get('result',{}).get('results',[]))
+    assert 'inventory_child_configuration' in current_owner_source_conflicts(rows,question=f['question'])
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(f['tool_trace']),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-child-membership',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required',answer.text
+    assert answer.reason=='current_owner_sources_conflict'
+    assert 'Wacht met bijkopen volgens dit plan' not in answer.text
+
+
+def test_reordered_complete_owner_child_views_are_equivalent():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    rows=inventories()
+    for row in rows:
+        parent=row['data']['setups'][0]
+        extra_bot={**parent['linked_bots'][0],'bot_id':32,'strategy_id':13}
+        extra_strategy={**parent['linked_strategies'][0],'strategy_id':13}
+        parent['linked_bots'].append(extra_bot)
+        parent['linked_strategies'].append(extra_strategy)
+    rows[1]['data']['setups'][0]['linked_bots'].reverse()
+    rows[1]['data']['setups'][0]['linked_strategies'].reverse()
+    assert not current_owner_source_conflicts(tuple(rows),question='Wat zegt mijn AAPL/USD-plan? Lees alleen.')
+
+
+@pytest.mark.parametrize('bad',['other_bot_id','bot_name','bot_quote','status_mode','status_active',
+    'status_operational','direct_setup_day','direct_strategy_amount','direct_bot_name',
+    'decision_action','third_parent_day','third_child_mode','third_child_active',
+    'third_strategy_amount','third_strategy_currency','third_strategy_name'])
+def test_repeated_completed_owner_graph_observations_cannot_rejoin_conflicting_actor(bad):
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    trace=f['tool_trace'];rows=[row for call in trace for row in call.get('result',{}).get('results',[])]
+    inventories=[row for row in rows if row['scope']=='read_saved_setup_inventory']
+    covering=next(row for row in inventories if row['data']['asset_filter'] is None)
+    narrow=next(row for row in inventories if row['data']['asset_filter']=='AAPL')
+    bot=narrow['data']['setups'][0]['linked_bots'][0]
+    if bad=='other_bot_id':bot['bot_id']=999
+    elif bad=='bot_name':bot['name']='Other Bot'
+    elif bad=='bot_quote':bot['price_quote_currency']='USDT'
+    elif bad in {'status_mode','status_active','status_operational'}:
+        field={'status_mode':'mode','status_active':'is_active','status_operational':'operational_status'}[bad]
+        for inventory in inventories:inventory['data']['setups'][0]['linked_bots'][0].pop(field,None)
+        original=next(row for row in rows if row['scope']=='read_bot_status')
+        duplicate=deepcopy(original)
+        duplicate['data'][field]={'mode':'automatic','is_active':True,'operational_status':'active'}[field]
+        trace[0]['result']['results'].append(duplicate)
+    elif bad in {'direct_setup_day','direct_strategy_amount','direct_bot_name','decision_action'}:
+        field={'direct_setup_day':'dca_day','direct_strategy_amount':'base_amount',
+               'direct_bot_name':'name','decision_action':'action'}[bad]
+        scope={'direct_setup_day':'read_active_setup','direct_strategy_amount':'read_linked_strategy',
+               'direct_bot_name':'read_linked_bot','decision_action':'read_review_history'}[bad]
+        if bad=='direct_setup_day':
+            for inventory in inventories:inventory['data']['setups'][0].pop(field,None)
+        elif bad=='direct_strategy_amount':
+            for inventory in inventories:inventory['data']['setups'][0]['linked_strategies'][0].pop(field,None)
+        elif bad=='direct_bot_name':
+            for inventory in inventories:inventory['data']['setups'][0]['linked_bots'][0].pop(field,None)
+        original=next(row for row in rows if row['scope']==scope)
+        duplicate=deepcopy(original)
+        target=duplicate['data']['latest_bot_decisions'][0] if bad=='decision_action' else duplicate['data']
+        target[field]={'direct_setup_day':3,'direct_strategy_amount':'20',
+                       'direct_bot_name':'Other Bot','decision_action':'buy'}[bad]
+        trace[0]['result']['results'].append(duplicate)
+    else:
+        extra=deepcopy(narrow)
+        if bad=='third_parent_day':
+            covering['data']['setups'][0].pop('dca_day',None)
+            narrow['data']['setups'][0]['dca_day']=10
+            extra['data']['setups'][0]['dca_day']=20
+        elif bad=='third_child_mode':
+            covering['data']['setups'][0]['linked_bots'][0].pop('mode',None)
+            narrow['data']['setups'][0]['linked_bots'][0]['mode']='manual'
+            extra['data']['setups'][0]['linked_bots'][0]['mode']='automatic'
+        elif bad=='third_child_active':
+            narrow['data']['setups'][0]['linked_bots'][0]['is_active']=False
+            extra['data']['setups'][0]['linked_bots'][0]['is_active']=True
+        else:
+            key={'third_strategy_amount':'base_amount','third_strategy_currency':'currency',
+                 'third_strategy_name':'name'}[bad]
+            first={'base_amount':'10','currency':'EUR','name':'Strategie A'}[key]
+            second={'base_amount':'20','currency':'USD','name':'Strategie B'}[key]
+            covering['data']['setups'][0]['linked_strategies'][0].pop(key,None)
+            narrow['data']['setups'][0]['linked_strategies'][0][key]=first
+            extra['data']['setups'][0]['linked_strategies'][0][key]=second
+        trace[0]['result']['results'].append(extra)
+    current=tuple(row for call in trace for row in call.get('result',{}).get('results',[]))
+    assert current_owner_source_conflicts(current,question=f['question']),bad
+    prepared=SimpleNamespace(locale='nl',proposal_analysis=None,previous_response=None,
+        response=SimpleNamespace(text='Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',
+            tool_trace=tuple(trace),turn_contract=f['turn_contract'],uses_previous_response=False))
+    answer=_minimal_read_answer(message=f['question'],prepared=prepared,owner_user_id=7,
+        conversation_id='public-repeated-owner-graph',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='clarification_required',answer.text
+    assert answer.reason=='current_owner_sources_conflict'
+    assert 'Wacht met bijkopen volgens dit plan' not in answer.text
+
+
+def test_legacy_missing_child_state_with_consistent_false_read_is_not_a_conflict():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    rows=[row for call in f['tool_trace'] for row in call.get('result',{}).get('results',[])]
+    subset=next(row for row in rows if row['scope']=='read_saved_setup_inventory'
+                and row['data']['asset_filter']=='AAPL')
+    subset['data']['setups'][0]['linked_bots'][0]['is_active']=False
+    assert not current_owner_source_conflicts(tuple(rows),question=f['question'])
+
+
+def test_omitted_then_equal_supplied_child_and_setup_values_do_not_conflict():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    rows=inventories()
+    third=deepcopy(rows[1])
+    for row in (rows[1],third):
+        parent=row['data']['setups'][0]
+        parent['dca_day']=3
+        parent['linked_bots'][0]['mode']='manual'
+        parent['linked_strategies'][0]['base_amount']='10.0'
+    rows[0]['data']['setups'][0].pop('dca_day',None)
+    rows[0]['data']['setups'][0]['linked_bots'][0].pop('mode',None)
+    rows[0]['data']['setups'][0]['linked_strategies'][0].pop('base_amount',None)
+    assert not current_owner_source_conflicts(tuple([*rows,third]),question='Wat zegt mijn AAPL/USD-plan? Lees alleen.')
+
+
+def test_distinct_saved_decision_ids_are_not_one_conflicting_event():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+    f=json.loads((Path(__file__).parent/'fixtures/cfo_generic_owner_covering_read_context.json').read_text())
+    rows=[row for call in f['tool_trace'] for row in call.get('result',{}).get('results',[])]
+    history=next(row for row in rows if row['scope']=='read_review_history')
+    other=deepcopy(history)
+    other['data']['latest_bot_decisions'][0].update(decision_id=9999,action='buy')
+    assert not current_owner_source_conflicts(tuple([*rows,other]),question=f['question'])

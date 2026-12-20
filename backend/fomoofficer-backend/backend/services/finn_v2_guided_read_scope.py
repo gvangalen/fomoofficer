@@ -1591,6 +1591,9 @@ def current_owner_source_conflicts(evidence, *, question=''):
                     expected={k:parent.get(k) for k in ('setup_id','symbol','pair','quote_currency','market_id')}
                     if any(k in child and (child[k]!=v or type(child[k]) is not type(v)) for k,v in expected.items()):
                         conflicts.add('child_parent')
+                    if (field=='linked_bots' and child.get('price_quote_currency') is not None
+                            and child['price_quote_currency']!=parent.get('quote_currency')):
+                        conflicts.add('child_parent')
                     if field=='linked_bots':
                         for actual in direct_bots:
                             if actual.get('bot_id') != child['bot_id']:
@@ -1609,8 +1612,50 @@ def current_owner_source_conflicts(evidence, *, question=''):
                                 conflicts.add('child_direct_identity');continue
                             if any(k in child and k in actual and (child[k]!=actual[k]
                                    or type(child[k]) is not type(actual[k]))
-                                   for k in ('strategy_id','mode','is_live','is_active','operational_status')):
+                                   for k in ('strategy_id','mode','is_live','is_active','operational_status','name','price_quote_currency')):
                                 conflicts.add('child_direct_state')
+    # Separate direct status reads are observations, not successive authority
+    # where the last one may silently replace a contradictory earlier one.
+    direct_states={}
+    relevant_actor_ids={key for field,key in actor_parents if field=='linked_bots'}
+    state_fields=('setup_id','strategy_id','symbol','pair','quote_currency','market_id',
+                  'name','price_quote_currency','is_live','is_active','mode','operational_status')
+    for actual in direct_bots:
+        bot_id=actual.get('bot_id')
+        if type(bot_id) is not int or bot_id not in relevant_actor_ids:
+            continue
+        known=direct_states.setdefault(bot_id,{})
+        for key in state_fields:
+            if key not in actual or actual[key] is None:
+                continue
+            value=(type(actual[key]),actual[key])
+            if key in known and known[key]!=value:
+                conflicts.add('direct_actor_state')
+            known.setdefault(key,value)
+    # A decision ID is one saved event across current owner reads.
+    decisions={}
+    for item in rows:
+        data=item['data'];scope=item.get('scope')
+        candidates=([data.get('latest_decision')] if scope=='read_bot_status' else
+            data.get('latest_bot_decisions') or [] if scope=='read_review_history' else [])
+        for decision in candidates:
+            if not isinstance(decision,dict):
+                continue
+            bot_id=decision.get('bot_id',data.get('bot_id'))
+            decision_id=decision.get('decision_id')
+            if (type(bot_id) is not int or bot_id not in relevant_actor_ids
+                    or type(decision_id) is not int or decision_id<=0):
+                continue
+            known=decisions.setdefault((bot_id,decision_id),{})
+            fields={key:decision[key] for key in ('action','decision_at','pair','symbol','market_id',
+                'is_live','setup_id','strategy_id') if key in decision and decision[key] is not None}
+            reason=decision.get('decision_reason') or decision.get('reason') or decision.get('safety_reason')
+            if reason is not None:fields['saved_reason']=reason
+            for key,value in fields.items():
+                typed=(type(value),value)
+                if key in known and known[key]!=typed:
+                    conflicts.add('saved_decision_state')
+                known.setdefault(key,typed)
     # Direct node observations belong to the same parent/instrument graph,
     # not merely to the source kind selected by one completing renderer.
     from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols
@@ -1618,17 +1663,61 @@ def current_owner_source_conflicts(evidence, *, question=''):
     parent_rows=[parent for item in rows if item.get('scope')=='read_saved_setup_inventory'
         and isinstance(item['data'].get('setups'),list) for parent in item['data']['setups']
         if id(parent) in authoritative_rows]
-    parents={}
+    parents={};known_parents={};known_children={}
+    child_fields=(('linked_bots','bot_id'),('linked_strategies','strategy_id'))
+    bot_fields=('strategy_id','is_live','mode','is_active','operational_status','name',
+                'price_quote_currency','setup_id','symbol','pair','quote_currency','market_id')
     for parent in parent_rows:
         sid=parent['setup_id']
-        prior=parents.get(sid)
-        if prior is not None:
-            # Compare shared saved fields in both complete observations. A
-            # legacy omitted field is unknown; a supplied changed field is a
-            # contradiction, including calendar, score condition and amount.
-            common={key:value for key,value in prior.items() if key in parent}
-            if not _account_plan_configuration_matches(common,parent):
-                conflicts.add('inventory_configuration')
+        known=known_parents.setdefault(sid,{})
+        common={key:value for key,value in known.items() if key in parent}
+        if not _account_plan_configuration_matches(common,parent):
+            conflicts.add('inventory_configuration')
+        for key,value in parent.items():
+            known.setdefault(key,value)
+        # A supplied empty child list is an absence claim. A missing legacy
+        # list is unknown. Accumulate the first supplied value per field so
+        # omitted, value A, value B is compared just like value A, value B.
+        for field,key in child_fields:
+            if field not in parent:
+                continue
+            children=parent[field]
+            if not isinstance(children,list):
+                conflicts.add('inventory_child_configuration');continue
+            observed={}
+            for child in children:
+                child_id=child.get(key) if isinstance(child,dict) else None
+                if type(child_id) is not int or child_id<=0 or child_id in observed:
+                    conflicts.add('inventory_child_configuration');continue
+                observed[child_id]=child
+            identity=(sid,field)
+            prior=known_children.get(identity)
+            if prior is None:
+                known_children[identity]={child_id:dict(child) for child_id,child in observed.items()}
+                continue
+            if prior.keys()!=observed.keys():
+                conflicts.add('inventory_child_configuration')
+            for child_id,child in observed.items():
+                if child_id not in prior:
+                    continue
+                saved=prior[child_id]
+                if field=='linked_bots':
+                    if any(type(saved[name]) is not type(child[name]) or saved[name]!=child[name]
+                           for name in bot_fields if name in saved and name in child
+                           and saved[name] is not None and child[name] is not None):
+                        conflicts.add('inventory_child_configuration')
+                else:
+                    common_child={name:value for name,value in saved.items() if name in child}
+                    if not _account_plan_configuration_matches(
+                            {'linked_strategies':[common_child]},child,strategy=True):
+                        conflicts.add('inventory_child_configuration')
+                    if any(type(saved[name]) is not type(child[name]) or saved[name]!=child[name]
+                           for name in ('setup_id','symbol','pair','quote_currency','market_id')
+                           if name in saved and name in child and saved[name] is not None and child[name] is not None):
+                        conflicts.add('inventory_child_configuration')
+                for name,value in child.items():
+                    if value is not None and (name not in saved or saved[name] is None):
+                        saved[name]=value
         parents.setdefault(sid,parent)
     strategy_parents={child['strategy_id']:parent for parent in parent_rows
         for child in (parent.get('linked_strategies') if isinstance(parent.get('linked_strategies'),list) else [])
@@ -1644,6 +1733,25 @@ def current_owner_source_conflicts(evidence, *, question=''):
                 if not _account_plan_configuration_matches({'linked_strategies':[common]},child,strategy=True):
                     conflicts.add('inventory_configuration')
             strategy_rows.setdefault(child['strategy_id'],child)
+    direct_nodes={}
+    for item in rows:
+        scope=item.get('scope');data=item['data']
+        key='setup_id' if scope=='read_active_setup' else 'strategy_id' if scope=='read_linked_strategy' else None
+        if key is None or type(data.get(key)) is not int or data[key]<=0:
+            continue
+        identity=(scope,data[key]);known=direct_nodes.setdefault(identity,{})
+        if known:
+            common={field:value for field,value in known.items() if field in data}
+            if not _account_plan_configuration_matches(
+                    {'linked_strategies':[common]} if scope=='read_linked_strategy' else common,
+                    data,strategy=scope=='read_linked_strategy'):
+                conflicts.add('direct_node_repeated')
+            if any(type(known[field]) is not type(data[field]) or known[field]!=data[field]
+                   for field in ('setup_id','strategy_id','symbol','pair','quote_currency','market_id')
+                   if field in known and field in data and known[field] is not None and data[field] is not None):
+                conflicts.add('direct_node_repeated')
+        for field,value in data.items():
+            known.setdefault(field,value)
     for item in rows:
         data=item['data'];scope=item.get('scope')
         if scope not in {'read_active_setup','read_linked_strategy'}:continue
