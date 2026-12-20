@@ -8,6 +8,14 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 User explicitly requested the six remaining faults repaired, fully validated/deployed and independently retested. Branch `codex/cfo-known-context-recovery-20261220`; [active scope](../operations/cfo-six-context-repair-goal-20261220.md). Local development has started; no frozen candidate or new acceptance. The source experiments and targeted results are not release gates yet. Mobile PR1790 retains main/deploy reservation; final mobile source must be integrated after its terminal handoff. Historical2157 evidence follows unchanged.
 
+## Six-context development correction — not a release candidate
+
+Pinned application `de288fc9f3563e43358fd7a3212fe935e7c51b1e` remains **NOT_ACCEPTED_SOURCE**: independent [QA](../operations/cfo-six-source-qa-de288fc9f.md) finds bot-valuation and explicit unknown-bot-name P2s; [Security](../operations/cfo-six-security-de288fc9f.md) / [Architecture](../operations/cfo-six-architecture-de288fc9f.md) confirm the valuation blocker. Full backend is **1 failed / 9,129 passed / 11 existing skips**, exit1: an original selected-parent safety test caught an inappropriate clarification-state override. No assertion was weakened. Complete canonical local worker command exited0:18/18contracts,28registry and all additional migration/SmartDCA/CalendarDCA/replay checks; artifact SHA256 `1e338b35d44f6232a1c51f5c367e5f2ead50028003504852f69701b3b62674ff`. That worker pass does not override red source/backend gates. No provider84 matrix was dispatched while blockers were known.
+
+Correction worktree/branch `codex/cfo-known-context-valuation-20261220` preserves de288 unchanged. It now respects selected-bot valuation flags/status, keeps supported registered cost separately, labels the portfolio valuation moment, rejects page fallback for an explicit bot name, propagates/caches the supplemental bot read and records its selector/status. Invalid selected-parent failures remain unavailable. New negative/positive controls and the previously failing selected-parent module pass **115 tests**, but fresh pinned source review/fullbackend/provider84/wholeworker/CI/deploy/liveQA remain required. The interim named-case test incorrectly modified a module constant after assigning its local question; that harness mistake is retained in the development log and corrected without assertion changes.
+
+Mobile1790 main/live `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` has been integrated locally; its terminal bounded mobile QA is complete. There is no new main/runtime candidate or deployment from this task. Other mobile draft work is excluded unless separately integrated through coordination.
+
 ## Active integrated candidate — TERMINAL_NOT_ACCEPTED
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.

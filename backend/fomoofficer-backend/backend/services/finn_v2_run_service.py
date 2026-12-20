@@ -2123,6 +2123,7 @@ def _minimal_read_answer(
     selected_bot_id = None
     partial_question = message
     if (facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent and not mutation_requested
+            and not FinnResponsesFrontDoor._has_explicit_bot_name(message)
             and getattr(prepared, "proposal_analysis", None) is None
             and type(owner_user_id) is int and owner_user_id > 0 and references
             and all(isinstance(ref, dict) and ref == references[0]
@@ -2134,20 +2135,24 @@ def _minimal_read_answer(
         bots = [item["data"] for item in current if item.get("scope") == "read_linked_bot"
                 and item.get("status") == "completed" and isinstance(item.get("data"), dict)
                 and type(item["data"].get("bot_id")) is int and item["data"]["bot_id"] == candidate]
-        if (len(named_pairs) == 1 and bots and all(bot == bots[0] for bot in bots)
-                and str(bots[0].get("pair") or bots[0].get("trading_pair") or "").upper()
-                != "/".join(next(iter(named_pairs)))):
+        named_pair = next(iter(named_pairs)) if len(named_pairs) == 1 else None
+        current_bot = bots[0] if bots and all(bot == bots[0] for bot in bots) else None
+        subject_asset = (str((current_bot or {}).get("symbol") or "").upper()
+                         or references[0].get("asset"))
+        if (named_pair and subject_asset == named_pair[0]
+                and (current_bot is None or str(current_bot.get("pair") or current_bot.get("trading_pair") or "").upper()
+                     != "/".join(named_pair))):
             selected_bot_id = candidate
             partial_question += f"\nBot {candidate}."
             result = FinnResponsesVerifiedAnswer("clarification_required",
-                f"Het genoemde scorepaar is niet als vaste markt van bot {candidate} bewezen. "
-                f"Wil je eerst de benchmarkkoppeling van bot {candidate} laten controleren?",
-                "workspace_bot_pair_unverified", current)
+                f"De gelezen bronnen verbinden het genoemde scorepaar nog niet eenduidig met bot {candidate}. "
+                f"Wil je eerst de eigen bronnen en benchmarkkoppeling van bot {candidate} laten controleren?",
+                "workspace_bot_pair_unverified" if current_bot else "workspace_bot_sources_unverified", current)
     recoverable = {"portfolio_acquisition_unverified", "saved_entity_type_unverified",
                    "price_relation_conflicts_with_source", "coach_source_incomplete",
-                   "selected_setup_portfolio_unverified", "bot_plan_lineage_unverified",
+                   "bot_plan_lineage_unverified",
                    "source_moment_conflicts_with_source", "turn_contract_mismatch", "workspace_bot_pair_unverified",
-                   "source_answer_unavailable"}
+                   "workspace_bot_sources_unverified", "source_answer_unavailable"}
     if (result.status not in {"unavailable", "clarification_required"}
             or not (result.reason in recoverable or str(result.reason or "").startswith("score_condition_"))
             or getattr(prepared, "proposal_analysis", None) is not None
@@ -2195,7 +2200,9 @@ def _minimal_read_answer(
         for line in known_read_facts(question, current, "nl", user_time_zone) if supported(line)))
     if not known:
         return result
-    if selected_bot_id is not None:
+    if FinnResponsesFrontDoor._has_explicit_bot_name(message):
+        question = "Welke opgeslagen bot bedoel je met de opgegeven naam? Ik gebruik daarvoor niet automatisch de bot van de geopende pagina."
+    elif selected_bot_id is not None:
         question = (f"Het genoemde scorepaar bewijst niet welk handelspaar bot {selected_bot_id} gebruikt. "
                     f"Wil je eerst de vaste markt en de benchmarkkoppeling van bot {selected_bot_id} laten controleren?")
     elif re.search(r"\b(?:order|uitgevoer\w*|koopvoorstel|kostprijs)\b", message, re.I):

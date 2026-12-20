@@ -2095,6 +2095,7 @@ class FinnResponsesFrontDoor:
         explicitly different asset always take precedence over that hint.
         """
         if (workspace_hints.get("page") != "/bot" or len(mentioned_assets) > 1
+                or self._has_explicit_bot_name(message)
                 or re.search(r"\b(?:ander(?:e|en)?|other|another|anderes?)\b", message, re.I)):
             return None
         raw_bot_id = workspace_hints.get("bot_id")
@@ -2151,8 +2152,16 @@ class FinnResponsesFrontDoor:
         return {"bot_id": bot_id}
 
     @staticmethod
+    def _has_explicit_bot_name(message: str) -> bool:
+        # A supplied name has its own owner resolution, including a not-found
+        # result. Neither known nor unknown names inherit a page ID.
+        return bool(re.search(
+            r"\bbot\s+(?:(?:genaamd|met\s+de\s+naam|called|named|namens)\b|[‘'\"“])",
+            message, re.I))
+
+    @staticmethod
     def _refers_to_open_bot(message: str) -> bool:
-        if re.search(r"\b(?:vergelijk\w*|compare\w*|vergleich\w*|ander(?:e|en)?|other|another)\b", message, re.I):
+        if FinnResponsesFrontDoor._has_explicit_bot_name(message) or re.search(r"\b(?:vergelijk\w*|compare\w*|vergleich\w*|ander(?:e|en)?|other|another)\b", message, re.I):
             return False
         return bool(
             re.search(r"\bmijn\s+(?:[\w/]+[-\s]+)?bot\b", message, re.I)
@@ -7033,8 +7042,11 @@ class FinnResponsesFrontDoor:
                 return False
             return bool(re.search(r"\b(deze|dit|die|genoemde|concept|voorstel|kaart|this|that|draft)\b", latest))
 
+        workspace_bot_supplement = None
+
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
             nonlocal selected, target_retry_used, relevance_retry_used, recommended_read_operation
+            nonlocal workspace_bot_supplement
             literal_owner_setup_choice_id = None
             if smart_dca_resumed and call.operation_id is not None:
                 return {"status": "unsupported", "reason": "smart_dca_read_only_continuation"}
@@ -8049,17 +8061,28 @@ class FinnResponsesFrontDoor:
                     # Preserve two referents: the user's explicit score pair
                     # and the owner-verified open bot. A quote selector must
                     # not silently replace an unbound legacy bot with another.
-                    selected_bot = workspace_selector or await self._workspace_bot_plan_selector(
-                        workspace_hints=workspace_hints, message=message, mentioned_assets=mentioned_assets)
+                    selected_bot = (workspace_selector or (workspace_bot_supplement or {}).get("selector")
+                        or await self._workspace_bot_plan_selector(
+                            workspace_hints=workspace_hints, message=message, mentioned_assets=mentioned_assets))
                     if selected_bot:
                         bot_call = replace(call, inputs=selected_bot,
                             read_tools=("read_linked_bot", "read_bot_status", "read_review_history"),
                             primary_read_tools=("read_linked_bot", "read_bot_status", "read_review_history"),
                             personal_context_reads=())
-                        selected_result = await self.reads(bot_call)
+                        if workspace_bot_supplement is None:
+                            workspace_bot_supplement = {"selector": selected_bot,
+                                "read_tools": list(bot_call.read_tools), "result": await self.reads(bot_call)}
+                        selected_result = workspace_bot_supplement["result"]
+                        statuses = (read_result.get("status"), selected_result.get("status"))
                         read_result = {**read_result,
+                            "status": ("completed" if all(status == "completed" for status in statuses)
+                                       else "partial" if any(status in {"completed", "partial"} for status in statuses)
+                                       else "unavailable"),
                             "results": [*(read_result.get("results") or []), *(selected_result.get("results") or [])],
-                            "workspace_bot_reference": {"bot_id": selected_bot["bot_id"], "owner_user_id": self.user_id}}
+                            "workspace_bot_read": {"selector": selected_bot,
+                                "read_tools": workspace_bot_supplement["read_tools"], "status": selected_result.get("status")},
+                            "workspace_bot_reference": {"bot_id": selected_bot["bot_id"], "owner_user_id": self.user_id,
+                                "asset": next(iter(mentioned_assets)) if len(mentioned_assets) == 1 else None}}
                 if call.name == "get_personal_asset_outlook" and len(mentioned_assets) == 1:
                     named_asset = next(iter(mentioned_assets))
                     workspace_symbol = str(

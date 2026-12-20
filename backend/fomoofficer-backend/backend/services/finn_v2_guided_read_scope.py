@@ -218,7 +218,7 @@ def verified_paper_asset_positions(bots: list[Any]) -> list[dict[str, Any]]:
         bot_id = row.get("bot_id")
         key = (symbol, bot_id)
         if (type(bot_id) is not int or bot_id <= 0 or key in seen
-                or row.get("valuation_status") != "available"
+                or row.get("valuation_status") != "available" or row.get("valuation_available") is not True
                 or type(qty) not in {int, float} or type(value) not in {int, float}
                 or not math.isfinite(qty) or not math.isfinite(value)
                 or qty < 0 or value < 0):
@@ -633,15 +633,19 @@ def known_read_facts(
             symbol = str(bot.get("symbol") or "").upper().split("/")[0]
             if (bot.get("is_live") is False and symbol
                     and (asset is None or symbol == asset)
-                    and all(type(n) in {int, float} and math.isfinite(n) and n >= 0 for n in (qty, value, cost))
+                    and all(type(n) in {int, float} and math.isfinite(n) and n >= 0 for n in (qty, cost))
                     and qty > 0):
                 from backend.services.finn_v2_coach_source_fallback import _money
-                facts.append(f"Voor Paper-bot {bot_id}: gelezen positiewaarde €{_money(value)}; "
-                             f"geregistreerde kostprijs €{_money(cost)}. Dit bewijst geen oorspronkelijke aankoop of orderkoppeling.")
-                valuation_moments = {data.get("valuation_as_of") for data in snapshots}
-                moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
-                          if len(valuation_moments) == 1 else None)
-                facts.append(f"Waarderingsmoment: {moment}." if moment else "Het waarderingsmoment is in deze uitlezing onbekend.")
+                valued = (bot.get("valuation_available") is True and bot.get("valuation_status") == "available"
+                          and type(value) in {int, float} and math.isfinite(value) and value >= 0)
+                value_text = f"gelezen positiewaarde €{_money(value)}; " if valued else "positiewaarde niet geverifieerd; "
+                facts.append(f"Voor Paper-bot {bot_id}: {value_text}geregistreerde kostprijs €{_money(cost)}. "
+                             "Dit bewijst geen oorspronkelijke aankoop of orderkoppeling.")
+                if valued:
+                    valuation_moments = {data.get("valuation_as_of") for data in snapshots}
+                    moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
+                              if len(valuation_moments) == 1 else None)
+                    facts.append(f"Paper-waardering op {moment}." if moment else "Het waarderingsmoment is in deze uitlezing onbekend.")
     named_assets = _read_asset_mentions(message)
     position_asset = pair.split("/", 1)[0] if pair else next(iter(named_assets)) if len(named_assets) == 1 else None
     if position_asset and re.search(r"positie|position|portefeuille|portfolio", message, re.I):

@@ -72,3 +72,16 @@ def test_partial_current_cost_remains_a_clarification_with_original_rejection():
     assert '€8,00' in answer.text and '€10,00' in answer.text
     assert '2026-12-18 14:20:00 CET' in answer.text
     assert 'niet bewezen' in answer.text
+
+
+@pytest.mark.parametrize('available,status',[(False,'unavailable'),(True,'missing_price'),(False,'available'),(None,'available')])
+def test_account_valuation_never_certifies_an_unavailable_bot_value(available,status):
+    rows=historical_rows()
+    portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio')
+    portfolio['bots'][0].update(valuation_available=available,valuation_status=status)
+    answer=checked_answer(B26,'Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',rows)
+    assert 'gelezen positiewaarde €8,00' not in answer.text
+    assert 'gelezen waarde van €8,00' not in answer.text
+    assert '€10,00' in answer.text and 'kostprijs' in answer.text
+    assert 'Paper-waardering op' not in answer.text
+    assert 'niet bewezen' in answer.text

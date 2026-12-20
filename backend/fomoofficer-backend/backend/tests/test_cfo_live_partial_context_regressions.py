@@ -217,7 +217,7 @@ def test_unavailable_score_is_not_used_to_fill_a_personal_plan_answer():
     assert 'scorevoorwaarde is vervuld' not in answer.text.casefold()
 
 
-@pytest.mark.parametrize('boundary', ['supported', 'foreign_owner', 'missing_selected', 'other_asset'])
+@pytest.mark.parametrize('boundary', ['supported', 'foreign_owner', 'missing_selected', 'partial_selected', 'other_asset', 'named_unknown', 'quoted_unknown'])
 def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different_bot(monkeypatch, boundary):
     """Exercise the real FrontDoor input seam; the fake supplies public owner reads only."""
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
@@ -226,6 +226,10 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     asset = 'ETH' if boundary == 'other_asset' else 'BTC'
     question = B18.replace('BTC', asset)
     rows = historical_rows()
+    if boundary == 'named_unknown':
+        question += ' Ik bedoel mijn bot genaamd OnbekendeRobot.'
+    if boundary == 'quoted_unknown':
+        question += ' Ik bedoel mijn bot ‘OnbekendeRobot’.'
     portfolio = next(r['data'] for r in rows if r['scope'] == 'read_portfolio')
     portfolio['bots'].append(dict(bot_id=129, symbol='BTC', is_live=False,
         is_active=True, mode='automatic', operational_status='active',
@@ -300,8 +304,8 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     async def read(call):
         calls.append(call)
         if call.inputs.get('bot_id') == 129:
-            if boundary in {'missing_selected', 'foreign_owner'}:
-                return dict(status='unavailable', results=[dict(scope=scope,
+            if boundary in {'missing_selected', 'partial_selected', 'foreign_owner'}:
+                return dict(status='partial' if boundary == 'partial_selected' else 'unavailable', results=[dict(scope=scope,
                     status='unavailable', data=None) for scope in call.read_tools])
             selected = {
                 'read_linked_bot': dict(legacy_bot, setup_id=19, symbol='BTC', pair=None,
@@ -329,7 +333,7 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     resolved = asyncio.run(front._workspace_bot_plan_selector(
         workspace_hints=dict(page='/bot', symbol='BTC', bot_id=129),
         message=question, mentioned_assets={asset}))
-    assert resolved == (None if boundary in {'foreign_owner', 'other_asset'} else dict(bot_id=129))
+    assert resolved == (None if boundary in {'foreign_owner', 'other_asset', 'named_unknown', 'quoted_unknown'} else dict(bot_id=129))
     prepared = asyncio.run(front.run(message=question, instructions=front._model_led_instructions('nl'),
         conversation_context={}, verified_asset='BTC',
         workspace_hints=dict(page='/bot', symbol='BTC', bot_id=129)))
@@ -341,9 +345,26 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
         user_time_zone='Europe/Amsterdam', owner_user_id=7, conversation_id='public-six-bot-context')
     assert answer.text != wrong
     assert 'gepauzeerd in handmatige modus' not in answer.text or '304' in answer.text
+    supplemental = [call for call in prepared.response.tool_trace
+                    if (call.get('result') or {}).get('workspace_bot_read')]
+    if boundary in {'missing_selected', 'partial_selected'}:
+        assert supplemental
+        for call in supplemental:
+            result = call['result']
+            assert result['status'] == 'partial'
+            assert result['workspace_bot_read']['selector'] == {'bot_id':129}
+            assert result['workspace_bot_read']['status'] == ('partial' if boundary == 'partial_selected' else 'unavailable')
+        assert answer.status == 'clarification_required' and '129' in answer.text
+        assert '41,7' in answer.text or '41.7' in answer.text
+    if boundary in {'supported', 'missing_selected', 'partial_selected'}:
+        assert sum(call.inputs.get('bot_id') == 129 for call in calls) == 1
     if boundary != 'supported':
         assert legacy_decision['decision_reason'] not in answer.text
         assert 'bot 129 (BTC/EUR)' not in answer.text
+        if boundary in {'named_unknown', 'quoted_unknown'}:
+            assert not supplemental
+            assert answer.reason not in {'workspace_bot_pair_unverified', 'workspace_bot_sources_unverified'}
+            assert 'opgegeven naam' in answer.text
         return
     assert '129' in answer.text, (answer.status, answer.reason, answer.text)
     assert any(word in answer.text.casefold() for word in ('hold', 'wachten', 'geen order'))
