@@ -117,9 +117,13 @@ def test_historical_same_bot_asset_fill_lookup_keeps_unknown_pair_before_limit()
             sql = str(query)
             assert "o.bot_id=CAST(:bot_id AS BIGINT)" in sql
             assert "UPPER(tm.quote_currency) END)=CAST(:quote_currency AS TEXT)" in sql
-            assert "e.created_at AS executed_at" in sql
-            assert "e.created_at >= CAST(:executed_from AS TIMESTAMPTZ)" in sql
-            assert "e.created_at < CAST(:executed_until AS TIMESTAMPTZ)" in sql
+            assert "fill_ledger.last_ts AS executed_at" in sql
+            assert "e.created_at AS execution_recorded_at" in sql
+            assert "ORDER BY executed_at DESC NULLS LAST, e.created_at DESC, e.id DESC" in sql
+            assert "(fill_ledger.last_ts AT TIME ZONE 'UTC') >= CAST(:executed_from AS TIMESTAMPTZ)" in sql
+            assert "e.created_at >= CAST(:executed_from" not in sql
+            assert "(fill_ledger.last_ts AT TIME ZONE 'UTC') < CAST(:executed_until AS TIMESTAMPTZ)" in sql
+            assert "e.created_at < CAST(:executed_until" not in sql
             assert "fill_ledger.ts >=" not in sql
             assert "SPLIT_PART(o.symbol, '/', 1) AS symbol" in sql
             assert "NULLIF(UPPER(SPLIT_PART(o.symbol, '/', 2)), '')" in sql

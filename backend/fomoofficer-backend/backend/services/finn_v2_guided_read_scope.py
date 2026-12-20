@@ -696,8 +696,7 @@ def known_read_facts(
                 parent = parent_rows[0]
                 children = [child for child in parent.get("linked_bots") or [] if isinstance(child, dict)
                             and type(child.get("bot_id")) is int and child["bot_id"] == bot_id
-                            and type(child.get("strategy_id")) is int and child["strategy_id"] == source_bot["strategy_id"]
-                            and child.get("is_live") is False]
+]
                 strategies = [child for child in parent.get("linked_strategies") or [] if isinstance(child, dict)
                               and type(child.get("strategy_id")) is int and child["strategy_id"] == source_bot["strategy_id"]]
                 direct_parents = [item["data"] for item in rows if item.get("scope") == "read_active_setup"
@@ -733,7 +732,10 @@ def known_read_facts(
                         coherent_instrument = coherent_instrument and len(parts) == 2 and parts[0] == symbol and parts[1] in allowed_quotes
                         if coherent_instrument and declared["quote_currency"]:
                             coherent_instrument = parts[1] == declared["quote_currency"][0]
-                if (coherent_names and coherent_identity and same_asset and coherent_instrument and len(children) == len(strategies) == 1
+                if (coherent_names and coherent_identity and same_asset and coherent_instrument
+                        and all(type(child.get("strategy_id")) is int and child["strategy_id"] == source_bot["strategy_id"]
+                                and child.get("is_live") is False for child in children)
+                        and len(children) == len(strategies) == 1
                         and parent.get("name") and strategies[0].get("name")):
                     from backend.services.finn_v2_coach_evidence_plan import safe_setup_choice_name
                     facts.append(f"De huidige opgeslagen koppeling van Paper-bot {bot_id} is setup "
@@ -742,7 +744,10 @@ def known_read_facts(
                                  "Deze ouderkoppeling bewijst geen historisch orderpaar of benchmarkkoppeling.")
                     from backend.services.finn_v2_coach_evidence_plan import _saved_score_bound
                     lower, upper = (_saved_score_bound(parent.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
-                    if lower is not None and upper is not None and lower <= upper:
+                    coherent_bounds = all(
+                        tuple(_saved_score_bound(member.get(key)) for key in ("min_benchmark_score", "max_benchmark_score")) == (lower, upper)
+                        for member in direct_parents)
+                    if lower is not None and upper is not None and lower <= upper and coherent_bounds:
                         facts.append(f"De opgeslagen benchmarkvoorwaarde van dit ouderplan is {lower:g}–{upper:g}. "
                                      "Dit vergelijkt de afzonderlijk gelezen score niet met een onbevestigde botbenchmark.")
         fill_groups = {}
@@ -773,6 +778,8 @@ def known_read_facts(
                 label = "Paper-uitvoeringsboeking" if fill.get("execution_time_basis") == "paper_order_ledger_last_execute" else "Paper-uitvoering"
                 facts.append(f"In deze lezing staat een afzonderlijke {label} van bot {bot_id} "
                              f"voor €{_money(Decimal(amount.replace(',', '.')))} op {at}, {link} en {market}.")
+                if fill.get("execution_time_zone_verified") is False:
+                    facts.append("De boekingsklok wordt volgens de bestaande UTC-conventie gelezen; de oorspronkelijke tijdzone is niet afzonderlijk bewezen. Dit is geen bewezen beursuitvoeringstijd.")
                 recorded = _source_moment(fill.get("execution_recorded_at"), user_time_zone)
                 if recorded:
                     facts.append(f"Het uitvoeringsrecord van bot {bot_id} is geregistreerd op {recorded}; "
@@ -1714,12 +1721,6 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
             evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-planvoorwaarden{bot_reference}? Lees alleen.',
             selected_setup_id=parent['setup_id'],user_time_zone=user_time_zone)
         if body:
-            if kind == 'held_position' and re.search(r"automatische\s+stop|stopbescherming|actieve\s+stoporder", resolution.get('question') or '', re.I):
-                body = body.rsplit('Volgende controle:', 1)[0].rstrip()
-                body += ("\nDeze bronlezing bevestigt geen automatische stopbescherming. Een stopniveau in een plan "
-                         "bewijst op zichzelf geen actieve stoporder of de valuta daarvan."
-                         "\nVolgende controle: controleer voor deze bestaande positie of er daadwerkelijk een stoporder actief is "
-                         "en in welke valuta het stopniveau geldt, voordat je van automatische bescherming uitgaat.")
             if kind=='score_snapshot_fit':
                 body=body.rsplit('Volgende controle:',1)[0].rstrip()
                 return ('Een nieuw uitleesmoment bewijst niet dat alle indicatoren opnieuw zijn waargenomen. '

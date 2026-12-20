@@ -1870,7 +1870,7 @@ class FinnResponsesFrontDoor:
             "it is absent, explicitly say the saved numeric score is unavailable; "
             "do not fill it from a later current score. "
             "For Paper fills, keep execution_recorded_at, order_created_at/order_updated_at and "
-            "ledger_first_execution_at/ledger_last_execution_at separate. execution_time_basis declares "
+            "ledger_first_execution_at/ledger_last_execution_at separate. If execution_time_zone_verified is false, explicitly qualify the legacy UTC convention: original timezone is unproved, never a proved exchange execution time. execution_time_basis declares "
             "whether executed_at is an owner/order-bound Paper-ledger event; an execution-record creation "
             "time is not a trade event. source=unlinked means no decision link, not proof of manual origin. "
             "Never infer a manual action, historical market or advice-to-fill link from a missing decision ID. "

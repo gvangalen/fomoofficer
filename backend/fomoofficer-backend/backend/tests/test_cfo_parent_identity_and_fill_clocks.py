@@ -102,3 +102,67 @@ def test_paper_fill_adapter_separates_record_and_ledger_clocks(ledger_event):
     assert observed['executed_at']==(order_at.isoformat() if ledger_event else None)
     assert observed['execution_time_basis']==('paper_order_ledger_last_execute' if ledger_event else 'execution_event_time_unverified')
     assert observed['pair'] is None and observed['market_id'] is None
+
+
+@pytest.mark.parametrize('direct_lower,expect_band', [(90,True),('90.0',True),(45,False),(None,False),('invalid',False)])
+def test_legacy_parent_band_requires_same_id_direct_bounds(direct_lower,expect_band):
+    rows=known_rows()
+    linked=next(r['data'] for r in rows if r['scope']=='read_linked_bot')
+    linked.update(symbol='BTC',pair=None,quote_currency=None,market_id=None)
+    direct=next(r['data'] for r in rows if r['scope']=='read_active_setup')
+    direct['min_benchmark_score']=direct_lower
+    lines=known_read_facts('Waarom mist bot 304 een benchmark bij mijn BTC/EUR-plan?',tuple(rows),'nl','Europe/Amsterdam')
+    assert any('huidige opgeslagen koppeling van Paper-bot 304' in line for line in lines)
+    assert any('benchmarkvoorwaarde van dit ouderplan' in line for line in lines) is expect_band
+
+
+def test_completed_read_boundary_keeps_stop_question_for_other_renderers(monkeypatch):
+    import backend.services.finn_v2_run_service as service
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+    rows=position_reads(sibling_active=False)
+    prepared=prepared_read(B27,'Wacht met bijkopen volgens de voorwaarden van je plan.',[
+        dict(name='get_active_plan_and_strategy',result=dict(status='completed',results=rows))])
+    # This is the successful output of a different checked renderer: the
+    # outer read boundary must cover the question independently of its path.
+    # A factual renderer has already checked its own source contract.
+    prepared.response.turn_contract={}
+    checked=FinnResponsesVerifiedAnswer('completed',prepared.response.text,None,tuple(rows))
+    monkeypatch.setattr(service,'_checked_minimal_read_answer',lambda **kwargs:checked)
+    answer=service._minimal_read_answer(message=B27,prepared=prepared,owner_user_id=7,
+        conversation_id='other-completed-renderer',user_time_zone='Europe/Amsterdam')
+    assert answer.status=='completed'
+    assert 'Wacht met bijkopen' in answer.text
+    assert 'bevestigt geen automatische stopbescherming' in answer.text
+    assert 'stoporder actief' in answer.text.rsplit('Volgende controle:',1)[-1]
+    assert 'valuta' in answer.text.rsplit('Volgende controle:',1)[-1]
+
+
+@pytest.mark.parametrize('bad_edge',[dict(strategy_id=999),dict(is_live=True),dict(strategy_id=None)])
+def test_legacy_parent_keeps_all_selected_bot_observations(bad_edge):
+    rows=known_rows()
+    linked=next(r['data'] for r in rows if r['scope']=='read_linked_bot')
+    linked.update(symbol='BTC',pair='BTC/EUR',quote_currency='EUR',market_id=22)
+    parent=next(r['data']['setups'][0] for r in rows if r['scope']=='read_saved_setup_inventory')
+    parent['linked_bots'].append({**parent['linked_bots'][0],**bad_edge})
+    question='Mijn BTC/EUR-score is beschikbaar, waarom mist bot 304 zijn benchmark? Wat betekent dit voor mijn plan? Lees alleen.'
+    answer=checked_answer(question,'Ik kan dit nog niet onderbouwen met betrouwbare gegevens.',rows)
+    assert 'huidige opgeslagen koppeling van Paper-bot 304' not in answer.text
+    assert 'benchmarkvoorwaarde van dit ouderplan' not in answer.text
+    assert '€8' in answer.text and 'BTC/EUR' in answer.text
+
+
+@pytest.mark.parametrize('claim',['Je stoporder is actief en beschermt de positie automatisch.',
+    'Je bent automatisch beschermd.','Je stop is ingesteld.'])
+def test_stop_question_does_not_keep_unverified_active_protection(monkeypatch,claim):
+    import backend.services.finn_v2_run_service as service
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+    rows=position_reads(sibling_active=False)
+    prepared=prepared_read(B27,claim,[dict(name='get_active_plan_and_strategy',result=dict(status='completed',results=rows))])
+    prepared.response.turn_contract={}
+    checked=FinnResponsesVerifiedAnswer('completed',claim,None,tuple(rows))
+    monkeypatch.setattr(service,'_checked_minimal_read_answer',lambda **kwargs:checked)
+    answer=service._minimal_read_answer(message=B27,prepared=prepared,owner_user_id=7,
+        conversation_id='unsafe-stop-renderer',user_time_zone='Europe/Amsterdam')
+    assert claim not in answer.text
+    assert 'bevestigt geen automatische stopbescherming' in answer.text
+    assert 'stoporder actief' in answer.text

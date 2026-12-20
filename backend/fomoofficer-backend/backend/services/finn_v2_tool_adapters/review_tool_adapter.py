@@ -687,6 +687,9 @@ class ReviewToolAdapter:
                         for key in ("execution_recorded_at", "order_created_at", "order_updated_at",
                                     "ledger_first_execution_at", "ledger_last_execution_at")
                     }
+                    # Legacy naive timestamps have no per-row zone attestation.
+                    clock_fields["execution_time_zone_verified"] = False
+                    clock_fields["execution_time_zone_basis"] = "legacy_naive_utc_convention"
                     clock_fields["execution_time_basis"] = ("paper_order_ledger_last_execute" if at
                                                             else "execution_event_time_unverified")
                 paper_fills.append({

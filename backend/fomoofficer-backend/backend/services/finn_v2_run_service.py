@@ -2112,6 +2112,46 @@ def _minimal_read_answer(
                     for clause in re.split(r"[.!?;]\s*", message) if clause.strip()]
     mutation_requested = any(clause.financial_execution_intent
         or clause.action_polarity not in {"read", "evaluate"} for clause in clause_facts)
+    from backend.services.finn_v2_guided_read_scope import known_read_facts
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+    from backend.services.finn_v2_turn_contract import turn_contract_gap
+
+    def supported(text):
+        return (portfolio_cost_wording_gap(text, current) is None
+                and saved_score_condition_answer_gap(question=message, answer=text, evidence=current) is None
+                and current_source_moments_supported(text, current, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(text, current, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(text, current)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(text, current, user_message=message)
+                and FinnResponsesAnswerVerifier._amounts_supported(answer=text, message=message, previous_answer="", evidence=current)
+                and FinnResponsesAnswerVerifier._currency_units_supported(answer=text, message=message, previous_answer="", evidence=current))
+
+    # All successful read renderers share the explicit risk-question coverage.
+    # A configured stop level never proves a live stop order or its currency.
+    from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
+    if (result.status == "completed" and getattr(prepared, "proposal_analysis", None) is None
+            and facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent
+            and not mutation_requested and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            and current_position_plan_request(message)
+            and re.search(r"automatische\s+stop|stopbescherming|actieve\s+stoporder", message, re.I)):
+        # No tool in this read contract attests an active stop order. Remove
+        # stop/protection sentences from any renderer before adding the typed
+        # uncertainty; a disclaimer must not preserve a contradictory claim.
+        original = result.text.rsplit("Volgende controle:", 1)[0].rstrip()
+        text = " ".join(part.strip() for part in re.split(r"(?<=[.!?])\s+|\n", original)
+            if part.strip() and not re.search(r"\bstop\w*|\bbescherm\w*", part, re.I))
+        text += ("\nDeze bronlezing bevestigt geen automatische stopbescherming. Een stopniveau in een plan "
+                 "bewijst op zichzelf geen actieve stoporder of de valuta daarvan."
+                 "\nVolgende controle: controleer voor deze bestaande positie of er daadwerkelijk een stoporder actief is "
+                 "en in welke valuta het stopniveau geldt, voordat je van automatische bescherming uitgaat.")
+        if supported(text) and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True) is None:
+            result = replace(result, text=text)
+        else:
+            result = replace(result, status="clarification_required", text="Welke actieve stoporder en stopvaluta wil je voor deze positie laten controleren?",
+                reason="stop_protection_unverified")
     if result.status == "completed" and result.text.strip() in {
         "Ik kan dit nog niet onderbouwen met betrouwbare gegevens.",
         "Ik kan de bronmomenten in dit antwoord niet verifiëren.",
@@ -2149,7 +2189,7 @@ def _minimal_read_answer(
                 f"De gelezen bronnen verbinden het genoemde scorepaar nog niet eenduidig met bot {candidate}. "
                 f"Wil je eerst de eigen bronnen en benchmarkkoppeling van bot {candidate} laten controleren?",
                 "workspace_bot_pair_unverified" if current_bot else "workspace_bot_sources_unverified", current)
-    recoverable = {"portfolio_acquisition_unverified", "saved_entity_type_unverified",
+    recoverable = {"stop_protection_unverified", "portfolio_acquisition_unverified", "saved_entity_type_unverified",
                    "price_relation_conflicts_with_source", "coach_source_incomplete",
                    "bot_plan_lineage_unverified",
                    "source_moment_conflicts_with_source", "turn_contract_mismatch", "workspace_bot_pair_unverified",
@@ -2163,23 +2203,6 @@ def _minimal_read_answer(
             or not str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
             or not set(facts.explicit_entities) & {"plan", "setup", "strategy", "portfolio", "bot"}):
         return result
-    from backend.services.finn_v2_guided_read_scope import known_read_facts
-    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
-    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
-    from backend.services.finn_v2_turn_contract import turn_contract_gap
-
-    def supported(text):
-        return (portfolio_cost_wording_gap(text, current) is None
-                and saved_score_condition_answer_gap(question=message, answer=text, evidence=current) is None
-                and current_source_moments_supported(text, current, question=message,
-                    typed_recovery=True, user_time_zone=user_time_zone)
-                and FinnResponsesAnswerVerifier._saved_entity_type_supported(text, current, user_message=message)
-                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(text, current)
-                and FinnResponsesAnswerVerifier._price_relation_claim_supported(text, current, user_message=message)
-                and FinnResponsesAnswerVerifier._amounts_supported(answer=text, message=message, previous_answer="", evidence=current)
-                and FinnResponsesAnswerVerifier._currency_units_supported(answer=text, message=message, previous_answer="", evidence=current))
-
     source_questions = [partial_question]
     from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG
     assets = positive_catalog_symbol_mentions(message)
@@ -2219,6 +2242,8 @@ def _minimal_read_answer(
     elif selected_bot_id is not None:
         question = (f"Het genoemde scorepaar bewijst niet welk handelspaar bot {selected_bot_id} gebruikt. "
                     f"Wil je eerst de vaste markt en de benchmarkkoppeling van bot {selected_bot_id} laten controleren?")
+    elif result.reason == "stop_protection_unverified":
+        question = "Welke actieve stoporder en stopvaluta wil je voor deze positie laten controleren?"
     elif owner_position_subject:
         question = "Wil je eerst de actuele voorwaarden en botstatus bij de geregistreerde positie laten controleren?"
     elif re.search(r"\b(?:order|uitgevoer\w*|koopvoorstel|kostprijs)\b", message, re.I):
