@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen eb56 source review — NOT CLEARED; claim-side owner correction
+
+The immutable `eb56f744467cdc0d917f32add36be23dc1ebe78f` source passed 2,291 CFO and 1,229 existing responses runtime tests. Independent [QA](../operations/cfo-context-parity-source-qa-eb56f7444.md) found no separate blocker, but [Security/Architecture](../operations/cfo-context-parity-security-architecture-eb56f7444.md) showed that a model answer could attribute the verified AAPL USD strategy basis amount to a different setup, strategy, bot or Live mode. `codex/cfo-provider100-claim-actor-proof` corrects that claim-side identity in isolation. No independent review, full successor gates, provider run, PR, deployment or live acceptance is claimed for this new correction.
+
 ### Frozen 1025 source review — NOT CLEARED; isolated owner-subject correction
 
 The immutable `1025ce5be55d93563ab861fa7c0a6ae4fbf12465` correction has independent [QA](../operations/cfo-context-parity-source-qa-1025ce5be.md) **NO_BLOCKER_SOURCE**, but [Security/Architecture](../operations/cfo-context-parity-security-architecture-1025ce5be.md) found one P2: a USD strategy basis amount could be attributed to another requested asset. `codex/cfo-provider100-strategy-owner-proof` adds a current owner setup/strategy/request-subject proof in an isolated successor. Exact local source tests on the final correction passed **2,291 CFO tests** and **1,229 original responses runtime tests**; these are development checks only. The earlier 1025 results and dirty red runs remain recorded. No independent review, full successor gates, provider run, PR, deployment or live acceptance is claimed for this new correction.

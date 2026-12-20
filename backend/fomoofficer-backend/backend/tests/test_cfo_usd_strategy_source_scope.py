@@ -45,6 +45,31 @@ def test_current_owner_aapl_strategy_amount_can_be_read_in_usd():
     by_bot = _answer("Wat is het basisbedrag van mijn Paper-bot 7953? Lees alleen.",
         "Het basisbedrag van mijn Paper-bot 7953 is $10.", _trace())
     assert by_bot.status == "completed", (by_bot.reason, by_bot.text)
+    named = _answer("Wat is de basisinleg van mijn AAPL-strategie? Lees alleen.",
+        "De basisinleg van strategie ‘Quality AAPL USD Rustig plan Strategie’ is $10.", _trace())
+    assert named.status == "completed", (named.reason, named.text)
+
+
+@pytest.mark.parametrize("draft", [
+    "De basisinleg van mijn strategie ‘Ander AAPL plan’ is $10.",
+    "De basisinleg van strategie #999 is $10.",
+    "De basisinleg van setup #999 is $10.",
+    "De basisinleg van setup ID 999 is $10.",
+    "De basisinleg van bot 999 is $10.",
+    "De basisinleg van bot met ID 999 is $10.",
+    "De basisinleg van mijn Live-bot 7953 is $10.",
+])
+def test_claim_side_actor_must_match_requested_owner_graph(draft):
+    question = "Wat is het opgeslagen basisbedrag van mijn AAPL-strategie? Lees alleen."
+    answer = _answer(question, draft, _trace())
+    assert answer.status != "completed" or answer.text != draft
+
+
+def test_question_and_answer_must_bind_the_same_explicit_paper_bot():
+    question = "Wat is het basisbedrag van mijn Paper-bot 7953? Lees alleen."
+    wrong = "Het basisbedrag van bot 999 is $10."
+    answer = _answer(question, wrong, _trace())
+    assert answer.status != "completed" or answer.text != wrong
 
 
 @pytest.mark.parametrize("question,draft", [

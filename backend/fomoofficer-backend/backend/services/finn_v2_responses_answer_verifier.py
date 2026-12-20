@@ -2406,13 +2406,16 @@ class FinnResponsesAnswerVerifier:
                 or (requested_pairs and requested_pairs != {(asset, setup["quote_currency"])})
                 or (claimed_pairs and claimed_pairs != {(asset, setup["quote_currency"])})):
             return False
-        ids = [(kind.lower(), int(number)) for kind, number in re.findall(
-            r"\b(setup|plan|strategie|strategy)\s*#?\s*(\d+)\b", user_message, re.I)]
+        ids = [(kind.lower(), int(number)) for text in (user_message, clause)
+            for kind, number in re.findall(
+                r"\b(setup|plan|strategie|strategy)\s*(?:id\s*|#\s*)?(\d+)\b", text, re.I)]
         if any(number != (strategy_id if kind in {"strategie", "strategy"} else sid)
                for kind, number in ids):
             return False
         names = [name for name in (setup.get("name"), strategy.get("name")) if isinstance(name, str) and name.strip()]
-        quoted = re.findall(r"\b(?:setup|plan|strategie|strategy)\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']", user_message, re.I)
+        quoted = [name for text in (user_message, clause) for name in re.findall(
+            r"\b(?:setup|plan|strategie|strategy)\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']",
+            text, re.I)]
         if any(" ".join(name.casefold().split()) not in {" ".join(known.casefold().split()) for known in names}
                for name in quoted):
             return False
@@ -2423,21 +2426,41 @@ class FinnResponsesAnswerVerifier:
             for member in [parent, *(parent.get("linked_strategies") or [])]
             if isinstance(member, dict)]
         mentioned_names = [row.get("name") for row in strategy_rows + setups
-            if isinstance(row.get("name"), str) and row["name"].casefold() in user_message.casefold()]
+            if isinstance(row.get("name"), str)
+            and any(row["name"].casefold() in text.casefold() for text in (user_message, clause))]
         mentioned_names.extend(name for name in inventory_names
-            if isinstance(name, str) and name.casefold() in user_message.casefold())
+            if isinstance(name, str)
+            and any(name.casefold() in text.casefold() for text in (user_message, clause)))
         if mentioned_names and any(name not in names for name in mentioned_names):
             return False
-        bot_ids = positive_bot_ids(user_message)
-        mode = (False if re.search(r"\bPaper[-\s]*bot\b", user_message, re.I)
-                else True if re.search(r"\bLive[-\s]*bot\b", user_message, re.I) else None)
-        bot_names = re.findall(r"\bbot\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']", user_message, re.I)
-        if bot_ids or mode is not None or bot_names:
+        # A question certifies the subject; the answer must describe that
+        # same subject. Raw claim IDs include even negated/extra actors so a
+        # model cannot append an unsupported owner and keep the USD amount.
+        requested_bot_ids = positive_bot_ids(user_message)
+        request_has_subject = bool(requested_assets or requested_pairs or requested_bot_ids
+            or re.search(r"\b(?:setup|plan|strategie|strategy)\s*(?:id\s*|#\s*)?\d+\b", user_message, re.I)
+            or re.search(r"\b(?:setup|plan|strategie|strategy|bot)\s+(?:genaamd\s+|named\s+)?[\"“‘']", user_message, re.I)
+            or any(isinstance(name, str) and name.casefold() in user_message.casefold()
+                   for name in inventory_names + names)
+            or re.search(r"\b(?:Paper|Live)[-\s]*bot\b", user_message, re.I))
+        if not request_has_subject:
+            return False
+        claim_bot_ids = {int(number) for number in re.findall(
+            r"\bbot\s*(?:(?:met\s+)?id\s*|#\s*)?(\d+)\b", clause, re.I)}
+        bot_ids = requested_bot_ids | claim_bot_ids
+        modes = {mode for text in (user_message, clause)
+            for mode, pattern in ((False, r"\bPaper[-\s]*bot\b"),
+                                  (True, r"\bLive[-\s]*bot\b"))
+            if re.search(pattern, text, re.I)}
+        bot_names = [name for text in (user_message, clause) for name in re.findall(
+            r"\bbot\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']", text, re.I)]
+        if bot_ids or modes or bot_names:
             linked = [row["data"] for row in evidence
                 if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
                 and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == sid
                 and row["data"].get("strategy_id") == strategy_id]
-            if (len(bot_ids) > 1 or not linked or any(row != linked[0] for row in linked[1:])
+            if (len(bot_ids) > 1 or len(modes) > 1 or not linked
+                    or any(row != linked[0] for row in linked[1:])
                     or bot_ids and linked[0].get("bot_id") not in bot_ids
                     or bot_names and any(" ".join(name.casefold().split()) !=
                                          " ".join(str(linked[0].get("name") or "").casefold().split())
@@ -2446,10 +2469,8 @@ class FinnResponsesAnswerVerifier:
                     or linked[0].get("symbol") != asset
                     or linked[0].get("market_id") != setup.get("market_id")):
                 return False
-            if mode is not None and linked[0].get("is_live") is not mode:
+            if modes and linked[0].get("is_live") is not next(iter(modes)):
                 return False
-        elif not requested_assets and not requested_pairs and not ids and not quoted and not mentioned_names:
-            return False
         return True
 
     @staticmethod
