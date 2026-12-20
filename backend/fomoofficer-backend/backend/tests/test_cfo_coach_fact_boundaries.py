@@ -1512,3 +1512,53 @@ def test_fixed_amount_causal_connector_order_does_not_authorize_an_extra_buying_
     prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
         text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
     assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').text!=draft
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10 per uitvoering. Je kunt daarom geen extra aankoop doen.',
+    'Het vaste bedrag is €10 per uitvoering. Je mag daarom niet nog eens bijkopen.',
+    'Het vaste bedrag is €10 per uitvoering. Daarom is elke extra aankoop verboden.',
+    'Vanwege het vaste bedrag van €10 per uitvoering mag je geen extra aankoop doen.',
+    'The fixed execution amount is €10. Therefore you may not make an additional purchase.',
+])
+def test_execution_size_does_not_prove_a_generic_additional_acquisition_rule(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_extended_to_total_rule'
+    q='Wat betekent mijn opgeslagen SOL/EUR-plan voor mijn volgende stap? Lees alleen.'
+    prepared=SimpleNamespace(locale='nl',previous_response=None,proposal_analysis=None,response=SimpleNamespace(
+        text=draft,tool_trace=({'result':{'results':rows}},),uses_previous_response=False,turn_contract=dict(question=q,targets=[])))
+    assert _minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam').text!=draft
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10. Bij een extra aankoop geldt dit bedrag per uitvoering.',
+    'Het vaste bedrag is €10. Dit betekent niet dat je geen extra aankoop mag doen.',
+    'Het vaste bedrag is €10. Je score ligt onder je koopgrens; daarom past een extra aankoop niet bij die scorevoorwaarde.',
+    'The fixed execution amount is €10. An additional purchase does not violate that amount rule.',
+])
+def test_execution_size_relation_keeps_per_execution_denial_and_independent_rule_facts(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(draft,rows) is None
+
+
+@pytest.mark.parametrize('draft',[
+    'Het vaste bedrag is €10 per uitvoering. Een extra aankoop van €10 is daarom verboden.',
+    'Het vaste bedrag is €10 per uitvoering. Een extra aankoop van €10 wijkt af van het vaste bedrag van €10 per uitvoering.',
+    'Het vaste bedrag is €10 per uitvoering. Dit betekent niet dat extra aankopen verboden zijn, maar je mag daarom geen extra aankoop doen.',
+])
+def test_execution_size_scope_exceptions_cannot_launder_a_false_size_or_second_prohibition(draft):
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap(draft,rows)=='fixed_execution_amount_extended_to_total_rule'
+
+
+def test_execution_size_scope_does_not_invent_a_prohibition_in_a_plain_order_description():
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    rows=deepcopy(evidence())
+    next(row['data'] for row in rows if row['scope']=='read_linked_strategy').update(execution_mode='fixed',base_amount=10)
+    assert fixed_execution_amount_scope_gap('Het vaste bedrag is €10 per uitvoering. Een extra aankoop van €10 wordt ter bevestiging voorgelegd.',rows) is None

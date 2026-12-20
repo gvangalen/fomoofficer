@@ -1910,9 +1910,11 @@ def render_selected_setup_read_recovery(*, question, evidence, contract, locale=
 
 def fixed_execution_amount_scope_gap(answer,evidence):
     """A per-execution fixed amount does not prove a cumulative buying ban."""
-    if not any(row.get('scope')=='read_linked_strategy' and row.get('status')=='completed'
+    fixed_amounts = {Decimal(amount.replace(',','.')) for row in evidence
+            if row.get('scope')=='read_linked_strategy' and row.get('status')=='completed'
             and isinstance(row.get('data'),dict) and row['data'].get('execution_mode')=='fixed'
-            and (amount:=_number(row['data'].get('base_amount'))) is not None and Decimal(amount.replace(',','.'))>0 for row in evidence):
+            and (amount:=_number(row['data'].get('base_amount'))) is not None and Decimal(amount.replace(',','.'))>0}
+    if not fixed_amounts:
         return None
     import json
     plain=answer.replace('*','').replace('`','')
@@ -1922,25 +1924,67 @@ def fixed_execution_amount_scope_gap(answer,evidence):
             value=data.get('portfolio_goal')
             if isinstance(value,str):
                 plain=plain.replace('Je opgeslagen portefeuilledoel is '+json.dumps(value,ensure_ascii=False),'')
-    fixed=r'(?:vast(?:e)?\s+(?:(?:strategie|order|uitvoerings)[- ]?)?bedrag|fixed\s+(?:execution\s+)?amount|fester?\s+Betrag)'
-    clauses=re.split(r'(?<=[.!?])\s+|\n+',plain)
-    for index,clause in enumerate(clauses):
-        nearby=' '.join(clauses[max(0,index-1):index+1])
-        if not re.search(fixed,nearby,re.I):continue
-        last_fixed=list(re.finditer(fixed,nearby,re.I))
-        generic_extra=r'(?:een|elke|iedere|nog\s+een|any|an?|every)\s+(?:extra|aanvullende|verdere|additional|further)\s+(?:koop|aankoop|inleg|buy|purchase|investment)'
-        rule=r'(?:die|deze|vaste|this|that)\s+(?:bedrag[- ]?)?(?:regel|rule)'
-        for claim in re.finditer(rf'\b{generic_extra}\s+[^.!?;]{{0,150}}\b{rule}\b',clause,re.I):
-            antecedent=nearby[last_fixed[-1].end():len(nearby)-len(clause)+claim.start()] if last_fixed else ''
-            if re.search(r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b',antecedent,re.I):continue
-            text=claim[0]
-            if not re.search(r'\b(?:afwijking|in\s+strijd|buiten|wijkt|breekt|schendt|overtre\w*|break\w*|violat\w*|deviat\w*)\b',text,re.I):continue
-            if re.search(r'\b(?:geen\s+|niet\s+(?:per\s+se\s+)?(?:een\s+)?|not\s+(?:a\s+)?|no\s+)(?:afwijking|in\s+strijd|buiten|violation|deviation)\b|\bwijkt\s+niet\b|\bdoes\s+not\s+(?:violate|break|deviate)\b',text,re.I):continue
-            return 'fixed_execution_amount_extended_to_total_rule'
-        causal_ban=re.search(r'\b(?:mag|mogen|kan|kun|must|may)\s+(?:(?:je|jij|u|we|wij|daarom|dus|therefore|thus|dan|nu)\s+)*(?:geen|niet|no|not)\s+(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I) if re.search(r'\b(?:daarom|dus|therefore|thus)\b',clause,re.I) else None
-        if causal_ban and not re.search(r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b',nearby[:len(nearby)-len(clause)+causal_ban.start()],re.I):
-            return 'fixed_execution_amount_extended_to_total_rule'
-        for claim in re.finditer(rf'\b{fixed}\b[^.!?;]{{0,65}}\b(?:betekent|houdt\s+in|means|implies)\b[^.!?;]{{0,80}}\b(?:geen|niet|no|cannot)\b[^.!?;]{{0,50}}\b(?:extra|aanvullende|additional|further)\s+(?:koop|aankoop|buy|purchase)\b',clause,re.I):
-            if re.search(r'\b(?:betekent|houdt\s+in|means|implies)\s+(?:dus\s+)?(?:niet|not)\b',claim[0],re.I):continue
-            return 'fixed_execution_amount_extended_to_total_rule'
+    fixed = re.compile(
+        r'(?:vast(?:e)?\s+(?:(?:strategie|order|uitvoerings)[- ]?)?bedrag|'
+        r'fixed\s+(?:execution\s+)?amount|fester?\s+Betrag)', re.I,
+    )
+    acquisition = re.compile(
+        r'\b(?:(?:(?:een|elke|iedere|nog\s+een|any|an?|every)\s+)?'
+        r'(?:extra|aanvullende|verdere|additional|further)\s+'
+        r'(?:koop|kopen|aankoop|aankopen|inleg|buy|purchase|investment)\w*|bijkop\w*|bij\s+kopen)\b', re.I,
+    )
+    denial = re.compile(
+        r'\b(?:geen\s+(?:bewijs\s+van\s+(?:een\s+)?)?(?:afwijking|verbod)|'
+        r'niet\s+(?:automatisch\s+)?(?:een\s+)?(?:afwijking|verboden)|'
+        r'betekent\s+(?:dus\s+)?niet|houdt\s+niet\s+in|'
+        r'(?:does|do)\s+not\s+(?:mean|imply|violate|break|prevent)|'
+        r'not\s+(?:a\s+)?(?:violation|deviation|ban)|wijkt\s+niet)\b', re.I,
+    )
+    independent_condition = re.compile(
+        r'\b(?:score|benchmark|koopdag|instapvoorwaarde\w*|bevestigingsvoorwaarde\w*)\b'
+        r'[^.!?;]{0,70}\b(?:ligt|valt|voldoet|is|was|onder|boven|binnen|buiten)\b|'
+        r'\b(?:is|was)\s+(?:vandaag\s+)?(?:geen|niet\s+(?:de|een))\s+koopdag\b', re.I,
+    )
+    specific_amount = re.compile(
+        r'^\s*(?:(?:van|voor|of|for)\s+)?(?:[€$]\s*(?P<symbol_amount>\d+(?:[.,]\d+)?)|'
+        r'(?P<code_amount>\d+(?:[.,]\d+)?)\s*(?:EUR|USD|USDT)\b)', re.I,
+    )
+    unit_description = re.compile(
+        rf'\s*(?:(?:bij|voor)\s+)?{acquisition.pattern}\s+'
+        r'(?:geldt|gebruikt|uses)\s+(?:dit|dat|hetzelfde|the\s+same)\s+(?:bedrag|amount)\s+'
+        r'(?:per\s+(?:uitvoering|order)|(?:per|for\s+each)\s+execution)[.!]?\s*', re.I,
+    )
+    restriction = re.compile(
+        r'\b(?:geen|niet|no|not|cannot|verbod\w*|afwijk\w*|wijk\w*|overtre\w*|schend\w*|'
+        r'beperk\w*|breek\w*|strijd|buiten|violat\w*|break\w*|deviat\w*|'
+        r'limit\w*|restrict\w*|prevent\w*|prohibit\w*|forbid\w*|'
+        r'alleen|uitsluitend|enige|only|maximaal|maximum)\b', re.I,
+    )
+    clauses = re.split(r'(?<=[.!?])\s+|\n+', plain)
+    for index, clause in enumerate(clauses):
+        nearby = ' '.join(clauses[max(0,index-1):index+1])
+        fixed_mentions = list(fixed.finditer(nearby))
+        extra = acquisition.search(clause)
+        if not fixed_mentions or extra is None or not restriction.search(clause):
+            continue
+        # This is a bounded relation check, not a list of prohibition verbs:
+        # generic further acquisitions cannot acquire a total/frequency rule
+        # from execution size. Preserve only independently described scope.
+        prefix = nearby[fixed_mentions[-1].end():len(nearby)-len(clause)+extra.start()]
+        if independent_condition.search(prefix):
+            continue
+        if denial.search(clause) and not re.search(r'\b(?:maar|toch|echter|but|however)\b|\b(?:en|and)\s+(?:je|jij|you|dus|therefore)\b',clause,re.I):
+            continue
+        size = specific_amount.match(clause[extra.end():])
+        if size and len(fixed_amounts)==1:
+            value=Decimal((size.group('symbol_amount') or size.group('code_amount')).replace(',','.'))
+            relation=clause[extra.end()+size.end():]
+            predicate=(r'\s*(?:wijkt\s+af\s+van|differs\s+from)\s+(?:het|the)\s+'
+                       if value!=next(iter(fixed_amounts)) else
+                       r'\s*(?:is\s+gelijk\s+aan|komt\s+overeen\s+met|equals|matches)\s+(?:het|the)\s+')
+            if re.match(predicate+fixed.pattern,relation,re.I):
+                continue  # A proved size comparison, never generic permission.
+        if unit_description.fullmatch(clause):
+            continue  # Describing the same amount per order is not a total rule.
+        return 'fixed_execution_amount_extended_to_total_rule'
     return None
