@@ -332,7 +332,7 @@ def test_twelve_data_exchange_time_conversion_tracks_daylight_saving():
 @pytest.mark.parametrize("time_fields,expected_error", [
     ({}, "twelve_data_snapshot_missing_time"),
     ({"timestamp": "future"}, "twelve_data_snapshot_missing_time"),
-    ({"timestamp": int((datetime.now(timezone.utc) + timedelta(minutes=10)).timestamp())},
+    (lambda: {"timestamp": int((datetime.now(timezone.utc) + timedelta(minutes=10)).timestamp())},
      "twelve_data_snapshot_future_time"),
 ])
 def test_twelve_data_quote_rejects_unverified_or_future_source_time(monkeypatch, time_fields, expected_error):
@@ -341,7 +341,10 @@ def test_twelve_data_quote_rejects_unverified_or_future_source_time(monkeypatch,
             return None
 
         def json(self):
-            return {"close": "346.08", "currency": "USD", **time_fields}
+            # Compute relative source time at response time, not collection:
+            # a complete CI suite can take longer than the ten-minute offset.
+            fields = time_fields() if callable(time_fields) else time_fields
+            return {"close": "346.08", "currency": "USD", **fields}
 
     class _Client:
         def __init__(self, **_kwargs):

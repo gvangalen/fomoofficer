@@ -4,12 +4,14 @@ Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## Active integrated candidate — READY_FOR_CI
+## Active integrated candidate — CI_FIXTURE_CORRECTION
 
 Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
 Validated application source: `aeb8f4e185e9848280d24a6f66c40cdca3e2ca2e`.
 Last verified public/main baseline: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
-The candidate's evidence completion changes documentation only; Git identifies its exact head. Runtime identity always comes from Git and public deployment surfaces, not this document's own commit SHA. No new runtime PR, CI, deployment or live verdict existed when this status was recorded.
+The candidate's evidence completion changes documentation only; Git identifies its exact head. Runtime identity always comes from Git and public deployment surfaces, not this document's own commit SHA. Runtime PR #1789 was created at b25d28e87417d97adf5dcb4d512ce747e7161af6. Exact-head CI50596782719 failed both canonical backend attempts on the same collection-aged future-time test; four other jobs passed. No merge/deployment/new live verdict exists yet.
+
+CI first attempt: 9,097 passed / 14 skips / one failure in 617.90s; retry: same counts in 598.81s. The Twelve Data future-time fixture computed now+10 minutes during collection; after a long suite it was no longer beyond the production future-time rejection threshold. The correction evaluates the same ten-minute future value at simulated response time. The existing ValueError/error-code assertion and missing/invalid-time cases remain unchanged; runtime/provider/frontend/mobile/ops source is unchanged. The entire affected module passes locally: 20 passed / 15 warnings. Independent [test QA](../operations/cfo-ci-future-time-fixture-qa.md) reports NO_BLOCKER_TEST and independently repeats all 20 tests. Fresh exact-head CI remains required; no retry is relabelled as a pass.
 
 [Complete measured local gates](../operations/cfo-score-band-local-gates-aeb8f4e18.md): **9,101 backend tests passed / 11 existing skips / zero failures**; expanded 14-module regression slice **2,775 passed**, no skips/failures. The entire canonical worker command exited 0: **18/18 contracts, registry 28**, all additional migration/Smart DCA/Calendar DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Existing assertions and public39/78 cases/rubric were not weakened.
 
