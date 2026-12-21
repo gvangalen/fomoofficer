@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen 4408 source review — explicit owner bot on a shared strategy
+
+The immutable `4408ec93af0e91d9265a8fc89281f5eb739b611c` is **SOURCE_BLOCKED** by independent [QA](../operations/cfo-context-parity-source-qa-4408ec93a.md); [Security/Architecture](../operations/cfo-context-parity-security-architecture-4408ec93a.md) gave scoped clearance for the preceding strategy and historical quote corrections. A second coherent owned bot on the same saved strategy caused the source projection to ask which plan belonged to an explicitly named first bot. The isolated `codex/cfo-provider100-selected-bot-source` successor compares completed bot reads by the positively requested bot identity, while keeping same-bot conflicts and the complete owner graph checks. Stable development checks passed **127** source/plan-price, **2,382** CFO, and **1,229** responses-runtime tests. Independent review, full release gates, provider100, PR, deployment, and live acceptance are pending for this successor.
+
 ### Frozen 3bfa source review — NOT CLEARED; strategy identity and aged quote
 
 The immutable `3bfa5bf5a7d2dbd3f19652aa588bb7430fd9d10b` has independent [QA](../operations/cfo-context-parity-source-qa-3bfa5bf5a.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-3bfa5bf5a.md) **NOT CLEARED**. A generic price-and-basis request could select a USD strategy while a second same-parent EUR strategy remained, and a correctly dated older quote was refused solely by the policy for current quote freshness. The isolated `codex/cfo-provider100-quote-parent-history` successor checks all relevant owner strategy identities before currency or amount selection and certifies a dated quote separately from its current-age policy. The current quote still requires fresh evidence. Stable development checks passed 25 plan-price, 2,377 CFO and 1,229 existing responses runtime tests. Exact-pin review and new full release gates are pending; prior source and runtime remain frozen.

@@ -2642,10 +2642,15 @@ class FinnResponsesAnswerVerifier:
         bot_names = [name for text in (user_message, clause) for name in re.findall(
             r"\bbot\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']", text, re.I)]
         if bot_ids or modes or bot_names:
-            linked = [row["data"] for row in evidence
+            all_linked = [row["data"] for row in evidence
                 if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
                 and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == sid
                 and row["data"].get("strategy_id") == strategy_id]
+            # A strategy may serve several owned bots. A positively requested
+            # bot ID selects its own complete observations; another bot on the
+            # same strategy is neither evidence for nor a conflict with it.
+            linked = ([row for row in all_linked if row.get("bot_id") in bot_ids]
+                      if bot_ids else all_linked)
             if (len(bot_ids) > 1 or len(modes) > 1 or not linked
                     or any(row != linked[0] for row in linked[1:])
                     or bot_ids and linked[0].get("bot_id") not in bot_ids

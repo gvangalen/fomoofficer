@@ -1,7 +1,9 @@
 """Public owner-source checks for the saved USD basis-amount subject."""
 
+import asyncio
 import json
 from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,6 +12,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from backend.services.finn_v2_run_service import _minimal_read_answer
+from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
+from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
 
 
 CASE = json.loads((Path(__file__).parent / "fixtures" /
@@ -371,6 +375,97 @@ def test_explicit_owner_child_can_select_one_of_two_same_parent_strategies(selec
     unknown = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag van mijn Paper-bot 999? Lees alleen.",
                       "De AAPL/USD-koers is $80.", trace)
     assert unknown.status != "completed"
+
+
+def _two_same_strategy_bot_calls():
+    trace = _trace()
+    first_bot = next(row for call in trace for row in call["result"]["results"]
+                     if row["scope"] == "read_linked_bot" and row["status"] == "completed")
+    sibling = deepcopy(first_bot)
+    sibling["data"]["bot_id"] = 7954
+    sibling["data"]["name"] = "Second AAPL Paper bot"
+    second_call = deepcopy(trace[0])
+    second_call["call_id"] = "own-second-bot-read"
+    second_call["result"]["results"] = [sibling]
+    trace.append(second_call)
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_saved_setup_inventory" and row["status"] == "completed":
+                for setup in row["data"]["setups"]:
+                    if setup.get("symbol") == "AAPL" and setup.get("pair") == "AAPL/USD":
+                        child = deepcopy(setup["linked_bots"][0])
+                        child["bot_id"] = 7954
+                        child["name"] = "Second AAPL Paper bot"
+                        setup["linked_bots"].append(child)
+    return trace
+
+
+def test_explicit_bot_uses_its_own_separate_read_with_coherent_sibling():
+    trace = _two_same_strategy_bot_calls()
+    question = "Wat is de AAPL/USD-koers en mijn basisbedrag van mijn Paper-bot 7953? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "$80" in answer.text and "$10" in answer.text
+    assert "7953" in answer.text and "7954" not in answer.text
+    generic = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag? Lees alleen.",
+                      "De AAPL/USD-koers is $80.", trace)
+    assert generic.status == "completed", (generic.reason, generic.text)
+    assert "7953" not in generic.text and "7954" not in generic.text
+
+
+def test_separate_read_executor_bot_calls_keep_explicit_owner_actor():
+    trace = _two_same_strategy_bot_calls()
+    projections = {row["data"]["bot_id"]: deepcopy(row["data"])
+                   for call in trace for row in call["result"]["results"]
+                   if row["scope"] == "read_linked_bot" and row["status"] == "completed"}
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                      if row["scope"] != "read_linked_bot"]
+    async def execute_tool(**kwargs):
+        return SimpleNamespace(result=deepcopy(projections[kwargs["selector"]["bot_id"]]),
+            success=True, as_of=None, selector=kwargs["selector"], availability="available",
+            freshness_status="fresh", source="public_owner_fixture", asset="AAPL", error_codes=[])
+    executor = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="two-owner-bots")
+    executor.reads = SimpleNamespace(execute_tool=execute_tool)
+    base = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", {"asset": "AAPL"})
+    for bot_id in (7953, 7954):
+        call = replace(base, inputs={"asset": "AAPL", "setup_id": 16454,
+                                     "strategy_id": 12050, "bot_id": bot_id},
+                       read_tools=("read_linked_bot",))
+        result = asyncio.run(executor(call))
+        assert [(row["scope"], row["status"], row["data"]["bot_id"])
+                for row in result["results"]] == [("read_linked_bot", "completed", bot_id)]
+        trace.append({"call_id": f"actual-read-{bot_id}", "result": result})
+    question = "Wat is de AAPL/USD-koers en mijn basisbedrag van mijn Paper-bot 7953? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "$80" in answer.text and "$10" in answer.text
+    assert "7953" in answer.text and "7954" not in answer.text
+
+
+@pytest.mark.parametrize("variant", ["same_id_conflict", "inventory_edge", "unknown_mode"])
+def test_selected_bot_conflict_is_not_excused_by_another_owner_bot(variant):
+    trace = _two_same_strategy_bot_calls()
+    if variant == "same_id_conflict":
+        sibling = next(row for call in trace if call.get("call_id") == "own-second-bot-read"
+                       for row in call["result"]["results"])
+        sibling["data"]["bot_id"] = 7953
+        sibling["data"]["name"] = "Conflicting name for same bot"
+    elif variant == "inventory_edge":
+        for call in trace:
+            for row in call["result"]["results"]:
+                if row["scope"] == "read_saved_setup_inventory" and row["status"] == "completed":
+                    for setup in row["data"]["setups"]:
+                        if setup.get("symbol") == "AAPL" and setup.get("pair") == "AAPL/USD":
+                            setup["linked_bots"][0]["strategy_id"] = 999
+    else:
+        for call in trace:
+            for row in call["result"]["results"]:
+                if row["scope"] == "read_linked_bot" and row["data"].get("bot_id") == 7953:
+                    row["data"]["is_live"] = None
+    question = "Wat is de AAPL/USD-koers en mijn basisbedrag van mijn Paper-bot 7953? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status != "completed", (answer.reason, answer.text)
 
 
 def test_other_extra_price_topic_cannot_complete_as_quote_only():

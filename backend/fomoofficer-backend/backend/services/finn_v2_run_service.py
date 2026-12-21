@@ -2249,16 +2249,18 @@ def _current_saved_base_source_read(
             return None
         if bot_ids:
             linked_bots = matching[0].get("linked_bots")
-            if (not isinstance(linked_bots, list)
-                    or len([child for child in linked_bots if isinstance(child, dict)
-                            and child.get("bot_id") in bot_ids
-                            and child.get("strategy_id") == selected_id]) != 1):
+            selected_children = ([child for child in linked_bots if isinstance(child, dict)
+                                  and child.get("bot_id") in bot_ids]
+                                 if isinstance(linked_bots, list) else [])
+            if (len(selected_children) != 1
+                    or selected_children[0].get("strategy_id") != selected_id
+                    or selected_children[0].get("setup_id", setup.get("setup_id")) != setup.get("setup_id")
+                    or selected_children[0].get("is_live") is not False):
                 return None
-    bots = [row["data"] for row in evidence
-            if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
-            and isinstance(row.get("data"), dict)
-            and row["data"].get("setup_id") == strategy.get("setup_id")
-            and row["data"].get("strategy_id") == strategy.get("strategy_id")]
+    # Distinct owned bots may share one strategy. Only the user's positively
+    # named actor is an answer subject; compare repeated rows for that actor,
+    # never treat a coherent sibling as a contradiction or pick it by order.
+    bots = bot_rows if bot_ids else []
     if bots and any(row != bots[0] for row in bots[1:]):
         return None
     if bot_ids and (len(bot_ids) != 1 or not bots or bots[0].get("bot_id") not in bot_ids):
