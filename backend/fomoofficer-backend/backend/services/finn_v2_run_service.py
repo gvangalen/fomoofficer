@@ -2364,6 +2364,79 @@ def _current_usd_quote_source_read(
     return canonical
 
 
+def _dated_quote_moment_request(message: str) -> re.Match[str] | None:
+    return re.fullmatch(
+        r"\s*wat is de (?P<asset>[A-Za-z0-9]+)(?:/(?P<quote>USD))?[-\s]*"
+        r"(?:koers|prijs) en (?:het|de) bronmoment\s*\?\s*"
+        r"(?:lees alleen[.!]?\s*)?", message, re.I)
+
+
+def _dated_quote_moment_source_read(
+        message: str, evidence: tuple[dict[str, Any], ...],
+        user_time_zone: str | None) -> str | None:
+    """Render a whole price-and-source-moment request from one observation."""
+    from decimal import InvalidOperation
+    from backend.services.asset_catalog_service import (
+        DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions,
+        positive_trading_pair_mentions,
+    )
+    from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+
+    request = _dated_quote_moment_request(message)
+    if request is None:
+        return None
+    asset = request["asset"].upper()
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    if (str(catalog.get("asset_class") or "").lower() not in {"stock", "etf", "crypto"}
+            or positive_catalog_symbol_mentions(message) != {asset}
+            or request["quote"] is None and str(catalog.get("quote_currency") or "").upper() != "USD"
+            or positive_trading_pair_mentions(message) not in ({(asset, "USD")}, set())):
+        return None
+    observations = []
+    for row in evidence:
+        if row.get("scope") != "read_market_snapshot":
+            continue
+        data = row.get("data")
+        if not isinstance(data, dict) or data.get("symbol") != asset:
+            continue
+        if (row.get("status") != "completed"
+                or row.get("source") not in {None, "market_data"}
+                or data.get("source") not in {None, "market_data"}
+                or row.get("availability") not in {None, "available", "stale"}
+                or row.get("freshness") not in {None, "fresh", "stale", "unknown"}
+                or data.get("quote_currency") != "USD"
+                or data.get("pair") not in {None, f"{asset}/USD"}
+                or str(catalog.get("asset_class") or "").lower() == "crypto"
+                and (data.get("pair") != f"{asset}/USD"
+                     or type(data.get("market_id")) is not int or data["market_id"] <= 0)
+                or str(catalog.get("asset_class") or "").lower() in {"stock", "etf"}
+                and data.get("market_id") is not None):
+            return None
+        try:
+            price = Decimal(str(data.get("price")))
+            clocks = [data.get("source_observed_at_utc")]
+            clocks.extend(value for value in (
+                data.get("source_observed_at"), data.get("as_of"), row.get("as_of"))
+                if value is not None)
+            moments = [datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+                       for value in clocks]
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+        if (not price.is_finite() or price <= 0
+                or any(value is None or moment.tzinfo is None
+                       for value, moment in zip(clocks, moments))
+                or len({moment.astimezone(timezone.utc).replace(microsecond=0)
+                        for moment in moments}) != 1
+                or moments[0].astimezone(timezone.utc) > datetime.now(timezone.utc) + timedelta(minutes=1)):
+            return None
+        observations.append((price, moments[0].astimezone(timezone.utc).replace(microsecond=0)))
+    if len(set(observations)) != 1 or not observations:
+        return None
+    return render_coach_source_fallback(
+        asset=asset, topics=("quote",), evidence=evidence,
+        question=message, user_time_zone=user_time_zone)
+
+
 def _historical_usd_quote_source_read(
         message: str, evidence: tuple[dict[str, Any], ...], user_time_zone: str | None) -> str | None:
     """Use a quote for a requested day only when its own observation falls on it."""
@@ -2487,6 +2560,10 @@ def _minimal_read_answer(
                     if isinstance(item, dict))
     raw_text = str(getattr(prepared.response, "text", "") or "")
     raw_usd_base = FinnResponsesAnswerVerifier._usd_saved_base_money_claim(raw_text)
+    dated_quote_request = _dated_quote_moment_request(message) is not None
+    dated_quote_read = (_dated_quote_moment_source_read(message, current, user_time_zone)
+                        if dated_quote_request and getattr(prepared, "proposal_analysis", None) is None
+                        else None)
     quote_scope = _usd_quote_question_scope(message)
     quote_read = (_current_usd_quote_source_read(message, current)
                   if getattr(prepared, "proposal_analysis", None) is None else None)
@@ -2496,6 +2573,8 @@ def _minimal_read_answer(
     if (getattr(prepared, "proposal_analysis", None) is None
             and quote_scope is not None and quote_scope[0] == "compound" and quote_read is None):
         quote_read = _current_usd_quote_and_base_source_read(message, current)
+    if dated_quote_read is not None:
+        quote_read = dated_quote_read
     source_read = (_current_usd_base_source_read(message, current)
                    if getattr(prepared, "proposal_analysis", None) is None else None)
     if quote_read is not None:
@@ -2533,6 +2612,13 @@ def _minimal_read_answer(
             result = replace(result, status="clarification_required", text=question,
                 reason="quote_base_source_incomplete",
                 clarification={"question": question, "reason": "quote_base_source_incomplete", "choices": []})
+    typed_dated_quote = bool(dated_quote_read and result.text == dated_quote_read)
+    if result.status == "completed" and dated_quote_request and not typed_dated_quote:
+        question = ("Ik kan de koers en het bronmoment niet samen aan één waargenomen "
+                    "marktbron koppelen. Wil je die koersbron laten controleren?")
+        result = replace(result, status="clarification_required", text=question,
+            reason="dated_quote_source_required",
+            clarification={"question": question, "reason": "dated_quote_source_required", "choices": []})
     # The existing historical dossier renderer owns its two separately timed
     # source-price fields. Only its exact freshly recomputed output can use
     # those roles; free model prose still needs the ordinary price proof.
@@ -2544,7 +2630,23 @@ def _minimal_read_answer(
             typed=True, include_selected_review_id=True)
         historical_dossier_price = (isinstance(rendered_dossier, tuple)
             and result.text == rendered_dossier[0])
-    if (result.status == "completed" and not historical_dossier_price
+    typed_coach_price = False
+    if (result.status == "completed" and "\n- Koers:" in result.text
+            and not historical_dossier_price and not typed_dated_quote):
+        from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+        from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+        assets = positive_catalog_symbol_mentions(message)
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        coach = contract.get("coach_evidence_plan") or {}
+        topics = tuple(coach.get("topics") or ())
+        if len(assets) == 1 and "quote" in topics:
+            asset = next(iter(assets))
+            rendered_coach = render_coach_source_fallback(
+                asset=asset, topics=topics, evidence=current, question=message,
+                user_time_zone=user_time_zone)
+            typed_coach_price = bool(rendered_coach and result.text == rendered_coach)
+    if (result.status == "completed" and not (historical_dossier_price
+            or typed_dated_quote or typed_coach_price)
             and not FinnResponsesAnswerVerifier._usd_price_fields_supported(
             result.text, current, user_message=message,
             historical_observation=bool(quote_scope is not None
