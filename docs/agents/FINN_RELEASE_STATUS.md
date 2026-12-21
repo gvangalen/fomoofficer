@@ -1,3 +1,11 @@
+# Current measured candidate: frozen193 broad typed-coach market-admissibility blocked
+
+Clean `1934059c13eb6881a9aef532c0fa44e8db65b98d` passed 223 focused tests plus 2,402 CFO and 1,229 existing runtime tests on identical app bytes. QA clears the narrow whole dated-quote response and original four regressions; Security rejects overall clearance: broad `typed_coach_price` renderer equality publishes a quote with explicit unsupported source, unavailable state or fully consistent future2099 observation. Renderer origin is not positive data admissibility. A new fully isolated shared market-record certificate successor is assigned before both rendering and internal exception use. No full gates/provider/CI/deploy started for193.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-1934059c1.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-1934059c1.md). Frozen local runtime/evidence application bytes stay b614; its full backend failed4 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozenfef raw dated-readback time/execution claims blocked
 
 Clean `fef29946f6d5b6abfb4340a52a316d6506640d80` passed 212 focused tests including the four original b614 failures, 2,392 CFO and 1,229 existing runtime tests. Security cleared scoped typed-history recovery, but QA rejects overall clearance: raw `- Koers` text can preserve a wrong day/hour/timezone, and a correct quote/time line followed by `De Paper-bot kocht ook` completes without any bot/order/fill evidence (P1 unsupported execution claim). The new dated-readback text-shape regex is not an internal source witness. A new fully isolated whole-text canonical/time/execution-proof successor is assigned; no full gates/provider/CI/deploy started forfef and no trade executed.
