@@ -1,0 +1,17 @@
+# Read-only Security and structural review: fbdaba7242b6e12e445f891fcb7c23ed7cc60075
+
+Verdict: **scoped source CLEAR** for the saved USD basis-amount subject and the inherited money/current-risk boundaries. This does not constitute local provider, CI, deployment, independent content or live QA acceptance.
+
+## Baseline and checks
+
+I reviewed clean pinned `/Users/gvangalen/.codex/worktrees/cfo-provider100-typed-usd-base/fomoofficer` against frozen b535. The runtime delta is the new canonical `_current_usd_base_source_read` and its integration before `_checked_minimal_read_answer`; there are no auth, tool, action or storage changes. I traced its request grammar, owner setup/strategy/inventory graph, linked bot check, model-text replacement, source/turn checks and existing internal current-configuration readback. I ran two relevant public modules in the compatible local venv: **62 passed**. I independently probed the public AAPL stock fixture and former bypass drafts in memory. The author reports 2,317 CFO and 1,229 existing runtime tests; I did not repeat those suites. No product files, database, HTTP, provider, protected fixtures or production state were changed or accessed.
+
+## Closure of prior P2 and source boundaries
+
+The whole factual USD-basis question selects exactly one current owner setup/strategy graph from completed active setup, linked strategy and complete unfiltered owner inventory. It requires the strategy's USD currency and finite nonnegative saved amount; the selected setup/instrument and any Paper bot ID must agree with the same graph. A wrong user asset, pair, sibling, name, bot ID or Live-bot request does not select this projection. The model's prose is replaced by the exact source-rendered sentence before the ordinary answer checks; it is not used to select the actor or amount. If the narrow question/source certificate fails, a raw USD-basis claim cannot remain a completed unchanged answer.
+
+I repeated the b535 answer-side counterexamples (unquoted `Andere AAPL-strategie`, `Groei-plan`, `bot Rustr`, `Live-plan`, bot 999, setup ID 999 and a `Koop nu` draft) against a valid AAPL/Paper/USD10 question. Each delivered answer was the same canonical sentence, `Het opgeslagen basisbedrag van mijn AAPL-strategie is $10.` A correct AAPL/Paper-bot request also completes. With no matching portfolio row the strategy configuration read remains tied to the setup/strategy proof. An explicit empty or contradictory inventory `linked_bots` list yields `current_owner_sources_conflict` rather than a bot attribution; a legacy absent child field remains unknown, with the direct owner-linked bot read still required.
+
+The `trusted_strategy_readback` exception is passed only for a separately constructed current configuration readback after its exact target, setup, strategy, instrument and turn checks. It is not a provider/client flag. The final source moment, entity, profile, price, amount, currency and turn-contract checks still run on the replaced text. The EUR8 account valuation remains separate from the USD80 AAPL per-share quote; the labelled native USD estimate retains exact source arithmetic. The previous planned-proposal/current-stop wording and two-bot decision paths are not expanded in this pin.
+
+This review covers the narrow USD-basis source projection and its inherited boundaries. It does not assert universal natural-language money verification or that the full 100-turn provider/content matrix passes.

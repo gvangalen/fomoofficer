@@ -1,0 +1,9 @@
+# Isolated typed USD basis correction after b535
+
+Status: local source candidate pending independent exact-pin review. No provider, HTTP, database writes, worker, CI, deployment or live QA ran for this correction.
+
+The immutable b535 QA and Security reviews found that a correct AAPL question and owner source could still yield an unchanged, completed USD 10 basis claim for invented bot, setup or strategy IDs and unquoted names. The model's prose was being parsed as if it certified the actor. This correction instead projects the narrow factual answer from one coherent current owner setup, linked USD strategy and complete unfiltered inventory. A Paper bot requested by ID must be the linked actor. A second same-pair owner setup prevents a generic selection. If that source proof or the whole factual question fails, a raw USD basis claim cannot complete unchanged; the existing strict configuration renderer remains available for its supported multi-field read contract.
+
+The generated answer is checked through the normal source, time, entity, profile, price, amount, currency and turn boundaries. The raw read trace is preserved. This bounded projection does not add model/page authority, an action route or a general language parser. The original 54 journeys/100 turns, rubric, runner, 19 preserved safety assertions and client92c trees were not changed.
+
+Public source/controller controls cover all reported b535 ID/name/mode variants, the correct AAPL and Paper bot, wrong requested asset/bot, a same-pair sibling and a broader question that cannot retain a free USD basis claim. Focused source/controller checks passed 37/37. On the final stable code, the local CFO suite passed 2,317/2,317 (`/tmp/cfo-provider100-typed-usd-base-cfo-final.log`) and the existing responses runtime suite passed 1,229/1,229 (`/tmp/cfo-provider100-typed-usd-base-runtime-final.log`). These are development results; independent exact-pin review and release gates are pending.

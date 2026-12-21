@@ -1061,6 +1061,8 @@ def render_coach_source_fallback(
                 reported_decision_reason = reason
                 lines.append(
                     f"- Botbeslissing: {decision.get('action') or 'actie onbekend'}"
+                    + (" (status: gepland voorstel)"
+                       if decision.get("persistence_status") == "planned" else "")
                     + (f" op {at}" if at else " op een onbekend bronmoment")
                     + (f"; opgeslagen reden: {reason.rstrip('.!?')}." if reason else
                        "; geen concrete reden in de gelezen beslissing.")

@@ -142,6 +142,15 @@ def current_position_plan_request(message: str) -> bool:
                    rf"{scope}(?:(?:\s+en\s+|,\s*){scope})*)")
     if re.fullmatch(rf"\s*{subject}(?:\s*[?!.;]\s*{instruction})*\s*[?!.]?\s*", message, re.I):
         return True
+    # A return to an explicitly named position pair asks for that owned
+    # position's current parent. The pair still has to resolve through the
+    # same complete portfolio and inventory proof before dependent reads.
+    if re.fullmatch(
+        rf"\s*terug\s+naar\s+mijn\s+{pair}[-\s]+positie\s*:\s*"
+        rf"welk\s+plan\s+hoort\s+daarbij\s*\?(?:\s*lees\s+alleen\s*[.!?]?)?\s*",
+        message, re.I,
+    ):
+        return True
     # The same position subject can name a base asset instead of a quote.
     # Consume the complete request; labels/other plans/actions cannot be
     # appended to obtain implicit parent selection.
@@ -158,11 +167,12 @@ def current_position_plan_request(message: str) -> bool:
     preamble = (
         rf"(?:__asset__\s+(?:daalt|zakt)\s+en\s+mijn\s+positie\s+staat\s+{state}|"
         rf"ik\s+heb\s+meerdere\s+__asset__[-\s]+(?:plannen|setups)\s+en\s+mijn\s+positie\s+staat\s+{state}|"
-        rf"mijn\s+(?:(?:kleine|huidige|actuele)\s+)?__asset__[-\s]?positie\s+staat\s+{state}\s+en\s+ik\s+heb\s+meerdere\s+(?:plannen|setups))"
+        rf"mijn\s+(?:(?:kleine|huidige|actuele)\s+)?__asset__[-\s]?positie\s+staat\s+{state}(?:\s+en\s+ik\s+heb\s+meerdere\s+(?:plannen|setups))?)"
     )
     intent = (
         r"(?:wat\s+zou\s+(?:jij|je)\s+in\s+mijn\s+situatie\s+doen|"
         r"welk\s+plan\s+hoort\s+bij\s+mijn\s+positie(?:\s+en\s+wat\s+zou\s+(?:jij|je)\s+nu\s+met\s+mijn\s+bot\s+doen)?|"
+        r"wat\s+zou\s+(?:jij|je)\s+doen\s+met\s+mijn\s+plan\s+en\s+het\s+risico\s+als\s+er\s+geen\s+automatische\s+stop\s+is|"
         r"wat\s+zou\s+(?:jij|je)\s+doen\s+met\s+mijn\s+plan,\s*mijn\s+botvoorstel\s+en\s+het\s+risico\s+als\s+er\s+geen\s+automatische\s+stop\s+is)"
     )
     return re.fullmatch(rf"{preamble}\s*[?!.;]\s*{intent}(?:\s*[?!.;]\s*{instruction})*\s*[?!.]?", q, re.I) is not None

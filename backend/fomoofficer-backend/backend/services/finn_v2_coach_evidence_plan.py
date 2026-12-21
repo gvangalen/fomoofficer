@@ -1688,23 +1688,61 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
         # comes only from those actual reads; uniqueness and the whole request
         # are still proved below, never from a page/model default.
         requested = positive_trading_pair_mentions(question)
+        certified = []
         if len(requested) == 1:
             base, quote = next(iter(requested))
         elif not requested:
-            # Stocks and ETFs have one catalog quote. An asset alias alone
-            # still needs a single complete owner inventory parent; the page
-            # and the last read setup never choose it.
+            # A position read may already have certified its current parent
+            # from the complete owner portfolio and inventory. Reprove that
+            # certificate from the original call before choosing a crypto
+            # quote; neither the page pair nor the last setup is authority.
+            from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
             assets = mentioned_catalog_symbols(question)
-            if len(assets) != 1:
-                return None
-            base = next(iter(assets))
-            meta = DEFAULT_ASSET_CATALOG.get(base) or {}
-            quote = meta.get('quote_currency') if meta.get('asset_class') in {'stock','etf'} else None
-            if not isinstance(quote, str):
-                return None
-            parents = _ordinary_inventory_rows(evidence, asset=base, pair=f'{base}/{quote}')
-            if (not parents or len(parents) != 1 or parents[0].get('market_id') is not None):
-                return None
+            if len(assets) == 1:
+                candidate_asset = next(iter(assets))
+                for call in tool_trace:
+                    result = call.get('result') or {}
+                    resolution = result.get('position_plan_resolution') or {}
+                    if resolution and resolution.get('asset') == candidate_asset and resolution.get('status') != 'resolved_current_parent':
+                        return None
+                    if resolution.get('status') != 'resolved_current_parent':
+                        continue
+                    proved_this_call = False
+                    for row in result.get('results') or []:
+                        data = row.get('data') if isinstance(row, dict) else None
+                        if (row.get('scope') != 'read_active_asset' or row.get('status') != 'completed'
+                                or not isinstance(data, dict) or data.get('symbol') != candidate_asset
+                                or not isinstance(data.get('quote_currency'), str)):
+                            continue
+                        candidate_quote = data['quote_currency']
+                        proof = position_plan_inventory_target(question, result,
+                            asset=candidate_asset, quote=candidate_quote)
+                        if (proof and all(proof.get(key) == resolution.get(key)
+                                for key in ('setup_id', 'strategy_id', 'bot_id'))):
+                            certified.append((candidate_asset, candidate_quote, proof['setup_id']))
+                            proved_this_call = True
+                    if resolution.get('asset') == candidate_asset and not proved_this_call:
+                        return None
+            if certified and all(value == certified[0] for value in certified):
+                base, quote, certified_id = certified[0]
+                parents = _ordinary_inventory_rows(evidence, asset=base, pair=f'{base}/{quote}')
+                parents = [row for row in parents or [] if row.get('setup_id') == certified_id]
+                if len(parents) != 1:
+                    return None
+            else:
+                # Stocks and ETFs have one catalog quote. An asset alias alone
+                # still needs a single complete owner inventory parent; the
+                # page and the last read setup never choose it.
+                if len(assets) != 1:
+                    return None
+                base = next(iter(assets))
+                meta = DEFAULT_ASSET_CATALOG.get(base) or {}
+                quote = meta.get('quote_currency') if meta.get('asset_class') in {'stock','etf'} else None
+                if not isinstance(quote, str):
+                    return None
+                parents = _ordinary_inventory_rows(evidence, asset=base, pair=f'{base}/{quote}')
+                if (not parents or len(parents) != 1 or parents[0].get('market_id') is not None):
+                    return None
         else:
             return None
         candidates = [row['data'] for row in evidence
@@ -1719,6 +1757,8 @@ def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
                 type(candidates[0].get(key)) is not type(parents[0].get(key))
                 or candidates[0].get(key) != parents[0].get(key)
                 for key in ('setup_id','name','symbol','pair','quote_currency','market_id')):
+            return None
+        if certified and candidates[0]['setup_id'] != certified[0][2]:
             return None
         target = dict(setup_id=candidates[0]['setup_id'],name=candidates[0]['name'],evidence=dict(symbol=base))
     elif len(targets) == 1 and isinstance(targets[0], dict):

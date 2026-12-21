@@ -20,6 +20,130 @@ SCREENSHOT_QUESTION = (
 )
 
 
+def test_stock_portfolio_eur_value_cannot_borrow_usd_quote_unit():
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier as V
+    case = json.loads((FIXTURES / "cfo_stock_current_decision_read_context.json").read_text())
+    evidence = tuple(row for call in case["tool_trace"] for row in call["result"]["results"])
+    def supported(answer):
+        return V._amounts_supported(answer=answer, message=case["question"],
+            previous_answer="", evidence=evidence)
+    assert not supported("Je Paper-positie is 0,1 AAPL, met een huidige waardering van $8. De AAPL/USD-koers is $80.")
+    assert not supported("Je Paper-positie is momenteel $8 waard.")
+    assert not supported("Je Paper-positie is momenteel €80 waard.")
+    for wrong_value in (
+        "Mijn AAPL-positie heeft een positiewaarde van $8.",
+        "Mijn huidige AAPL-positiewaarde is $8.",
+        "De actuele waarde van mijn AAPL-positie is $8.",
+        "De waarde van mijn Paper-positie is $8.",
+        "Je positie in AAPL heeft nu een waarde van $8.",
+        "De waarde van mijn Paper-positie in AAPL is $8. De AAPL/USD-koers is $80.",
+        "De actuele positiewaarde van AAPL bedraagt $8. De AAPL/USD-koers is $80.",
+    ):
+        assert not supported(wrong_value), wrong_value
+    assert supported("Je Paper-positie is 0,1 AAPL, met een huidige waardering van €8. De AAPL/USD-koers is $80.")
+    assert supported("Je Paper-positie is 0,1 AAPL, met een huidige waardering van €8 en de quote is $80.")
+    assert supported("De waarde van mijn Paper-positie is €8 en de AAPL/USD-koers is $80.")
+    assert supported("De AAPL/USD-koers is 80 USD.")
+    assert supported("De AAPL-koers is $80.")
+    assert supported("De AAPL/USD-koers is USD 80.")
+    assert not supported("De waarde van mijn Paper-positie is 8 USD.")
+    assert not supported("De actuele positiewaarde van AAPL bedraagt 8 dollar.")
+    assert not supported("De actuele waarde van mijn AAPL-positie is $80.")
+    assert not supported("De actuele positiewaarde van AAPL volgens de koers is $80.")
+    coincident = deepcopy(evidence)
+    for row in coincident:
+        if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed":
+            row["data"]["price"] = 8.0
+    assert not V._amounts_supported(answer="De waarde van mijn Paper-positie is $8.",
+        message=case["question"], previous_answer="", evidence=tuple(coincident))
+    assert V._portfolio_valuation_unit_supported("De AAPL/USD-koers is $8.", tuple(coincident))
+    wrong_market = deepcopy(evidence)
+    for row in wrong_market:
+        if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed":
+            row["data"]["pair"] = "AAPL/EUR"
+    assert not V._portfolio_valuation_unit_supported("De AAPL/USD-koers is $80.", tuple(wrong_market))
+    unknown_quote_time = deepcopy(evidence)
+    for row in unknown_quote_time:
+        if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed":
+            row["data"]["source_observed_at_utc"] = None
+    assert not V._portfolio_valuation_unit_supported("De AAPL/USD-koers is $80.", tuple(unknown_quote_time))
+    own_bot_id = next(row["data"]["bots"][0]["bot_id"] for row in evidence
+                      if row.get("scope") == "read_portfolio" and row.get("status") == "completed")
+    trace = deepcopy(evidence)
+    for row in trace:
+        if row.get("scope") == "read_portfolio" and row.get("status") == "completed":
+            row["data"]["bots"].append(dict(row["data"]["bots"][0], bot_id=999,
+                position_value_eur=3.0))
+    assert V._portfolio_valuation_unit_supported(f"Bot {own_bot_id}: huidige waardering van €8.", tuple(trace))
+    assert not V._portfolio_valuation_unit_supported(f"Bot {own_bot_id}: huidige waardering van €3.", tuple(trace))
+    live = deepcopy(evidence)
+    for row in live:
+        if row.get("scope") == "read_portfolio" and row.get("status") == "completed":
+            row["data"]["environment"] = "live"
+            row["data"]["bots"][0]["is_live"] = True
+    assert V._portfolio_valuation_unit_supported("Mijn Live-positie in AAPL heeft een huidige waardering van €8.", tuple(live))
+    assert supported("De AAPL/USD-koers is $80. Een afzonderlijke USD-raming op basis van 0,1 AAPL × $80 is $8.")
+    assert not supported("Een afzonderlijke USD-raming op basis van 0,1 AAPL × $80 is $9.")
+    assert not supported("Een afzonderlijke USD-raming op basis van 0,2 AAPL × $80 is $16.")
+    usd_strategy = deepcopy(evidence)
+    for row in usd_strategy:
+        if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed":
+            row["data"]["currency"] = "USD"
+        if row.get("scope") == "read_saved_setup_inventory" and row.get("status") == "completed":
+            for setup in row["data"]["setups"]:
+                for child in setup.get("linked_strategies") or []:
+                    child["currency"] = "USD"
+    assert V._portfolio_valuation_unit_supported("De opgeslagen basisinleg is $10.", tuple(usd_strategy),
+        user_message="Wat is de basisinleg van mijn AAPL-strategie? Lees alleen.")
+
+
+def test_wrong_stock_portfolio_dollar_unit_recovers_current_eur_owner_facts():
+    case = json.loads((FIXTURES / "cfo_stock_current_decision_read_context.json").read_text())
+    draft = "Je Paper-positie is 0,1 AAPL, met een huidige waardering van $8. De AAPL/USD-koers is $80."
+    prepared = SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
+        response=SimpleNamespace(text=draft, tool_trace=case["tool_trace"],
+            turn_contract=case["turn_contract"], answer_kind="free_text", uses_previous_response=False))
+    answer = _minimal_read_answer(message=case["question"], prepared=prepared,
+        owner_user_id=7, conversation_id="public-stock-role", user_time_zone="Europe/Amsterdam")
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "€8,00" in answer.text and "$8" not in answer.text
+    assert "AAPL/USD" in answer.text and "90–100" in answer.text
+
+
+def test_current_position_risk_and_return_to_pair_are_closed_owner_read_subjects():
+    current = ("Mijn Etherpositie staat rood. Wat zou jij doen met mijn plan en het risico "
+               "als er geen automatische stop is? Lees alleen.")
+    returning = "Terug naar mijn BTC/EUR-positie: welk plan hoort daarbij? Lees alleen."
+    assert current_position_plan_request(current)
+    assert current_position_plan_request(returning)
+    for question in (current, returning):
+        plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+        assert plan and {"read_portfolio", "read_active_setup", "read_linked_strategy"} <= set(plan.read_tools)
+        for tail in ("Mijn bot heet Onbekend.", "Gebruik een ander plan.",
+                     "Koop nu.", "Vorige maand was het anders."):
+            assert not current_position_plan_request(question + " " + tail)
+
+
+def test_return_to_owned_pair_reads_held_parent_before_model_sibling_name():
+    from dataclasses import replace
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    from backend.tests.test_cfo_position_plan_parent import parent_executor
+    question = "Terug naar mijn BTC/EUR-positie: welk plan hoort daarbij? Lees alleen."
+    executor, calls = parent_executor()
+    executor.position_plan_request = {"asset": "BTC", "quote": "EUR", "message": question}
+    selected = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", {
+        "asset": "BTC/EUR", "quote_currency": "EUR", "setup_name": "Nieuw plan zonder positie"})
+    selected = replace(selected, inputs={**selected.inputs, "setup_id": 78})
+    result = asyncio.run(executor(selected))
+    assert result["position_plan_resolution"]["status"] == "resolved_current_parent"
+    assert result["turn_request"]["target_ids"] == [77]
+    dependent = [call for call in calls if call["tool_name"] in {
+        "read_active_setup", "read_linked_strategy", "read_linked_bot"}]
+    assert dependent and all(call["selector"]["setup_id"] == 77 for call in dependent)
+    assert all(call["selector"].get("setup_name") != "Nieuw plan zonder positie"
+               for call in dependent)
+
+
 def test_compound_catalog_position_requires_the_same_owner_bundle_as_spaced_alias():
     assert mentioned_catalog_symbols(SCREENSHOT_QUESTION) == {"BTC"}
     assert current_position_plan_request(SCREENSHOT_QUESTION)
