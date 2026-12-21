@@ -81,6 +81,21 @@ def _safe_reason(value: Any) -> str | None:
     }.get(value) if isinstance(value, str) else None
 
 
+def _multi_bot_pair_followup_question(completed: list[dict[str, Any]], bot_ids: set[int]) -> str:
+    """Ask only for a relation that the two owner decisions did not prove."""
+    unbound = {row.get("bot_id") for item in completed
+        if item.get("scope") == "read_review_history" and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict)
+        for row in item["data"].get("latest_bot_decisions") or []
+        if isinstance(row, dict) and row.get("bot_id") in bot_ids
+        and row.get("bot_pair_bound") is not True}
+    if len(unbound) == 1:
+        bot_id = next(iter(unbound))
+        return (f"Wil je het ontbrekende vaste handelspaar van bot #{bot_id} in de "
+                "opgeslagen botconfiguratie laten controleren?")
+    return "Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten laten controleren?"
+
+
 def _multi_bot_decision_partial(
     question: str, completed: list[dict[str, Any]], bot_ids: set[int],
     user_time_zone: str | None = None, *, allow_single: bool = False,
@@ -160,6 +175,9 @@ def _multi_bot_decision_partial(
             line += f" Het vaste botpaar is {pair}."
         else:
             line += " Een vast handelspaar voor deze bot is niet bevestigd."
+        reason = str(row.get("decision_reason") or row.get("safety_reason") or "").strip()
+        if reason:
+            line += f" Opgeslagen besluitreden: {' '.join(reason.split())[:300].rstrip('.')}."
         lines.append(line)
     return "\n\n".join(lines)
 

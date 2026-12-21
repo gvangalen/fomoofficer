@@ -2585,6 +2585,27 @@ def _current_usd_quote_and_base_source_read(
     return f"{quote} {base}" if quote and base else None
 
 
+def _verified_page_bot_render_question(message, tool_trace, owner_user_id):
+    """Return an internal rendering subject, never a new user assertion."""
+    from backend.services.asset_catalog_service import (
+        mentioned_catalog_symbols, positive_trading_pair_mentions,
+    )
+    if (mentioned_catalog_symbols(message) or positive_trading_pair_mentions(message)
+            or not FinnResponsesFrontDoor._refers_to_open_bot(message)):
+        return None
+    markers = [row.get("result", {}).get("verified_current_bot_plan")
+        for row in tool_trace or ()
+        if isinstance(row, dict) and isinstance(row.get("result"), dict)
+        and row["result"].get("verified_current_bot_plan") is not None]
+    if (len(markers) != 1 or not isinstance(markers[0], dict)
+            or type(owner_user_id) is not int or markers[0].get("owner_user_id") != owner_user_id
+            or type(markers[0].get("bot_id")) is not int or markers[0]["bot_id"] <= 0):
+        return None
+    bot_id = markers[0]["bot_id"]
+    question = re.sub(r"\bdeze\s+bot\b", f"bot #{bot_id}", message, count=1, flags=re.I)
+    return (question, bot_id) if question != message else None
+
+
 def _minimal_read_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
     user_time_zone: str | None = None,
@@ -2698,11 +2719,44 @@ def _minimal_read_answer(
             result.text, current, user_message=message,
             historical_observation=bool(quote_scope is not None
                 and quote_scope[0] == "historical" and quote_read is not None))):
-        question = ("Ik kan dit USD-prijsbedrag niet aan de uitgelezen koers of het opgeslagen "
-                    "prijsniveau koppelen. Wil je die bron opnieuw laten controleren?")
-        result = replace(result, status="clarification_required", text=question,
-            reason="usd_price_field_unverified",
-            clarification={"question": question, "reason": "usd_price_field_unverified", "choices": []})
+        # A bad free USD level must not erase separately proved current plan,
+        # score and bot facts. Recompute the ordinary owner-bound coach answer
+        # from this turn's sources and run it through the checked path again.
+        # The model's price clause is never carried into the replacement.
+        recovered = None
+        if getattr(prepared, "proposal_analysis", None) is None:
+            from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+            from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+            from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+            assets = positive_catalog_symbol_mentions(message)
+            plan = coach_evidence_plan(message, named_asset_count=len(assets), read_only=True)
+            if (len(assets) == 1 and plan and plan.personal_plan_advice
+                    and not current_owner_source_conflicts(current, question=message)):
+                typed = render_coach_source_fallback(
+                    asset=next(iter(assets)), topics=plan.topics, evidence=current,
+                    question=message, user_time_zone=user_time_zone)
+                if typed and FinnResponsesAnswerVerifier._usd_price_fields_supported(
+                        typed, current, user_message=message):
+                    from copy import copy
+                    source_prepared = copy(prepared)
+                    source_prepared.response = copy(prepared.response)
+                    source_prepared.response.text = typed
+                    checked = _checked_minimal_read_answer(
+                        message=message, prepared=source_prepared,
+                        user_time_zone=user_time_zone,
+                        _legacy_historical_test=_legacy_historical_test,
+                        owner_user_id=owner_user_id, conversation_id=conversation_id)
+                    if checked.status == "completed" and checked.text == typed:
+                        recovered = checked
+        if recovered is not None:
+            result = recovered
+        else:
+            question = ("Ik kan dit USD-prijsbedrag niet aan de uitgelezen koers of het opgeslagen "
+                        "prijsniveau koppelen. Wil je die bron opnieuw laten controleren?")
+            result = replace(result, status="clarification_required", text=question,
+                reason="usd_price_field_unverified",
+                clarification={"question": question, "reason": "usd_price_field_unverified", "choices": []})
     if source_read is None and raw_usd_base and result.status == "completed":
         question = ("Ik kan dit basisbedrag niet eenduidig aan de gevraagde huidige "
                     "strategie of bot koppelen. Welk opgeslagen plan bedoel je?")
@@ -2770,7 +2824,9 @@ def _minimal_read_answer(
                               r"\b20\d{2}-\d{2}-\d{2}\b|\b\d{1,2}\s+\w+\s+20\d{2}\b",
                               message, re.I)
             and not re.search(r"\b(?:uitvoer\w*|uitgevoer\w*|order|aankoop|gekocht|filled|fill)\b", message, re.I)):
-        from backend.services.finn_v2_source_moment_partial import _multi_bot_decision_partial
+        from backend.services.finn_v2_source_moment_partial import (
+            _multi_bot_decision_partial, _multi_bot_pair_followup_question,
+        )
         from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         own_decisions = [decision for row in current
@@ -2805,8 +2861,8 @@ def _minimal_read_answer(
                               if line.startswith("Je volledige Paper-portefeuille heeft ")
                               and " kas" in line]
                 typed = typed + "\n\n" + cash_lines[0] if len(cash_lines) == 1 else None
-            relation_question = ("Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten "
-                                 "laten controleren?" if len(latest_bot_ids) == 2 else None)
+            relation_question = (_multi_bot_pair_followup_question(list(current), latest_bot_ids)
+                                 if len(latest_bot_ids) == 2 else None)
             delivered = typed + "\n\n" + relation_question if typed and relation_question else typed
             contract = getattr(prepared.response, "turn_contract", None) or {}
             factual_contract = ({key: value for key, value in contract.items()
@@ -2934,23 +2990,39 @@ def _minimal_read_answer(
         # The checked controller already rendered the two independently
         # attested decisions. Preserve that source-bound partial instead of
         # replacing it with a generic single-bot choice below.
-        from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
+        from backend.services.finn_v2_source_moment_partial import (
+            render_source_moment_partial, _multi_bot_pair_followup_question,
+        )
         from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         typed = render_source_moment_partial(question=message, evidence=current,
             locale=getattr(prepared, "locale", "nl"), require_facts=True,
             user_time_zone=user_time_zone)
-        relation_question = "Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten laten controleren?"
+        relation_question = _multi_bot_pair_followup_question(list(current), positive_bot_ids(message))
         expected = typed + "\n\n" + relation_question if typed else None
+        server_comparison = bool(
+            getattr(prepared.response, "answer_kind", None) == "factual_source"
+            and str(getattr(prepared.response, "response_id", "") or "").startswith("bot-decision-compare-")
+            and prepared.response.text == (
+                (render_source_moment_partial(question=message, evidence=current,
+                    locale=getattr(prepared, "locale", "nl"), require_facts=True,
+                    user_time_zone=None) or "") + "\n\n" + relation_question))
         contract = getattr(prepared.response, "turn_contract", None) or {}
-        if (expected and result.text == expected
+        if (expected and (result.text == expected or server_comparison)
                 and not current_owner_source_conflicts(current, question=message)
                 and source_supported(expected, current)
                 and turn_contract_gap({key: value for key, value in contract.items()
                     if key != "coach_evidence_plan"}, expected, typed_recovery=True) is None):
-            return result
+            return replace(result, text=expected)
 
     def generic_bot_choice_needed():
+        if (result.reason == "verified_current_bot_plan_source_recovered"
+                and _verified_page_bot_render_question(
+                    message, prepared.response.tool_trace, owner_user_id)):
+            # This exact answer was rebuilt from the selected owner bot and
+            # complete current parent/score rows above. A sibling bot in the
+            # same portfolio does not make that source answer ambiguous.
+            return False
         if (re.search(r'\bbot\s*(?:id\s*|#\s*)?\d+\b',partial_question,re.I)
                 or FinnResponsesFrontDoor._has_explicit_bot_name(message)
                 or not re.search(r'\b(?:mijn|deze|die)\b[^.!?;]{0,80}\b(?:Paper[- ]?bot|weekbot|bot)\b',message,re.I)):
@@ -3148,6 +3220,44 @@ def _minimal_read_answer(
             ) is None
             and source_supported(projected, current)
             and turn_contract_gap(contract, projected, typed_recovery=True) is None)
+        if not typed_current and coach and not asks_bot_execution_readback(
+                message, allow_other_domains=True, include_inflected_past=True):
+            page = _verified_page_bot_render_question(
+                message, prepared.response.tool_trace, owner_user_id)
+            if page:
+                page_question, page_bot_id = page
+                setups = [row["data"] for row in current if row.get("scope") == "read_active_setup"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                bots = [row["data"] for row in current if row.get("scope") == "read_linked_bot"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                strategies = [row["data"] for row in current if row.get("scope") == "read_linked_strategy"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                if (len(setups) == len(bots) == len(strategies) == 1
+                        and bots[0].get("bot_id") == page_bot_id
+                        and type(setups[0].get("setup_id")) is int
+                        and setups[0]["setup_id"] > 0
+                        and bots[0].get("setup_id") == setups[0]["setup_id"]
+                        and strategies[0].get("setup_id") == setups[0]["setup_id"]
+                        and type(strategies[0].get("strategy_id")) is int
+                        and strategies[0]["strategy_id"] > 0
+                        and bots[0].get("strategy_id") == strategies[0]["strategy_id"]
+                        and isinstance(setups[0].get("symbol"), str)):
+                    page_asset = setups[0]["symbol"].upper()
+                    page_projection = render_coach_source_fallback(
+                        asset=page_asset, topics=tuple(coach.get("topics") or ()),
+                        evidence=current, question=page_question,
+                        user_time_zone=user_time_zone)
+                    typed_current = bool(page_projection and current_source_body == page_projection
+                        and not current_owner_source_conflicts(current, question=message)
+                        and coach_source_coverage_gap(
+                            asset=page_asset, topics=tuple(coach.get("topics") or ()),
+                            evidence=current, answer=page_projection, question=page_question,
+                            user_time_zone=user_time_zone) is None
+                        and portfolio_cost_wording_gap(page_projection, current) is None
+                        and saved_score_condition_answer_gap(
+                            question=message, answer=page_projection, evidence=current) is None
+                        and source_supported(page_projection, current)
+                        and turn_contract_gap(contract, page_projection, typed_recovery=True) is None)
         if not typed_current:
             language = str(getattr(prepared, "locale", "nl") or "nl").lower().split("-", 1)[0]
             question = {
@@ -3905,6 +4015,14 @@ def _checked_minimal_read_answer(
         # original pair question and selected setup ID in this turn.
         question = (getattr(prepared.response, "verification_message", None) or message
                     if selected_setup_id is not None else message)
+        # A server-owned marker identifies the open actor only. Fresh rows
+        # below must still prove its parent, instrument, score and status.
+        verified_page = (_verified_page_bot_render_question(
+            message, getattr(prepared.response, "tool_trace", ()), owner_user_id)
+            if question == message and effective_coach_plan else None)
+        verified_page_bot_id = verified_page[1] if verified_page else None
+        if verified_page:
+            question = verified_page[0]
         assets = mentioned_catalog_symbols(question)
         from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
         if not assets and account_portfolio_coaching_request(question):
@@ -3940,6 +4058,31 @@ def _checked_minimal_read_answer(
                         and row["data"]["setup_id"] in target_ids}
             if len(targets) == 1 and len(target_ids) == 1 and len(selected) == 1:
                 assets = {next(iter(selected))[1]}
+            if not assets and verified_page_bot_id is not None:
+                # The owner marker only selects an actor. A fresh exact
+                # parent and linked strategy must independently supply its
+                # instrument before the ordinary source renderer runs.
+                bots = [row["data"] for row in recovery_evidence
+                    if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)]
+                setups = [row["data"] for row in recovery_evidence
+                    if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)]
+                strategies = [row["data"] for row in recovery_evidence
+                    if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)]
+                if (len(bots) == len(setups) == len(strategies) == 1
+                        and bots[0].get("bot_id") == verified_page_bot_id
+                        and type(setups[0].get("setup_id")) is int
+                        and setups[0]["setup_id"] > 0
+                        and bots[0].get("setup_id") == setups[0]["setup_id"]
+                        and strategies[0].get("setup_id") == setups[0]["setup_id"]
+                        and type(strategies[0].get("strategy_id")) is int
+                        and strategies[0]["strategy_id"] > 0
+                        and bots[0].get("strategy_id") == strategies[0]["strategy_id"]
+                        and isinstance(setups[0].get("symbol"), str)
+                        and setups[0]["symbol"]):
+                    assets = {setups[0]["symbol"].upper()}
         if len(assets) != 1 or not effective_coach_plan:
             return None
         asset = next(iter(assets))
@@ -3965,7 +4108,9 @@ def _checked_minimal_read_answer(
                     and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
                     and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, recovered,
                                          typed_recovery=True) is None):
-                return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
+                return FinnResponsesVerifiedAnswer("completed", recovered,
+                    "verified_current_bot_plan_source_recovered" if verified_page_bot_id is not None else None,
+                    evidence)
         return None
 
     from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
