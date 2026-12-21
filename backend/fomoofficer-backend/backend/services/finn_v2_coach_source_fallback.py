@@ -1403,6 +1403,64 @@ def render_coach_source_fallback(
                     'Volgende controle: controleer de opgeslagen risicoregels, de volgende '
                     'kalenderbeoordeling, botstatus en uitvoering.'
                 )
+    # A calendar plan with the full 0–100 band is governed by its
+    # saved schedule, not by whether a score trivially lies inside that
+    # range. Keep an older planned decision separate from today's schedule.
+    calendar_bots = _rows(evidence, "read_linked_bot", asset)
+    calendar_bot = selected_bot or (calendar_bots[0] if len(calendar_bots) == 1 else None)
+    if len(setups) == 1 and len(scores) == 1 and calendar_bot is not None:
+        setup = setups[0]
+        day_index = {"monday": 0, "tuesday": 1, "wednesday": 2, "thursday": 3,
+                     "friday": 4, "saturday": 5, "sunday": 6}
+        low, high = (_number(setup.get(key)) for key in ("min_benchmark_score", "max_benchmark_score"))
+        if (setup.get("dca_trigger_mode") == "calendar" and low is not None and high is not None
+                and calendar_bot.get("is_live") is False
+                and calendar_bot.get("setup_id") == setup.get("setup_id")
+                and calendar_bot.get("pair") == setup.get("pair")
+                and Decimal(low.replace(',', '.')) == 0 and Decimal(high.replace(',', '.')) == 100
+                and str(setup.get("pair") or "").upper() == str(scores[0].get("pair") or "").upper()
+                and setup.get("market_id") == scores[0].get("market_id")
+                and scores[0].get("source_status") == "available"):
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            clocks = [row.get("read_at") for row in _rows(evidence, "read_portfolio", asset)
+                      if row.get("environment") in (None, "paper")]
+            try:
+                observed = datetime.fromisoformat(str(clocks[0]).replace("Z", "+00:00")) if len(clocks) == 1 else None
+                local = observed.astimezone(ZoneInfo(user_time_zone or "Europe/Amsterdam")) if observed and observed.tzinfo else None
+            except (TypeError, ValueError, KeyError):
+                local = None
+            score_value = _number(scores[0].get("benchmark_score"))
+            if score_value is not None:
+                lines[0] = (f"De laatst beschikbare {setup['pair']}-benchmarkscore is {score_value}. "
+                    "De opgeslagen scoreband 0–100 is voor deze kalender-DCA geen "
+                    "onderscheidende koopdrempel; een score alleen zegt niets over de "
+                    "huidige kalenderbeslissing.")
+            if (setup.get("dca_frequency") == "weekly" and setup.get("dca_day") in day_index
+                    and local is not None):
+                scheduled = day_index[setup["dca_day"]] == local.weekday()
+                day = {0: "maandag", 1: "dinsdag", 2: "woensdag", 3: "donderdag",
+                       4: "vrijdag", 5: "zaterdag", 6: "zondag"}[day_index[setup["dca_day"]]]
+                lines.insert(-1, f"- Dit is een wekelijkse kalender-DCA met opgeslagen koopdag {day}. "
+                    + ("Bij de huidige portefeuillezing is het die koopdag. " if scheduled
+                       else "Bij de huidige portefeuillezing is het niet die koopdag. "))
+            else:
+                frequency = {"daily": "dagelijkse", "weekly": "wekelijkse", "monthly": "maandelijkse"}.get(
+                    setup.get("dca_frequency"), "opgeslagen")
+                lines.insert(-1, f"- Dit is een kalender-DCA met {frequency} planning. "
+                    "De precieze huidige koopdag kan ik uit deze lezing niet bevestigen.")
+            prior = [row for row in decisions if row.get("bot_id") == calendar_bot.get("bot_id")]
+            if len(prior) == 1 and prior[0].get("persistence_status") == "planned":
+                moment = _source_moment(prior[0].get("decision_at"), user_time_zone)
+                if moment:
+                    from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
+                    old_reason = bounded_decision_reason(prior[0].get("decision_reason") or prior[0].get("safety_reason"))
+                    lines.insert(-1, f"- Het op {moment} opgeslagen voorstel blijft een eerder gepland besluit; "
+                        + (f"de toen opgeslagen reden was ‘{old_reason}’. " if old_reason else "")
+                        + "Dit bewijst geen nieuw besluit of uitgevoerde order voor deze koopdag.")
+            lines[-1] = ("Volgende controle: controleer de koopdag, het nieuwe botbesluit en de huidige veiligheids- en "
+                         "uitvoeringsstatus voor deze kalenderbeoordeling; de huidige koopdag alleen "
+                         "plaatst geen order.")
     if any("Die order is niet aan dit voorstel gekoppeld" in line for line in lines):
         lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
                      "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")
@@ -2041,6 +2099,52 @@ def render_account_portfolio_source_fallback(
             lines = lines[:-2]
             lines.append('Je gelezen planinventaris bevat één plan: ' + json.dumps(setup['name'],ensure_ascii=False)
                          + f" voor {setup['pair']}{band}; dit is gekoppeld aan je Paper-bot.")
+            # A market-match read can arrive in a separate Responses call from
+            # the account read. Its score belongs to this plan only when the
+            # complete match row repeats the inventory's owner parent and
+            # instrument; the account totals alone cannot supply that link.
+            match_reads = [row for row in evidence if row.get('scope') == 'read_setup_market_matches']
+            matches = [row['data'] for row in match_reads
+                if row.get('scope') == 'read_setup_market_matches'
+                and row.get('status') == 'completed' and isinstance(row.get('data'), dict)]
+            matched = []
+            for market in matches:
+                candidates = market.get('matches')
+                if (market.get('source_status') != 'available'
+                        or not isinstance(candidates, list)
+                        or any(market.get(key) != setup.get(key)
+                               for key in ('symbol', 'pair', 'quote_currency', 'market_id'))):
+                    continue
+                for candidate in candidates:
+                    lower = _number(setup.get('min_benchmark_score'))
+                    upper = _number(setup.get('max_benchmark_score'))
+                    score_number = _number(candidate.get('benchmark_score')) if isinstance(candidate, dict) else None
+                    observed_relation = (score_number is not None and lower is not None and upper is not None
+                        and 0 <= Decimal(lower.replace(',', '.')) <= Decimal(upper.replace(',', '.')) <= 100
+                        and Decimal(lower.replace(',', '.')) <= Decimal(score_number.replace(',', '.'))
+                            <= Decimal(upper.replace(',', '.')))
+                    benchmark_component = ((candidate.get('components') or {}).get('benchmark') or {}) if isinstance(candidate, dict) else {}
+                    if (isinstance(candidate, dict) and candidate.get('setup_id') == setup['setup_id']
+                            and candidate.get('trading_pair') == setup['pair']
+                            and candidate.get('market_id') == setup['market_id']
+                            and candidate.get('quote_currency') == setup['quote_currency']
+                            and candidate.get('benchmark_score') == market.get('benchmark_score')
+                            and score_number is not None and lower is not None and upper is not None
+                            and benchmark_component.get('minimum') == float(Decimal(lower.replace(',', '.')))
+                            and benchmark_component.get('maximum') == float(Decimal(upper.replace(',', '.')))
+                            and candidate.get('status') == ('within_conditions' if observed_relation else 'outside_conditions')):
+                        matched.append((market, candidate))
+            if (matched and len(matched) == len(matches) == len(match_reads)
+                    and all(item[1] == matched[0][1] and item[0].get('oldest_indicator_source_observed_at')
+                            == matched[0][0].get('oldest_indicator_source_observed_at') for item in matched)):
+                market, candidate = matched[0]
+                score_value = _number(candidate.get('benchmark_score'))
+                clock = _source_moment(market.get('oldest_indicator_source_observed_at'), user_time_zone)
+                if score_value is not None and clock:
+                    lines.append(f"De laatst beschikbare {setup['pair']}-benchmarkscore is {score_value}; "
+                        f"de oudste indicatorbron is van {clock}. Deze score valt "
+                        + ('buiten' if candidate['status'] == 'outside_conditions' else 'binnen')
+                        + ' de opgeslagen scoreband van dit plan.')
             if not score_read and not decision_read:
                 lines.append('Voor dit plan ontbreken in deze uitlezing de actuele score en het botbesluit.')
             elif not decision_read:
@@ -2050,8 +2154,14 @@ def render_account_portfolio_source_fallback(
             if not full_plan:
                 lines.append('De actuele setup, gekoppelde strategie en botkoppeling zijn in deze uitlezing nog niet samen voor dit plan geverifieerd; '
                              'de planinventaris bewijst niet of de voorwaarden nu vervuld zijn.')
-            lines.append(f"Volgende controle: lees voor {setup['pair']} het actuele plan en de gekoppelde strategie, samen met de bijbehorende score en het besluit van deze Paper-bot, "
-                         'en toets die aan de opgeslagen voorwaarden en je voorkeuren. Wil je dat plan nu verder bekijken?')
+            missing = ['het actuele plan en de gekoppelde strategie'] if not full_plan else []
+            if not score_read:
+                missing.append('de bijbehorende score')
+            if not decision_read:
+                missing.append('het besluit van deze Paper-bot')
+            if missing:
+                lines.append(f"Volgende controle voor {setup['pair']}: lees " + ', '.join(missing)
+                    + ' en toets die aan de opgeslagen voorwaarden en je voorkeuren. Wil je dat plan nu verder bekijken?')
         return "\n".join(lines)
     lines.append("Welke bot of welk plan wil je verder bekijken?")
     return "\n".join(lines)

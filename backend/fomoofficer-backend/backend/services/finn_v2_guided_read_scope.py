@@ -405,6 +405,126 @@ def render_setup_inventory_source_question(evidence, contract, *, locale="nl", u
             "Welke setup wil je met je positie vergelijken? Dan controleer ik eerst de instap- en risicoregels van dat plan.")
 
 
+def coherent_marked_actor_read_projection(message, evidence, marked_rows, bot_id):
+    """Project one server-marked owner actor across repeated completed reads.
+
+    The projection is for typed rendering only. The caller must retain the
+    original evidence for source, conflict, amount and turn-contract checks.
+    Every later observation of the actor's current typed nodes must agree;
+    a narrow unverified focus may omit bots, but a full account may not.
+    """
+    from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+    if current_owner_source_conflicts(evidence, question=message):
+        return None
+    direct_scopes = {"read_active_setup", "read_linked_strategy", "read_linked_bot",
+                     "read_bot_status", "read_asset_scores"}
+    def key(row):
+        data, scope = row["data"], row["scope"]
+        field = {"read_active_setup": "setup_id", "read_linked_strategy": "strategy_id",
+                 "read_linked_bot": "bot_id", "read_bot_status": "bot_id"}.get(scope)
+        return (scope, data.get(field)) if field else (scope, data.get("pair"), data.get("market_id"))
+    def material(row):
+        data = dict(row["data"])
+        if row["scope"] == "read_bot_status":
+            data.pop("read_at", None)
+        return data
+    originals = {}
+    for row in marked_rows:
+        if (row.get("scope") not in direct_scopes or row.get("status") != "completed"
+                or not isinstance(row.get("data"), dict)):
+            continue
+        identity = key(row)
+        if identity in originals and material(row) != originals[identity]:
+            return None
+        originals[identity] = material(row)
+    if not originals or ("read_linked_bot", bot_id) not in originals:
+        return None
+    for row in evidence:
+        if row.get("scope") not in direct_scopes or not isinstance(row.get("data"), dict):
+            continue
+        identity = key(row)
+        if identity in originals and (row.get("status") != "completed" or material(row) != originals[identity]):
+            return None
+    views = [row["data"] for row in evidence if row.get("scope") == "read_portfolio"
+        and row.get("status") == "completed" and not row.get("asset")
+        and isinstance(row.get("data"), dict)]
+    complete = [view for view in views if view.get("focus_status") != "unverified_workspace_bot"]
+    if not complete or any(not isinstance(view.get("bots"), list) for view in views):
+        return None
+    baseline = complete[0]
+    actor = [bot for bot in baseline["bots"] if isinstance(bot, dict) and bot.get("bot_id") == bot_id]
+    if len(actor) != 1:
+        return None
+    # Focus metadata and extra siblings describe view scope. Compare every
+    # supplied same-actor field and account amount/valuation clock instead;
+    # a truly complete account cannot omit the actor. A narrow, unverified
+    # empty projection is unknown, while a supplied conflicting actor is not.
+    account_fields = ("global", "valuation_as_of", "valuation_available", "valuation_status",
+                      "covered_scopes", "broker_holdings")
+    for view in views:
+        if any(view.get(field) != baseline.get(field) for field in account_fields):
+            return None
+        if _account_snapshot_facts(view).get("environment") != _account_snapshot_facts(baseline).get("environment"):
+            return None
+        copies = [bot for bot in view["bots"] if isinstance(bot, dict) and bot.get("bot_id") == bot_id]
+        if (len(copies) > 1 or copies and copies[0] != actor[0]
+                or not copies and view.get("focus_status") != "unverified_workspace_bot"):
+            return None
+    return tuple(marked_rows)
+
+
+def unique_held_paper_read_subject(message: str, evidence: tuple[dict[str, Any], ...]):
+    """Return one current owner position, never a page or model bot default.
+
+    The whole Paper account and complete owner inventory must independently
+    prove the same current actor and parent. A zero-position sibling is fine;
+    another held, malformed or conflicting actor makes the subject unknown.
+    """
+    from backend.services.asset_catalog_service import (
+        positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+    )
+    from backend.services.finn_v2_coach_source_fallback import (
+        _account_paper_snapshot_amounts, _account_snapshot_facts, _paper_inventory_parent,
+    )
+    if current_owner_source_conflicts(evidence, question=message):
+        return None
+    portfolios = [row['data'] for row in evidence if row.get('scope') == 'read_portfolio'
+        and row.get('status') == 'completed' and not row.get('asset')
+        and isinstance(row.get('data'), dict)]
+    if (not portfolios or any(_account_snapshot_facts(row) != _account_snapshot_facts(portfolios[0])
+            for row in portfolios) or _account_paper_snapshot_amounts(portfolios[0]) is None
+            or any(row.get('focused_bot_id') is not None or row.get('focus_status') not in (None, 'unfiltered')
+                   for row in portfolios)):
+        return None
+    bots = portfolios[0].get('bots')
+    if not isinstance(bots, list) or not bots:
+        return None
+    quantities = []
+    for bot in bots:
+        if not isinstance(bot, dict) or bot.get('is_live') is not False:
+            return None
+        qty = bot.get('position_qty')
+        if type(qty) not in {int, float} or not math.isfinite(qty) or qty < 0:
+            return None
+        quantities.append(qty)
+    held = [bot for bot, qty in zip(bots, quantities) if qty > 0]
+    if len(held) != 1:
+        return None
+    bot = held[0]
+    assets = positive_catalog_symbol_mentions(message)
+    pairs = positive_trading_pair_mentions(message)
+    if len(assets) > 1 or len(pairs) > 1:
+        return None
+    if assets and bot.get('symbol') not in assets:
+        return None
+    parent = _paper_inventory_parent(evidence, bots,
+        selected_setup_id=bot.get('setup_id'), selected_bot_id=bot.get('bot_id'),
+        allow_scoped_inventory=True)
+    if parent is None or pairs and tuple(parent['pair'].split('/')) not in pairs:
+        return None
+    return parent, bot, portfolios[0]
+
+
 def known_read_facts(
     message: str, evidence: tuple[dict[str, Any], ...], locale: str,
     user_time_zone: str | None = None, *, position_subject: bool | None = None,
