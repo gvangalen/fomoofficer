@@ -1,3 +1,13 @@
+# Current measured candidate: frozen7f independent ALL100 NOT_ACCEPTED
+
+Independent QA reviewed all 100 answers, including raw passes, against the unchanged rubric and exact artifact: **94/100 content acceptable, 6 genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Raw result stays **91/100 / CLI1**. Four raw rejects are judge false negatives; a raw-passing SOL answer has the same plan-coverage fault as the rejected BTC answer. No raw grade, assertion, threshold, case or skip was changed. The historical whole-score50 expectation was withdrawn because it is a derived oracle, not a stored source fact.
+
+Complete repair handoff: MSFT source-only coaching recovery after a rejected USD clause; selected BTC/SOL bot-decision→current-plan/score reads and the legacy unbound bot's known parentband without cross-pair score attribution; separate factual comparison of two own bot decisions without a fill requirement; explicit ETH/EUR continuation after BTC/EUR without an inherited scoreband question. The existing Build author is implementing all six measured turns in one new isolated dirty successor. No clean pin or new runtime/gates/provider run until that complete batch is ready.
+
+[Independent ALL100 report](../operations/cfo-context-parity-provider-full100-7f531c627-qa.md) and [measured raw/QA gate](../operations/cfo-context-parity-provider-gate-7f531c627.json). Frozen7f full backend and whole worker remain green but do not override failed content acceptance. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`; no PR/main merge/CI/deploy/new official QA. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozen7f provider100 failed; isolated repair continues
 
 Source `7f531c62772508372f1e3a044506dce213e8e7c7` completed one unchanged real-provider local run: **100 evaluated / 91 raw passed / CLI1 / passed=false**. Raw artifact SHA256 `9cd759390ab2212e073bdd24f0ab71a487c41036b569cafb3b1c587b5ff0d122` and log/exit are retained privately unchanged. Independent all-100 content review, including raw passes, is still finalizing; automatic judge errors and genuine product faults will be distinguished without changing raw grades or criteria. No unchanged retry is scheduled.

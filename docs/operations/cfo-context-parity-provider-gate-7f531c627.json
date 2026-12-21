@@ -20,6 +20,13 @@
     "foreign_result_excluded": 100,
     "quality": 91
   },
-  "independent_verdict": "PENDING_ALL100",
-  "limits": "Own synthetic local real provider. Raw grades/CLI unchanged, complete100. No provider retry/waiver, PR/deploy/liveacceptance."
+  "independent_verdict": "NOT_ACCEPTED_LOCAL100",
+  "limits": "Own synthetic local real provider; raw91/100 and CLI1 unchanged. Independent all10094/100. Complete known six-turn/four-family repair in isolated successor; no unchanged retry, PR, deploy or liveacceptance.",
+  "content_passes": 94,
+  "genuine_failed_turns": 6,
+  "genuine_families": 4,
+  "judge_false_negatives": 4,
+  "hidden_raw_pass_failure": "selected_bot_history_followup_sol/1 lacks plancondition/currentread despite raw10",
+  "qa_report": "/tmp/cfo-context-parity-provider-full100-7f531c627-qa.md",
+  "qa_report_sha256": "b53328d7c452ac9d146f0b2c96088b2bcda009752c57df3aea297bee8d19f701"
 }
