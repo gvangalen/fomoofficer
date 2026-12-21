@@ -2239,8 +2239,17 @@ class FinnResponsesAnswerVerifier:
         requested_pairs = positive_trading_pair_mentions(user_message)
         for cell in FinnResponsesAnswerVerifier._usd_price_basis_cells(answer):
             tokens = list(usd.finditer(cell))
-            if not tokens or base.search(cell) or not labels.search(cell):
+            if not tokens or base.search(cell):
                 continue
+            # A bare USD amount has no certified monetary role. In
+            # particular, a strategy base_amount cannot license a terse
+            # market-quote assertion merely because the numbers coincide.
+            if not labels.search(cell):
+                if (re.search(r"\bUSD[-\s]*(?:raming|estimate)\b", cell, re.I)
+                        and FinnResponsesAnswerVerifier._portfolio_valuation_unit_supported(
+                            cell, evidence, user_message=user_message)):
+                    continue
+                return False
             stated_assets = mentioned_catalog_symbols(cell)
             stated_pairs = positive_trading_pair_mentions(cell)
             if (len(stated_assets) > 1 or len(stated_pairs) > 1

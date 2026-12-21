@@ -2230,6 +2230,43 @@ def _current_usd_base_source_read(message: str, evidence: tuple[dict, ...]) -> s
     return canonical
 
 
+def _current_usd_quote_source_read(message: str, evidence: tuple[dict[str, Any], ...]) -> str | None:
+    """Answer a whole current USD quote question from its market field alone."""
+    from backend.services.asset_catalog_service import positive_trading_pair_mentions
+
+    pairs = positive_trading_pair_mentions(message)
+    if len(pairs) != 1:
+        return None
+    asset, quote = next(iter(pairs))
+    if quote != "USD":
+        return None
+    pair = f"{asset}/{quote}"
+    if re.fullmatch(
+        rf"\s*wat is de {re.escape(pair)}[-\s]*(?:koers|prijs)\s*\?\s*"
+        rf"(?:lees alleen[.!]?\s*)?", message, re.I,
+    ) is None:
+        return None
+    prices = set()
+    for row in evidence:
+        if (row.get("scope") != "read_market_snapshot" or row.get("status") != "completed"
+                or not isinstance(row.get("data"), dict)):
+            continue
+        data = row["data"]
+        if data.get("symbol") != asset:
+            continue
+        try:
+            prices.add(Decimal(str(data.get("price"))))
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+    if len(prices) != 1:
+        return None
+    canonical = f"De {pair}-koers is ${next(iter(prices)).normalize():f}."
+    if not FinnResponsesAnswerVerifier._usd_price_fields_supported(
+            canonical, evidence, user_message=message):
+        return None
+    return canonical
+
+
 def _minimal_read_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
     user_time_zone: str | None = None,
@@ -2241,8 +2278,12 @@ def _minimal_read_answer(
                     if isinstance(item, dict))
     raw_text = str(getattr(prepared.response, "text", "") or "")
     raw_usd_base = FinnResponsesAnswerVerifier._usd_saved_base_money_claim(raw_text)
+    quote_read = (_current_usd_quote_source_read(message, current)
+                  if getattr(prepared, "proposal_analysis", None) is None else None)
     source_read = (_current_usd_base_source_read(message, current)
                    if getattr(prepared, "proposal_analysis", None) is None else None)
+    if quote_read is not None:
+        source_read = quote_read
     if source_read is None and raw_usd_base:
         from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
         source_read = render_strategy_configuration_source_readback(

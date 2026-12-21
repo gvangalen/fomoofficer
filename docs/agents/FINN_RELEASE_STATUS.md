@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen ec38 source review — SOURCE_BLOCKED; whole USD quote answer
+
+The immutable `ec38e2ebfe6e4bc383badf8d86c651c9f32359c7` has independent [QA](../operations/cfo-context-parity-source-qa-ec38e2ebf.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-ec38e2ebf.md) scoped clearance. QA showed that an answer such as `AAPL/USD staat op $10` could borrow the strategy's USD 10 basis although the fresh AAPL/USD quote was USD 80. The isolated `codex/cfo-provider100-usd-money-role` successor answers a whole current USD quote question from the completed market quote source and refuses unclassified USD money tokens. The six measured wrong-quote drafts are retained as red-before/green-after finalizer tests. Stable development checks passed 25 plan-price, 2,351 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending; prior source and runtime remain frozen.
+
 ### Frozen 78a source review — NOT CLEARED; USD price-source certificate
 
 The immutable `78a071a175ad644086b5386b7606c53c6c142e3c` source has independent [QA](../operations/cfo-context-parity-source-qa-78a071a17.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-78a071a17.md) **NOT CLEARED**: asset-qualified comma/`en` price cells were rejected, while an optional missing portfolio let the strategy's USD 10 basis certify a wrong USD 10 market quote instead of the observed USD 80. The isolated `codex/cfo-provider100-price-source-cert` successor separates those valid price cells and binds each USD quote or saved price level to its own completed source role. Stable local checks passed 25 plan-price, 2,343 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.

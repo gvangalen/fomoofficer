@@ -242,6 +242,42 @@ def test_exact_usd_market_quote_remains_available_without_portfolio():
     assert answer.status == "completed", (answer.reason, answer.text)
 
 
+@pytest.mark.parametrize("draft", [
+    "AAPL/USD staat op $10.",
+    "AAPL/USD noteert $10.",
+    "AAPL/USD handelt op $10.",
+    "AAPL/USD = $10.",
+    "De waarde van AAPL/USD is $10.",
+    "De AAPL/USD-koers is $10.",
+])
+def test_price_only_request_uses_market_fact_even_without_price_noun_in_draft(draft):
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+    answer = _answer("Wat is de AAPL/USD-koers? Lees alleen.", draft, trace)
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "$80" in answer.text
+    assert "$10" not in answer.text
+
+
+def test_price_only_request_without_completed_quote_cannot_borrow_usd_base():
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] not in {"read_portfolio", "read_market_snapshot"}]
+    answer = _answer("Wat is de AAPL/USD-koers? Lees alleen.",
+                     "AAPL/USD staat op $10.", trace)
+    assert answer.status != "completed"
+    assert "$10" not in answer.text
+
+
+def test_extra_requested_fact_cannot_complete_as_quote_only():
+    answer = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag? Lees alleen.",
+                     "AAPL/USD staat op $80.", _trace())
+    assert answer.status != "completed"
+
+
 def test_equal_strategy_base_and_market_quote_need_separate_source_roles():
     trace = _trace()
     for call in trace:
