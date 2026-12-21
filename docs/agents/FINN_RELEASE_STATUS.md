@@ -1,3 +1,13 @@
+# Current measured candidate: 3fb scoped source clear; complete local gates running
+
+Clean source `3fb54e3e0185a349b8ed9407b9310ec761d1f406` contains the complete four-family source projection repair and the excluded-asset/pair correction. Final author validation passed 20 public consumer regressions, 2,461 CFO tests and 1,324 Finn runtime/catalog tests. Independent source QA passed141 targeted tests; independent Security/Architecture passed25 public tests plus exclusion/alias controller probes and gives scoped CLEAR. The root controlled alias-in-pair failure is now green for excluded same-pair/base/alias and preserves the positively requested other quote. Original100/19/rubric/runner and released92c client/ops/workflow trees are retained.
+
+The full backend and entire canonical worker matrix are running on frozen3fb. Local API18312/worker18314 run from the clean source worktree; HTTP200/local_finn metadata is unknown, so cwd proof is not an independent loaded-byte attestation. PostgreSQL/Redis data and queues were retained. No new provider result, PR, CI, deployment or official production QA. This local evidence integration has identical application trees to3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. Previous failed raw/QA evidence stays unchanged below.
+
+[Source QA](../operations/cfo-context-parity-source-qa-3fb54e3e0.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-3fb54e3e0.md), [preservation](../operations/cfo-context-parity-preservation-3fb54e3e0.json), [local process proof](../operations/cfo-six-local-source-proof-3fb54e3e0.json), [application tree mapping](../operations/cfo-context-parity-evidence-mapping-3fb54e3e0.json).
+
+---
+
 # Current measured candidate: frozen4ddb subject-exclusion source blocker
 
 Complete four-family source `4ddb237fe326c22e880eb869a72372739662657d` passed 17 public consumer regressions, 2,458 CFO tests and 1,319 Finn runtime tests. Independent source QA passed 138 targeted controls within scope. The first dirty broad2450/2 original ETH-contract failures remain archived, and the unchanged original assertions passed after the calendar text correction. The original100/19/rubric/runner and released92c client/ops/workflow trees are retained. The root controlled N-marked final-consumer repro now passes for repeated coherent actorreads; this is not provider proof.

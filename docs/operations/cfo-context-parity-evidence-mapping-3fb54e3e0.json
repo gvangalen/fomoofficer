@@ -1,0 +1,12 @@
+{
+  "tested_source": "3fb54e3e0185a349b8ed9407b9310ec761d1f406",
+  "evidence_integration_commit": "f1e4e83d121d75f636cd7f10b39d76260e8173dd",
+  "application_trees": {
+    "backend": "0ecb6e98560a95e9293dc1b3e21db96afee363ec",
+    "frontend": "4dbbca1134af8ae542fb08b784929ea3400dfec5",
+    "mobile": "0242d70b948a5658bac47c6291493ed949a83281",
+    "ops": "147ef42f716994d63c47ed273e5c69fa45782a6f",
+    ".github": "c5c24b59a9a5ebe7f94acb0a79c0273f50c13a9c"
+  },
+  "limits": "Local source integration only; not a provider verdict or deployed SHA."
+}
