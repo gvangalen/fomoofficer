@@ -25,5 +25,5 @@
   "hidden_raw_pass_failures": 0,
   "judge_false_negatives": 6,
   "qa_report_sha256": "b67941e8fc1329c074f0bc5ff4383cac0537b1979c9e194848af1e5c5009d05a",
-  "limits": "Own synthetic local real provider. Raw94/100,p​​assedfalse,CLI1 retained unchanged; six independent same-rubric11/12 corrections documented, no threshold waiver. Not production or live acceptance."
+  "limits": "Own synthetic local real provider. Raw94/100,passedfalse,CLI1 retained unchanged; six independent same-rubric11/12 corrections documented, no threshold waiver. Not production or live acceptance."
 }
