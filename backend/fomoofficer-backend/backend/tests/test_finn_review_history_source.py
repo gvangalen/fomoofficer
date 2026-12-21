@@ -1247,6 +1247,8 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
     result = asyncio.run(adapter.execute(user_id=42, asset="BTC"))
     assert result["data"].latest_bot_decisions[0] == {
         "bot_id": 129, "decision_id": 5001,
+        "decision_setup_id": None, "decision_strategy_id": None,
+        "decision_market_id": 88,
         "bot_name": "BTC Paper", "symbol": "BTC", "pair": "BTC/USDT",
         "is_live": False,
         "action": "hold", "persistence_status": "completed",

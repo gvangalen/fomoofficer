@@ -102,8 +102,12 @@ def test_review_adapter_publishes_recorded_fk_without_backfilling_null():
             read["decision_strategy_id"], read["decision_market_id"]) == (301, 81, 9, 11, 22)
     assert read["decision_at"].startswith("2026-12-20T10:00:00")
     row["decision_setup_id"] = None
+    row["decision_strategy_id"] = None
+    row["decision_market_id"] = None
     absent = asyncio.run(adapter.execute(user_id=7, asset="SOL"))["data"].latest_bot_decisions[0]
     assert absent["decision_setup_id"] is None
+    assert absent["decision_strategy_id"] is None
+    assert absent["decision_market_id"] is None
 
 
 def test_bot_status_publishes_the_same_event_fk_without_current_bot_backfill():
