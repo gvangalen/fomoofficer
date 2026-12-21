@@ -84,6 +84,17 @@ def _has_overprecise_euro_amount(answer: str) -> bool:
     return False
 
 
+def _asks_personal_risk_explanation(question: str) -> bool:
+    """The existing coaching question asks how advice relates to owner risk."""
+    return bool(
+        re.search(r"\b(?:voorzichtig\w*|conservatief|risicostijl|risicoprofiel|handelsstijl)\b",
+                  question, re.I)
+        and (re.search(r"\bwaarom\b", question, re.I)
+             or re.search(r"\bhoe\b.*\b(?:past|aansluit|sluit)\b", question, re.I)
+             or re.search(r"\b(?:past|sluit)\b.*\b(?:bij|aan)\b", question, re.I))
+    )
+
+
 def _rows(evidence: tuple[dict[str, Any], ...], scope: str, asset: str) -> list[dict[str, Any]]:
     """Return the last completed read for this scope and asset in the turn.
 
@@ -720,6 +731,7 @@ def coach_source_coverage_gap(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     answer: str, question: str = "", user_time_zone: str | None = None,
     selected_setup_id: int | None = None,
+    strict_current_position_body: bool = False,
 ) -> str | None:
     """Check that a broad answer includes the saved reason and bot cash it read."""
     original_evidence = evidence
@@ -882,6 +894,54 @@ def coach_source_coverage_gap(
                 answer, re.I,
             ):
                 return "paper_total_cash_mismatch"
+    # A personal buy/wait decision about a proved current Paper bot concerns
+    # the position it already holds even when the user does not say "positie".
+    from backend.services.finn_v2_coach_evidence_plan import personal_plan_advice_request
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    named_bot_ids = positive_bot_ids(question)
+    position_bot = selected_bot or _bot_row(
+        question, evidence, asset, selected_setup_id=selected_setup_id,
+    )
+    if (position_bot is not None
+            and (not named_bot_ids or named_bot_ids == {position_bot.get("bot_id")})
+            and position_bot.get("is_live") is False
+            and personal_plan_advice_request(question, named_asset_count=1, read_only=True)):
+        portfolios = _rows(evidence, "read_portfolio", asset)
+        owned = [bot for data in portfolios for bot in data.get("bots") or []
+                 if isinstance(bot, dict) and bot.get("bot_id") == position_bot.get("bot_id")
+                 and bot.get("setup_id") == position_bot.get("setup_id")
+                 and bot.get("strategy_id") == position_bot.get("strategy_id")
+                 and bot.get("is_live") is False]
+        if len(owned) == 1 and _number(owned[0].get("position_qty")) not in {None, "0"}:
+            quantity = _number(owned[0]["position_qty"])
+            value = _money(owned[0].get("position_value_eur")) if owned[0].get("valuation_available") is True else None
+            cost = _money(owned[0].get("invested_eur"))
+            if not re.search(rf"\b{re.escape(quantity)}\s+{re.escape(asset)}\b", answer, re.I):
+                return "personal_existing_position_missing"
+            if value is not None and cost is not None:
+                # The amount, role, actor and valuation clock form one typed
+                # position claim. Seeing both numbers somewhere in the reply
+                # cannot certify which one is value versus registered cost.
+                expected = (f"- Je huidige positie bij deze Paper-bot is {quantity} {asset}, "
+                            f"nu €{value} waard tegenover €{cost} kostprijs.")
+                if expected not in answer:
+                    return "personal_position_value_cost_unverified"
+                valued_at = _source_moment(portfolios[0].get("valuation_as_of"), user_time_zone)
+                if valued_at and (f"- Waarderingsbronmoment voor deze positiewaarde: {valued_at}.") not in answer:
+                    return "personal_position_valuation_moment_unverified"
+                # This personal position has both official EUR roles and a
+                # separate valuation clock. A correct clause cannot license
+                # another contradictory free clause in the same answer.
+                # Rebuild the whole coaching body from the same owner reads.
+                if strict_current_position_body:
+                    canonical = render_coach_source_fallback(
+                        asset=asset, topics=topics, evidence=evidence, question=question,
+                        user_time_zone=user_time_zone, selected_setup_id=selected_setup_id,
+                    )
+                    if canonical is None or answer != canonical:
+                        return "personal_position_source_body_unverified"
+            elif value is not None and not re.search(rf"€\s*{re.escape(value)}(?!\d)", answer):
+                return "personal_position_value_missing"
     if re.search(r"\b(?:vervolgstap|wat\s+(?:doe|moet|kan)\s+ik)\b", question, re.I):
         decisions = [row for data in _rows(evidence, "read_review_history", asset)
                      for row in data.get("latest_bot_decisions") or []
@@ -904,6 +964,27 @@ def coach_source_coverage_gap(
     from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
     if interval_gap := saved_score_condition_answer_gap(question=question, answer=answer, evidence=evidence):
         return interval_gap
+    if _asks_personal_risk_explanation(question):
+        profiles = _rows(evidence, "read_profile", asset)
+        risks = ((profiles[0].get("trader_profile") or {}).get("risk_profiles") or []) if len(profiles) == 1 else []
+        setups, scores = _rows(evidence, "read_active_setup", asset), _rows(evidence, "read_asset_scores", asset)
+        if ("conservative" in risks and len(setups) == len(scores) == 1
+                and setups[0].get("pair") == scores[0].get("pair")
+                and setups[0].get("market_id") == scores[0].get("market_id")
+                and _number(setups[0].get("min_benchmark_score")) is not None
+                and _number(scores[0].get("benchmark_score")) is not None
+                and Decimal(str(scores[0]["benchmark_score"])) < Decimal(str(setups[0]["min_benchmark_score"]))
+                ):
+            # The profile and bot configuration are distinct source roles.
+            # Use this freshly rendered owner projection for an explicit
+            # "why does this fit my style" answer; a free model sentence may
+            # otherwise attach the user's conservative label to a balanced bot.
+            canonical = render_coach_source_fallback(
+                asset=asset, topics=topics, evidence=evidence, question=question,
+                user_time_zone=user_time_zone, selected_setup_id=selected_setup_id,
+            )
+            if canonical is None or answer != canonical:
+                return "personal_risk_reason_missing"
     return None
 
 
@@ -1086,6 +1167,10 @@ def render_coach_source_fallback(
                         if bot.get("valuation_available") is True and value is not None and cost is not None:
                             exposure+=f", nu €{value} waard tegenover €{cost} kostprijs"
                         lines.append(exposure+".")
+                        if bot.get("valuation_available") is True and value is not None:
+                            valued = _source_moment(portfolio_rows[0].get("valuation_as_of"), user_time_zone)
+                            if valued:
+                                lines.append(f"- Waarderingsbronmoment voor deze positiewaarde: {valued}.")
                 if decision.get("action")=="hold":
                     lines.append("- Dit holdbesluit is een beoordeling, geen uitgevoerde order.")
                 if (selected_bot and selected_bot.get("is_live") is False
@@ -1306,8 +1391,23 @@ def render_coach_source_fallback(
                 if current < low and re.search(r"\b(?:koopgrens|ondergrens|instapgrens|scoreband)\b", question, re.I) and re.search(
                     r"\b(?:verlagen|versoepelen)\b", question, re.I):
                     lead = "Ik zou de grens niet verlagen alleen om de huidige score te laten passen. " + lead
-                if "conservative" in risk and "profile" not in topics and not (low <= current <= high):
+                if "conservative" in risk and not (low <= current <= high):
                     lead += " Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl."
+                    if "profile" in topics and _asks_personal_risk_explanation(question):
+                        current_strategies = _rows(evidence, "read_linked_strategy", asset)
+                        linked_risk_bots = [row for row in _rows(evidence, "read_linked_bot", asset)
+                            if row.get("setup_id") == setup.get("setup_id")
+                            and len(current_strategies) == 1
+                            and row.get("strategy_id") == current_strategies[0].get("strategy_id")
+                            and row.get("is_live") is False
+                            and (selected_bot is None or row.get("bot_id") == selected_bot.get("bot_id"))]
+                        bot_risks = {row.get("risk_profile") for row in linked_risk_bots
+                                     if row.get("risk_profile") in {"conservative", "balanced", "aggressive"}}
+                        if len(bot_risks) == 1 and next(iter(bot_risks)) != "conservative":
+                            bot_risk = {"balanced": "gebalanceerd", "aggressive": "offensief"}[next(iter(bot_risks))]
+                            lead += (f" De opgeslagen risicoinstelling van deze bot is {bot_risk}; "
+                                     "dat is een andere instelling dan je voorzichtige gebruikersprofiel, "
+                                     "zonder dat dit op zichzelf geschiktheid of veiligheid bewijst.")
                 if "score" not in topics:
                     source_at = _source_moment(score.get("oldest_indicator_source_observed_at"), user_time_zone)
                     if source_at:

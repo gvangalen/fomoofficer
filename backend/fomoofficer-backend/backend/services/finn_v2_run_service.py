@@ -3469,8 +3469,11 @@ def _minimal_read_answer(
                 and held_bot.get("valuation_available") is True
                 and held_bot.get("valuation_status") == "available"
                 and re.search(r"\b(?:positiewaarde|kostprijs)\b", message, re.I)):
+            from backend.services.finn_v2_coach_source_fallback import _source_moment
+            valuation_at = _source_moment(portfolio.get("valuation_as_of"), user_time_zone)
             line = (f"De huidige Paper-positie van bot {held_bot['bot_id']} voor {parent['pair']} "
-                    f"heeft een gelezen positiewaarde van €{value} en een geregistreerde kostprijs van €{cost}.")
+                    f"heeft een gelezen positiewaarde van €{value} en een geregistreerde kostprijs van €{cost}."
+                    + (f" Paper-waardering op {valuation_at}." if valuation_at else ""))
             if supported(line):
                 known.append(line)
     if not known:
@@ -4493,17 +4496,60 @@ def _checked_minimal_read_answer(
             "latest_quote_conflicts_with_source", evidence,
             rejection_details={"fact_mismatch": "latest_market_quote"},
         )
-    if coach_plan and len(mentioned_assets) == 1:
+    coverage_assets = set(mentioned_assets)
+    coverage_setup_id = selected_setup_id
+    from backend.services.finn_v2_coach_source_fallback import _asks_personal_risk_explanation
+    if coach_plan and not coverage_assets and _asks_personal_risk_explanation(message):
+        # A style follow-up may omit the asset. Carry only the immediate,
+        # owner-verified prior setup identity; fresh current rows must still
+        # prove that exact target and every fact in the answer.
+        from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+        prior_subject = (verified_selected_setup(previous)
+            if previous.get("owner_user_id") == owner_user_id
+            and previous.get("conversation_id") == conversation_id
+            and previous.get("read_focus_is_immediate") is True
+            and previous.get("terminal_status") == "completed" else None)
+        targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
+        matching = [row["data"] for row in current_evidence
+            if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict) and prior_subject
+            and row["data"].get("setup_id") == prior_subject[0]
+            and row["data"].get("name") == prior_subject[1]]
+        if (len(targets) == 1 and isinstance(targets[0], dict) and prior_subject
+                and targets[0].get("setup_id") == prior_subject[0]
+                and matching and all(row == matching[0] for row in matching)
+                and isinstance(matching[0].get("symbol"), str)):
+            coverage_assets = {matching[0]["symbol"].upper()}
+            coverage_setup_id = prior_subject[0]
+    if coach_plan and len(coverage_assets) == 1:
         from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap
         gap = coach_source_coverage_gap(
-            asset=next(iter(mentioned_assets)), topics=tuple(coach_plan.get("topics") or ()),
+            asset=next(iter(coverage_assets)), topics=tuple(coach_plan.get("topics") or ()),
             evidence=current_evidence, answer=text, question=message,
             user_time_zone=user_time_zone,
-            selected_setup_id=selected_setup_id,
+            selected_setup_id=coverage_setup_id,
+            strict_current_position_body=True,
         )
         if gap:
             if recovered := source_bound_coach_recovery():
                 return recovered
+            from backend.services.asset_catalog_service import (
+                excluded_catalog_symbol_mentions, excluded_trading_pair_mentions,
+                positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+            )
+            excluded_pairs = excluded_trading_pair_mentions(message)
+            positive_goal = (positive_trading_pair_mentions(message)
+                or positive_catalog_symbol_mentions(message)
+                   - excluded_catalog_symbol_mentions(message)
+                   - {base for base, _quote in excluded_pairs})
+            if (not positive_goal and (excluded_catalog_symbol_mentions(message)
+                    or excluded_pairs)):
+                question = "Welk ander eigen bot of handelspaar bedoel je?"
+                return FinnResponsesVerifiedAnswer(
+                    "clarification_required", question, "coach_subject_excluded",
+                    current_evidence,
+                    clarification={"question": question, "reason": "coach_subject_excluded", "choices": []},
+                )
             return FinnResponsesVerifiedAnswer(
                 "unavailable", "Ik kan de gevraagde bot- en Paper-bronnen niet eenduidig verifiëren.",
                 "coach_source_incomplete", current_evidence,

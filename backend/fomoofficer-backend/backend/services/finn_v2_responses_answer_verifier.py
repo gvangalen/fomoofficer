@@ -7551,4 +7551,26 @@ class FinnResponsesAnswerVerifier:
                     "paper_portfolio_amount_conflict", evidence, bool(previous_answer),
                 )
             final_text = completed_text
+            # The ordinary verifier can be reached when the server did not
+            # choose the minimal coach path. It must not publish a second,
+            # contradictory valuation for a proved current Paper position.
+            coach = (result.turn_contract or {}).get("coach_evidence_plan") or {}
+            assets = mentioned_catalog_symbols(message)
+            if coach.get("personal_plan_advice") and len(assets) == 1:
+                from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap
+                gap = coach_source_coverage_gap(
+                    asset=next(iter(assets)), topics=tuple(coach.get("topics") or ()),
+                    evidence=evidence, answer=final_text, question=message,
+                    user_time_zone=user_time_zone,
+                    selected_setup_id=coach.get("selected_setup_id")
+                    if type(coach.get("selected_setup_id")) is int else None,
+                    strict_current_position_body=True,
+                )
+                if gap and gap.startswith("personal_position"):
+                    return FinnResponsesVerifiedAnswer(
+                        "unavailable", self._fallback_copy(
+                            "responses_evidence_not_verified", message=message, locale=locale,
+                        ), "personal_position_source_unverified", evidence,
+                        bool(previous_answer), rejection_details={"gap": gap},
+                    )
         return FinnResponsesVerifiedAnswer("completed", final_text, None, evidence, bool(previous_answer))

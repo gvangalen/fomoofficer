@@ -292,6 +292,7 @@ class LinkedBotData(BaseModel):
     operational_status: Optional[Literal["active", "paused"]] = None
     is_live: bool = False
     mode: Optional[str] = None
+    risk_profile: Optional[str] = None
     budget_total_eur: Optional[float] = None
     budget_limit_enabled: Optional[bool] = None
     paper_initial_cash_eur: Optional[float] = None
@@ -305,6 +306,7 @@ class BotStatusData(BaseModel):
     is_live: bool = False
     last_run: Optional[datetime] = None
     mode: Optional[str] = None
+    risk_profile: Optional[str] = None
     cadence: Optional[str] = None
     latest_decision: Optional[dict] = None
 
