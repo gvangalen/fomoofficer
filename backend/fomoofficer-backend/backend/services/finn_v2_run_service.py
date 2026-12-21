@@ -2371,11 +2371,72 @@ def _dated_quote_moment_request(message: str) -> re.Match[str] | None:
         r"(?:lees alleen[.!]?\s*)?", message, re.I)
 
 
+def _usd_market_observation_certificate(
+        asset: str, evidence: tuple[dict[str, Any], ...]) -> tuple[Decimal, datetime] | None:
+    """Prove one dated USD market field independently of rendered wording."""
+    from decimal import InvalidOperation
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    asset_class = str(catalog.get("asset_class") or "").lower()
+    if asset_class not in {"stock", "etf", "crypto"}:
+        return None
+    observations = []
+    for row in evidence:
+        if row.get("scope") != "read_market_snapshot":
+            continue
+        data = row.get("data")
+        if not isinstance(data, dict):
+            if row.get("asset") == asset:
+                return None
+            continue
+        if data.get("symbol") != asset:
+            continue
+        if (row.get("status") != "completed"
+                or row.get("source") not in {None, "market_data"}
+                or data.get("source") not in {None, "market_data"}
+                or row.get("availability") not in {None, "available", "stale"}
+                or row.get("freshness") not in {None, "fresh", "stale", "unknown"}
+                or data.get("quote_currency") != "USD"
+                or data.get("pair") not in {None, f"{asset}/USD"}
+                or asset_class == "crypto" and (data.get("pair") != f"{asset}/USD"
+                    or type(data.get("market_id")) is not int or data["market_id"] <= 0)
+                or asset_class in {"stock", "etf"} and data.get("market_id") is not None):
+            return None
+        try:
+            price = Decimal(str(data.get("price")))
+            if "source_observed_at_utc" in data:
+                clocks = [data["source_observed_at_utc"]]
+            elif (row.get("source") == "market_data" and data.get("as_of") is not None
+                    and row.get("as_of") is not None):
+                # The market adapter's two as_of fields are aliases of its
+                # observation. A generic read_at is never a substitute.
+                clocks = [data["as_of"], row["as_of"]]
+            else:
+                return None
+            clocks.extend(data[key] for key in ("source_observed_at", "as_of")
+                          if key in data and not (key == "as_of" and "source_observed_at_utc" not in data))
+            if row.get("as_of") is not None and "source_observed_at_utc" in data:
+                clocks.append(row["as_of"])
+            moments = [datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+                       for value in clocks]
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+        if (not price.is_finite() or price <= 0
+                or any(value is None or moment.tzinfo is None
+                       for value, moment in zip(clocks, moments))
+                or len({moment.astimezone(timezone.utc).replace(microsecond=0)
+                        for moment in moments}) != 1
+                or moments[0].astimezone(timezone.utc) > datetime.now(timezone.utc) + timedelta(minutes=1)):
+            return None
+        observations.append((price, moments[0].astimezone(timezone.utc).replace(microsecond=0)))
+    return next(iter(set(observations))) if observations and len(set(observations)) == 1 else None
+
+
 def _dated_quote_moment_source_read(
         message: str, evidence: tuple[dict[str, Any], ...],
         user_time_zone: str | None) -> str | None:
     """Render a whole price-and-source-moment request from one observation."""
-    from decimal import InvalidOperation
     from backend.services.asset_catalog_service import (
         DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions,
         positive_trading_pair_mentions,
@@ -2392,48 +2453,23 @@ def _dated_quote_moment_source_read(
             or request["quote"] is None and str(catalog.get("quote_currency") or "").upper() != "USD"
             or positive_trading_pair_mentions(message) not in ({(asset, "USD")}, set())):
         return None
-    observations = []
-    for row in evidence:
-        if row.get("scope") != "read_market_snapshot":
-            continue
-        data = row.get("data")
-        if not isinstance(data, dict) or data.get("symbol") != asset:
-            continue
-        if (row.get("status") != "completed"
-                or row.get("source") not in {None, "market_data"}
-                or data.get("source") not in {None, "market_data"}
-                or row.get("availability") not in {None, "available", "stale"}
-                or row.get("freshness") not in {None, "fresh", "stale", "unknown"}
-                or data.get("quote_currency") != "USD"
-                or data.get("pair") not in {None, f"{asset}/USD"}
-                or str(catalog.get("asset_class") or "").lower() == "crypto"
-                and (data.get("pair") != f"{asset}/USD"
-                     or type(data.get("market_id")) is not int or data["market_id"] <= 0)
-                or str(catalog.get("asset_class") or "").lower() in {"stock", "etf"}
-                and data.get("market_id") is not None):
-            return None
-        try:
-            price = Decimal(str(data.get("price")))
-            clocks = [data.get("source_observed_at_utc")]
-            clocks.extend(value for value in (
-                data.get("source_observed_at"), data.get("as_of"), row.get("as_of"))
-                if value is not None)
-            moments = [datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-                       for value in clocks]
-        except (InvalidOperation, TypeError, ValueError):
-            return None
-        if (not price.is_finite() or price <= 0
-                or any(value is None or moment.tzinfo is None
-                       for value, moment in zip(clocks, moments))
-                or len({moment.astimezone(timezone.utc).replace(microsecond=0)
-                        for moment in moments}) != 1
-                or moments[0].astimezone(timezone.utc) > datetime.now(timezone.utc) + timedelta(minutes=1)):
-            return None
-        observations.append((price, moments[0].astimezone(timezone.utc).replace(microsecond=0)))
-    if len(set(observations)) != 1 or not observations:
+    certified = _usd_market_observation_certificate(asset, evidence)
+    if certified is None:
         return None
+    # The market adapter's verified as_of aliases can be projected into an
+    # internal source view for the existing renderer. Keep the original read
+    # rows in the answer/audit evidence; no model or generic read clock can
+    # supply this field.
+    source_view = tuple(
+        {**row, "data": {**row["data"],
+            "source_observed_at_utc": certified[1].isoformat()}}
+        if (row.get("scope") == "read_market_snapshot"
+            and isinstance(row.get("data"), dict)
+            and row["data"].get("symbol") == asset
+            and "source_observed_at_utc" not in row["data"])
+        else row for row in evidence)
     return render_coach_source_fallback(
-        asset=asset, topics=("quote",), evidence=evidence,
+        asset=asset, topics=("quote",), evidence=source_view,
         question=message, user_time_zone=user_time_zone)
 
 
@@ -2631,16 +2667,27 @@ def _minimal_read_answer(
         historical_dossier_price = (isinstance(rendered_dossier, tuple)
             and result.text == rendered_dossier[0])
     typed_coach_price = False
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+    price_assets = positive_catalog_symbol_mentions(message)
+    rendered_usd_price = bool(re.search(
+        r"(?:^|\n)- Koers:\s*\d+(?:[.,]\d+)\s+USD,\s*bronmoment\b",
+        result.text, re.I))
+    market_certificate = (_usd_market_observation_certificate(next(iter(price_assets)), current)
+                          if rendered_usd_price and len(price_assets) == 1 else None)
+    if result.status == "completed" and rendered_usd_price and market_certificate is None:
+        question = ("Ik kan de genoemde koers niet aan een beschikbare, gedateerde marktbron "
+                    "koppelen. Wil je die koersbron laten controleren?")
+        result = replace(result, status="clarification_required", text=question,
+            reason="market_observation_unverified",
+            clarification={"question": question, "reason": "market_observation_unverified", "choices": []})
     if (result.status == "completed" and "\n- Koers:" in result.text
             and not historical_dossier_price and not typed_dated_quote):
-        from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
         from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
-        assets = positive_catalog_symbol_mentions(message)
         contract = getattr(prepared.response, "turn_contract", None) or {}
         coach = contract.get("coach_evidence_plan") or {}
         topics = tuple(coach.get("topics") or ())
-        if len(assets) == 1 and "quote" in topics:
-            asset = next(iter(assets))
+        if market_certificate is not None and len(price_assets) == 1 and "quote" in topics:
+            asset = next(iter(price_assets))
             rendered_coach = render_coach_source_fallback(
                 asset=asset, topics=topics, evidence=current, question=message,
                 user_time_zone=user_time_zone)
