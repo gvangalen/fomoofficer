@@ -1,3 +1,13 @@
+# Current measured candidate: frozen b614 full backend failed4; whole worker passed
+
+Application source `b61467eccd610edbaa16ded5794d7c81556da92a` is not accepted for release. Full backend: **4 failed / 9,781 passed / 10 existing skips / CLI1 / 491.39s**. The unchanged historical-week tests for separate quote/execution/decision/reflection clocks, user-zone lesson readback, and one multi-source recovery are rejected by the new USD price-role checks. These existing typed historical source facts must be certified in their own roles without using a current market-price source or waiving raw model checks. Build is assigned a new isolated complete repair; all original assertions remain required. No provider run was started.
+
+Whole canonical local worker passed: 18/18 contracts, 28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. API96255/worker96256 stay frozen on b614 with local data retained. No PR/main merge/CI/deploy/new live QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`.
+
+Measured gates: [backend](../operations/cfo-context-parity-backend-gate-b61467ecc.json), [whole worker](../operations/cfo-context-parity-worker-gate-b61467ecc.json). Source clearance below does not override the failed full gate. All previous failed-source/run history follows unchanged.
+
+---
+
 # Current measured candidate: b614 scoped source clear; complete local gates running
 
 Clean application source `b61467eccd610edbaa16ded5794d7c81556da92a` has exact independent QA and Security/Architecture scoped source clearance, including the explicit-bot sibling-read fix and inherited field/actor/time boundaries. Stable author checks: 127 source/plan-price, 2,382 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees. Full backend validation and the entire local worker matrix are now running on unchanged b614; no new provider result exists yet. Production/main remains `92c730c4454d61335b174d824a382472a23cad3d`; no PR, main merge, CI, deploy or new live QA is claimed.
