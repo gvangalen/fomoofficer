@@ -49,7 +49,8 @@ case "${1:-}" in
     spawn_detached "$PID_DIR/backend.log" "$PID_DIR/backend.pid" env TRADAMIND_BUILD_SERVICE=backend python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 18000
     # macOS Python 3.13 extension modules are not fork-safe. Keep the production
     # Celery app and queue path, but use its supported single-process pool locally.
-    spawn_detached "$PID_DIR/finn-worker.log" "$PID_DIR/finn-worker.pid" celery -A backend.celery_task.celery_app worker --pool=solo --loglevel=info -Ofair --concurrency=1 -Q local-finn-finn_interactive -n local-finn-interactive@%h
+    # This role selects the durable asyncio loop; never inherit the API role.
+    spawn_detached "$PID_DIR/finn-worker.log" "$PID_DIR/finn-worker.pid" env TRADAMIND_BUILD_SERVICE=celery-worker-finn-interactive celery -A backend.celery_task.celery_app worker --pool=solo --loglevel=info -Ofair --concurrency=1 -Q local-finn-finn_interactive -n local-finn-interactive@%h
     for _ in $(seq 1 30); do
       if curl -fsS http://127.0.0.1:18000/api/health >/dev/null 2>&1; then "$0" health; exit 0; fi
       sleep 1
