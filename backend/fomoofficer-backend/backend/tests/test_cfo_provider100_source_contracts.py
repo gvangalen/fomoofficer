@@ -13,6 +13,9 @@ from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
 from backend.services.finn_v2_run_service import _minimal_read_answer
 from backend.services.finn_v2_turn_contract import build_turn_contract
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+from backend.services.finn_v2_responses_loop import FinnResponsesResult
+from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
 from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
 
@@ -63,6 +66,53 @@ def test_unsupported_usd_level_cannot_recover_from_missing_owner_parent():
         user_time_zone="Europe/Amsterdam")
     assert answer.status != "completed"
     assert "90–100" not in answer.text
+
+
+@pytest.mark.parametrize("missing_parent", (False, True))
+def test_unsupported_usd_recovery_clones_real_frozen_results(monkeypatch, missing_parent):
+    import backend.services.finn_v2_run_service as run_module
+    source = _stock_source()
+    question, trace = source["question"], source["tool_trace"]
+    if missing_parent:
+        for call in trace:
+            call["result"]["results"] = [row for row in call["result"]["results"]
+                if row.get("scope") not in {"read_active_setup", "read_linked_strategy"}]
+    trace = tuple(trace)
+    plan = coach_evidence_plan(question, named_asset_count=1, read_only=True)
+    contract = build_turn_contract(message=question, tool_trace=trace)
+    contract["coach_evidence_plan"] = asdict(plan)
+    bad_draft = "De instap is $100 en de bot wacht."
+    prepared = FinnResponsesFrontDoorResult(
+        response=FinnResponsesResult(text=bad_draft, response_id="frozen-usd-branch",
+            tool_trace=trace, turn_contract=contract), proposal_analysis=None)
+    original_checked = run_module._checked_minimal_read_answer
+    checked_texts = []
+
+    def checked_boundary(*args, **kwargs):
+        submitted = kwargs["prepared"].response.text
+        checked_texts.append(submitted)
+        if submitted == bad_draft:
+            # Exercise the actual post-check USD rejection and source-only
+            # rebuild boundary. The second pass uses the real verifier.
+            current = tuple(row for call in trace
+                for row in call["result"].get("results") or [])
+            return FinnResponsesVerifiedAnswer("completed", bad_draft, None, current)
+        return original_checked(*args, **kwargs)
+
+    monkeypatch.setattr(run_module, "_checked_minimal_read_answer", checked_boundary)
+    answer = _minimal_read_answer(message=question, prepared=prepared,
+        owner_user_id=1, conversation_id="public-frozen-usd",
+        user_time_zone="Europe/Amsterdam")
+    assert checked_texts and checked_texts[0] == bad_draft
+    assert prepared.response.text == bad_draft
+    if missing_parent:
+        assert answer.status != "completed"
+        assert "90–100" not in answer.text
+    else:
+        assert len(checked_texts) == 2
+        assert answer.status == "completed", (answer.reason, answer.text)
+        assert "MSFT/USD" in answer.text and "90–100" in answer.text
+        assert "$100" not in answer.text
 
 
 def test_verified_open_bot_plan_question_reads_current_parent_and_score(monkeypatch):

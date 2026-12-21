@@ -8,7 +8,7 @@ from contextlib import suppress
 from datetime import date, datetime, timedelta, timezone
 import asyncio
 import hashlib
-from dataclasses import replace
+from dataclasses import is_dataclass, replace
 from decimal import Decimal
 from time import monotonic
 from types import SimpleNamespace
@@ -2606,6 +2606,22 @@ def _verified_page_bot_render_question(message, tool_trace, owner_user_id):
     return (question, bot_id) if question != message else None
 
 
+def _prepared_with_response_text(prepared, text):
+    """Change only draft text while preserving the original response type."""
+    from copy import copy
+    response = prepared.response
+    if is_dataclass(response):
+        response = replace(response, text=text)
+    else:
+        response = copy(response)
+        response.text = text
+    if is_dataclass(prepared):
+        return replace(prepared, response=response)
+    projected = copy(prepared)
+    projected.response = response
+    return projected
+
+
 def _minimal_read_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
     user_time_zone: str | None = None,
@@ -2643,10 +2659,7 @@ def _minimal_read_answer(
             contract=getattr(prepared.response, "turn_contract", None),
             locale=getattr(prepared, "locale", "nl"))
     if source_read is not None:
-        from copy import copy
-        prepared = copy(prepared)
-        prepared.response = copy(prepared.response)
-        prepared.response.text = source_read
+        prepared = _prepared_with_response_text(prepared, source_read)
     result = _checked_minimal_read_answer(
         message=message, prepared=prepared, user_time_zone=user_time_zone,
         _legacy_historical_test=_legacy_historical_test,
@@ -2738,10 +2751,7 @@ def _minimal_read_answer(
                     question=message, user_time_zone=user_time_zone)
                 if typed and FinnResponsesAnswerVerifier._usd_price_fields_supported(
                         typed, current, user_message=message):
-                    from copy import copy
-                    source_prepared = copy(prepared)
-                    source_prepared.response = copy(prepared.response)
-                    source_prepared.response.text = typed
+                    source_prepared = _prepared_with_response_text(prepared, typed)
                     checked = _checked_minimal_read_answer(
                         message=message, prepared=source_prepared,
                         user_time_zone=user_time_zone,
