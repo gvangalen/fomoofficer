@@ -1,3 +1,15 @@
+# Current measured candidate: live17e auth/transport PASS; browser46 awaiting user login
+
+Exact main/backend/frontend17e remains live, CI and last Auto Deploy successful. Official independent QA completed both already-approved read-only profiles: auth_preflight50770018702 PASS and existing_run_transport_audit50771197051 PASS. Own poll/SSE200 with equal terminal envelopes, other-owner404/404 before stream, both temporary sessions revoked/reuse401, business/confirmation/execution/Live writes0. Existing-run fixture transport does not prove browser-owner storage/order linkage or browser content.
+
+Official product verdict remains **UNTESTED /BLOCKED_EXTERNAL_AUTH**, browser **0/46**. Corrected surface evidence: QA can see only Chrome browserId1 at the login URL; `iab` is absent and explicit selection unavailable. The root ambient Codex session has not been declared logged out. An existing independent root QA agent confirmed the same surface limit; documented native Codex app access is explicitly denied by the tool safety boundary. No workaround, cookie extraction, protected owner impersonation or new auth route was attempted.
+
+The user has been asked for normal login to the SAME authorized test account in available Chrome; no password in chat, no new account/reset or permissions requested. Both approved profiles are already passed and must not be repeated solely to resume. After user login, the SAME existing official QA goal continues all46 cases on the frozen17e revision. Main/deploy freeze stays held; no live content acceptance or freeze release is claimed. Status/evidence pushes remain on this separate branch only.
+
+[Updated sanitized QA report](../operations/cfo-context-parity-live-qa-17e12de14.md), [individual untested cases and profile evidence](../operations/cfo-context-parity-live-qa-17e12de14.json), [independent capability diagnosis](../operations/cfo-live-browser-surface-diagnosis-17e12de14.md).
+
+---
+
 # Current measured candidate: live17e browser-auth blocked; remaining read-only QA followed up
 
 QA exported a concrete **BLOCKED_EXTERNAL_AUTH** handoff for exact17e: public/main/checkout/release marker and all CI/deploy identities verified; approved auth_preflight50770018702 PASS (authenticated200, temporary SID revoked/reuse401, business/confirmation/execution/Live writes0). The inspected existing browser session showed `/login?next=%2Fbot` with empty credentials. All46 browser cases remain UNTESTED on17e, and product verdict is UNTESTED, not accepted or failed. The initial sanitized report is preserved as blocked-auth-v1 before any followup output.
