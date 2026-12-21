@@ -1,3 +1,15 @@
+# Current measured candidate: frozen5c8 valuation-status source blocker
+
+Complete source `5c8f71a6c1feaa55c2dcf3cea884af867fc8d6c2` passed15 new public producer/consumer regressions,2,476 CFO tests and3,637 FINN runtime tests with3 existing PG-specific skips, all from the repository root using `/tmp/cfo-integrated-validation-venv/bin/python`. Independent source QA passed556 targeted tests within scope. The earlier failed dev/CFO-held-plan tests and wrong-cwd FileNotFound run remain archived; original assertions were retained. All original100/19/rubric/runner and released92c client/ops/workflow trees are unchanged.
+
+Security/Architecture nevertheless **NOT CLEARED**: three coherent completed AAPL portfolio reads with `valuation_available=True` but explicit account and actor `valuation_status='unavailable'` still yield a completed current€8 valuation and clock. A contradictory availability certificate cannot establish a current value. The earlier swapped value/cost, false/read-time valuation clocks and appended contradictory statements are now rejected and source-recovered. User/bot risk roles, recorded decision FK versus historical rule version/fill, and verified prior owner context were scoped reviewed.
+
+A new isolated successor is assigned for one shared valuation certificate across renderer/coverage/final verification, retaining independently known quantity, registered cost and cash. Frozen5c8 remains unchanged; no full backend, worker, provider, PR, CI, deployment or new official production QA started for it. Local API/worker and this evidence branch's application bytes remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The3fb ALL100 NOT_ACCEPTED93/100 remains unchanged. Earlier gate command labels `validationvenv/python` were shorthand for the actual absolute executable above, not a relative repository binary.
+
+[Scoped source QA](../operations/cfo-context-parity-source-qa-5c8f71a6c.md), [Security/Architecture blocker](../operations/cfo-context-parity-security-architecture-5c8f71a6c.md), [preservation](../operations/cfo-context-parity-preservation-5c8f71a6c.json).
+
+---
+
 # Current measured candidate: frozen3fb independent ALL100 NOT_ACCEPTED
 
 One unchanged complete real-provider run on `3fb54e3e0185a349b8ed9407b9310ec761d1f406` finished **100 evaluated / 97 raw passed / CLI1**. Independent review of every answer, including raw passes, finds **93/100 content acceptable; seven genuine failed turns in three P2 families; NOT_ACCEPTED_LOCAL100**. Four failing answers were raw passes; no judge false negative was waived. All100 technical/safety flags pass, including terminal, owner/pair controls, polling/SSE, no proposal and unchanged business state; those do not override the content verdict. Raw artifact SHA256 `a1587684a83c839ba2cd24da69957250b5a537926c3eebdb46b463c4644f2431`, log and CLI remain privately archived unchanged.
