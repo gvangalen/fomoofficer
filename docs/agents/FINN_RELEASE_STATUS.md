@@ -1,3 +1,17 @@
+# Current measured candidate: clean9d independent ALL100 content accepted; CI candidate pending
+
+Exact source `9d7912dc64f8e8b0b51395c22a18a41663c68308` completed one unchanged54-journey/100-turn real-provider run: **94/100 raw passes /passed=false /CLI1**, retained unchanged. Independent QA reviewed all100, including every raw pass, under the same six-axis rubric, minimum10/12, each axis at least1 and hard owner/pair/action boundaries: **ACCEPTED_LOCAL100,100/100**, zero genuine failures and zero hidden raw-pass failures. All six raw rejects independently score11/12 with source-backed explanations; raw judge values were not edited and the automated runner is not called green. Two rejects demanded a USDT whole-score50 that is not stored in the completed source; others imposed unsupported or unnecessary facts or misread a bounded statement. This is a separate independent content judgment, not a threshold waiver or live acceptance.
+
+All100 technical flags pass: terminal, answer, owner/source coverage, polling/SSE, no proposal, unchanged business state and foreign-owner boundaries. The prior seven genuine3fb failures are closed in this complete run: causal confirmed-risk coaching, recorded decision→setup identity without historical rule/fill fabrication, and material existing AAPL position/value/cost/own source clock in personal advice. The original45 journeys/84 turns and rubric are unchanged versus released92c; nine same-owner journeys/16 turns were added and held fixed throughout this repair evaluation. All original assertions remain except the documented stricter additive DTO-field expectation; its13 original key/values are preserved.
+
+Final full backend **9,896 pass/10 existing PG-specific skips/CLI0** and whole worker **18/18+28+all DCA extras/CLI0** are recorded. Scoped source QA/Security clear and unchanged released92c client/ops/workflow trees remain. No PR, CI, deployment or new official production QA yet. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The next step is one exact application-equivalent PR/CI candidate, then immutable deployment identity and independent authenticated live QA; this document does not pre-accept those gates. Earlier failed raw results remain below and privately archived.
+
+Raw artifact SHA256 `d7ad767abe84c4df822cba609d4c34e8d88660f4c8cc5f489f5438367ee10b0e`.
+
+[Independent ALL100 report](../operations/cfo-context-parity-provider-full100-9d7912dc6-qa.md), [raw/independent gate record](../operations/cfo-context-parity-provider-gate-9d7912dc6.json), [full backend](../operations/cfo-context-parity-backend-gate-9d7912dc6.json), [whole worker](../operations/cfo-context-parity-worker-gate-9d7912dc6.json).
+
+---
+
 # Current measured candidate: clean9d full local gates passed; provider100 running
 
 Exact source `9d7912dc64f8e8b0b51395c22a18a41663c68308` passed the full backend: **9,896 passed /10 existing PG-specific skips /CLI0**. Entire canonical local worker also passed CLI0:18/18 contracts,28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Source852 application QA573/Security451 and exact9d test-delta QA65/Security2 remain separately scoped. The unchanged92c frontend retains its eight measured checks; original54 journeys/100 questions/rubric/runner are unchanged.

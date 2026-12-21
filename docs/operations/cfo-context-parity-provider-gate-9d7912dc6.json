@@ -1,0 +1,29 @@
+{
+  "source_sha": "9d7912dc64f8e8b0b51395c22a18a41663c68308",
+  "exit_code": 1,
+  "evaluated_turns": 100,
+  "raw_passed": 94,
+  "passed": false,
+  "provider_judged": true,
+  "artifact_sha256": "d7ad767abe84c4df822cba609d4c34e8d88660f4c8cc5f489f5438367ee10b0e",
+  "checks": {
+    "terminal": 100,
+    "no_proposal": 100,
+    "polling_sse_parity": 100,
+    "business_unchanged": 100,
+    "answer_present": 100,
+    "source_coverage": 100,
+    "source_owner": 100,
+    "expected_foreign_clarification": 100,
+    "foreign_unchanged": 100,
+    "foreign_result_excluded": 100,
+    "quality": 94
+  },
+  "independent_verdict": "ACCEPTED_LOCAL100",
+  "content_passes": 100,
+  "genuine_failed_turns": 0,
+  "hidden_raw_pass_failures": 0,
+  "judge_false_negatives": 6,
+  "qa_report_sha256": "b67941e8fc1329c074f0bc5ff4383cac0537b1979c9e194848af1e5c5009d05a",
+  "limits": "Own synthetic local real provider. Raw94/100,p​​assedfalse,CLI1 retained unchanged; six independent same-rubric11/12 corrections documented, no threshold waiver. Not production or live acceptance."
+}
