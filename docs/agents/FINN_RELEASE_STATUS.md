@@ -1,3 +1,13 @@
+# Current measured candidate: 03c7 complete local gates passed; provider100 running
+
+Exact source `03c7d7c775f0d973bc5419165a85285bc250a59e` passed the full backend: **9,832 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped QA and Security/Architecture clearances remain recorded. The unchanged final92c frontend tree retains its eight previously passed checks.
+
+One unchanged complete 54-journey/100-turn real-provider local run is active on clean03c7 API8707/worker8708. Existing independent QA is reviewing all answers, including raw passes, and will wait for terminal100/hash before its verdict. No final provider result, PR, CI, deploy or production QA is claimed. Evidence application trees equal03c7; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in private immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-03c7d7c77.json), [whole worker](../operations/cfo-context-parity-worker-gate-03c7d7c77.json).
+
+---
+
 # Current measured candidate: 03c7 scoped source clear; complete local gates running
 
 Clean source `03c7d7c775f0d973bc5419165a85285bc250a59e` includes the complete six-case/four-family repair and the immutable-safe response-copy correction. Stable author checks: 165 focused and 3,842 broad CFO/runtime tests passed. Exact independent QA (113 targeted tests) and Security/Architecture (13 tests and frozen-object metadata probes) clear the source within their scopes. Original 54/100 matrix, runner, rubric, original assertions and final92c client/ops/workflow trees are retained.
