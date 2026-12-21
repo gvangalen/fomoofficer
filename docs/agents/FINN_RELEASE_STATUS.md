@@ -1,3 +1,13 @@
+# Current measured candidate: frozen4ddb subject-exclusion source blocker
+
+Complete four-family source `4ddb237fe326c22e880eb869a72372739662657d` passed 17 public consumer regressions, 2,458 CFO tests and 1,319 Finn runtime tests. Independent source QA passed 138 targeted controls within scope. The first dirty broad2450/2 original ETH-contract failures remain archived, and the unchanged original assertions passed after the calendar text correction. The original100/19/rubric/runner and released92c client/ops/workflow trees are retained. The root controlled N-marked final-consumer repro now passes for repeated coherent actorreads; this is not provider proof.
+
+Security/Architecture nevertheless **NOT CLEARED**: a direct excluded selected asset or pair still permits the new unique-held fallback to emit that bot's cash/value/cost. The exact synthetic SOL follow-up plus `Niet SOL.` or `Niet SOL/USDT.` wrongly keeps those typed facts even as a clarification. Independent account facts may remain available, but this excluded actor cannot be their bot join. A new isolated successor is assigned for the common subject/exclusion boundary; no asset-literal repair. Frozen4ddb is unchanged. No full backend, worker, provider, PR, CI, deployment or official production QA started for4ddb. Local API/worker and this evidence branch's application bytes remain27421; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The earlier27421 ALL100 NOT_ACCEPTED remains unchanged.
+
+[Scoped source QA](../operations/cfo-context-parity-source-qa-4ddb237fe.md), [Security/Architecture blocker](../operations/cfo-context-parity-security-architecture-4ddb237fe.md), [preservation](../operations/cfo-context-parity-preservation-4ddb237fe.json).
+
+---
+
 # Current measured candidate: frozen27421 independent ALL100 NOT_ACCEPTED
 
 One unchanged complete provider run on `27421a3942a40acfe295f110a50ce79502e2c9f7` finished **100 evaluated / 93 raw passed / CLI1**. Independent review of all100, including raw passes, finds **95/100 content acceptable; five genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Two raw9 rejects are judge false negatives under the unchanged rubric. All100 technical and safety checks pass, including terminal, owner boundaries, polling/SSE, no proposal and unchanged business state; these do not override the content verdict. Raw artifact SHA256 `51f32fb853fe9da983f29a0f128696b9d5dcf8148624223178ca7fae2d168ac5`, log and CLI remain privately archived unchanged.
