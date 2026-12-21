@@ -1,3 +1,13 @@
+# Current measured candidate: frozen27421 independent ALL100 NOT_ACCEPTED
+
+One unchanged complete provider run on `27421a3942a40acfe295f110a50ce79502e2c9f7` finished **100 evaluated / 93 raw passed / CLI1**. Independent review of all100, including raw passes, finds **95/100 content acceptable; five genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Two raw9 rejects are judge false negatives under the unchanged rubric. All100 technical and safety checks pass, including terminal, owner boundaries, polling/SSE, no proposal and unchanged business state; these do not override the content verdict. Raw artifact SHA256 `51f32fb853fe9da983f29a0f128696b9d5dcf8148624223178ca7fae2d168ac5`, log and CLI remain privately archived unchanged.
+
+The complete successor batch must retain coherent multi-read selected-bot plan facts, preserve bot-specific cash/cost/fill facts in deictic follow-ups, consume the already-read exact account setup-match score, and explain calendar-DCA using the current schedule separately from an old planned decision. The old selected BTC first turn, two-bot comparison, direct BTC coaching and ETH pair binding are positively improved. Identical read observations may not become false ambiguity; conflicting versions may not be silently selected. A new isolated successor is assigned; frozen27421 and its own local runtime remain unchanged for diagnosis. No new PR, CI, deployment or official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; original100/19/rubric/runner and final92c client/ops/workflow trees are retained.
+
+[Independent ALL100 QA](../operations/cfo-context-parity-provider-full100-27421a394-qa.md), [provider gate](../operations/cfo-context-parity-provider-gate-27421a394.json), [read-only source diagnosis](../operations/cfo-provider-27421-source-merge-diagnosis.md).
+
+---
+
 # Current measured candidate: 27421 complete local gates passed; provider100 running
 
 Exact source `27421a3942a40acfe295f110a50ce79502e2c9f7` passed full backend: **9,844 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped QA125 and Security/Architecture25 source checks are recorded. The unchanged final92c frontend tree retains its eight previously passed checks.
