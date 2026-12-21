@@ -1,3 +1,15 @@
+# Current measured candidate: clean9d full local gates passed; provider100 running
+
+Exact source `9d7912dc64f8e8b0b51395c22a18a41663c68308` passed the full backend: **9,896 passed /10 existing PG-specific skips /CLI0**. Entire canonical local worker also passed CLI0:18/18 contracts,28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Source852 application QA573/Security451 and exact9d test-delta QA65/Security2 remain separately scoped. The unchanged92c frontend retains its eight measured checks; original54 journeys/100 questions/rubric/runner are unchanged.
+
+One complete real-provider100 run is now active on frozen9d API28509/worker28511. Existing independent QA reviews every answer, including raw passes, and waits for terminal100/CLI/hash before its content verdict. No final provider result is inferred. Local health200 has unknown build metadata; clean Git and actual process cwd are not independent loaded-byte or production attestation. PostgreSQL/Redis data and queues were retained.
+
+This evidence branch has identical9d application/test trees and released92c clients/ops/workflows. No PR, CI, deployment or new official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; the earlier3fb ALL100 NOT_ACCEPTED93/100 and852 full-backend failure remain unchanged below and privately archived.
+
+[Full backend](../operations/cfo-context-parity-backend-gate-9d7912dc6.json), [whole worker](../operations/cfo-context-parity-worker-gate-9d7912dc6.json), [local process proof](../operations/cfo-six-local-source-proof-9d7912dc6.json).
+
+---
+
 # Current measured candidate: clean9d test-contract delta clear; final local gates running
 
 Exact clean source `9d7912dc64f8e8b0b51395c22a18a41663c68308` changes exactly six test lines versus852; application runtime code, clients, ops and workflows are unchanged. Independent QA passes65 tests with **NO_BLOCKER_SOURCE**. Security/Architecture confirms the prior852 application-source CLEAR carries to the identical runtime bytes; its two affected tests pass. The full-equality expectation preserves all13 original key/value pairs and adds the actual recorded event fields None/None/88. A separate stronger assertion proves all three missing event FKs remain None despite available current configuration. This precise additive dict extension is the sole documented assertion-AST exception; no old field, case, threshold or source boundary was weakened.
