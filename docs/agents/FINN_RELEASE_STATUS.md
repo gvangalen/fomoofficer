@@ -1,3 +1,13 @@
+# Current measured candidate: clean852 actor-clock source review pending
+
+Exact clean source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` passed629 focused controls,2,493 CFO tests and3,716 FINN runtime tests including the original coach-evidence module, with3 existing PG-specific skips. All ran from repository root with `/tmp/cfo-integrated-validation-venv/bin/python`, CLI0. Strict current-value proof now uses the selected actor's own observed price and required FX clocks, bounded by that source's read time; account minimum is not actor-clock authority. The pre-existing explicitly labelled last-calculated factual readback retains a separate registered-value proof with unknown moment when needed, never a current valuation claim. Explicit unavailable states cannot launder a number. Existing legacy synthetic fixtures now carry producer-coherent own clocks, while every original assertion AST remains; missing-proof and role-conflict controls remain negative. Failed broad36/6 development logs are privately archived unchanged.
+
+Independent QA and Security/Architecture are reviewing exact852; **no source clearance or provider/runtime acceptance is claimed**. Full backend, worker, new provider100, PR, CI, deployment and official live QA have not started for852. Frozen67ba and all prior failures remain retained below. Evidence application bytes and local runtime remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The3fb independent ALL100 NOT_ACCEPTED93/100 remains unchanged. Released92c clients/ops/workflows, original100/rubric/runner and assertions are preserved.
+
+[Preservation](../operations/cfo-context-parity-preservation-8523948e8.json), [original assertion preservation](../operations/cfo-actor-clock-original-assertions-8523948e8.json).
+
+---
+
 # Current measured candidate: frozen67ba valuation-clock source blockers
 
 Exact source `67ba50e8001553d4ccbc6cbce6993e6a33d32138` passed22 new controls,2,483 CFO tests and3,637 FINN runtime tests with3 existing PG-specific skips using the absolute validation Python from repository root. Independent QA nevertheless reports **SOURCE_BLOCKED**: its broader unchanged regression selection yielded562 pass/1 fail; an old positive fixture lacks required valuation proof. Positive current values also remain possible with missing, malformed or future account clocks. Security/Architecture reports **NOT CLEARED**: with two held bots, selected AAPL value is labelled with the older BTC/account minimum rather than AAPL's own price/FX source moment. The earlier explicit unavailable-status contradiction is closed.
