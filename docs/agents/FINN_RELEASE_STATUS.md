@@ -1,3 +1,15 @@
+# Current measured candidate: clean9d test-contract delta clear; final local gates running
+
+Exact clean source `9d7912dc64f8e8b0b51395c22a18a41663c68308` changes exactly six test lines versus852; application runtime code, clients, ops and workflows are unchanged. Independent QA passes65 tests with **NO_BLOCKER_SOURCE**. Security/Architecture confirms the prior852 application-source CLEAR carries to the identical runtime bytes; its two affected tests pass. The full-equality expectation preserves all13 original key/value pairs and adds the actual recorded event fields None/None/88. A separate stronger assertion proves all three missing event FKs remain None despite available current configuration. This precise additive dict extension is the sole documented assertion-AST exception; no old field, case, threshold or source boundary was weakened.
+
+This evidence branch now has the exact9d backend tree and released92c client/ops/workflow trees. Final full backend and local startup are running on frozen9d; the whole worker and one100-turn provider run follow their prerequisites. No result is inferred. The earlier failed852 full-backend1/9895/10 and passed worker remain historical evidence, not a substitute for the final backend gate. The source852 author629/2493/3716 plus3 existing skips remains evidence for unchanged application code; final full-suite validation must finish.
+
+No new PR, CI, deployment or official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; earlier3fb ALL100 NOT_ACCEPTED93/100 remains unchanged and archived. No ordinary-user or Live broker actions.
+
+[Independent QA](../operations/cfo-context-parity-source-qa-9d7912dc6.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-9d7912dc6.md), [contract preservation](../operations/cfo-event-fk-contract-preservation-9d7912dc6.json), [matrix/client preservation](../operations/cfo-context-parity-preservation-9d7912dc6.json), [tree mapping](../operations/cfo-context-parity-evidence-mapping-9d7912dc6.json).
+
+---
+
 # Current measured candidate: frozen852 full-backend expected-contract failure
 
 Exact source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` completed the full backend with **9,895 passed /1 failed /10 existing PG-specific skips /CLI1**. The sole failure is `test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_window`: its exact13-key expected DTO lacks the three intended additive recorded-decision fields now returned (`decision_market_id=88`, `decision_setup_id=None`, `decision_strategy_id=None`). All13 original fields match. A new isolated successor is assigned to update this precise contract expectation with the extra fields, preserving its original values and owner/history-window goal; product lineage fields must not be removed to satisfy the older test. This is not a green backend gate and no provider run has started.
