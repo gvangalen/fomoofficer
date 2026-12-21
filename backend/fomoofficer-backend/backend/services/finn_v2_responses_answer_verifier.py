@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 import asyncio
@@ -2243,6 +2243,15 @@ class FinnResponsesAnswerVerifier:
             tokens = list(usd.finditer(cell))
             if not tokens or base.search(cell):
                 continue
+            # The existing typed coach readback labels an observed price with
+            # its source moment. A completed legacy market row may expose the
+            # explicit UTC observation without the newer outer freshness and
+            # as_of aliases. This is a dated observation, never a current
+            # quote certificate for free price prose.
+            dated_readback = bool(re.fullmatch(
+                r"\s*-\s*Koers:\s*\d+(?:[.,]\d+)\s+USD,\s*bronmoment\s+"
+                r"\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\s+(?:UTC|CET|CEST)\.?\s*",
+                cell, re.I))
             # A bare USD amount has no certified monetary role. In
             # particular, a strategy base_amount cannot license a terse
             # market-quote assertion merely because the numbers coincide.
@@ -2297,17 +2306,23 @@ class FinnResponsesAnswerVerifier:
                         data = row["data"]
                         if data.get("symbol") != asset:
                             continue
-                        if (row.get("freshness") not in ({"fresh", "stale", "unknown"}
+                        if (row.get("freshness") not in ({"fresh", "stale", "unknown", None}
+                                if dated_readback else {"fresh", "stale", "unknown"}
                                 if historical_observation else {"fresh"})):
                             return False
-                        if (row.get("source") != "market_data"
+                        if (row.get("source") not in ({None, "market_data"} if dated_readback else {"market_data"})
                                 or data.get("source") not in {None, "market_data"}
-                                or row.get("availability") not in ({"available", "stale"}
+                                or row.get("availability") not in ({None, "available", "stale"}
+                                    if dated_readback else {"available", "stale"}
                                     if historical_observation else {None, "available"})):
                             return False
-                        clocks = [data.get("as_of"), row.get("as_of")]
+                        clocks = ([data.get("source_observed_at_utc")]
+                                  if dated_readback else [data.get("as_of"), row.get("as_of")])
+                        if dated_readback:
+                            clocks.extend(clock for clock in (data.get("as_of"), row.get("as_of"))
+                                          if clock is not None)
                         for key in ("source_observed_at_utc", "source_observed_at"):
-                            if key in data:
+                            if key in data and not (dated_readback and key == "source_observed_at_utc"):
                                 clocks.append(data[key])
                         try:
                             moments = [datetime.fromisoformat(str(clock).replace("Z", "+00:00"))
@@ -2318,6 +2333,8 @@ class FinnResponsesAnswerVerifier:
                         if (any(clock is None or moment.tzinfo is None for clock, moment in zip(clocks, moments))
                                 or len({moment.astimezone(timezone.utc).replace(microsecond=0)
                                         for moment in moments}) != 1
+                                or dated_readback and moments[0].astimezone(timezone.utc) >
+                                    datetime.now(timezone.utc) + timedelta(minutes=1)
                                 or data.get("quote_currency") != "USD"
                                 or data.get("pair") not in (None, pair)
                                 or asset_class == "crypto" and (data.get("pair") != pair

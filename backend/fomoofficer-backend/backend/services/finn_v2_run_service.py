@@ -2533,7 +2533,19 @@ def _minimal_read_answer(
             result = replace(result, status="clarification_required", text=question,
                 reason="quote_base_source_incomplete",
                 clarification={"question": question, "reason": "quote_base_source_incomplete", "choices": []})
-    if (result.status == "completed" and not FinnResponsesAnswerVerifier._usd_price_fields_supported(
+    # The existing historical dossier renderer owns its two separately timed
+    # source-price fields. Only its exact freshly recomputed output can use
+    # those roles; free model prose still needs the ordinary price proof.
+    historical_dossier_price = False
+    if result.status == "completed" and "Koersbron bij exitbeoordeling:" in result.text:
+        from backend.services.finn_v2_factual_source_answer import complete_historical_week_exit_moments
+        rendered_dossier = complete_historical_week_exit_moments(
+            "", current, question=message, user_time_zone=user_time_zone,
+            typed=True, include_selected_review_id=True)
+        historical_dossier_price = (isinstance(rendered_dossier, tuple)
+            and result.text == rendered_dossier[0])
+    if (result.status == "completed" and not historical_dossier_price
+            and not FinnResponsesAnswerVerifier._usd_price_fields_supported(
             result.text, current, user_message=message,
             historical_observation=bool(quote_scope is not None
                 and quote_scope[0] == "historical" and quote_read is not None))):
