@@ -1,3 +1,11 @@
+# Current measured candidate: frozenfef raw dated-readback time/execution claims blocked
+
+Clean `fef29946f6d5b6abfb4340a52a316d6506640d80` passed 212 focused tests including the four original b614 failures, 2,392 CFO and 1,229 existing runtime tests. Security cleared scoped typed-history recovery, but QA rejects overall clearance: raw `- Koers` text can preserve a wrong day/hour/timezone, and a correct quote/time line followed by `De Paper-bot kocht ook` completes without any bot/order/fill evidence (P1 unsupported execution claim). The new dated-readback text-shape regex is not an internal source witness. A new fully isolated whole-text canonical/time/execution-proof successor is assigned; no full gates/provider/CI/deploy started forfef and no trade executed.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-fef29946f.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-fef29946f.md). Frozen local runtime/evidence application bytes stay b614; its full backend failed4 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozen b614 full backend failed4; whole worker passed
 
 Application source `b61467eccd610edbaa16ded5794d7c81556da92a` is not accepted for release. Full backend: **4 failed / 9,781 passed / 10 existing skips / CLI1 / 491.39s**. The unchanged historical-week tests for separate quote/execution/decision/reflection clocks, user-zone lesson readback, and one multi-source recovery are rejected by the new USD price-role checks. These existing typed historical source facts must be certified in their own roles without using a current market-price source or waiving raw model checks. Build is assigned a new isolated complete repair; all original assertions remain required. No provider run was started.
