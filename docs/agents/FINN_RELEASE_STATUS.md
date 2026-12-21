@@ -1,3 +1,11 @@
+# Current measured candidate: frozen da874 nearest-money source boundary blocked
+
+Clean `da87404bb1931ea20748c8992bb0322af98641d1` passed 24 plan-price, 2,321 CFO and 1,229 existing runtime tests. Independent QA and Security reject clearance: a true EUR side fact or correction can hide a later unproved USD saved-basis/actor claim from the nearest-money detector. Both report exact finalizer counterexamples. A new isolated closed-source successor is assigned: raw mixed saved-base/USD claims must be source-rendered or clarified, not licensed by a nearby EUR amount. The unchanged original independent USD-price/EUR-basis positive remains required. No full gates/provider/CI/deployment started for da874.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-da87404bb.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-da87404bb.md). Frozen local runtime/evidence application bytes remain fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozen2118 source role classification blocked
 
 Clean `2118ceb755e9fd2dc03c7bf09f3a7ddfcb75c9a8` passed 24 original plan-price, 2,317 CFO and 1,229 existing runtime tests, preserving the original USD-price/EUR-basis assertion. Both independent source reviews nevertheless reject clearance: a later price/entry word can hide a USD-basis claim, and the inverted `USD 10 is het basisbedrag van bot 999` format escapes the before-token-only detector without optional portfolio data. This reopens the existing claim-side actor family. A complete isolated local monetary-span successor is assigned; no full gates or provider run started for2118.
