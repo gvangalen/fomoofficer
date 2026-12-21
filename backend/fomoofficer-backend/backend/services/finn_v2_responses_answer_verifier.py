@@ -2219,6 +2219,7 @@ class FinnResponsesAnswerVerifier:
     @staticmethod
     def _usd_price_fields_supported(
         answer: str, evidence: tuple[dict[str, Any], ...], *, user_message: str = "",
+        historical_observation: bool = False,
     ) -> bool:
         """A USD price cell uses its own quote or saved level, never base_amount."""
         from backend.services.asset_catalog_service import (
@@ -2291,15 +2292,18 @@ class FinnResponsesAnswerVerifier:
                     facts = set()
                     for row in evidence:
                         if (row.get("scope") != "read_market_snapshot" or row.get("status") != "completed"
-                                or row.get("freshness") != "fresh"
                                 or not isinstance(row.get("data"), dict)):
                             continue
                         data = row["data"]
                         if data.get("symbol") != asset:
                             continue
+                        if (row.get("freshness") not in ({"fresh", "stale", "unknown"}
+                                if historical_observation else {"fresh"})):
+                            return False
                         if (row.get("source") != "market_data"
                                 or data.get("source") not in {None, "market_data"}
-                                or row.get("availability") not in {None, "available"}):
+                                or row.get("availability") not in ({"available", "stale"}
+                                    if historical_observation else {None, "available"})):
                             return False
                         clocks = [data.get("as_of"), row.get("as_of")]
                         for key in ("source_observed_at_utc", "source_observed_at"):

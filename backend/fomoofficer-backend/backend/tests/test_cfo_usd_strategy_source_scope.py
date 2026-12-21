@@ -300,6 +300,79 @@ def test_compound_quote_and_eur_basis_keep_separate_units():
     assert "basisbedrag" in answer.text and "€10" in answer.text
 
 
+@pytest.mark.parametrize("second_currency,second_amount", [
+    ("EUR", 20), ("USD", 20), (None, 20), ("GBP", 20), ("EUR", None), ("EUR", "NaN"),
+])
+def test_compound_basis_never_selects_one_of_two_same_parent_strategies(
+        second_currency, second_amount):
+    trace = _trace()
+    for call in trace:
+        rows = call["result"]["results"]
+        for row in list(rows):
+            if row["scope"] == "read_linked_strategy" and row["status"] == "completed":
+                other = deepcopy(row)
+                other["data"]["strategy_id"] = 12051
+                other["data"]["currency"] = second_currency
+                other["data"]["base_amount"] = second_amount
+                rows.append(other)
+            if row["scope"] == "read_saved_setup_inventory" and row["status"] == "completed":
+                for setup in row["data"]["setups"]:
+                    if setup.get("symbol") == "AAPL" and setup.get("pair") == "AAPL/USD":
+                        other = deepcopy(setup["linked_strategies"][0])
+                        other["strategy_id"] = 12051
+                        other["currency"] = second_currency
+                        other["base_amount"] = second_amount
+                        setup["linked_strategies"].append(other)
+    question = "Wat is de AAPL/USD-koers en mijn basisbedrag? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status != "completed", (answer.reason, answer.text)
+
+
+def test_compound_basis_rejects_an_unread_second_inventory_strategy():
+    trace = _trace()
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_saved_setup_inventory" and row["status"] == "completed":
+                for setup in row["data"]["setups"]:
+                    if setup.get("symbol") == "AAPL" and setup.get("pair") == "AAPL/USD":
+                        other = deepcopy(setup["linked_strategies"][0])
+                        other["strategy_id"] = 12051
+                        other["currency"] = "EUR"
+                        setup["linked_strategies"].append(other)
+    answer = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", trace)
+    assert answer.status != "completed", (answer.reason, answer.text)
+
+
+@pytest.mark.parametrize("selected", ["Paper-bot 7953", "strategie ID 12050"])
+def test_explicit_owner_child_can_select_one_of_two_same_parent_strategies(selected):
+    trace = _trace()
+    for call in trace:
+        rows = call["result"]["results"]
+        for row in list(rows):
+            if row["scope"] == "read_linked_strategy" and row["status"] == "completed":
+                other = deepcopy(row)
+                other["data"]["strategy_id"] = 12051
+                other["data"]["currency"] = "EUR"
+                other["data"]["base_amount"] = 20
+                rows.append(other)
+            if row["scope"] == "read_saved_setup_inventory" and row["status"] == "completed":
+                for setup in row["data"]["setups"]:
+                    if setup.get("symbol") == "AAPL" and setup.get("pair") == "AAPL/USD":
+                        other = deepcopy(setup["linked_strategies"][0])
+                        other["strategy_id"] = 12051
+                        other["currency"] = "EUR"
+                        other["base_amount"] = 20
+                        setup["linked_strategies"].append(other)
+    question = f"Wat is de AAPL/USD-koers en mijn basisbedrag van mijn {selected}? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "$80" in answer.text and "$10" in answer.text and "€20" not in answer.text
+    unknown = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag van mijn Paper-bot 999? Lees alleen.",
+                      "De AAPL/USD-koers is $80.", trace)
+    assert unknown.status != "completed"
+
+
 def test_other_extra_price_topic_cannot_complete_as_quote_only():
     answer = _answer("Wat is de AAPL/USD-koers en mijn stop? Lees alleen.",
                      "De AAPL/USD-koers is $80.", _trace())
@@ -341,6 +414,64 @@ def test_matching_observation_day_can_answer_with_attributed_local_clock():
     assert answer.status == "completed", (answer.reason, answer.text)
     assert "20 december 2026" in answer.text and "$80" in answer.text
     assert "CET" in answer.text
+
+
+@pytest.mark.parametrize("freshness,availability,expected_completed", [
+    ("stale", "stale", True), ("unknown", "available", True),
+    ("stale", "unavailable", False), ("unknown", "unavailable", False),
+])
+def test_historical_observation_certification_is_separate_from_current_age(
+        freshness, availability, expected_completed):
+    trace = _trace()
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot" and row["status"] == "completed":
+                row["freshness"] = freshness
+                row["availability"] = availability
+    historical = _answer("Wat was de AAPL/USD-koers op 20 december 2026? Lees alleen.",
+                         "De AAPL/USD-koers is $80.", trace)
+    assert (historical.status == "completed") is expected_completed, (historical.reason, historical.text)
+    current = _answer("Wat is de AAPL/USD-koers? Lees alleen.",
+                      "De AAPL/USD-koers is $80.", trace)
+    assert current.status != "completed"
+
+
+def test_stale_historical_observation_requires_consistent_real_clock_and_day():
+    trace = _trace()
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot" and row["status"] == "completed":
+                row["freshness"] = "stale"
+                row["availability"] = "stale"
+                row["data"]["source_observed_at_utc"] = "2026-12-19T11:36:16+00:00"
+    wrong_clock = _answer("Wat was de AAPL/USD-koers op 20 december 2026? Lees alleen.",
+                          "De AAPL/USD-koers is $80.", trace)
+    assert wrong_clock.status != "completed"
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot" and row["status"] == "completed":
+                row["data"]["source_observed_at_utc"] = row["data"]["as_of"]
+    wrong_day = _answer("Wat was de AAPL/USD-koers op 18 december 2026? Lees alleen.",
+                        "De AAPL/USD-koers is $80.", trace)
+    assert wrong_day.status != "completed"
+
+
+def test_future_source_clock_cannot_certify_a_historical_observation():
+    trace = _trace()
+    observed = "2099-12-20T11:36:16+00:00"
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot" and row["status"] == "completed":
+                row["as_of"] = observed
+                row["freshness"] = "stale"
+                row["availability"] = "stale"
+                row["data"]["as_of"] = observed
+                row["data"]["source_observed_at"] = observed
+                row["data"]["source_observed_at_utc"] = observed
+                row["data"]["source_observed_at_amsterdam"] = "2099-12-20 12:36:16 CET"
+    answer = _answer("Wat was de AAPL/USD-koers op 20 december 2099? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", trace)
+    assert answer.status != "completed"
 
 
 def test_requested_time_zone_controls_which_observation_day_matches():
