@@ -1,3 +1,11 @@
+# Current measured candidate: live17e independent QA active
+
+The existing official QA task `019e3c33-0133-7f83-bb10-2131935755dc` has received the approved immutable46-case live goal in turn `01a297ed-0bc5-7073-8233-c1b8bd1c1709`; metadata confirms active. Tested release remains exact main/backend/frontend `17e12de1491185be29f0c57d16ccd7429caf9591`, PR1793. The supplied immutable evidence/goal revision is `a6ccadeb424fcc2a91fda8a32fd4dffe4c993e50`. QA owns production fixture authentication, allowed read-only profiles, browser matrix and final verdict. Build reads thread metadata and designated sanitized exports only, does not invoke protected workflows, and does not access private QA/browser/fixture material.
+
+No new source, main merge or deployment will occur during this official QA. Both CI runs and last Auto Deploy passed; public proof09:25:03Z confirms bothHTTP200/exact17e/statusok/production/build09:23:00Z. No live-content verdict exists yet. The local independent100/100 content result and unmodified raw94/100/CLI1 remain separate evidence, not live acceptance. Coordinator is notified of the freeze. Current canonical status changes are evidence-branch only.
+
+---
+
 # Current measured candidate: PR1793 live17e; immutable independent QA goal ready
 
 [PR1793](https://github.com/gvangalen/fomoofficer/pull/1793) is live as exact main/backend/frontend `17e12de1491185be29f0c57d16ccd7429caf9591`. [Exact-head CI50764409478](https://github.com/gvangalen/fomoofficer/actions/runs/50764409478) and [main CI50766885428](https://github.com/gvangalen/fomoofficer/actions/runs/50766885428) passed all five jobs; both first canonical backend suites passed without retry. Existing real-provider CI steps were skipped by their conditions, not claimed executed. [Last Auto Deploy50769128309](https://github.com/gvangalen/fomoofficer/actions/runs/50769128309) is SUCCESS and no newer deployment is pending.
