@@ -2597,9 +2597,10 @@ def _verified_page_bot_render_question(message, tool_trace, owner_user_id):
         for row in tool_trace or ()
         if isinstance(row, dict) and isinstance(row.get("result"), dict)
         and row["result"].get("verified_current_bot_plan") is not None]
-    if (len(markers) != 1 or not isinstance(markers[0], dict)
+    if (not markers or not isinstance(markers[0], dict)
             or type(owner_user_id) is not int or markers[0].get("owner_user_id") != owner_user_id
-            or type(markers[0].get("bot_id")) is not int or markers[0]["bot_id"] <= 0):
+            or type(markers[0].get("bot_id")) is not int or markers[0]["bot_id"] <= 0
+            or any(marker != markers[0] for marker in markers)):
         return None
     bot_id = markers[0]["bot_id"]
     question = re.sub(r"\bdeze\s+bot\b", f"bot #{bot_id}", message, count=1, flags=re.I)
@@ -2904,8 +2905,67 @@ def _minimal_read_answer(
         from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
         from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_execution_readback
         from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+        from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
         contract = getattr(prepared.response, "turn_contract", None) or {}
         coach = contract.get("coach_evidence_plan") or {}
+        # A later broad context call can repeat the current actor's nodes and
+        # add a portfolio projection with an unverified focus. The server
+        # marker identifies the *earlier* complete owner-bound actor bundle;
+        # it is not itself proof of a plan or score. Render that bundle only
+        # after comparing every later current-node observation and retain the
+        # whole raw trace for the final source and conflict checks.
+        page = _verified_page_bot_render_question(
+            message, prepared.response.tool_trace, owner_user_id)
+        if coach and page and not asks_bot_execution_readback(
+                message, allow_other_domains=True, include_inflected_past=True):
+            page_question, page_bot_id = page
+            marked = [call for call in prepared.response.tool_trace
+                if (call.get("result") or {}).get("verified_current_bot_plan") ==
+                    {"owner_user_id": owner_user_id, "bot_id": page_bot_id}]
+            if marked:
+                from backend.services.finn_v2_guided_read_scope import coherent_marked_actor_read_projection
+                actor_rows = coherent_marked_actor_read_projection(
+                    message, current,
+                    tuple(row for row in (marked[0].get("result") or {}).get("results") or []
+                          if isinstance(row, dict)), page_bot_id)
+                if actor_rows is not None:
+                    from backend.services.finn_v2_coach_source_fallback import (
+                        render_coach_source_fallback, coach_source_coverage_gap,
+                        portfolio_cost_wording_gap,
+                    )
+                    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+                    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+                    from backend.services.finn_v2_turn_contract import turn_contract_gap
+                    setups = [row["data"] for row in actor_rows if row.get("scope") == "read_active_setup"
+                        and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                    linked = [row["data"] for row in actor_rows if row.get("scope") == "read_linked_bot"
+                        and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                        and row["data"].get("bot_id") == page_bot_id]
+                    if (len(setups) == len(linked) == 1 and linked[0].get("setup_id") == setups[0].get("setup_id")
+                            and isinstance(setups[0].get("symbol"), str)):
+                        asset = setups[0]["symbol"].upper()
+                        typed = render_coach_source_fallback(asset=asset,
+                            topics=tuple(coach.get("topics") or ()), evidence=actor_rows,
+                            question=page_question, user_time_zone=user_time_zone,
+                            selected_setup_id=setups[0]["setup_id"])
+                        if (typed and coach_source_coverage_gap(asset=asset,
+                                topics=tuple(coach.get("topics") or ()), evidence=actor_rows,
+                                answer=typed, question=page_question, user_time_zone=user_time_zone,
+                                selected_setup_id=setups[0]["setup_id"]) is None
+                                and portfolio_cost_wording_gap(typed, current) is None
+                                and saved_score_condition_answer_gap(question=message, answer=typed, evidence=current) is None
+                                and current_source_moments_supported(typed, current, question=message,
+                                    typed_recovery=True, user_time_zone=user_time_zone)
+                                and FinnResponsesAnswerVerifier._saved_entity_type_supported(typed, current, user_message=message)
+                                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(typed, current)
+                                and FinnResponsesAnswerVerifier._price_relation_claim_supported(typed, current, user_message=message)
+                                and FinnResponsesAnswerVerifier._amounts_supported(answer=typed, message=message,
+                                    previous_answer="", evidence=current)
+                                and FinnResponsesAnswerVerifier._currency_units_supported(answer=typed, message=message,
+                                    previous_answer="", evidence=current)
+                                and turn_contract_gap(contract, typed, typed_recovery=True) is None):
+                            return FinnResponsesVerifiedAnswer("completed", typed,
+                                "current_plan_source_resolved", current)
         current_coach_proof = (ordinary_coach_recovery_subject(
             message, contract, current, tool_trace=tuple(prepared.response.tool_trace))
             if coach and "setup" in (coach.get("topics") or ())
@@ -3262,17 +3322,26 @@ def _minimal_read_answer(
                     and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
                 strategies = [row["data"] for row in current if row.get("scope") == "read_linked_strategy"
                     and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
-                if (len(setups) == len(bots) == len(strategies) == 1
-                        and bots[0].get("bot_id") == page_bot_id
-                        and type(setups[0].get("setup_id")) is int
-                        and setups[0]["setup_id"] > 0
-                        and bots[0].get("setup_id") == setups[0]["setup_id"]
-                        and strategies[0].get("setup_id") == setups[0]["setup_id"]
-                        and type(strategies[0].get("strategy_id")) is int
-                        and strategies[0]["strategy_id"] > 0
-                        and bots[0].get("strategy_id") == strategies[0]["strategy_id"]
-                        and isinstance(setups[0].get("symbol"), str)):
-                    page_asset = setups[0]["symbol"].upper()
+                # The Responses loop can reread one owner node in several
+                # calls. Coherent copies do not create a second setup/bot;
+                # conflicting copies cannot be chosen by read order.
+                unique_setup = setups[0] if setups and all(row == setups[0] for row in setups) else None
+                unique_bot = bots[0] if bots and all(row == bots[0] for row in bots) else None
+                unique_strategy = (strategies[0] if strategies
+                    and all(row == strategies[0] for row in strategies) else None)
+                if (unique_setup is not None and unique_bot is not None
+                        and unique_strategy is not None
+                        and not current_owner_source_conflicts(current, question=message)
+                        and unique_bot.get("bot_id") == page_bot_id
+                        and type(unique_setup.get("setup_id")) is int
+                        and unique_setup["setup_id"] > 0
+                        and unique_bot.get("setup_id") == unique_setup["setup_id"]
+                        and unique_strategy.get("setup_id") == unique_setup["setup_id"]
+                        and type(unique_strategy.get("strategy_id")) is int
+                        and unique_strategy["strategy_id"] > 0
+                        and unique_bot.get("strategy_id") == unique_strategy["strategy_id"]
+                        and isinstance(unique_setup.get("symbol"), str)):
+                    page_asset = unique_setup["symbol"].upper()
                     page_projection = render_coach_source_fallback(
                         asset=page_asset, topics=tuple(coach.get("topics") or ()),
                         evidence=current, question=page_question,
@@ -3347,8 +3416,26 @@ def _minimal_read_answer(
                     & {"plan", "setup", "strategy", "portfolio", "bot"})):
         return finalize(result)
     source_questions = [partial_question]
-    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG
-    assets = positive_catalog_symbol_mentions(message)
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    # A deictic position follow-up can have no workspace marker in this turn.
+    # Reprove the sole held Paper actor from the full owner account and saved
+    # inventory before asking known_read_facts for bot-specific facts.
+    held_subject = None
+    if (not references and not positive_bot_ids(message)
+            and not FinnResponsesFrontDoor._has_explicit_bot_name(message)
+            and not re.search(r"\b(?:ander\w*|other|another|vergelijk\w*)\b", message, re.I)
+            and not re.search(r"\b(?:plan|setup|strategie)\b[^.!?]{0,40}[‘'\"“]", message, re.I)
+            and re.search(
+            r"\b(?:positie\w*|botkas|kostprijs|voorstel)\b", message, re.I)):
+        from backend.services.finn_v2_guided_read_scope import unique_held_paper_read_subject
+        held_subject = unique_held_paper_read_subject(message, current)
+        if held_subject is not None:
+            parent, held_bot, _ = held_subject
+            source_questions = [f"{partial_question} Bot {held_bot['bot_id']} {parent['pair']}."]
+    from backend.services.asset_catalog_service import (
+        positive_catalog_symbol_mentions, excluded_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG,
+    )
+    assets = positive_catalog_symbol_mentions(message) - excluded_catalog_symbol_mentions(message)
     if len(assets) == 1 and not re.search(r"\b\w+/\w+\b", message):
         asset = next(iter(assets))
         names = [asset, (DEFAULT_ASSET_CATALOG.get(asset) or {}).get("display_name", ""),
@@ -3367,6 +3454,25 @@ def _minimal_read_answer(
     known = list(dict.fromkeys(line for question in source_questions
         for line in known_read_facts(question, current, "nl", user_time_zone,
             position_subject=current_position_plan_request(message)) if supported(line)))
+    if held_subject is not None:
+        from backend.services.finn_v2_coach_source_fallback import _money
+        parent, held_bot, portfolio = held_subject
+        cash = _money(held_bot.get("paper_cash_eur"))
+        value = _money(held_bot.get("position_value_eur"))
+        cost = _money(held_bot.get("invested_eur"))
+        if (cash is not None and held_bot.get("cash_eur") == held_bot.get("paper_cash_eur")
+                and re.search(r"\bbotkas\b", message, re.I)):
+            line = f"De botkas van Paper-bot {held_bot['bot_id']} is €{cash}; dit is niet de totale Paper-kas."
+            if supported(line):
+                known.append(line)
+        if (value is not None and cost is not None and portfolio.get("valuation_available") is True
+                and held_bot.get("valuation_available") is True
+                and held_bot.get("valuation_status") == "available"
+                and re.search(r"\b(?:positiewaarde|kostprijs)\b", message, re.I)):
+            line = (f"De huidige Paper-positie van bot {held_bot['bot_id']} voor {parent['pair']} "
+                    f"heeft een gelezen positiewaarde van €{value} en een geregistreerde kostprijs van €{cost}.")
+            if supported(line):
+                known.append(line)
     if not known:
         return finalize(result)
     from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
