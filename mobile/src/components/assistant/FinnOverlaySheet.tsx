@@ -323,7 +323,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.surface }]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
         style={styles.flex}
       >
         <View style={styles.sheetWrap} pointerEvents="box-none">
