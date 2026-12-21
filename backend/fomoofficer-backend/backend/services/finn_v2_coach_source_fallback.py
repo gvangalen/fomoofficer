@@ -1381,6 +1381,28 @@ def render_coach_source_fallback(
             lines.insert(-1, '- De opgeslagen besluitreden beschrijft dat besluit. De huidige setup heeft geen scorefilter; die reden bewijst dus geen huidige scoregrens.')
         lines[0] = f"Je gelezen {known_pair}-setup heeft geen opgeslagen scorefilter."
         lines[-1] = "Volgende controle: bekijk de opgeslagen uitvoering en botstatus, samen met de overige instap- en risicoregels; een scoregrens is hier geen opgeslagen instapvoorwaarde."
+        if (selected_setup_id == no_score_filter_setup.get('setup_id')
+                and re.search(r'\bwat\s+zou\s+(?:jij|je)\s+in\s+mijn\s+situatie\s+doen\b', question, re.I)
+                and len(decisions) == 1 and decisions[0].get('action') == 'hold'
+                and decisions[0].get('is_live') is False
+                and str(decisions[0].get('pair') or '').upper() == known_pair
+                and type(decisions[0].get('bot_id')) is int
+                and linked_bot_ids == {decisions[0]['bot_id']}
+                and no_score_filter_setup.get('dca_trigger_mode') == 'calendar'):
+            statuses = [row for row in _rows(evidence, 'read_bot_status', asset)
+                        if row.get('bot_id') == decisions[0]['bot_id']]
+            if (len(statuses) == 1 and statuses[0].get('is_live') is False
+                    and statuses[0].get('operational_status') == 'paused'
+                    and statuses[0].get('mode') == 'manual'):
+                lines[-1] = (
+                    'Voor nu zou ik wachten met handmatig bijkopen: de eigen Paper-bot staat '
+                    'gepauzeerd en zijn laatst gelezen besluit is wachten. Beoordeel een uitstap '
+                    'uit de bestaande positie op de afzonderlijke opgeslagen risicoregels, niet '
+                    'alleen op de nu gelezen score. Die score-uitlezing bevestigt niet welke score '
+                    'bij het eerdere botbesluit gold; deze kalender-DCA heeft geen scoregrens.\n'
+                    'Volgende controle: controleer de opgeslagen risicoregels, de volgende '
+                    'kalenderbeoordeling, botstatus en uitvoering.'
+                )
     if any("Die order is niet aan dit voorstel gekoppeld" in line for line in lines):
         lines[-1] = ("Volgende controle: houd de gevulde order en het open voorstel apart. "
                      "Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.")
@@ -1684,6 +1706,10 @@ def _account_plan_configuration_matches(parent, data, *, strategy=False):
             continue  # Legacy absence is not a new configuration assertion.
         before, after = expected[key], data.get(key)
         if before is None and after is None:
+            continue
+        if key == 'dca_day' and isinstance(before, str) and before == after:
+            # Weekly setup producers can expose the same saved weekday name
+            # in both owner inventory and direct plan reads.
             continue
         if key in numeric:
             if type(before) is bool or type(after) is bool:

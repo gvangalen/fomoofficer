@@ -26,6 +26,119 @@ def _stock_source():
     return json.loads((FIXTURES / "cfo_stock_equivalent_source_snapshot.json").read_text())
 
 
+def _pair_switch_source():
+    return json.loads((FIXTURES / "cfo_provider100_pair_switch_public_reads.json").read_text())
+
+
+def test_explicit_new_pair_rebuilds_its_current_owner_plan_after_prior_btc():
+    from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+
+    prior, current = _pair_switch_source()
+    question, trace = current["question"], tuple(current["tool_trace"])
+    contract = build_turn_contract(message=question, tool_trace=trace)
+    contract["coach_evidence_plan"] = {
+        "topics": ["setup", "score", "bot", "portfolio", "profile"],
+        "personal_plan_advice": True,
+    }
+    previous = {"terminal_status": "completed", "owner_user_id": 6110,
+        "conversation_id": "public-pair-switch", "tool_trace": prior["tool_trace"],
+        "answer": "Het eigen BTC/EUR-plan en de BTC/EUR-score zijn gelezen.",
+        "user_message": prior["question"], "turn_contract": build_turn_contract(
+            message=prior["question"], tool_trace=tuple(prior["tool_trace"]))}
+    rows = tuple(row for call in trace for row in call["result"]["results"])
+    assert current_owner_source_conflicts(rows, question=question) == set()
+    assert FinnResponsesAnswerVerifier._saved_entity_type_supported(
+        "Het ETH/EUR-plan is Quality ETH EUR Weekopbouw.", rows, user_message=question)
+    prepared = FinnResponsesFrontDoorResult(
+        response=FinnResponsesResult(text="Voor ETH/EUR is de laatst beschikbare score 50/100.",
+            response_id="public-new-pair", tool_trace=trace, turn_contract=contract,
+            uses_previous_response=True),
+        proposal_analysis=None, previous_response=previous, locale="nl")
+    answer = _minimal_read_answer(message=question, prepared=prepared,
+        owner_user_id=6110, conversation_id="public-pair-switch",
+        user_time_zone="Europe/Amsterdam")
+    assert answer.status == "completed", (answer.reason, answer.text)
+    for fact in ("ETH/EUR", "Quality ETH EUR Weekopbouw", "0–100", "50", "0 ETH"):
+        assert fact in answer.text
+    assert "BTC/EUR" not in answer.text and "12264" not in answer.text
+
+
+def test_explicit_new_pair_does_not_inherit_prior_parent_without_current_inventory():
+    prior, current = _pair_switch_source()
+    question, trace = current["question"], current["tool_trace"]
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+            if row.get("scope") != "read_saved_setup_inventory"]
+    contract = build_turn_contract(message=question, tool_trace=tuple(trace))
+    contract["coach_evidence_plan"] = {"topics": ["setup", "score", "bot", "portfolio", "profile"],
+                                       "personal_plan_advice": True}
+    previous = {"terminal_status": "completed", "owner_user_id": 6110,
+        "conversation_id": "public-pair-switch", "tool_trace": prior["tool_trace"],
+        "user_message": prior["question"], "answer": "Mijn BTC/EUR-plan is gelezen."}
+    prepared = FinnResponsesFrontDoorResult(
+        response=FinnResponsesResult(text="De ETH/EUR-score is 50/100.", response_id="public-new-pair-missing",
+            tool_trace=tuple(trace), turn_contract=contract, uses_previous_response=True),
+        proposal_analysis=None, previous_response=previous, locale="nl")
+    answer = _minimal_read_answer(message=question, prepared=prepared,
+        owner_user_id=6110, conversation_id="public-pair-switch",
+        user_time_zone="Europe/Amsterdam")
+    assert answer.status != "completed" or "Quality ETH EUR Weekopbouw" not in answer.text
+    assert "BTC/EUR" not in answer.text
+
+
+def test_weekday_owner_inventory_and_direct_plan_must_agree():
+    from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+
+    current = _pair_switch_source()[1]
+    rows = tuple(row for call in current["tool_trace"] for row in call["result"]["results"])
+    assert current_owner_source_conflicts(rows, question=current["question"]) == set()
+    direct = next(row for row in rows if row.get("scope") == "read_active_setup")
+    direct["data"]["dca_day"] = "tuesday"
+    assert "direct_node_configuration" in current_owner_source_conflicts(
+        rows, question=current["question"])
+
+
+def test_red_calendar_position_receives_current_direction_without_reusing_later_score_as_decision():
+    prior = _pair_switch_source()[0]
+    question, trace = prior["question"], tuple(prior["tool_trace"])
+    contract = build_turn_contract(message=question, tool_trace=trace)
+    contract["coach_evidence_plan"] = {"topics": ["setup", "score", "bot", "portfolio", "profile"],
+                                       "personal_plan_advice": True}
+    prepared = FinnResponsesFrontDoorResult(
+        response=FinnResponsesResult(text="Ik lees je plan en score en zal de volgende controle bekijken.",
+            response_id="public-red-calendar-position", tool_trace=trace, turn_contract=contract),
+        proposal_analysis=None, locale="nl")
+    answer = _minimal_read_answer(message=question, prepared=prepared,
+        owner_user_id=6110, conversation_id="public-red-position", user_time_zone="Europe/Amsterdam")
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "Voor nu zou ik wachten met handmatig bijkopen" in answer.text
+    assert "geen scoregrens" in answer.text
+    assert "score-uitlezing bevestigt niet welke score bij het eerdere botbesluit gold" in answer.text
+    assert "€8,00 waard tegenover €10,00 kostprijs" in answer.text
+    assert "scorevoorwaarde is niet vervuld" not in answer.text
+
+
+def test_calendar_direction_requires_the_same_paused_manual_bot_status():
+    prior = _pair_switch_source()[0]
+    question, trace = prior["question"], prior["tool_trace"]
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row.get("scope") == "read_bot_status":
+                row["status"] = "unavailable"
+                row["data"] = {}
+    contract = build_turn_contract(message=question, tool_trace=tuple(trace))
+    contract["coach_evidence_plan"] = {"topics": ["setup", "score", "bot", "portfolio", "profile"],
+                                       "personal_plan_advice": True}
+    prepared = FinnResponsesFrontDoorResult(
+        response=FinnResponsesResult(text="Ik lees je plan en score.",
+            response_id="public-red-calendar-no-status", tool_trace=tuple(trace), turn_contract=contract),
+        proposal_analysis=None, locale="nl")
+    answer = _minimal_read_answer(message=question, prepared=prepared,
+        owner_user_id=6110, conversation_id="public-red-position", user_time_zone="Europe/Amsterdam")
+    assert "Voor nu zou ik wachten met handmatig bijkopen" not in answer.text
+
+
 @pytest.mark.parametrize("bad_draft", (
     "De koers is $80. De instap is $100. Je plan vraagt 90–100 en de bot wacht.",
     "Microsoft staat op $80 en een onzekere USD-instap op $100; je bot kocht niet.",
@@ -268,6 +381,109 @@ def test_verified_open_bot_marker_requires_fresh_matching_plan_sources(monkeypat
         user_time_zone='Europe/Amsterdam')
     assert produced.status == 'completed', (produced.reason, produced.text)
     assert 'BTC/EUR' in produced.text and '90–100' in produced.text
+
+
+def test_raw_open_bot_question_crosses_owner_canonicalization_and_reads_current_plan(monkeypatch):
+    import copy
+    import backend.services.finn_v2_responses_front_door as front_module
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+
+    public = json.loads((FIXTURES / 'cfo_selected_bot_current_source_snapshot.json').read_text())
+    question = public['question']
+    source_rows = copy.deepcopy(public['tool_trace'][0]['result']['results'])
+    source_rows.append(copy.deepcopy(public['tool_trace'][1]['result']['results'][0]))
+    setup = source_rows[1]['data']['setups'][0]
+    strategy = setup['linked_strategies'][0]
+    child = setup['linked_bots'][0]
+    owner_bot = {**child, 'id': child['bot_id'], 'symbol': 'BTC',
+        'market_id': 2, 'market_active': True, 'market_asset_symbol': 'BTC',
+        'quote_currency': 'EUR', 'setup_id': setup['setup_id']}
+    template = _stock_source()['tool_trace'][0]['result']['results']
+    for scope in ('read_active_setup', 'read_linked_strategy', 'read_active_asset',
+                  'read_asset_scores', 'read_linked_bot', 'read_bot_status'):
+        row = copy.deepcopy(next(item for item in template if item['scope'] == scope))
+        row['data'].update(symbol='BTC', pair='BTC/EUR', quote_currency='EUR', market_id=2)
+        if scope == 'read_active_setup':
+            row['data'].update(setup)
+            row['data'].update(setups=[setup], setup_count=1)
+        elif scope == 'read_linked_strategy':
+            row['data'].update(strategy)
+            row['data'].update(setup_id=setup['setup_id'], setup_name=setup['name'])
+        elif scope == 'read_linked_bot':
+            row['data'].update(child)
+            row['data'].update(setup_id=setup['setup_id'], strategy_id=strategy['strategy_id'])
+        elif scope == 'read_bot_status':
+            row['data'].update(bot_id=child['bot_id'], latest_decision={})
+        elif scope == 'read_asset_scores':
+            row = copy.deepcopy(public['score_row'])
+        row['asset'] = 'BTC'
+        source_rows.append(row)
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *_args):
+            return False
+        async def commit(self):
+            return None
+
+    class OwnerResolver:
+        _message_mentions_name = staticmethod(FinnV2EntityResolutionService._message_mentions_name)
+        def __init__(self, _session):
+            self.bots = SimpleNamespace(
+                get_bot_config=AsyncMock(side_effect=lambda user_id, bot_id:
+                    owner_bot if user_id == 7 and bot_id == child['bot_id'] else None),
+                get_bot_configs=AsyncMock(return_value=[owner_bot]),
+            )
+            self.strategies = SimpleNamespace(
+                get_raw_strategy_with_setup=AsyncMock(return_value={**strategy,
+                    'id': strategy['strategy_id'], 'setup_id': setup['setup_id']}),
+                query_strategies=AsyncMock(return_value=[{**strategy,
+                    'id': strategy['strategy_id'], 'setup_id': setup['setup_id']}]),
+            )
+            self.setups = SimpleNamespace(
+                get_setup_by_id=AsyncMock(return_value={**setup, 'id': setup['setup_id']}),
+                get_user_setups=AsyncMock(return_value=[{**setup, 'id': setup['setup_id']}]),
+            )
+
+    class OwnerReads:
+        session_factory = FakeSession
+        def __init__(self):
+            self.calls = []
+        async def __call__(self, call):
+            self.calls.append(call)
+            rows = [copy.deepcopy(row) for row in source_rows
+                if row['scope'] in call.read_tools]
+            return {'status': 'completed', 'tool': call.name, 'results': rows}
+
+    monkeypatch.setattr(front_module, 'FinnV2EntityResolutionService', OwnerResolver)
+    monkeypatch.setattr(front_module.FinnV2RuntimeContractRepository,
+        'record_responses_progress', AsyncMock())
+    reads = OwnerReads()
+    fake = FakeResponses(response('read', calls=(tool_call('read',
+        'get_decision_history', {'asset': 'BTC'}),)),
+        response('answer', text='Ik kan geen plan bevestigen.'))
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake),
+        session_factory=FakeSession, user_id=7, run_id='public-raw-page-bot', model_led_coach=True)
+    front.reads = reads
+    front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True),
+        requested_action_contract=AsyncMock(return_value=None))
+    result = asyncio.run(front.run(message=question,
+        instructions=front._model_led_instructions('nl'), conversation_context={},
+        verified_asset=None, workspace_hints={'page': '/bot', 'bot_id': child['bot_id'],
+            'symbol': 'BTC', 'quote_currency': 'USDT', 'time_zone': 'Europe/Amsterdam'}))
+    completed_scopes = {row['scope'] for item in result.response.tool_trace
+        for row in (item.get('result') or {}).get('results') or []
+        if row.get('status') == 'completed'}
+    assert {'read_active_setup', 'read_linked_strategy', 'read_active_asset',
+        'read_asset_scores', 'read_linked_bot', 'read_bot_status'} <= completed_scopes
+    assert result.response.response_id.startswith('bot-decision-coach-') is False
+    answer = _minimal_read_answer(message=question,
+        prepared=FinnResponsesFrontDoorResult(result.response, None, locale='nl'),
+        owner_user_id=7, conversation_id='public-raw-page-bot',
+        user_time_zone='Europe/Amsterdam')
+    assert answer.status == 'completed', (answer.reason, answer.text)
+    assert 'BTC/EUR' in answer.text and '90–100' in answer.text and '50' in answer.text
 
 
 def test_new_explicit_pair_followup_rebinds_current_owner_reads(monkeypatch):

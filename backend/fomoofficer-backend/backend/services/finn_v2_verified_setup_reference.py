@@ -394,6 +394,13 @@ def plan_source_request_kind(question):
     pairs=positive_trading_pair_mentions(question)
     if len(pairs)==1:
         base,quote=next(iter(pairs))
+        if re.fullmatch(
+            rf'(?:en\s+)?hoe\s+zit\s+(?:dat|het)\s+met\s+{re.escape(base.casefold())}/{re.escape(quote.casefold())}',
+            q,
+        ):
+            # The user wrote this pair. A complete current owner inventory
+            # must still prove its unique plan before any readback is rendered.
+            return 'first_check'
         raw=re.findall(r'\b([a-z][a-z0-9]*)/(eur|usd|usdt)\b',q,re.I)
         if any(asset.upper()!=base for asset,_ in raw):
             return None

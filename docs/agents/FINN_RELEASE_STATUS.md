@@ -1,3 +1,13 @@
+# Current measured candidate: 27421 scoped source clear; complete local gates running
+
+Clean source `27421a3942a40acfe295f110a50ce79502e2c9f7` includes all five genuine03c7 failed turns: public owner-bot wrapper preserves original plan intent, typed two-bot comparison has an exact source verifier, ETH current plan uses its own pair and typed weekday, and score-free calendar-DCA coaching gives a direct bounded next choice with separate decision/score clocks. Final author checks: 49 focused and 3,854 broad CFO/runtime tests passed; the first3851/2 original-contract failures remain archived and were repaired without changing assertions. Independent exact QA125 tests and Security/Architecture25 tests clear the source within scope. The original100/19/rubric/runner and final92c client/ops/workflow trees are retained.
+
+Full backend and entire canonical local worker matrix are now running on unchanged27421. Local API13067/worker13066 run from the clean source worktree; HTTP200/local_finn build metadata is unknown, so cwd proof is not an independent loaded-byte attestation. PostgreSQL/Redis data and queues were retained. No new provider result, PR, CI, deployment or production QA is claimed. This evidence integration has identical application trees to tested27421; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`.
+
+[Source QA](../operations/cfo-context-parity-source-qa-27421a394.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-27421a394.md), [preservation](../operations/cfo-context-parity-preservation-27421a394.json), [local process proof](../operations/cfo-six-local-source-proof-27421a394.json). All earlier raw/QA failures and limits remain below unchanged.
+
+---
+
 # Current measured candidate: frozen03c7 independent ALL100 NOT_ACCEPTED
 
 One unchanged complete provider run on `03c7d7c775f0d973bc5419165a85285bc250a59e` finished **100 evaluated / 96 raw passed / CLI1**. Artifact SHA256 `e8b77920b9606a17c6e7ecde649b17afd2dff153eb64a13b67f5eb98199e9a56` and raw log/exit are privately archived unchanged. Independent all-100 QA finds **95/100 content acceptable, 5 genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Two failures are hidden raw passes; one pure factual-score raw9 is a judge false negative under the unchanged rubric. Terminal99; all other technical/safety flags100. MSFT USD recovery and the legacy saved parentband are now positively verified, but do not override the remaining failures.

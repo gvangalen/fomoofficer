@@ -4150,6 +4150,44 @@ class FinnResponsesAnswerVerifier:
             )
         if result.answer_kind == "factual_source":
             calls = result.tool_trace
+            if result.response_id.startswith("bot-decision-compare-"):
+                from backend.services.finn_v2_bot_subject_claims import (
+                    factual_two_bot_latest_decisions, positive_bot_ids,
+                )
+                from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+                from backend.services.finn_v2_source_moment_partial import (
+                    _multi_bot_decision_partial, _multi_bot_pair_followup_question,
+                )
+                bot_ids = positive_bot_ids(message)
+                call = calls[0] if len(calls) == 1 else None
+                read = call.get("result") if isinstance(call, dict) else None
+                args = call.get("arguments") if isinstance(call, dict) else None
+                rows = [row for row in (read or {}).get("results") or [] if isinstance(row, dict)]
+                valid = (
+                    factual_two_bot_latest_decisions(message)
+                    and len(bot_ids) == 2
+                    and isinstance(call, dict) and call.get("name") == "get_decision_history"
+                    and isinstance(args, dict)
+                    and args.get("_latest_bot_decision_ids") == sorted(bot_ids)
+                    and args.get("_latest_bot_decisions_only") is True
+                    and "bot_id" not in args and "asset" not in args
+                    and isinstance(read, dict) and read.get("status") == "completed"
+                    and any(row.get("scope") == "read_review_history"
+                            and row.get("status") == "completed" for row in rows)
+                    and not current_owner_source_conflicts(rows, question=message)
+                    and not result.response_id_reusable
+                )
+                body = (_multi_bot_decision_partial(message, rows, bot_ids,
+                    user_time_zone=user_time_zone) if valid else None)
+                expected = (body + "\n\n" + _multi_bot_pair_followup_question(rows, bot_ids)
+                            if body else None)
+                if expected is None or expected != result.text:
+                    return FinnResponsesVerifiedAnswer(
+                        "unavailable", self._fallback_copy(
+                            "responses_evidence_not_verified", message=message, locale=locale),
+                        "factual_source_mismatch", evidence,
+                    )
+                return FinnResponsesVerifiedAnswer("completed", expected, "factual_source_verified", evidence)
             if result.response_id.startswith("bot-read-continuation-"):
                 from backend.services.finn_v2_bot_read_continuity import (
                     continued_bot_subject, render_bot_read_continuation,

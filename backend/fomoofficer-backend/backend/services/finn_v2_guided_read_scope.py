@@ -2243,8 +2243,10 @@ def render_resolved_plan_sources(resolution,*,user_time_zone=None):
     if kind in {'first_check','held_position','score_snapshot_fit'} and not conflicts:
         topics=requested_topics or ('profile','setup','score')
         bot_reference=f" en bot {parent['bot_id']}" if 'bot' in topics else ''
+        render_question = (resolution['question'] if kind == 'held_position'
+                           else f'Wat betekenen mijn {pair}-planvoorwaarden{bot_reference}? Lees alleen.')
         body=render_coach_source_fallback(asset=parent['symbol'],topics=topics,
-            evidence=resolution['evidence'],question=f'Wat betekenen mijn {pair}-planvoorwaarden{bot_reference}? Lees alleen.',
+            evidence=resolution['evidence'],question=render_question,
             selected_setup_id=parent['setup_id'],user_time_zone=user_time_zone)
         if body:
             if kind=='score_snapshot_fit':
