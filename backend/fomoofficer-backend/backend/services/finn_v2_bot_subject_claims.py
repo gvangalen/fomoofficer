@@ -13,7 +13,8 @@ _EXCLUDED_BOT = re.compile(
     r"\b(?:laat|negeer|exclude|ignore|zonder)\b[^.!?\n]{0,80}"
     r"\bbot\s*#?\s*(\d+)\b[^.!?\n]{0,40}"
     r"\b(?:buiten\s+beschouwing|weg|eruit|out|niet\s+meenemen)\b"
-    r"|\b(?:niet|not|ohne)\b[^.!?\n]{0,25}\bbot\s*#?\s*(\d+)\b"
+    r"|\b(?:niet|not|ohne)\s+(?:(?:de|het|mijn|jouw|die|deze|the|my)\s+)?"
+    r"bot\s*#?\s*(\d+)\b"
     r"|\bbot\s*#?\s*(\d+)\b[^.!?\n]{0,25}\b(?:buiten\s+beschouwing|uitsluiten|exclude)\b",
     re.I,
 )
@@ -22,6 +23,51 @@ _CORRECTION = re.compile(
     r"wrong|incorrect|mistake|korrigier\w*|falsch)\b",
     re.I,
 )
+
+
+def positive_bot_ids(message: str) -> set[int]:
+    """Explicit bot IDs in the user's request, excluding direct exclusions."""
+    excluded = {int(group) for match in _EXCLUDED_BOT.finditer(message)
+                for group in match.groups() if group is not None}
+    return {int(match.group(1)) for match in _BOT_ID.finditer(message)} - excluded
+
+
+def factual_named_latest_bot_decision(message: str) -> bool:
+    """Complete read-only factual request for one explicitly identified bot."""
+    return factual_named_latest_bot_fields(message) == frozenset({"decision"})
+
+
+def factual_two_bot_latest_decisions(message: str) -> bool:
+    """Consume the whole bounded two-actor decision question before partial readback."""
+    if len(positive_bot_ids(message)) != 2:
+        return False
+    pair = r"[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)"
+    return re.fullmatch(
+        rf"\s*vergelijk\s+bot\s*#?\s*\d+\s+met\s+"
+        rf"(?:mijn\s+(?:{pair}[-\s]+)?bot|bot)\s*#?\s*\d+"
+        rf"(?:\s+voor\s+{pair}(?:\s+en\s+{pair})?)?\s*:\s*"
+        rf"wat\s+(?:betekent|was)\s+hun\s+laatste\s+besluit"
+        rf"(?:\s+voor\s+mijn\s+plan)?\s*\?\s*(?:lees\s+alleen\s*\.)?\s*",
+        message, re.I,
+    ) is not None
+
+
+def factual_named_latest_bot_fields(message: str) -> frozenset[str]:
+    """Fields in a fully consumed, single-bot factual latest-decision request."""
+    action_context = re.fullmatch(
+        r"\s*ik\s+wil\s+niet\s+kopen\s+met\s+bot\s*#?\s*(\d+)\.\s*"
+        r"wat\s+was\s+zijn\s+laatste\s+besluit\s*\?\s*"
+        r"(?:lees\s+alleen\s*\.)?\s*", message, re.I)
+    if action_context and positive_bot_ids(message) == {int(action_context.group(1))}:
+        return frozenset({"decision"})
+    match = re.fullmatch(
+        r"\s*wat\s+was\s+het\s+laatste\s+besluit\s+van\s+bot\s*#?\s*\d+"
+        r"(?:\s*,\s*(?:niet|not|ohne)\s+bot\s*#?\s*\d+)?"
+        r"(?:\s+en\s+hoeveel\s+(cash|kas)\s+heb\s+ik)?"
+        r"\s*\?\s*(?:lees\s+alleen\s*\.)?\s*", message, re.I)
+    if not match:
+        return frozenset()
+    return frozenset({"decision", "cash"}) if match.group(1) else frozenset({"decision"})
 
 
 def focused_bot_id(message: str, previous_response: dict[str, Any] | None = None) -> int | None:

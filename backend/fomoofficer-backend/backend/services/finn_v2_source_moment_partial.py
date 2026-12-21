@@ -81,11 +81,27 @@ def _safe_reason(value: Any) -> str | None:
     }.get(value) if isinstance(value, str) else None
 
 
+def _multi_bot_pair_followup_question(completed: list[dict[str, Any]], bot_ids: set[int]) -> str:
+    """Ask only for a relation that the two owner decisions did not prove."""
+    unbound = {row.get("bot_id") for item in completed
+        if item.get("scope") == "read_review_history" and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict)
+        for row in item["data"].get("latest_bot_decisions") or []
+        if isinstance(row, dict) and row.get("bot_id") in bot_ids
+        and row.get("bot_pair_bound") is not True}
+    if len(unbound) == 1:
+        bot_id = next(iter(unbound))
+        return (f"Wil je het ontbrekende vaste handelspaar van bot #{bot_id} in de "
+                "opgeslagen botconfiguratie laten controleren?")
+    return "Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten laten controleren?"
+
+
 def _multi_bot_decision_partial(
     question: str, completed: list[dict[str, Any]], bot_ids: set[int],
+    user_time_zone: str | None = None, *, allow_single: bool = False,
 ) -> str | None:
     """Keep a named multi-bot comparison useful when model prose is rejected."""
-    if len(bot_ids) < 2 or not re.search(
+    if len(bot_ids) < (1 if allow_single else 2) or not re.search(
         r"\b(?:besluit\w*|beslissing\w*|beoordeling\w*|voorstel\w*)\b",
         question, re.I,
     ):
@@ -145,12 +161,23 @@ def _multi_bot_decision_partial(
                     else actions.get(action, "niet eenduidig vastgelegd"))
         moment = "laatste" if source == "latest_bot_decisions" else "gevonden historische"
         environment = "Live" if is_live else "Paper"
-        line = f"Bot #{bot_id} ({environment}): het {moment} opgeslagen besluit is {decision}."
+        from backend.services.finn_v2_coach_source_fallback import _source_moment
+        decision_at = _source_moment(row.get("decision_at"), user_time_zone)
+        # Keep bot ID and its clock in one proposition so the common clock
+        # verifier cannot lose the actor at a sentence boundary.
+        state, separator, note = decision.partition("; ")
+        at = f", op {decision_at}" if decision_at else ", beslismoment onbevestigd"
+        line = f"Bot #{bot_id} ({environment}): het {moment} opgeslagen besluit is {state}{at}."
+        if separator:
+            line += f" {note}."
         pair = str(row.get("pair") or "").upper()
         if row.get("bot_pair_bound") is True and _PAIR.fullmatch(pair):
             line += f" Het vaste botpaar is {pair}."
         else:
             line += " Een vast handelspaar voor deze bot is niet bevestigd."
+        reason = str(row.get("decision_reason") or row.get("safety_reason") or "").strip()
+        if reason:
+            line += f" Opgeslagen besluitreden: {' '.join(reason.split())[:300].rstrip('.')}."
         lines.append(line)
     return "\n\n".join(lines)
 
@@ -343,7 +370,7 @@ def factual_score_answer_needs_recovery(question: str, evidence, answer: str) ->
 
 def render_source_moment_partial(
     *, question: str, evidence: tuple[dict[str, Any], ...], locale: str = "nl",
-    require_facts: bool = False,
+    require_facts: bool = False, user_time_zone: str | None = None,
 ) -> str | None:
     """Recover a useful read-only answer without repeating an unverified clock."""
     language = str(locale or "nl").split("-")[0].lower()
@@ -367,24 +394,28 @@ def render_source_moment_partial(
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", question, re.I)
     )
     factual_pairs = factual_score_read_pairs(question, evidence)
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    requested_bot_ids = positive_bot_ids(question)
+    completed = [item for item in evidence if item.get("status") == "completed"
+                 and isinstance(item.get("data"), dict)]
+    if len(requested_bot_ids) > 1:
+        from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+        facts = FinnV2RequestPreprocessorService().preprocess(message=question)
+        if facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent:
+            if multi_bot := _multi_bot_decision_partial(
+                    question, completed, requested_bot_ids, user_time_zone):
+                return multi_bot
     if len(assets) < 2 and len(pairs) < 2 and not score_pair_correction and not factual_pairs:
         return None
     if factual_pairs:
         pairs = factual_pairs
         assets = {pair.split("/", 1)[0] for pair in pairs}
-    completed = [item for item in evidence if item.get("status") == "completed"
-                 and isinstance(item.get("data"), dict)]
     if not completed:
         if require_facts:
             return None
-        bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
-        if len(pairs) > 1 and len(bot_ids) == 1:
-            return f"Welk van de genoemde handelsparen hoort bij bot #{next(iter(bot_ids))}?"
+        if len(pairs) > 1 and len(requested_bot_ids) == 1:
+            return f"Welk van de genoemde handelsparen hoort bij bot #{next(iter(requested_bot_ids))}?"
         return "Welk asset of welke bron wil je als eerste laten controleren?"
-
-    requested_bot_ids = {int(match.group(1)) for match in _BOT_ID.finditer(question)}
-    if multi_bot := _multi_bot_decision_partial(question, completed, requested_bot_ids):
-        return multi_bot
 
     lines: list[str] = []
     source_fact_count = 0

@@ -155,7 +155,10 @@ def history_calls(*, split=True):
     portfolio = next(row for row in rows if row['scope'] == 'read_portfolio')
     portfolio['data'].update(valuation_as_of='2026-12-20T10:10:24+00:00',
                              read_at='2026-12-20T10:12:26+00:00')
-    portfolio['data']['bots'][0].update(valuation_as_of='2026-12-20T10:10:24+00:00')
+    # This one held actor is the account's priced position: the synthetic
+    # account clock and the actor's observed price originate in the same row.
+    portfolio['data']['bots'][0].update(valuation_as_of='2026-12-20T10:10:24+00:00',
+                                       price_as_of='2026-12-20T10:10:24+00:00')
     inventory = next(row for row in rows if row['scope'] == 'read_saved_setup_inventory')
     assert fill['decision_id'] is None and fill['market_id'] is None
     assert fill['executed_at'].startswith('2026-12-20')

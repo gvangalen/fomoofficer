@@ -1,0 +1,17 @@
+# Onafhankelijke exacte bron-QA — 1934059c1
+
+**NO_BLOCKER_SOURCE** voor schone pin `1934059c13eb6881a9aef532c0fa44e8db65b98d` in `/Users/gvangalen/.codex/worktrees/cfo-provider100-closed-dated-price/fomoofficer`, tegen bevroren fef29946f. Lokale bron- en test-QA; geen provider100-, content-, transport-, deploy- of liveacceptatie. Geen productbron, provider, HTTP, DB, protected fixture of productie gewijzigd.
+
+## Eerdere tijd- en uitvoeringsfouten
+
+De fef-tegenproeven zijn nu op het gehele eindantwoord gesloten. Met alleen een voltooide `read_market_snapshot` voor AAPL, prijs **349,34 USD**, bronmoment **19 november 2026 20:29 UTC** (= 21:29 CET), en de vraag `Wat is de AAPL-koers en het bronmoment? Lees alleen.` leveren raw modelregels met verkeerde dag, verkeerd uur, verkeerde zone en de juiste tijd allemaal dezelfde **opnieuw uit de bron opgebouwde** koersregel met 19 november 21:29 CET. Raw `De Paper-bot kocht ook`, `plaatste een kooporder`, `voerde de aankoop uit`, `Bot 999` en `score is 99` achter die koers worden niet meegenomen. Er is geen order of botactie uitgevoerd. Een marktbron met ontbrekend prijsveld, verkeerde valuta/asset, expliciet onbeschikbare bron, conflicterend bronmoment, toekomstig moment of ongerelateerd readscope levert geen voltooid prijs-en-bronmomentantwoord.
+
+De fef-regexuitzondering die een vrije `- Koers`-tekstvorm als bewijs behandelde is verwijderd. De nieuwe specifieke route selecteert alleen een volledige prijs-plus-bronmomentvraag, certificeert één marktprijs/valuta/instrument/UTC-bronmoment uit de huidige readtrace en geeft de modeltekst niet door aan `render_coach_source_fallback`. De uitzondering voor de getypte historische weekdossierweergave vergelijkt nog steeds met de exact opnieuw gerenderde dossieruitkomst. De getypte brede coachweergave wordt eveneens alleen bij tekstgelijkheid met de opnieuw opgebouwde bronuitkomst uitgezonderd; dit is geen modelvlag of clientattestatie.
+
+## Overgeërfde grenzen
+
+De vier oorspronkelijke historische runtime-/bronmomentasserties die op b614 rood waren zijn groen gebleven. Afzonderlijke USD-koersbron, EUR Paper-uitvoeringskoers, botbeslissing, sluiting en weekopslag blijven hun eigen bedragen en klokken houden. De expliciete Paper-bot blijft bij een tweede eigen bot op dezelfde strategy geselecteerd; geselecteerde actorconflict en onbenoemde meerdere-strategieën-ambiguïteit blijven fail-closed. Huidige prijs vraagt verse bron, historische exact-dag mag een voor de huidige koers verouderde maar voltooide waarneming met lokale CET-bronklok tonen. Eerdere volledige-vraag-, pair-, owner-, mode-, EUR-basis/USD-prijs- en onjuiste USD-marktprijsgrenzen bleven groen in de relevante tests.
+
+## Meting en grens
+
+Exact HEAD en schone status bevestigd; fef→193-diff in prijsrolverifier, gesloten bronweergave, finalizer en tests gelezen. Vijf gerichte backendmodules (`test_cfo_historical_price_source_preservation.py`, `test_finn_v2_historical_week_runtime.py`, `test_finn_v2_source_moment_claims.py`, `test_finn_plan_price_answer.py`, `test_cfo_usd_strategy_source_scope.py`): **223 passed**. Eigen publieke in-memory eindantwoordproeven herhaalden alle verkeerde dag/uur/zone, orderbijzinnen en ontbrekende brongevallen. Geen volledig backend-, worker-, provider100-, polling/SSE- of livecontrole door deze QA. Oorspronkelijke 54 journeys/100 beurten, rubric, runner, 19 asserts en clientbomen zijn niet gewijzigd.

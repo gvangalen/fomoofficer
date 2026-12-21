@@ -25,6 +25,29 @@ def target(reads, message="Wat betekent mijn BTC/EUR-positie voor mijn plan? Geb
     return position_plan_inventory_target(message,reads,asset=asset,quote=quote)
 
 
+@pytest.mark.parametrize('other_qty,other_parent,expected', [
+    ('NaN', 'valid', False), (None, 'missing', False),
+    (0, 'wrong_strategy', True), (0, 'valid', True),
+])
+def test_explicit_pair_read_subject_counts_other_same_pair_actor_before_graph_filter(other_qty, other_parent, expected):
+    reads = parent_reads()
+    inventory = reads['results'][1]['data']
+    portfolio = reads['results'][2]['data']
+    portfolio['covered_scopes'] = ['paper_bot_portfolio_valuation']
+    portfolio['bots'].append(dict(bot_id=32, setup_id=78, strategy_id=13,
+        symbol='BTC', pair='BTC/EUR', is_live=False, position_qty=other_qty))
+    other = inventory['setups'][0]
+    if other_parent != 'missing':
+        other['linked_bots'] = [dict(bot_id=32, strategy_id=13 if other_parent == 'valid' else 99,
+                                    is_live=False)]
+        other['linked_strategies'] = [dict(strategy_id=13, name='Andere strategie')]
+    result = position_plan_inventory_target('Wat betekent mijn BTC/EUR-positie voor mijn plan?',
+        reads, asset='BTC', quote='EUR', read_subject_only=True)
+    assert (result is not None) is expected
+    if expected:
+        assert result['bot_id'] == 31 and result['setup_id'] == 77
+
+
 @pytest.mark.parametrize("asset,quote,market",[("BTC","EUR",2),("BTC","USDT",3),("SOL","EUR",4),("AAPL","USD",None)])
 def test_unique_position_parent_is_proved_by_inventory_not_pairless_portfolio(asset,quote,market):
     result=target(parent_reads(asset,quote,market),f"Wat betekent mijn {asset}/{quote}-positie voor mijn plan?",asset,quote)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
@@ -336,6 +336,20 @@ def complete_historical_week_exit_moments(
         # This narrow historical answer has several independently timed
         # sources. Free model prose must never supply its price, currency,
         # decision, closing or week clocks. Use one owner-read dossier only.
+        # A future source instant cannot be a recorded historical price or
+        # event even when the rendered text exactly matches the source row.
+        price_evidence = trades[0].get("paper_exit_evidence")
+        price_evidence = price_evidence if isinstance(price_evidence, dict) else {}
+        dated_fields = (week.get("generated_at"), trades[0].get("exit_at"),
+            trades[0].get("paper_exit_decision_at"),
+            *(price_evidence.get(key) for key in (
+                "source_price_at", "execution_source_price_at",
+                "execution_fx_observed_at")))
+        latest_allowed = datetime.now(timezone.utc) + timedelta(minutes=1)
+        if any(value is not None and (
+                (instant := _utc_instant(value)) is None or instant > latest_allowed)
+                for value in dated_fields):
+            return None
         requested_symbols = mentioned_catalog_symbols(question)
         if requested_symbols and requested_symbols != {"AAPL"}:
             return None

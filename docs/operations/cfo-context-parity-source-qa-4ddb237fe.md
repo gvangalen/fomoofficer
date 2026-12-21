@@ -1,0 +1,22 @@
+# Onafhankelijke bron-QA — 4ddb237fe326c22e880eb869a72372739662657d
+
+**NO_BLOCKER_SOURCE binnen deze lokale bronreview.** Worktree `cfo-provider100-coherent-source-projection/fomoofficer` stond schoon op de genoemde SHA. Dit is geen herhaalde provider100-proef, runtime- of liveacceptatie. Het eerdere `27421`-oordeel **NOT_ACCEPTED_LOCAL100** blijft gelden totdat de volledige nieuwe providerproef op exact deze pin is afgerond.
+
+## Meting
+
+- Diff vanaf schone `27421a3942a40acfe295f110a50ce79502e2c9f7`: drie backenddiensten, één nieuw consumententestbestand en een publieke synthetische bronfixture. De oorspronkelijke 54 journeys/100 vragen, rubric, runner, 19 asserties en clienttrees zijn niet gewijzigd.
+- Eigen pytest op de nieuwe multi-call-consumententests, providercontracten, echte twee-bot-verifierproeven en bestaande historische-week-, bronmoment- en prijsassertmodules: **138 geslaagd**, exit 0. De bekende Pydantic-waarschuwingen blijven aanwezig.
+- Geen code of test gewijzigd; geen HTTP/DB/provider/worker/productie of beschermde QA-data aangeraakt.
+
+## De vijf eerder mislukte beurten
+
+1. **`account_portfolio/1`:** de accountprojectie accepteert een voltooide `read_setup_market_matches` uit een tweede call alleen als eigen setup-ID, instrument, markt, quote, score, opgeslagen band en matchstatus coherent zijn. Zij toont daarna de laatst beschikbare SOL/EUR-score50, de oudste bronklok en dat 50 buiten 90–100 valt; het botbesluit blijft specifiek onbekend omdat het niet is gelezen. Tests weigeren sibling-, andere markt-, unavailable-, gewijzigde-band- en tegenstrijdige-statusvarianten. De bestaande tekst zegt nog steeds dat de volledige directe setup/strategie/botketen in deze uitlezing niet samen bewezen is; dat is een grens voor het gehele plan, geen intrekking van de afzonderlijk bewezen scorevergelijking.
+2. **`selected_bot_history_followup_sol/1`:** het gemarkeerde, eigenaargebonden botplan kan nu over coherente herhaalde readscopes worden geprojecteerd. De projectie vergelijkt alle latere observaties van dezelfde actor, score en actuele nodes; een smalle onbekende portefeuilleverdeling is geen bewijs van afwezigheid, terwijl een volledig account zonder actor of een gewijzigd bedrag faalt. De originele trace blijft voor conflicten, bedragen, brontijd en turncontract beschikbaar. Tests met beide callvolgordes geven het eigen SOL/USDT-plan en een brongebonden antwoord; gewijzigde actor, besluit, scoreklok en unavailable herlezing worden niet voltooid.
+3. **`selected_bot_history_followup_{btc,sol}/2`:** zonder bot-ID in de nieuwe vraag kiest de consumentenroute alleen een uniek werkelijk gehouden Paper-bot uit een volledige eigenaarportefeuille en coherente inventory-parent. Zij kan botkas €240, positiewaarde €8 en kostprijs €10 tonen naast totale Paper-kas €490; de aparte geplande beslissing en niet-gekoppelde fill blijven gescheiden. Een tweede gehouden bot, ongeldige/ontbrekende hoeveelheid, gefocuste deelweergave of tegenstrijdige volledige accountlezing mag geen botbedrag lenen. De test verwacht terecht een gerichte verduidelijking waar de historische besluitkoppeling onbewezen blijft; geen filled-link of orderpaar wordt verzonnen.
+4. **`shared_owner_compound_asset_page_mismatch/2`:** bij een eigen ETH/EUR-weekplan met kalender-DCA en scoreband0–100 zegt de getypeerde renderer dat die band geen onderscheidende koopdrempel is. Een geverifieerde portefeuilleleestijd en opgeslagen maandagregel bepalen alleen of die uitleesdag de koopdag is. Een oud gepland voorstel en zijn toenmalige reden worden als historisch onderscheiden; koopdag alleen maakt geen nieuwe order. Daily, monthly, ontbrekende/onbekende klok en weekday-mismatch worden zonder gefabriceerde actuele koopdag behandeld.
+
+## Grenzen
+
+- De herhaalde-actorketen, unieke helde Paper-positie, marktmatchscore en kalenderduiding zijn publiek synthetisch end-to-end via de bestaande consumer/finalizer getest. Zij bewijzen niet welke modelcalls de echte provider in een nieuwe run kiest.
+- De oorspronkelijke prijs-, scorebrontijd- en historische regressies bleven in de eigen gerichte set groen. Er is geen nieuwe autoriteit toegekend aan client-pagina, modeltekst, marker zonder verse bron of een ongebonden order.
+- Geen concrete bronblokker gevonden binnen de gevraagde batch. Een volledige backendgate en daarna onafhankelijke provider100-content-QA blijven afzonderlijke stappen.

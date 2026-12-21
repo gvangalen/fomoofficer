@@ -1,0 +1,7 @@
+# Read-only actor negation probe — frozen d283fea7146f48db50c9b232ff6dedb697e6e75c
+
+**Measured P2 source/answer defect.** No source, DB, HTTP, provider or protected QA calls/writes. Public in-memory owner SOL-bot fixture and actual FrontDoor, Review adapter, and finalizer were used.
+
+`Ik wil niet kopen met bot 11130. Wat was zijn laatste besluit? Lees alleen.` negates a purchase, not the bot identity. Yet `_EXCLUDED_BOT` in `finn_v2_bot_subject_claims.py` allows up to 25 characters between `niet` and `bot`, so `positive_bot_ids` and `focused_bot_id` both return empty. On a BTC model/page selection, `_bind_bot_decision_evidence` emits `{asset:'BTC', _latest_bot_decisions_only:true}` with no bot ID. The owner-scoped Review adapter has bot11130 SOL/EUR's saved latest decision but returns **zero** latest decisions after filtering by BTC. Using the public SOL history trace with that source missing, `_minimal_read_answer` returns a clarification asking which bot was meant, despite bot11130 being explicit; it includes incidental fill-clock facts instead of the requested decision.
+
+Control: `Wat was het laatste besluit van bot 11130, niet bot 11117? Lees alleen.` yields positive ID `{11130}` and correctly excludes only bot11117. The actor-exclusion parser must distinguish a negated bot reference from an earlier negated action (`niet kopen met bot`). Keep all owner and action guards; test both sentences through binder→owner adapter→final response. This is a new related blocker for the successor batch, not a change to the earlier scoped d283 report.

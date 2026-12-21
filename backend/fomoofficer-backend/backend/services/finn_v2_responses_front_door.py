@@ -43,7 +43,7 @@ from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCat
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolError
 from backend.services.finn_v2_responses_tool_relevance import FinnResponsesToolRelevanceGuard
 from backend.services.finn_v2_verified_turn_context import project_verified_turn
-from backend.services.finn_v2_bot_subject_claims import focused_bot_id
+from backend.services.finn_v2_bot_subject_claims import focused_bot_id, factual_named_latest_bot_decision, positive_bot_ids
 from backend.services.finn_v2_historical_paper_portfolio import (
     requested_historical_paper_day, render_historical_paper_portfolio, historical_time_zone,
 )
@@ -312,6 +312,47 @@ def _recent_smart_dca_review_target(
     return int(entity_id), entity["name"]
 
 
+def _previous_visible_strategy_subject(previous: Mapping[str, Any] | None) -> tuple[int, str, str] | None:
+    """Bind a deictic score follow-up to one visibly described owner strategy."""
+    if not previous or previous.get("terminal_status") != "completed" \
+            or previous.get("read_focus_is_immediate") is not True:
+        return None
+    rows = [row for call in previous.get("tool_trace") or []
+            for row in (call.get("result") or {}).get("results") or []
+            if isinstance(row, dict) and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict)]
+    setups = [row["data"] for row in rows if row.get("scope") == "read_active_setup"]
+    strategies = [row["data"] for row in rows if row.get("scope") == "read_linked_strategy"]
+    if not setups or not strategies or any(row != setups[0] for row in setups) \
+            or any(row != strategies[0] for row in strategies):
+        return None
+    setup, strategy = setups[0], strategies[0]
+    if type(setup.get("setup_id")) is not int or setup["setup_id"] <= 0 \
+            or type(strategy.get("strategy_id")) is not int or strategy["strategy_id"] <= 0 \
+            or type(strategy.get("setup_id")) is not int \
+            or strategy["setup_id"] != setup["setup_id"]:
+        return None
+    if any(not isinstance(setup.get(key), str) or not setup[key]
+           or strategy.get(key) != setup[key]
+           for key in ("symbol", "pair", "quote_currency")) \
+            or strategy.get("market_id") != setup.get("market_id"):
+        return None
+    answer = str(previous.get("answer") or "")
+    amount = strategy.get("base_amount")
+    amount_pattern = (r"(?<!\d)" + re.escape(f"{amount:g}") + r"(?:[.,]0{1,2})?(?!\d)"
+                      if isinstance(amount, (int, float)) and not isinstance(amount, bool)
+                      and math.isfinite(amount) else None)
+    if not amount_pattern or amount <= 0 or strategy.get("currency") != "EUR" or not any(
+        setup["pair"].casefold() in clause.casefold()
+        and re.search(r"\bbasisinleg\b", clause, re.I)
+        and re.search(amount_pattern, clause)
+        and re.search(r"€|\bEUR\b", clause, re.I)
+        for clause in re.split(r"[.!?;\n]+", answer)
+    ):
+        return None
+    return setup["setup_id"], str(setup.get("name") or ""), setup["symbol"]
+
+
 def _coaching_plan_for_question(
     message: str, previous_response: Mapping[str, Any] | None, *,
     named_asset_count: int, read_only: bool, owner_id: int | None = None,
@@ -323,7 +364,19 @@ def _coaching_plan_for_question(
         # Only the immediate owner-verified saved subject can carry a short
         # advice follow-up. Neither a page default nor prior free text binds it.
         subject = verified_selected_setup(previous_response)
+        visible_strategy = _previous_visible_strategy_subject(previous_response)
         prior = (previous_response.get("turn_contract") or {}).get("coach_evidence_plan") or {}
+        score_change_followup = bool(
+            (subject or visible_strategy) and type(owner_id) is int and owner_id > 0
+            and previous_response.get("owner_user_id") == owner_id
+            and previous_response.get("read_focus_is_immediate") is True
+            and re.search(r"\b(?:score|benchmarkscore)\b", message, re.I)
+            and re.search(r"\b(?:veranderd|gewijzigd|changed|different)\b", message, re.I)
+            and re.search(r"\b(?:vorige antwoord|previous answer)\b", message, re.I)
+            and (references_selected_setup(message)
+                 or re.search(r"\b(?:ditzelfde|hetzelfde|same)\s+(?:opgeslagen\s+)?(?:plan|setup)\b",
+                              message, re.I))
+        )
         score_plan_followup = bool(
             type(owner_id) is int and owner_id > 0 and previous_response.get("owner_user_id") == owner_id
             and re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I)
@@ -336,14 +389,25 @@ def _coaching_plan_for_question(
             and re.search(r"\b(?:die|dit|deze)\s+(?:koop|aankoop|voorstel)\b", message, re.I))
         personal_followup = bool(subject and type(owner_id) is int and owner_id > 0
             and previous_response.get("owner_user_id") == owner_id
-            and previous_response.get("terminal_status") == "completed"
+            and (previous_response.get("terminal_status") == "completed"
+                 or (previous_response.get("terminal_status") == "clarification_required"
+                     and (previous_response.get("verified_setup_subject") or {}).get("subject_origin")
+                     == "partial_current_owner"))
             and previous_response.get("read_focus_is_immediate") is True
             and re.fullmatch(
                 r"\s*(?:waarom\s+past\s+(?:dat|dit)\s+bij\s+mijn\s+"
                 r"(?:(?:voorzichtige|bevestigde|opgeslagen)\s+)?(?:handelsstijl|risicoprofiel|profiel)|"
                 r"zou\s+(?:jij|je)\s+de\s+koopgrens\s+verlagen\s+zodat\s+ik\s+wel\s+kan\s+instappen)\s*[?!.]?\s*",
                 message, re.I))
-        if personal_followup:
+        if score_change_followup:
+            # A comparison with the visible previous answer needs fresh
+            # current plan identity as well as a current score read. The old
+            # score, even if it was read, cannot be a visible baseline by itself.
+            plan = CoachEvidencePlan(topics=("setup", "score"), read_tools=(
+                "read_active_asset", "read_saved_setup_inventory", "read_active_setup",
+                "read_linked_strategy", "read_asset_scores"),
+                next_step_required=False, personal_plan_advice=False)
+        elif personal_followup:
             # The prior owner/conversation-bound subject supplies only its ID.
             # Style and boundary advice still require fresh sources this turn.
             plan = CoachEvidencePlan(topics=("setup", "score", "bot", "profile", "portfolio"),
@@ -2649,27 +2713,35 @@ class FinnResponsesFrontDoor:
                           if not referenced_minute else None)
         named_assets = mentioned_catalog_symbols(message) if referenced_day else set()
         named_bot_id = focused_bot_id(message, None)
-        explicit_bot_ids = {int(value) for value in re.findall(
-            r"\bbot\s*#?\s*(\d+)\b", message, re.I,
-        )}
-        compared_pairs = {pair.upper() for pair in re.findall(
-            r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
-        )}
-        multi_bot_asset = next(iter({pair.split("/", 1)[0] for pair in compared_pairs})) \
-            if len(explicit_bot_ids) > 1 and len(compared_pairs) > 1 \
-            and len({pair.split("/", 1)[0] for pair in compared_pairs}) == 1 else None
+        factual_named_decision = (named_bot_id is not None
+                                  and factual_named_latest_bot_decision(message))
+        owner_bot_plan_reads = (("read_active_setup", "read_linked_strategy",
+                                "read_linked_bot", "read_bot_status")
+                                if factual_named_decision else ())
+        explicit_bot_ids = positive_bot_ids(message)
+        compared_pairs = {f"{base}/{quote}" for base, quote in positive_trading_pair_mentions(message)}
+        compared_assets = {pair.split("/", 1)[0] for pair in compared_pairs}
+        multi_bot_asset = (next(iter(compared_assets))
+            if len(explicit_bot_ids) == 2 and len(compared_pairs) > 1
+            and len(compared_assets) == 1 else None)
+        multi_bot_ids = (sorted(explicit_bot_ids) if len(explicit_bot_ids) == 2
+                         and len(compared_pairs) <= 1 else None)
         # A model-selected pair or one bot ID must not narrow a comparison
         # that explicitly asks for two owner bots on the same asset.
         inputs = ({key: value for key, value in call.inputs.items()
                    if key not in {"bot_id", "pair", "quote_currency", "market_id", "asset"}}
-                  | {"asset": multi_bot_asset}) if multi_bot_asset else call.inputs
+                  | {"asset": multi_bot_asset}) if multi_bot_asset else (
+                     {"_latest_bot_decision_ids": multi_bot_ids}) if multi_bot_ids else {
+                         key: value for key, value in call.inputs.items()
+                         if key != "_latest_bot_decision_ids"}
         return replace(call, inputs={**inputs,
-                                     **({"bot_id": named_bot_id} if named_bot_id is not None else {}),
+                                     **({"bot_id": named_bot_id} if named_bot_id is not None
+                                        and not multi_bot_asset and not multi_bot_ids else {}),
                                      **({"environment": "paper"}
                                         if needs_portfolio and re.search(r"\bPaper\b", message, re.I)
                                         and not re.search(r"\bLive\b", message, re.I) else {}),
                                      **({"asset": next(iter(named_assets))}
-                                        if referenced_day and len(named_assets) == 1
+                                        if referenced_day and not multi_bot_ids and len(named_assets) == 1
                                         and not call.inputs.get("asset") else {}),
                                      **({"_latest_bot_decisions_only": True}
                                                     if decision_only and call.name == "get_decision_history" else {}),
@@ -2688,7 +2760,19 @@ class FinnResponsesFrontDoor:
               (call.name != "get_decision_history" and not report_requested) else ()),
             *(('read_bot_status',) if needs_bot_status else ()),
             *(BOT_DECISION_ADVICE_READS if asks_bot_decision_advice(message) else ()),
-        ))))
+            *owner_bot_plan_reads,
+            *(("read_saved_setup_inventory",) if factual_named_decision else ()),
+        ))),
+                       primary_read_tools=tuple(dict.fromkeys((
+                           *(tool for tool in (call.primary_read_tools or call.read_tools)
+                             if not needs_portfolio or tool != "read_portfolio"),
+                           "read_review_history", *owner_bot_plan_reads,
+                       ))),
+                       personal_context_reads=tuple(dict.fromkeys((
+                           *call.personal_context_reads,
+                           *(("read_portfolio",) if needs_portfolio else ()),
+                           *(("read_saved_setup_inventory",) if factual_named_decision else ()),
+                       ))))
 
     @staticmethod
     def _report_comparison_anaforic_followup(message: str) -> bool:
@@ -3459,6 +3543,20 @@ class FinnResponsesFrontDoor:
                 canonical += f" Asset: {asset}."
             if type(bot.get("is_live")) is bool:
                 canonical += " Omgeving: " + ("Live." if bot["is_live"] else "Paper.")
+            owner_current_parent = (
+                type((bot or {}).get("setup_id")) is int and bot["setup_id"] > 0
+                and type((bot or {}).get("strategy_id")) is int and bot["strategy_id"] > 0
+            )
+            if asks_bot_decision_advice(message) and owner_current_parent:
+                # The owner lookup proves who "deze bot" is, but adding its
+                # asset to the user request would turn current-plan advice
+                # into the earlier history-only answer. Keep the original
+                # question for intent and use the canonical actor only as
+                # model context; the current-plan read still proves every
+                # dependent setup, strategy, score and status afresh.
+                return await self._run(**{**kwargs, "message": canonical,
+                                          "model_message": canonical,
+                                          "verified_bot_intent_message": message})
             result = await self._run(**{**kwargs, "message": canonical, "model_message": canonical})
             return replace(result, response=replace(result.response, verification_message=canonical))
         return await self._run(**kwargs)
@@ -3475,6 +3573,7 @@ class FinnResponsesFrontDoor:
         previous_response: dict[str, Any] | None = None,
         prior_tool_trace: tuple[dict[str, Any], ...] = (),
         model_message: str | None = None,
+        verified_bot_intent_message: str | None = None,
         clarification_name: str | None = None,
         resuming_clarification: bool = False,
         corrected_guided_operation_id: str | None = None,
@@ -3484,6 +3583,11 @@ class FinnResponsesFrontDoor:
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
     ) -> FinnResponsesFrontDoorResult:
+        if verified_bot_intent_message is not None:
+            # The public wrapper has already checked this deictic bot against
+            # the owner repository. Its canonical text is the model context;
+            # the user's unchanged request remains the read/answer intent.
+            message = verified_bot_intent_message
         named_personal_assets = mentioned_catalog_symbols(message)
         if hasattr(self, "reads"):
             self.reads.position_plan_request = None
@@ -4124,6 +4228,7 @@ class FinnResponsesFrontDoor:
             and re.search(r"\b(?:koopvoorstel|besluit|beslissing)\b", message, re.I)
             and re.search(r"\b(?:uitgevoerd|gevuld|aankoop|gekocht|volgende)\b", message, re.I)
         )
+        from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
         if (getattr(self, "model_led_coach", False)
                 and locale.lower().startswith("nl")
                 and bot_position_asset is None
@@ -4250,6 +4355,32 @@ class FinnResponsesFrontDoor:
                     score_read = {"status": "unavailable", "results": []}
                 trace += ({"name": score_call.name, "arguments": score_call.inputs,
                            "status": score_read.get("status", "unavailable"), "result": score_read},)
+            from backend.services.finn_v2_bot_subject_claims import factual_two_bot_latest_decisions
+            if len(positive_bot_ids(message)) == 2 and factual_two_bot_latest_decisions(message):
+                # This is a comparison of two owner actors, not a singular
+                # bot/pair claim. Preserve each decision and its own pair
+                # status; an unbound first bot must not erase the second.
+                from backend.services.finn_v2_source_moment_partial import (
+                    _multi_bot_decision_partial, _multi_bot_pair_followup_question,
+                )
+                from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+                decision_rows = tuple(item for call_item in trace
+                    for item in (call_item.get("result") or {}).get("results") or []
+                    if isinstance(item, dict))
+                if not current_owner_source_conflicts(decision_rows, question=message):
+                    comparison = _multi_bot_decision_partial(
+                        message, list(decision_rows), positive_bot_ids(message),
+                        user_time_zone=workspace_hints.get("time_zone"))
+                    if comparison:
+                        question = _multi_bot_pair_followup_question(list(decision_rows), positive_bot_ids(message))
+                        answer = comparison + "\n\n" + question
+                        return FinnResponsesFrontDoorResult(
+                            FinnResponsesResult(
+                                text=answer, response_id=f"bot-decision-compare-{self.run_id}",
+                                tool_trace=trace, answer_kind="factual_source",
+                                model_led_coach=False, response_id_reusable=False,
+                            ), None, previous_response, locale=locale,
+                        )
             answer = render_bot_decision_coach_answer(
                 message, trace, asset=asset,
                 user_time_zone=workspace_hints.get("time_zone"),
@@ -6239,6 +6370,28 @@ class FinnResponsesFrontDoor:
             if asset.upper() in mentioned_assets
         }
         plan_pair = _explicit_personal_plan_pair(message)
+        pair_context_followup = bool(
+            is_read_only_turn and not pending_operation and plan_pair is not None
+            and re.fullmatch(
+                rf"\s*(?:(?:en|dan)\s+)?hoe\s+zit\s+(?:dat|het)\s+met\s+"
+                rf"{re.escape(plan_pair[0])}/{re.escape(plan_pair[1])}\s*[?.!]?"
+                r"\s*(?:lees\s+alleen[.!]?)?\s*", message, re.I)
+            and isinstance(previous_response, Mapping)
+            and previous_response.get("owner_user_id") == self.user_id
+            and previous_response.get("terminal_status") == "completed"
+            and previous_response.get("read_focus_is_immediate") is True
+            and ((previous_response.get("turn_contract") or {}).get("coach_evidence_plan") or {}).get(
+                "personal_plan_advice") is True
+        )
+        if pair_context_followup:
+            # The prior turn contributes the *question type* only. The new
+            # user-written pair supersedes its subject; current owner reads
+            # must establish the new setup, bot, score and position afresh.
+            coach_plan = CoachEvidencePlan(
+                topics=("setup", "score", "bot", "portfolio", "profile"),
+                read_tools=PERSONAL_DECISION_READS,
+                next_step_required=True, personal_plan_advice=True,
+            )
         from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
         if (is_read_only_turn and not pending_operation and coach_plan
                 and {"setup", "portfolio"}.issubset(coach_plan.topics)
@@ -7185,7 +7338,7 @@ class FinnResponsesFrontDoor:
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
             nonlocal selected, target_retry_used, relevance_retry_used, recommended_read_operation
-            nonlocal workspace_bot_supplement
+            nonlocal workspace_bot_supplement, coach_plan
             literal_owner_setup_choice_id = None
             if smart_dca_resumed and call.operation_id is not None:
                 return {"status": "unsupported", "reason": "smart_dca_read_only_continuation"}
@@ -7835,6 +7988,43 @@ class FinnResponsesFrontDoor:
                     if referenced_minute:
                         call = replace(call, inputs={**call.inputs,
                                                      "_decision_window_start_utc": referenced_minute})
+                selected_bot_plan = None
+                if (is_read_only_turn and call.operation_id is None and not pending_operation
+                        and call.name == "get_decision_history"
+                        and workspace_hints.get("page") == "/bot"
+                        and self._refers_to_open_bot(message)
+                        and asks_bot_decision_advice(message)
+                        and not mentioned_assets and not mentioned_pairs
+                        and not coach_plan):
+                    # The whole deictic request identifies the open bot, but
+                    # history alone cannot explain its current plan. Resolve
+                    # the owner bot before any dependent read, then let its
+                    # current setup fix the score's exact pair. Page/model
+                    # asset and quote selectors have no authority here.
+                    selected_bot_plan = await self._workspace_bot_plan_selector(
+                        workspace_hints=workspace_hints, message=message,
+                        mentioned_assets=mentioned_assets)
+                    if selected_bot_plan is not None:
+                        plan_reads = (
+                            "read_review_history", "read_saved_setup_inventory",
+                            "read_profile", "read_active_setup", "read_linked_strategy",
+                            "read_active_asset", "read_asset_scores", "read_linked_bot",
+                            "read_bot_status", "read_portfolio",
+                        )
+                        call = replace(call,
+                            inputs={"bot_id": selected_bot_plan["bot_id"],
+                                    "_latest_bot_decisions_only": True},
+                            read_tools=tuple(dict.fromkeys((*call.read_tools, *plan_reads))),
+                            primary_read_tools=tuple(dict.fromkeys((*(call.primary_read_tools or ()),
+                                *(scope for scope in plan_reads if scope != "read_portfolio")))),
+                            personal_context_reads=tuple(dict.fromkeys((
+                                *call.personal_context_reads, "read_portfolio"))),
+                        )
+                        coach_plan = CoachEvidencePlan(
+                            topics=("bot", "setup", "score"), read_tools=plan_reads,
+                            decision_required=False, next_step_required=True,
+                            personal_plan_advice=True,
+                        )
                 if (call.name == "get_closed_trade_review"
                         and self._asks_about_bot_decision(message)):
                     # The dossier selector otherwise suppresses the latest
@@ -7910,10 +8100,19 @@ class FinnResponsesFrontDoor:
                     if explicit_environment in {"paper", "live"}:
                         bundled_inputs["environment"] = explicit_environment
                     if not mentioned_assets and (coach_plan.personal_plan_advice
-                            or asks_about_bot_plan_lineage(message)):
+                            or asks_about_bot_plan_lineage(message)
+                            or (set(coach_plan.topics) == {"setup", "score"}
+                                and re.search(r"\b(?:vorige antwoord|previous answer)\b", message, re.I)
+                                and re.search(r"\b(?:veranderd|gewijzigd|changed|different)\b", message, re.I))):
                         prior_subject = verified_selected_setup(previous_response)
                         prior_asset = (verified_selected_setup_asset(previous_response, prior_subject[0])
                                        if prior_subject else None)
+                        if (not prior_subject and set(coach_plan.topics) == {"setup", "score"}
+                                and re.search(r"\b(?:vorige antwoord|previous answer)\b", message, re.I)):
+                            visible_strategy = _previous_visible_strategy_subject(previous_response)
+                            if visible_strategy:
+                                prior_subject = visible_strategy[:2]
+                                prior_asset = visible_strategy[2]
                         if prior_subject and prior_asset and (previous_response or {}).get("owner_user_id") == self.user_id:
                             bundled_inputs = {key: value for key, value in bundled_inputs.items()
                                               if key not in {"timeframe", "setup_name", "quote_currency", "strategy_id"}}
@@ -8195,7 +8394,13 @@ class FinnResponsesFrontDoor:
                     }
                 else:
                     read_result = await self.reads(call)
-                if (visible_bot_reference and is_read_only_turn and not pending_operation
+                if selected_bot_plan is not None:
+                    read_result = {**read_result, "verified_current_bot_plan": {
+                        "owner_user_id": self.user_id,
+                        "bot_id": selected_bot_plan["bot_id"],
+                    }}
+                if (visible_bot_reference and selected_bot_plan is None
+                        and is_read_only_turn and not pending_operation
                         and call.operation_id is None and not focused_bot_id(message, None)):
                     # Preserve two referents: the user's explicit score pair
                     # and the owner-verified open bot. A quote selector must
@@ -8744,7 +8949,7 @@ class FinnResponsesFrontDoor:
                         and "read_portfolio" in call.read_tools:
                     read_result = self._focus_portfolio_on_open_bot(
                         read_result,
-                        workspace_selector["bot_id"] if workspace_selector is not None else None,
+                        (selected_bot_plan or workspace_selector or {}).get("bot_id"),
                     )
                 if call.name == "get_saved_setup_inventory":
                     # Match explicit names against the owner-scoped result. The

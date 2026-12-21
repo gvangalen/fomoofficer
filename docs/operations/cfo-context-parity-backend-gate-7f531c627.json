@@ -1,0 +1,12 @@
+{
+  "source_sha": "7f531c62772508372f1e3a044506dce213e8e7c7",
+  "command": "validationvenv/python -m pytest -q -ra",
+  "exit_code": 0,
+  "passed": 9819,
+  "failed": 0,
+  "skipped": 10,
+  "warnings": 2839,
+  "seconds": 495.44,
+  "log": "/tmp/cfo-context-parity-backend-7f531c627.log",
+  "limits": "Full local backend; 10 existing disposable-PostgreSQL-specific skips retained. Not provider or production acceptance."
+}

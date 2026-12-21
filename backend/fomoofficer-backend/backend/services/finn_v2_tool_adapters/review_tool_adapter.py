@@ -469,13 +469,22 @@ class ReviewToolAdapter:
                     end_utc = None
             if start_utc is not None and end_utc is not None:
                 rows_at_minute = await self.repository.get_bot_decisions_in_window(
-                    user_id, start_utc, end_utc, asset=asset,
+                    user_id, start_utc, end_utc,
+                    asset=None if (selector or {}).get("_latest_bot_decision_ids") is not None else asset,
                     **({"bot_id": (selector or {})["bot_id"]}
                        if type((selector or {}).get("bot_id")) is int
                        and (selector or {})["bot_id"] > 0 else {}),
                 )
                 for row in rows_at_minute:
-                    if (asset and str(row.get("symbol") or "").upper().split("/", 1)[0]
+                    if ((selector or {}).get("_latest_bot_decision_ids") is not None
+                            and row.get("bot_id") not in (selector or {})["_latest_bot_decision_ids"]):
+                        continue
+                    selected_bot_id = (selector or {}).get("bot_id")
+                    if (type(selected_bot_id) is int and selected_bot_id > 0
+                            and row.get("bot_id") != selected_bot_id):
+                        continue
+                    if (asset and (selector or {}).get("_latest_bot_decision_ids") is None
+                            and str(row.get("symbol") or "").upper().split("/", 1)[0]
                             != str(asset).upper().split("/", 1)[0]):
                         continue
                     decision_pair, pair_bound = decision_market_identity(row)
@@ -507,6 +516,9 @@ class ReviewToolAdapter:
                     guardrail_reason = _bounded_decision_reason(safety.get("reason"))
                     referenced_bot_decisions.append({
                         "bot_id": row["bot_id"], "decision_id": row.get("decision_id"),
+                        "decision_setup_id": row.get("decision_setup_id"),
+                        "decision_strategy_id": row.get("decision_strategy_id"),
+                        "decision_market_id": row.get("decision_market_id"),
                         "bot_name": str(row.get("bot_name") or "")[:100],
                         "symbol": row.get("symbol"), "is_live": bool(row.get("is_live")),
                         "pair": decision_pair,
@@ -527,7 +539,31 @@ class ReviewToolAdapter:
         latest_rows = ([] if (review_id is not None and not (selector or {}).get("_include_latest_bot_decisions"))
                        or selected_feed_decision else
                        await self.repository.get_latest_bot_decisions_for_owner(user_id))
-        decision_asset = str((selector or {}).get("_latest_bot_decisions_asset") or asset or "").upper()
+        requested_decision_ids = (selector or {}).get("_latest_bot_decision_ids")
+        requested_single_bot_id = (selector or {}).get("bot_id")
+        if (requested_decision_ids is None and type(requested_single_bot_id) is int
+                and requested_single_bot_id > 0
+                and ((selector or {}).get("_latest_bot_decisions_only")
+                     or (selector or {}).get("_owner_bot_decision_subject"))):
+            # An owner bot ID is a stronger source subject than a page/model
+            # asset hint. Keep only that owner's actual actor before deciding
+            # whether its saved market matches the user's wording.
+            latest_rows = [row for row in latest_rows
+                           if row.get("bot_id") == requested_single_bot_id]
+        if requested_decision_ids is not None:
+            # The server binds an explicit two-bot comparison to both owner
+            # IDs. Neither the model's first bot nor a single quoted market
+            # may remove the other actor's saved decision.
+            if (not isinstance(requested_decision_ids, list)
+                    or len(requested_decision_ids) != 2
+                    or any(type(value) is not int or value <= 0 for value in requested_decision_ids)
+                    or len(set(requested_decision_ids)) != 2):
+                latest_rows = []
+            else:
+                latest_rows = [row for row in latest_rows
+                               if row.get("bot_id") in requested_decision_ids]
+        decision_asset = ("" if requested_decision_ids is not None else
+                          str((selector or {}).get("_latest_bot_decisions_asset") or asset or "").upper())
         if decision_asset:
             requested = decision_asset
             requested_bot_id = (selector or {}).get("bot_id")
@@ -576,6 +612,9 @@ class ReviewToolAdapter:
             decision = {
                 **({"bot_id": row["bot_id"]} if row.get("bot_id") is not None else {}),
                 **({"decision_id": row["decision_id"]} if row.get("decision_id") is not None else {}),
+                "decision_setup_id": row.get("decision_setup_id"),
+                "decision_strategy_id": row.get("decision_strategy_id"),
+                "decision_market_id": row.get("decision_market_id"),
                 "bot_name": str(row.get("bot_name") or "onbekend")[:100],
                 "symbol": row.get("symbol"),
                 "is_live": bool(row.get("is_live")),

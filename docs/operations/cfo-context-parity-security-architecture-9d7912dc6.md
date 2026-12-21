@@ -1,0 +1,7 @@
+# Security en structurele testdelta — 9d7912dc64f8e8b0b51395c22a18a41663c68308
+
+**Oordeel: scoped source CLEAR uit 8523948e8c2033e6cc9dc0d4ae17681c87f486b1 blijft geldig voor exact dezelfde applicatiebytes.** Read-only vergelijking toont uitsluitend zes toegevoegde testregels in `test_cfo_provider100_risk_lineage_position.py` en `test_finn_review_history_source.py`; geen backendapplicatie-, frontend-, mobile- of opsdelta. Werkboom is schoon.
+
+De bestaande full-equality-test verwacht nu de drie reeds gepubliceerde opgeslagen besluit-FK-velden: `decision_setup_id=None`, `decision_strategy_id=None`, `decision_market_id=88`. De testfixture bevat expliciet `decision_market_id=88` en geen setup/strategy-FK. `bot_pair_bound=False` en `bot_pair_configured=False` blijven exact in de assertion: een opgenomen besluitmarkt wordt niet als huidige bot- of historische setupkoppeling gepresenteerd. De adaptertest wist alle drie FK's en eist dat zij `None` blijven, ook wanneer de huidige botconfiguratie een markt heeft. Dit versterkt de geen-current-backfill-grens.
+
+Eigen gerichte uitvoering van beide gewijzigde tests: **2 passed**. De eerdere 852-scoped Security/Architecture-review en 451 eigen gerichte tests zijn niet opnieuw uitgevoerd; test-only regels veranderen hun toepasselijke bronconclusie niet. Full backend, worker, provider100 en onafhankelijke inhouds-QA blijven afzonderlijke releasegates. Geen productbestanden gewijzigd en geen HTTP/DB/provider/production/protected calls gedaan.

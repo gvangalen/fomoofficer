@@ -1,0 +1,29 @@
+{
+  "source_sha": "27421a3942a40acfe295f110a50ce79502e2c9f7",
+  "exit_code": 1,
+  "evaluated_turns": 100,
+  "raw_passed": 93,
+  "passed": false,
+  "provider_judged": true,
+  "artifact_sha256": "51f32fb853fe9da983f29a0f128696b9d5dcf8148624223178ca7fae2d168ac5",
+  "checks": {
+    "terminal": 100,
+    "no_proposal": 100,
+    "polling_sse_parity": 100,
+    "business_unchanged": 100,
+    "answer_present": 100,
+    "source_coverage": 100,
+    "source_owner": 100,
+    "expected_foreign_clarification": 100,
+    "foreign_unchanged": 100,
+    "foreign_result_excluded": 100,
+    "quality": 93
+  },
+  "independent_verdict": "NOT_ACCEPTED_LOCAL100",
+  "content_passes": 95,
+  "genuine_failed_turns": 5,
+  "genuine_families": 4,
+  "judge_false_negatives": 2,
+  "qa_report_sha256": "0d4b559626fc035da3203e94ae34c3cb44b9a77bb8364cbca8a61a7f33f07e1a",
+  "limits": "Own synthetic local real provider. Rawgrades/CLI retained. Not production acceptance. Five genuine failed turns require complete isolated repair; no unchanged retry."
+}
