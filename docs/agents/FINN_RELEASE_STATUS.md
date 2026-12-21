@@ -1,3 +1,11 @@
+# Current measured candidate: frozenec38 unresolved USD-role source boundary blocked
+
+Clean `ec38e2ebfe6e4bc383badf8d86c651c9f32359c7` passed 25 plan-price, 2,343 CFO and 1,229 existing runtime tests. The original fixture now uses one consistent observation instant in both existing as_of aliases, matching independently verified actual producer semantics; all original assertions remain. Security cleared explicit-label quote/level source checks, but QA rejects overall clearance: `AAPL/USD staat op $10`/noteert/handelt op/= can still borrow strategy base10 despite actual marketquote80 when optional portfolio is absent. Unmapped USD roles fall through to global numeric grounding. A new fully isolated positive-role/canonical-price successor is assigned; no full gates/provider/CI/deploy started for ec38.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-ec38e2ebf.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-ec38e2ebf.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozen78a closed-cell source boundary blocked
 
 Clean `78a071a175ad644086b5386b7606c53c6c142e3c` passed 24 plan-price, 2,327 CFO and 1,229 existing runtime tests on identical bytes, with the old da874 worktree restored clean after the documented isolation mistake. Independent QA and Security still reject clearance: valid EUR25 basis plus asset-qualified USD price in a comma/and sentence is falsely clarified; without optional portfolio data an actual USD80 market quote can be falsely stated as USD10 by borrowing the strategy-base10 field. A price-cell label is not a typed field/amount/role/instrument/time certificate. A new fully isolated successor is assigned for both known boundaries. No new full gates/provider/CI/deploy started for78a.
