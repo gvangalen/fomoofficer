@@ -1,3 +1,11 @@
+# Current measured candidate: b535 claim-side source boundary blocked
+
+Clean `b5357051b53d1e6434605b3d7fe43715fcaa65e9` passed 2,299 CFO and 1,229 existing runtime tests. Independent QA and Security rejected clearance: ordinary alternative ID notation and invented unquoted claim names still inherit the real AAPL USD strategy basis. This is the same complete claim-side actor family; adding more name/ID regex is insufficient. The assigned isolated successor must use a closed canonical source-fact projection or targeted clarification for this bounded USD saved-base role, preserving verified question subject and all existing guards/positive readbacks. No full backend, worker, provider, CI or deployment was started for b535.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-b5357051b.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-b5357051b.md). Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence branch retains frozen0149 application bytes. All previous failed-source/run history follows unchanged.
+
+---
+
 # Current measured candidate: eb56 claim-side source boundary blocked
 
 Clean `eb56f744467cdc0d917f32add36be23dc1ebe78f` passed exact stable 2,291 CFO and 1,229 existing runtime tests. Independent QA cleared its question-side source scope, but Security rejected clearance: the correct AAPL question/source USD basis can still be attributed in the answer to an unproved strategy/setup/bot or Live mode. This is the remaining claim-side tuple boundary, not a new feature request. All measured negative drafts and prior corrections are preserved. No full backend, worker, provider, CI or deployment was started for eb56; an isolated complete claim-side successor is required.
