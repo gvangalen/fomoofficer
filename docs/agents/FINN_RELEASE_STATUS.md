@@ -1,3 +1,13 @@
+# Current measured candidate: clean852 scoped source clear; complete local gates running
+
+Exact source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` has independent **NO_BLOCKER_SOURCE** from QA with573 controls and **scoped source CLEAR** from Security/Architecture with451 controls. The original two-held-bot account-minimum reproduction now cites AAPL's own source moment. Missing/invalid/future own price or FX, explicit unavailable status and contradictory repeated actor roles cannot establish a current value. The separately labelled last-calculated factual role does not acquire currentness. All original assertions remain, including the earlier red legacy renderer control. Author final629 focused/2,493 CFO/3,716 runtime plus3 existing skips remain separately recorded.
+
+This evidence branch now has the exact852 backend and released92c client/ops/workflow trees. Full local backend and own local startup are running on frozen852; no result is inferred. Entire worker and one complete100-turn real-provider run follow only after their prerequisite gates. No PR, CI, deployment or new official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; the previous3fb independent ALL100 NOT_ACCEPTED93/100 remains unchanged and archived. No broker/Live/ordinary-user actions are authorized in these local synthetic checks.
+
+[Independent source QA](../operations/cfo-context-parity-source-qa-8523948e8.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-8523948e8.md), [application tree mapping](../operations/cfo-context-parity-evidence-mapping-8523948e8.json).
+
+---
+
 # Current measured candidate: clean852 actor-clock source review pending
 
 Exact clean source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` passed629 focused controls,2,493 CFO tests and3,716 FINN runtime tests including the original coach-evidence module, with3 existing PG-specific skips. All ran from repository root with `/tmp/cfo-integrated-validation-venv/bin/python`, CLI0. Strict current-value proof now uses the selected actor's own observed price and required FX clocks, bounded by that source's read time; account minimum is not actor-clock authority. The pre-existing explicitly labelled last-calculated factual readback retains a separate registered-value proof with unknown moment when needed, never a current valuation claim. Explicit unavailable states cannot launder a number. Existing legacy synthetic fixtures now carry producer-coherent own clocks, while every original assertion AST remains; missing-proof and role-conflict controls remain negative. Failed broad36/6 development logs are privately archived unchanged.
