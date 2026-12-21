@@ -433,12 +433,14 @@ def test_usd_quote_and_eur_basis_remain_distinct_in_one_answer():
         "Het basisbedrag is €25 (de AAPL-koers is US$346,61).",
         "De stop is US$342; het doel is US$357,42; het basisbedrag is €25.",
         "Koers US$346,61 | entry US$347,14 | stop US$342 | doel US$357,42 | basisbedrag €25.",
+        "€25 is het basisbedrag; de AAPL-koers is US$346,61.",
     ):
         assert not FinnResponsesAnswerVerifier._usd_saved_base_money_claim(correct)
         assert checked(correct).text == correct
     for wrong in (
         "De AAPL-koers is US$346,61 en het basisbedrag is $25.",
         "US$346,61 ligt onder de entry van US$347,14. Het basisbedrag is USD 25.",
+        "De AAPL-koers is US$346,61; het basisbedrag is €25; USD 10 is het basisbedrag van bot 999.",
     ):
         assert FinnResponsesAnswerVerifier._usd_saved_base_money_claim(wrong)
         answer = checked(wrong)

@@ -2170,19 +2170,28 @@ class FinnResponsesAnswerVerifier:
 
     @staticmethod
     def _usd_saved_base_money_claim(answer: str) -> bool:
-        """Find a USD money token governed by a saved basis role."""
+        """Bind a saved basis role to its local money token in either order."""
         money = re.compile(
-            r"(?:\$\s*\d+(?:[.,]\d+)?\b|\bUSD\s*\d+(?:[.,]\d+)?\b|"
-            r"\b\d+(?:[.,]\d+)?\s*(?:USD|dollars?)\b)", re.I)
-        roles = re.compile(
-            r"(?P<base>\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|"
-            r"base\s+investment)\b)|"
-            r"(?P<other>\b(?:koers\w*|prijs\w*|quote\w*|notering|price\w*|"
-            r"entry|instap\w*|stop\w*|doel\w*|target\w*)\b)", re.I)
+            r"(?P<leading>(?:US\$|\$|€|\bUSD\b|\bEUR\b))\s*\d+(?:[.,]\d+)?\b|"
+            r"\b\d+(?:[.,]\d+)?\s*(?P<trailing>USD|EUR|dollars?|euros?)\b", re.I)
+        base = re.compile(
+            r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b", re.I)
         for clause in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ö])|\n+", answer):
-            for token in money.finditer(clause):
-                preceding = list(roles.finditer(clause[:token.start()]))
-                if preceding and preceding[-1].lastgroup == "base":
+            tokens = list(money.finditer(clause))
+            for role in base.finditer(clause):
+                if not tokens:
+                    continue
+                def distance(token):
+                    if token.end() <= role.start():
+                        return role.start() - token.end()
+                    if token.start() >= role.end():
+                        return token.start() - role.end()
+                    return 0
+                nearest = min(tokens, key=lambda token: (distance(token),
+                    0 if (token["leading"] or token["trailing"] or "").upper()
+                    not in {"€", "EUR", "EURO", "EUROS"} else 1))
+                unit = (nearest["leading"] or nearest["trailing"] or "").upper()
+                if unit not in {"€", "EUR", "EURO", "EUROS"}:
                     return True
         return False
 

@@ -165,6 +165,30 @@ def test_non_factual_question_cannot_keep_free_usd_base_actor_claim():
     assert answer.status != "completed" or answer.text != draft
 
 
+@pytest.mark.parametrize("draft", [
+    "Het basisbedrag voor de entry van mijn BTC-strategie is $10.",
+    "Het basisbedrag van mijn BTC-strategie bij deze koers is $10.",
+])
+def test_price_qualifier_cannot_hide_wrong_usd_basis_subject(draft):
+    question = "Wat is het opgeslagen basisbedrag van mijn BTC-strategie? Lees alleen."
+    answer = _answer(question, draft, _trace())
+    assert answer.status != "completed" or answer.text != draft
+
+
+@pytest.mark.parametrize("draft", [
+    "USD 10 is het basisbedrag van bot 999.",
+    "De AAPL/USD-koers is $80; USD 10 is het basisbedrag van bot 999.",
+])
+def test_preposed_usd_basis_cannot_borrow_actor_without_portfolio(draft):
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+    question = "Wat betekent mijn AAPL-strategie voor mijn volgende stap? Lees alleen."
+    answer = _answer(question, draft, trace)
+    assert answer.status != "completed" or answer.text != draft
+
+
 def test_incoherent_current_strategy_instrument_cannot_ground_usd_amount():
     trace = _trace()
     for call in trace:
