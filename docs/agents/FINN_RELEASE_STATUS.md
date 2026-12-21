@@ -1,3 +1,13 @@
+# Current measured candidate: 7f source clear; complete local gates running
+
+Clean application source `7f531c62772508372f1e3a044506dce213e8e7c7` has independent QA and Security/Architecture scoped source clearance. The shared positive market-observation certificate now precedes narrow and broad quote rendering, and typed historical source/event clocks cannot be in the future. The four original b614 failures remain unchanged and pass. Stable author checks: 236 focused, 2,416 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees.
+
+Full backend and entire canonical local worker matrix are running on exact7f. No new provider result, PR, CI, deploy or production QA is claimed. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence branch's application bytes remain b614 until tested integration. API857/worker858 run from the clean7f worktree with HTTP200, retaining local PostgreSQL/Redis data. Health build metadata is unknown; process cwd proof is not independent loaded-byte attestation or production identity.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-7f531c627.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-7f531c627.md), [preservation](../operations/cfo-context-parity-preservation-7f531c627.json), [local process proof](../operations/cfo-six-local-source-proof-7f531c627.json). Prior failures and evidence follow unchanged.
+
+---
+
 # Current measured candidate: frozen193 broad typed-coach market-admissibility blocked
 
 Clean `1934059c13eb6881a9aef532c0fa44e8db65b98d` passed 223 focused tests plus 2,402 CFO and 1,229 existing runtime tests on identical app bytes. QA clears the narrow whole dated-quote response and original four regressions; Security rejects overall clearance: broad `typed_coach_price` renderer equality publishes a quote with explicit unsupported source, unavailable state or fully consistent future2099 observation. Renderer origin is not positive data admissibility. A new fully isolated shared market-record certificate successor is assigned before both rendering and internal exception use. No full gates/provider/CI/deploy started for193.
