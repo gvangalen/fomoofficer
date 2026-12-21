@@ -1,3 +1,15 @@
+# Current measured candidate: frozen852 full-backend expected-contract failure
+
+Exact source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` completed the full backend with **9,895 passed /1 failed /10 existing PG-specific skips /CLI1**. The sole failure is `test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_window`: its exact13-key expected DTO lacks the three intended additive recorded-decision fields now returned (`decision_market_id=88`, `decision_setup_id=None`, `decision_strategy_id=None`). All13 original fields match. A new isolated successor is assigned to update this precise contract expectation with the extra fields, preserving its original values and owner/history-window goal; product lineage fields must not be removed to satisfy the older test. This is not a green backend gate and no provider run has started.
+
+The entire canonical worker on852 independently completed **CLI0**:18/18 contracts,28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Its scoped source QA573 and Security/Architecture451 remain valid only within scope. The raw failed backend log/CLI and whole-worker proof are privately archived unchanged. Frozen852 remains clean; local API27272/worker27274 run its worktree with retained PostgreSQL/Redis data and queues. Local health200 has unknown build metadata and cwd proof is not a production attestation.
+
+Evidence application bytes remain852, released92c clients/ops/workflows unchanged. No PR, CI, deployment or new official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; earlier3fb ALL100 NOT_ACCEPTED93/100 remains unchanged.
+
+[Failed full backend](../operations/cfo-context-parity-backend-gate-8523948e8.json), [complete worker](../operations/cfo-context-parity-worker-gate-8523948e8.json), [local process proof](../operations/cfo-six-local-source-proof-8523948e8.json).
+
+---
+
 # Current measured candidate: clean852 scoped source clear; complete local gates running
 
 Exact source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` has independent **NO_BLOCKER_SOURCE** from QA with573 controls and **scoped source CLEAR** from Security/Architecture with451 controls. The original two-held-bot account-minimum reproduction now cites AAPL's own source moment. Missing/invalid/future own price or FX, explicit unavailable status and contradictory repeated actor roles cannot establish a current value. The separately labelled last-calculated factual role does not acquire currentness. All original assertions remain, including the earlier red legacy renderer control. Author final629 focused/2,493 CFO/3,716 runtime plus3 existing skips remain separately recorded.
