@@ -2150,20 +2150,126 @@ def _closed_stock_buy_answer(message: str, evidence: tuple[dict[str, Any], ...],
             "Wacht tot de beurs weer open is en controleer dan de nieuwe koers en je opgeslagen voorwaarden.")
 
 
+def _current_usd_base_source_read(message: str, evidence: tuple[dict, ...]) -> str | None:
+    """Project a narrow saved USD base read from the current owner graph."""
+    from decimal import Decimal, InvalidOperation
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+
+    strategies = [row["data"] for row in evidence
+                  if row.get("scope") == "read_linked_strategy"
+                  and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                  and row["data"].get("currency") == "USD"]
+    identities = {(row.get("setup_id"), row.get("strategy_id")) for row in strategies}
+    if len(identities) != 1 or not strategies or any(row != strategies[0] for row in strategies[1:]):
+        return None
+    strategy = strategies[0]
+    try:
+        amount = Decimal(str(strategy.get("base_amount")))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not amount.is_finite() or amount < 0:
+        return None
+    setups = [row["data"] for row in evidence
+              if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+              and isinstance(row.get("data"), dict)
+              and row["data"].get("setup_id") == strategy.get("setup_id")]
+    if not setups or any(row != setups[0] for row in setups[1:]):
+        return None
+    setup = setups[0]
+    asset = setup.get("symbol")
+    pair = setup.get("pair")
+    if not isinstance(asset, str) or not isinstance(pair, str):
+        return None
+    covering = [row["data"] for row in evidence
+                if row.get("scope") == "read_saved_setup_inventory"
+                and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                and row["data"].get("asset_filter") is None
+                and row["data"].get("quote_currency_filter") is None
+                and row["data"].get("timeframe_filter") is None]
+    if not covering or any(row.get("complete") is not True
+            or type(row.get("setup_count")) is not int
+            or not isinstance(row.get("setups"), list)
+            or row["setup_count"] != len(row["setups"])
+            for row in covering):
+        return None
+    for row in covering:
+        matching = [item for item in row["setups"] if isinstance(item, dict)
+                    and item.get("symbol") == asset and item.get("pair") == pair]
+        if len(matching) != 1 or matching[0].get("setup_id") != setup.get("setup_id"):
+            return None
+    bot_ids = positive_bot_ids(message)
+    bots = [row["data"] for row in evidence
+            if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict)
+            and row["data"].get("setup_id") == strategy.get("setup_id")
+            and row["data"].get("strategy_id") == strategy.get("strategy_id")]
+    if bots and any(row != bots[0] for row in bots[1:]):
+        return None
+    if bot_ids and (len(bot_ids) != 1 or not bots or bots[0].get("bot_id") not in bot_ids):
+        return None
+    # This is a whole factual request, not a way for page or model text to
+    # select a current strategy. Other questions use their existing routes.
+    subject = rf"(?:{re.escape(asset)}[-\s]*strategie|{re.escape(pair)}[-\s]*strategie"
+    if bots and bots[0].get("is_live") is False:
+        subject += rf"|Paper[-\s]*bot\s+{bots[0]['bot_id']}"
+    subject += ")"
+    request = (rf"\s*wat is (?:het|de)\s+(?:opgeslagen\s+|huidige\s+)?"
+               rf"(?:basisinleg|basisbedrag|inlegbedrag)\s+van\s+(?:mijn|de)\s+"
+               rf"{subject}\s*\?\s*(?:lees alleen[.!]?\s*)?")
+    if (re.fullmatch(request, message, re.I) is None
+            or positive_catalog_symbol_mentions(message) not in ({asset}, set())):
+        return None
+    subject_text = (f"mijn {asset}-strategie" if not bot_ids
+                    else f"mijn Paper-bot {bots[0]['bot_id']} met de gekoppelde {asset}-strategie")
+    canonical = (f"Het opgeslagen basisbedrag van {subject_text} "
+                 f"is ${amount.normalize():f}.")
+    if not FinnResponsesAnswerVerifier._usd_strategy_base_claim_supported(
+            value=amount, clause=canonical, user_message=message, evidence=evidence):
+        return None
+    return canonical
+
+
 def _minimal_read_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
     user_time_zone: str | None = None,
     _legacy_historical_test: bool = False,
     owner_user_id: int | None = None, conversation_id: str | None = None,
 ) -> FinnResponsesVerifiedAnswer:
+    current = tuple(item for call in prepared.response.tool_trace
+                    for item in (call.get("result") or {}).get("results") or []
+                    if isinstance(item, dict))
+    raw_text = str(getattr(prepared.response, "text", "") or "")
+    raw_usd_base = bool(
+        re.search(r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b",
+                  raw_text, re.I)
+        and re.search(r"\$\s*\d|\bUSD\s*\d|\b\d[\d.,]*\s*(?:USD|dollars?)\b",
+                      raw_text, re.I))
+    source_read = (_current_usd_base_source_read(message, current)
+                   if getattr(prepared, "proposal_analysis", None) is None else None)
+    if source_read is None and raw_usd_base:
+        from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+        source_read = render_strategy_configuration_source_readback(
+            question=message, evidence=current,
+            contract=getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"))
+    if source_read is not None:
+        from copy import copy
+        prepared = copy(prepared)
+        prepared.response = copy(prepared.response)
+        prepared.response.text = source_read
     result = _checked_minimal_read_answer(
         message=message, prepared=prepared, user_time_zone=user_time_zone,
         _legacy_historical_test=_legacy_historical_test,
         owner_user_id=owner_user_id, conversation_id=conversation_id,
     )
-    current = tuple(item for call in prepared.response.tool_trace
-                    for item in (call.get("result") or {}).get("results") or []
-                    if isinstance(item, dict))
+    if source_read is None and raw_usd_base and result.status == "completed":
+        question = ("Ik kan dit basisbedrag niet eenduidig aan de gevraagde huidige "
+                    "strategie of bot koppelen. Welk opgeslagen plan bedoel je?")
+        result = replace(result, status="clarification_required", text=question,
+            reason="saved_base_amount_subject_unverified",
+            clarification={"question": question, "reason": "saved_base_amount_subject_unverified",
+                           "choices": []})
     # The checked read path can retain a short raw answer before the general
     # amount verifier runs. A USD saved-base claim still needs the exact
     # current requested setup graph; a sibling's USD strategy is not proof.

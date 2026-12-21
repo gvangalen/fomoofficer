@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen b535 source review — NOT CLEARED; typed USD basis projection
+
+The immutable `b5357051b53d1e6434605b3d7fe43715fcaa65e9` source has independent [QA](../operations/cfo-context-parity-source-qa-b5357051b.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-b5357051b.md) **NOT CLEARED**: unconstrained model wording could attribute the saved AAPL USD strategy basis to another unquoted actor name or ID spelling. The isolated `codex/cfo-provider100-typed-usd-base` successor rebuilds a narrow factual basis read from the completed current owner graph and directs ambiguous subjects to clarification. Stable local source checks passed 2,317 CFO and 1,229 existing responses runtime tests. Independent exact-pin review, full release gates, provider run, PR, deployment and live acceptance are pending.
+
 ### Frozen eb56 source review — NOT CLEARED; claim-side owner correction
 
 The immutable `eb56f744467cdc0d917f32add36be23dc1ebe78f` source passed 2,291 CFO and 1,229 existing responses runtime tests. Independent [QA](../operations/cfo-context-parity-source-qa-eb56f7444.md) found no separate blocker, but [Security/Architecture](../operations/cfo-context-parity-security-architecture-eb56f7444.md) showed that a model answer could attribute the verified AAPL USD strategy basis amount to a different setup, strategy, bot or Live mode. `codex/cfo-provider100-claim-actor-proof` corrects that claim-side identity in isolation. No independent review, full successor gates, provider run, PR, deployment or live acceptance is claimed for this new correction.

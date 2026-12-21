@@ -72,6 +72,38 @@ def test_question_and_answer_must_bind_the_same_explicit_paper_bot():
     assert answer.status != "completed" or answer.text != wrong
 
 
+@pytest.mark.parametrize("draft", [
+    "De basisinleg van bot-ID 999 is $10.",
+    "De basisinleg van botnummer 999 is $10.",
+    "De basisinleg van setup ID: 999 is $10.",
+    "De basisinleg van strategie-ID 999 is $10.",
+    "De basisinleg van plan Ander AAPL plan is $10.",
+    "De basisinleg van strategie Verkeerde Strategie is $10.",
+    "De basisinleg van de andere AAPL-strategie is $10.",
+    "De basisinleg van mijn Andere AAPL-strategie is $10.",
+    "De basisinleg van het Groei-plan is $10.",
+    "De basisinleg van mijn bot Rustr is $10.",
+    "De basisinleg van het Live-plan is $10.",
+])
+def test_untrusted_usd_base_actor_wording_is_replaced_by_current_source(draft):
+    question = "Wat is het opgeslagen basisbedrag van mijn AAPL-strategie? Lees alleen."
+    answer = _answer(question, draft, _trace())
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert answer.text == "Het opgeslagen basisbedrag van mijn AAPL-strategie is $10."
+
+
+@pytest.mark.parametrize("question", [
+    "Wat is het opgeslagen basisbedrag van mijn BTC-strategie? Lees alleen.",
+    "Wat is het opgeslagen basisbedrag van mijn AAPL/EUR-strategie? Lees alleen.",
+    "Wat is het opgeslagen basisbedrag van mijn AAPL-strategie Verkeerd? Lees alleen.",
+    "Wat is het opgeslagen basisbedrag van mijn Live-bot 7953? Lees alleen.",
+    "Wat is het opgeslagen basisbedrag van mijn Paper-bot 999? Lees alleen.",
+])
+def test_wrong_user_subject_never_selects_canonical_usd_base(question):
+    answer = _answer(question, "De basisinleg is $10.", _trace())
+    assert answer.status != "completed" or "$10" not in answer.text
+
+
 @pytest.mark.parametrize("question,draft", [
     ("Wat is het opgeslagen basisbedrag van mijn BTC-strategie? Lees alleen.",
      "Het opgeslagen basisbedrag van mijn BTC-strategie is $10."),
@@ -106,6 +138,30 @@ def test_same_asset_sibling_name_cannot_borrow_selected_strategy_amount():
     question = "Wat is de basisinleg van mijn setup ‘Ander AAPL plan’? Lees alleen."
     draft = "De basisinleg van mijn setup ‘Ander AAPL plan’ is $10."
     answer = _answer(question, draft, trace)
+    assert answer.status != "completed" or answer.text != draft
+
+
+def test_generic_same_asset_question_cannot_select_model_or_page_sibling():
+    trace = _trace()
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_saved_setup_inventory" and row["status"] == "completed" \
+                    and row["data"].get("asset_filter") is None:
+                sibling = deepcopy(row["data"]["setups"][0])
+                sibling["setup_id"] = 999
+                sibling["name"] = "Ander AAPL plan"
+                sibling["linked_strategies"][0]["strategy_id"] = 998
+                row["data"]["setups"].append(sibling)
+                row["data"]["setup_count"] = len(row["data"]["setups"])
+    question = "Wat is het opgeslagen basisbedrag van mijn AAPL-strategie? Lees alleen."
+    answer = _answer(question, "Het basisbedrag van mijn AAPL-strategie is $10.", trace)
+    assert answer.status != "completed" or "$10" not in answer.text
+
+
+def test_non_factual_question_cannot_keep_free_usd_base_actor_claim():
+    question = "Wat betekent mijn AAPL-strategie voor mijn volgende stap? Lees alleen."
+    draft = "De basisinleg van het Groei-plan is $10."
+    answer = _answer(question, draft, _trace())
     assert answer.status != "completed" or answer.text != draft
 
 
