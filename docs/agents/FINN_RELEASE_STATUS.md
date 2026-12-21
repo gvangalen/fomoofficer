@@ -1,3 +1,13 @@
+# Current measured candidate: 27421 complete local gates passed; provider100 running
+
+Exact source `27421a3942a40acfe295f110a50ce79502e2c9f7` passed full backend: **9,844 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped QA125 and Security/Architecture25 source checks are recorded. The unchanged final92c frontend tree retains its eight previously passed checks.
+
+One unchanged complete 54-journey/100-turn real-provider local run is active on clean27421 API13067/worker13066. Existing independent QA reviews all answers, including raw passes, and waits for terminal100/hash before its verdict. No final provider result, PR, CI, deployment or new official production QA is claimed. Evidence application trees equal27421; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in private immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-27421a394.json), [whole worker](../operations/cfo-context-parity-worker-gate-27421a394.json).
+
+---
+
 # Current measured candidate: 27421 scoped source clear; complete local gates running
 
 Clean source `27421a3942a40acfe295f110a50ce79502e2c9f7` includes all five genuine03c7 failed turns: public owner-bot wrapper preserves original plan intent, typed two-bot comparison has an exact source verifier, ETH current plan uses its own pair and typed weekday, and score-free calendar-DCA coaching gives a direct bounded next choice with separate decision/score clocks. Final author checks: 49 focused and 3,854 broad CFO/runtime tests passed; the first3851/2 original-contract failures remain archived and were repaired without changing assertions. Independent exact QA125 tests and Security/Architecture25 tests clear the source within scope. The original100/19/rubric/runner and final92c client/ops/workflow trees are retained.
