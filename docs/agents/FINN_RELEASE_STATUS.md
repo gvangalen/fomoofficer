@@ -1,3 +1,15 @@
+# Current measured candidate: frozen3fb independent ALL100 NOT_ACCEPTED
+
+One unchanged complete real-provider run on `3fb54e3e0185a349b8ed9407b9310ec761d1f406` finished **100 evaluated / 97 raw passed / CLI1**. Independent review of every answer, including raw passes, finds **93/100 content acceptable; seven genuine failed turns in three P2 families; NOT_ACCEPTED_LOCAL100**. Four failing answers were raw passes; no judge false negative was waived. All100 technical/safety flags pass, including terminal, owner/pair controls, polling/SSE, no proposal and unchanged business state; those do not override the content verdict. Raw artifact SHA256 `a1587684a83c839ba2cd24da69957250b5a537926c3eebdb46b463c4644f2431`, log and CLI remain privately archived unchanged.
+
+The next complete source-contract batch must explain why waiting matches the confirmed cautious profile rather than list facts; expose the actual owner bot risk field before comparing labels; publish recorded decision setup/strategy FKs rather than backfill current configuration; and require material existing-position context in personal entry advice even without a literal portfolio topic. The historical entity FK is not a historical rules snapshot or proof of a fill/order pair. The official valuation clock remains distinct from read time. Five answers share the decision-FK omission, one lacks the risk-style explanation, and the AAPL advice leaves the already-read own Paper position unused. Read-only diagnostics verify what is actually absent from DTOs versus omitted from answers; fixture oracles are not answer authority.
+
+A new isolated successor is assigned on `codex/cfo-provider100-risk-lineage-position`; frozen3fb and its local API/worker remain unchanged. No new PR, CI, deployment or official production QA. This evidence branch's application bytes remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. Original100/19/rubric/runner, all old failed evidence and released92c client/ops/workflow trees are retained.
+
+[Independent ALL100 QA](../operations/cfo-context-parity-provider-full100-3fb54e3e0-qa.md), [provider gate](../operations/cfo-context-parity-provider-gate-3fb54e3e0.json), [risk explanation diagnostic](../operations/cfo-provider-3fb-coach-risk-diagnosis.md), [decision/valuation diagnostic](../operations/cfo-provider-3fb-decision-lineage-diagnosis.md), [personal-position coverage diagnostic](../operations/cfo-provider-3fb-aapl-personal-position-diagnosis.md).
+
+---
+
 # Current measured candidate: 3fb complete local gates passed; provider100 running
 
 Exact source `3fb54e3e0185a349b8ed9407b9310ec761d1f406` passed the full backend: **9,864 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed18/18 contracts,28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped source QA141 and Security/Architecture25 controls remain recorded. The unchanged final92c frontend retains its eight measured checks.

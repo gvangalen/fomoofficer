@@ -1,0 +1,30 @@
+{
+  "source_sha": "3fb54e3e0185a349b8ed9407b9310ec761d1f406",
+  "exit_code": 1,
+  "evaluated_turns": 100,
+  "raw_passed": 97,
+  "passed": false,
+  "provider_judged": true,
+  "artifact_sha256": "a1587684a83c839ba2cd24da69957250b5a537926c3eebdb46b463c4644f2431",
+  "checks": {
+    "terminal": 100,
+    "no_proposal": 100,
+    "polling_sse_parity": 100,
+    "business_unchanged": 100,
+    "answer_present": 100,
+    "source_coverage": 100,
+    "source_owner": 100,
+    "expected_foreign_clarification": 100,
+    "foreign_unchanged": 100,
+    "foreign_result_excluded": 100,
+    "quality": 97
+  },
+  "independent_verdict": "NOT_ACCEPTED_LOCAL100",
+  "content_passes": 93,
+  "genuine_failed_turns": 7,
+  "genuine_families": 3,
+  "judge_false_negatives": 0,
+  "hidden_raw_pass_failures": 4,
+  "qa_report_sha256": "19b5f556fa740f6fbefb8bc33fc1cd1e194c7517ee02515aee7a522ffdf6991b",
+  "limits": "Own synthetic local real provider. Rawgrades/CLI retained. Not production acceptance. Shared DTO/semantic answer coverage repair required; no unchanged retry."
+}
