@@ -1,3 +1,11 @@
+# Current measured candidate: frozen78a closed-cell source boundary blocked
+
+Clean `78a071a175ad644086b5386b7606c53c6c142e3c` passed 24 plan-price, 2,327 CFO and 1,229 existing runtime tests on identical bytes, with the old da874 worktree restored clean after the documented isolation mistake. Independent QA and Security still reject clearance: valid EUR25 basis plus asset-qualified USD price in a comma/and sentence is falsely clarified; without optional portfolio data an actual USD80 market quote can be falsely stated as USD10 by borrowing the strategy-base10 field. A price-cell label is not a typed field/amount/role/instrument/time certificate. A new fully isolated successor is assigned for both known boundaries. No new full gates/provider/CI/deploy started for78a.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-78a071a17.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-78a071a17.md). Local runtime and this evidence branch's application bytes stay frozenfbdaba; its full backend failed1 and whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozen da874 nearest-money source boundary blocked
 
 Clean `da87404bb1931ea20748c8992bb0322af98641d1` passed 24 plan-price, 2,321 CFO and 1,229 existing runtime tests. Independent QA and Security reject clearance: a true EUR side fact or correction can hide a later unproved USD saved-basis/actor claim from the nearest-money detector. Both report exact finalizer counterexamples. A new isolated closed-source successor is assigned: raw mixed saved-base/USD claims must be source-rendered or clarified, not licensed by a nearby EUR amount. The unchanged original independent USD-price/EUR-basis positive remains required. No full gates/provider/CI/deployment started for da874.
