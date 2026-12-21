@@ -986,17 +986,14 @@ def known_read_facts(
             if (bot.get("is_live") is False and symbol
                     and (asset is None or symbol == asset)
                     and type(qty) in {int, float} and math.isfinite(qty) and qty > 0):
-                from backend.services.finn_v2_coach_source_fallback import _money
-                valued = (all(data.get("valuation_available") is True for data in snapshots)
-                          and bot.get("valuation_available") is True and bot.get("valuation_status") == "available"
-                          and type(value) in {int, float} and math.isfinite(value) and value >= 0)
+                from backend.services.finn_v2_coach_source_fallback import _money, _paper_bot_valuation_certificate
+                valuation = _paper_bot_valuation_certificate(snapshots, bot_id)
+                valued = valuation is not None
                 cost_known = type(cost) in {int, float} and math.isfinite(cost) and cost >= 0
                 value_text = f"gelezen positiewaarde €{_money(value)}; " if valued else "positiewaarde niet geverifieerd; "
                 cost_text = (f"geregistreerde kostprijs €{_money(cost)}"
                              if cost_known else "geregistreerde kostprijs niet geverifieerd")
-                valuation_moments = {data.get("valuation_as_of") for data in snapshots} if valued else set()
-                valuation_moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
-                                    if len(valuation_moments) == 1 else None)
+                valuation_moment = _source_moment(valuation[1], user_time_zone) if valuation else None
                 facts.append(f"Voor Paper-bot {bot_id}: {value_text}{cost_text}. "
                              "Dit bewijst geen herkomst of historische orderkoppeling."
                              + (f" Paper-waardering op {valuation_moment}." if valuation_moment else ""))

@@ -3455,22 +3455,24 @@ def _minimal_read_answer(
         for line in known_read_facts(question, current, "nl", user_time_zone,
             position_subject=current_position_plan_request(message)) if supported(line)))
     if held_subject is not None:
-        from backend.services.finn_v2_coach_source_fallback import _money
+        from backend.services.finn_v2_coach_source_fallback import _money, _paper_bot_valuation_certificate
         parent, held_bot, portfolio = held_subject
         cash = _money(held_bot.get("paper_cash_eur"))
-        value = _money(held_bot.get("position_value_eur"))
+        portfolio_views = [item["data"] for item in current
+            if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+            and isinstance(item.get("data"), dict)]
+        valuation = _paper_bot_valuation_certificate(portfolio_views, held_bot.get("bot_id"))
+        value = valuation[0] if valuation else None
         cost = _money(held_bot.get("invested_eur"))
         if (cash is not None and held_bot.get("cash_eur") == held_bot.get("paper_cash_eur")
                 and re.search(r"\bbotkas\b", message, re.I)):
             line = f"De botkas van Paper-bot {held_bot['bot_id']} is €{cash}; dit is niet de totale Paper-kas."
             if supported(line):
                 known.append(line)
-        if (value is not None and cost is not None and portfolio.get("valuation_available") is True
-                and held_bot.get("valuation_available") is True
-                and held_bot.get("valuation_status") == "available"
+        if (value is not None and cost is not None
                 and re.search(r"\b(?:positiewaarde|kostprijs)\b", message, re.I)):
             from backend.services.finn_v2_coach_source_fallback import _source_moment
-            valuation_at = _source_moment(portfolio.get("valuation_as_of"), user_time_zone)
+            valuation_at = _source_moment(valuation[1], user_time_zone)
             line = (f"De huidige Paper-positie van bot {held_bot['bot_id']} voor {parent['pair']} "
                     f"heeft een gelezen positiewaarde van €{value} en een geregistreerde kostprijs van €{cost}."
                     + (f" Paper-waardering op {valuation_at}." if valuation_at else ""))

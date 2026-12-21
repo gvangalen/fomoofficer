@@ -215,6 +215,94 @@ def test_personal_position_never_borrows_a_sibling_or_unavailable_value():
     assert result.status != "completed" or "0,1 AAPL" not in result.text
 
 
+@pytest.mark.parametrize("account_status,bot_status", [
+    ("unavailable", "unavailable"), ("unavailable", "available"),
+    ("available", "unavailable"), ("unknown", "available"),
+])
+def test_personal_position_rejects_explicitly_unavailable_valuation_status(
+        account_status, bot_status):
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    for item in source_rows(turn, "read_portfolio"):
+        item["data"]["valuation_status"] = account_status
+        bot = next(bot for bot in item["data"]["bots"] if bot["bot_id"] == 12714)
+        bot["valuation_status"] = bot_status
+        assert item["data"]["valuation_available"] is True
+        assert bot["valuation_available"] is True
+    result = answer(turn)
+    assert "nu €8,00 waard" not in result.text
+    assert "Waarderingsbronmoment voor deze positiewaarde" not in result.text
+
+
+def test_personal_position_legacy_missing_status_still_requires_positive_booleans():
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    for item in source_rows(turn, "read_portfolio"):
+        item["data"].pop("valuation_status", None)
+        next(bot for bot in item["data"]["bots"] if bot["bot_id"] == 12714).pop(
+            "valuation_status", None)
+    result = answer(turn)
+    assert result.status == "completed" and "nu €8,00 waard" in result.text
+    for item in source_rows(turn, "read_portfolio"):
+        item["data"]["valuation_available"] = False
+    result = answer(turn)
+    assert "nu €8,00 waard" not in result.text
+
+
+def test_one_conflicting_valuation_copy_blocks_selected_value_but_not_other_actor():
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    portfolios = source_rows(turn, "read_portfolio")
+    portfolios[1]["data"]["valuation_status"] = "unavailable"
+    selected = answer(turn)
+    assert "nu €8,00 waard" not in selected.text
+    assert "geregistreerde kostprijs €10,00" in selected.text
+    assert "Waarderingsbronmoment voor deze positiewaarde" not in selected.text
+    false_copy = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    source_rows(false_copy, "read_portfolio")[1]["data"]["valuation_available"] = False
+    assert "nu €8,00 waard" not in answer(false_copy).text
+    bot_copy = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    middle = source_rows(bot_copy, "read_portfolio")[1]["data"]["bots"]
+    next(bot for bot in middle if bot["bot_id"] == 12714)["valuation_status"] = "unavailable"
+    assert "nu €8,00 waard" not in answer(bot_copy).text
+    independent = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    for item in source_rows(independent, "read_portfolio"):
+        next(bot for bot in item["data"]["bots"] if bot["bot_id"] == 12715)[
+            "valuation_status"] = "unavailable"
+    other = answer(independent)
+    assert other.status == "completed" and "nu €8,00 waard" in other.text
+
+
+def test_selected_bot_value_survives_unpriced_other_held_bot_without_account_total():
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    for item in source_rows(turn, "read_portfolio"):
+        account = item["data"]
+        account.update(valuation_available=False, valuation_status="missing_price",
+            valuation_as_of=None)
+        account["global"].update(total_equity=None, current_position_value=None)
+        sibling = next(bot for bot in account["bots"] if bot["bot_id"] == 12715)
+        sibling.update(position_qty=0.1, valuation_available=False,
+            valuation_status="missing_price", position_value_eur=None,
+            price_as_of=None)
+    result = answer(turn)
+    assert result.status == "completed", (result.reason, result.text)
+    assert "0,1 AAPL" in result.text and "nu €8,00 waard tegenover €10,00 kostprijs" in result.text
+    assert "Waarderingsbronmoment voor deze positiewaarde: 2026-12-21 07:24:41 CET" in result.text
+    assert "Paper-portefeuille als geheel: kas" not in result.text
+    no_own_clock = deepcopy(turn)
+    for item in source_rows(no_own_clock, "read_portfolio"):
+        next(bot for bot in item["data"]["bots"] if bot["bot_id"] == 12714)[
+            "price_as_of"] = None
+    assert "nu €8,00 waard" not in answer(no_own_clock).text
+    no_fx_clock = deepcopy(turn)
+    for item in source_rows(no_fx_clock, "read_portfolio"):
+        next(bot for bot in item["data"]["bots"] if bot["bot_id"] == 12714)[
+            "fx_as_of"] = None
+    assert "nu €8,00 waard" not in answer(no_fx_clock).text
+    no_missing_held_sibling = deepcopy(turn)
+    for item in source_rows(no_missing_held_sibling, "read_portfolio"):
+        next(bot for bot in item["data"]["bots"] if bot["bot_id"] == 12715)[
+            "position_qty"] = 0.0
+    assert "nu €8,00 waard" not in answer(no_missing_held_sibling).text
+
+
 def test_assetless_style_followup_uses_verified_prior_setup_and_fresh_risk_roles():
     turn = deepcopy(CASES["crypto_bot_first_turn"])
     source_rows(turn, "read_linked_bot")[0]["data"]["risk_profile"] = "balanced"
