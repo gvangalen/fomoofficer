@@ -1,3 +1,15 @@
+# Current measured candidate: PR1793 exact-head CI running
+
+One draft candidate [PR1793](https://github.com/gvangalen/fomoofficer/pull/1793) is frozen at `5ae93fb65dd5e7b47575be8c41214189d8ebe6f1`, based on current main/live `92c730c4454d61335b174d824a382472a23cad3d`. Its backend/client/ops/workflow trees exactly match tested source9d. [Exact-head CI50764409478](https://github.com/gvangalen/fomoofficer/actions/runs/50764409478) is running; workflow validation has passed, four jobs remain active. GitHub reports the draft mergeable. No main merge, deployment or new official production QA. The main/deploy reservation remains held.
+
+Final local backend9896/10 existing skips and entire worker18/18+28+all DCA extras passed CLI0. Independent complete provider-content QA accepts100/100 under the unchanged rubric; the raw94/100/CLI1 result is retained explicitly with six independently documented11/12 judge false negatives, not called an automated green gate. Source9d/852 clearances remain scoped. Existing released92c clientbytes are preserved.
+
+This status update is on a separate evidence-only branch `codex/cfo-context-release-status-20261221`; it does not change frozen PR1793 or trigger a production rollout. No further source mutation is planned. Once all required exact-head jobs pass, Build will merge the exact candidate, wait for final main CI/Auto Deploy, verify public full-SHA identity, and assign the agreed live goal to the existing independent QA task. Live acceptance is not inferred from local results.
+
+[Candidate identity](../operations/cfo-context-parity-release-candidate-1793.json), [candidate preservation](../operations/cfo-context-parity-preservation-candidate-5ae93fb65.json).
+
+---
+
 # Current measured candidate: clean9d independent ALL100 content accepted; CI candidate pending
 
 Exact source `9d7912dc64f8e8b0b51395c22a18a41663c68308` completed one unchanged54-journey/100-turn real-provider run: **94/100 raw passes /passed=false /CLI1**, retained unchanged. Independent QA reviewed all100, including every raw pass, under the same six-axis rubric, minimum10/12, each axis at least1 and hard owner/pair/action boundaries: **ACCEPTED_LOCAL100,100/100**, zero genuine failures and zero hidden raw-pass failures. All six raw rejects independently score11/12 with source-backed explanations; raw judge values were not edited and the automated runner is not called green. Two rejects demanded a USDT whole-score50 that is not stored in the completed source; others imposed unsupported or unnecessary facts or misread a bounded statement. This is a separate independent content judgment, not a threshold waiver or live acceptance.

@@ -1,0 +1,11 @@
+{
+  "pr_number": 1793,
+  "pr_url": "https://github.com/gvangalen/fomoofficer/pull/1793",
+  "candidate_sha": "5ae93fb65dd5e7b47575be8c41214189d8ebe6f1",
+  "tested_source_sha": "9d7912dc64f8e8b0b51395c22a18a41663c68308",
+  "base_main_sha": "92c730c4454d61335b174d824a382472a23cad3d",
+  "exact_head_ci_run": 50764409478,
+  "phase": "CI running, not merged or deployed",
+  "application_trees_equal": true,
+  "backend_tree": "f05ee141aafc799db6127b658cfc069308d4c98b"
+}
