@@ -1,3 +1,15 @@
+# Current measured state: live17e remains NOT_ACCEPTED; local web-to-worker reproductions
+
+The complete independent live browser scope remains **31 PASS /14 P2 FAIL /1 B34 UNVERIFIED, NOT_ACCEPTED** on `17e12de1491185be29f0c57d16ccd7429caf9591`. Auth and existing-run transport profiles passed in their separate technical scope; they do not override the content result. No official QA is currently active and no new application candidate or deployment has been created.
+
+An isolated repair worktree now starts from exact17e. Real loopback web submission-builder → HTTP/SSE → worker → persisted owner/conversation contracts reproduces two failure chains using only newly created synthetic local owner records. An exact owned no-score-filter setup choice resolves to the correct singleton target, but the same turn lacks a fresh complete inventory and ends in a generic scoreband question. An AAPL partial read proves its owner data but stores no verified subject; subsequent assetless turns with AAPL page hints can select BTC sources. These are measured local source paths, not inferred hidden live tool traces. Earlier targetless consumer tests remain useful but do not describe the actual singleton B07 reproduction.
+
+Selected-bot decision and composite historical/current-money local fullwire controls currently pass with complete coherent read bundles. The live omissions therefore remain open; their exact live scopes/status are UNTESTED. The batch must preserve independently proved current fields through partial sources, not borrow numbers from the UI or another actor. Frontend explicit-instrument hint regressions and independent source reviews are in progress. Original100/rubric, all prior raw failures and client/owner/action boundaries remain retained. No claim of a completed repair, new CI, deployment or renewed live acceptance is made.
+
+[Build source diagnosis](../operations/cfo-browser-parity-diagnosis-17e.md), [independent Security/Architecture diagnosis](../operations/cfo-live17e-context-architecture-diagnosis.md), [independent coverage gap](../operations/cfo-live17e-web-matrix-gap-qa.md).
+
+---
+
 # Current measured candidate: live17e terminal NOT_ACCEPTED; coherent local diagnosis starts
 
 Official independent live QA completed all46 original browser cases on exact main/backend/frontend17e: **31 PASS /14 P2 FAIL /1 B34 UNVERIFIED; NOT_ACCEPTED**. Both approved read-only auth/transport profiles passed and were not repeated when login returned. No wrong-owner, fabricated-execution or unauthorized-action hard failure independently established. All original cases/rubric were retained, including refresh/reopen/new-conversation controls. The local100/100 content assessment, raw94/100/CLI1 and green CI do not override this measured live verdict.

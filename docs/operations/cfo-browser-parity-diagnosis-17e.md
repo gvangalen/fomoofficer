@@ -1,0 +1,29 @@
+# 17e browser context parity: local source diagnosis
+
+Source: `17e12de1491185be29f0c57d16ccd7429caf9591`. The official sanitized 46-turn QA report shows 14 P2 failures and does not expose private tool traces, server subject state, or run IDs. This note uses only the allowed sanitized report, repository source, and an in-memory frontend builder probe. It does not claim that a particular live read was absent.
+
+## Browser to server contract
+
+`AIAssistant.jsx` builds `cleanHistory` from visible chat messages and calls `resolveFinnSubmissionContext` with current page context plus `latestAssistantState`; `assistantChatStream` posts `{query,context,history,session_id}`. `finnAssetIsolation.js` merges `{...livePageContext,...latestAssistantState}` when the latter has `current_flow`. The API accepts the context as workspace hints; the visible history is not an owner-verified source graph. The backend reconstructs `previous_response` from a stored runtime contract/cursor, with a separate `verified_setup_subject` derived from read evidence.
+
+In-memory builder control: `/analysis` page MSFT/USD and the exact B12 followup gives MSFT/USD with no last state, but BTC/USDT if last state is `{current_flow:'finn_v2_visible',symbol:'BTC',quote_currency:'USDT'}`. This proves an override mechanism. Live B11 state fields are untested; it is a candidate for B12, not an asserted observed cause.
+
+Permanent red probe: `node --test frontend/fomoofficer-web/tests/finn-browser-context-parity.test.mjs` yields 1 failed, 1 passed (`/tmp/cfo-browser-parity-web-red-17e.log`). Explicit MSFT on a matching page is sent as BTC when older assistant state says BTC. The converse assetless continuation retains the prior MSFT symbol on a BTC page. Neither page nor old visible assistant state can be a universal authority; the backend must use the current explicit request and owner/conversation-verified subject.
+
+## Subject continuity and request purpose
+
+`run_service.py` first reconstructs only one prior response (`_trusted_cursor_previous_response`, `_trusted_latest_factual_response`) and attaches `verified_setup_subject` from that chosen run's state. `read_focus_is_immediate` depends on `get_preceding_read_turn`; an intervening clarification or listed inventory can make an earlier verified subject unavailable to `_coaching_plan_for_question`. That planner requires owner identity and immediate focus for short score/plan/why continuations. Existing local tests supply those fields explicitly; the web payload cannot supply them as authority. B07, B09/B10, B12, and B41-B46 are consistent with this boundary losing subject identity while facts and user purpose remain separate. The actual live stored subject/cursor values are untested.
+
+The exact B07 named choice after B06 is especially diagnostic: `_trusted_latest_factual_response` admits completed `factual_source` and `selected_setup_read` subjects, while `saved_setup_collection` is not a persisted selected subject. The new user name must be matched against a fresh complete owner inventory, not inferred from the page or merely carried from the list.
+
+Permanent consumer red probes: `test_cfo_browser_context_parity.py` has 2 failures and 1 passing control (`/tmp/cfo-browser-parity-red-v2-17e.log`). A selected-bot current-plan/last-decision question with completed own history plus an incidental Paper fill becomes the execution-ID question. An exact owned no-score-filter setup name with complete read rows but a targetless turn contract leaves the generic scoreband question completed. These are finalizer contract probes, not a claim that the live browser produced the same completed rows. A composite history question with completed portfolio rows correctly keeps aggregate cash, own cash, value and cost in this controlled variant; the live omission still needs a real request/read-shape reproduction.
+
+## Incidental history and partial facts
+
+`source_only_paper_history` is activated by any completed `read_review_history.paper_fills` in a read/evaluate free-text turn. For a plan/decision question, the `run_service.py` completed-answer path checks equality with a freshly rendered current plan answer; if unavailable it emits the exact observed execution-date/ID question (`source_moment_conflicts_with_source`). This is the source path that can explain B13/B16; the exact live scope remains untested. The decision-only exception does not cover `Wat betekent ... voor mijn plan?`.
+
+For B14/B15/B17/B26 the partial-source path rebuilds independent `known_read_facts` and filters every line through source/time/amount checks, then asks about the unresolved decision-to-fill relation. A missing historical link must not erase separately attested current actor value, registered cost, own cash, or proven whole-account cash. No specific live amount may be hardcoded: the report's 7.44 was a separate dated read.
+
+## Repair boundary to reproduce next
+
+Use the real web serializer shape in test requests, owner-scoped synthetic runtime contracts, actual current read DTOs, and final verifier. Persist subject ID, current fresh facts, and question purpose separately. Restore only an owner/conversation-bound subject proved by a completed current graph; a clarification may preserve that ID but never an old score, market quote, fill relationship or action authority. Explicit new asset/pair and named unknown target win. Bind an exact newly supplied name through fresh owner inventory. Keep unrelated Paper fills in raw audit/conflict trace without forcing an execution-ID response to a current decision/plan request. In composite history questions, render every independently certified current financial field and mark only the unproved historical edge unknown. Add positive and conflicting/foreign/multi-actor/changed-plan tests at web request-builder, runtime-contract restore, producer/read-executor and final-answer boundaries before implementation is accepted.
