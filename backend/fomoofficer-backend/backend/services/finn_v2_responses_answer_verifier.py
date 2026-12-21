@@ -2169,6 +2169,24 @@ class FinnResponsesAnswerVerifier:
         return claims <= grounded
 
     @staticmethod
+    def _usd_saved_base_money_claim(answer: str) -> bool:
+        """Find a USD money token governed by a saved basis role."""
+        money = re.compile(
+            r"(?:\$\s*\d+(?:[.,]\d+)?\b|\bUSD\s*\d+(?:[.,]\d+)?\b|"
+            r"\b\d+(?:[.,]\d+)?\s*(?:USD|dollars?)\b)", re.I)
+        roles = re.compile(
+            r"(?P<base>\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|"
+            r"base\s+investment)\b)|"
+            r"(?P<other>\b(?:koers\w*|prijs\w*|quote\w*|notering|price\w*|"
+            r"entry|instap\w*|stop\w*|doel\w*|target\w*)\b)", re.I)
+        for clause in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ö])|\n+", answer):
+            for token in money.finditer(clause):
+                preceding = list(roles.finditer(clause[:token.start()]))
+                if preceding and preceding[-1].lastgroup == "base":
+                    return True
+        return False
+
+    @staticmethod
     def _portfolio_valuation_unit_supported(
         answer: str, evidence: tuple[dict[str, Any], ...], *, user_message: str = "",
         trusted_strategy_readback: bool = False,

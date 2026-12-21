@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen fbdaba backend gate — one original price-role regression
+
+The immutable `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` source had independent scoped QA and Security clearance, but its full backend gate ended **1 failed / 9,717 passed / 10 existing skips**. The sole failure was the original AAPL plan-price assertion: the valid answer had a USD quote and entry beside a separate EUR basis amount, which the new answer-wide USD basis detector misclassified. Its whole canonical worker gate passed; no provider run started. The isolated `codex/cfo-provider100-usd-role-scope` successor binds each USD token to its local money role. Stable local checks passed 24 plan-price, 2,317 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
+
 ### Frozen b535 source review — NOT CLEARED; typed USD basis projection
 
 The immutable `b5357051b53d1e6434605b3d7fe43715fcaa65e9` source has independent [QA](../operations/cfo-context-parity-source-qa-b5357051b.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-b5357051b.md) **NOT CLEARED**: unconstrained model wording could attribute the saved AAPL USD strategy basis to another unquoted actor name or ID spelling. The isolated `codex/cfo-provider100-typed-usd-base` successor rebuilds a narrow factual basis read from the completed current owner graph and directs ambiguous subjects to clarification. Stable local source checks passed 2,317 CFO and 1,229 existing responses runtime tests. Independent exact-pin review, full release gates, provider run, PR, deployment and live acceptance are pending.

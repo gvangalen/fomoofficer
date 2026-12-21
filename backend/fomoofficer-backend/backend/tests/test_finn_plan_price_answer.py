@@ -418,6 +418,33 @@ def test_live_read_rejects_the_paper_traders_exact_wrong_aapl_price_claims():
     assert checked(correct).text == correct
 
 
+def test_usd_quote_and_eur_basis_remain_distinct_in_one_answer():
+    trace = _trace()
+    def checked(draft):
+        prepared = SimpleNamespace(response=SimpleNamespace(
+            text=draft, tool_trace=trace, uses_previous_response=False,
+        ), previous_response=None)
+        return _minimal_read_answer(message="Vergelijk mijn AAPL-plan met de koers", prepared=prepared)
+
+    for correct in (
+        "De AAPL-koers US$346,61 ligt onder de entry van US$347,14 en het basisbedrag is €25.",
+        "De entry is US$347,14; het basisbedrag is €25.",
+        "De entry is US$347,14.\nHet basisbedrag is €25.",
+        "Het basisbedrag is €25 (de AAPL-koers is US$346,61).",
+        "De stop is US$342; het doel is US$357,42; het basisbedrag is €25.",
+        "Koers US$346,61 | entry US$347,14 | stop US$342 | doel US$357,42 | basisbedrag €25.",
+    ):
+        assert not FinnResponsesAnswerVerifier._usd_saved_base_money_claim(correct)
+        assert checked(correct).text == correct
+    for wrong in (
+        "De AAPL-koers is US$346,61 en het basisbedrag is $25.",
+        "US$346,61 ligt onder de entry van US$347,14. Het basisbedrag is USD 25.",
+    ):
+        assert FinnResponsesAnswerVerifier._usd_saved_base_money_claim(wrong)
+        answer = checked(wrong)
+        assert answer.status != "completed" or answer.text != wrong
+
+
 def test_negated_comparison_is_not_treated_as_opposite_claim():
     trace = _trace()
     evidence = tuple(item for call in trace for item in call["result"]["results"])

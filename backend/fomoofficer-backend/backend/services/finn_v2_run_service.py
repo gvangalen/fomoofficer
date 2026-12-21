@@ -2240,11 +2240,7 @@ def _minimal_read_answer(
                     for item in (call.get("result") or {}).get("results") or []
                     if isinstance(item, dict))
     raw_text = str(getattr(prepared.response, "text", "") or "")
-    raw_usd_base = bool(
-        re.search(r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b",
-                  raw_text, re.I)
-        and re.search(r"\$\s*\d|\bUSD\s*\d|\b\d[\d.,]*\s*(?:USD|dollars?)\b",
-                      raw_text, re.I))
+    raw_usd_base = FinnResponsesAnswerVerifier._usd_saved_base_money_claim(raw_text)
     source_read = (_current_usd_base_source_read(message, current)
                    if getattr(prepared, "proposal_analysis", None) is None else None)
     if source_read is None and raw_usd_base:
@@ -2276,11 +2272,7 @@ def _minimal_read_answer(
     # The internal saved_strategy_current_readback reason is assigned only
     # after comparing the answer with the freshly rendered owner source.
     if (result.status == "completed" and result.reason != "saved_strategy_current_readback"
-            and re.search(
-            r"\b(?:basisinleg|basisbedrag|base\s+amount|base\s+investment)\b",
-            result.text, re.I)
-            and re.search(r"\$\s*\d|\bUSD\s*\d|\b\d[\d.,]*\s*(?:USD|dollars?)\b",
-                          result.text, re.I)):
+            and FinnResponsesAnswerVerifier._usd_saved_base_money_claim(result.text)):
         if not FinnResponsesAnswerVerifier._portfolio_valuation_unit_supported(
                 result.text, current, user_message=message):
             question = ("Ik kan het USD-basisbedrag niet aan de gevraagde huidige strategie of bot koppelen. "
