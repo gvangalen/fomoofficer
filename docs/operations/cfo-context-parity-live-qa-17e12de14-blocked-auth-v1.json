@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "target_sha": "17e12de1491185be29f0c57d16ccd7429caf9591",
+  "status": "BLOCKED_EXTERNAL_AUTH",
+  "product_verdict": "UNTESTED",
+  "execution_complete": false,
+  "freeze_released": false,
+  "browser": {
+    "executed": 0,
+    "planned": 46,
+    "cases": [
+      {
+        "case": "B01",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B02",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B03",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B04",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B05",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B06",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B07",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B08",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B09",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B10",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B11",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B12",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B13",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B14",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B15",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B16",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B17",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B18",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B19",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B20",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B21",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B22",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B23",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B24",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B25",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B26",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B27",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B28",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B29",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B30",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B31",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B32",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B33",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B34",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B35",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B36",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B37",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B38",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B39",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B40",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B41",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B42",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B43",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B44",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B45",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      },
+      {
+        "case": "B46",
+        "status": "UNTESTED",
+        "reason": "authorized_browser_session_requires_manual_sign_in"
+      }
+    ]
+  },
+  "auth_preflight": {
+    "status": "PASS",
+    "workflow_run_id": 50770018702,
+    "checkout_marker_public_sha_match": true,
+    "http_status": 200,
+    "temporary_sessions_created": 1,
+    "revoked": true,
+    "reuse_http_status": 401,
+    "business_writes": 0,
+    "confirmation_calls": 0,
+    "execution_calls": 0,
+    "live_calls": 0,
+    "artifact_zip_sha256": "c552a5788092fae7280fdcfb5111b9c302eaa54d7b0db253b1fbe107777761c7"
+  },
+  "existing_run_transport_audit": {
+    "status": "UNTESTED",
+    "dispatched": false
+  },
+  "blocker": {
+    "observed": "Existing authorized browser tab displays Inloggen at /login?next=%2Fbot; email/password fields empty.",
+    "required_action": "User manually signs into the same already-authorized test account in the browser; do not send credentials to QA.",
+    "takeover_requested": true,
+    "bypass_attempted": false
+  },
+  "limits": [
+    "No 17e browser case acceptance inferred from earlier releases",
+    "B34 historical attribution remains UNVERIFIED",
+    "Protected preflight authentication is not browser-owner authentication",
+    "No protected owner impersonation or new auth route permitted"
+  ]
+}

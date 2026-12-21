@@ -1,3 +1,13 @@
+# Current measured candidate: live17e browser-auth blocked; remaining read-only QA followed up
+
+QA exported a concrete **BLOCKED_EXTERNAL_AUTH** handoff for exact17e: public/main/checkout/release marker and all CI/deploy identities verified; approved auth_preflight50770018702 PASS (authenticated200, temporary SID revoked/reuse401, business/confirmation/execution/Live writes0). The inspected existing browser session showed `/login?next=%2Fbot` with empty credentials. All46 browser cases remain UNTESTED on17e, and product verdict is UNTESTED, not accepted or failed. The initial sanitized report is preserved as blocked-auth-v1 before any followup output.
+
+Build has followed up in the same QA task to complete the remaining already-approved read-only existing_run_transport_audit independently of browser login and to confirm the correct existing Codex in-appbrowser UI surface before requiring a user sign-in. No new profile, auth route, owner substitution, credential extraction or business write is authorized. Any manual takeover remains respected. Main/deploy stays frozen; this is not release acceptance or a freeze release. The source repair remains live and the earlier local100 content result is not transferred to the untested live browser scope.
+
+[Sanitized auth blocker](../operations/cfo-context-parity-live-qa-17e12de14-blocked-auth-v1.md), [individual untested cases](../operations/cfo-context-parity-live-qa-17e12de14-blocked-auth-v1.json).
+
+---
+
 # Current measured candidate: live17e independent QA active
 
 The existing official QA task `019e3c33-0133-7f83-bb10-2131935755dc` has received the approved immutable46-case live goal in turn `01a297ed-0bc5-7073-8233-c1b8bd1c1709`; metadata confirms active. Tested release remains exact main/backend/frontend `17e12de1491185be29f0c57d16ccd7429caf9591`, PR1793. The supplied immutable evidence/goal revision is `a6ccadeb424fcc2a91fda8a32fd4dffe4c993e50`. QA owns production fixture authentication, allowed read-only profiles, browser matrix and final verdict. Build reads thread metadata and designated sanitized exports only, does not invoke protected workflows, and does not access private QA/browser/fixture material.
