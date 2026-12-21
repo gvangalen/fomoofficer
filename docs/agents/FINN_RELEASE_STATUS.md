@@ -1,3 +1,11 @@
+# Current measured candidate: b614 scoped source clear; complete local gates running
+
+Clean application source `b61467eccd610edbaa16ded5794d7c81556da92a` has exact independent QA and Security/Architecture scoped source clearance, including the explicit-bot sibling-read fix and inherited field/actor/time boundaries. Stable author checks: 127 source/plan-price, 2,382 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees. Full backend validation and the entire local worker matrix are now running on unchanged b614; no new provider result exists yet. Production/main remains `92c730c4454d61335b174d824a382472a23cad3d`; no PR, main merge, CI, deploy or new live QA is claimed.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-b61467ecc.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-b61467ecc.md). Local API96255/worker96256 have clean Git/actual cwd proof with HTTP200; health build metadata is unknown, so this is not independent loaded-byte attestation. Local PG/Redis data retained. Earlier failed-source/run history follows unchanged.
+
+---
+
 # Current measured candidate: frozen4408 explicit-bot sibling-read boundary blocked
 
 Clean `4408ec93af0e91d9265a8fc89281f5eb739b611c` passed 155 focused, 25 plan-price, 2,377 CFO and 1,229 existing runtime tests. Security clears the prior all-strategy-coverage and historical-observation fixes; QA rejects overall clearance because a correct explicitly requested owner bot7953 is falsely rejected when another coherent own bot7954 on the same setup/strategy occurs in a separate completed read call. ReadExecutor legitimately aggregates such calls. Coherence must be scoped per actor identity and requested subject, not by comparing all same-strategy bot rows as if one actor. A fully isolated successor is assigned; no full gates/provider/CI/deploy started for4408.
@@ -137,6 +145,34 @@ Status: canonical
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
+
+### Frozen 4408 source review — explicit owner bot on a shared strategy
+
+The immutable `4408ec93af0e91d9265a8fc89281f5eb739b611c` is **SOURCE_BLOCKED** by independent [QA](../operations/cfo-context-parity-source-qa-4408ec93a.md); [Security/Architecture](../operations/cfo-context-parity-security-architecture-4408ec93a.md) gave scoped clearance for the preceding strategy and historical quote corrections. A second coherent owned bot on the same saved strategy caused the source projection to ask which plan belonged to an explicitly named first bot. The isolated `codex/cfo-provider100-selected-bot-source` successor compares completed bot reads by the positively requested bot identity, while keeping same-bot conflicts and the complete owner graph checks. Stable development checks passed **127** source/plan-price, **2,382** CFO, and **1,229** responses-runtime tests. Independent review, full release gates, provider100, PR, deployment, and live acceptance are pending for this successor.
+
+### Frozen 3bfa source review — NOT CLEARED; strategy identity and aged quote
+
+The immutable `3bfa5bf5a7d2dbd3f19652aa588bb7430fd9d10b` has independent [QA](../operations/cfo-context-parity-source-qa-3bfa5bf5a.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-3bfa5bf5a.md) **NOT CLEARED**. A generic price-and-basis request could select a USD strategy while a second same-parent EUR strategy remained, and a correctly dated older quote was refused solely by the policy for current quote freshness. The isolated `codex/cfo-provider100-quote-parent-history` successor checks all relevant owner strategy identities before currency or amount selection and certifies a dated quote separately from its current-age policy. The current quote still requires fresh evidence. Stable development checks passed 25 plan-price, 2,377 CFO and 1,229 existing responses runtime tests. Exact-pin review and new full release gates are pending; prior source and runtime remain frozen.
+
+### Frozen 11ddd source review — SOURCE_BLOCKED; whole question and date contract
+
+The immutable `11ddd3c6003d0d891af75de66dc5b5bf82f22ed5` has independent [QA](../operations/cfo-context-parity-source-qa-11ddd3c60.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-11ddd3c60.md) scoped clearance. QA found that the price-only model answer could complete a request for both quote and saved basis, and that a current quote could complete a request for an earlier calendar day. The isolated `codex/cfo-provider100-quote-question-contract` successor binds the question's full field and day scope to both typed projection and the checked fallback. It renders separately proved quote and saved basis, retains matched observation-day quotes with their source clock, and directs unsupported historical or multi-field requests to clarification. Stable development checks passed 25 plan-price, 2,362 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending; prior source and runtime remain frozen.
+
+### Frozen ec38 source review — SOURCE_BLOCKED; whole USD quote answer
+
+The immutable `ec38e2ebfe6e4bc383badf8d86c651c9f32359c7` has independent [QA](../operations/cfo-context-parity-source-qa-ec38e2ebf.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-ec38e2ebf.md) scoped clearance. QA showed that an answer such as `AAPL/USD staat op $10` could borrow the strategy's USD 10 basis although the fresh AAPL/USD quote was USD 80. The isolated `codex/cfo-provider100-usd-money-role` successor answers a whole current USD quote question from the completed market quote source and refuses unclassified USD money tokens. The six measured wrong-quote drafts are retained as red-before/green-after finalizer tests. Stable development checks passed 25 plan-price, 2,351 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending; prior source and runtime remain frozen.
+
+### Frozen 78a source review — NOT CLEARED; USD price-source certificate
+
+The immutable `78a071a175ad644086b5386b7606c53c6c142e3c` source has independent [QA](../operations/cfo-context-parity-source-qa-78a071a17.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-78a071a17.md) **NOT CLEARED**: asset-qualified comma/`en` price cells were rejected, while an optional missing portfolio let the strategy's USD 10 basis certify a wrong USD 10 market quote instead of the observed USD 80. The isolated `codex/cfo-provider100-price-source-cert` successor separates those valid price cells and binds each USD quote or saved price level to its own completed source role. Stable local checks passed 25 plan-price, 2,343 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
+
+### Frozen 2118 source review — NOT CLEARED; USD basis proposition correction
+
+The immutable `da87404bb1931ea20748c8992bb0322af98641d1` source has independent [QA](../operations/cfo-context-parity-source-qa-da87404bb.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-da87404bb.md) **NOT CLEARED**: an unrelated EUR side fact or correction could hide a wrong USD basis actor. The isolated `codex/cfo-provider100-usd-closed-cells` successor accepts separate price and EUR-basis cells only when they remain subject to the existing price/source checks; mixed or unclassified USD-basis cells use the canonical source projection or targeted clarification. Stable local checks passed 24 plan-price, 2,327 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
+
+### Frozen fbdaba backend gate — one original price-role regression
+
+The immutable `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` source had independent scoped QA and Security clearance, but its full backend gate ended **1 failed / 9,717 passed / 10 existing skips**. The sole failure was the original AAPL plan-price assertion: the valid answer had a USD quote and entry beside a separate EUR basis amount, which the new answer-wide USD basis detector misclassified. Its whole canonical worker gate passed; no provider run started. The isolated `codex/cfo-provider100-usd-role-scope` successor binds each USD token to its local money role. Stable local checks passed 24 plan-price, 2,317 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
 
 ### Frozen b535 source review — NOT CLEARED; typed USD basis projection
 

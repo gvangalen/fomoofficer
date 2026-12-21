@@ -2169,6 +2169,193 @@ class FinnResponsesAnswerVerifier:
         return claims <= grounded
 
     @staticmethod
+    def _usd_price_basis_cells(answer: str) -> tuple[str, ...]:
+        """Separate only affirmative price and basis assertion cells."""
+        base = r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b"
+        # A separate price proposition may coexist with an EUR basis fact.
+        # Commas, asides and correction words alone do not prove separation.
+        price_noun = r"(?:koers\w*|prijs\w*|quote\w*|notering|price\w*|entry|instap\w*|stop\w*|doel\w*|target\w*)"
+        price_aside = re.compile(
+            rf"\(\s*(?:(?:de|het|een|the|a)\s+)?(?:[A-Za-z0-9/]+[-\s]+)?{price_noun}\b[^()]*\)", re.I)
+        text = price_aside.sub(lambda match: ";" + match.group()[1:-1] + ";", answer)
+        return tuple(re.split(
+            rf"(?<=[.!?])\s+(?=[A-ZÀ-Ö])|[;|\n]+|"
+            rf"\b(?:en|and)\s+(?=(?:(?:het|de|mijn|the|a)\s+)?"
+            rf"(?:{base}|(?:[A-Za-z0-9/]+[-\s]+)?{price_noun}\b))|"
+            rf",\s+(?=(?:(?:het|de|mijn|the|a)\s+)?"
+            rf"(?:{base}|(?:[A-Za-z0-9/]+[-\s]+)?{price_noun}\b))",
+            text, flags=re.I))
+
+    @staticmethod
+    def _usd_saved_base_money_claim(answer: str) -> bool:
+        """Flag mixed basis/USD assertions unless price facts have their own cell."""
+        base = r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b"
+        usd_money = (r"(?:\bUS\$\s*\d+(?:[.,]\d+)?\b|\$\s*\d+(?:[.,]\d+)?\b|"
+                     r"\bUSD\s*\d+(?:[.,]\d+)?\b|"
+                     r"\b\d+(?:[.,]\d+)?\s*(?:USD|dollars?)\b)")
+        eur_money = (r"(?:€\s*\d+(?:[.,]\d+)?\b|\bEUR\s*\d+(?:[.,]\d+)?\b|"
+                     r"\b\d+(?:[.,]\d+)?\s*(?:EUR|euros?)\b)")
+        if not re.search(base, answer, re.I) or not re.search(usd_money, answer, re.I):
+            return False
+        price_noun = r"(?:koers\w*|prijs\w*|quote\w*|notering|price\w*|entry|instap\w*|stop\w*|doel\w*|target\w*)"
+        cells = FinnResponsesAnswerVerifier._usd_price_basis_cells(answer)
+        for cell in cells:
+            has_base = bool(re.search(base, cell, re.I))
+            has_usd = bool(re.search(usd_money, cell, re.I))
+            if has_base and (has_usd or not re.search(eur_money, cell, re.I)):
+                return True
+            if has_usd:
+                price_start = re.match(
+                    rf"\s*(?:(?:de|het|een|the|a)\s+)?"
+                    rf"(?:[A-Za-z0-9/]+[-\s]+)?{price_noun}\b", cell, re.I)
+                price_comparison = re.match(
+                    rf"\s*{usd_money}\s+(?:ligt|staat|is)\s+"
+                    rf"(?:onder|boven|lager|hoger|lower|higher)\b[^.!?]*\b{price_noun}\b",
+                    cell, re.I)
+                if not (price_start or price_comparison):
+                    return True
+        return False
+
+    @staticmethod
+    def _usd_price_fields_supported(
+        answer: str, evidence: tuple[dict[str, Any], ...], *, user_message: str = "",
+        historical_observation: bool = False,
+    ) -> bool:
+        """A USD price cell uses its own quote or saved level, never base_amount."""
+        from backend.services.asset_catalog_service import (
+            DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols,
+            positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+        )
+        usd = re.compile(
+            r"(?:\bUS\$|\$|\bUSD\b)\s*(?P<leading>\d+(?:[.,]\d+)?)\b|"
+            r"\b(?P<trailing>\d+(?:[.,]\d+)?)\s*(?:USD|dollars?)\b", re.I)
+        labels = re.compile(
+            r"\b(?P<quote>koers\w*|prijs\w*|quote\w*|notering|price\w*)\b|"
+            r"\b(?P<entry>entry|instap\w*)\b|"
+            r"\b(?P<stop>stop\w*)\b|"
+            r"\b(?P<target>doel\w*|target\w*)\b", re.I)
+        base = re.compile(
+            r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b", re.I)
+        requested_assets = positive_catalog_symbol_mentions(user_message)
+        requested_pairs = positive_trading_pair_mentions(
+            re.sub(r"\bEurope/Amsterdam\b", " ", user_message, flags=re.I))
+        for cell in FinnResponsesAnswerVerifier._usd_price_basis_cells(answer):
+            tokens = list(usd.finditer(cell))
+            if not tokens or base.search(cell):
+                continue
+            # A bare USD amount has no certified monetary role. In
+            # particular, a strategy base_amount cannot license a terse
+            # market-quote assertion merely because the numbers coincide.
+            if not labels.search(cell):
+                if (re.search(r"\bUSD[-\s]*(?:raming|estimate)\b", cell, re.I)
+                        and FinnResponsesAnswerVerifier._portfolio_valuation_unit_supported(
+                            cell, evidence, user_message=user_message)):
+                    continue
+                return False
+            stated_assets = mentioned_catalog_symbols(cell)
+            stated_pairs = positive_trading_pair_mentions(cell)
+            if (len(stated_assets) > 1 or len(stated_pairs) > 1
+                    or requested_assets and stated_assets and not stated_assets <= requested_assets
+                    or requested_pairs and stated_pairs and not stated_pairs <= requested_pairs):
+                return False
+            source_assets = {row["data"].get("symbol") for row in evidence
+                if row.get("scope") in {"read_market_snapshot", "read_linked_strategy"}
+                and row.get("status") == "completed" and isinstance(row.get("data"), dict)}
+            asset_candidates = stated_assets or requested_assets or source_assets
+            if len(asset_candidates) != 1:
+                return False
+            asset = next(iter(asset_candidates))
+            catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+            asset_class = str(catalog.get("asset_class") or "").lower()
+            if asset_class not in {"stock", "etf", "crypto"}:
+                return False
+            pair = f"{asset}/USD"
+            if (stated_pairs and stated_pairs != {(asset, "USD")}
+                    or requested_pairs and requested_pairs != {(asset, "USD")}):
+                return False
+            label_rows = list(labels.finditer(cell))
+            for token in tokens:
+                try:
+                    value = Decimal((token["leading"] or token["trailing"]).replace(",", "."))
+                except (InvalidOperation, TypeError, ValueError):
+                    return False
+                before = [row for row in label_rows if row.end() <= token.start()]
+                if before:
+                    role = before[-1].lastgroup
+                elif (token.start() <= len(cell) - len(cell.lstrip())
+                        and re.search(r"\b(?:ligt|staat|is)\s+(?:onder|boven|lager|hoger|lower|higher)\b", cell, re.I)
+                        and any(row.lastgroup in {"entry", "stop", "target"} for row in label_rows)):
+                    role = "quote"
+                else:
+                    return False
+                if role == "quote":
+                    facts = set()
+                    for row in evidence:
+                        if (row.get("scope") != "read_market_snapshot" or row.get("status") != "completed"
+                                or not isinstance(row.get("data"), dict)):
+                            continue
+                        data = row["data"]
+                        if data.get("symbol") != asset:
+                            continue
+                        if (row.get("freshness") not in ({"fresh", "stale", "unknown"}
+                                if historical_observation else {"fresh"})):
+                            return False
+                        if (row.get("source") != "market_data"
+                                or data.get("source") not in {None, "market_data"}
+                                or row.get("availability") not in ({"available", "stale"}
+                                    if historical_observation else {None, "available"})):
+                            return False
+                        clocks = [data.get("as_of"), row.get("as_of")]
+                        for key in ("source_observed_at_utc", "source_observed_at"):
+                            if key in data:
+                                clocks.append(data[key])
+                        try:
+                            moments = [datetime.fromisoformat(str(clock).replace("Z", "+00:00"))
+                                       for clock in clocks]
+                            price = Decimal(str(data.get("price")))
+                        except (TypeError, ValueError, InvalidOperation):
+                            return False
+                        if (any(clock is None or moment.tzinfo is None for clock, moment in zip(clocks, moments))
+                                or len({moment.astimezone(timezone.utc).replace(microsecond=0)
+                                        for moment in moments}) != 1
+                                or data.get("quote_currency") != "USD"
+                                or data.get("pair") not in (None, pair)
+                                or asset_class == "crypto" and (data.get("pair") != pair
+                                    or type(data.get("market_id")) is not int or data["market_id"] <= 0)
+                                or asset_class in {"stock", "etf"} and data.get("market_id") is not None):
+                            return False
+                        facts.add((data.get("symbol"), data.get("pair"), data.get("market_id"),
+                                   moments[0].astimezone(timezone.utc).replace(microsecond=0), price))
+                    if len(facts) != 1 or next(iter(facts))[4] != value:
+                        return False
+                else:
+                    facts = set()
+                    for row in evidence:
+                        if (row.get("scope") != "read_linked_strategy" or row.get("status") != "completed"
+                                or not isinstance(row.get("data"), dict)):
+                            continue
+                        data = row["data"]
+                        if data.get("symbol") != asset:
+                            continue
+                        if (data.get("price_currency") != "USD"
+                                or data.get("price_currency_status") != "confirmed"
+                                or data.get("pair") not in (None, pair)
+                                or asset_class == "crypto" and data.get("pair") != pair):
+                            return False
+                        raw = (data.get("entry") if role == "entry" else
+                               data.get("stop_loss") if role == "stop" else data.get("targets"))
+                        raw_values = raw if isinstance(raw, list) else [raw]
+                        try:
+                            values = tuple(Decimal(str(item)) for item in raw_values)
+                        except (InvalidOperation, TypeError, ValueError):
+                            return False
+                        facts.add((data.get("setup_id"), data.get("strategy_id"), values))
+                    if (len(facts) != 1 or
+                            value not in next(iter(facts))[2]):
+                        return False
+        return True
+
+    @staticmethod
     def _portfolio_valuation_unit_supported(
         answer: str, evidence: tuple[dict[str, Any], ...], *, user_message: str = "",
         trusted_strategy_readback: bool = False,
@@ -2455,10 +2642,15 @@ class FinnResponsesAnswerVerifier:
         bot_names = [name for text in (user_message, clause) for name in re.findall(
             r"\bbot\s+(?:genaamd\s+|named\s+)?[\"“‘']([^\"”’']+)[\"”’']", text, re.I)]
         if bot_ids or modes or bot_names:
-            linked = [row["data"] for row in evidence
+            all_linked = [row["data"] for row in evidence
                 if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
                 and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == sid
                 and row["data"].get("strategy_id") == strategy_id]
+            # A strategy may serve several owned bots. A positively requested
+            # bot ID selects its own complete observations; another bot on the
+            # same strategy is neither evidence for nor a conflict with it.
+            linked = ([row for row in all_linked if row.get("bot_id") in bot_ids]
+                      if bot_ids else all_linked)
             if (len(bot_ids) > 1 or len(modes) > 1 or not linked
                     or any(row != linked[0] for row in linked[1:])
                     or bot_ids and linked[0].get("bot_id") not in bot_ids
