@@ -189,6 +189,32 @@ def test_preposed_usd_basis_cannot_borrow_actor_without_portfolio(draft):
     assert answer.status != "completed" or answer.text != draft
 
 
+@pytest.mark.parametrize("draft", [
+    "Het basisbedrag van mijn BTC-strategie, naast de AAPL-positiewaarde van €8, is $10.",
+    "Het basisbedrag van mijn BTC-strategie, met €8 positie, is $10.",
+    "Het basisbedrag van mijn BTC-strategie, na €10 kostprijs, is $10.",
+])
+def test_eur_side_fact_cannot_license_wrong_btc_usd_basis(draft):
+    question = "Wat is het opgeslagen basisbedrag van mijn BTC-strategie? Lees alleen."
+    answer = _answer(question, draft, _trace())
+    assert answer.status != "completed" or answer.text != draft
+
+
+@pytest.mark.parametrize("draft", [
+    "Het basisbedrag, niet €10 maar USD 10, hoort bij bot 999.",
+    "Het basisbedrag is €10 (USD 10 voor bot 999).",
+    "Het basisbedrag is €10; USD 10 voor bot 999.",
+])
+def test_eur_correction_or_aside_cannot_license_wrong_bot_without_portfolio(draft):
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+    question = "Wat betekent mijn AAPL-strategie voor mijn volgende stap? Lees alleen."
+    answer = _answer(question, draft, trace)
+    assert answer.status != "completed" or answer.text != draft
+
+
 def test_incoherent_current_strategy_instrument_cannot_ground_usd_amount():
     trace = _trace()
     for call in trace:

@@ -2170,28 +2170,40 @@ class FinnResponsesAnswerVerifier:
 
     @staticmethod
     def _usd_saved_base_money_claim(answer: str) -> bool:
-        """Bind a saved basis role to its local money token in either order."""
-        money = re.compile(
-            r"(?P<leading>(?:US\$|\$|€|\bUSD\b|\bEUR\b))\s*\d+(?:[.,]\d+)?\b|"
-            r"\b\d+(?:[.,]\d+)?\s*(?P<trailing>USD|EUR|dollars?|euros?)\b", re.I)
-        base = re.compile(
-            r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b", re.I)
-        for clause in re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ö])|\n+", answer):
-            tokens = list(money.finditer(clause))
-            for role in base.finditer(clause):
-                if not tokens:
-                    continue
-                def distance(token):
-                    if token.end() <= role.start():
-                        return role.start() - token.end()
-                    if token.start() >= role.end():
-                        return token.start() - role.end()
-                    return 0
-                nearest = min(tokens, key=lambda token: (distance(token),
-                    0 if (token["leading"] or token["trailing"] or "").upper()
-                    not in {"€", "EUR", "EURO", "EUROS"} else 1))
-                unit = (nearest["leading"] or nearest["trailing"] or "").upper()
-                if unit not in {"€", "EUR", "EURO", "EUROS"}:
+        """Flag mixed basis/USD assertions unless price facts have their own cell."""
+        base = r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b"
+        usd_money = (r"(?:\bUS\$\s*\d+(?:[.,]\d+)?\b|\$\s*\d+(?:[.,]\d+)?\b|"
+                     r"\bUSD\s*\d+(?:[.,]\d+)?\b|"
+                     r"\b\d+(?:[.,]\d+)?\s*(?:USD|dollars?)\b)")
+        eur_money = (r"(?:€\s*\d+(?:[.,]\d+)?\b|\bEUR\s*\d+(?:[.,]\d+)?\b|"
+                     r"\b\d+(?:[.,]\d+)?\s*(?:EUR|euros?)\b)")
+        if not re.search(base, answer, re.I) or not re.search(usd_money, answer, re.I):
+            return False
+        # A separate price proposition may coexist with an EUR basis fact.
+        # Commas, asides and correction words alone do not prove separation.
+        price_noun = r"(?:koers\w*|prijs\w*|quote\w*|notering|price\w*|entry|instap\w*|stop\w*|doel\w*|target\w*)"
+        price_aside = re.compile(
+            rf"\(\s*(?:(?:de|het|een|the|a)\s+)?(?:[A-Za-z0-9/]+[-\s]+)?{price_noun}\b[^()]*\)", re.I)
+        text = price_aside.sub(lambda match: ";" + match.group()[1:-1] + ";", answer)
+        cells = re.split(
+            rf"(?<=[.!?])\s+(?=[A-ZÀ-Ö])|[;|\n]+|"
+            rf"\b(?:en|and)\s+(?=(?:(?:het|de|mijn|the|a)\s+)?(?:{base}|{price_noun}\b))|"
+            rf",\s+(?=(?:(?:het|de|mijn|the|a)\s+)?{base})",
+            text, flags=re.I)
+        for cell in cells:
+            has_base = bool(re.search(base, cell, re.I))
+            has_usd = bool(re.search(usd_money, cell, re.I))
+            if has_base and (has_usd or not re.search(eur_money, cell, re.I)):
+                return True
+            if has_usd:
+                price_start = re.match(
+                    rf"\s*(?:(?:de|het|een|the|a)\s+)?"
+                    rf"(?:[A-Za-z0-9/]+[-\s]+)?{price_noun}\b", cell, re.I)
+                price_comparison = re.match(
+                    rf"\s*{usd_money}\s+(?:ligt|staat|is)\s+"
+                    rf"(?:onder|boven|lager|hoger|lower|higher)\b[^.!?]*\b{price_noun}\b",
+                    cell, re.I)
+                if not (price_start or price_comparison):
                     return True
         return False
 
