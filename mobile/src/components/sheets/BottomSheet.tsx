@@ -34,7 +34,7 @@ export function BottomSheet({
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={handleClose}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
       <View style={styles.overlay}>
         <Pressable style={styles.backdrop} disabled={!allowClose || !closeOnBackdropPress} onPress={handleClose} />
         <View
