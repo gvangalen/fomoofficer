@@ -1,3 +1,13 @@
+# Current measured candidate: live17e browser QA resumed,8/46 delivered
+
+The user explicitly resumed the remaining live goal. Official QA independently observed normal permitted Chrome browserId1 authenticated as the SAME previously authorized Paper test account on2026-12-21T16:48Z; no new login, credential access, alternate owner, iab/native retry or auth bypass by QA. Main/public backend/frontend remain exact17e/HTTP200/statusok/build09:23Z, with no newer deployment observed. The earlier Chrome-login blocker is historical and no longer current.
+
+The SAME existing independent46-case browser goal is RUNNING: B01-B08 delivered/read, each EXECUTED_REVIEW_PENDING;38 remain. No terminal product verdict or case-pass inference. QA retains a potential B07 no-filter plan-selection observation for final scoring and continues all46. Both already-passed protected profiles remain retained without repeat. Main/deploy freeze stays held. No proposal confirmation, business/ordinary-account or Live writes are authorized. Build reads designated sanitized exports and thread metadata only.
+
+[Sanitized resume snapshot](../operations/cfo-context-parity-live-qa-17e12de14-resume-progress8.md), [8/46 progress](../operations/cfo-context-parity-live-qa-17e12de14-resume-progress8.json).
+
+---
+
 # Current measured candidate: live17e auth/transport PASS; browser46 awaiting user login
 
 Exact main/backend/frontend17e remains live, CI and last Auto Deploy successful. Official independent QA completed both already-approved read-only profiles: auth_preflight50770018702 PASS and existing_run_transport_audit50771197051 PASS. Own poll/SSE200 with equal terminal envelopes, other-owner404/404 before stream, both temporary sessions revoked/reuse401, business/confirmation/execution/Live writes0. Existing-run fixture transport does not prove browser-owner storage/order linkage or browser content.
