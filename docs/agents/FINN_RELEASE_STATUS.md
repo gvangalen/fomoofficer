@@ -1,3 +1,15 @@
+# Current measured candidate: PR1793 merged17e; main CI/deployment pending
+
+[PR1793](https://github.com/gvangalen/fomoofficer/pull/1793) is merged as definitive main `17e12de1491185be29f0c57d16ccd7429caf9591`. [Exact-head CI50764409478](https://github.com/gvangalen/fomoofficer/actions/runs/50764409478) passed all five jobs on frozen candidate5ae93; its first canonical backend suite passed and the controlled retry was skipped. PR-only real-provider workflow steps were skipped by existing conditions; the separately measured complete local provider100 is not misattributed to those CI steps. Git fetch, remote main and application tree comparison confirm main exactly retains tested9d backend and released92c frontend/mobile/ops/workflow bytes.
+
+[Main CI50766885428](https://github.com/gvangalen/fomoofficer/actions/runs/50766885428) is active. Auto Deploy and new public full-SHA identity are not verified; last verified live remains92c. No official production QA has started for17e. Main/deploy freeze remains reserved until final successful main CI, last successful Auto Deploy, trusted public identity proof and independent terminal live-QA. Status changes remain evidence-branch only and do not move frozen main or deploy during QA.
+
+Local final full backend9896/10 existing skips and whole worker18/18+28+all DCA extras passed CLI0. Independent ALL100 content accepts100/100 under the unchanged rubric, while raw94/100,passedfalse,CLI1 remains unchanged with six documented same-rubric11/12 judge false negatives. Neither local content acceptance nor PR CI is a production verdict.
+
+[Exact-head CI proof](../operations/cfo-context-parity-pr1793-exact-head-ci.json), [merged source tree mapping](../operations/cfo-context-parity-release-main-17e12de14.json).
+
+---
+
 # Current measured candidate: PR1793 exact-head CI running
 
 One draft candidate [PR1793](https://github.com/gvangalen/fomoofficer/pull/1793) is frozen at `5ae93fb65dd5e7b47575be8c41214189d8ebe6f1`, based on current main/live `92c730c4454d61335b174d824a382472a23cad3d`. Its backend/client/ops/workflow trees exactly match tested source9d. [Exact-head CI50764409478](https://github.com/gvangalen/fomoofficer/actions/runs/50764409478) is running; workflow validation has passed, four jobs remain active. GitHub reports the draft mergeable. No main merge, deployment or new official production QA. The main/deploy reservation remains held.

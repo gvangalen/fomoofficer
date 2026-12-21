@@ -1,0 +1,15 @@
+{
+  "pr_number": 1793,
+  "merge_sha": "17e12de1491185be29f0c57d16ccd7429caf9591",
+  "candidate_sha": "5ae93fb65dd5e7b47575be8c41214189d8ebe6f1",
+  "tested_source_sha": "9d7912dc64f8e8b0b51395c22a18a41663c68308",
+  "main_remote_verified": true,
+  "matching_application_trees": {
+    "backend": "f05ee141aafc799db6127b658cfc069308d4c98b",
+    "frontend": "4dbbca1134af8ae542fb08b784929ea3400dfec5",
+    "mobile": "0242d70b948a5658bac47c6291493ed949a83281",
+    "ops": "147ef42f716994d63c47ed273e5c69fa45782a6f",
+    ".github": "c5c24b59a9a5ebe7f94acb0a79c0273f50c13a9c"
+  },
+  "deployment_status": "PENDING mainCI/AutoDeploy/publicproof; no new live verdict"
+}
