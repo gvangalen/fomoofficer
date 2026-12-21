@@ -1,3 +1,11 @@
+# Current measured candidate: frozen4408 explicit-bot sibling-read boundary blocked
+
+Clean `4408ec93af0e91d9265a8fc89281f5eb739b611c` passed 155 focused, 25 plan-price, 2,377 CFO and 1,229 existing runtime tests. Security clears the prior all-strategy-coverage and historical-observation fixes; QA rejects overall clearance because a correct explicitly requested owner bot7953 is falsely rejected when another coherent own bot7954 on the same setup/strategy occurs in a separate completed read call. ReadExecutor legitimately aggregates such calls. Coherence must be scoped per actor identity and requested subject, not by comparing all same-strategy bot rows as if one actor. A fully isolated successor is assigned; no full gates/provider/CI/deploy started for4408.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-4408ec93a.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-4408ec93a.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozen3bfa strategy-coverage and historical-age boundaries blocked
 
 Clean `3bfa5bf5a7d2dbd3f19652aa588bb7430fd9d10b` passed 140 focused, 25 plan-price, 2,362 CFO and 1,229 existing runtime tests. Independent QA and Security reject clearance: USD-first filtering chooses one of two owner strategies under the same setup; an exact historical observed-day price is falsely rejected with the producer's normal completed stale/stale envelope. The whole-question omission and wrong-day findings from11ddd are closed in scoped source tests. A new fully isolated successor must preserve all relevant strategy identities before currency/value filtering and separate historical observation proof from current-age policy. No new full gates/provider/CI/deploy started for3bfa.
