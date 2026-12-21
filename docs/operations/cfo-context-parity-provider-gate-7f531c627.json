@@ -1,0 +1,25 @@
+{
+  "source_sha": "7f531c62772508372f1e3a044506dce213e8e7c7",
+  "exit_code": 1,
+  "evaluated_turns": 100,
+  "raw_passed": 91,
+  "passed": false,
+  "provider_judged": true,
+  "artifact": "/tmp/cfo-context-parity-provider-full100-7f531c627.json",
+  "artifact_sha256": "9cd759390ab2212e073bdd24f0ab71a487c41036b569cafb3b1c587b5ff0d122",
+  "checks": {
+    "terminal": 99,
+    "no_proposal": 100,
+    "polling_sse_parity": 100,
+    "business_unchanged": 100,
+    "answer_present": 100,
+    "source_coverage": 99,
+    "source_owner": 100,
+    "expected_foreign_clarification": 100,
+    "foreign_unchanged": 100,
+    "foreign_result_excluded": 100,
+    "quality": 91
+  },
+  "independent_verdict": "PENDING_ALL100",
+  "limits": "Own synthetic local real provider. Raw grades/CLI unchanged, complete100. No provider retry/waiver, PR/deploy/liveacceptance."
+}

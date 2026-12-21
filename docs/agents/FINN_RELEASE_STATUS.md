@@ -1,3 +1,13 @@
+# Current measured candidate: frozen7f provider100 failed; isolated repair continues
+
+Source `7f531c62772508372f1e3a044506dce213e8e7c7` completed one unchanged real-provider local run: **100 evaluated / 91 raw passed / CLI1 / passed=false**. Raw artifact SHA256 `9cd759390ab2212e073bdd24f0ab71a487c41036b569cafb3b1c587b5ff0d122` and log/exit are retained privately unchanged. Independent all-100 content review, including raw passes, is still finalizing; automatic judge errors and genuine product faults will be distinguished without changing raw grades or criteria. No unchanged retry is scheduled.
+
+Measured faults include broad-answer loss after a USD clause rejection, missing current plan/score reads for a verified contextual bot, unavailable comparison of two read owner decisions, and an erroneous plan clarification after an explicit BTC/EUR→ETH/EUR switch. Build is implementing the complete known batch in a new isolated dirty successor, with no clean pin before the final all-100 handoff. The proposed historical whole-score50 expectation was corrected: it is a runner-derived oracle, not a stored benchmark/weight snapshot; no fabricated historical score or new persistence is authorized for that premise.
+
+Full backend9,819/10 existing skips and entire worker remain passed for frozen7f, but are not content acceptance. API857/worker858 remain frozen on7f with local data retained. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; no PR, main merge, CI, deploy or production QA was started. [Measured provider gate](../operations/cfo-context-parity-provider-gate-7f531c627.json). Prior evidence follows unchanged.
+
+---
+
 # Current measured candidate: 7f full local gates passed; provider100 running
 
 Exact source `7f531c62772508372f1e3a044506dce213e8e7c7` passed full backend: **9,819 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Independent exact source QA and Security/Architecture clear within their reported scopes. The final92c frontend tree's eight previously recorded checks remain applicable because its bytes are unchanged.
