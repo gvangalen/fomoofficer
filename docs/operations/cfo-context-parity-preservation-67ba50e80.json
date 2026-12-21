@@ -1,0 +1,12 @@
+{
+  "source_sha": "67ba50e8001553d4ccbc6cbce6993e6a33d32138",
+  "clean": true,
+  "preserved_client_trees": {
+    "frontend": "4dbbca1134af8ae542fb08b784929ea3400dfec5",
+    "mobile": "0242d70b948a5658bac47c6291493ed949a83281",
+    "ops": "147ef42f716994d63c47ed273e5c69fa45782a6f",
+    ".github": "c5c24b59a9a5ebe7f94acb0a79c0273f50c13a9c"
+  },
+  "matrix_sha256": "1766ed73356c8419e40e7ba780baecda5571330566bd66f284830a276ac8e3a4",
+  "runner_unchanged": true
+}

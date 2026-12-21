@@ -1,3 +1,13 @@
+# Current measured candidate: frozen67ba valuation-clock source blockers
+
+Exact source `67ba50e8001553d4ccbc6cbce6993e6a33d32138` passed22 new controls,2,483 CFO tests and3,637 FINN runtime tests with3 existing PG-specific skips using the absolute validation Python from repository root. Independent QA nevertheless reports **SOURCE_BLOCKED**: its broader unchanged regression selection yielded562 pass/1 fail; an old positive fixture lacks required valuation proof. Positive current values also remain possible with missing, malformed or future account clocks. Security/Architecture reports **NOT CLEARED**: with two held bots, selected AAPL value is labelled with the older BTC/account minimum rather than AAPL's own price/FX source moment. The earlier explicit unavailable-status contradiction is closed.
+
+A new isolated successor is assigned to certify selected-actor value and its own valid source clock together in both full and partial account states, retain independent quantity/cost/cash, and resolve the legacy fixture coherently without weakening original assertions. Frozen67ba and all failed evidence remain unchanged. No full backend, worker, provider, PR, CI, deployment or new official production QA started for67ba. Evidence application bytes and local runtime remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The3fb independent ALL100 NOT_ACCEPTED93/100 remains unchanged.
+
+[Independent source QA](../operations/cfo-context-parity-source-qa-67ba50e80.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-67ba50e80.md), [preservation](../operations/cfo-context-parity-preservation-67ba50e80.json).
+
+---
+
 # Current measured candidate: frozen5c8 valuation-status source blocker
 
 Complete source `5c8f71a6c1feaa55c2dcf3cea884af867fc8d6c2` passed15 new public producer/consumer regressions,2,476 CFO tests and3,637 FINN runtime tests with3 existing PG-specific skips, all from the repository root using `/tmp/cfo-integrated-validation-venv/bin/python`. Independent source QA passed556 targeted tests within scope. The earlier failed dev/CFO-held-plan tests and wrong-cwd FileNotFound run remain archived; original assertions were retained. All original100/19/rubric/runner and released92c client/ops/workflow trees are unchanged.
