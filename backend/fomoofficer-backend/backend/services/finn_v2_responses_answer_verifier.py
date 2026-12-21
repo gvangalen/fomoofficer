@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 import asyncio
@@ -2318,6 +2318,8 @@ class FinnResponsesAnswerVerifier:
                         if (any(clock is None or moment.tzinfo is None for clock, moment in zip(clocks, moments))
                                 or len({moment.astimezone(timezone.utc).replace(microsecond=0)
                                         for moment in moments}) != 1
+                                or moments[0].astimezone(timezone.utc) >
+                                    datetime.now(timezone.utc) + timedelta(minutes=1)
                                 or data.get("quote_currency") != "USD"
                                 or data.get("pair") not in (None, pair)
                                 or asset_class == "crypto" and (data.get("pair") != pair

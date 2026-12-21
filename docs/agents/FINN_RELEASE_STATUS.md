@@ -1,3 +1,13 @@
+# Current measured candidate: 7f full local gates passed; provider100 running
+
+Exact source `7f531c62772508372f1e3a044506dce213e8e7c7` passed full backend: **9,819 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Independent exact source QA and Security/Architecture clear within their reported scopes. The final92c frontend tree's eight previously recorded checks remain applicable because its bytes are unchanged.
+
+One unchanged complete 54-journey/100-turn real-provider local run is now active on the clean7f API/worker. No final provider result or independent content acceptance exists yet. The evidence integration preserves exact tested backend/client/ops/workflow trees; no PR, main merge, CI, deploy or new live QA is claimed. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-7f531c627.json), [whole worker](../operations/cfo-context-parity-worker-gate-7f531c627.json).
+
+---
+
 # Current measured candidate: 7f source clear; complete local gates running
 
 Clean application source `7f531c62772508372f1e3a044506dce213e8e7c7` has independent QA and Security/Architecture scoped source clearance. The shared positive market-observation certificate now precedes narrow and broad quote rendering, and typed historical source/event clocks cannot be in the future. The four original b614 failures remain unchanged and pass. Stable author checks: 236 focused, 2,416 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees.
@@ -181,6 +191,18 @@ Status: canonical
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
+
+### Frozen 193 source review — inadmissible rendered quote; successor pending
+
+The immutable `1934059c13eb6881a9aef532c0fa44e8db65b98d` is **NOT CLEARED** by independent [Security/Architecture](../operations/cfo-context-parity-security-architecture-1934059c1.md): a broad typed coach answer could publish a USD quote from a wrong-source, unavailable or future market row because exact text equality proved rendering but not source admissibility. Independent [QA](../operations/cfo-context-parity-source-qa-1934059c1.md) found no separate blocker on its narrower raw-text probes. The isolated `codex/cfo-provider100-market-certificate` successor requires the same positive market-observation certificate before either the bounded quote read or the broad typed coach price is accepted. A canonical UTC observation without newer outer metadata remains supported, and the actual market adapter's coherent as_of aliases are accepted only with `market_data` source identity. The strict current-quote freshness and the distinct historical Paper dossier proof remain separate; the selected typed Paper dossier now refuses future price and event clocks. Stable development checks on the final appbytes passed **236** focused, **2,416** CFO, and **1,229** responses-runtime tests. Development tests do not establish independent clearance or release acceptance; full successor gates, provider100, PR, deployment and live QA are pending.
+
+### Frozen fef source review — SOURCE_BLOCKED; full dated answer witness
+
+The immutable `fef29946f6d5b6abfb4340a52a316d6506640d80` retains the four recovered original backend assertions but is **SOURCE_BLOCKED** by independent [QA](../operations/cfo-context-parity-source-qa-fef29946f.md): the newly accepted text shape `- Koers: ... bronmoment ...` allowed a wrong day, hour or zone, and could carry an unsupported Paper purchase sentence into a completed answer. [Security/Architecture](../operations/cfo-context-parity-security-architecture-fef29946f.md) gave earlier scoped clearance, but its source-clock assumption did not hold under QA's exact free-text probes. The isolated `codex/cfo-provider100-closed-dated-price` successor removes the text-shape exception. A whole bounded price-and-source-moment request now uses the existing coach source renderer from one coherent completed market observation; the final answer must equal the whole fresh rendering. The four original historical/source-moment regressions remain covered. Stable development checks passed **223** focused, **2,402** CFO, and **1,229** responses-runtime tests; the final focused run includes the additional unknown-scope negative without application changes after the broad runs. This is development only: exact independent review, full successor gates, provider100, PR, deployment and live QA remain pending.
+
+### Frozen b614 backend gate — historical price-source successor in development
+
+The immutable `b61467eccd610edbaa16ded5794d7c81556da92a` has exact [QA](../operations/cfo-context-parity-source-qa-b61467ecc.md) and [Security/Architecture](../operations/cfo-context-parity-security-architecture-b61467ecc.md) scoped source clearance, but its full backend gate ended **4 failed / 9,781 passed / 10 existing skips**, CLI1. The four original failures concern typed historical Paper source prices and a typed dated market-source readback. Its whole canonical worker gate passed 18/18 journeys, registry28 and the SmartDCA/Calendar extras, with no broker, Live or production action. No provider100 was started on b614. The isolated `codex/cfo-provider100-historical-price-source` successor preserves the historical dossier's exact freshly rendered owner price and clock roles and separately verifies a typed dated quote from an explicit UTC observation. Stable development checks passed **212** focused, **2,392** CFO, and **1,229** responses-runtime tests. Development checks are not independent review or release acceptance; full successor gates, provider100, PR, deployment and live QA remain pending.
 
 ### Frozen 4408 source review — explicit owner bot on a shared strategy
 
