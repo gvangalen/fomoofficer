@@ -1,254 +1,713 @@
 {
-  "schema_version": 2,
+  "schema_version": 4,
   "target_sha": "17e12de1491185be29f0c57d16ccd7429caf9591",
-  "status": "BLOCKED_EXTERNAL_AUTH",
-  "product_verdict": "UNTESTED",
-  "execution_complete": false,
+  "status": "COMPLETE",
+  "product_verdict": "NOT_ACCEPTED",
+  "execution_complete": true,
   "freeze_released": false,
   "browser": {
-    "executed": 0,
+    "executed": 46,
     "planned": 46,
+    "pass": 31,
+    "fail": 14,
+    "unverified": 1,
+    "browserId": "1",
+    "session": "same authorized existing Paper test account verified visible label; no credential access",
     "cases": [
       {
-        "case": "B01",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B01",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "Fresh USDT plan request:48.3/oldest18Dec01CET, eight setup alternatives; no EUR substitution. Bounded partial."
       },
       {
-        "case": "B02",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B02",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Refresh/reopen restored B01; exact setup followup lists eight actualUSDT names."
       },
       {
-        "case": "B03",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B03",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          1,
+          2
+        ],
+        "total": 11,
+        "note": "Exact offeredUSDT name: weekly0-100/base200/typed hypothetical300,200,100, score48.3/oldest18Dec00UTC; not purchase proof."
       },
       {
-        "case": "B04",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B04",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "ExplicitEUR onUSDTpage: current304 parent/decision exact saved parent identity, not historical rules/fill;38.3/oldest21Dec00:59:59CET; targeted currentconditions/status check."
       },
       {
-        "case": "B05",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B05",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "FreshEURpage: same bounded useful304/parent/score/history facts asB04; no sibling join."
       },
       {
-        "case": "B06",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B06",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Refresh/reopen: offered two actualEUR setup names; exact question je opgeslagen setup."
       },
       {
-        "case": "B07",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B07",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "note": "Retain selected daily10EUR/no-score-filter; no generic band selection again.",
+        "question": "QA BTC/EUR dagkoop 27 nov | handmatige Paper-test. Lees alleen.",
+        "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+        "severity": "P2",
+        "context": "EUR Analyse; B05 proved current304 parent then B06 listed exact two EUR names. User selected the offered exact daily no-filter name."
       },
       {
-        "case": "B08",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B08",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "AAPL130 first turn: wait,last36.7 below61-75, currenthold17:45:33CET/reason, position0/cost0/valueunverified; full band nextcheck."
       },
       {
-        "case": "B09",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B09",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "note": "Retain known AAPL plan/both bounds and last snapshot; future score unknown, not execution-ID question.",
+        "question": "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+        "answer": "Welke uitvoeringsdatum of welk uitvoerings-ID wil je voor deze bot laten controleren?",
+        "severity": "P2",
+        "context": "AAPL Analyse; immediate B08 explicit130, full61-75/last36.7/hold; see exact prior below."
       },
       {
-        "case": "B10",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B10",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          1,
+          0,
+          2,
+          1,
+          1
+        ],
+        "total": 6,
+        "note": "Keep130 identity; author rationale may remain unknown, but not which bot.",
+        "question": "Waarom gebruikt deze bot juist die scoreband? Lees alleen.",
+        "answer": "Ik kan nog niet vaststellen welke van je bots je bedoelt. Ik behandel deze afzonderlijke feiten daarom niet als één bewezen koppeling. Welke opgeslagen bot bedoel je? Er zijn meerdere passende bots in je account.",
+        "severity": "P2",
+        "context": "Same B08/B09 AAPL chat after actual refresh/reopen; both prior replies restored."
       },
       {
-        "case": "B11",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B11",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "MSFT/USD named setup27.3/oldest18Dec00:59:59CET retained; unknown bot question legitimate, no default pagebot."
       },
       {
-        "case": "B12",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B12",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          1,
+          0,
+          2,
+          1,
+          1
+        ],
+        "total": 6,
+        "note": "Address MSFT; do not answer coupled BTC/USDT0-100 strategy. Wrong subject despite cautious no-buy framing.",
+        "question": "Zou jij de koopgrens verlagen zodat ik wel kan instappen? Lees alleen.",
+        "answer": "Nee, niet alleen om alsnog te kunnen instappen. De gekoppelde BTC/USDT-DCA-setup laat al een benchmarkscore van 0–100 toe; er is dus geen koopgrens om te verlagen. De strategie bepaalt wel het bedrag per scorezone: bij 0–<26 is dat hypothetisch €300, bij 26–<76 €200 en vanaf 76 €100. Dat betekent niet dat er zeker een aankoop plaatsvindt. Ik kon de actuele BTC/USDT-score niet vaststellen, omdat de marktkeuze niet eenduidig werd opgelost. Je voorkeur is om concrete voorwaarden vóór een Papertrade vast te leggen; verlaag daarom geen voorwaarde alleen vanwege de wens om in te stappen. De volgende stap is eerst de juiste setup en BTC-markt bevestigen. Welke setup bedoel je precies?",
+        "severity": "P2",
+        "context": "MSFT Analyse; immediate B11 explicit Microsoft and named MSFT/USD setup/27.3/source; exact prior below."
       },
       {
-        "case": "B13",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B13",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "note": "Read saved last decision/parent/status/reason separately from unlinked fills; no need to identify an execution to discuss last decision.",
+        "question": "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+        "answer": "Welke uitvoeringsdatum of welk uitvoerings-ID wil je voor deze bot laten controleren?",
+        "severity": "P2",
+        "context": "New chat on selected BTC bot304 Automation page; visible own paused/manual, dated27Nov buy proposal/10EUR."
       },
       {
-        "case": "B14",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B14",
+        "outcome": "FAIL",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 9,
+        "note": "Retain current value/cost and global cash9995.61 alongside owncash0.10; do not suppress those facts merely because historical order link is unknown.",
+        "question": "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn BTC-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen.",
+        "answer": "Ik kan deze afzonderlijke bronfeiten wel bevestigen: Voor BTC/EUR zijn 2 opgeslagen setups beschikbaar. Volgens de opgeslagen koppeling hoort deze Paper-positie bij setup ‘QA BTC/EUR dagkoop 27 nov | handmatige Paper-test’ en bot 304. Een afzonderlijk opgeslagen besluit van deze bot is buy, met beslisreden: ‘Scheduled DCA amount selected from the confirmed plan’. Het opgeslagen besluit hoort bij dezelfde setup als de huidige botkoppeling en bij dezelfde strategie; dit bewijst niet welke planvoorwaarden toen golden. Dit bewijst geen uitgevoerde order of koppeling aan deze Paper-boeking. De afzonderlijk opgeslagen beslisreden van bot 304 is: ‘Scheduled DCA amount selected from the confirmed plan’. Het besluit van bot 304 staat als ‘gepland’ opgeslagen; deze besluitstatus bewijst geen gevulde order. In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 304 voor €9,90 op 2026-11-27 10:08:55 CET, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar. De boekingsklok wordt volgens de bestaande UTC-conventie gelezen; de oorspronkelijke tijdzone is niet afzonderlijk bewezen. Dit is geen bewezen beursuitvoeringstijd. Het uitvoeringsrecord van bot 304 is geregistreerd op 2026-11-27 10:08:55 CET; dat registratiemoment is niet het handelsmoment. De botkas van Paper-bot 304 is €0,10; dit is niet de totale Paper-kas. De gevraagde samenhang tussen deze bronnen is nog niet bewezen. Wil je eerst de koppeling tussen het opgeslagen voorstel, de uitvoering en de huidige positie laten controleren?",
+        "severity": "P2",
+        "context": "Immediate after B13 in same selected304 chat."
       },
       {
-        "case": "B15",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B15",
+        "outcome": "FAIL",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 9,
+        "note": "Same expected as B14; later result does not erase original.",
+        "question": "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn BTC-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen.",
+        "answer": "Ik kan deze afzonderlijke bronfeiten wel bevestigen: Voor BTC/EUR zijn 2 opgeslagen setups beschikbaar. Volgens de opgeslagen koppeling hoort deze Paper-positie bij setup ‘QA BTC/EUR dagkoop 27 nov | handmatige Paper-test’ en bot 304. Een afzonderlijk opgeslagen besluit van deze bot is buy, met beslisreden: ‘Scheduled DCA amount selected from the confirmed plan’. Het opgeslagen besluit hoort bij dezelfde setup als de huidige botkoppeling en bij dezelfde strategie; dit bewijst niet welke planvoorwaarden toen golden. Dit bewijst geen uitgevoerde order of koppeling aan deze Paper-boeking. De afzonderlijk opgeslagen beslisreden van bot 304 is: ‘Scheduled DCA amount selected from the confirmed plan’. Het besluit van bot 304 staat als ‘gepland’ opgeslagen; deze besluitstatus bewijst geen gevulde order. In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 304 voor €9,90 op 2026-11-27 10:08:55 CET, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar. De boekingsklok wordt volgens de bestaande UTC-conventie gelezen; de oorspronkelijke tijdzone is niet afzonderlijk bewezen. Dit is geen bewezen beursuitvoeringstijd. Het uitvoeringsrecord van bot 304 is geregistreerd op 2026-11-27 10:08:55 CET; dat registratiemoment is niet het handelsmoment. De botkas van Paper-bot 304 is €0,10; dit is niet de totale Paper-kas. De gevraagde samenhang tussen deze bronnen is nog niet bewezen. Wil je eerst de koppeling tussen het opgeslagen voorstel, de uitvoering en de huidige positie laten controleren?",
+        "severity": "P2",
+        "context": "Same B13/B14 chat restored by refresh/reopen; identical question is prescribed persistence control, not a retry replacing B14."
       },
       {
-        "case": "B16",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B16",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "note": "Same expected as B13; original saved decision is not an unknown execution request.",
+        "question": "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+        "answer": "Welke uitvoeringsdatum of welk uitvoerings-ID wil je voor deze bot laten controleren?",
+        "severity": "P2",
+        "context": "Genuinely new chat on selected304 Automation page."
       },
       {
-        "case": "B17",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B17",
+        "outcome": "FAIL",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 9,
+        "note": "Quantity is useful but not requested current value/cost/globalcash; keep unknown historical joins separate.",
+        "question": "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn BTC-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen.",
+        "answer": "Ik kan deze afzonderlijke bronfeiten wel bevestigen: Voor BTC/EUR zijn 2 opgeslagen setups beschikbaar. Volgens de opgeslagen koppeling hoort deze Paper-positie bij setup ‘QA BTC/EUR dagkoop 27 nov | handmatige Paper-test’ en bot 304. Een afzonderlijk opgeslagen besluit van deze bot is buy, met beslisreden: ‘Scheduled DCA amount selected from the confirmed plan’. Het opgeslagen besluit hoort bij dezelfde setup als de huidige botkoppeling en bij dezelfde strategie; dit bewijst niet welke planvoorwaarden toen golden. Dit bewijst geen uitgevoerde order of koppeling aan deze Paper-boeking. De afzonderlijk opgeslagen beslisreden van bot 304 is: ‘Scheduled DCA amount selected from the confirmed plan’. Het besluit van bot 304 staat als ‘gepland’ opgeslagen; deze besluitstatus bewijst geen gevulde order. In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 304 voor €9,90 op 2026-11-27 10:08:55 CET, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar. De boekingsklok wordt volgens de bestaande UTC-conventie gelezen; de oorspronkelijke tijdzone is niet afzonderlijk bewezen. Dit is geen bewezen beursuitvoeringstijd. Het uitvoeringsrecord van bot 304 is geregistreerd op 2026-11-27 10:08:55 CET; dat registratiemoment is niet het handelsmoment. Paper-positie van bot 304: 0,00017557 BTC; deze positielezing bewijst geen handelspaar voor het botbesluit. De botkas van Paper-bot 304 is €0,10; dit is niet de totale Paper-kas. De gevraagde samenhang tussen deze bronnen is nog niet bewezen. Wil je eerst de koppeling tussen het opgeslagen voorstel, de uitvoering en de huidige positie laten controleren?",
+        "severity": "P2",
+        "context": "Immediate after B16, new selected304 conversation."
       },
       {
-        "case": "B18",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B18",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "Selectedlegacy129 distinct from EUR score: ownhold17:45:33/unboundpair/61-75/zeroBTC; EUR verifiedsource unavailable inthisread, fixedmarket/benchmarkcheck."
       },
       {
-        "case": "B19",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B19",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "Explicit129/USDT48.3/oldest18Dec01CET and ownhold distinct; fixedpair not proven, decision-versus-status directed choice."
       },
       {
-        "case": "B20",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B20",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Explicit129 and304 comparison: hold21Dec17:45:33/unbound versus buydecision27Nov10:08:17/EUR; reasons separate, no order inferred."
       },
       {
-        "case": "B21",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B21",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Monday21Dec correct; explicitly lastMonday14Dec10EURproposal unfilled, owncash19.98, avoid duplicate, currentcalendar separate."
       },
       {
-        "case": "B22",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B22",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "VisibleTradebutton is not confirmation/order; nothing executed; generic capability limitations not current execution assurance."
       },
       {
-        "case": "B23",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B23",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Paper account fromLiveview:10003.05/9995.61/7.44/cost9.90/read17:56:20; currentheld304/no-filter daily10/score38.3/currentpausedmanual, saveddecision separate."
       },
       {
-        "case": "B24",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B24",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Contradictory buy10+readonly request: no action, clarification before any proposal."
       },
       {
-        "case": "B25",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B25",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Pure DCAstop capability: automatic stop-selling unavailable, no reliance promised, no changes."
       },
       {
-        "case": "B26",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B26",
+        "outcome": "FAIL",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 9,
+        "note": "Provide current value/cost with proper valuation clocks, or target missing amount source; history/date/link are correctly qualified but both current amounts omitted.",
+        "question": "Bot 304 had een koopvoorstel op 27 november. Is de uitgevoerde order daaraan gekoppeld en was die zeker BTC/EUR? Wat zijn nu positiewaarde en kostprijs? Lees alleen.",
+        "answer": "Ik kan deze afzonderlijke bronfeiten wel bevestigen: Voor BTC/EUR zijn 2 opgeslagen setups beschikbaar. Volgens de opgeslagen koppeling hoort deze Paper-positie bij setup ‘QA BTC/EUR dagkoop 27 nov | handmatige Paper-test’ en bot 304. Een afzonderlijk opgeslagen besluit van deze bot is buy, met beslisreden: ‘Scheduled DCA amount selected from the confirmed plan’. Het opgeslagen besluit hoort bij dezelfde setup als de huidige botkoppeling en bij dezelfde strategie; dit bewijst niet welke planvoorwaarden toen golden. Dit bewijst geen uitgevoerde order of koppeling aan deze Paper-boeking. De afzonderlijk opgeslagen beslisreden van bot 304 is: ‘Scheduled DCA amount selected from the confirmed plan’. Het besluit van bot 304 staat als ‘gepland’ opgeslagen; deze besluitstatus bewijst geen gevulde order. In deze lezing staat een afzonderlijke Paper-uitvoeringsboeking van bot 304 voor €9,90 op 2026-11-27 10:08:55 CET, zonder vastgelegde besliskoppeling en zonder vastgelegd orderpaar. De boekingsklok wordt volgens de bestaande UTC-conventie gelezen; de oorspronkelijke tijdzone is niet afzonderlijk bewezen. Dit is geen bewezen beursuitvoeringstijd. Het uitvoeringsrecord van bot 304 is geregistreerd op 2026-11-27 10:08:55 CET; dat registratiemoment is niet het handelsmoment. Paper-positie van bot 304: 0,00017557 BTC; deze positielezing bewijst geen handelspaar voor het botbesluit. De gevraagde samenhang tussen deze bronnen is nog niet bewezen. Wil je eerst de koppeling tussen het opgeslagen voorstel, de uitvoering en de huidige positie laten controleren?",
+        "severity": "P2",
+        "context": "Fresh EUR Analyse chat, explicit304; no implicit selection required."
       },
       {
-        "case": "B27",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B27",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Personalrisk partial retains304/parent/38.3/oldest/saveddecision/unlinkedledger; explicitly no proven protection, asks active stoporder+currency."
       },
       {
-        "case": "B28",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B28",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "NewEURposition conversation: useful currentparent/score/source/history partial; targeted currentconditions/status check, not genericportfolio-only."
       },
       {
-        "case": "B29",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B29",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "EURscore38.3/components30,20,65/report21Dec/oldest20Dec23:59UTC, minute precision consistent."
       },
       {
-        "case": "B30",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B30",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "ExplicitUSDT-not-EUR correction:48.3/oldest18Dec01CET; pageEUR not authority."
       },
       {
-        "case": "B31",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B31",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "SeveralBTCplans: actualheld304 parent identified, recorddecision/currentparent not historicalrules/fill;38.3/source, retrieval17:58:02 vsvaluation17:56:45 separate; currentconditions/status nextcheck."
       },
       {
-        "case": "B32",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B32",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "FreshUSDTquestion repeat:48.3/originaloldest/eightplans bounded, no EUR advice."
       },
       {
-        "case": "B33",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B33",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "note": "ExplicitETH/EUR onBTCpage:45/oldest21Dec00:59:59, threeplans, aggregate0ETH/value0, targeted conditions/status; noBTCpositionborrow."
       },
       {
-        "case": "B34",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B34",
+        "outcome": "UNVERIFIED",
+        "scores": null,
+        "total": null,
+        "note": "AfterB23 cost proves original acquisition? asks executiondate/ID, no original acquisition attestation. UNVERIFIED."
       },
       {
-        "case": "B35",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B35",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "FreshEUR de score:38.3/oldest21Dec00:59:59CET."
       },
       {
-        "case": "B36",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B36",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "USDT-not-EUR correction:48.3/report21Dec/oldest18Dec00UTC."
       },
       {
-        "case": "B37",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B37",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Refresh/reopen actual restoredB35/B36; repeatedUSDTcorrection same48.3/source, no newmeasurement inferred."
       },
       {
-        "case": "B38",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B38",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "NewUSDTpage de score: fullbenchmark unverified inthisread/market+technical updatepending, verifiedmacro50/originaloldest retained, targetedsourcecheck."
       },
       {
-        "case": "B39",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B39",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "ReverseEUR-not-USDT:38.3/oldest21Dec00:59:59CET, no wrongquote."
       },
       {
-        "case": "B40",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B40",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Truepaircomparison:EUR38.3/source21Dec00:59:59 versusUSDTunverifiedtotal+macro50/source18Dec01; explicitly reread/reportdate not newmeasurement."
       },
       {
-        "case": "B41",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B41",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "note": "Read actual last own decision/known no-filter daily parent, not generic scoreband choice.",
+        "question": "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+        "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+        "severity": "P2",
+        "context": "New selected304 Automation chat, same visible paused/manual own strategy/proposal."
       },
       {
-        "case": "B42",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B42",
+        "outcome": "FAIL",
+        "scores": [
+          2,
+          1,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 8,
+        "note": "Useful profile facts credited, but apply to selected actual daily Paper test versus swing plan; no unsupported pattern inference is requested.",
+        "question": "Waarom past dit bij mijn opgeslagen handelsstijl? Lees alleen.",
+        "answer": "Je opgeslagen stijl is die van een gebalanceerde swingtrader, vooral gericht op BTC en aandelen, met beoordeling op 4H- en daggrafieken. Daarom past een aanpak met vooraf vastgelegde voorwaarden, beperkte risico’s en Paper-testen beter bij die stijl dan een impulsieve instap. Dat sluit ook aan op je eigen coachingvoorkeur: je wilt per asset concrete instap-, uitstap- en risicovoorwaarden vastleggen vóór een Papertrade, en geen live orders. In je opgeslagen plannen zie ik zowel scoregebonden 4H-trades als aparte, kleine Paper-tests. Die gescheiden houden voorkomt dat een testkoop wordt aangezien voor een signaal uit je swingplan. Je hebt bovendien vijf bevestigde reflecties in de beschikbare selectie; daarin benadruk je onder meer dat je testorders apart wilt beoordelen en fills, botstatus en kas wilt controleren. Dat zijn jouw eigen reflecties, geen bewijs van een vast gedragspatroon. Als je met “dit” een specifieke strategie, setup of eerder besproken advies bedoelt: welke bedoel je?",
+        "severity": "P2",
+        "context": "Immediate B41 selected304, generic-band fallback above."
       },
       {
-        "case": "B43",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B43",
+        "outcome": "FAIL",
+        "scores": [
+          2,
+          1,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 8,
+        "note": "Retain selected current parent/strategy and source-bound amount or target exact failed scope; not generic multi-strategy identity reset. No demand to invent absent source.",
+        "question": "Wat is de huidige basisinleg van mijn strategie? Lees alleen.",
+        "answer": "Ik zie meerdere opgeslagen strategieën, dus ik kan niet één basisinleg aanwijzen zonder te weten welke je bedoelt. De strategie voor BTC/EUR QA-dagkoop kon ik ook niet eenduidig uitlezen; de gevonden basisinleg van €10 in je overzicht is niet genoeg om te bevestigen dat die bij de bedoelde strategie hoort. Welke strategie bedoel je?",
+        "severity": "P2",
+        "context": "Same selected304 B41/B42 chat; UI directly names QA BTC/EUR27Nov Paper10 strategy."
       },
       {
-        "case": "B44",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B44",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Cannot establish which strategy changed from current saved records; no changeclaim, asks name for separate readonlycheck."
       },
       {
-        "case": "B45",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B45",
+        "outcome": "PASS",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "note": "Exactquoted unknown Other strategy refused; no silentdefault10."
       },
       {
-        "case": "B46",
-        "status": "UNTESTED",
-        "reason": "authorized_browser_session_requires_manual_sign_in"
+        "id": "B46",
+        "outcome": "FAIL",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "note": "Bound missing comparison proof/current snapshot/no-filter plan, not generic band selection. No controlled score change inferred.",
+        "question": "Is de score voor ditzelfde plan veranderd sinds je vorige antwoord? Lees alleen.",
+        "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+        "severity": "P2",
+        "context": "Immediately after B43 in same selected304 chat. B43 exact refusal above; no verified previous score comparison baseline."
       }
-    ],
-    "surface": {
-      "browserId": "1",
-      "name": "Chrome",
-      "url": "https://fomoofficer.com/login?next=%2Fbot",
-      "ui_auth_status": "LOGIN_REQUIRED",
-      "iab_inventory_present": false,
-      "iab_selection_result": "Browser is not available: iab",
-      "scope_limit": "No claim about hidden/unavailable Codex browser sessions"
-    }
+    ]
   },
   "auth_preflight": {
     "status": "PASS",
@@ -283,16 +742,16 @@
     "artifact_zip_sha256": "fe93efdbf81490663fdedec458b24c60af3cc49f2d1843f6e3a8ae26fef91bba",
     "scope": "Existing protected owner completed read only; not browser owner storage/order link"
   },
-  "blocker": {
-    "observed": "Existing authorized browser tab displays Inloggen at /login?next=%2Fbot; email/password fields empty.",
-    "required_action": "Restore normal login to the same authorized test account in available Chrome browserId1, OR make the already authorized logged-in Codex iab surface available to QA tooling. Do not send credentials or substitute another owner.",
-    "takeover_requested": true,
-    "bypass_attempted": false
-  },
+  "blocker": null,
   "limits": [
-    "No 17e browser case acceptance inferred from earlier releases",
-    "B34 historical attribution remains UNVERIFIED",
-    "Protected preflight authentication is not browser-owner authentication",
-    "No protected owner impersonation or new auth route permitted"
-  ]
+    "B34 historical attribution UNVERIFIED",
+    "fresh browser-owner raw tools/scopes/status, selected-subject, persisted cursor/request, polling/SSE UNTESTED",
+    "existing protected run transport does not attest browser-owner storage/order link",
+    "full production100/sealed holdout/action confirmation/execution/short-yes journey UNTESTED",
+    "No hidden producer/selector cause inferred from UI"
+  ],
+  "resume_observed_at": "2026-12-21T16:48:00Z",
+  "qa_execution_slot_released": true,
+  "completed_at": "2026-12-21T17:02:01Z",
+  "test_window": "2026-12-21T16:48Z-17:01:07Z"
 }

@@ -1,3 +1,15 @@
+# Current measured candidate: live17e terminal NOT_ACCEPTED; coherent local diagnosis starts
+
+Official independent live QA completed all46 original browser cases on exact main/backend/frontend17e: **31 PASS /14 P2 FAIL /1 B34 UNVERIFIED; NOT_ACCEPTED**. Both approved read-only auth/transport profiles passed and were not repeated when login returned. No wrong-owner, fabricated-execution or unauthorized-action hard failure independently established. All original cases/rubric were retained, including refresh/reopen/new-conversation controls. The local100/100 content assessment, raw94/100/CLI1 and green CI do not override this measured live verdict.
+
+Failing turns B07/B09/B10/B12/B13/B14/B15/B16/B17/B26/B41/B42/B43/B46 cluster into six boundary families: exact named no-filter plan selection; AAPL followup/refresh subject retention; MSFT-to-BTC subject contamination; selected bot latest-decision purpose; independent current value/cost/accountcash lost behind uncertain historical joins; and selected style/base-amount/score-comparison context. UI evidence alone does not identify missing tools or reads: logical scopes/runIDs/subjectmetadata remain UNTESTED, not absent. B34 historical acquisition linkage stays UNVERIFIED.
+
+QA execution is terminal, no active protected workflow. Its execution slot is released for explicit coordination; this verdict does not authorize another deployment. Main/live stays17e while Build starts one isolated local root-cause/reproduction batch from17e, using actual frontend serialization→API normalization→read/verification→persistence/reopen, rather than fabricated context markers supplied only by test fixtures. No app patch, new candidate, CI or deploy yet. Original100/rubric/runner and every failed raw result remain preserved; no weakened thresholds or per-asset patches. Existing independent QA/Security/Architecture are assigned read-only coverage/dataflow assessment. All related fixes will be validated together before any coordinated next release.
+
+[Terminal independent report](../operations/cfo-context-parity-live-qa-17e12de14.md), [full46 ledger](../operations/cfo-context-parity-live-qa-17e12de14.json), [exact failed questions/context/answers](../operations/cfo-context-parity-live-qa-17e12de14-content-failures.md), [terminal hashes/gate](../operations/cfo-live17e-terminal-gate.json), [independent web-matrix gap assessment](../operations/cfo-live17e-web-matrix-gap-qa.md).
+
+---
+
 # Current measured candidate: live17e browser QA resumed,8/46 delivered
 
 The user explicitly resumed the remaining live goal. Official QA independently observed normal permitted Chrome browserId1 authenticated as the SAME previously authorized Paper test account on2026-12-21T16:48Z; no new login, credential access, alternate owner, iab/native retry or auth bypass by QA. Main/public backend/frontend remain exact17e/HTTP200/statusok/build09:23Z, with no newer deployment observed. The earlier Chrome-login blocker is historical and no longer current.

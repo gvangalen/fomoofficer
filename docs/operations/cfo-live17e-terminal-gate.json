@@ -1,0 +1,44 @@
+{
+  "release_sha": "17e12de1491185be29f0c57d16ccd7429caf9591",
+  "pr": 1793,
+  "product_verdict": "NOT_ACCEPTED",
+  "browser_executed": 46,
+  "pass": 31,
+  "p2_fail": 14,
+  "unverified": 1,
+  "failed_cases": [
+    "B07",
+    "B09",
+    "B10",
+    "B12",
+    "B13",
+    "B14",
+    "B15",
+    "B16",
+    "B17",
+    "B26",
+    "B41",
+    "B42",
+    "B43",
+    "B46"
+  ],
+  "historical_unverified": "B34",
+  "auth_preflight": {
+    "run": 50770018702,
+    "status": "PASS"
+  },
+  "existing_run_transport_audit": {
+    "run": 50771197051,
+    "status": "PASS"
+  },
+  "source_tools_scopes_runids": "UNTESTED not absent",
+  "qa_execution_complete": true,
+  "qa_execution_slot_released": true,
+  "deployment_acceptance": false,
+  "files_sha256": {
+    "cfo-context-parity-live-qa-17e12de14.md": "800d519e092dc0c425a53900af6e354c0450fab7449ade0f12cf3087a1f94077",
+    "cfo-context-parity-live-qa-17e12de14.json": "1d643ee2933cd4053f893f06929bbba7ab146723be30a690ca0fe355ae905d66",
+    "cfo-context-parity-live-qa-17e12de14-content-failures.md": "b9bef95ae8ac42dbba07c2fa43f821bf50435d77324ba25f20e98da367669dc6",
+    "cfo-live17e-web-matrix-gap-qa.md": "068d713220ec232c428499ab2f9666a54391fd340b16d249e214264566af6be0"
+  }
+}
