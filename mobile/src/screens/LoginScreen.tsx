@@ -136,7 +136,7 @@ export function LoginScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
         style={styles.keyboard}
       >
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
