@@ -1,3 +1,11 @@
+# Current measured candidate: frozen11ddd whole-question/time boundary blocked
+
+Clean `11ddd3c6003d0d891af75de66dc5b5bf82f22ed5` passed 129 focused, 25 plan-price, 2,351 CFO and 1,229 existing runtime tests. The simple current quote is now source-canonical and Security clears that bounded money-role scope. QA nevertheless rejects overall clearance: a correct quote-only draft is marked complete for a quote-plus-basis question, and a 20-Dec observation can be completed as the answer to an 18-Dec quote question. Declining the narrow canonical route must not allow a partial or wrong-time raw fallback. A fully isolated shared whole-question/time successor is assigned. No new full gates/provider/CI/deploy started for11ddd.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-11ddd3c60.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-11ddd3c60.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozenec38 unresolved USD-role source boundary blocked
 
 Clean `ec38e2ebfe6e4bc383badf8d86c651c9f32359c7` passed 25 plan-price, 2,343 CFO and 1,229 existing runtime tests. The original fixture now uses one consistent observation instant in both existing as_of aliases, matching independently verified actual producer semantics; all original assertions remain. Security cleared explicit-label quote/level source checks, but QA rejects overall clearance: `AAPL/USD staat op $10`/noteert/handelt op/= can still borrow strategy base10 despite actual marketquote80 when optional portfolio is absent. Unmapped USD roles fall through to global numeric grounding. A new fully isolated positive-role/canonical-price successor is assigned; no full gates/provider/CI/deploy started for ec38.
