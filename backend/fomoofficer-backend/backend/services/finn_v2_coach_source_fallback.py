@@ -1263,6 +1263,10 @@ def render_coach_source_fallback(
                 and (portfolio_bot_id is None or type(bot.get("bot_id")) is int and bot["bot_id"] == portfolio_bot_id)
                 and _money(bot.get("paper_cash_eur")) is not None
             ]
+            valuation = (_paper_bot_valuation_certificate(_all_portfolio_views(evidence), portfolio_bot_id)
+                         if portfolio_bot_id is not None else None)
+            stored_value = (_paper_bot_last_calculated_certificate(_all_portfolio_views(evidence), portfolio_bot_id)
+                            if portfolio_bot_id is not None and valuation is None else None)
             for bot, name, amount, quantity in bot_cash:
                 if re.search(r"\b(?:botbudget|budgetlimiet|botbudgetlimiet)\b", question, re.I):
                     budget = _money(bot.get("budget_total_eur"))
@@ -1276,8 +1280,9 @@ def render_coach_source_fallback(
                              + (f"{quantity} {asset} open." if quantity is not None else
                                 "geen verifieerbare hoeveelheid uitgelezen."))
                 if re.search(r"\b(?:positiewaarde|(?:huidige|actuele)\s+waarde|marktwaarde)\b", question, re.I):
-                    valuation = _paper_bot_valuation_certificate(_all_portfolio_views(evidence), bot.get("bot_id"))
-                    value = valuation[0] if valuation else None
+                    if portfolio_bot_id is None:
+                        valuation = _paper_bot_valuation_certificate(_all_portfolio_views(evidence), bot.get("bot_id"))
+                    value = valuation[0] if valuation else stored_value[0] if stored_value else None
                     value_label = "laatst berekende positiewaarde" if portfolio_bot_id is not None else "huidige positiewaarde"
                     lines.append(f"- {name} {value_label} (Paper): "
                                  + (f"€{value}." if value is not None else "niet beschikbaar; een actuele waardering ontbreekt."))
@@ -1308,7 +1313,8 @@ def render_coach_source_fallback(
                         for bot in portfolio.get("bots") or [])
             )
             if portfolio_bot_id is not None:
-                valued = _source_moment(portfolio.get("valuation_as_of"), user_time_zone)
+                valued = _source_moment(
+                    (valuation[1] if valuation else stored_value[1] if stored_value else None), user_time_zone)
                 lines.append(f"Waarderingsmoment: {valued}." if valued else
                              "Waarderingsmoment onbekend; dit bedrag bewijst geen actuele waardering.")
                 lines.append(f"Portefeuille uitgelezen op {at}." if at else "Uitleesmoment onbekend.")
@@ -1716,6 +1722,73 @@ def _account_snapshot_facts(data):
     return facts
 
 
+def _aware_utc(value):
+    try:
+        instant = value if isinstance(value, datetime) else datetime.fromisoformat(
+            str(value).replace("Z", "+00:00"))
+        if instant.tzinfo is None or instant.utcoffset() is None:
+            return None
+        return instant.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _paper_bot_last_calculated_certificate(portfolios, bot_id):
+    """A stored EUR amount without a current-value or clock claim.
+
+    This is used only by the explicitly labelled last-calculated readback.
+    A missing legacy actor clock is unknown; an explicitly unavailable actor
+    or a changed actor/value/source role cannot acquire authority from cash,
+    the account minimum, or a later retrieval time.
+    """
+    observations = []
+    for data in portfolios:
+        if not isinstance(data, dict):
+            return None
+        for bot in data.get("bots") or []:
+            if isinstance(bot, dict) and bot.get("bot_id") == bot_id:
+                observations.append((data, bot))
+    if not observations:
+        return None
+    value, roles, moments = None, None, []
+    for data, bot in observations:
+        if (bot.get("is_live") is not False or bot.get("valuation_available") is not True
+                or bot.get("valuation_status") not in (None, "available")):
+            return None
+        account_status = data.get("valuation_status")
+        account_available = data.get("valuation_available")
+        if (account_status not in (None, "available", "missing_price")
+                or (account_available is False and account_status != "missing_price")
+                or (account_status == "missing_price" and account_available is not False)):
+            return None
+        amount = _money(bot.get("position_value_eur"))
+        if amount is None or Decimal(amount.replace(",", ".")) < 0:
+            return None
+        current_roles = (bot.get("symbol"), bot.get("setup_id"), bot.get("strategy_id"),
+                         bot.get("price_quote_currency"), bot.get("price_as_of"),
+                         bot.get("fx_as_of"), bot.get("fx_eur_per_unit"))
+        if value is not None and (amount != value or current_roles != roles):
+            return None
+        value, roles = amount, current_roles
+        price_at = _aware_utc(bot.get("price_as_of"))
+        fx_at = (_aware_utc(bot.get("fx_as_of"))
+                 if str(bot.get("price_quote_currency") or "").upper() != "EUR" else None)
+        read_at = _aware_utc(data.get("read_at"))
+        if ((price_at and read_at and price_at > read_at)
+                or (fx_at and read_at and fx_at > read_at)):
+            return None
+        quote_currency = str(bot.get("price_quote_currency") or "").upper()
+        observed = None
+        if read_at is not None and price_at is not None:
+            if quote_currency == "EUR":
+                observed = price_at
+            elif quote_currency in {"USD", "USDT"} and fx_at is not None:
+                observed = min(price_at, fx_at)
+        moments.append(observed)
+    moment = moments[0] if moments and all(item == moments[0] for item in moments) else None
+    return value, moment.isoformat() if moment else None
+
+
 def _paper_bot_valuation_certificate(portfolios, bot_id):
     """Prove one bot's EUR value from every completed view that shows it.
 
@@ -1732,19 +1805,37 @@ def _paper_bot_valuation_certificate(portfolios, bot_id):
                 observations.append((data, bot))
     if not observations:
         return None
-    values, moments, modes = set(), set(), set()
+    values, moments, modes, source_roles = set(), set(), set(), set()
     for data, bot in observations:
         if (bot.get("valuation_available") is not True
                 or bot.get("valuation_status") not in (None, "available")
                 or bot.get("is_live") is not False):
             return None
         value = _money(bot.get("position_value_eur"))
-        if value is None:
+        if value is None or Decimal(value.replace(",", ".")) < 0:
             return None
+        read_at = _aware_utc(data.get("read_at"))
+        price_at = _aware_utc(bot.get("price_as_of"))
+        quote_currency = str(bot.get("price_quote_currency") or "").upper()
+        fx_at = (_aware_utc(bot.get("fx_as_of")) if quote_currency != "EUR" else None)
+        try:
+            fx_factor = Decimal(str(bot.get("fx_eur_per_unit"))) if quote_currency != "EUR" else Decimal(1)
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+        if (read_at is None or price_at is None or price_at > read_at
+                or quote_currency not in {"EUR", "USD", "USDT"}
+                or (quote_currency != "EUR" and (fx_at is None or fx_at > read_at))
+                or not fx_factor.is_finite() or fx_factor <= 0):
+            return None
+        # EUR position_value_eur uses the actor's own observed price and FX.
+        # The account clock is the minimum over all held bots and may belong
+        # to a different position; read_at only bounds the observation.
+        moment = min(price_at, fx_at).isoformat() if fx_at else price_at.isoformat()
+        source_roles.add((quote_currency, price_at, fx_at, fx_factor,
+                          str(bot.get("source_price_as_of") or "")))
         account_valued = (data.get("valuation_available") is True
                           and data.get("valuation_status") in (None, "available"))
         if account_valued:
-            moment = data.get("valuation_as_of")
             modes.add("account")
         else:
             # The actual portfolio producer can leave the ACCOUNT total
@@ -1767,25 +1858,11 @@ def _paper_bot_valuation_certificate(portfolios, bot_id):
                     or global_data.get("current_position_value") is not None
                     or not siblings):
                 return None
-            moment = bot.get("price_as_of")
-            if not moment:
-                return None
-            from datetime import datetime, timezone
-            try:
-                price_at = datetime.fromisoformat(str(moment).replace("Z", "+00:00"))
-                if price_at.tzinfo is None:
-                    return None
-                if str(bot.get("price_quote_currency") or "").upper() != "EUR":
-                    fx_at = datetime.fromisoformat(str(bot.get("fx_as_of") or "").replace("Z", "+00:00"))
-                    if fx_at.tzinfo is None:
-                        return None
-                    moment = min(price_at, fx_at).astimezone(timezone.utc).isoformat()
-            except ValueError:
-                return None
             modes.add("actor")
         values.add(value)
         moments.add(moment)
-    if len(values) != 1 or len(moments) != 1 or len(modes) != 1:
+    if (len(values) != 1 or len(moments) != 1 or len(modes) != 1
+            or len(source_roles) != 1):
         return None
     return next(iter(values)), next(iter(moments))
 

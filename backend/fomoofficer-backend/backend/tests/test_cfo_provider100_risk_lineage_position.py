@@ -303,6 +303,61 @@ def test_selected_bot_value_survives_unpriced_other_held_bot_without_account_tot
     assert "nu €8,00 waard" not in answer(no_missing_held_sibling).text
 
 
+@pytest.mark.parametrize("field,bad", [
+    ("price_as_of", None), ("price_as_of", "not-a-time"),
+    ("price_as_of", "2099-12-21T06:24:41+00:00"),
+    ("fx_as_of", None), ("fx_as_of", "2099-12-21T06:26:41+00:00"),
+    ("fx_eur_per_unit", 0), ("fx_eur_per_unit", float("nan")),
+])
+def test_current_actor_value_needs_own_valid_clock_and_positive_fx(field, bad):
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    for item in source_rows(turn, "read_portfolio"):
+        next(bot for bot in item["data"]["bots"] if bot["bot_id"] == 12714)[field] = bad
+    result = answer(turn)
+    assert "nu €8,00 waard" not in result.text
+    assert "Waarderingsbronmoment voor deze positiewaarde" not in result.text
+
+
+def test_actor_clock_is_independent_of_older_sibling_account_minimum():
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    for item in source_rows(turn, "read_portfolio"):
+        account = item["data"]
+        account["valuation_as_of"] = "2026-12-21T04:00:00+00:00"
+        account["global"].update(total_equity=753.0,
+            current_position_value=13.0, invested_value=15.0)
+        sibling = next(bot for bot in account["bots"] if bot["bot_id"] == 12715)
+        sibling.update(position_qty=0.1, position_value_eur=5.0,
+            invested_eur=5.0, price_quote_currency="EUR",
+            price_as_of="2026-12-21T04:00:00+00:00",
+            valuation_available=True, valuation_status="available")
+    result = answer(turn)
+    assert result.status == "completed", (result.reason, result.text)
+    assert "nu €8,00 waard tegenover €10,00 kostprijs" in result.text
+    assert "Waarderingsbronmoment voor deze positiewaarde: 2026-12-21 07:24:41 CET" in result.text
+    assert "Waarderingsbronmoment voor deze positiewaarde: 2026-12-21 05:00:00 CET" not in result.text
+
+
+def test_missing_global_clock_preserves_actor_only_but_changed_same_actor_fx_fails():
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    for item in source_rows(turn, "read_portfolio"):
+        item["data"]["valuation_as_of"] = None
+    assert "nu €8,00 waard" in answer(turn).text
+    for item in source_rows(turn, "read_portfolio"):
+        item["data"]["valuation_as_of"] = "not-an-instant"
+    assert "nu €8,00 waard" in answer(turn).text
+    source_rows(turn, "read_portfolio")[1]["data"]["bots"][0]["fx_eur_per_unit"] = 0.8
+    assert "nu €8,00 waard" not in answer(turn).text
+
+
+def test_same_effective_actor_time_does_not_hide_changed_fx_observation():
+    turn = deepcopy(CASES["shared_owner_aapl_choice_continuation"])
+    # The price remains the older observation in every row. The differing FX
+    # source clock still makes the repeated official valuation incoherent.
+    source_rows(turn, "read_portfolio")[1]["data"]["bots"][0]["fx_as_of"] = (
+        "2026-12-21T06:26:42+00:00")
+    assert "nu €8,00 waard" not in answer(turn).text
+
+
 def test_assetless_style_followup_uses_verified_prior_setup_and_fresh_risk_roles():
     turn = deepcopy(CASES["crypto_bot_first_turn"])
     source_rows(turn, "read_linked_bot")[0]["data"]["risk_profile"] = "balanced"

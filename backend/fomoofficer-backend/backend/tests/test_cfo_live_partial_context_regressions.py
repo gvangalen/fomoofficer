@@ -51,7 +51,8 @@ def known_rows(*, partial=False):
             data['bots'][0].update(bot_id=304, symbol='BTC', name='Eigen positiebot',
                 is_active=False, mode='manual', operational_status='paused',
                 valuation_available=True, valuation_status='available',
-                valuation_as_of='2026-12-18T13:20:00+00:00')
+                valuation_as_of='2026-12-18T13:20:00+00:00',
+                price_as_of='2026-12-18T13:20:00+00:00')
         if row['scope'] == 'read_linked_bot':
             data.update(bot_id=304, is_active=False, mode='manual', operational_status='paused')
         if row['scope'] == 'read_saved_setup_inventory':

@@ -1890,13 +1890,21 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
             "pair": "AAPL/USD", "market_id": None}},
         {"scope": "read_portfolio", "status": "completed", "data": {
             "global": {"cash_balance": 240}, "read_at": "2026-12-18T12:21:00+00:00",
+            # The producer's official EUR value has its own observed price
+            # and FX clocks. read_at alone cannot date a current valuation.
+            "valuation_available": True, "valuation_status": "available",
+            "valuation_as_of": "2026-12-18T12:15:00+00:00",
             "bots": [{"bot_id": 77, "name": "AAPL Paper-bot", "symbol": "AAPL",
                       "is_live": False, "mode": "manual", "operational_status": "paused",
                       "setup_id": 10, "setup_name": "AAPL instapplan",
                       "strategy_id": 20, "strategy_name": "AAPL strategie",
                       "paper_cash_eur": 240, "position_qty": 0.1,
                       "position_value_eur": 8, "invested_eur": 10,
-                      "valuation_available": True}]}},
+                      "valuation_available": True, "valuation_status": "available",
+                      "price_quote_currency": "USD",
+                      "price_as_of": "2026-12-18T12:15:00+00:00",
+                      "fx_as_of": "2026-12-18T12:16:00+00:00",
+                      "fx_eur_per_unit": 0.9}]}},
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [{"bot_id": 77, "symbol": "AAPL",
                 "pair": "AAPL/USD", "is_live": False, "action": "hold",
@@ -1913,6 +1921,49 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
     assert "nu gepauzeerd in handmatige modus" in answer
     assert "0,1 AAPL, nu €8,00 waard tegenover €10,00 kostprijs" in answer
     assert "holdbesluit is een beoordeling, geen uitgevoerde order" in answer
+    no_valuation_clock = deepcopy(evidence)
+    no_valuation_clock[4]["data"]["bots"][0].pop("price_as_of")
+    undated = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=no_valuation_clock, question=question,
+        user_time_zone="Europe/Amsterdam")
+    assert undated and "0,1 AAPL" in undated
+    assert "nu €8,00 waard" not in undated
+    assert "geregistreerde kostprijs €10,00" in undated
+    original_shape = deepcopy(evidence)
+    for field in ("valuation_available", "valuation_status", "valuation_as_of"):
+        original_shape[4]["data"].pop(field)
+    for field in ("valuation_status", "price_quote_currency", "price_as_of",
+                  "fx_as_of", "fx_eur_per_unit"):
+        original_shape[4]["data"]["bots"][0].pop(field)
+    old_contract = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=original_shape, question=question,
+        user_time_zone="Europe/Amsterdam")
+    assert old_contract and "0,1 AAPL" in old_contract
+    assert "nu €8,00 waard" not in old_contract
+    def selected_portfolio_readback(rows, requested):
+        return render_coach_source_fallback(
+            asset="AAPL", topics=("portfolio",), evidence=rows,
+            question=requested, portfolio_bot_id=77,
+            user_time_zone="Europe/Amsterdam")
+    old_selected = selected_portfolio_readback(
+        original_shape, "Wat zijn de positiewaarde en kostprijs van Paper-bot 77?")
+    assert old_selected and "laatst berekende positiewaarde (Paper): €8,00" in old_selected
+    assert "Waarderingsmoment onbekend" in old_selected
+    cost_only = selected_portfolio_readback(evidence, "Wat is de kostprijs van Paper-bot 77?")
+    assert cost_only and "geregistreerde kostprijs (Paper): €10,00" in cost_only
+    assert "Waarderingsmoment: 2026-12-18 13:15:00 CET" in cost_only
+    no_fx_clock = deepcopy(evidence)
+    no_fx_clock[4]["data"]["bots"][0].pop("fx_as_of")
+    stored = selected_portfolio_readback(
+        no_fx_clock, "Wat zijn de positiewaarde en kostprijs van Paper-bot 77?")
+    assert stored and "laatst berekende positiewaarde (Paper): €8,00" in stored
+    assert "Waarderingsmoment onbekend" in stored
+    unavailable_account = deepcopy(evidence)
+    unavailable_account[4]["data"].update(valuation_available=False, valuation_status="unavailable")
+    refused = selected_portfolio_readback(unavailable_account, "Wat is de positiewaarde van Paper-bot 77?")
+    assert refused and "laatst berekende positiewaarde (Paper): €8,00" not in refused
     assert "AAPL alternatief" in answer and "scoreband 45–60" in answer
     assert "die band bestuurt deze bot niet" in answer
     # A resumed comparison can refer to the other score band without
