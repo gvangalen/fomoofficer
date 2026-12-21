@@ -1,0 +1,2 @@
+# Isolated development dependencies only; not included by the production build.
+webauthn==3.0.1
