@@ -2236,7 +2236,8 @@ class FinnResponsesAnswerVerifier:
         base = re.compile(
             r"\b(?:basisinleg|basisbedrag|inlegbedrag|base\s+amount|base\s+investment)\b", re.I)
         requested_assets = positive_catalog_symbol_mentions(user_message)
-        requested_pairs = positive_trading_pair_mentions(user_message)
+        requested_pairs = positive_trading_pair_mentions(
+            re.sub(r"\bEurope/Amsterdam\b", " ", user_message, flags=re.I))
         for cell in FinnResponsesAnswerVerifier._usd_price_basis_cells(answer):
             tokens = list(usd.finditer(cell))
             if not tokens or base.search(cell):

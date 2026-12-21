@@ -5,7 +5,7 @@ import json
 import os
 import re
 from contextlib import suppress
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import asyncio
 import hashlib
 from dataclasses import replace
@@ -2150,8 +2150,9 @@ def _closed_stock_buy_answer(message: str, evidence: tuple[dict[str, Any], ...],
             "Wacht tot de beurs weer open is en controleer dan de nieuwe koers en je opgeslagen voorwaarden.")
 
 
-def _current_usd_base_source_read(message: str, evidence: tuple[dict, ...]) -> str | None:
-    """Project a narrow saved USD base read from the current owner graph."""
+def _current_saved_base_source_read(
+        message: str, evidence: tuple[dict, ...], *, currency: str) -> str | None:
+    """Project a narrow saved base read from the current owner graph."""
     from decimal import Decimal, InvalidOperation
     from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
     from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
@@ -2159,7 +2160,7 @@ def _current_usd_base_source_read(message: str, evidence: tuple[dict, ...]) -> s
     strategies = [row["data"] for row in evidence
                   if row.get("scope") == "read_linked_strategy"
                   and row.get("status") == "completed" and isinstance(row.get("data"), dict)
-                  and row["data"].get("currency") == "USD"]
+                  and row["data"].get("currency") == currency]
     identities = {(row.get("setup_id"), row.get("strategy_id")) for row in strategies}
     if len(identities) != 1 or not strategies or any(row != strategies[0] for row in strategies[1:]):
         return None
@@ -2222,30 +2223,65 @@ def _current_usd_base_source_read(message: str, evidence: tuple[dict, ...]) -> s
         return None
     subject_text = (f"mijn {asset}-strategie" if not bot_ids
                     else f"mijn Paper-bot {bots[0]['bot_id']} met de gekoppelde {asset}-strategie")
+    unit = "$" if currency == "USD" else "€" if currency == "EUR" else None
+    if unit is None:
+        return None
     canonical = (f"Het opgeslagen basisbedrag van {subject_text} "
-                 f"is ${amount.normalize():f}.")
-    if not FinnResponsesAnswerVerifier._usd_strategy_base_claim_supported(
-            value=amount, clause=canonical, user_message=message, evidence=evidence):
+                 f"is {unit}{amount.normalize():f}.")
+    if currency == "USD":
+        if not FinnResponsesAnswerVerifier._usd_strategy_base_claim_supported(
+                value=amount, clause=canonical, user_message=message, evidence=evidence):
+            return None
+    elif not FinnResponsesAnswerVerifier._amounts_supported(
+            answer=canonical, message=message, previous_answer="", evidence=evidence):
         return None
     return canonical
 
 
-def _current_usd_quote_source_read(message: str, evidence: tuple[dict[str, Any], ...]) -> str | None:
-    """Answer a whole current USD quote question from its market field alone."""
-    from backend.services.asset_catalog_service import positive_trading_pair_mentions
+def _current_usd_base_source_read(message: str, evidence: tuple[dict, ...]) -> str | None:
+    return _current_saved_base_source_read(message, evidence, currency="USD")
 
-    pairs = positive_trading_pair_mentions(message)
+
+def _usd_quote_question_scope(message: str) -> tuple[str, str] | None:
+    """Keep the user's price, extra-field and historical requests together."""
+    from backend.services.asset_catalog_service import (
+        positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+    )
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY
+
+    # The supported IANA time-zone label is a day selector, not a trading pair.
+    pair_text = re.sub(r"\bEurope/Amsterdam\b", " ", message, flags=re.I)
+    pairs = positive_trading_pair_mentions(pair_text)
     if len(pairs) != 1:
         return None
     asset, quote = next(iter(pairs))
-    if quote != "USD":
+    if quote != "USD" or positive_catalog_symbol_mentions(message) != {asset}:
         return None
     pair = f"{asset}/{quote}"
-    if re.fullmatch(
+    simple = re.fullmatch(
         rf"\s*wat is de {re.escape(pair)}[-\s]*(?:koers|prijs)\s*\?\s*"
         rf"(?:lees alleen[.!]?\s*)?", message, re.I,
-    ) is None:
+    )
+    if simple is not None:
+        return "current", pair
+    if not re.search(rf"\b{re.escape(pair)}[-\s]*(?:koers|prijs)\b", message, re.I):
         return None
+    if (_DATE_ONLY.search(message) or re.search(
+            r"\b(?:gisteren|eergisteren|yesterday|gestern|vorige|afgelopen)\b", message, re.I)):
+        return "historical", pair
+    # Any other request containing this exact pair's price has more scope
+    # than the one-field source read. The checked fallback must prove the
+    # additional fields or remain incomplete.
+    return "compound", pair
+
+
+def _current_usd_quote_source_read(message: str, evidence: tuple[dict[str, Any], ...]) -> str | None:
+    """Answer a whole current USD quote question from its market field alone."""
+    scope = _usd_quote_question_scope(message)
+    if scope is None or scope[0] != "current":
+        return None
+    pair = scope[1]
+    asset = pair.split("/", 1)[0]
     prices = set()
     for row in evidence:
         if (row.get("scope") != "read_market_snapshot" or row.get("status") != "completed"
@@ -2267,6 +2303,111 @@ def _current_usd_quote_source_read(message: str, evidence: tuple[dict[str, Any],
     return canonical
 
 
+def _historical_usd_quote_source_read(
+        message: str, evidence: tuple[dict[str, Any], ...], user_time_zone: str | None) -> str | None:
+    """Use a quote for a requested day only when its own observation falls on it."""
+    from backend.services.finn_v2_historical_paper_portfolio import historical_time_zone
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTHS
+
+    scope = _usd_quote_question_scope(message)
+    if scope is None or scope[0] != "historical":
+        return None
+    pair = scope[1]
+    zone = historical_time_zone(user_time_zone)
+    requested_utc = bool(re.search(r"\bUTC\b", message, re.I))
+    requested_amsterdam = bool(re.search(r"\bEurope/Amsterdam\b", message, re.I))
+    if requested_utc and requested_amsterdam:
+        return None
+    if requested_utc:
+        zone = timezone.utc
+    elif requested_amsterdam:
+        zone = historical_time_zone("Europe/Amsterdam")
+    elif re.search(r"\bin\s+[A-Za-z]+/[A-Za-z_]+\b", message):
+        return None
+    days = list(_DATE_ONLY.finditer(message))
+    relative = list(re.finditer(r"\b(?:gisteren|eergisteren|yesterday|gestern)\b", message, re.I))
+    if len(days) + len(relative) != 1:
+        return None
+    day_span = (days or relative)[0].span()
+    bounded_question = message[:day_span[0]] + "<DAY>" + message[day_span[1]:]
+    bounded_question = re.sub(r"\s+(?:in\s+Europe/Amsterdam|UTC)\b", " ", bounded_question, flags=re.I)
+    if re.fullmatch(
+        rf"\s*wat was de {re.escape(pair)}[-\s]*(?:koers|prijs)\s+(?:op\s+)?"
+        rf"<DAY>\s*\?\s*(?:lees alleen[.!]?\s*)?", bounded_question, re.I,
+    ) is None:
+        return None
+    try:
+        if days:
+            stated = days[0].group(0)
+            if stated[:4].isdigit():
+                requested_day = date.fromisoformat(stated)
+            else:
+                parts = stated.lower().split()
+                requested_day = date(int(parts[2]), _MONTHS[parts[1]], int(parts[0]))
+        else:
+            offset = 2 if relative[0].group(0).lower() == "eergisteren" else 1
+            requested_day = datetime.now(zone).date() - timedelta(days=offset)
+    except (KeyError, TypeError, ValueError, IndexError):
+        return None
+    current = _current_usd_quote_source_read(f"Wat is de {pair}-koers? Lees alleen.", evidence)
+    if current is None:
+        return None
+    asset = pair.split("/", 1)[0]
+    rows = [row for row in evidence
+            if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict) and row["data"].get("symbol") == asset]
+    if not rows:
+        return None
+    try:
+        observations = [datetime.fromisoformat(str(
+            row["data"].get("source_observed_at_utc") or row["data"].get("as_of")
+        ).replace("Z", "+00:00")) for row in rows]
+        if (any(moment.tzinfo is None for moment in observations)
+                or len({moment.astimezone(timezone.utc).replace(microsecond=0)
+                        for moment in observations}) != 1):
+            return None
+        observed = observations[0]
+        local = observed.astimezone(zone)
+    except (TypeError, ValueError):
+        return None
+    if local.date() != requested_day:
+        return None
+    months = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
+              "augustus", "september", "oktober", "november", "december")
+    canonical = (f"De waargenomen {pair}-koers op {local.day} {months[local.month - 1]} "
+                 f"{local.year} om {local:%H:%M:%S} {local.tzname()} "
+                 f"is {current.split(' is ', 1)[1]}")
+    return canonical if FinnResponsesAnswerVerifier._usd_price_fields_supported(
+        canonical, evidence, user_message=message) else None
+
+
+def _current_usd_quote_and_base_source_read(
+        message: str, evidence: tuple[dict[str, Any], ...]) -> str | None:
+    """Compose two independently certified fields only for a whole two-field request."""
+    scope = _usd_quote_question_scope(message)
+    if scope is None or scope[0] != "compound":
+        return None
+    pair = scope[1]
+    if re.fullmatch(
+        rf"\s*wat is de {re.escape(pair)}[-\s]*(?:koers|prijs)\s+en\s+"
+        rf"(?:mijn|het)\s+(?:opgeslagen\s+)?(?:basisinleg|basisbedrag|inlegbedrag)"
+        rf"\s*\?\s*(?:lees alleen[.!]?\s*)?", message, re.I,
+    ) is None:
+        return None
+    asset = pair.split("/", 1)[0]
+    setups = [row["data"] for row in evidence
+              if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+              and isinstance(row.get("data"), dict)]
+    if not setups or any(row.get("pair") != pair for row in setups):
+        return None
+    quote = _current_usd_quote_source_read(
+        f"Wat is de {pair}-koers? Lees alleen.", evidence)
+    base_question = f"Wat is het opgeslagen basisbedrag van mijn {asset}-strategie? Lees alleen."
+    base = (_current_saved_base_source_read(base_question, evidence, currency="USD")
+            or _current_saved_base_source_read(base_question, evidence, currency="EUR"))
+    return f"{quote} {base}" if quote and base else None
+
+
 def _minimal_read_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
     user_time_zone: str | None = None,
@@ -2278,8 +2419,15 @@ def _minimal_read_answer(
                     if isinstance(item, dict))
     raw_text = str(getattr(prepared.response, "text", "") or "")
     raw_usd_base = FinnResponsesAnswerVerifier._usd_saved_base_money_claim(raw_text)
+    quote_scope = _usd_quote_question_scope(message)
     quote_read = (_current_usd_quote_source_read(message, current)
                   if getattr(prepared, "proposal_analysis", None) is None else None)
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and quote_scope is not None and quote_scope[0] == "historical" and quote_read is None):
+        quote_read = _historical_usd_quote_source_read(message, current, user_time_zone)
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and quote_scope is not None and quote_scope[0] == "compound" and quote_read is None):
+        quote_read = _current_usd_quote_and_base_source_read(message, current)
     source_read = (_current_usd_base_source_read(message, current)
                    if getattr(prepared, "proposal_analysis", None) is None else None)
     if quote_read is not None:
@@ -2300,6 +2448,23 @@ def _minimal_read_answer(
         _legacy_historical_test=_legacy_historical_test,
         owner_user_id=owner_user_id, conversation_id=conversation_id,
     )
+    if result.status == "completed" and quote_scope is not None:
+        if quote_scope[0] == "historical" and quote_read is None:
+            question = ("Ik heb alleen een actuele koerswaarneming, geen bevestigde historische "
+                        "koers voor de gevraagde datum. Wil je een gedateerde koersbron laten controleren?")
+            result = replace(result, status="clarification_required", text=question,
+                reason="historical_quote_source_required",
+                clarification={"question": question, "reason": "historical_quote_source_required", "choices": []})
+        elif quote_scope[0] == "compound" and quote_read is None:
+            if re.search(r"\b(?:basisinleg|basisbedrag|inlegbedrag)\b", message, re.I):
+                question = ("Ik kan de koers en het basisbedrag niet allebei aan hetzelfde gevraagde "
+                            "huidige plan koppelen. Welk opgeslagen plan bedoel je voor het basisbedrag?")
+            else:
+                question = ("Ik kan de koers en de andere gevraagde gegevens niet allemaal uit "
+                            "de huidige bronnen bevestigen. Wil je de ontbrekende bron laten controleren?")
+            result = replace(result, status="clarification_required", text=question,
+                reason="quote_base_source_incomplete",
+                clarification={"question": question, "reason": "quote_base_source_incomplete", "choices": []})
     if (result.status == "completed" and not FinnResponsesAnswerVerifier._usd_price_fields_supported(
             result.text, current, user_message=message)):
         question = ("Ik kan dit USD-prijsbedrag niet aan de uitgelezen koers of het opgeslagen "

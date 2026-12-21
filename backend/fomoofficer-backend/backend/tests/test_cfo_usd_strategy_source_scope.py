@@ -2,8 +2,10 @@
 
 import json
 from copy import deepcopy
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -274,7 +276,103 @@ def test_price_only_request_without_completed_quote_cannot_borrow_usd_base():
 
 def test_extra_requested_fact_cannot_complete_as_quote_only():
     answer = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag? Lees alleen.",
-                     "AAPL/USD staat op $80.", _trace())
+                     "De AAPL/USD-koers is $80.", _trace())
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "AAPL/USD-koers is $80" in answer.text
+    assert "basisbedrag" in answer.text and "$10" in answer.text
+
+
+def test_extra_requested_basis_without_parent_proof_cannot_complete_quote_only():
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_saved_setup_inventory"]
+    answer = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", trace)
+    assert answer.status != "completed"
+
+
+def test_compound_quote_and_eur_basis_keep_separate_units():
+    answer = _answer("Wat is de AAPL/USD-koers en mijn basisbedrag? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", deepcopy(CASE["tool_trace"]))
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "AAPL/USD-koers is $80" in answer.text
+    assert "basisbedrag" in answer.text and "€10" in answer.text
+
+
+def test_other_extra_price_topic_cannot_complete_as_quote_only():
+    answer = _answer("Wat is de AAPL/USD-koers en mijn stop? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", _trace())
+    assert answer.status != "completed"
+
+
+@pytest.mark.parametrize("question", [
+    "Wat was de AAPL/USD-koers op 18 december 2026? Lees alleen.",
+    "Wat was de AAPL/USD-koers op 2026-12-19? Lees alleen.",
+    "Wat was de AAPL/USD-koers op 18 december 2026 in Europe/Amsterdam? Lees alleen.",
+])
+def test_current_quote_cannot_complete_a_historical_date_request(question):
+    answer = _answer(question, "De AAPL/USD-koers is $80.", _trace())
+    assert answer.status != "completed"
+    assert "18 december" not in answer.text or "geen" in answer.text.lower()
+
+
+def test_yesterday_never_uses_a_quote_observed_today():
+    trace = _trace()
+    observed = datetime.now(ZoneInfo("Europe/Amsterdam")).replace(
+        hour=12, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat()
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot" and row["status"] == "completed":
+                row["as_of"] = observed
+                row["data"]["as_of"] = observed
+                row["data"]["source_observed_at"] = observed
+                row["data"]["source_observed_at_utc"] = observed
+                row["data"]["source_observed_at_amsterdam"] = datetime.fromisoformat(
+                    observed).astimezone(ZoneInfo("Europe/Amsterdam")).strftime("%Y-%m-%d %H:%M:%S %Z")
+    answer = _answer("Wat was de AAPL/USD-koers gisteren? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", trace)
+    assert answer.status != "completed"
+
+
+def test_matching_observation_day_can_answer_with_attributed_local_clock():
+    answer = _answer("Wat was de AAPL/USD-koers op 20 december 2026? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", _trace())
+    assert answer.status == "completed", (answer.reason, answer.text)
+    assert "20 december 2026" in answer.text and "$80" in answer.text
+    assert "CET" in answer.text
+
+
+def test_requested_time_zone_controls_which_observation_day_matches():
+    trace = _trace()
+    observed = "2026-12-19T23:30:00+00:00"
+    for call in trace:
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot" and row["status"] == "completed":
+                row["as_of"] = observed
+                row["data"]["as_of"] = observed
+                row["data"]["source_observed_at"] = observed
+                row["data"]["source_observed_at_utc"] = observed
+                row["data"]["source_observed_at_amsterdam"] = datetime.fromisoformat(
+                    observed).astimezone(ZoneInfo("Europe/Amsterdam")).strftime("%Y-%m-%d %H:%M:%S %Z")
+    local = _answer("Wat was de AAPL/USD-koers op 20 december 2026 in Europe/Amsterdam? Lees alleen.",
+                    "De AAPL/USD-koers is $80.", trace)
+    assert local.status == "completed", (local.reason, local.text)
+    assert "20 december 2026" in local.text and "CET" in local.text
+    utc = _answer("Wat was de AAPL/USD-koers op 20 december 2026 UTC? Lees alleen.",
+                  "De AAPL/USD-koers is $80.", trace)
+    assert utc.status != "completed"
+
+
+def test_matching_historical_quote_does_not_drop_an_extra_basis_request():
+    answer = _answer("Wat was de AAPL/USD-koers op 20 december 2026 en mijn basisbedrag? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", _trace())
+    assert answer.status != "completed"
+
+
+def test_matching_day_does_not_certify_an_unread_requested_hour():
+    answer = _answer("Wat was de AAPL/USD-koers op 20 december 2026 om 23:00 CET? Lees alleen.",
+                     "De AAPL/USD-koers is $80.", _trace())
     assert answer.status != "completed"
 
 
