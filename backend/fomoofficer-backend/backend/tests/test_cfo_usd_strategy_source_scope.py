@@ -215,6 +215,94 @@ def test_eur_correction_or_aside_cannot_license_wrong_bot_without_portfolio(draf
     assert answer.status != "completed" or answer.text != draft
 
 
+@pytest.mark.parametrize("draft", [
+    "De AAPL/USD-koers is $10.",
+    "Het basisbedrag is €10; de AAPL/USD-koers is $10.",
+    "Het basisbedrag is €10 (de AAPL/USD-koers is $10).",
+    "De AAPL/EUR-koers is $80.",
+    "De BTC/USD-koers is $80.",
+])
+def test_usd_strategy_base_never_certifies_an_unread_or_wrong_market_quote(draft):
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+    question = "Wat is de AAPL/USD-koers? Lees alleen."
+    answer = _answer(question, draft, trace)
+    assert answer.status != "completed" or answer.text != draft
+
+
+def test_exact_usd_market_quote_remains_available_without_portfolio():
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+    question = "Wat is de AAPL/USD-koers? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status == "completed", (answer.reason, answer.text)
+
+
+def test_equal_strategy_base_and_market_quote_need_separate_source_roles():
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot":
+                row["data"]["price"] = 10
+    question = "Wat is de AAPL/USD-koers? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $10.", trace)
+    assert answer.status == "completed", (answer.reason, answer.text)
+
+
+def test_legacy_market_data_observation_aliases_ground_quote_without_utc_field():
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot":
+                row["data"].pop("source_observed_at_utc", None)
+                row["data"].pop("source_observed_at", None)
+    question = "Wat is de AAPL/USD-koers? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status == "completed", (answer.reason, answer.text)
+
+
+@pytest.mark.parametrize("change", [
+    {"quote_currency": "USDT"},
+    {"pair": "AAPL/EUR"},
+    {"market_id": 999},
+    {"source_observed_at_utc": None},
+    {"source_observed_at_utc": None, "source_observed_at": None, "as_of": None},
+    {"as_of": "2026-12-20T12:36:16+00:00"},
+    {"price": 10},
+])
+def test_usd_quote_requires_exact_unit_amount_and_source_moment(change):
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+        for row in call["result"]["results"]:
+            if row["scope"] == "read_market_snapshot":
+                row["data"].update(change)
+                if "as_of" in change:
+                    row["as_of"] = change["as_of"]
+    question = "Wat is de AAPL/USD-koers? Lees alleen."
+    answer = _answer(question, "De AAPL/USD-koers is $80.", trace)
+    assert answer.status != "completed" or answer.text != "De AAPL/USD-koers is $80."
+
+
+def test_unconfirmed_saved_level_currency_does_not_inherit_usd_from_quote():
+    trace = _trace()
+    for call in trace:
+        call["result"]["results"] = [row for row in call["result"]["results"]
+                                     if row["scope"] != "read_portfolio"]
+    question = "Wat is de opgeslagen AAPL-instap? Lees alleen."
+    answer = _answer(question, "De AAPL-instap is US$100.", trace)
+    assert answer.status != "completed" or answer.text != "De AAPL-instap is US$100."
+
+
 def test_incoherent_current_strategy_instrument_cannot_ground_usd_amount():
     trace = _trace()
     for call in trace:

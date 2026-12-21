@@ -2259,6 +2259,13 @@ def _minimal_read_answer(
         _legacy_historical_test=_legacy_historical_test,
         owner_user_id=owner_user_id, conversation_id=conversation_id,
     )
+    if (result.status == "completed" and not FinnResponsesAnswerVerifier._usd_price_fields_supported(
+            result.text, current, user_message=message)):
+        question = ("Ik kan dit USD-prijsbedrag niet aan de uitgelezen koers of het opgeslagen "
+                    "prijsniveau koppelen. Wil je die bron opnieuw laten controleren?")
+        result = replace(result, status="clarification_required", text=question,
+            reason="usd_price_field_unverified",
+            clarification={"question": question, "reason": "usd_price_field_unverified", "choices": []})
     if source_read is None and raw_usd_base and result.status == "completed":
         question = ("Ik kan dit basisbedrag niet eenduidig aan de gevraagde huidige "
                     "strategie of bot koppelen. Welk opgeslagen plan bedoel je?")

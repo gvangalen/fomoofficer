@@ -12,6 +12,7 @@ from backend.services.finn_v2_turn_contract import build_turn_contract
 
 
 def _trace(*, with_market=True):
+    quote_observed_at = datetime.now(timezone.utc).isoformat()
     strategy = {
         "scope": "read_linked_strategy", "status": "completed", "source": "owner_strategy",
         "data": {
@@ -24,10 +25,10 @@ def _trace(*, with_market=True):
     if with_market:
         trace.append({"name": "get_market_snapshot", "result": {"results": [{
             "scope": "read_market_snapshot", "status": "completed", "source": "market_data",
-            "freshness": "fresh", "as_of": datetime.now(timezone.utc).isoformat(),
+            "freshness": "fresh", "as_of": quote_observed_at,
             "data": {
                 "symbol": "AAPL", "price": 346.61, "quote_currency": "USD",
-                "as_of": datetime.now(timezone.utc).isoformat(),
+                "as_of": quote_observed_at,
             },
         }]}})
     return tuple(trace)
@@ -443,6 +444,34 @@ def test_usd_quote_and_eur_basis_remain_distinct_in_one_answer():
         "De AAPL-koers is US$346,61; het basisbedrag is €25; USD 10 is het basisbedrag van bot 999.",
     ):
         assert FinnResponsesAnswerVerifier._usd_saved_base_money_claim(wrong)
+        answer = checked(wrong)
+        assert answer.status != "completed" or answer.text != wrong
+
+
+def test_usd_saved_price_levels_cannot_borrow_a_matching_strategy_base_amount():
+    trace = list(_trace())
+    strategy = trace[0]["result"]["results"][0]["data"]
+    strategy.update({"base_amount": 10, "currency": "USD"})
+    def checked(draft):
+        prepared = SimpleNamespace(response=SimpleNamespace(
+            text=draft, tool_trace=tuple(trace), uses_previous_response=False,
+        ), previous_response=None)
+        return _minimal_read_answer(message="Vergelijk mijn AAPL-plan met de koers", prepared=prepared)
+
+    for correct in (
+        "De AAPL-koers is US$346,61.",
+        "De entry is US$347,14.",
+        "De stop is US$342.",
+        "Het doel is US$357,42.",
+    ):
+        answer = checked(correct)
+        assert answer.status == "completed" and answer.text == correct, (answer.reason, answer.text)
+    for wrong in (
+        "De AAPL-koers is US$10.",
+        "De entry is US$10.",
+        "De stop is US$10.",
+        "Het doel is US$10.",
+    ):
         answer = checked(wrong)
         assert answer.status != "completed" or answer.text != wrong
 

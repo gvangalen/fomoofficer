@@ -6,6 +6,10 @@ Runtime identity comes from Git and public deployment surfaces, not this documen
 
 ## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
+### Frozen 78a source review — NOT CLEARED; USD price-source certificate
+
+The immutable `78a071a175ad644086b5386b7606c53c6c142e3c` source has independent [QA](../operations/cfo-context-parity-source-qa-78a071a17.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-78a071a17.md) **NOT CLEARED**: asset-qualified comma/`en` price cells were rejected, while an optional missing portfolio let the strategy's USD 10 basis certify a wrong USD 10 market quote instead of the observed USD 80. The isolated `codex/cfo-provider100-price-source-cert` successor separates those valid price cells and binds each USD quote or saved price level to its own completed source role. Stable local checks passed 25 plan-price, 2,343 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
+
 ### Frozen 2118 source review — NOT CLEARED; USD basis proposition correction
 
 The immutable `da87404bb1931ea20748c8992bb0322af98641d1` source has independent [QA](../operations/cfo-context-parity-source-qa-da87404bb.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-da87404bb.md) **NOT CLEARED**: an unrelated EUR side fact or correction could hide a wrong USD basis actor. The isolated `codex/cfo-provider100-usd-closed-cells` successor accepts separate price and EUR-basis cells only when they remain subject to the existing price/source checks; mixed or unclassified USD-basis cells use the canonical source projection or targeted clarification. Stable local checks passed 24 plan-price, 2,327 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
