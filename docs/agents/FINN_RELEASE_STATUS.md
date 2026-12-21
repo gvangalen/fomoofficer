@@ -1,3 +1,11 @@
+# Current measured candidate: frozen2118 source role classification blocked
+
+Clean `2118ceb755e9fd2dc03c7bf09f3a7ddfcb75c9a8` passed 24 original plan-price, 2,317 CFO and 1,229 existing runtime tests, preserving the original USD-price/EUR-basis assertion. Both independent source reviews nevertheless reject clearance: a later price/entry word can hide a USD-basis claim, and the inverted `USD 10 is het basisbedrag van bot 999` format escapes the before-token-only detector without optional portfolio data. This reopens the existing claim-side actor family. A complete isolated local monetary-span successor is assigned; no full gates or provider run started for2118.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-2118ceb75.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-2118ceb75.md). API86286/worker86288 stay frozen on fbdaba; its full backend failed while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. This evidence branch retains fbdaba application bytes and all previous failures below.
+
+---
+
 # Current measured candidate: frozen fbdaba full backend failed; worker passed
 
 Application source `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` is not accepted for release. Full backend: **1 failed / 9,717 passed / 10 existing skips / CLI 1**. The unchanged original AAPL price test expects a valid USD price/entry comparison plus EUR25 basis to remain visible; the new USD-basis guard instead asks for a plan. All four wrong-price/currency assertions still pass. No provider run was started.
