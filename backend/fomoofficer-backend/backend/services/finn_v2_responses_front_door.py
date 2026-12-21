@@ -3543,6 +3543,20 @@ class FinnResponsesFrontDoor:
                 canonical += f" Asset: {asset}."
             if type(bot.get("is_live")) is bool:
                 canonical += " Omgeving: " + ("Live." if bot["is_live"] else "Paper.")
+            owner_current_parent = (
+                type((bot or {}).get("setup_id")) is int and bot["setup_id"] > 0
+                and type((bot or {}).get("strategy_id")) is int and bot["strategy_id"] > 0
+            )
+            if asks_bot_decision_advice(message) and owner_current_parent:
+                # The owner lookup proves who "deze bot" is, but adding its
+                # asset to the user request would turn current-plan advice
+                # into the earlier history-only answer. Keep the original
+                # question for intent and use the canonical actor only as
+                # model context; the current-plan read still proves every
+                # dependent setup, strategy, score and status afresh.
+                return await self._run(**{**kwargs, "message": canonical,
+                                          "model_message": canonical,
+                                          "verified_bot_intent_message": message})
             result = await self._run(**{**kwargs, "message": canonical, "model_message": canonical})
             return replace(result, response=replace(result.response, verification_message=canonical))
         return await self._run(**kwargs)
@@ -3559,6 +3573,7 @@ class FinnResponsesFrontDoor:
         previous_response: dict[str, Any] | None = None,
         prior_tool_trace: tuple[dict[str, Any], ...] = (),
         model_message: str | None = None,
+        verified_bot_intent_message: str | None = None,
         clarification_name: str | None = None,
         resuming_clarification: bool = False,
         corrected_guided_operation_id: str | None = None,
@@ -3568,6 +3583,11 @@ class FinnResponsesFrontDoor:
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
     ) -> FinnResponsesFrontDoorResult:
+        if verified_bot_intent_message is not None:
+            # The public wrapper has already checked this deictic bot against
+            # the owner repository. Its canonical text is the model context;
+            # the user's unchanged request remains the read/answer intent.
+            message = verified_bot_intent_message
         named_personal_assets = mentioned_catalog_symbols(message)
         if hasattr(self, "reads"):
             self.reads.position_plan_request = None

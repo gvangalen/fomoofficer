@@ -3230,6 +3230,26 @@ def _minimal_read_answer(
             ) is None
             and source_supported(projected, current)
             and turn_contract_gap(contract, projected, typed_recovery=True) is None)
+        if not typed_current and result.reason == "current_plan_source_resolved":
+            from backend.services.finn_v2_guided_read_scope import (
+                resolve_current_plan_sources, render_resolved_plan_sources,
+            )
+            resolution = resolve_current_plan_sources(
+                message, current, contract, previous=getattr(prepared, "previous_response", None),
+                owner_user_id=owner_user_id, conversation_id=conversation_id,
+            )
+            resolved_text = (render_resolved_plan_sources(resolution, user_time_zone=user_time_zone)
+                             if resolution and resolution.get("status") == "unique_current_parent" else None)
+            typed_current = bool(
+                resolved_text and current_source_body == resolved_text
+                and not current_owner_source_conflicts(current, question=message)
+                and source_supported(resolved_text, current)
+                and FinnResponsesAnswerVerifier._amounts_supported(
+                    answer=resolved_text, message=message, previous_answer="", evidence=current)
+                and FinnResponsesAnswerVerifier._currency_units_supported(
+                    answer=resolved_text, message=message, previous_answer="", evidence=current)
+                and turn_contract_gap(contract, resolved_text, typed_recovery=True) is None
+            )
         if not typed_current and coach and not asks_bot_execution_readback(
                 message, allow_other_domains=True, include_inflected_past=True):
             page = _verified_page_bot_render_question(
@@ -3602,8 +3622,17 @@ def _checked_minimal_read_answer(
                     typed_recovery=True, user_time_zone=user_time_zone)]
         text = " ".join([*known, inventory_question])
     from backend.services.finn_v2_source_moment_claims import score_evidence_for_followup
+    from backend.services.finn_v2_source_moment_claims import score_positive_pair_mentions
+    requested_score_pairs = score_positive_pair_mentions(message)
+    def requested_score_scope(rows):
+        if not requested_score_pairs:
+            return rows
+        return tuple(item for item in rows if isinstance(item.get("data"), dict)
+            and (str(item["data"].get("symbol") or "").upper(),
+                 str(item["data"].get("quote_currency") or "").upper()) in requested_score_pairs)
     snapshot_evidence = (score_evidence_for_followup(current_evidence, previous)
                          if prepared.response.uses_previous_response else current_evidence)
+    snapshot_evidence = requested_score_scope(snapshot_evidence)
     text = complete_score_source_moments(text, snapshot_evidence, user_time_zone, question=message)
     if prepared.response.uses_previous_response:
         from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported, score_evidence_for_followup
@@ -3611,7 +3640,8 @@ def _checked_minimal_read_answer(
                       item.get("data", {}).get("market_id")) for item in current_evidence
                      if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
                      and item.get("status") == "completed" and isinstance(item.get("data"), dict)}
-        score_evidence = tuple(item for item in score_evidence_for_followup(current_evidence, previous)
+        score_evidence = tuple(item for item in requested_score_scope(
+                               score_evidence_for_followup(current_evidence, previous))
                                if (item.get("data", {}).get("symbol"), item.get("data", {}).get("quote_currency"),
                                    item.get("data", {}).get("market_id")) not in refreshed)
         if not score_snapshot_claims_supported(text, score_evidence):
