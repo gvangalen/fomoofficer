@@ -1,3 +1,13 @@
+# Current measured candidate: 3fb complete local gates passed; provider100 running
+
+Exact source `3fb54e3e0185a349b8ed9407b9310ec761d1f406` passed the full backend: **9,864 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed18/18 contracts,28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped source QA141 and Security/Architecture25 controls remain recorded. The unchanged final92c frontend retains its eight measured checks.
+
+One unchanged complete54-journey/100-turn real-provider local run is active on frozen3fb API18312/worker18314. Existing independent QA reviews all answers, including raw passes, and waits for terminal100/hash before its verdict. No final provider result, PR, CI, deployment or new official production QA. Evidence application trees equal3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in private immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-3fb54e3e0.json), [whole worker](../operations/cfo-context-parity-worker-gate-3fb54e3e0.json).
+
+---
+
 # Current measured candidate: 3fb scoped source clear; complete local gates running
 
 Clean source `3fb54e3e0185a349b8ed9407b9310ec761d1f406` contains the complete four-family source projection repair and the excluded-asset/pair correction. Final author validation passed 20 public consumer regressions, 2,461 CFO tests and 1,324 Finn runtime/catalog tests. Independent source QA passed141 targeted tests; independent Security/Architecture passed25 public tests plus exclusion/alias controller probes and gives scoped CLEAR. The root controlled alias-in-pair failure is now green for excluded same-pair/base/alias and preserves the positively requested other quote. Original100/19/rubric/runner and released92c client/ops/workflow trees are retained.
