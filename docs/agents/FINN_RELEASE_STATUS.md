@@ -1,3 +1,13 @@
+# Current local repair: frontend432 validated; server batch in progress
+
+The isolated repair branch has frontend source `432e31e053d9f71abfe6ad29150389e87bc3a15c`. Explicit single question instruments override stale flow/page hints, incompatible entity metadata is cleared, and a persistent older command no longer overrides a later free follow-up. Natural-language aliases and owner identity remain server responsibilities. All eight applicable frontend gates passed (including164 commands,61 i18n, build, typecheck, proposals, setups, literal lint and audit with0 vulnerabilities). Independent frontend QA passed84 targeted checks; Security/Architecture passed34 within their source scope. Neither review covers the evolving server, real browser or live content.
+
+The backend proposal has no pre-implementation design blocker under identity-only, fresh owner graph, explicit-topic barriers, purpose separation, per-field financial proof and immediate-visible-score-baseline constraints. Implementation and complete local integration validation are pending; no new PR, candidate, CI or deployment is claimed. Main/live remains17e and the independent live content result remains31/14/1 NOT_ACCEPTED.
+
+[Frontend gate record](../operations/cfo-browser-parity-frontend-gates-432e31e05.json), [frontend QA](../operations/cfo-browser-parity-frontend-qa.md), [frontend Security/Architecture](../operations/cfo-browser-parity-frontend-security.md), [server proposal](../operations/cfo-browser-parity-repair-proposal-17e.md).
+
+---
+
 # Current measured state: live17e remains NOT_ACCEPTED; local web-to-worker reproductions
 
 The complete independent live browser scope remains **31 PASS /14 P2 FAIL /1 B34 UNVERIFIED, NOT_ACCEPTED** on `17e12de1491185be29f0c57d16ccd7429caf9591`. Auth and existing-run transport profiles passed in their separate technical scope; they do not override the content result. No official QA is currently active and no new application candidate or deployment has been created.

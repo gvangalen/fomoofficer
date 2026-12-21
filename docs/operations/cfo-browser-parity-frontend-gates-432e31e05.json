@@ -1,0 +1,71 @@
+{
+  "source_commit": "432e31e053d9f71abfe6ad29150389e87bc3a15c",
+  "scope": "frontend only, backend and live acceptance separate",
+  "gates": [
+    {
+      "script": "lint-i18n",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-lint-i18n.log",
+      "sha256": "0a31ede993eceb1685ad60720c74be2be25e163ed844df324811ebef863b0ac1"
+    },
+    {
+      "script": "test-i18n",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-test-i18n.log",
+      "sha256": "0c9bdbb6fd08caa262b06c08dcd3be21c92583af9deaf1430309d633a75f53b0"
+    },
+    {
+      "script": "test-commands",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-test-commands.log",
+      "sha256": "17c91ec1e535146685e0a0b9be0ab5a682374ffba17433c2bfb377269b642edb"
+    },
+    {
+      "script": "test-proposals",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-test-proposals.log",
+      "sha256": "2e3f4ef3571267ab4f9575a6049ef8675c9830a78e400ec21b773a1a47f725a4"
+    },
+    {
+      "script": "test-setups",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-test-setups.log",
+      "sha256": "4caed915366df8efc03374434795ca01894fee62e450c6d12b2a7b43ff29380e"
+    },
+    {
+      "script": "audit-high",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-audit-high.log",
+      "sha256": "e0aa0a700da18e43ebd446e4a7f3e66791bbc568839a8bb72204619b8f9f004e"
+    },
+    {
+      "script": "typecheck",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-typecheck.log",
+      "sha256": "c8517da43a6c9d02243802f8a95ea6010c3d245a66d62d2550beeefba23e3e68"
+    },
+    {
+      "script": "build",
+      "exit_code": 0,
+      "path": "/tmp/cfo-browser-parity-web-frozen-build.log",
+      "sha256": "baea5fe22e46618165d5e43f8aa1b3645024bcf2d260d70405fbad886e900d9a"
+    }
+  ],
+  "source_sha256": {
+    "lib/finnAssetIsolation.js": "acaaebb937c0d4205043d568769da6870e83820cf18d6f16901ce8d83c91fb9a",
+    "tests/finn-browser-context-parity.test.mjs": "e9850c497e8f1a5e1a15d8c44e13e0f6af9abec8819cf754f7be084f102c2a2d",
+    "package.json": "883a3194a2e9c13ad85719e000d61682a74237931c320b501ff566eaef550d65"
+  },
+  "independent_reviews": {
+    "QA": {
+      "file": "/tmp/cfo-browser-parity-frontend-qa.md",
+      "sha256": "ab5b4b0415a15bcb94864af3b0d7fc8f3cd689dba84e3d55952c9cd4e8cc9ff9",
+      "scope": "frontend source only; no backend or live acceptance"
+    },
+    "SecurityArchitecture": {
+      "file": "/tmp/cfo-browser-parity-frontend-security.md",
+      "sha256": "3232aab9ca900ad26468974950c70b0d9f64cc2a57c4089d20ee9f1d271537e1",
+      "scope": "frontend source only; no backend or live acceptance"
+    }
+  }
+}
