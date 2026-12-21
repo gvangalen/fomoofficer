@@ -481,12 +481,14 @@ def unique_held_paper_read_subject(message: str, evidence: tuple[dict[str, Any],
     another held, malformed or conflicting actor makes the subject unknown.
     """
     from backend.services.asset_catalog_service import (
+        excluded_catalog_symbol_mentions, excluded_trading_pair_mentions,
         positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+        resolve_catalog_symbol,
     )
     from backend.services.finn_v2_coach_source_fallback import (
         _account_paper_snapshot_amounts, _account_snapshot_facts, _paper_inventory_parent,
     )
-    if current_owner_source_conflicts(evidence, question=message):
+    if re.search(r"\bLive\b", message, re.I) or current_owner_source_conflicts(evidence, question=message):
         return None
     portfolios = [row['data'] for row in evidence if row.get('scope') == 'read_portfolio'
         and row.get('status') == 'completed' and not row.get('asset')
@@ -513,6 +515,8 @@ def unique_held_paper_read_subject(message: str, evidence: tuple[dict[str, Any],
     bot = held[0]
     assets = positive_catalog_symbol_mentions(message)
     pairs = positive_trading_pair_mentions(message)
+    if bot.get('symbol') in excluded_catalog_symbol_mentions(message):
+        return None
     if len(assets) > 1 or len(pairs) > 1:
         return None
     if assets and bot.get('symbol') not in assets:
@@ -520,7 +524,10 @@ def unique_held_paper_read_subject(message: str, evidence: tuple[dict[str, Any],
     parent = _paper_inventory_parent(evidence, bots,
         selected_setup_id=bot.get('setup_id'), selected_bot_id=bot.get('bot_id'),
         allow_scoped_inventory=True)
-    if parent is None or pairs and tuple(parent['pair'].split('/')) not in pairs:
+    excluded_pairs = {(resolve_catalog_symbol(base) or base, quote)
+        for base, quote in excluded_trading_pair_mentions(message)}
+    if (parent is None or tuple(parent['pair'].split('/')) in excluded_pairs
+            or pairs and tuple(parent['pair'].split('/')) not in pairs):
         return None
     return parent, bot, portfolios[0]
 
@@ -970,7 +977,8 @@ def known_read_facts(
                     moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
                               if len(valuation_moments) == 1 else None)
                     facts.append(f"Paper-waardering op {moment}." if moment else "Het waarderingsmoment is in deze uitlezing onbekend.")
-    named_assets = _read_asset_mentions(message)
+    from backend.services.asset_catalog_service import excluded_catalog_symbol_mentions
+    named_assets = _read_asset_mentions(message) - excluded_catalog_symbol_mentions(message)
     position_asset = pair.split("/", 1)[0] if pair else next(iter(named_assets)) if len(named_assets) == 1 else None
     if position_asset and re.search(r"positie|position|portefeuille|portfolio", message, re.I):
         asset = position_asset

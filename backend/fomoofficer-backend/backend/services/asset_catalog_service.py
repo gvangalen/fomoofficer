@@ -685,6 +685,28 @@ def excluded_trading_pair_mentions(value: object) -> set[tuple[str, str]]:
             for match in _DIRECT_PAIR_EXCLUSION.finditer(str(value or ''))}
 
 
+def excluded_catalog_symbol_mentions(value: object) -> set[str]:
+    """Return directly negated catalog names, separate from pair corrections.
+
+    Use the same bounded negation words as exact-pair selection. A negative
+    `SOL/EUR` does not exclude SOL from a positive `SOL/USDT` request.
+    """
+    text = _DIRECT_PAIR_EXCLUSION.sub(" ", str(value or ""))
+    names = [(name, symbol) for symbol, asset in DEFAULT_ASSET_CATALOG.items()
+             for name in (symbol, asset.get("display_name"), *(asset.get("aliases") or ()))
+             if isinstance(name, str) and name]
+    excluded = set()
+    for name, symbol in names:
+        if re.search(
+            r"\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s+"
+            r"(?:(?:de|het|the|das|der|die)\s+)?"
+            rf"{re.escape(name)}(?![A-Za-z0-9/])",
+            text, re.I,
+        ):
+            excluded.add(symbol)
+    return excluded
+
+
 def positive_trading_pair_mentions(value: object) -> set[tuple[str, str]]:
     """Instrument mentions after direct exclusions, without selecting a market."""
     positive_text = _DIRECT_PAIR_EXCLUSION.sub(" ", str(value or ""))

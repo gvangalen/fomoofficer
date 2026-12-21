@@ -200,6 +200,46 @@ def test_followup_two_held_bots_cannot_choose_one_bot_cash_or_cost():
     assert "kostprijs van €10,00" not in answer.text
 
 
+def test_excluded_held_asset_or_pair_never_becomes_internal_bot_subject():
+    from backend.services.finn_v2_guided_read_scope import unique_held_paper_read_subject
+    turn = CASES["selected_bot_history_followup_sol"][1]
+    for tail in ("Niet SOL/USDT.", "Niet Solana/USDT.", "Niet SOL.", "Niet Solana.",
+                 "Ik bedoel BTC/EUR, niet SOL/USDT.", "Not SOL.", "Zonder SOL."):
+        altered = deepcopy(turn)
+        altered["question"] += " " + tail
+        rows = tuple(row for call in altered["tool_trace"] for row in call["result"]["results"])
+        assert unique_held_paper_read_subject(altered["question"], rows) is None, tail
+        answer = _answer(altered)
+        assert "De botkas van Paper-bot 12438" not in answer.text, (tail, answer.text)
+        assert "huidige Paper-positie van bot 12438" not in answer.text, (tail, answer.text)
+        assert "SOL/USDT-setup" not in answer.text, (tail, answer.text)
+        assert "0,1 SOL" not in answer.text and "€8,00" not in answer.text, (tail, answer.text)
+
+
+def test_live_mode_and_named_other_actor_do_not_inherit_paper_held_facts():
+    turn = CASES["selected_bot_history_followup_sol"][1]
+    for tail in ("Ik bedoel mijn Live-bot.", "Ik bedoel bot genaamd Andere Bot."):
+        altered = deepcopy(turn)
+        altered["question"] += " " + tail
+        answer = _answer(altered)
+        assert "De botkas van Paper-bot 12438" not in answer.text
+        assert "huidige Paper-positie van bot 12438" not in answer.text
+
+
+def test_excluding_other_pair_preserves_positive_exact_held_pair():
+    from backend.services.finn_v2_guided_read_scope import unique_held_paper_read_subject
+    turn = CASES["selected_bot_history_followup_sol"][1]
+    for tail in ("SOL/USDT, niet SOL/EUR.", "Ik bedoel SOL/USDT, niet SOL/EUR.",
+                 "SOL/USDT, niet Solana/EUR."):
+        altered = deepcopy(turn)
+        altered["question"] += " " + tail
+        rows = tuple(row for call in altered["tool_trace"] for row in call["result"]["results"])
+        subject = unique_held_paper_read_subject(altered["question"], rows)
+        assert subject and subject[0]["pair"] == "SOL/USDT"
+        answer = _answer(altered)
+        assert "De botkas van Paper-bot 12438 is €240,00" in answer.text
+
+
 def test_focused_single_bot_view_and_named_other_bot_cannot_become_unique_held_owner():
     turn = CASES["selected_bot_history_followup_btc"][1]
     focused = deepcopy(turn["tool_trace"])

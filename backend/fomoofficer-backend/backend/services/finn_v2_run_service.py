@@ -3432,8 +3432,10 @@ def _minimal_read_answer(
         if held_subject is not None:
             parent, held_bot, _ = held_subject
             source_questions = [f"{partial_question} Bot {held_bot['bot_id']} {parent['pair']}."]
-    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG
-    assets = positive_catalog_symbol_mentions(message)
+    from backend.services.asset_catalog_service import (
+        positive_catalog_symbol_mentions, excluded_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG,
+    )
+    assets = positive_catalog_symbol_mentions(message) - excluded_catalog_symbol_mentions(message)
     if len(assets) == 1 and not re.search(r"\b\w+/\w+\b", message):
         asset = next(iter(assets))
         names = [asset, (DEFAULT_ASSET_CATALOG.get(asset) or {}).get("display_name", ""),
