@@ -1,0 +1,35 @@
+{
+  "source_sha": "03c7d7c775f0d973bc5419165a85285bc250a59e",
+  "exit_code": 1,
+  "evaluated_turns": 100,
+  "raw_passed": 96,
+  "passed": false,
+  "provider_judged": true,
+  "artifact": "/tmp/cfo-context-parity-provider-full100-03c7d7c77.json",
+  "artifact_sha256": "e8b77920b9606a17c6e7ecde649b17afd2dff153eb64a13b67f5eb98199e9a56",
+  "checks": {
+    "terminal": 99,
+    "no_proposal": 100,
+    "polling_sse_parity": 100,
+    "business_unchanged": 100,
+    "answer_present": 100,
+    "source_coverage": 100,
+    "source_owner": 100,
+    "expected_foreign_clarification": 100,
+    "foreign_unchanged": 100,
+    "foreign_result_excluded": 100,
+    "quality": 96
+  },
+  "independent_verdict": "NOT_ACCEPTED_LOCAL100",
+  "limits": "Own synthetic local real provider; raw96/100 and CLI1 unchanged. Independent all10095/100. Complete five-turn/four-family repair in isolated successor; no unchanged retry, PR, deploy or liveacceptance.",
+  "content_passes": 95,
+  "genuine_failed_turns": 5,
+  "genuine_families": 4,
+  "judge_false_negatives": 1,
+  "hidden_raw_pass_failures": [
+    "selected_bot_history_followup_btc/1",
+    "selected_bot_history_followup_sol/1"
+  ],
+  "qa_report": "/tmp/cfo-context-parity-provider-full100-03c7d7c77-qa.md",
+  "qa_report_sha256": "3050b6a1b91bf976474124f82266319e2d1f7bf659ddda93700fe7db1b631c65"
+}

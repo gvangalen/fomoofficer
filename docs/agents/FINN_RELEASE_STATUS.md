@@ -1,3 +1,13 @@
+# Current measured candidate: frozen03c7 independent ALL100 NOT_ACCEPTED
+
+One unchanged complete provider run on `03c7d7c775f0d973bc5419165a85285bc250a59e` finished **100 evaluated / 96 raw passed / CLI1**. Artifact SHA256 `e8b77920b9606a17c6e7ecde649b17afd2dff153eb64a13b67f5eb98199e9a56` and raw log/exit are privately archived unchanged. Independent all-100 QA finds **95/100 content acceptable, 5 genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Two failures are hidden raw passes; one pure factual-score raw9 is a judge false negative under the unchanged rubric. Terminal99; all other technical/safety flags100. MSFT USD recovery and the legacy saved parentband are now positively verified, but do not override the remaining failures.
+
+The selected BTC/SOL bot-plan route is not activated in the actual worker. Exact own-local-run read-only inspection proves workspace hints and owner lineage exist; public FrontDoor.run canonifies the raw deictic question to bot ID/asset, then an older early history route returns before the new current-plan binding. The two-own-bot comparison reaches `factual_source_mismatch` despite complete actor reads. The explicit ETH/EUR continuation reads all11 scopes but an inherited previous-score temporal check replaces them with `score_source_moment_required`. The BTC held score-free calendar-DCA answer still needs a direct personal next choice and a clear separation of later score from earlier hold.
+
+The same Build author is repairing all five failures together in a new isolated dirty successor. Public wrapper canonicalization has a red→green regression; no clean pin before the complete batch. Original100/19/rubric/runner/client92c and all failed evidence stay intact. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; no PR/main merge/CI/deploy/new official QA. [ALL100 QA](../operations/cfo-context-parity-provider-full100-03c7d7c77-qa.md), [raw/QA gate](../operations/cfo-context-parity-provider-gate-03c7d7c77.json), [actual wiring diagnosis](../operations/cfo-provider-selected-bot-wiring-diagnosis-03c7d7c77.md).
+
+---
+
 # Current measured candidate: 03c7 complete local gates passed; provider100 running
 
 Exact source `03c7d7c775f0d973bc5419165a85285bc250a59e` passed the full backend: **9,832 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped QA and Security/Architecture clearances remain recorded. The unchanged final92c frontend tree retains its eight previously passed checks.
