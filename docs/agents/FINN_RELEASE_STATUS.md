@@ -1,3 +1,13 @@
+# Current measured candidate: frozen18ff blocked by immutable response branch
+
+Source `18ff785681cfa005b5747eadaa6ec8d2918daff4` passed 163 targeted controls and, after restoring an original tested copy string, 34 relevant controls plus 3,840 broad CFO/runtime tests. Exact scoped QA (111 tests) and Security/Architecture (45 tests) initially found no blocker. These measured scoped results remain retained, but do not override the additional type failure below.
+
+Build found and independent QA confirmed a frozen-dataclass branch failure: USD rejection recovery shallow-copies `FinnResponsesFrontDoorResult` and then assigns its `response`, causing `FrozenInstanceError`. A public in-memory checked-result boundary test with real product types reproduces it. Two natural frozen-stock probes complete through an earlier recovery path; this is not a provider, HTTP, database, production or exact-natural-draft crash claim. The new fallback branch itself is type-unsafe. [Confirmed additive blocker](../operations/cfo-context-parity-frozen-type-blocker-18ff78568.md), [scoped QA](../operations/cfo-context-parity-source-qa-18ff78568.md), [scoped Security/Architecture](../operations/cfo-context-parity-security-architecture-18ff78568.md).
+
+Build is assigned a new isolated immutable-safe clone successor and a regression that actually enters this branch using product types. Frozen18ff remains unchanged; no full backend/worker/provider run, PR, CI or deploy was started for it. Local runtime and this evidence branch's application bytes remain frozen7f; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. Earlier failed provider evidence and all original tests remain unchanged below.
+
+---
+
 # Current measured candidate: frozen7f independent ALL100 NOT_ACCEPTED
 
 Independent QA reviewed all 100 answers, including raw passes, against the unchanged rubric and exact artifact: **94/100 content acceptable, 6 genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Raw result stays **91/100 / CLI1**. Four raw rejects are judge false negatives; a raw-passing SOL answer has the same plan-coverage fault as the rejected BTC answer. No raw grade, assertion, threshold, case or skip was changed. The historical whole-score50 expectation was withdrawn because it is a derived oracle, not a stored source fact.
