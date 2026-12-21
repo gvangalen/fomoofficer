@@ -1,3 +1,13 @@
+# Current measured candidate: 03c7 scoped source clear; complete local gates running
+
+Clean source `03c7d7c775f0d973bc5419165a85285bc250a59e` includes the complete six-case/four-family repair and the immutable-safe response-copy correction. Stable author checks: 165 focused and 3,842 broad CFO/runtime tests passed. Exact independent QA (113 targeted tests) and Security/Architecture (13 tests and frozen-object metadata probes) clear the source within their scopes. Original 54/100 matrix, runner, rubric, original assertions and final92c client/ops/workflow trees are retained.
+
+The full backend and entire canonical local worker matrix are now running on unchanged03c7. API8707/worker8708 run from the clean source worktree; local health is HTTP200/local_finn with unknown build metadata, so cwd proof is not an independent loaded-byte attestation. PostgreSQL and Redis data/queues were retained. No new provider result, PR, CI, deploy or production QA is claimed. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence integration has identical application trees to tested03c7.
+
+[Source QA](../operations/cfo-context-parity-source-qa-03c7d7c77.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-03c7d7c77.md), [preservation](../operations/cfo-context-parity-preservation-03c7d7c77.json), [local process proof](../operations/cfo-six-local-source-proof-03c7d7c77.json). Earlier scoped clearances, type failure and failed provider results remain below unchanged.
+
+---
+
 # Current measured candidate: frozen18ff blocked by immutable response branch
 
 Source `18ff785681cfa005b5747eadaa6ec8d2918daff4` passed 163 targeted controls and, after restoring an original tested copy string, 34 relevant controls plus 3,840 broad CFO/runtime tests. Exact scoped QA (111 tests) and Security/Architecture (45 tests) initially found no blocker. These measured scoped results remain retained, but do not override the additional type failure below.
