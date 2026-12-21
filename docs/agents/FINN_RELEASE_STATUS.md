@@ -1,3 +1,15 @@
+# Current measured candidate: PR1793 live17e; immutable independent QA goal ready
+
+[PR1793](https://github.com/gvangalen/fomoofficer/pull/1793) is live as exact main/backend/frontend `17e12de1491185be29f0c57d16ccd7429caf9591`. [Exact-head CI50764409478](https://github.com/gvangalen/fomoofficer/actions/runs/50764409478) and [main CI50766885428](https://github.com/gvangalen/fomoofficer/actions/runs/50766885428) passed all five jobs; both first canonical backend suites passed without retry. Existing real-provider CI steps were skipped by their conditions, not claimed executed. [Last Auto Deploy50769128309](https://github.com/gvangalen/fomoofficer/actions/runs/50769128309) is SUCCESS and no newer deployment is pending.
+
+Trusted public proof2026-12-21T09:25:03.137750Z confirms backend/frontend HTTP200, both full17e SHA and buildtime09:23:00Z, backend statusok/production. Build verifies public identity/availability only. The released application trees equal locally tested9d/candidate5ae93 and preserve released92c client/ops/workflow bytes. Local backend9896/10 existing skips, entire worker18/18+28+all DCA extras CLI0 and independent ALL100 content100/100 are recorded separately. Raw provider94/100/CLI1 with six source-backed11/12 judge false negatives stays unchanged; it is not called an automated green gate.
+
+The approved agreed46-case read-only independent live goal is ready for the existing QA task, with sequential approved auth_preflight/existing_run_transport_audit and harmless owner-test-account CFO questions. No proposals confirmed, no business/order/bot/profile/plan/watchlist/Live changes, no sealed holdout. B34 stays uncertain unless actual owner-bound stored linkage proves it. Build does not invoke protected workflows or access private QA storage. No live-content verdict is claimed yet. Main/deploy remains frozen until QA's single terminal report and explicit release; all status updates remain evidence-branch only.
+
+[Public proof](../operations/cfo-context-parity-public-proof-17e12de14.json), [main CI proof](../operations/cfo-context-parity-pr1793-main-ci.json), [final workflow identity](../operations/cfo-context-parity-pr1793-final-release-runs.json), [approved independent live goal](../operations/cfo-context-parity-live-goal-17e12de14.md).
+
+---
+
 # Current measured candidate: PR1793 merged17e; main CI/deployment pending
 
 [PR1793](https://github.com/gvangalen/fomoofficer/pull/1793) is merged as definitive main `17e12de1491185be29f0c57d16ccd7429caf9591`. [Exact-head CI50764409478](https://github.com/gvangalen/fomoofficer/actions/runs/50764409478) passed all five jobs on frozen candidate5ae93; its first canonical backend suite passed and the controlled retry was skipped. PR-only real-provider workflow steps were skipped by existing conditions; the separately measured complete local provider100 is not misattributed to those CI steps. Git fetch, remote main and application tree comparison confirm main exactly retains tested9d backend and released92c frontend/mobile/ops/workflow bytes.

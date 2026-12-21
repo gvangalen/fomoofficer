@@ -1,0 +1,34 @@
+{
+  "release_sha": "17e12de1491185be29f0c57d16ccd7429caf9591",
+  "runs": [
+    {
+      "workflow_runs": [
+        {
+          "id": 50766885428,
+          "name": "CI",
+          "status": "completed",
+          "conclusion": "success",
+          "run_number": 5203,
+          "jobs_url": "https://api.github.com/repos/gvangalen/fomoofficer/actions/runs/50766885428/jobs",
+          "logs_url": "https://api.github.com/repos/gvangalen/fomoofficer/actions/runs/50766885428/logs",
+          "workflow_id": 330504564
+        }
+      ]
+    },
+    {
+      "workflow_runs": [
+        {
+          "id": 50769128309,
+          "name": "Auto Deploy",
+          "status": "completed",
+          "conclusion": "success",
+          "run_number": 6063,
+          "jobs_url": "https://api.github.com/repos/gvangalen/fomoofficer/actions/runs/50769128309/jobs",
+          "logs_url": "https://api.github.com/repos/gvangalen/fomoofficer/actions/runs/50769128309/logs",
+          "workflow_id": 257538609
+        }
+      ]
+    }
+  ],
+  "no_newer_pending": true
+}
