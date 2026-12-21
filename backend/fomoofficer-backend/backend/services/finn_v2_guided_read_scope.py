@@ -639,7 +639,8 @@ def known_read_facts(
         unique_decisions = {}
         decision_conflict = False
         identity_fields = ("decision_id", "bot_id", "symbol", "pair", "bot_pair_bound", "is_live",
-                           "action", "decision_reason", "decision_at", "market_id")
+                           "action", "decision_reason", "decision_at", "market_id",
+                           "decision_setup_id", "decision_strategy_id", "decision_market_id")
         for decision in decisions:
             identity = decision.get("decision_id")
             if type(identity) is not int or identity <= 0:
@@ -706,11 +707,25 @@ def known_read_facts(
                 reason = bounded_decision_reason(decision.get("decision_reason"))
                 action = str(decision.get("action") or "")
                 if reason and action in {"hold", "buy", "sell"}:
+                    event_setup = (type(decision.get("decision_setup_id")) is int
+                        and decision["decision_setup_id"] > 0
+                        and all(bot.get("setup_id") == decision["decision_setup_id"] for bot in linked)
+                        and parent_rows[0].get("setup_id") == decision["decision_setup_id"])
+                    event_strategy = (type(decision.get("decision_strategy_id")) is int
+                        and decision["decision_strategy_id"] > 0
+                        and all(bot.get("strategy_id") == decision["decision_strategy_id"] for bot in linked))
+                    lineage = ("Het opgeslagen besluit hoort bij dezelfde setup als de huidige botkoppeling"
+                               + (" en bij dezelfde strategie" if event_strategy else "")
+                               + "; dit bewijst niet welke planvoorwaarden toen golden. "
+                               if event_setup else
+                               "De historische setupkoppeling van dit besluit is niet bevestigd. ")
+                    execution_limit = ("Dit bewijst geen uitgevoerde order of koppeling aan deze Paper-boeking."
+                        if event_setup else "Dit bewijst geen uitgevoerde order of historische koppeling aan de huidige setup.")
                     linked_fact = (f"Volgens de opgeslagen koppeling hoort deze Paper-positie bij "
                                    f"setup ‘{safe_setup_choice_name(next(iter(named)))}’ en bot {decision['bot_id']}. "
                                    f"Een afzonderlijk opgeslagen besluit van deze bot is {action}, "
-                                   f"met beslisreden: ‘{reason}’. Dit bewijst geen uitgevoerde order "
-                                   "of koppeling van dat besluit aan de huidige setup.")
+                                   f"met beslisreden: ‘{reason}’. {lineage}"
+                                   f"{execution_limit}")
         setups = {str(data.get("name") or "").strip() for item in rows
                   if item.get("scope") == "read_active_setup"
                   for data in [item["data"]]
@@ -773,9 +788,20 @@ def known_read_facts(
                     moment = _source_moment(decision.get("decision_at"), user_time_zone)
                     action = decision.get("action")
                     if reason and moment and action in {"hold","buy","sell"}:
+                        same_setup = (type(decision.get("decision_setup_id")) is int
+                            and decision["decision_setup_id"] == bot["setup_id"])
+                        same_strategy = (type(decision.get("decision_strategy_id")) is int
+                            and decision["decision_strategy_id"] == bot["strategy_id"])
+                        lineage = ("Het opgeslagen besluit hoort bij dezelfde setup"
+                                   + (" en strategie" if same_strategy else "")
+                                   + " als de huidige botkoppeling; de toenmalige planvoorwaarden zijn niet bewezen. "
+                                   if same_setup else
+                                   "De historische setupkoppeling van dit besluit is niet bevestigd. ")
+                        execution_limit = ("Dit bewijst geen uitgevoerde order of koppeling aan deze Paper-boeking."
+                            if same_setup else "Dit bewijst geen uitgevoerde order of historische koppeling aan de huidige setup.")
                         facts.append(f"Een afzonderlijk opgeslagen Paper-besluit van bot {bot['bot_id']} "
                                      f"voor {pair} is {action} van {moment}, met beslisreden: ‘{reason}’. "
-                                     "Dit bewijst geen uitgevoerde order of historische koppeling aan de huidige setup.")
+                                     f"{lineage}{execution_limit}")
         if inventory_filtered:
             facts.append(f"De gelezen plannen voor {pair} zijn beperkt tot één tijdsframe; dit dekt niet alle plannen voor je positie.")
         scores = {(float(data["benchmark_score"]), str(
@@ -960,23 +986,21 @@ def known_read_facts(
             if (bot.get("is_live") is False and symbol
                     and (asset is None or symbol == asset)
                     and type(qty) in {int, float} and math.isfinite(qty) and qty > 0):
-                from backend.services.finn_v2_coach_source_fallback import _money
-                valued = (all(data.get("valuation_available") is True for data in snapshots)
-                          and bot.get("valuation_available") is True and bot.get("valuation_status") == "available"
-                          and type(value) in {int, float} and math.isfinite(value) and value >= 0)
+                from backend.services.finn_v2_coach_source_fallback import _money, _paper_bot_valuation_certificate
+                valuation = _paper_bot_valuation_certificate(snapshots, bot_id)
+                valued = valuation is not None
                 cost_known = type(cost) in {int, float} and math.isfinite(cost) and cost >= 0
                 value_text = f"gelezen positiewaarde €{_money(value)}; " if valued else "positiewaarde niet geverifieerd; "
                 cost_text = (f"geregistreerde kostprijs €{_money(cost)}"
                              if cost_known else "geregistreerde kostprijs niet geverifieerd")
+                valuation_moment = _source_moment(valuation[1], user_time_zone) if valuation else None
                 facts.append(f"Voor Paper-bot {bot_id}: {value_text}{cost_text}. "
-                             "Dit bewijst geen herkomst of historische orderkoppeling.")
+                             "Dit bewijst geen herkomst of historische orderkoppeling."
+                             + (f" Paper-waardering op {valuation_moment}." if valuation_moment else ""))
                 if not valued:
                     facts.append("Voor de actuele positiewaarde is een verifieerbare Paper-waardering nodig.")
-                if valued:
-                    valuation_moments = {data.get("valuation_as_of") for data in snapshots}
-                    moment = (_source_moment(next(iter(valuation_moments)), user_time_zone)
-                              if len(valuation_moments) == 1 else None)
-                    facts.append(f"Paper-waardering op {moment}." if moment else "Het waarderingsmoment is in deze uitlezing onbekend.")
+                elif not valuation_moment:
+                    facts.append("Het waarderingsmoment is in deze uitlezing onbekend.")
     from backend.services.asset_catalog_service import excluded_catalog_symbol_mentions
     named_assets = _read_asset_mentions(message) - excluded_catalog_symbol_mentions(message)
     position_asset = pair.split("/", 1)[0] if pair else next(iter(named_assets)) if len(named_assets) == 1 else None
@@ -1768,14 +1792,14 @@ def current_owner_source_conflicts(evidence, *, question=''):
                                 conflicts.add('child_direct_identity');continue
                             if any(k in child and k in actual and (child[k]!=actual[k]
                                    or type(child[k]) is not type(actual[k]))
-                                   for k in ('strategy_id','mode','is_live','is_active','operational_status','name','price_quote_currency')):
+                                   for k in ('strategy_id','mode','is_live','is_active','operational_status','name','price_quote_currency','risk_profile')):
                                 conflicts.add('child_direct_state')
     # Separate direct status reads are observations, not successive authority
     # where the last one may silently replace a contradictory earlier one.
     direct_states={}
     relevant_actor_ids={key for field,key in actor_parents if field=='linked_bots'}
     state_fields=('setup_id','strategy_id','symbol','pair','quote_currency','market_id',
-                  'name','price_quote_currency','is_live','is_active','mode','operational_status')
+                  'name','price_quote_currency','is_live','is_active','mode','operational_status','risk_profile')
     for actual in direct_bots:
         bot_id=actual.get('bot_id')
         if type(bot_id) is not int or bot_id not in relevant_actor_ids:
@@ -1832,7 +1856,7 @@ def current_owner_source_conflicts(evidence, *, question=''):
                 continue
             known=decisions.setdefault((bot_id,decision_id),{})
             fields={key:decision[key] for key in ('action','decision_at','pair','symbol','market_id',
-                'is_live','setup_id','strategy_id') if key in decision and decision[key] is not None}
+                'is_live','decision_setup_id','decision_strategy_id','decision_market_id') if key in decision and decision[key] is not None}
             reason=decision.get('decision_reason') or decision.get('reason') or decision.get('safety_reason')
             if reason is not None:fields['saved_reason']=reason
             for key,value in fields.items():
@@ -1856,7 +1880,7 @@ def current_owner_source_conflicts(evidence, *, question=''):
     parents={};known_parents={};known_children={}
     child_fields=(('linked_bots','bot_id'),('linked_strategies','strategy_id'))
     bot_fields=('strategy_id','is_live','mode','is_active','operational_status','name',
-                'price_quote_currency','setup_id','symbol','pair','quote_currency','market_id')
+                'price_quote_currency','setup_id','symbol','pair','quote_currency','market_id','risk_profile')
     for parent in parent_rows:
         sid=parent['setup_id']
         known=known_parents.setdefault(sid,{})

@@ -37,6 +37,7 @@ class BotToolAdapter:
             operational_status="active" if bot.get("is_active") else "paused",
             is_live=bool(bot.get("is_live")),
             mode=bot.get("mode"),
+            risk_profile=bot.get("risk_profile"),
             budget_total_eur=bot.get("budget_total_eur"),
             budget_limit_enabled=(float(bot["budget_total_eur"]) > 0) if bot.get("budget_total_eur") is not None else None,
             paper_initial_cash_eur=bot.get("paper_initial_cash_eur"),
@@ -83,6 +84,9 @@ class BotToolAdapter:
                 guardrail_reason = bounded_decision_reason(safety["reason"]) if safety else None
                 latest = {
                     "decision_id": decision["id"], "action": decision["action"],
+                    "decision_setup_id": decision.get("setup_id"),
+                    "decision_strategy_id": decision.get("strategy_id"),
+                    "decision_market_id": decision.get("market_id"),
                     "decision_kind": decision.get("decision_kind") or "assessment",
                     "persistence_status": decision["status"],
                     "decision_at": display_source_moment(decision.get("decision_ts")),
@@ -106,6 +110,7 @@ class BotToolAdapter:
             last_run=last_run if isinstance(last_run, datetime) else None,
             mode=bot.get("mode"),
             cadence=bot.get("cadence"),
+            risk_profile=bot.get("risk_profile"),
             latest_decision=latest,
         )
         return {

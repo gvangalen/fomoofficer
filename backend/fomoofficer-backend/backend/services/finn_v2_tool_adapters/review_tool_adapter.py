@@ -516,6 +516,9 @@ class ReviewToolAdapter:
                     guardrail_reason = _bounded_decision_reason(safety.get("reason"))
                     referenced_bot_decisions.append({
                         "bot_id": row["bot_id"], "decision_id": row.get("decision_id"),
+                        "decision_setup_id": row.get("decision_setup_id"),
+                        "decision_strategy_id": row.get("decision_strategy_id"),
+                        "decision_market_id": row.get("decision_market_id"),
                         "bot_name": str(row.get("bot_name") or "")[:100],
                         "symbol": row.get("symbol"), "is_live": bool(row.get("is_live")),
                         "pair": decision_pair,
@@ -609,6 +612,9 @@ class ReviewToolAdapter:
             decision = {
                 **({"bot_id": row["bot_id"]} if row.get("bot_id") is not None else {}),
                 **({"decision_id": row["decision_id"]} if row.get("decision_id") is not None else {}),
+                "decision_setup_id": row.get("decision_setup_id"),
+                "decision_strategy_id": row.get("decision_strategy_id"),
+                "decision_market_id": row.get("decision_market_id"),
                 "bot_name": str(row.get("bot_name") or "onbekend")[:100],
                 "symbol": row.get("symbol"),
                 "is_live": bool(row.get("is_live")),

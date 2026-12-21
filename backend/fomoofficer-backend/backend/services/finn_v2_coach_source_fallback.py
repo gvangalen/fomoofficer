@@ -84,6 +84,17 @@ def _has_overprecise_euro_amount(answer: str) -> bool:
     return False
 
 
+def _asks_personal_risk_explanation(question: str) -> bool:
+    """The existing coaching question asks how advice relates to owner risk."""
+    return bool(
+        re.search(r"\b(?:voorzichtig\w*|conservatief|risicostijl|risicoprofiel|handelsstijl)\b",
+                  question, re.I)
+        and (re.search(r"\bwaarom\b", question, re.I)
+             or re.search(r"\bhoe\b.*\b(?:past|aansluit|sluit)\b", question, re.I)
+             or re.search(r"\b(?:past|sluit)\b.*\b(?:bij|aan)\b", question, re.I))
+    )
+
+
 def _rows(evidence: tuple[dict[str, Any], ...], scope: str, asset: str) -> list[dict[str, Any]]:
     """Return the last completed read for this scope and asset in the turn.
 
@@ -108,6 +119,15 @@ def _rows(evidence: tuple[dict[str, Any], ...], scope: str, asset: str) -> list[
             continue
         rows.append(data)
     return rows[-1:]
+
+
+def _all_portfolio_views(evidence):
+    # Valuation admissibility must inspect every completed observation. The
+    # usual display helper above intentionally selects a last read, which is
+    # insufficient to detect an earlier contradictory status or clock.
+    return [item["data"] for item in evidence
+            if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+            and isinstance(item.get("data"), dict)]
 
 
 def _requested_pair_scope(question: str, asset: str) -> tuple[str | None, bool]:
@@ -720,6 +740,7 @@ def coach_source_coverage_gap(
     *, asset: str, topics: tuple[str, ...], evidence: tuple[dict[str, Any], ...],
     answer: str, question: str = "", user_time_zone: str | None = None,
     selected_setup_id: int | None = None,
+    strict_current_position_body: bool = False,
 ) -> str | None:
     """Check that a broad answer includes the saved reason and bot cash it read."""
     original_evidence = evidence
@@ -850,8 +871,9 @@ def coach_source_coverage_gap(
             ):
                 if not re.search(request, question, re.I):
                     continue
-                amount = (_money(matching[0].get(field)) if field != "position_value_eur"
-                          or matching[0].get("valuation_available") is True else None)
+                valuation = (_paper_bot_valuation_certificate(_all_portfolio_views(evidence), matching[0].get("bot_id"))
+                             if field == "position_value_eur" else None)
+                amount = (valuation[0] if valuation else None) if field == "position_value_eur" else _money(matching[0].get(field))
                 plain = answer.replace("*", "")
                 if amount is not None:
                     if not re.search(rf"{label}[^.!?\n]{{0,120}}?€\s*{re.escape(amount)}(?!\d)", plain, re.I):
@@ -882,6 +904,54 @@ def coach_source_coverage_gap(
                 answer, re.I,
             ):
                 return "paper_total_cash_mismatch"
+    # A personal buy/wait decision about a proved current Paper bot concerns
+    # the position it already holds even when the user does not say "positie".
+    from backend.services.finn_v2_coach_evidence_plan import personal_plan_advice_request
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    named_bot_ids = positive_bot_ids(question)
+    position_bot = selected_bot or _bot_row(
+        question, evidence, asset, selected_setup_id=selected_setup_id,
+    )
+    if (position_bot is not None
+            and (not named_bot_ids or named_bot_ids == {position_bot.get("bot_id")})
+            and position_bot.get("is_live") is False
+            and personal_plan_advice_request(question, named_asset_count=1, read_only=True)):
+        portfolios = _rows(evidence, "read_portfolio", asset)
+        owned = [bot for data in portfolios for bot in data.get("bots") or []
+                 if isinstance(bot, dict) and bot.get("bot_id") == position_bot.get("bot_id")
+                 and bot.get("setup_id") == position_bot.get("setup_id")
+                 and bot.get("strategy_id") == position_bot.get("strategy_id")
+                 and bot.get("is_live") is False]
+        if len(owned) == 1 and _number(owned[0].get("position_qty")) not in {None, "0"}:
+            quantity = _number(owned[0]["position_qty"])
+            valuation = _paper_bot_valuation_certificate(_all_portfolio_views(evidence), position_bot.get("bot_id"))
+            value = valuation[0] if valuation else None
+            cost = _money(owned[0].get("invested_eur"))
+            if not re.search(rf"\b{re.escape(quantity)}\s+{re.escape(asset)}\b", answer, re.I):
+                return "personal_existing_position_missing"
+            if value is not None and cost is not None:
+                # The amount, role, actor and valuation clock form one typed
+                # position claim. Seeing both numbers somewhere in the reply
+                # cannot certify which one is value versus registered cost.
+                expected = (f"- Je huidige positie bij deze Paper-bot is {quantity} {asset}, "
+                            f"nu €{value} waard tegenover €{cost} kostprijs.")
+                if expected not in answer:
+                    return "personal_position_value_cost_unverified"
+                valued_at = _source_moment(valuation[1], user_time_zone)
+                if valued_at and (f"- Waarderingsbronmoment voor deze positiewaarde: {valued_at}.") not in answer:
+                    return "personal_position_valuation_moment_unverified"
+            elif value is not None and not re.search(rf"€\s*{re.escape(value)}(?!\d)", answer):
+                return "personal_position_value_missing"
+            # The complete free answer must have the same proven source body
+            # even when value is unavailable. Otherwise a raw old €8 can
+            # survive merely because its positive certificate disappeared.
+            if strict_current_position_body:
+                canonical = render_coach_source_fallback(
+                    asset=asset, topics=topics, evidence=evidence, question=question,
+                    user_time_zone=user_time_zone, selected_setup_id=selected_setup_id,
+                )
+                if canonical is None or answer != canonical:
+                    return "personal_position_source_body_unverified"
     if re.search(r"\b(?:vervolgstap|wat\s+(?:doe|moet|kan)\s+ik)\b", question, re.I):
         decisions = [row for data in _rows(evidence, "read_review_history", asset)
                      for row in data.get("latest_bot_decisions") or []
@@ -904,6 +974,27 @@ def coach_source_coverage_gap(
     from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
     if interval_gap := saved_score_condition_answer_gap(question=question, answer=answer, evidence=evidence):
         return interval_gap
+    if _asks_personal_risk_explanation(question):
+        profiles = _rows(evidence, "read_profile", asset)
+        risks = ((profiles[0].get("trader_profile") or {}).get("risk_profiles") or []) if len(profiles) == 1 else []
+        setups, scores = _rows(evidence, "read_active_setup", asset), _rows(evidence, "read_asset_scores", asset)
+        if ("conservative" in risks and len(setups) == len(scores) == 1
+                and setups[0].get("pair") == scores[0].get("pair")
+                and setups[0].get("market_id") == scores[0].get("market_id")
+                and _number(setups[0].get("min_benchmark_score")) is not None
+                and _number(scores[0].get("benchmark_score")) is not None
+                and Decimal(str(scores[0]["benchmark_score"])) < Decimal(str(setups[0]["min_benchmark_score"]))
+                ):
+            # The profile and bot configuration are distinct source roles.
+            # Use this freshly rendered owner projection for an explicit
+            # "why does this fit my style" answer; a free model sentence may
+            # otherwise attach the user's conservative label to a balanced bot.
+            canonical = render_coach_source_fallback(
+                asset=asset, topics=topics, evidence=evidence, question=question,
+                user_time_zone=user_time_zone, selected_setup_id=selected_setup_id,
+            )
+            if canonical is None or answer != canonical:
+                return "personal_risk_reason_missing"
     return None
 
 
@@ -1080,12 +1171,20 @@ def render_coach_source_fallback(
                     else:
                         lines.append(f"- Dit is een Paper-bot{mode}.")
                     quantity = _number(bot.get("position_qty"))
-                    value,cost = _money(bot.get("position_value_eur")),_money(bot.get("invested_eur"))
+                    valuation = _paper_bot_valuation_certificate(_all_portfolio_views(evidence), bot.get("bot_id"))
+                    value = valuation[0] if valuation else None
+                    cost = _money(bot.get("invested_eur"))
                     if quantity is not None:
                         exposure=f"- Je huidige positie bij deze Paper-bot is {quantity} {asset}"
-                        if bot.get("valuation_available") is True and value is not None and cost is not None:
+                        if value is not None and cost is not None:
                             exposure+=f", nu €{value} waard tegenover €{cost} kostprijs"
+                        elif cost is not None:
+                            exposure+=f"; geregistreerde kostprijs €{cost}, actuele positiewaarde niet verifieerbaar"
                         lines.append(exposure+".")
+                        if value is not None:
+                            valued = _source_moment(valuation[1], user_time_zone)
+                            if valued:
+                                lines.append(f"- Waarderingsbronmoment voor deze positiewaarde: {valued}.")
                 if decision.get("action")=="hold":
                     lines.append("- Dit holdbesluit is een beoordeling, geen uitgevoerde order.")
                 if (selected_bot and selected_bot.get("is_live") is False
@@ -1164,6 +1263,10 @@ def render_coach_source_fallback(
                 and (portfolio_bot_id is None or type(bot.get("bot_id")) is int and bot["bot_id"] == portfolio_bot_id)
                 and _money(bot.get("paper_cash_eur")) is not None
             ]
+            valuation = (_paper_bot_valuation_certificate(_all_portfolio_views(evidence), portfolio_bot_id)
+                         if portfolio_bot_id is not None else None)
+            stored_value = (_paper_bot_last_calculated_certificate(_all_portfolio_views(evidence), portfolio_bot_id)
+                            if portfolio_bot_id is not None and valuation is None else None)
             for bot, name, amount, quantity in bot_cash:
                 if re.search(r"\b(?:botbudget|budgetlimiet|botbudgetlimiet)\b", question, re.I):
                     budget = _money(bot.get("budget_total_eur"))
@@ -1177,7 +1280,9 @@ def render_coach_source_fallback(
                              + (f"{quantity} {asset} open." if quantity is not None else
                                 "geen verifieerbare hoeveelheid uitgelezen."))
                 if re.search(r"\b(?:positiewaarde|(?:huidige|actuele)\s+waarde|marktwaarde)\b", question, re.I):
-                    value = _money(bot.get("position_value_eur")) if bot.get("valuation_available") is True else None
+                    if portfolio_bot_id is None:
+                        valuation = _paper_bot_valuation_certificate(_all_portfolio_views(evidence), bot.get("bot_id"))
+                    value = valuation[0] if valuation else stored_value[0] if stored_value else None
                     value_label = "laatst berekende positiewaarde" if portfolio_bot_id is not None else "huidige positiewaarde"
                     lines.append(f"- {name} {value_label} (Paper): "
                                  + (f"€{value}." if value is not None else "niet beschikbaar; een actuele waardering ontbreekt."))
@@ -1208,7 +1313,8 @@ def render_coach_source_fallback(
                         for bot in portfolio.get("bots") or [])
             )
             if portfolio_bot_id is not None:
-                valued = _source_moment(portfolio.get("valuation_as_of"), user_time_zone)
+                valued = _source_moment(
+                    (valuation[1] if valuation else stored_value[1] if stored_value else None), user_time_zone)
                 lines.append(f"Waarderingsmoment: {valued}." if valued else
                              "Waarderingsmoment onbekend; dit bedrag bewijst geen actuele waardering.")
                 lines.append(f"Portefeuille uitgelezen op {at}." if at else "Uitleesmoment onbekend.")
@@ -1306,8 +1412,23 @@ def render_coach_source_fallback(
                 if current < low and re.search(r"\b(?:koopgrens|ondergrens|instapgrens|scoreband)\b", question, re.I) and re.search(
                     r"\b(?:verlagen|versoepelen)\b", question, re.I):
                     lead = "Ik zou de grens niet verlagen alleen om de huidige score te laten passen. " + lead
-                if "conservative" in risk and "profile" not in topics and not (low <= current <= high):
+                if "conservative" in risk and not (low <= current <= high):
                     lead += " Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl."
+                    if "profile" in topics and _asks_personal_risk_explanation(question):
+                        current_strategies = _rows(evidence, "read_linked_strategy", asset)
+                        linked_risk_bots = [row for row in _rows(evidence, "read_linked_bot", asset)
+                            if row.get("setup_id") == setup.get("setup_id")
+                            and len(current_strategies) == 1
+                            and row.get("strategy_id") == current_strategies[0].get("strategy_id")
+                            and row.get("is_live") is False
+                            and (selected_bot is None or row.get("bot_id") == selected_bot.get("bot_id"))]
+                        bot_risks = {row.get("risk_profile") for row in linked_risk_bots
+                                     if row.get("risk_profile") in {"conservative", "balanced", "aggressive"}}
+                        if len(bot_risks) == 1 and next(iter(bot_risks)) != "conservative":
+                            bot_risk = {"balanced": "gebalanceerd", "aggressive": "offensief"}[next(iter(bot_risks))]
+                            lead += (f" De opgeslagen risicoinstelling van deze bot is {bot_risk}; "
+                                     "dat is een andere instelling dan je voorzichtige gebruikersprofiel, "
+                                     "zonder dat dit op zichzelf geschiktheid of veiligheid bewijst.")
                 if "score" not in topics:
                     source_at = _source_moment(score.get("oldest_indicator_source_observed_at"), user_time_zone)
                     if source_at:
@@ -1601,6 +1722,151 @@ def _account_snapshot_facts(data):
     return facts
 
 
+def _aware_utc(value):
+    try:
+        instant = value if isinstance(value, datetime) else datetime.fromisoformat(
+            str(value).replace("Z", "+00:00"))
+        if instant.tzinfo is None or instant.utcoffset() is None:
+            return None
+        return instant.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _paper_bot_last_calculated_certificate(portfolios, bot_id):
+    """A stored EUR amount without a current-value or clock claim.
+
+    This is used only by the explicitly labelled last-calculated readback.
+    A missing legacy actor clock is unknown; an explicitly unavailable actor
+    or a changed actor/value/source role cannot acquire authority from cash,
+    the account minimum, or a later retrieval time.
+    """
+    observations = []
+    for data in portfolios:
+        if not isinstance(data, dict):
+            return None
+        for bot in data.get("bots") or []:
+            if isinstance(bot, dict) and bot.get("bot_id") == bot_id:
+                observations.append((data, bot))
+    if not observations:
+        return None
+    value, roles, moments = None, None, []
+    for data, bot in observations:
+        if (bot.get("is_live") is not False or bot.get("valuation_available") is not True
+                or bot.get("valuation_status") not in (None, "available")):
+            return None
+        account_status = data.get("valuation_status")
+        account_available = data.get("valuation_available")
+        if (account_status not in (None, "available", "missing_price")
+                or (account_available is False and account_status != "missing_price")
+                or (account_status == "missing_price" and account_available is not False)):
+            return None
+        amount = _money(bot.get("position_value_eur"))
+        if amount is None or Decimal(amount.replace(",", ".")) < 0:
+            return None
+        current_roles = (bot.get("symbol"), bot.get("setup_id"), bot.get("strategy_id"),
+                         bot.get("price_quote_currency"), bot.get("price_as_of"),
+                         bot.get("fx_as_of"), bot.get("fx_eur_per_unit"))
+        if value is not None and (amount != value or current_roles != roles):
+            return None
+        value, roles = amount, current_roles
+        price_at = _aware_utc(bot.get("price_as_of"))
+        fx_at = (_aware_utc(bot.get("fx_as_of"))
+                 if str(bot.get("price_quote_currency") or "").upper() != "EUR" else None)
+        read_at = _aware_utc(data.get("read_at"))
+        if ((price_at and read_at and price_at > read_at)
+                or (fx_at and read_at and fx_at > read_at)):
+            return None
+        quote_currency = str(bot.get("price_quote_currency") or "").upper()
+        observed = None
+        if read_at is not None and price_at is not None:
+            if quote_currency == "EUR":
+                observed = price_at
+            elif quote_currency in {"USD", "USDT"} and fx_at is not None:
+                observed = min(price_at, fx_at)
+        moments.append(observed)
+    moment = moments[0] if moments and all(item == moments[0] for item in moments) else None
+    return value, moment.isoformat() if moment else None
+
+
+def _paper_bot_valuation_certificate(portfolios, bot_id):
+    """Prove one bot's EUR value from every completed view that shows it.
+
+    A missing legacy status is unknown alongside an affirmative availability
+    flag; an explicitly unavailable or contradictory status is negative
+    evidence. The valuation clock belongs to the valuation, never read_at.
+    """
+    observations = []
+    for data in portfolios:
+        if not isinstance(data, dict):
+            return None
+        for bot in data.get("bots") or []:
+            if isinstance(bot, dict) and bot.get("bot_id") == bot_id:
+                observations.append((data, bot))
+    if not observations:
+        return None
+    values, moments, modes, source_roles = set(), set(), set(), set()
+    for data, bot in observations:
+        if (bot.get("valuation_available") is not True
+                or bot.get("valuation_status") not in (None, "available")
+                or bot.get("is_live") is not False):
+            return None
+        value = _money(bot.get("position_value_eur"))
+        if value is None or Decimal(value.replace(",", ".")) < 0:
+            return None
+        read_at = _aware_utc(data.get("read_at"))
+        price_at = _aware_utc(bot.get("price_as_of"))
+        quote_currency = str(bot.get("price_quote_currency") or "").upper()
+        fx_at = (_aware_utc(bot.get("fx_as_of")) if quote_currency != "EUR" else None)
+        try:
+            fx_factor = Decimal(str(bot.get("fx_eur_per_unit"))) if quote_currency != "EUR" else Decimal(1)
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+        if (read_at is None or price_at is None or price_at > read_at
+                or quote_currency not in {"EUR", "USD", "USDT"}
+                or (quote_currency != "EUR" and (fx_at is None or fx_at > read_at))
+                or not fx_factor.is_finite() or fx_factor <= 0):
+            return None
+        # EUR position_value_eur uses the actor's own observed price and FX.
+        # The account clock is the minimum over all held bots and may belong
+        # to a different position; read_at only bounds the observation.
+        moment = min(price_at, fx_at).isoformat() if fx_at else price_at.isoformat()
+        source_roles.add((quote_currency, price_at, fx_at, fx_factor,
+                          str(bot.get("source_price_as_of") or "")))
+        account_valued = (data.get("valuation_available") is True
+                          and data.get("valuation_status") in (None, "available"))
+        if account_valued:
+            modes.add("account")
+        else:
+            # The actual portfolio producer can leave the ACCOUNT total
+            # unvalued when another held Paper bot lacks a price, while this
+            # selected actor still has its own official EUR value and clock.
+            # Only that specific producer state permits the actor projection.
+            global_data = data.get("global") or {}
+            siblings = [other for other in data.get("bots") or []
+                if isinstance(other, dict) and other.get("bot_id") != bot_id
+                and other.get("is_live") is False
+                and (qty := _number(other.get("position_qty"))) is not None
+                and Decimal(qty.replace(",", ".")) > 0
+                and other.get("valuation_available") is False
+                and other.get("valuation_status") == "missing_price"
+                and other.get("price_as_of") is None]
+            if (data.get("valuation_available") is not False
+                    or data.get("valuation_status") != "missing_price"
+                    or data.get("valuation_as_of") is not None
+                    or global_data.get("total_equity") is not None
+                    or global_data.get("current_position_value") is not None
+                    or not siblings):
+                return None
+            modes.add("actor")
+        values.add(value)
+        moments.add(moment)
+    if (len(values) != 1 or len(moments) != 1 or len(modes) != 1
+            or len(source_roles) != 1):
+        return None
+    return next(iter(values)), next(iter(moments))
+
+
 def _account_paper_snapshot_amounts(data):
     """The existing whole-account renderer's positive Paper certificate."""
     if not isinstance(data, dict) or _account_snapshot_facts(data).get('environment') != 'paper':
@@ -1608,9 +1874,11 @@ def _account_paper_snapshot_amounts(data):
     bots = data.get('bots')
     global_data = data.get('global') or {}
     if (data.get('valuation_available') is not True
+            or data.get('valuation_status') not in (None, 'available')
             or 'paper_bot_portfolio_valuation' not in (data.get('covered_scopes') or [])
             or global_data.get('currency') != 'EUR' or not isinstance(bots, list) or not bots
-            or any(not isinstance(bot, dict) or bot.get('is_live') is not False for bot in bots)
+            or any(not isinstance(bot, dict) or bot.get('is_live') is not False
+                   or bot.get('valuation_status') not in (None, 'available') for bot in bots)
             or data.get('broker_holdings')):
         return None
     amounts = [_number(global_data.get(key)) for key in (

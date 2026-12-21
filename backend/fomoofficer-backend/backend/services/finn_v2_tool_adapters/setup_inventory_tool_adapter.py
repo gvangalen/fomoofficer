@@ -42,6 +42,7 @@ class SetupInventoryToolAdapter:
                 "bot_id": bot.get("bot_id") or bot.get("id"),
                 "name": bot.get("name"), "strategy_id": strategy_id,
                 "mode": bot.get("mode"), "is_live": bot.get("is_live"),
+                **({"risk_profile": bot["risk_profile"]} if bot.get("risk_profile") is not None else {}),
             })
         rows = [
             {

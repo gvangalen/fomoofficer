@@ -120,6 +120,7 @@ def evidence():
                 current_position_value=8,invested_value=10)},
             bots=[dict(bot_id=7,is_live=False,symbol='SOL',setup_id=9,strategy_id=11,
                 setup_name='Eigen plan',strategy_name='Eigen strategie',position_qty=.1,price_quote_currency='EUR',
+                price_as_of='2026-12-18T13:20:00+00:00',
                 paper_cash_eur=240,position_value_eur=8,invested_eur=10)])),
         dict(scope='read_active_setup',status='completed',asset='SOL',data=dict(setup_id=9,
             symbol='SOL',name='Eigen plan',pair='SOL/EUR',quote_currency='EUR',market_id=1,
@@ -1294,6 +1295,9 @@ def test_factual_value_cost_never_uses_retrieval_clock_as_current_valuation(mome
     rows,q,previous,contract=_position_value_cost_context()
     portfolio=next(row['data'] for row in rows if row['scope']=='read_portfolio')
     portfolio['valuation_as_of']=moment
+    # This producer-compatible selected actor has the same dated valuation
+    # observation as the account when present. The read_at stays unchanged.
+    portfolio['bots'][0]['price_as_of']=moment
     prepared=SimpleNamespace(locale='nl',previous_response=previous,proposal_analysis=None,response=SimpleNamespace(
         text='De huidige waarde is €8.',tool_trace=({'result':{'results':rows}},),uses_previous_response=True,turn_contract=contract))
     answer=_minimal_read_answer(message=q,prepared=prepared,user_time_zone='Europe/Amsterdam',owner_user_id=7,conversation_id='portfolio-values')
