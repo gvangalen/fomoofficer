@@ -1,3 +1,11 @@
+# Current measured candidate: frozen3bfa strategy-coverage and historical-age boundaries blocked
+
+Clean `3bfa5bf5a7d2dbd3f19652aa588bb7430fd9d10b` passed 140 focused, 25 plan-price, 2,362 CFO and 1,229 existing runtime tests. Independent QA and Security reject clearance: USD-first filtering chooses one of two owner strategies under the same setup; an exact historical observed-day price is falsely rejected with the producer's normal completed stale/stale envelope. The whole-question omission and wrong-day findings from11ddd are closed in scoped source tests. A new fully isolated successor must preserve all relevant strategy identities before currency/value filtering and separate historical observation proof from current-age policy. No new full gates/provider/CI/deploy started for3bfa.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-3bfa5bf5a.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-3bfa5bf5a.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
 # Current measured candidate: frozen11ddd whole-question/time boundary blocked
 
 Clean `11ddd3c6003d0d891af75de66dc5b5bf82f22ed5` passed 129 focused, 25 plan-price, 2,351 CFO and 1,229 existing runtime tests. The simple current quote is now source-canonical and Security clears that bounded money-role scope. QA nevertheless rejects overall clearance: a correct quote-only draft is marked complete for a quote-plus-basis question, and a 20-Dec observation can be completed as the answer to an 18-Dec quote question. Declining the narrow canonical route must not allow a partial or wrong-time raw fallback. A fully isolated shared whole-question/time successor is assigned. No new full gates/provider/CI/deploy started for11ddd.
