@@ -1,3 +1,13 @@
+# Current measured candidate: frozen fbdaba full backend failed; worker passed
+
+Application source `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` is not accepted for release. Full backend: **1 failed / 9,717 passed / 10 existing skips / CLI 1**. The unchanged original AAPL price test expects a valid USD price/entry comparison plus EUR25 basis to remain visible; the new USD-basis guard instead asks for a plan. All four wrong-price/currency assertions still pass. No provider run was started.
+
+The entire canonical local worker command passed: 18/18 contracts, 28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. API86286/worker86288 remain frozen in the fbdaba worktree with retained local PG/Redis data. Build is assigned a new isolated local-role preservation successor; original assertions and all earlier source/failed-provider evidence remain unchanged. No PR, main merge, CI, deployment or new live QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`.
+
+Measured gates: [backend](../operations/cfo-context-parity-backend-gate-fbdaba724.json), [whole worker](../operations/cfo-context-parity-worker-gate-fbdaba724.json), [local process proof](../operations/cfo-six-local-source-proof-fbdaba724.json). Source clearance below does not override the failed full gate.
+
+---
+
 # Current measured candidate: fbdaba source clear; complete local gates running
 
 Clean application source `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` has independent scoped QA and Security/Architecture source clearance for the closed USD-basis projection and inherited repairs. Stable author checks: 2,317 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees. Full backend validation and local stack startup have started; no whole-worker or new provider result exists yet. No PR, CI, merge to main, deployment or new live QA is claimed. Production remains `92c730c4454d61335b174d824a382472a23cad3d`.
