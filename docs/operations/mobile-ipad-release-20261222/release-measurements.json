@@ -10,11 +10,19 @@
   },
   "main_ci": {
     "run": 51160402656,
-    "state": "in_progress"
+    "all_five_jobs": "success",
+    "backend_summary": "9893 passed, 13 existing skipped, 2839 warnings in 731.29s"
   },
-  "deploy": "not_yet_verified",
+  "deploy": {
+    "run": 51163177392,
+    "conclusion": "success",
+    "sha": "0872351ab93a11086782b962f3eed0707bca6c86"
+  },
   "public_sha_before": "2d8951faf3de2145ce979e2b6767bb1d5515693e",
   "iphone_build3_installed_and_started": true,
-  "independent_live_qa": "not_started",
-  "observed_utc": "2026-12-22T20:22:11.898255+00:00"
+  "independent_live_qa": "assigned_after_this_handoff",
+  "observed_utc": "2026-12-22T20:22:11.898255+00:00",
+  "public_proof": "public-proof.json",
+  "no_newer_pending_deployment_observed": true,
+  "phase": "DEPLOYED_QA_PENDING"
 }

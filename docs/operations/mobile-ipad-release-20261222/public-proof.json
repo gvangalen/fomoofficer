@@ -1,0 +1,16 @@
+{
+  "observed_utc": "2026-12-22T20:36:25.304040+00:00",
+  "expected_sha": "0872351ab93a11086782b962f3eed0707bca6c86",
+  "backend": {
+    "http": 200,
+    "sha": "0872351ab93a11086782b962f3eed0707bca6c86",
+    "build_time": "2026-12-22T20:34:34Z",
+    "status": "ok",
+    "app_env": "production"
+  },
+  "frontend": {
+    "http": 200,
+    "sha": "0872351ab93a11086782b962f3eed0707bca6c86",
+    "build_time": "2026-12-22T20:34:34Z"
+  }
+}

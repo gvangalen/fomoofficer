@@ -1,3 +1,11 @@
+# Measured mobile release: immutable087 live, independent scoped QA pending
+
+Exact main/backend/frontend `0872351ab93a11086782b962f3eed0707bca6c86` deployed by AutoDeploy51163177392 SUCCESS after PRCI51156600598 and mainCI51160402656 all five jobs SUCCESS. Main backend9893passed/13existing skips; no new tests or skips. Trusted public proof2026-12-22T20:36:25Z: backend/frontend HTTP200/exact087/build20:34:34Z, backendstatusok/app_envproduction. No newer pending deployment observed; no main/runtime changes during independent QA. Mobiletree3fd252a5c4912d90540de893616eeb2d89563d7b; preserved backend/frontend/ops/workflows equal2d. iPhone1.0.0(3) exact exported payload independently Security-cleared, installed, normally launched, and build3 metadata independently verified. No complete physical-screen functional acceptance is inferred. Independent scoped release QA is now assigned under the linked goal; **not yet accepted**. Broader CFO-content issues remain separate.
+
+[QA goal](../operations/mobile-ipad-release-20261222/qa-goal.md), [public proof](../operations/mobile-ipad-release-20261222/public-proof.json), [measurements](../operations/mobile-ipad-release-20261222/release-measurements.json), [installation proof](../operations/mobile-ipad-release-20261222/iphone-installation.json). This branch records evidence only and creates no separate runtime deployment.
+
+---
+
 # Measured mobile release: merged087, main CI in progress
 
 PR #1795 merged as `0872351ab93a11086782b962f3eed0707bca6c86` after exact-head CI51156600598 on63837535e completed all five jobs successfully; backend9893passed/13existing skips. Main CI51160402656 is in progress. No successful new AutoDeploy/public SHA or independent deployment acceptance is claimed yet; pre-release public identity remains measured2d. Merged tree equals the tested candidate; mobiletree3fd252a5c4912d90540de893616eeb2d89563d7b and backend/frontend/ops/workflows unchanged from2d. Signed production-HTTPS IPA1.0.0(3) passed independent Security review; exact exported payload is installed and started on the connected iPhone, installed build3 and running process verified. No new physical-screen functional acceptance or broad CFO-content acceptance. This status/evidence branch is not a new runtime deployment.
