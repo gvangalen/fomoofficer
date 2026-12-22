@@ -1,3 +1,13 @@
+# Terminal mobile iPad release: ACCEPTED_SCOPED on 0872351
+
+PR #1795 is merged and live as exact main/backend/frontend `0872351ab93a11086782b962f3eed0707bca6c86`. Independent QA verified both public HTTP 200 responses and exact SHA/build time, PR CI 51156600598 and main CI 51160402656 all five jobs successful, and latest Auto Deploy 51163177392 successful with no newer pending deployment observed. The accepted native iPad source is preserved; iPhone 1.0.0 (3) installation metadata and signed IPA identity were independently verified. Build observed successful normal launch after device unlock.
+
+**ACCEPTED_SCOPED**, terminal: release identity, retained native layout/softwarekeyboard evidence and iPhone installation identity only. No authenticated production action or protected FINN runner was used. Physical-screen interaction, physical iPad, true Split View, floating/split keyboards, other form keyboards, Store/APNs and broad CFO-content acceptance remain outside scope. Historical CFO failures remain unresolved by this client release. The coordinated release slot is now free; this evidence branch does not trigger a main/runtime deployment.
+
+[Independent terminal report](../operations/mobile-ipad-release-20261222/release-qa.md), SHA256 `8bb57d4fff1b8f902fefff71e0f352b82c0703a22950996d88a6c9c97475420c`. [Measurements](../operations/mobile-ipad-release-20261222/release-measurements.json).
+
+---
+
 # Measured mobile release: immutable087 live, independent scoped QA pending
 
 Exact main/backend/frontend `0872351ab93a11086782b962f3eed0707bca6c86` deployed by AutoDeploy51163177392 SUCCESS after PRCI51156600598 and mainCI51160402656 all five jobs SUCCESS. Main backend9893passed/13existing skips; no new tests or skips. Trusted public proof2026-12-22T20:36:25Z: backend/frontend HTTP200/exact087/build20:34:34Z, backendstatusok/app_envproduction. No newer pending deployment observed; no main/runtime changes during independent QA. Mobiletree3fd252a5c4912d90540de893616eeb2d89563d7b; preserved backend/frontend/ops/workflows equal2d. iPhone1.0.0(3) exact exported payload independently Security-cleared, installed, normally launched, and build3 metadata independently verified. No complete physical-screen functional acceptance is inferred. Independent scoped release QA is now assigned under the linked goal; **not yet accepted**. Broader CFO-content issues remain separate.

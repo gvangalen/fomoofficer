@@ -20,9 +20,11 @@
   },
   "public_sha_before": "2d8951faf3de2145ce979e2b6767bb1d5515693e",
   "iphone_build3_installed_and_started": true,
-  "independent_live_qa": "assigned_after_this_handoff",
+  "independent_live_qa": "ACCEPTED_SCOPED",
   "observed_utc": "2026-12-22T20:22:11.898255+00:00",
   "public_proof": "public-proof.json",
   "no_newer_pending_deployment_observed": true,
-  "phase": "DEPLOYED_QA_PENDING"
+  "phase": "TERMINAL_ACCEPTED_SCOPED",
+  "independent_qa_report": "release-qa.md",
+  "independent_qa_sha256": "8bb57d4fff1b8f902fefff71e0f352b82c0703a22950996d88a6c9c97475420c"
 }
