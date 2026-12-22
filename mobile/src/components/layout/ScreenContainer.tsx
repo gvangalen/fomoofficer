@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useMobileChrome } from '../../hooks/useMobileChrome';
+import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout';
 import { DesktopWorkspaceFrame } from '../workspace/DesktopWorkspaceFrame';
 
 import { theme } from '../../constants/theme';
@@ -26,13 +27,13 @@ export function ScreenContainer({
   refreshingEnabled = true,
   refreshing: externalRefreshing,
   onRefresh,
-  edgeToEdge = false,
   workspaceHelp,
   scrollResetKey,
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const chrome = useMobileChrome();
+  const layout = useWorkspaceLayout();
   const scrollRef = useRef<ScrollView>(null);
   useEffect(() => { if (scrollResetKey !== undefined) scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [scrollResetKey]);
   const [refreshing, setRefreshing] = useState(false);
@@ -57,7 +58,7 @@ export function ScreenContainer({
           style={[
             styles.staticContent,
             { backgroundColor: colors.background },
-            edgeToEdge && { paddingHorizontal: 12 },
+            { paddingHorizontal: layout.pageGutter },
           ]}
         >
           <DesktopWorkspaceFrame help={workspaceHelp}>{children}</DesktopWorkspaceFrame>
@@ -76,7 +77,7 @@ export function ScreenContainer({
         contentContainerStyle={[
           styles.content,
           { paddingBottom: chrome.contentBottom },
-          edgeToEdge && { paddingHorizontal: 12 },
+          { paddingHorizontal: layout.pageGutter },
         ]}
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
@@ -99,8 +100,9 @@ const styles = StyleSheet.create({
   content: {
     alignItems: 'stretch',
     gap: 8,
-    minWidth: '100%',
     width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
     paddingHorizontal: 12,
     paddingTop: 20,
   },
@@ -115,8 +117,9 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     backgroundColor: theme.colors.background,
     flex: 1,
-    minWidth: '100%',
     width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
     paddingHorizontal: 12,
     paddingTop: 20,
   },

@@ -1,5 +1,5 @@
-import { useCallback } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Text, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { useAnalysisResource } from '../../hooks/useAnalysisResource';
 import { apiClient } from '../../services/apiClient';
@@ -13,8 +13,7 @@ export function IndicatorHistory({ symbol, marketId, category, indicator, period
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const { width } = useWindowDimensions();
-  const chartWidth = Math.max(180, width - 80);
+  const [chartWidth, setChartWidth] = useState(1);
   const fetcher = useCallback(() => apiClient.get<Point[]>(
     category === 'technical' ? `/api/technical/history/${encodeURIComponent(indicator)}`
       : `/api/indicator/history/${encodeURIComponent(category)}/${encodeURIComponent(indicator)}`,
@@ -36,7 +35,7 @@ export function IndicatorHistory({ symbol, marketId, category, indicator, period
   const locale = nl ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US';
   const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value);
   const date = (value: string) => new Date(value).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
-  return <View style={{ gap: 8 }}>
+  return <View onLayout={event => setChartWidth(Math.max(1, event.nativeEvent.layout.width))} style={{ gap: 8 }}>
     <Text style={{ color: colors.text, fontWeight: '700' }}>{nl ? 'Verloop' : 'History'} · {points.length} {nl ? 'metingen' : 'readings'}</Text>
     <Svg width={chartWidth} height={96} accessibilityLabel={`${number(points[0].value)} → ${number(points[points.length - 1].value)}`}>
       {points.slice(1).map((point, index) => {

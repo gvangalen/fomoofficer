@@ -7,6 +7,7 @@ import { GlassBackdrop } from '../components/layout/GlassBackdrop';
 import { FloatingFinnComposer } from '../components/layout/FloatingFinnComposer';
 import { CFOScreen } from '../screens/CFOScreen';
 import { useMobileChrome } from '../hooks/useMobileChrome';
+import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PortfolioScreen } from '../screens/PortfolioScreen';
 import { ReportEntryScreen } from '../screens/ReportScreen';
@@ -55,6 +56,7 @@ export function MainTabNavigator() {
   const colors = preferenceColors(appearance);
   const insets = useSafeAreaInsets();
   const chrome = useMobileChrome();
+  const layout = useWorkspaceLayout();
   const tabLabel = (name: keyof MainTabParamList) => name === 'CFO' ? 'CFO'
     : name === 'Watchlist' ? translate(language, 'workspace.analysis')
     : name === 'Setup' ? 'Plan'
@@ -108,8 +110,8 @@ export function MainTabNavigator() {
           tabBarIconStyle: { width: 32, height: 32 },
           tabBarStyle: {
             position: 'absolute',
-            start: 12,
-            end: 12,
+            start: layout.dockInset,
+            end: layout.dockInset,
             bottom: chrome.tabBottom,
             backgroundColor: 'transparent',
             borderTopWidth: 0,

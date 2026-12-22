@@ -1,3 +1,4 @@
+import { WorkspaceColumns } from '../components/layout/WorkspaceColumns';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { HistoricalForwardReturns, BenchmarkScale } from '../components/analysis/DesktopAnalysisPanels';
 import { useAnalysisResource } from '../hooks/useAnalysisResource';
@@ -500,7 +501,7 @@ export function WatchlistScreen() {
                 <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
               </View>
             </View>
-            <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
+            <WorkspaceColumns leading={<AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />}>
             <CompactLiveChart
               errorMessage={chartResource.error?.message}
               interval={chartInterval}
@@ -518,6 +519,7 @@ export function WatchlistScreen() {
               }}
               workspaceAsset={visibleWorkspace}
             />
+            </WorkspaceColumns>
             <AnalysisEvidenceSections
               onManageIndicators={visibleWorkspace?.market_id && selectedQuote ? category => setIndicatorManagerCategory(category) : undefined}
               periods={periods}

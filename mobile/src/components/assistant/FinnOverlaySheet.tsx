@@ -1,4 +1,5 @@
 import { useForegroundSync } from '../../hooks/useForegroundSync';
+import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout';
 import { appendConversationSuffix, hasUnseenConversationReview } from '../../services/conversationSync';
 import { BrandMark } from '../assets/BrandMark';
 import { resolveFinnOverlayScope } from '../../services/finnOverlayScope';
@@ -61,6 +62,7 @@ function renderAssistantText(value: string) {
 }
 
 export function FinnOverlaySheet({ synchronize = false, focusInput = false, focusSequence = 0, initialProposalId, contextMetric, feedItemId, onClose, prefill, source, symbol, quoteCurrency, query, onQueryChange: setQuery, messages, onMessagesChange: setMessages, sessionId, onSessionIdChange: setSessionId, onNewConversation }: FinnOverlaySheetProps) {
+  const layout = useWorkspaceLayout();
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const { context } = useIntelligenceContext();
@@ -328,7 +330,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
       >
         <View style={styles.sheetWrap} pointerEvents="box-none">
           <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.header, { borderBottomColor: colors.border, backgroundColor: appearance === 'light' ? '#FCFDFE' : colors.surface }]}>
+            <View style={[styles.header, layout.tablet && styles.tabletHeader, { borderBottomColor: colors.border, backgroundColor: appearance === 'light' ? '#FCFDFE' : colors.surface }]}>
               <View style={styles.headerIdentity}>
                 <BrandMark size={28} color={colors.text}/>
                 <View style={styles.headerCopy}>
@@ -363,7 +365,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
               </View>
             </View>
 
-            <View style={styles.body}>
+            <View style={[styles.body, layout.tablet && styles.tabletBody]}>
               {menuOpen ? (
                 <View style={[styles.menu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                   <Pressable
@@ -505,6 +507,8 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
 }
 
 const styles = StyleSheet.create({
+  tabletHeader: { width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: 24 },
+  tabletBody: { width: '100%', maxWidth: 880, alignSelf: 'center', paddingHorizontal: 24 },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
   },

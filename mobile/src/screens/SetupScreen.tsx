@@ -1,3 +1,4 @@
+import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { DesktopPlanHelp, DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
 import { LinkedStrategyEditor } from '../components/plans/LinkedStrategyEditor';
@@ -720,6 +721,7 @@ function AllPlansListCard({
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const { columns } = useWorkspaceLayout();
 
   return (
     <View style={[styles.myPlanSection, { borderColor: colors.borderSubtle }]}>
@@ -768,11 +770,12 @@ function AllPlansListCard({
                   </Pressable>
                 </View>
                 <StatusChip compact label={planStatus} tone={planTone} />
+                <View style={{ flexDirection: columns ? 'row' : 'column', flexWrap: 'wrap', gap: 16 }}>
                 {([
                   { label: 'Setup', name: plan.name, icon: 'layers' as const, edit: () => onEditSetup(plan), action: 'Setup bewerken' },
                   ...(plan.strategies || []).map(linked => ({ label: 'Strategie', name: String(linked.name || 'Strategie'), icon: 'target' as const, edit: () => onEditStrategy(plan, Number(linked.id)), action: 'Strategie bewerken', id: String(linked.id) })),
                 ]).map((part, partIndex) => (
-                  <View key={'id' in part ? String(part.id) : part.label}>
+                  <View key={'id' in part ? String(part.id) : part.label} style={{ minWidth: 0, flexGrow: 1, flexBasis: columns ? '44%' : 'auto' }}>
                   {partIndex === 1 ? <View style={styles.linkedStrategiesHeading}><Feather name="link" size={14} color={colors.accent}/><Text style={{ flex: 1, minWidth: 0, color: colors.textDim, fontSize: 12, fontWeight: '600' }}>{language === 'nl' ? 'Gekoppelde strategieën' : language === 'de' ? 'Verknüpfte Strategien' : 'Linked strategies'}</Text></View> : null}
                   <Pressable disabled={'id' in part && !(Number.isSafeInteger(Number(part.id)) && Number(part.id) > 0)} accessibilityRole="button" accessibilityLabel={`${part.action}: ${part.name}`} onPress={part.edit} style={[styles.savedPlanPart, 'id' in part && { borderLeftWidth: 2, borderLeftColor: colors.borderStrong, marginLeft: 9, paddingLeft: 12 }]}>
                     <Feather color={colors.accent} name={part.icon} size={20} />
@@ -784,7 +787,7 @@ function AllPlansListCard({
                     <Feather color={colors.textDim} name="chevron-right" size={18} />
                   </Pressable>
                   </View>
-                ))}
+                ))}</View>
                 {plan.strategyUnavailable ? <Text style={{ color: colors.textMuted }}>Strategieën niet beschikbaar. Vernieuw de plannen om opnieuw te laden.</Text> : <Pressable accessibilityRole="button" accessibilityLabel={`Strategie toevoegen aan ${plan.name}`} onPress={() => onEditStrategy(plan)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>+ Strategie toevoegen</Text></Pressable>}
 
               </View>
