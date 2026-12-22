@@ -1,3 +1,11 @@
+# Measured mobile release: merged087, main CI in progress
+
+PR #1795 merged as `0872351ab93a11086782b962f3eed0707bca6c86` after exact-head CI51156600598 on63837535e completed all five jobs successfully; backend9893passed/13existing skips. Main CI51160402656 is in progress. No successful new AutoDeploy/public SHA or independent deployment acceptance is claimed yet; pre-release public identity remains measured2d. Merged tree equals the tested candidate; mobiletree3fd252a5c4912d90540de893616eeb2d89563d7b and backend/frontend/ops/workflows unchanged from2d. Signed production-HTTPS IPA1.0.0(3) passed independent Security review; exact exported payload is installed and started on the connected iPhone, installed build3 and running process verified. No new physical-screen functional acceptance or broad CFO-content acceptance. This status/evidence branch is not a new runtime deployment.
+
+[Release measurements](../operations/mobile-ipad-release-20261222/release-measurements.json), [binary Security](../operations/mobile-ipad-release-20261222/security-binary.md), [bounded installation proof](../operations/mobile-ipad-release-20261222/iphone-installation.json).
+
+---
+
 # Current scoped client release: native iPad / iPhone build 3
 
 Active user goal: merge/deploy the accepted iPad client changes and install iPhone 1.0.0 (3). Application source `09ed84f6a44a077a1c9f98ea5a781e1faf3e5247`, branch `codex/mobile-ipad-release-20261222`, base main/public `2d8951faf3de2145ce979e2b6767bb1d5515693e`. Backend/frontend/ops/workflows are byte-identical to base. Scoped native QA accepted layout/portrait-landscape softwarekeyboard on eb794; integrated runtime bytes are identical, with only buildNumber 3. Exact-source mobile typecheck, lint (0 errors/80 existing warnings), 123 tests and all three Expo platform bundles PASS. Build-3 signing, PR/main CI, deployment, independent public-identity QA and iPhone installation are PENDING. No new production or broad CFO-content acceptance is claimed. No affected backend/action contract, provider or protected fixture scope is added. The other CFO task explicitly released the main/deploy slot for this client batch and remains isolated.

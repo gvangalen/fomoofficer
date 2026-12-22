@@ -1,0 +1,16 @@
+{
+  "bundle": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "3",
+  "families": [
+    1,
+    2
+  ],
+  "ipad_orientations": [
+    "UIInterfaceOrientationPortrait",
+    "UIInterfaceOrientationPortraitUpsideDown",
+    "UIInterfaceOrientationLandscapeLeft",
+    "UIInterfaceOrientationLandscapeRight"
+  ],
+  "ipa_sha256": "b91f717e5283b27b86efb4338c97c573e481a8098533fb88a6af8b12923e210a"
+}

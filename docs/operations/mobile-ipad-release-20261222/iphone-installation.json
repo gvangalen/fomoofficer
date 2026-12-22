@@ -1,0 +1,13 @@
+{
+  "source": "09ed84f6a44a077a1c9f98ea5a781e1faf3e5247",
+  "ipa_sha256": "b91f717e5283b27b86efb4338c97c573e481a8098533fb88a6af8b12923e210a",
+  "installed_bundle": "com.fomoofficer.app",
+  "installed_version": "1.0.0",
+  "installed_build": "3",
+  "install_exit_code": 0,
+  "launch_exit_code": 0,
+  "matching_running_process": true,
+  "observed_utc": "2026-12-22T20:07:51.567514+00:00",
+  "phone_screen_ui_verified": false,
+  "production_messages_sent": 0
+}
