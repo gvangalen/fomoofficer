@@ -770,12 +770,12 @@ function AllPlansListCard({
                   </Pressable>
                 </View>
                 <StatusChip compact label={planStatus} tone={planTone} />
-                <View style={{ flexDirection: columns ? 'row' : 'column', flexWrap: 'wrap', gap: 16 }}>
+                <View style={{ flexDirection: columns ? 'row' : 'column', flexWrap: columns ? 'wrap' : 'nowrap', gap: 16 }}>
                 {([
                   { label: 'Setup', name: plan.name, icon: 'layers' as const, edit: () => onEditSetup(plan), action: 'Setup bewerken' },
                   ...(plan.strategies || []).map(linked => ({ label: 'Strategie', name: String(linked.name || 'Strategie'), icon: 'target' as const, edit: () => onEditStrategy(plan, Number(linked.id)), action: 'Strategie bewerken', id: String(linked.id) })),
                 ]).map((part, partIndex) => (
-                  <View key={'id' in part ? String(part.id) : part.label} style={{ minWidth: 0, flexGrow: 1, flexBasis: columns ? '44%' : 'auto' }}>
+                  <View key={'id' in part ? String(part.id) : part.label} style={{ minWidth: 0, flexGrow: columns ? 1 : undefined, flexBasis: columns ? '44%' : undefined, width: columns ? undefined : '100%' }}>
                   {partIndex === 1 ? <View style={styles.linkedStrategiesHeading}><Feather name="link" size={14} color={colors.accent}/><Text style={{ flex: 1, minWidth: 0, color: colors.textDim, fontSize: 12, fontWeight: '600' }}>{language === 'nl' ? 'Gekoppelde strategieën' : language === 'de' ? 'Verknüpfte Strategien' : 'Linked strategies'}</Text></View> : null}
                   <Pressable disabled={'id' in part && !(Number.isSafeInteger(Number(part.id)) && Number(part.id) > 0)} accessibilityRole="button" accessibilityLabel={`${part.action}: ${part.name}`} onPress={part.edit} style={[styles.savedPlanPart, 'id' in part && { borderLeftWidth: 2, borderLeftColor: colors.borderStrong, marginLeft: 9, paddingLeft: 12 }]}>
                     <Feather color={colors.accent} name={part.icon} size={20} />
