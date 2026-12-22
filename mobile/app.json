@@ -15,8 +15,16 @@
     },
     "ios": {
       "bundleIdentifier": "com.fomoofficer.app",
-      "buildNumber": "2",
-      "supportsTablet": false,
+      "buildNumber": "3",
+      "supportsTablet": true,
+      "infoPlist": {
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      },
       "config": {
         "usesNonExemptEncryption": false
       }

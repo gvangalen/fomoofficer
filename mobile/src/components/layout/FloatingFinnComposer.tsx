@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useMobileChrome } from '../../hooks/useMobileChrome';
+import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout';
 
 import { useIntelligenceContext } from '../../contexts/ActiveIntelligenceContext';
 import { useFinnOverlay } from '../../contexts/FinnOverlayContext';
@@ -10,13 +11,14 @@ import { triggerHaptic } from '../../utils/haptics';
 
 export function FloatingFinnComposer() {
   const chrome = useMobileChrome();
+  const layout = useWorkspaceLayout();
   const { language, appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const { context } = useIntelligenceContext();
   const neutral = ['Portfolio', 'CFO', 'Settings', 'Reflection'].includes(context.screen || '');
   const { openFinn, isOpen } = useFinnOverlay();
   if (isOpen || chrome.keyboardVisible) return null;
-  return <View pointerEvents="box-none" style={[styles.wrap, { bottom: chrome.composerBottom }]}>
+  return <View pointerEvents="box-none" style={[styles.wrap, { bottom: chrome.composerBottom, left: layout.dockInset, right: layout.dockInset }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={language === 'nl' ? 'Open CFO-chat' : language === 'de' ? 'CFO-Chat öffnen' : 'Open CFO chat'}
       onPress={async () => {
         await triggerHaptic('selection');

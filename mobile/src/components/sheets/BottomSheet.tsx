@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../constants/theme';
 import { preferenceColors, preferenceLabels, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { triggerHaptic } from '../../utils/haptics';
+import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout';
 
 type BottomSheetProps = {
   visible: boolean;
@@ -24,6 +25,7 @@ export function BottomSheet({
   closeOnBackdropPress = true,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
+  const layout = useWorkspaceLayout();
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const labels = preferenceLabels(language);
@@ -40,6 +42,7 @@ export function BottomSheet({
         <View
           style={[
             styles.sheet,
+            layout.tablet && { width: '100%', maxWidth: 720, alignSelf: 'center', borderRadius: 28 },
             {
               backgroundColor: colors.surface,
               borderColor: colors.border,

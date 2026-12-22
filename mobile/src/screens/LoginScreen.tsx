@@ -306,6 +306,9 @@ const createStyles = (colors: ReturnType<typeof preferenceColors>) => StyleSheet
     fontWeight: '600',
   },
   container: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     flexGrow: 1,
     gap: theme.spacing.xl,
     justifyContent: 'center',

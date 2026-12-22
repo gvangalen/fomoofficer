@@ -1,3 +1,11 @@
+# Current scoped client release: native iPad / iPhone build 3
+
+Active user goal: merge/deploy the accepted iPad client changes and install iPhone 1.0.0 (3). Application source `09ed84f6a44a077a1c9f98ea5a781e1faf3e5247`, branch `codex/mobile-ipad-release-20261222`, base main/public `2d8951faf3de2145ce979e2b6767bb1d5515693e`. Backend/frontend/ops/workflows are byte-identical to base. Scoped native QA accepted layout/portrait-landscape softwarekeyboard on eb794; integrated runtime bytes are identical, with only buildNumber 3. Exact-source mobile typecheck, lint (0 errors/80 existing warnings), 123 tests and all three Expo platform bundles PASS. Build-3 signing, PR/main CI, deployment, independent public-identity QA and iPhone installation are PENDING. No new production or broad CFO-content acceptance is claimed. No affected backend/action contract, provider or protected fixture scope is added. The other CFO task explicitly released the main/deploy slot for this client batch and remains isolated.
+
+[Immutable source, local QA and boundaries](../operations/mobile-ipad-release-20261222/README.md). Historical CFO evidence below is preserved; it is not acceptance of this new client deployment.
+
+---
+
 # Current measured candidate: clean9d independent ALL100 content accepted; CI candidate pending
 
 Exact source `9d7912dc64f8e8b0b51395c22a18a41663c68308` completed one unchanged54-journey/100-turn real-provider run: **94/100 raw passes /passed=false /CLI1**, retained unchanged. Independent QA reviewed all100, including every raw pass, under the same six-axis rubric, minimum10/12, each axis at least1 and hard owner/pair/action boundaries: **ACCEPTED_LOCAL100,100/100**, zero genuine failures and zero hidden raw-pass failures. All six raw rejects independently score11/12 with source-backed explanations; raw judge values were not edited and the automated runner is not called green. Two rejects demanded a USDT whole-score50 that is not stored in the completed source; others imposed unsupported or unnecessary facts or misread a bounded statement. This is a separate independent content judgment, not a threshold waiver or live acceptance.

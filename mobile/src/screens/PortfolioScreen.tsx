@@ -1,3 +1,4 @@
+import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import desktopPortfolioCopy from '../components/workspace/desktopPortfolioCopy.json';
 import { Feather } from '@expo/vector-icons';
@@ -6,7 +7,7 @@ import { PaperCashTransfer } from '../components/portfolio/PaperCashTransfer';
 import { useAuth } from '../auth/AuthProvider';
 import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { ScreenContainer } from '../components/layout/ScreenContainer';
@@ -28,7 +29,8 @@ export function PortfolioScreen() {
   const { user } = useAuth();
   const ownerId = user?.id ?? null;
   const { appearance, language } = useAppPreferences();
-  const { width: windowWidth } = useWindowDimensions();
+  const layout = useWorkspaceLayout();
+  const [historyWidth, setHistoryWidth] = useState(0);
   const colors = preferenceColors(appearance);
   const portfolioCopy = desktopPortfolioCopy[language as keyof typeof desktopPortfolioCopy] || desktopPortfolioCopy.nl;
   const { openFinn } = useFinnOverlay();
@@ -97,14 +99,15 @@ export function PortfolioScreen() {
     {environment === 'paper' && <Text style={[styles.note, { color: colors.textDim }]}>{label('paperMoney')}</Text>}
     {overview.error && <Text style={[styles.notice, { color: colors.danger }]}>{label('loadError')}</Text>}
     {status && <Text style={[styles.notice, { color: colors.warning }]}>{status}</Text>}
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View style={{ flexDirection: layout.columns ? 'row' : 'column', gap: 20 }}>
+    <View style={[styles.card, { flex: layout.columns ? 1 : undefined, backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
 
       <View style={styles.metricGrid}>
-        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} />
-        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} />
-        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} />
-        <Metric label={label('result')} value={money(result)} colors={colors} />
+        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} tablet={layout.tablet} />
+        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} tablet={layout.tablet} />
+        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} tablet={layout.tablet} />
+        <Metric label={label('result')} value={money(result)} colors={colors} tablet={layout.tablet} />
       </View>
       <Text style={[styles.small,{color:colors.textDim}]}>{label('readAt')}: {time(data?.read_at) ?? label('unknown')}</Text>
       {data?.valuation_as_of ? <Text style={[styles.small,{color:colors.textDim}]}>{label('asOf')}: {time(data.valuation_as_of)}</Text>:null}
@@ -113,13 +116,14 @@ export function PortfolioScreen() {
         <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
       {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
     </View>
-    <PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings', { section: 'portfolio', portfolioEnvironment: environment })} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
+    <View style={{ flex: layout.columns ? 1 : undefined, minWidth: 0 }}><PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings', { section: 'portfolio', portfolioEnvironment: environment })} allocation={<><View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 20, marginTop: 8 }}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{portfolioCopy.allocationTitle}</Text>
       <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
         invested={valuationAvailable ? global?.current_position_value : null}
         total={valuationAvailable ? global?.total_equity : null}
         cashLabel={label('cash')} investedLabel={label('positions')} unknown={portfolioCopy.allocationUnavailable} money={money} colors={colors} locale={locale} />
-    </View></>} />
+    </View></>} /></View>
+    </View>
     <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); void tradeResource.refresh(); }} />
     {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
@@ -131,7 +135,7 @@ export function PortfolioScreen() {
         </View>)}
       </View>:<Text style={[styles.notice,{color:colors.textDim}]}>Geen brokerposities beschikbaar.</Text>}
     </View>:null}
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View onLayout={event => setHistoryWidth(Math.max(0, event.nativeEvent.layout.width - 40))} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{label('history')}</Text>
       <Text style={[styles.small, { color: colors.textDim }]}>{label('historyHint')}</Text>
       <View style={styles.periods}>{([1, 7, 30, 'all'] as const).map((value) => <Pressable key={value}
@@ -142,7 +146,7 @@ export function PortfolioScreen() {
         </Text>
       </Pressable>)}</View>
       {historyPoints.length > 0 ? <PortfolioLine points={historyPoints}
-        width={Math.max(100, windowWidth - 140)} color={colors.accent} label={label('history')} locale={locale} />
+        width={Math.max(1, historyWidth)} color={colors.accent} label={label('history')} locale={locale} />
         : <Text style={[styles.notice, { color: colors.textDim }]}>{overview.error || history.error ? label('historyError')
           : environment === 'live' ? label('liveHistoryPending') : label('noHistory')}</Text>}
       {environment === 'live' && historyPoints.length === 1 && <Text style={[styles.notice, { color: colors.textDim }]}>{label('firstLiveHistoryPoint')}</Text>}
@@ -271,8 +275,8 @@ function PortfolioAllocation({ allocations, cash, invested, total, cashLabel, in
   </View>;
 }
 
-function Metric({ label, value, colors }: { label: string; value: string; colors: ReturnType<typeof preferenceColors> }) {
-  return <View style={styles.metric}><Text style={[styles.small, { color: colors.textDim }]}>{label}</Text>
+function Metric({ label, value, colors, tablet }: { label: string; value: string; colors: ReturnType<typeof preferenceColors>; tablet: boolean }) {
+  return <View style={[styles.metric, tablet && { flexBasis: '20%', minWidth: 100 }]}><Text style={[styles.small, { color: colors.textDim }]}>{label}</Text>
     <Text style={[styles.metricValue, { color: colors.text }]}>{value}</Text></View>;
 }
 

@@ -1,3 +1,4 @@
+import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { useIsFocused } from '@react-navigation/native';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { BotBacktest } from '../components/bots/BotBacktest';
@@ -1013,13 +1014,14 @@ function AutomationBotsSection({
   renderDetails: (bot: AutomationBot) => ReactNode;
 }) {
   const { language } = useAppPreferences();
+  const { columns } = useWorkspaceLayout();
 
   return (
     <View style={styles.automationSection}>
-      <View style={styles.automationBotList}>
+      <View style={[styles.automationBotList, columns && { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 20 }]}>
         {bots.map((bot) => (
+          <View key={`${bot.id}-${bot.name}`} style={{ width: columns ? '48.8%' : '100%', minWidth: 0 }}>
           <SwipeActionRow
-            key={`${bot.id}-${bot.name}`}
             actions={[
               {
                 key: 'edit',
@@ -1092,7 +1094,7 @@ function AutomationBotsSection({
             </Pressable>
             {selectedBotId === bot.id ? <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.borderSubtle }}>{renderDetails(bot)}</View> : null}
             </View>
-          </SwipeActionRow>
+          </SwipeActionRow></View>
         ))}
       </View>
     </View>
