@@ -650,7 +650,7 @@ function ActivePlanWorkspaceCard({
   const planReady = hasLinkedStrategy;
 
   return (
-    <View style={[styles.myPlanSection, { borderColor: colors.borderSubtle }]}>
+    <View style={[styles.savedPlanGroup, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
       <View style={styles.myPlanSectionHeader}>
         <Text style={[styles.myPlanSectionTitle, { color: colors.text }]}>{translate(language, 'myPlan.activePlan')}</Text>
         <FilledStatusBadge label={translate(language, 'myPlan.active')} tone="success" />

@@ -13,3 +13,7 @@ Validatie:
 - De native proef gebruikte een uitsluitend lokale HTTP-fixture die de gereedstatus simuleert boven echte eigenaargebonden backendrecords. Dit bewijst de klikroute/editor, niet actuele financiële benchmarkvoorwaarden. Tijdelijke native localhostconfig is hersteld; niets daarvan is onderdeel van de productdiff.
 
 Niet uitgerold of op de fysieke iPhone geïnstalleerd. Geen backend/frontend/opswijzigingen, productieaccountacties of brede CFO-acceptatie. De afzonderlijke Mijn Plan/benchmark-tegenstrijdigheid uit de mobiele hertest is niet door deze navigatiefix opgelost.
+
+## Aanvullende kaartindeling
+
+De actieve setup bovenaan Mijn Plan gebruikt nu dezelfde `savedPlanGroup`-kaart als de plannenlijst: oppervlaktekleur, zichtbare rand, 16px-hoeken en 12px-binnenruimte. Setup, gekoppelde strategie en risico/uitvoering blijven samen in één buitenkaart; geen extra binnenkaarten of gewijzigde acties. Dit is een aparte presentatiewijziging, niet onderdeel van de eerdere native navigatieproef.
