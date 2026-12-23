@@ -28,7 +28,7 @@ export type MainTabParamList = {
   CFO: ReportNavigationParams | undefined;
   Strategy: undefined;
   Watchlist: undefined;
-  Setup: { notificationType?: string; symbol?: string } | undefined;
+  Setup: { notificationType?: string; symbol?: string; setupId?: number } | undefined;
   Automation: { notificationType?: string; symbol?: string } | undefined;
   Portfolio: undefined;
   Report: ReportNavigationParams | undefined;

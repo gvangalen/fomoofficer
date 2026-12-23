@@ -106,13 +106,19 @@ type PlanDetailState = {
 
 export function SetupScreen() {
   const route = useRoute<RouteProp<MainTabParamList, 'Setup'>>();
+  const navigation = useNavigation<any>();
   const [strategyEditPlan, setStrategyEditPlan] = useState<{ plan: PlanListItem; strategyId?: number } | null>(null);
   const [strategySaving, setStrategySaving] = useState(false);
   const [setupSaving, setSetupSaving] = useState(false);
   const [manualSetupId, setManualSetupId] = useState<number | null | undefined>(undefined);
   useEffect(() => { setStrategySaving(false); }, [strategyEditPlan]);
   useEffect(() => { setSetupSaving(false); }, [manualSetupId]);
-  const navigation = useNavigation<any>();
+  useEffect(() => {
+    const requestedId = route.params?.setupId;
+    if (typeof requestedId !== 'number' || !Number.isSafeInteger(requestedId) || requestedId <= 0) return;
+    setManualSetupId(requestedId);
+    navigation.setParams({ setupId: undefined });
+  }, [route.params?.setupId, navigation]);
   const { context, updateContext } = useIntelligenceContext();
   const { language } = useAppPreferences();
   const activeAsset = route.params?.symbol ?? context.asset;

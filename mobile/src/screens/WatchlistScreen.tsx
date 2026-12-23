@@ -7,11 +7,12 @@ import { IndicatorManager } from '../components/analysis/IndicatorManager';
 import { IndicatorHistory } from '../components/charts/IndicatorHistory';
 import type { AnalysisPeriod, AnalysisPeriods } from '../services/analysisPeriod';
 import { marketPriceLabel } from '../services/marketPriceLabel';
+import { analysisSetupId } from '../services/analysisSetupLink';
 import { selectAnalysisQuote } from '../services/scopedRequestGate';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AssetIcon } from '../components/assets/AssetIcon';
 import { CardShell } from '../components/cards/CardShell';
@@ -67,6 +68,8 @@ const DEFAULT_INTELLIGENCE_WEIGHTS: IntelligenceWeightsPayload = {
 export function WatchlistScreen() {
   const navigation = useNavigation<any>();
   const isFocused = useIsFocused();
+  const openingSetup = useRef(false);
+  const setupLinkGeneration = useRef(0);
   const { context, updateContext } = useIntelligenceContext();
   const { openFinn } = useFinnOverlay();
   const { appearance, language } = useAppPreferences();
@@ -107,6 +110,11 @@ export function WatchlistScreen() {
       .map((match) => String(match.quote_currency || '').toUpperCase()),
   ], context.quoteCurrency, quotesResolved), [quotesResolved, configuredMarketsResource.data, pairMatchesResource.data, selectedSymbol, context.quoteCurrency]);
   const selectedQuote = usesExactMarket ? requestedQuote : null;
+  useEffect(() => {
+    setupLinkGeneration.current += 1;
+    openingSetup.current = false;
+    return () => { setupLinkGeneration.current += 1; };
+  }, [isFocused, selectedSymbol, selectedQuote]);
   useEffect(() => {
     // Bind the global CFO shortcut to the exact quote actually shown here.
     // Hidden tab screens must never overwrite another page's context.
@@ -302,6 +310,31 @@ export function WatchlistScreen() {
   async function selectAsset(asset: MobileOverviewAsset) {
     await triggerHaptic('selection');
     updateContext({ asset: asset.symbol, quoteCurrency: asset.quote_currency || null, screen: 'Analysis' });
+  }
+
+  async function openMatchedSetup(asset: MobileOverviewAsset) {
+    if (openingSetup.current) return;
+    openingSetup.current = true;
+    const generation = ++setupLinkGeneration.current;
+    setMarketPickerVisible(false);
+    try {
+      const comparison = asset.quote_currency
+        ? await intelligenceApi.exactMarketWorkspace(asset.symbol, asset.quote_currency)
+        : await intelligenceApi.marketMatches(asset.symbol);
+      if (generation !== setupLinkGeneration.current) return;
+      const setupId = analysisSetupId(comparison, asset);
+      if (!setupId) throw new Error('No current setup target');
+      updateContext({ asset: asset.symbol, quoteCurrency: asset.quote_currency ?? null, screen: 'My Plan' });
+      navigation.navigate('Setup', { symbol: asset.symbol, setupId });
+    } catch {
+      if (generation !== setupLinkGeneration.current) return;
+      Alert.alert(
+        language === 'nl' ? 'Setup niet beschikbaar' : 'Setup unavailable',
+        language === 'nl' ? 'De gekoppelde setup kon niet worden geopend. Vernieuw de analyse en probeer opnieuw.' : 'The linked setup could not be opened. Refresh the analysis and try again.',
+      );
+    } finally {
+      if (generation === setupLinkGeneration.current) openingSetup.current = false;
+    }
   }
 
   async function openAssetActions(asset: MobileOverviewAsset) {
@@ -501,7 +534,7 @@ export function WatchlistScreen() {
                 <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
               </View>
             </View>
-            <WorkspaceColumns leading={<AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />}>
+            <WorkspaceColumns leading={<AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenSetup={openMatchedSetup} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />}>
             <CompactLiveChart
               errorMessage={chartResource.error?.message}
               interval={chartInterval}
@@ -551,7 +584,7 @@ export function WatchlistScreen() {
           onClose={() => setIndicatorManagerCategory(null)} /> : null}
       </BottomSheet>
       <BottomSheet visible={marketPickerVisible} title={language === 'nl' ? 'Markt kiezen' : 'Choose market'} onClose={() => setMarketPickerVisible(false)}>
-        <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
+        <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenSetup={openMatchedSetup} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
       </BottomSheet>
       <BottomSheet
         visible={Boolean(watchlistActionAsset)}
@@ -883,6 +916,7 @@ function AnalysisWatchlistCard({
   assets,
   onOpenActions,
   onOpenAsset,
+  onOpenSetup,
   onRemoveAsset,
   onSelect,
   selectedSymbol,
@@ -893,6 +927,7 @@ function AnalysisWatchlistCard({
   assets: MobileOverviewAsset[];
   onOpenActions: (asset: MobileOverviewAsset) => void | Promise<void>;
   onOpenAsset: (asset: MobileOverviewAsset) => void | Promise<void>;
+  onOpenSetup: (asset: MobileOverviewAsset) => void | Promise<void>;
   onRemoveAsset: (asset: MobileOverviewAsset) => void | Promise<void>;
   onSelect: (asset: MobileOverviewAsset) => void;
   selectedSymbol: string;
@@ -974,9 +1009,16 @@ function AnalysisWatchlistCard({
                 </View>
 
                 <View style={styles.watchlistStateBlock}>
-                  <StatusChip compact label={stateForAsset(asset)} tone={chipTone} />
-                </View>
-
+                  {verifiedSetupScore(asset) != null ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${language === 'nl' ? 'Open bijbehorende setup voor' : 'Open matching setup for'} ${asset.pair || asset.symbol}`}
+                      onPress={(event) => { event.stopPropagation(); void onOpenSetup(asset); }}
+                      style={{ minHeight: 44, justifyContent: 'center', flex: 1, minWidth: 0 }}
+                    >
+                      <StatusChip compact wrap label={stateForAsset(asset)} tone={chipTone} />
+                    </Pressable>
+                  ) : <StatusChip compact label={stateForAsset(asset)} tone={chipTone} />}
                 <Pressable
                   hitSlop={10}
                   onPress={(event) => {
@@ -987,6 +1029,7 @@ function AnalysisWatchlistCard({
                 >
                   <Feather color={colors.textDim} name="more-horizontal" size={15} />
                 </Pressable>
+                </View>
               </Pressable>
             </SwipeActionRow>
           );
@@ -3952,8 +3995,11 @@ phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 
     width: 8,
   },
   watchlistStateBlock: {
-    alignItems: 'flex-start',
-    flex: 1,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 6,
     minWidth: 0,
   },
   watchlistSymbol: {
