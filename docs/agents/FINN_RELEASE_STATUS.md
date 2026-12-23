@@ -1,8 +1,10 @@
-# Active client release candidate: PR1796 / iPhone build4
+# Active client release candidate: PR1796 / build4 / audit repair
 
-Explicit user goal: final checks, merge/deploy and install1.0.0(4). Frozen application78f1a04ab3765a3de190e9185556f9404e4ab66c on main/public0872351ab93a11086782b962f3eed0707bca6c86. Only mobile UI, focused tests and documentation differ; backend/frontend/ops/workflows equal087. Existing source/navigation artifact reviews are bounded; exact final mobile gates and signed archive are running, not yet accepted. No merge/deploy or new official QA yet. Broader CFO-content and My Plan benchmark-status failures remain separate. This client release does not invoke protected FINN runtime profiles.
+User goal: final checks, merge/deploy, install1.0.0(4). Frozen app e81b6677c72c077b8eba9d6e9f5bdb6e8cd55cad; mobile tree57330a97c8cfd82f9a3a97d7ea59c75be125c1e7 remains equal78f1a04ab. Base main/public0872351ab93a11086782b962f3eed0707bca6c86. Backend/ops/.github are identical to087. Exact-head CI51428627485 on318 failed security-baseline because frontend es-toolkit1.44.0 is affected by GHSA-mc5p-3gj7-h877. Retained red; no waiver. Only that frontend lock entry was updated to1.54.0 within existing Recharts semver. Independent Security and QA accepted the bounded dependency delta.
 
-[Explicit bounded QA goal](../operations/mobile-1796-release-20261223/qa-goal.md), [implementation evidence and limits](../operations/mobile-analysis-setup-link-20261223.md). Main/deployslot is now reserved for this user-authorized client release and later immutable bounded QA; other CFO code remains isolated. Older evidence below is retained, not a claim of this candidate's acceptance.
+Final local mobile six gates all CLI0,128 tests/lint0 errors78 warnings. Frontend clean npm ci, audit0 vulnerabilities, typecheck, i18n lint/tests, command/proposal tests and build all CLI0. Generated frontend out/ artifacts were restored/removed before committing the lockfile. Signed iPhone archive/export1.0.0(4) CLI0; independently Security-cleared for registered development-device installation. No new exact-head CI result, merge/deploy or official QA yet. Broader CFO/My Plan benchmark-content issues remain separate.
+
+[Bounded QA goal](../operations/mobile-1796-release-20261223/qa-goal.md). Main/deployslot remains reserved through the one corrected candidate and terminal bounded QA; no protected FINN profiles are added.
 
 ---
 
