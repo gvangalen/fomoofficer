@@ -1,3 +1,13 @@
+# Active client release candidate: PR1796 / build4 / audit repair
+
+User goal: final checks, merge/deploy, install1.0.0(4). Frozen app e81b6677c72c077b8eba9d6e9f5bdb6e8cd55cad; mobile tree57330a97c8cfd82f9a3a97d7ea59c75be125c1e7 remains equal78f1a04ab. Base main/public0872351ab93a11086782b962f3eed0707bca6c86. Backend/ops/.github are identical to087. Exact-head CI51428627485 on318 failed security-baseline because frontend es-toolkit1.44.0 is affected by GHSA-mc5p-3gj7-h877. Retained red; no waiver. Only that frontend lock entry was updated to1.54.0 within existing Recharts semver. Independent Security and QA accepted the bounded dependency delta.
+
+Final local mobile six gates all CLI0,128 tests/lint0 errors78 warnings. Frontend clean npm ci, audit0 vulnerabilities, typecheck, i18n lint/tests, command/proposal tests and build all CLI0. Generated frontend out/ artifacts were restored/removed before committing the lockfile. Signed iPhone archive/export1.0.0(4) CLI0; independently Security-cleared for registered development-device installation. No new exact-head CI result, merge/deploy or official QA yet. Broader CFO/My Plan benchmark-content issues remain separate.
+
+[Bounded QA goal](../operations/mobile-1796-release-20261223/qa-goal.md). Main/deployslot remains reserved through the one corrected candidate and terminal bounded QA; no protected FINN profiles are added.
+
+---
+
 # Current scoped client release: native iPad / iPhone build 3
 
 Active user goal: merge/deploy the accepted iPad client changes and install iPhone 1.0.0 (3). Application source `09ed84f6a44a077a1c9f98ea5a781e1faf3e5247`, branch `codex/mobile-ipad-release-20261222`, base main/public `2d8951faf3de2145ce979e2b6767bb1d5515693e`. Backend/frontend/ops/workflows are byte-identical to base. Scoped native QA accepted layout/portrait-landscape softwarekeyboard on eb794; integrated runtime bytes are identical, with only buildNumber 3. Exact-source mobile typecheck, lint (0 errors/80 existing warnings), 123 tests and all three Expo platform bundles PASS. Build-3 signing, PR/main CI, deployment, independent public-identity QA and iPhone installation are PENDING. No new production or broad CFO-content acceptance is claimed. No affected backend/action contract, provider or protected fixture scope is added. The other CFO task explicitly released the main/deploy slot for this client batch and remains isolated.

@@ -15,12 +15,23 @@ test('mobile feed prioritizes risk, then a recent report, then the next step', (
     ['risk', 'report', 'next']);
 });
 
-test('mobile feed keeps a new report visible behind three urgent updates', () => {
+test('mobile feed keeps a new report visible behind five urgent updates', () => {
   const rows = [item('a', 'position_risk', 'unread', 4),
     item('b', 'plan_review', 'unread', 4),
     item('c', 'data_blocked', 'unread', 4),
+    item('d', 'data_blocked', 'unread', 4),
+    item('e', 'data_blocked', 'unread', 4),
     item('report', 'daily_report_ready')];
   const visible = visibleCoachFeedItems(rows, now);
-  assert.equal(visible.length, 3);
-  assert.equal(visible[2].id, 'report');
+  assert.equal(visible.length, 5);
+  assert.equal(visible[4].id, 'report');
+});
+
+
+test('mobile overview limits the feed to five unread updates without changing the input', () => {
+  const rows = Array.from({ length: 8 }, (_, n) => item(String(n), 'plan_review'));
+  const original = rows.map(row => row.id);
+  assert.equal(visibleCoachFeedItems(rows, now).length, 5);
+  assert.deepEqual(rows.map(row => row.id), original);
+  assert.deepEqual(visibleCoachFeedItems([item('read', 'plan_review', 'read')], now), []);
 });

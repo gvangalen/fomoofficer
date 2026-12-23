@@ -21,8 +21,8 @@ export function visibleCoachFeedItems(items: MobileCoachFeedItem[], now = Date.n
   const ordered = items.filter((item) => item.status === 'unread')
     .sort((a, b) => attentionRank(b, now) - attentionRank(a, now) ||
       activityTime(b) - activityTime(a) || String(b.id).localeCompare(String(a.id)));
-  const first = ordered.slice(0, 3);
+  const first = ordered.slice(0, 5);
   const report = ordered.find((item) => REPORT_TYPES.has(item.event_type) && attentionRank(item, now) === 25);
   return report && !first.some((item) => item.id === report.id)
-    ? [...first.slice(0, 2), report] : first;
+    ? [...first.slice(0, 4), report] : first;
 }
