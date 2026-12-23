@@ -1,3 +1,11 @@
+# Active client release candidate: PR1796 / iPhone build4
+
+Explicit user goal: final checks, merge/deploy and install1.0.0(4). Frozen application78f1a04ab3765a3de190e9185556f9404e4ab66c on main/public0872351ab93a11086782b962f3eed0707bca6c86. Only mobile UI, focused tests and documentation differ; backend/frontend/ops/workflows equal087. Existing source/navigation artifact reviews are bounded; exact final mobile gates and signed archive are running, not yet accepted. No merge/deploy or new official QA yet. Broader CFO-content and My Plan benchmark-status failures remain separate. This client release does not invoke protected FINN runtime profiles.
+
+[Explicit bounded QA goal](../operations/mobile-1796-release-20261223/qa-goal.md), [implementation evidence and limits](../operations/mobile-analysis-setup-link-20261223.md). Main/deployslot is now reserved for this user-authorized client release and later immutable bounded QA; other CFO code remains isolated. Older evidence below is retained, not a claim of this candidate's acceptance.
+
+---
+
 # Current scoped client release: native iPad / iPhone build 3
 
 Active user goal: merge/deploy the accepted iPad client changes and install iPhone 1.0.0 (3). Application source `09ed84f6a44a077a1c9f98ea5a781e1faf3e5247`, branch `codex/mobile-ipad-release-20261222`, base main/public `2d8951faf3de2145ce979e2b6767bb1d5515693e`. Backend/frontend/ops/workflows are byte-identical to base. Scoped native QA accepted layout/portrait-landscape softwarekeyboard on eb794; integrated runtime bytes are identical, with only buildNumber 3. Exact-source mobile typecheck, lint (0 errors/80 existing warnings), 123 tests and all three Expo platform bundles PASS. Build-3 signing, PR/main CI, deployment, independent public-identity QA and iPhone installation are PENDING. No new production or broad CFO-content acceptance is claimed. No affected backend/action contract, provider or protected fixture scope is added. The other CFO task explicitly released the main/deploy slot for this client batch and remains isolated.
