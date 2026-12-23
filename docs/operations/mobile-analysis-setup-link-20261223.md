@@ -17,3 +17,11 @@ Niet uitgerold of op de fysieke iPhone geïnstalleerd. Geen backend/frontend/ops
 ## Aanvullende kaartindeling
 
 De actieve setup bovenaan Mijn Plan gebruikt nu dezelfde `savedPlanGroup`-kaart als de plannenlijst: oppervlaktekleur, zichtbare rand, 16px-hoeken en 12px-binnenruimte. Setup, gekoppelde strategie en risico/uitvoering blijven samen in één buitenkaart; geen extra binnenkaarten of gewijzigde acties. Dit is een aparte presentatiewijziging, niet onderdeel van de eerdere native navigatieproef.
+
+## Compacte CFO-feed
+
+Standaard maximaal vijf ongelezen updates als compacte lijst met icoon, titel, tijdstip en chevron. Een tik klapt één volledige update met bestaande bronmomenten en acties open; opnieuw tikken sluit hem. Dit markeert niets gelezen. Alle updates/actuele updates blijft beschikbaar; het gespreksoverzicht blijft onder de feed.
+
+De prioriteit en garantie voor een recent rapport zijn behouden binnen de limiet van vijf. Owner-/taalafscherming, GET-contract en bestaande report/discuss/handled-acties zijn ongewijzigd. Typecheck, 128 tests en lint (0 errors/78 warnings) geslaagd. Gerichte onafhankelijke bron-QA geen materiële blocker; drie feedselectietests onafhankelijk geslaagd.
+
+Native Android lokale Release (23s) op320dp: twee daadwerkelijk beschikbare backendupdates als compacte rijen, uitklappen van de volledige dagrapporttekst en weer inklappen, geschiedenis-toggle en behoud gespreksoverzicht gemeten. De limiet van vijf is met acht testitems in de selectie-unitproef gecontroleerd; er waren geen vijf echte lokale updates beschikbaar voor een native screenshot. Geen productie- of fysieke iPhone-weergaveclaim en geen accountwissel-runtimeproef. Tijdelijke native localhostconfig hersteld.
