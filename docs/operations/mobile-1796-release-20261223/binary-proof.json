@@ -1,0 +1,20 @@
+{
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "4",
+  "families": [
+    1,
+    2
+  ],
+  "ipa_sha256": "e2e8788c75955d918f98a3a61d2415898cee3f2e9ebe40542e1d263ee0adce6a",
+  "js_sha256": "4f19ca7d84246ea7e9fe299a01f6a53ea0be7d2026b9fc0760998a4fc91a6278",
+  "production_api_present": true,
+  "local_test_api_absent": true,
+  "team": [
+    "6Z4CZM4X5Q"
+  ],
+  "profile_expires_utc": "2026-12-26 12:06:47",
+  "registered_device_count": 1,
+  "get_task_allow": true,
+  "aps_environment": null
+}

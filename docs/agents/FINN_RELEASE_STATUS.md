@@ -1,10 +1,12 @@
-# Active client release candidate: PR1796 / build4 / audit repair
+# PR1796 terminal client release — bounded QA ACCEPTED
 
-User goal: final checks, merge/deploy, install1.0.0(4). Frozen app e81b6677c72c077b8eba9d6e9f5bdb6e8cd55cad; mobile tree57330a97c8cfd82f9a3a97d7ea59c75be125c1e7 remains equal78f1a04ab. Base main/public0872351ab93a11086782b962f3eed0707bca6c86. Backend/ops/.github are identical to087. Exact-head CI51428627485 on318 failed security-baseline because frontend es-toolkit1.44.0 is affected by GHSA-mc5p-3gj7-h877. Retained red; no waiver. Only that frontend lock entry was updated to1.54.0 within existing Recharts semver. Independent Security and QA accepted the bounded dependency delta.
+Main/backend/frontend is immutable `ac0073ef33e07a1ad43cf9c01dc3ad8a82bdbe16`. Exact-head CI51429634995 and main CI51432986174 are all-five SUCCESS; both backend runs report9893passed/13existing skips. Latest AutoDeploy51435176574 SUCCESS. Public proof2026-12-23T20:54:11Z: both HTTP200, production backend statusok, exactsame SHA, build20:51:10Z. No newer pending deployment at that observation.
 
-Final local mobile six gates all CLI0,128 tests/lint0 errors78 warnings. Frontend clean npm ci, audit0 vulnerabilities, typecheck, i18n lint/tests, command/proposal tests and build all CLI0. Generated frontend out/ artifacts were restored/removed before committing the lockfile. Signed iPhone archive/export1.0.0(4) CLI0; independently Security-cleared for registered development-device installation. No new exact-head CI result, merge/deploy or official QA yet. Broader CFO/My Plan benchmark-content issues remain separate.
+Application source e81b6677c72c077b8eba9d6e9f5bdb6e8cd55cad, candidate f20543a9a55c5e3bd2b7e4b870e4551f7b72caaa. Mobile tree57330a97c8cfd82f9a3a97d7ea59c75be125c1e7; frontend2b42c347b8a51964e773953561339facbc1577f1 differs from base087 only by the es-toolkit1.54.0 lock repair. Backend/ops/.github remain byte-identical to087. Earlier CI51428627485 security failure is retained, no audit waiver.
 
-[Bounded QA goal](../operations/mobile-1796-release-20261223/qa-goal.md). Main/deployslot remains reserved through the one corrected candidate and terminal bounded QA; no protected FINN profiles are added.
+Independent source QA/Security clear; six mobile and seven frontend local gates CLI0. Signed exported production-API iPhone1.0.0(4) installed and launched successfully on the registered device. Installation metadata is Build evidence, not complete physical UI acceptance. Profile expiry2026-12-26 remains. Existing broader CFO-content and My Plan benchmark-status issues remain open/separate.
+
+Independent QA terminal verdict is ACCEPTED for the explicit bounded release-identity/artifact/installation-evidence goal under the [goal](../operations/mobile-1796-release-20261223/qa-goal.md). No authenticated production content/protected runner/business writes. No official QA remains active for this goal. Release-slot freedom is communicated explicitly after this evidence is pushed. This measured evidence is on a separate branch only; no docs-only runtime deployment.
 
 ---
 

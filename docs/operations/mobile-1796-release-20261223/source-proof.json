@@ -1,0 +1,14 @@
+{
+  "candidate": "f20543a9a55c5e3bd2b7e4b870e4551f7b72caaa",
+  "application_source": "e81b6677c72c077b8eba9d6e9f5bdb6e8cd55cad",
+  "base": "0872351ab93a11086782b962f3eed0707bca6c86",
+  "trees": {
+    "mobile": "57330a97c8cfd82f9a3a97d7ea59c75be125c1e7",
+    "frontend": "2b42c347b8a51964e773953561339facbc1577f1",
+    "backend": "f05ee141aafc799db6127b658cfc069308d4c98b",
+    "ops": "430fb75e1724d42109b685db2f5ac1b46b0fb8de",
+    ".github": "c5c24b59a9a5ebe7f94acb0a79c0273f50c13a9c"
+  },
+  "frontend_exception": "Only frontend/fomoofficer-web/package-lock.json es-toolkit 1.44.0 -> 1.54.0; patched high advisory.",
+  "mobile_binary_source_equivalent": true
+}

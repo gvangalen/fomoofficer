@@ -1,0 +1,8 @@
+{
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "4",
+  "installed": true,
+  "launch_exit": 0,
+  "scope": "Installation metadata; not physical UI functionality"
+}

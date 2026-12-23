@@ -1,0 +1,20 @@
+{
+  "candidate": "f20543a9a55c5e3bd2b7e4b870e4551f7b72caaa",
+  "pr_ci": 51429634995,
+  "conclusion": "success",
+  "backend_summary": "9893 passed, 13 skipped, 2839 warnings in 948.16s",
+  "merge": "ac0073ef33e07a1ad43cf9c01dc3ad8a82bdbe16",
+  "main_ci": 51432986174,
+  "main_ci_state": "success",
+  "deployment_state": "success",
+  "bounded_qa_state": "ACCEPTED for explicit client-release scope",
+  "prior_red": {
+    "ci": 51428627485,
+    "reason": "es-toolkit high advisory GHSA-mc5p-3gj7-h877; fixed without waiver"
+  },
+  "main_backend_summary": "9893 passed, 13 skipped, 2839 warnings in 638.15s",
+  "auto_deploy": 51435176574,
+  "public_identity": "both HTTP200, production backend status ok, exact ac0073ef33e07a1ad43cf9c01dc3ad8a82bdbe16",
+  "qa_report_sha256": "4536653baa890ac612886e6cad09c5aeb0d46d72d2e9bd6588a6cf36669c8e71",
+  "slot_state": "terminal; explicit coordination release follows evidence push"
+}
