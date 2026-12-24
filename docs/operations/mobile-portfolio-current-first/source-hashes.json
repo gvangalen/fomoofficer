@@ -1,5 +1,7 @@
 {
-  "mobile/src/components/portfolio/PortfolioPreferencesCard.tsx": "37e716231eec6d4ea7b99f6c49ed2be7db36bfa6ebe5636b14b3629802fed4bb",
+  "mobile/src/components/portfolio/PortfolioPreferencesCard.tsx": "1323f265da4b7c3a5d852eb37182fb13bdee76c53df9ccd0945bcfc8918ecc19",
   "mobile/src/screens/PortfolioScreen.tsx": "75eac4f4d5f8333c46a76380fa4d7dac30690e5958a81ed301242e54d5f3c24e",
-  "frontend/fomoofficer-web/app/(protected)/portfolio/page.jsx": "fac491e42a4b120bcc5bc9410ca3be5b8937c0fd5095279002b7702ef8e4bc05"
+  "frontend/fomoofficer-web/app/(protected)/portfolio/page.jsx": "fac491e42a4b120bcc5bc9410ca3be5b8937c0fd5095279002b7702ef8e4bc05",
+  "mobile/src/i18n/index.ts": "2501a1dcd65ae178ec85d65372660bfbca18a8fcc8a26c28021ea526d5b80815",
+  "mobile/scripts/portfolioCashSummary.test.mjs": "292acd2fabd110de7f0a921ae194b59554cfc0ac837caff35401d2a95036c916"
 }
