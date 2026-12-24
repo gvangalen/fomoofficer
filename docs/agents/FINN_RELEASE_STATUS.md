@@ -4,7 +4,7 @@ User's deploy-and-live-retest goal continues after the measured199958 runner-aut
 
 Reviewed author pin f05b4b6d3bc8019e68dd52cd3aced28da4d454a2: QA and Security/Architecture scoped source CLEAR, focused196 and independent10 real-validator synthetic tests pass. READ now holds one bounded ordinary SID through the entire matrix/evidence; default short sessions remain5min; finite deadline<=4800 yields<=90min TTL with exact JWT/DBexpiry and remaining-life guard. Finally revokes and verifies401; cleanup failure CLI1. No stateless READ fallback or guard/ownership/role relaxation. Other legacy profiles unchanged.
 
-[Current repair goal](../operations/cfo-qa-sid-session-repair-goal-20261224.md). Final integrated owning/full-backend and exact-head CI are pending; no new PR/merge/deployment or live acceptance is inferred. Original14+4 remain UNTESTED on199958 in production. Existing local provider/action/web proofs are retained solely for unchanged product bytes. Main/deployslot remains reserved for this one repair/retest cycle; prior QA has stopped.
+[Current repair goal](../operations/cfo-qa-sid-session-repair-goal-20261224.md). Final integrated owning/full-backend and exact-head CI are pending; draft PR #1798 exists, but no new merge/deployment or live acceptance is inferred. Original14+4 remain UNTESTED on199958 in production. Existing local provider/action/web proofs are retained solely for unchanged product bytes. Main/deployslot remains reserved for this one repair/retest cycle; prior QA has stopped.
 
 ---
 
