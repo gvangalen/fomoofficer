@@ -1,3 +1,15 @@
+# LIVE IMMUTABLE UI3 DIAGNOSTIC QA — ready for independent execution
+
+Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). Exact remote main/backend/frontend `32185f0db83076e3bdbe48ca9ebf2f7961e3463d` (PR1807). Exact-head CI51663434881 and main CI51665952478 all five SUCCESS; main backend10127 passed/38 existing skips/705.77s first attempt, retry skipped. Default AutoDeploy51667803438 SUCCESS; LAST diagnostic-only manual AutoDeploy51668165733 SUCCESS. No newer pending applicable deployment observed.
+
+Verified TLS final public proof2026-12-24T21:16:46.911811Z: bothHTTP200/exact32185, backendok/production, build21:15:09Z. Remote main32185 independently checked. Operations activation was diagnostic capture only, READ canary false, pinned live public-recipient SHA25620367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Grant hard-expiry1hour, individual own-SID consent<=20min and3newruns. No coaching/model/prompt/tool/action change or protected fixture route.
+
+The existing independent QA agent is now assigned the exact linked ordinary UI3 goal. It must recheck actual normal testUSER login and visibly selected AAPL Paper bot/linked plan, obtain explicit own-consent, ask each exact question once in one new conversation, record real DOM receipts and export within lease/SID validity using the dedicated ciphertext-only workflow. Private key/decryption/export belong only to QA. Build does not invoke official export or read raw decrypted traces. No orders, activation, confirmations, preference changes, fixture seeding or feedback clicks. Stop consent/logout/revoke after export. Retain failures; no automatic retry/matrix/repair.
+
+Verdict PENDING. Technical measurement completeness and coaching quality require separate evidence-backed verdicts. For each question assess all four stages as passed/failed/not ascertainable, identify first proven semantic deviation, and do not infer failure from text inequality alone. Local v2 found Q2 semantic loss; that is not yet a live result. Main/deploy stays frozen through QA terminal verdict. This evidence branch contains no runtime change and must not be merged merely to update status.
+
+---
+
 # Diagnostic release — default live, bounded activation pending
 
 Exact main/backend/frontend `32185f0db83076e3bdbe48ca9ebf2f7961e3463d` is publicly verified after default AutoDeploy51667803438 SUCCESS. Main CI51665952478 all five SUCCESS; backend10127 passed/38 existing skips/705.77s first attempt, retry skipped. Verified TLS public proof2026-12-24T21:14:23.558902Z: bothHTTP200, backendok/production, build21:12:13Z, exact32185. Operations diagnostic-only activation51668165733 has been requested on the same SHA, READ canary false, pinned live public-recipient fingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00; its completion and final public identity are still pending.
