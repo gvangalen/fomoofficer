@@ -361,6 +361,8 @@ def test_string_encoded_tool_arguments_and_outputs_reject_private_assignments():
         json.dumps({"message": json.dumps({"access_token": "synthetic-value"})}),
         json.dumps({"result": {"client_secret_value": "synthetic-value"}}),
         'malformed {"password":"synthetic-value"',
+        'foo {\\"access_token\\":\\"synthetic-value\\"}',
+        'Authorization\\": \\"synthetic-value\\"',
         'opaque clientSecret: synthetic-value',
     ):
         with pytest.raises(ValueError):
@@ -375,7 +377,11 @@ def test_string_encoded_tool_arguments_and_outputs_reject_private_assignments():
     with pytest.raises(ValueError):
         _safe_json({"arguments": deeply_wrapped})
     with pytest.raises(ValueError):
-        _safe_json({"arguments": json.dumps(["safe"] * 5000)})
+        _safe_json({"arguments": json.dumps(["safe"] * 17000)})
+    benign_nested = {"session_id": "ordinary-chat", "token_count": 8}
+    for _ in range(24):
+        benign_nested = {"rows": [benign_nested]}
+    assert _safe_json({"arguments": json.dumps(benign_nested)})["arguments"] == json.dumps(benign_nested)
 
 
 def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch):

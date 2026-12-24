@@ -75,31 +75,40 @@ def _private_assignment_in_text(value: str) -> bool:
     def bounded_node() -> None:
         nonlocal visited
         visited += 1
-        if visited > 4096:
+        if visited > 16384:
             raise ValueError("diagnostic_nested_json_over_budget")
 
-    def contains_private_key(node: Any, depth: int) -> bool:
+    def contains_private_key(node: Any, encoding_depth: int, structural_depth: int) -> bool:
         bounded_node()
-        if depth > 8:
+        if structural_depth > 64:
             raise ValueError("diagnostic_nested_json_over_budget")
         if isinstance(node, dict):
-            return any(_private_key(str(key)) or contains_private_key(child, depth + 1)
+            return any(_private_key(str(key)) or contains_private_key(
+                child, encoding_depth, structural_depth + 1)
                        for key, child in node.items())
         if isinstance(node, list):
-            return any(contains_private_key(child, depth + 1) for child in node)
+            return any(contains_private_key(child, encoding_depth, structural_depth + 1)
+                       for child in node)
         if isinstance(node, str):
-            return scan_text(node, depth)
+            return scan_text(node, encoding_depth, structural_depth + 1)
         return False
 
-    def scan_text(current: str, depth: int) -> bool:
+    def scan_text(current: str, encoding_depth: int, structural_depth: int) -> bool:
         bounded_node()
         if len(current.encode("utf-8")) > MAX_EVENT_BYTES:
             raise ValueError("diagnostic_event_over_budget")
-        if any(_private_key(match.group(1)) for match in _ASSIGNED_KEY.finditer(current)):
+        # A malformed or prefixed tool-result string may still contain JSON
+        # assignment syntax with escaped quotes. Inspect only a bounded copy.
+        marker_view = current
+        for _ in range(8):
+            if '\\"' not in marker_view:
+                break
+            marker_view = marker_view.replace('\\"', '"')
+        if any(_private_key(match.group(1)) for match in _ASSIGNED_KEY.finditer(marker_view)):
             return True
         if not current.lstrip().startswith(("{", "[", '"')):
             return False
-        if depth >= 8:
+        if encoding_depth >= 8:
             raise ValueError("diagnostic_nested_json_over_budget")
         try:
             parsed = json.loads(current)
@@ -107,9 +116,9 @@ def _private_assignment_in_text(value: str) -> bool:
             return False
         if parsed == current:
             return False
-        return contains_private_key(parsed, depth + 1)
+        return contains_private_key(parsed, encoding_depth + 1, structural_depth)
 
-    return scan_text(value, 0)
+    return scan_text(value, 0, 0)
 
 
 def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
