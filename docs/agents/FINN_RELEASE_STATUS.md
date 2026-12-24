@@ -1,3 +1,11 @@
+# PR1806 client release — build5 candidate, final CI and native archive pending
+
+Explicit user request: finalchecks, merge/deploy PR1806 and install latestsigned iPhone app. Finalheadfa93a261cfb06a36283fc437fab479acdb472e60 changesonlyiosbuildNumber4→5 after reviewed UI d8bc76544. Its priorCI51650930278 all5SUCCESS remains historical; new exactCI51654187260 is pending. Main/public base20539. Native iOSRelease archive is building in an isolated worktree; no signing/install/merge/deployment success yet claimed.
+
+[Active bounded client/native goal](../operations/mobile-portfolio-current-first/release-evidence/goal.md). No backend/ops/workflow/chatlogic changes, production business writes or protectedFINN. CFO root temporarily releasedslot; its prior blocked/nonaccepted evidence remains separate. Freeze through latestCI/deploy and terminal independent boundedQA, no docs-onlymainpush.
+
+---
+
 ## Final local combination — frozen UI0441 + CFO1803, joint release plan
 
 The candidate includes frozen UI hotfix0441b41149e32d609cb69881bd29567d850dcf80 (PR1804, parentmain533) and CFO PR1803. Frontend must equal UI treeeb2614a79a954731dc4fbf065e643b09be1bb77c; backend must remain10359608c09e09bbeedbdc77fdbe6044051bc2fd, already tested on e889 with10090pass/35skips546.76s/exit0. Skips are10existing and25admin opt-inPG cases separately tested by its independent review. CFO provider/evidence/runtime sources remain identical to reviewedf1/test19a and locally accepted14+4/18-worker proofs. Mobile/ops/workflows stay identical to main533.

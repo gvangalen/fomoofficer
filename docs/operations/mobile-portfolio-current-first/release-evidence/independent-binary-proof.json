@@ -1,0 +1,41 @@
+{
+  "source": "fa93a261cfb06a36283fc437fab479acdb472e60",
+  "codesign_strict_exit": 0,
+  "old_build4_codesign_strict_exit": 0,
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "5",
+  "device_families": [
+    1,
+    2
+  ],
+  "ipa_sha256": "d5b9408b3d3613164927b7c362d3f0ce444de3ff8066f3682d8023fc6db463cb",
+  "js_sha256": "b5efa8fca959ebcfe263deadf8119511ebd800c4b66347098bfe1ec35e0fb02a",
+  "archive_export_js_equal": true,
+  "ipa_zip_integrity": null,
+  "ipa_payload_files_compared": 78,
+  "ipa_payload_mismatches": [],
+  "signed_entitlements": {
+    "application-identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+    "com.apple.developer.team-identifier": "6Z4CZM4X5Q",
+    "get-task-allow": true
+  },
+  "signed_entitlements_equal_old_build4": true,
+  "profile_team": [
+    "6Z4CZM4X5Q"
+  ],
+  "profile_application_identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+  "profile_expires_utc": "2026-12-26T12:06:47",
+  "profile_device_count": 1,
+  "profile_entitlements_equal_old_build4": true,
+  "keychain_access_groups_equal_old_build4": true,
+  "aps_environment": null,
+  "ats_arbitrary_loads": false,
+  "ipad_orientations_equal_old_build4": true,
+  "production_https_in_hermes": true,
+  "local_test_origins_absent": true,
+  "pre_hermes_default_production": true,
+  "pre_hermes_configured_production": true,
+  "pre_hermes_remote_dev_false": true,
+  "reviewed_cash_summary_present": true
+}

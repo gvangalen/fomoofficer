@@ -1,0 +1,9 @@
+{
+  "installed": true,
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "5",
+  "source": "fa93a261cfb06a36283fc437fab479acdb472e60",
+  "uninstall_or_data_erase": false,
+  "launch_status": "success"
+}

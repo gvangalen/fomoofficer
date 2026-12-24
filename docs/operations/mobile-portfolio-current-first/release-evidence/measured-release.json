@@ -1,0 +1,24 @@
+{
+  "recorded_at_utc": "2026-12-24T19:39:18.153314+00:00",
+  "pr": 1806,
+  "candidate": "fa93a261cfb06a36283fc437fab479acdb472e60",
+  "functional_source": "d8bc76544fb45689f285dcf1176289934ffc89f9",
+  "pr_ci": {
+    "run": 51654187260,
+    "state": "pending"
+  },
+  "native_version": "1.0.0",
+  "native_build": "5",
+  "archive": "success",
+  "merge": "pending",
+  "main_ci": "pending",
+  "deploy": "pending",
+  "public_identity": "pending",
+  "installation": "installed-version1.0.0-build5",
+  "independent_release_qa": "pending",
+  "export": "success",
+  "binary_proof": "strictcodesign-pass-version1.0.0-build5-productionHTTPS",
+  "binary_independent_qa": "ACCEPTED_ARTIFACT",
+  "launch": "success-after-user-unlocked-device",
+  "source_composition_independent_qa": "NO_BLOCKER_SOURCE_COMPOSITION"
+}
