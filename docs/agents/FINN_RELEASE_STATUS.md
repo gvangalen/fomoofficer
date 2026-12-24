@@ -1,3 +1,9 @@
+## Corrected local READ consumer — final source review and full gates pending
+
+Author f1dd5e7935a6f5dbcc8d13dbaf9b640a9e495185 (on7c) is integrated byte-identically as applicationadbb88623042c0949f30d3505d7fb14cb0c88ca3. Security found a real7c consumer bug: encrypted provider-unavailable could count as passed. That is corrected: fixed answer_originruntime_failure remains encrypted but counts infrastructure failure; unavailable→completed executes both cases and report remains failed. Author356 focused tests pass; exact source QA/Security reviews and Root fresh full/focused runs pending. No new provider/service/protected calls yet.
+
+OldRoot7c/d813 full suite was intentionally interrupted after1935pass114.64s/exit2, NOT a full pass. Old draftCI51607250102 on82ec was deliberately cancelled for known source blocker. Retain all reds, no threshold/assertion/skip waiver. Same draftPR1803 continues; no merge/deploy. Main/liveffc030 remains unchanged with full14+4 untested. Local tool delta pre-execution clearances require this separately cleared exact source and proof/health/queue bounds.
+
 ## Local READ admission-contract candidate — no new deployment
 
 Active user goal remains ValueError investigation/repair/fullvalidation/deploy and same QA's entire14+4 live. Main/liveffc03083af0855f0cad380b7e43e72b7c689aff3 is unchanged; last P0routeguard BLOCKED report retained in docs/operations/cfo-read-admission-20261224. Actual live predicate remains unknown. No official QA active and no protected rerun.
