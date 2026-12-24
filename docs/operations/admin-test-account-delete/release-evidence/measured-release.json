@@ -1,5 +1,5 @@
 {
-  "recorded_at_utc": "2026-12-24T15:55:06.859309+00:00",
+  "recorded_at_utc": "2026-12-24T16:29:21.836728+00:00",
   "pr": 1802,
   "candidate": "413d9c712a0c3a1ff7991ce3eeadfa6f9c6524f9",
   "product_source": "1f2c36a7fa51894af3635cd8d7fdd7fff9362e1e",
@@ -28,7 +28,15 @@
     "environment": "production",
     "both_build_time": "2026-12-24T16:23:11Z"
   },
-  "independent_release_qa": "pending-active-bounded-goal",
+  "independent_release_qa": {
+    "state": "ACCEPTED",
+    "scope": "bounded read-only public identity/source/export only",
+    "sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3",
+    "report_sha256": "b96c1f19c6d1802778b75c787a6a7ccdc9727bc279cff14df2b8e53232ab3365",
+    "detail_sha256": "a7f0f0ec28fe34d8615c904624a95d2d0fd7980185cc71c52516ac55df799190",
+    "assets_http200_exact_hash": 22,
+    "no_newer_pending_deployment": true
+  },
   "production_deletions": 0,
   "focus_correction": {
     "pr": 1804,
@@ -68,5 +76,6 @@
     "run": 51623928585,
     "state": "success",
     "sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3"
-  }
+  },
+  "freeze_owner_after_admin_terminal": "CFO root: independent 14+4 QA remains separately owned; no main/deploy by admin task"
 }
