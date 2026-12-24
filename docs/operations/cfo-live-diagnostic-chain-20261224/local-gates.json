@@ -8,7 +8,6 @@
     "seconds": 541.89,
     "exit_code": 0
   },
-  "owning_backend_tests": 222,
   "independent_delta_tests": 29,
   "ops_tests": 55,
   "worker_contracts": {
@@ -62,5 +61,14 @@
     "empty_action_clone_missing_static_catalog_and_rules_15_of_18",
     "first_local_test_domain_login_rejection_before_chat",
     "0ae_local_ui_only_six_events_incomplete"
-  ]
+  ],
+  "targeted_prior_source": {
+    "source_pin": "0ae83220e510d38849aab9b541c6fad5dc334082",
+    "owning_backend_tests": 222
+  },
+  "pool_fix_exact_source": {
+    "source_pin": "322eb6546c0260723813a1287280b7f79a9b93d9",
+    "owning_contract_and_lifecycle_tests": 166,
+    "independent_contract_pool_gateway_tests": 29
+  }
 }
