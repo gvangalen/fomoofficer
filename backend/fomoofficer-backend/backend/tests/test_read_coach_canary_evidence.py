@@ -173,6 +173,8 @@ def test_owner_effect_fingerprint_covers_all_declared_tables_and_changes(monkeyp
     from backend.infrastructure import database
 
     states = {table: {"value": 0} for table in module._READ_CANARY_EFFECT_TABLES}
+    optional_states = {table: {"value": 0} for table in module._READ_CANARY_OPTIONAL_REPORT_TABLES}
+    present_optional = set()
     visited = []
 
     class Result:
@@ -199,13 +201,19 @@ def test_owner_effect_fingerprint_covers_all_declared_tables_and_changes(monkeyp
             query = str(statement)
             if query.startswith("SET TRANSACTION"):
                 return Result(None)
+            if query.startswith("SELECT to_regclass"):
+                assert params["table_name"] in {
+                    f"public.{table}" for table in module._READ_CANARY_OPTIONAL_REPORT_TABLES
+                }
+                return Result(params["table_name"] if params["table_name"].split(".")[-1]
+                              in present_optional else None)
             assert params == {"owner": 71}
             if "FROM users" in query:
                 return Result({"qa_fixture": "finn_production_qa_v1"})
-            for table in states:
+            for table in (*states, *optional_states):
                 if f"FROM {table} AS t" in query:
                     visited.append(table)
-                    return Result([states[table]])
+                    return Result([(states | optional_states)[table]])
             raise AssertionError(query)
 
         async def rollback(self):
@@ -219,6 +227,21 @@ def test_owner_effect_fingerprint_covers_all_declared_tables_and_changes(monkeyp
     states["bot_ledger"] = {"value": 1}
     second = asyncio.run(module._read_canary_owner_effect_snapshot())
     assert second["sha256"] != first["sha256"]
+    present_optional.add("weekly_reports")
+    third = asyncio.run(module._read_canary_owner_effect_snapshot())
+    assert third["sha256"] != second["sha256"]
+    assert third["row_count"] == second["row_count"] + 1
+
+
+def test_effect_snapshot_includes_owner_learning_review_and_action_state():
+    script = (ROOT / "backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py")
+    source = script.read_text()
+    for table in ("finn_memory_candidates", "finn_memory_items", "finn_advice_decisions",
+                  "finn_advice_trade_links", "finn_coach_feed_items", "finn_trade_review_lessons",
+                  "finn_trade_review_messages", "finn_trade_review_screenshots",
+                  "finn_weekly_trade_reflections", "paper_cash_transfers", "bot_ledger",
+                  "finn_v2_confirmations", "finn_v2_executions", "exchange_keys"):
+        assert f'"{table}"' in source
 
 
 def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):

@@ -1153,7 +1153,12 @@ async def _owned_read_trace(run_id: str, conversation_id: str) -> list[dict[str,
     return trace
 
 
+# Normal chat/conversation/run/tool/verifier records, auth sessions and
+# product-call audit events are excluded: this profile necessarily creates
+# those technical rows. Global market/FX and singleton cutover tables have no
+# owner binding. Every table below has a direct owner user_id in its schema.
 _READ_CANARY_EFFECT_TABLES = (
+    # Current owner configuration, decisions, portfolio and order state.
     "setups", "strategies", "bot_configs", "watchlists", "user_indicator_configs",
     "finn_manual_trade_plans", "bot_decisions", "bot_trade_plans", "bot_orders",
     "bot_executions", "bot_ledger", "bot_portfolios", "bot_portfolio_snapshots",
@@ -1162,6 +1167,32 @@ _READ_CANARY_EFFECT_TABLES = (
     "paper_cash_transfers", "live_portfolio_cash_allocations", "finn_trade_reviews",
     "bot_order_recovery_events", "bot_paper_assessments", "finn_v2_proposals",
     "finn_v2_confirmations", "finn_v2_eligibility_decisions", "finn_v2_executions",
+    "exchange_keys", "indicator_curves", "active_strategy_snapshot",
+    "regime_memory", "user_market_benchmark_weights", "ai_pending_actions",
+    "ai_intelligence_events", "daily_reports", "finn_coach_feed_items",
+    # Owner learning, advice, review and feedback are material READ side effects.
+    "finn_memory_candidates", "finn_memory_items", "finn_advice_decisions",
+    "finn_advice_trade_links", "finn_answer_feedback", "finn_trade_order_context",
+    "finn_trade_review_baselines", "finn_trade_review_dirty_users",
+    "finn_trade_review_lessons", "finn_trade_review_messages",
+    "finn_trade_review_projection_status", "finn_trade_review_screenshots",
+    "finn_weekly_trade_reflections",
+    # Import/reconciliation and connected-account evidence are owner business state.
+    "finn_exchange_import_sources", "finn_exchange_import_attempts",
+    "finn_exchange_import_fills", "finn_exchange_import_movements",
+    "finn_exchange_review_attestations", "finn_exchange_review_fill_reservations",
+    "finn_bybit_derivative_attempts", "finn_bybit_derivative_cursors",
+    "finn_bybit_derivative_orders", "finn_bybit_derivative_executions",
+    "finn_bybit_derivative_review_attestations",
+    "finn_bybit_derivative_review_allocations",
+    "finn_live_balance_observations", "live_manual_order_preflights",
+)
+
+# These four owner report tables are used by product repositories but only
+# created by the legacy report bootstrap, not the current migration series.
+# An absent table is recorded as absent, never treated as an empty owner table.
+_READ_CANARY_OPTIONAL_REPORT_TABLES = (
+    "weekly_reports", "monthly_reports", "quarterly_reports", "report_snapshots",
 )
 
 
@@ -1175,12 +1206,20 @@ async def _read_canary_owner_effect_snapshot() -> dict[str, Any]:
         raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
     digest = hashlib.sha256()
     total = 0
+    serialized_bytes = 0
     try:
         async with async_session_factory() as session:
             await session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
-            for table in _READ_CANARY_EFFECT_TABLES:
+            for table in (*_READ_CANARY_EFFECT_TABLES, *_READ_CANARY_OPTIONAL_REPORT_TABLES):
                 # Names are a static code-owned allowlist. No source values are
                 # logged or copied to the public checkpoint.
+                if table in _READ_CANARY_OPTIONAL_REPORT_TABLES:
+                    present = (await session.execute(text(
+                        "SELECT to_regclass(:table_name)"
+                    ), {"table_name": f"public.{table}"})).scalar_one_or_none()
+                    if present is None:
+                        digest.update(table.encode("ascii") + b"\0absent\n")
+                        continue
                 rows = (await session.execute(text(f"""
                     SELECT to_jsonb(t) AS state FROM {table} AS t
                     WHERE user_id = :owner ORDER BY to_jsonb(t)::text LIMIT 10001
@@ -1190,8 +1229,12 @@ async def _read_canary_owner_effect_snapshot() -> dict[str, Any]:
                 total += len(rows)
                 digest.update(table.encode("ascii") + b"\0")
                 for row in rows:
-                    digest.update(json.dumps(row, sort_keys=True, default=str,
-                                             separators=(",", ":")).encode("utf-8") + b"\n")
+                    encoded = json.dumps(row, sort_keys=True, default=str,
+                                         separators=(",", ":")).encode("utf-8")
+                    serialized_bytes += len(encoded)
+                    if serialized_bytes > 16 * 1024 * 1024:
+                        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+                    digest.update(encoded + b"\n")
             preferences = (await session.execute(text(
                 "SELECT ai_preferences FROM users WHERE id=:owner"
             ), {"owner": int(raw_owner)})).scalar_one_or_none()
