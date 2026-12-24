@@ -1,0 +1,49 @@
+{
+  "recorded_at_utc": "2026-12-24T15:55:06.859309+00:00",
+  "pr": 1802,
+  "candidate": "413d9c712a0c3a1ff7991ce3eeadfa6f9c6524f9",
+  "product_source": "1f2c36a7fa51894af3635cd8d7fdd7fff9362e1e",
+  "merge": "533ec43a9ea386f8d8ff8ec3806f12ccf0363830",
+  "pr_ci": {
+    "run": 51611605011,
+    "state": "success",
+    "backend_passed": 10066,
+    "backend_skipped": 38,
+    "opt_in_postgres_skips_tested_locally": 25
+  },
+  "main_ci": {
+    "run": 51614891817,
+    "state": "cancelled-before-deployment"
+  },
+  "auto_deploy": "pending",
+  "public_identity": "pending",
+  "independent_release_qa": "pending",
+  "production_deletions": 0,
+  "focus_correction": {
+    "pr": 1804,
+    "candidate": "0441b41149e32d609cb69881bd29567d850dcf80",
+    "ci": 51617838005,
+    "ci_state": "success-all-five",
+    "independent_local_browser": "PASS",
+    "independent_frozen_artifact": "NO_BLOCKER_FROZEN_ARTIFACT",
+    "backend_unchanged": true,
+    "backend_result": {
+      "passed": 10066,
+      "skipped": 38,
+      "seconds": 966.65
+    },
+    "merge": "eed19cd23393544ed1ecbaabb670db75e4abba57",
+    "intermediate_main_ci": {
+      "run": 51621299206,
+      "state": "cancelled-before-deployment"
+    }
+  },
+  "combined_candidate": {
+    "pr": 1803,
+    "candidate": "a7a4c6b936afe2afcd5ed4fb3f4a33578914e375",
+    "ci": 51618156973,
+    "ci_state": "success-all-five",
+    "frontend_tree": "eb2614a79a954731dc4fbf065e643b09be1bb77c",
+    "merge": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "recorded_at_utc": "2026-12-24T15:10:16.415643+00:00",
+  "candidate": "413d9c712a0c3a1ff7991ce3eeadfa6f9c6524f9",
+  "product_source": "1f2c36a7fa51894af3635cd8d7fdd7fff9362e1e",
+  "base": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+  "trees": {
+    "backend": "9237e614a6a37d0408df54879f2ea32eb30709cc",
+    "frontend": "fc14eb4363feb6928e8e19365389082aa8bf2d41",
+    "mobile": "57330a97c8cfd82f9a3a97d7ea59c75be125c1e7",
+    "ops": "6036f4dbbe023ad6178fad428bbbb26b8054cb56",
+    ".github": "3ef366307f1c3f82a04194073d016cb7f62d4006"
+  },
+  "reviewed_source_files_match": 12,
+  "original_ci": {
+    "run": 51607674507,
+    "backend": "10066passed/38skipped;25opt-inPG cases passed locally",
+    "frontend": "failed missing trackedexport"
+  },
+  "final_ci": 51611605011,
+  "state": "All final exact-head gates success; coordinated merge slot pending",
+  "final_ci_state": "success",
+  "final_backend_summary": "10066 passed,38 skipped,2861 warnings in962.75s",
+  "measured_at_utc": "2026-12-24T15:26:49.891473+00:00"
+}

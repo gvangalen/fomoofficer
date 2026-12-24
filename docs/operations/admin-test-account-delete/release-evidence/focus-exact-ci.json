@@ -1,0 +1,15 @@
+{
+  "recorded_at": "2026-12-24T16:04:22.387383+00:00",
+  "pr": 1804,
+  "head": "0441b41149e32d609cb69881bd29567d850dcf80",
+  "run": 51617838005,
+  "all_five": "SUCCESS",
+  "backend_passed": 10066,
+  "backend_skipped": 38,
+  "postgres_opt_in_cases_skipped_in_CI_but_proven_locally": 25,
+  "backend_seconds": 966.65,
+  "combined_pr": 1803,
+  "combined_head": "a7a4c6b936afe2afcd5ed4fb3f4a33578914e375",
+  "combined_ci": 51618156973,
+  "combined_all_five": "SUCCESS"
+}
