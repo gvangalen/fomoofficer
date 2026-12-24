@@ -1,0 +1,52 @@
+{
+  "candidate": "cc2b1b2e3b3a1c6e6cb16bf88e586742e9ed15f3",
+  "full_backend_source": "e850d342f136a71eaf3b8d00ffaa520b5a388aba",
+  "full_backend_passed": 10024,
+  "existing_skips": 10,
+  "final_owning_tests": 224,
+  "provider_14_plus_4_first": "ACCEPTED_LOCAL14",
+  "provider_14_plus_4_confirmation": "ACCEPTED_LOCAL14",
+  "worker_action_contracts": "18/18",
+  "source_qa": "scoped clear",
+  "source_security_architecture": "scoped clear",
+  "logs": [
+    {
+      "file": "cfo-read-e850-final-full-backend.log",
+      "sha256": "9255a52b1c72f228632ab2a33406d7c2b7699f5bdec2296ca7f7033da8bc9e67"
+    },
+    {
+      "file": "cfo-read-cc2-final-owning-tests.log",
+      "sha256": "f039e6bc6d6a6db1f3e9eeed14be09132fa3abcf56f84d5ba91d32964c8f6e4e"
+    },
+    {
+      "file": "cfo-clean-port-release-content-qa.md",
+      "sha256": "d21c3bcc6ac9626d00de3072011683606d4df3f16107407d71370da44821a13b"
+    },
+    {
+      "file": "cfo-clean-port-release-confirmation-content-qa.md",
+      "sha256": "1e6037b480a38a38acabda62b07e8d356b03b741dc1153be96a1fb81b6955f6b"
+    },
+    {
+      "file": "cfo-clean-read-final-candidate-qa-cc2b1b2e3.md",
+      "sha256": "aec203c6170894cc1654c2af7270e611f87d18914dd5909e75fc85b2cfc78d3b"
+    }
+  ],
+  "main_sha": "199958e4cb4c4f1042aa41bdababa7338bf9e4ec",
+  "main_tree_equals_candidate": true,
+  "exact_pr_ci": {
+    "run_id": 51533226203,
+    "result": "success_all_five",
+    "backend_first_attempt_passed": 10023,
+    "existing_ci_skips": 13,
+    "retry_used": false,
+    "provider_steps": "PR condition skipped; real-provider proof is the separate two full local14+4 arms"
+  },
+  "main_ci": {
+    "run_id": 51535128246,
+    "result": "pending"
+  },
+  "production_deployment": "unmeasured",
+  "activation": "unmeasured",
+  "live_qa": "not_started",
+  "rollout_scope": "default-off dedicated QA-only READ canary; ordinary users retain existing route"
+}

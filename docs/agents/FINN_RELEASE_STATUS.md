@@ -1,3 +1,15 @@
+# Current CFO READ release — PR #1797 merged; main CI pending
+
+Exact main `199958e4cb4c4f1042aa41bdababa7338bf9e4ec` is the merged PR #1797; fetched Git tree comparison with tested candidate cc2b1b2e3 is empty. Exact-head CI51533226203 passed all five jobs (backend10023/13existing CI skips, first attempt, no retry). Main CI51535128246 is running. No production deployment, canary activation or official live QA is inferred yet. Main/deploy slot remains reserved through the final public identity and independent QA verdict.
+
+The full local backend on application-identical e850 passed10024/10existing skips. Final QA-only changes passed224 owning tests. Two full original14+fourprecursor model arms were independently accepted on unchanged373 application bytes; full worker18/18 and web gates are green. Final cc2 composition has independent QA/Security/Architecture source clearance; all historical red evidence remains below.
+
+The rollout is a dedicated QA-only READ canary, not ordinary-user coaching/action acceptance. Only Operations resolves the protected binding remotely. The cleared profile compares62 required owner-state tables plus4 optional legacy reports, keeps state fingerprints/rowcounts in memory, and exposes only unchanged/static66 in the public report. QA alone decrypts full answers/source traces and grades them. Build verifies only public availability/identity after the last deployment.
+
+[Measured source/local/CI gates](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json) · [Active goal](../operations/cfo-read-clock-release-goal-20261224.md).
+
+---
+
 # Current CFO READ clock-contract candidate — PR #1797
 
 Phase: **FINAL_LOCAL_BACKEND_AND_CI_PENDING**. User-authorized merge/deploy and independent live QA. One clean branch `codex/cfo-clean-read-port-20261224`, main base `ac0073ef33e07a1ad43cf9c01dc3ad8a82bdbe16`; no merge, deployment, activation or live QA for this goal yet. [Active goal and boundaries](../operations/cfo-read-clock-release-goal-20261224.md).
