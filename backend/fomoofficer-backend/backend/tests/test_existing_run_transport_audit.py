@@ -103,10 +103,13 @@ def test_session_guard_and_revocation_on_transport_exception(monkeypatch, unsafe
                 result.scalar_one.return_value=unsafe!='same_owner'
             return result
     monkeypatch.setattr(database,'SessionLocal',DB)
+    monkeypatch.setattr(auth_utils,'SECRET_KEY','synthetic-transport-audit-secret-only')
     minted=[]
-    def token(claims,ttl,kind):
-        minted.append((claims,ttl,kind)); return 'never-log-token'
-    monkeypatch.setattr(auth_utils,'create_token',token)
+    create_real_token=auth_utils.create_token
+    def tracking_token(claims,ttl,kind):
+        minted.append((claims,ttl,kind))
+        return create_real_token(claims,ttl,kind)
+    monkeypatch.setattr(auth_utils,'create_token',tracking_token)
     if unsafe:
         with pytest.raises(RuntimeError):
             with audit.existing_run_audit_session('other'):
@@ -114,8 +117,10 @@ def test_session_guard_and_revocation_on_transport_exception(monkeypatch, unsafe
         assert not minted and not any('INSERT' in q for q,_ in queries)
     else:
         with pytest.raises(ValueError,match='simulated_transport_failure'):
-            with audit.existing_run_audit_session('other') as (token, own):
-                assert token=='never-log-token' and own=='own'
+            with audit.existing_run_audit_session('other') as (issued_token, own):
+                claims=auth_utils.decode_token(issued_token)
+                assert own=='own' and claims['sub']=='42'
+                assert claims['type']=='access' and claims['sid'].startswith('qa-read-audit-')
                 raise ValueError('simulated_transport_failure')
         assert minted[0][0]['sid'].startswith('qa-read-audit-')
         assert minted[0][1].total_seconds()==300
