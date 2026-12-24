@@ -61,7 +61,24 @@
     "request": "owner_dispatched_QA_canary_true",
     "binding": "Operations-only server state; not inspected by Build"
   },
-  "live_qa": "ready_for_independent_handoff; unmeasured",
+  "live_qa": {
+    "verdict": "BLOCKED / UNTESTED",
+    "auth_preflight_workflow": 51538943000,
+    "auth_preflight": "PASS",
+    "harmless_read_workflow": 51539499582,
+    "planned": 0,
+    "attempted": 0,
+    "completed": 0,
+    "content_questions_evaluated": 0,
+    "matrix_effect_snapshot": "NOT_REACHED",
+    "cause": "READ runner uses legacy JWT without required live SID after valid SID preflight",
+    "report": "live-qa-auth-blocker-199958.md",
+    "report_sha256": "37740a5857ff628bcf08e7de9f6998ae87180babc8d396763c0b3e4986bef411",
+    "auth_artifact_sha256": "102176a7e31465155b13f8959b9eab96009f41dd451d2ce361b8d5e7a0539177",
+    "probe_artifact_sha256": "5ed6c54b85773c3be9c435f650c70efcd385268766f432fbe0d849a19b7a83c1",
+    "runner_stopped": true,
+    "bypass_used": false
+  },
   "rollout_scope": "default-off dedicated QA-only READ canary; ordinary users retain existing route",
   "public_proof": "public-release-proof.json",
   "newer_pending_deployment": false

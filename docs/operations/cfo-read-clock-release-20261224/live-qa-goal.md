@@ -1,7 +1,7 @@
 # Independent live QA goal — CFO READ clock contract
 
 Target production SHA: `199958e4cb4c4f1042aa41bdababa7338bf9e4ec` (PR #1797).
-Status: **READY FOR HANDOFF — Build deployment/public identity prerequisites measured; independent preflight and verdict pending**.
+Status: **TERMINAL BLOCKED / UNTESTED on199958 — runner SID integration repair required before a newly verified release/QA handoff**.
 This evidence-only goal does not change the deployed revision or start a run.
 
 ## Authority and prerequisites

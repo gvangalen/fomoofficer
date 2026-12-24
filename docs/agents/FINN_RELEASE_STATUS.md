@@ -1,3 +1,15 @@
+# Current CFO READ release — live QA blocked before content; auth runner repair active
+
+Main/backend/frontend remain `199958e4cb4c4f1042aa41bdababa7338bf9e4ec`, PR #1797, both CI runs and last deployment/QA activation successful. Independent QA is terminal **BLOCKED / UNTESTED**. Authpreflight51538943000 PASS proves normal SID/session revocation. Harmless READ51539499582 stopped before planned/attempted/completed cases (all0): its ordinary SID preflight passed200/revoked401, then the separate legacy token withoutsid failed AuthMe401. No provider, READ provenance, answer or matrix effect snapshot was reached. The14+4 content set remains untested in production; no live QA release clearance.
+
+[Independent sanitized handoff](../operations/cfo-read-clock-release-20261224/live-qa-auth-blocker-199958.md) · [Measured gates and artifact hashes](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json).
+
+Build accepted this declassified source handoff and is repairing only QA authentication in an isolated branch on199958. Existing ordinary SID auth must remain active over the complete READ run and be revoked in finally with reuse401 proof. No stateless fallback, authguard exception, new owner, secret binding, refresh credential, fixture/business write, coaching change or normal-user permission change is authorized. The existing five-minute preflight/transport sessions remain unchanged; any bounded matrix-session lifetime needs independent Security review. Real synthetic ordinary-validator tests must cover success/error/cleanup instead of mocking every token as200.
+
+The approved QA runner has stopped, no bypass/retry was used. Production remains unchanged during local repair. Main/deployslot stays reserved for the user's ongoing repair/deploy/retest goal; no official QA is currently active. Further release requires source QA/Security review, applicable local tests, exact-head/main CI, last successful AutoDeploy+QA activation and fresh public identity before assigning the existing QA agent again. Earlier local14+4/18-worker/full-backend results remain local/application-identical evidence; they do not upgrade this blocked live verdict.
+
+---
+
 # Current CFO READ release — immutable live QA handoff ready
 
 Frozen exact main/backend/frontend `199958e4cb4c4f1042aa41bdababa7338bf9e4ec`, PR #1797. Exact-head CI51533226203 and mainCI51535128246 all five jobs SUCCESS; both backend first attempts10023passed/13existing CI skips, no retry. Last owner-dispatched AutoDeploy51538161766 SUCCESS after default-offAutoDeploy51537785503 SUCCESS. The former requested the protected QA-only READ canary; Operations resolves/persists that binding privately. Build has not inspected it or run an authenticated/protected test.
