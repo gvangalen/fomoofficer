@@ -1,3 +1,51 @@
+# Current protected READ QA SID repair candidate — integrated gates pending
+
+User's deploy-and-live-retest goal continues after the measured199958 runner-auth block. Active branch `codex/cfo-qa-sid-release-20261224`, base main/live199958e4cb4c4f1042aa41bdababa7338bf9e4ec. Only QA runner/tests/docs change; production/API/auth utilities/model/facts/clients/Ops/workflows remain byte-identical to199958. No protected Build call or production change in this repair phase.
+
+Reviewed author pin f05b4b6d3bc8019e68dd52cd3aced28da4d454a2: QA and Security/Architecture scoped source CLEAR, focused196 and independent10 real-validator synthetic tests pass. READ now holds one bounded ordinary SID through the entire matrix/evidence; default short sessions remain5min; finite deadline<=4800 yields<=90min TTL with exact JWT/DBexpiry and remaining-life guard. Finally revokes and verifies401; cleanup failure CLI1. No stateless READ fallback or guard/ownership/role relaxation. Other legacy profiles unchanged.
+
+[Current repair goal](../operations/cfo-qa-sid-session-repair-goal-20261224.md). Final integrated owning/full-backend and exact-head CI are pending; no new PR/merge/deployment or live acceptance is inferred. Original14+4 remain UNTESTED on199958 in production. Existing local provider/action/web proofs are retained solely for unchanged product bytes. Main/deployslot remains reserved for this one repair/retest cycle; prior QA has stopped.
+
+---
+
+# Current CFO READ release — live QA blocked before content; auth runner repair active
+
+Main/backend/frontend remain `199958e4cb4c4f1042aa41bdababa7338bf9e4ec`, PR #1797, both CI runs and last deployment/QA activation successful. Independent QA is terminal **BLOCKED / UNTESTED**. Authpreflight51538943000 PASS proves normal SID/session revocation. Harmless READ51539499582 stopped before planned/attempted/completed cases (all0): its ordinary SID preflight passed200/revoked401, then the separate legacy token withoutsid failed AuthMe401. No provider, READ provenance, answer or matrix effect snapshot was reached. The14+4 content set remains untested in production; no live QA release clearance.
+
+[Independent sanitized handoff](../operations/cfo-read-clock-release-20261224/live-qa-auth-blocker-199958.md) · [Measured gates and artifact hashes](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json).
+
+Build accepted this declassified source handoff and is repairing only QA authentication in an isolated branch on199958. Existing ordinary SID auth must remain active over the complete READ run and be revoked in finally with reuse401 proof. No stateless fallback, authguard exception, new owner, secret binding, refresh credential, fixture/business write, coaching change or normal-user permission change is authorized. The existing five-minute preflight/transport sessions remain unchanged; any bounded matrix-session lifetime needs independent Security review. Real synthetic ordinary-validator tests must cover success/error/cleanup instead of mocking every token as200.
+
+The approved QA runner has stopped, no bypass/retry was used. Production remains unchanged during local repair. Main/deployslot stays reserved for the user's ongoing repair/deploy/retest goal; no official QA is currently active. Further release requires source QA/Security review, applicable local tests, exact-head/main CI, last successful AutoDeploy+QA activation and fresh public identity before assigning the existing QA agent again. Earlier local14+4/18-worker/full-backend results remain local/application-identical evidence; they do not upgrade this blocked live verdict.
+
+---
+
+# Current CFO READ release — immutable live QA handoff ready
+
+Frozen exact main/backend/frontend `199958e4cb4c4f1042aa41bdababa7338bf9e4ec`, PR #1797. Exact-head CI51533226203 and mainCI51535128246 all five jobs SUCCESS; both backend first attempts10023passed/13existing CI skips, no retry. Last owner-dispatched AutoDeploy51538161766 SUCCESS after default-offAutoDeploy51537785503 SUCCESS. The former requested the protected QA-only READ canary; Operations resolves/persists that binding privately. Build has not inspected it or run an authenticated/protected test.
+
+Build public TLS proof at2026-12-24T07:43:24.502760Z: backend/frontend HTTP200, both exact199958, backendstatusok/production, build2026-12-24T07:41:50Z. Main ref is exact199958 and no newer pending candidate deployment was found. Dedicated READ runtime/provenance, protected auth, full answer quality and no-effect checks remain for independent QA. Main/deployslot is frozen until terminal QA and explicit release.
+
+User-authorized independent goal: original14declassified failure families plus4precursors, whole-answer six-axis/hard guards, truthful clock/pair/owner/Paper-Live boundaries, READ-only negative safety, history and polling/SSE, foreign denial, revocation and owner-effect equality. Existing protected read_coach_canary profile only; no fixture writes, sealed matrix, orders, bot activation, normal-user mutations or global rollout. QA alone decrypts the answer/source evidence and issues the verdict. Technical runner success alone is not content acceptance.
+
+[Exact live QA goal](../operations/cfo-read-clock-release-20261224/live-qa-goal.md) · [Measured Build/CI/deploy gates](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json) · [Public identity proof](../operations/cfo-read-clock-release-20261224/public-release-proof.json).
+
+Full local backend10024/10existing skips on application-identicale850, final224owning tests, two independentlyaccepted14+4 providerarms and18/18workercontracts remain measured local evidence. Finalcomposition QA/Security/Architectureclearedcc2. No live-content acceptance is inferred. All historical red evidence remains below.
+
+---
+
+# Current CFO READ release — PR #1797 merged; main CI pending
+
+Exact main `199958e4cb4c4f1042aa41bdababa7338bf9e4ec` is the merged PR #1797; fetched Git tree comparison with tested candidate cc2b1b2e3 is empty. Exact-head CI51533226203 passed all five jobs (backend10023/13existing CI skips, first attempt, no retry). Main CI51535128246 is running. No production deployment, canary activation or official live QA is inferred yet. Main/deploy slot remains reserved through the final public identity and independent QA verdict.
+
+The full local backend on application-identical e850 passed10024/10existing skips. Final QA-only changes passed224 owning tests. Two full original14+fourprecursor model arms were independently accepted on unchanged373 application bytes; full worker18/18 and web gates are green. Final cc2 composition has independent QA/Security/Architecture source clearance; all historical red evidence remains below.
+
+The rollout is a dedicated QA-only READ canary, not ordinary-user coaching/action acceptance. Only Operations resolves the protected binding remotely. The cleared profile compares62 required owner-state tables plus4 optional legacy reports, keeps state fingerprints/rowcounts in memory, and exposes only unchanged/static66 in the public report. QA alone decrypts full answers/source traces and grades them. Build verifies only public availability/identity after the last deployment.
+
+[Measured source/local/CI gates](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json) · [Active goal](../operations/cfo-read-clock-release-goal-20261224.md).
+
+---
+
 # Current CFO READ clock-contract candidate — PR #1797
 
 Phase: **FINAL_LOCAL_BACKEND_AND_CI_PENDING**. User-authorized merge/deploy and independent live QA. One clean branch `codex/cfo-clean-read-port-20261224`, main base `ac0073ef33e07a1ad43cf9c01dc3ad8a82bdbe16`; no merge, deployment, activation or live QA for this goal yet. [Active goal and boundaries](../operations/cfo-read-clock-release-goal-20261224.md).
