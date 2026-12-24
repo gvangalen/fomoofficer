@@ -92,8 +92,26 @@ export const fetchAdminTelemetry = async () => {
 };
 
 /** Permanently delete one reviewed inactive test account after explicit confirmation. */
-export const deleteAdminTestUser = (userId, confirmEmail) =>
-  fetchAuth(`/api/admin/users/${encodeURIComponent(userId)}`, {
+export const deleteAdminTestUser = async (userId, confirmEmail, { preventReplay = false } = {}) => {
+  const controller = preventReplay ? new AbortController() : null;
+  let timeout;
+  const expired = preventReplay ? new Promise((_, reject) => {
+    timeout = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Deletion outcome unknown after timeout'));
+    }, 30_000);
+  }) : null;
+  const request = fetchAuth(`/api/admin/users/${encodeURIComponent(userId)}`, {
     method: 'DELETE',
     body: JSON.stringify({ confirm_email: confirmEmail, acknowledge_permanent: true }),
+    // A confirmed batch must stop on auth/CSRF failure, never replay a mutation.
+    _retry: preventReplay,
+    _csrfRetry: preventReplay,
+    ...(controller ? { signal: controller.signal } : {}),
   });
+  try {
+    return await (expired ? Promise.race([request, expired]) : request);
+  } finally {
+    clearTimeout(timeout);
+  }
+};
