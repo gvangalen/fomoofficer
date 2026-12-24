@@ -1,5 +1,5 @@
 {
-  "recorded_at_utc": "2026-12-24T18:03:04.981910+00:00",
+  "recorded_at_utc": "2026-12-24T18:21:05.785213+00:00",
   "pr": 1805,
   "candidate": "c5cbede549ef5cea6ed2bfffefaa6db4b1f5cba4",
   "application_source": "55e228aa70a28a88696359fa3ee802d7184b9c0f",
@@ -31,6 +31,15 @@
     "environment": "production",
     "build_time": "2026-12-24T18:15:45Z"
   },
-  "independent_release_qa": "pending-active-bounded-goal",
-  "production_deletions": 0
+  "independent_release_qa": {
+    "state": "ACCEPTED",
+    "scope": "bounded read-only public identity/source/export",
+    "sha": "20539c33345bed57cce20f1d008d968e206531d1",
+    "report_sha256": "cf95141d74ba940fe8b7ab18ad534aaa641aa654d44add4e9fadd5703ff3ea92",
+    "detail_sha256": "5ab26690c60ece287044b4d3979b065c3ad93ef6548c0e48bbc134874212f04e",
+    "public_assets_http200_exact_hash": 22,
+    "no_newer_pending_ci_or_deploy": true
+  },
+  "production_deletions": 0,
+  "release_slot": "released after terminal bounded QA; no further main/deploy planned"
 }

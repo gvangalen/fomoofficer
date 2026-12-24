@@ -1,0 +1,227 @@
+{
+  "checked_at_utc": "2026-12-24T18:19:25.240439+00:00",
+  "target": "20539c33345bed57cce20f1d008d968e206531d1",
+  "requests": "unauthenticated public GET only",
+  "git": {
+    "remote_main": "20539c33345bed57cce20f1d008d968e206531d1\trefs/heads/main",
+    "full_tree": "4c238d06921cd90a65adafea249cbf334ec00cf5",
+    "candidate_tree": "4c238d06921cd90a65adafea249cbf334ec00cf5",
+    "frontend_tree": "812b5bb0b4092f63b6a34fb925bf864271c6cbe6",
+    "export_tree": "4a60e99061c593fd78b82f857b66a285b738a194",
+    "backend_tree": "10359608c09e09bbeedbdc77fdbe6044051bc2fd",
+    "frontend_diff_from_reviewed_55": "",
+    "backend_mobile_ops_workflow_diff_from_base123b": "",
+    "source8_mismatches": []
+  },
+  "endpoints": {
+    "health": {
+      "http": 200,
+      "data": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+          "build_time": "2026-12-24T18:15:45Z"
+        }
+      }
+    },
+    "build_info": {
+      "http": 200,
+      "data": {
+        "service": "frontend",
+        "commit_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+        "build_time": "2026-12-24T18:15:45Z"
+      }
+    },
+    "admin_html": {
+      "http": 200,
+      "sha256": "e9bca1e715c19967134bff4d54e4ea3e17a2c560f5ba78d53433d1846db1c8f1",
+      "matches_committed_export": true,
+      "bytes": 25634
+    },
+    "admin_rsc": {
+      "http": 200,
+      "sha256": "508663f172cd613bb2bc60118e18972817fb41470180ccae7357ceefa5c16dee",
+      "matches_committed_export": true,
+      "bytes": 13456
+    }
+  },
+  "assets": [
+    {
+      "path": "/_next/static/chunks/2115-eb84f16c8f59a50e.js",
+      "http": 200,
+      "sha256": "1207554078c8de541e3bea6e2c28e15818be05240d4a4a6f019f16b8318e5391",
+      "matches_committed_export": true,
+      "bytes": 814391
+    },
+    {
+      "path": "/_next/static/chunks/2224-bf36a10907c2e5e3.js",
+      "http": 200,
+      "sha256": "64c6cfbe64da1792f09b00965dbe8cbd04c4a32254e90e31ba44e2999491423d",
+      "matches_committed_export": true,
+      "bytes": 238213
+    },
+    {
+      "path": "/_next/static/chunks/2359-275cdc5c34f8e6f9.js",
+      "http": 200,
+      "sha256": "5452b351e784a75d63fa8f2d56e74e9d35c56263eebde833808eb648e7e0e5d2",
+      "matches_committed_export": true,
+      "bytes": 48381
+    },
+    {
+      "path": "/_next/static/chunks/2577-e5321c998d5e95fa.js",
+      "http": 200,
+      "sha256": "b1423b966869c1ff2065285b8cb75314ce9df75fb6a2627f1258571a1873d26b",
+      "matches_committed_export": true,
+      "bytes": 174891
+    },
+    {
+      "path": "/_next/static/chunks/4641-f9a1f0f8abe3c26a.js",
+      "http": 200,
+      "sha256": "b2f14dc6c557096e36d02cddfebe0bce7ef8b71d424cd8a49113f3f5cf819832",
+      "matches_committed_export": true,
+      "bytes": 16907
+    },
+    {
+      "path": "/_next/static/chunks/531-149ecc8f7fd35061.js",
+      "http": 200,
+      "sha256": "47eaaf4d50fe5baaa151ef49da0b5aa2c9734078320677e975980e5d9d8629c1",
+      "matches_committed_export": true,
+      "bytes": 12099
+    },
+    {
+      "path": "/_next/static/chunks/5655-4ee2991c36644824.js",
+      "http": 200,
+      "sha256": "ce4ce4d19b5ab95186752fc7c51abe77fdbc39a7afeda05cb8598fb106da4189",
+      "matches_committed_export": true,
+      "bytes": 13681
+    },
+    {
+      "path": "/_next/static/chunks/6479-ed6a2f67696e70c2.js",
+      "http": 200,
+      "sha256": "96fbb38c292d3de447a9554ed70acb1c1568c2c882d4d98bf7e0fc6fae082935",
+      "matches_committed_export": true,
+      "bytes": 8564
+    },
+    {
+      "path": "/_next/static/chunks/7088-52ba5dbdfde86faf.js",
+      "http": 200,
+      "sha256": "6744193f916d59354ed0cdb68e97916cdd484e24be06560554ae7ae63934e257",
+      "matches_committed_export": true,
+      "bytes": 120653
+    },
+    {
+      "path": "/_next/static/chunks/7333-2565b245db66bba4.js",
+      "http": 200,
+      "sha256": "cb37bd3c8082d1f2ef1804b09d7828c958bbc5e8663661585b99df0086835e59",
+      "matches_committed_export": true,
+      "bytes": 17176
+    },
+    {
+      "path": "/_next/static/chunks/7afcdc1b-6afd26ce3a85c356.js",
+      "http": 200,
+      "sha256": "002ca1254005ed22a66f6ebc532a2b2f7f99e212acdbb5f77b23102f427372c9",
+      "matches_committed_export": true,
+      "bytes": 173025
+    },
+    {
+      "path": "/_next/static/chunks/8140-090e34a38931e426.js",
+      "http": 200,
+      "sha256": "9f6320ce819bfb3604b0cc1d69674fb8ac6d74bb5544d7aa6a8a06c413cb97b9",
+      "matches_committed_export": true,
+      "bytes": 16070
+    },
+    {
+      "path": "/_next/static/chunks/8179-b054e11fed165b2d.js",
+      "http": 200,
+      "sha256": "1b8f94af003322b05aa41435a50af989fb7fb8b3704d269f79f3061bd7fa6289",
+      "matches_committed_export": true,
+      "bytes": 10391
+    },
+    {
+      "path": "/_next/static/chunks/941-dd80ab1de8efbcf6.js",
+      "http": 200,
+      "sha256": "8584fa1f34ac68be5f79000d89c3a7fec74daf1840ada7fc85667f9741d0ce42",
+      "matches_committed_export": true,
+      "bytes": 58359
+    },
+    {
+      "path": "/_next/static/chunks/app/(protected)/admin/users/page-58cbd51d6f52276d.js",
+      "http": 200,
+      "sha256": "8af8a51e7d149a69f1551d59fb0b9fc2674dbeef06f40d7e69d7f00cc12dd165",
+      "matches_committed_export": true,
+      "bytes": 39351
+    },
+    {
+      "path": "/_next/static/chunks/app/(protected)/layout-69f595339f3d7957.js",
+      "http": 200,
+      "sha256": "f7d759d5808618006e806963cebfabd4a7237bc76a5f2e817b6b50d64b60bfa4",
+      "matches_committed_export": true,
+      "bytes": 1265
+    },
+    {
+      "path": "/_next/static/chunks/app/layout-818b480b6d52394f.js",
+      "http": 200,
+      "sha256": "10fb893769eeb31b72763e90f2d8eb17fb99fe38d06e1cbf626bf05c5b7718fc",
+      "matches_committed_export": true,
+      "bytes": 13147
+    },
+    {
+      "path": "/_next/static/chunks/app/not-found-643d3854e1a634f7.js",
+      "http": 200,
+      "sha256": "555d16f4510cd982e6b2140d38f6202133b1f202b6439ca3a124e6cfdee7bed8",
+      "matches_committed_export": true,
+      "bytes": 1874
+    },
+    {
+      "path": "/_next/static/chunks/main-app-3d3ec096ba2b9ad6.js",
+      "http": 200,
+      "sha256": "7a852bffa2c0afaa4d04971975776f96b6db741f0b9adad0d37949df62d991fc",
+      "matches_committed_export": true,
+      "bytes": 573
+    },
+    {
+      "path": "/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "http": 200,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683",
+      "matches_committed_export": true,
+      "bytes": 112594
+    },
+    {
+      "path": "/_next/static/chunks/webpack-78d67ca8c69ba8a9.js",
+      "http": 200,
+      "sha256": "62d8cd00eabd54c32154810a6143d46114d2fecefd8937592427979d97dda066",
+      "matches_committed_export": true,
+      "bytes": 3542
+    },
+    {
+      "path": "/_next/static/css/15ebeb47956d5f17.css",
+      "http": 200,
+      "sha256": "1e078abbdcc2d1dceadc87d616ff4e2a0d2ce47386677e1beb9477553be0b84d",
+      "matches_committed_export": true,
+      "bytes": 147795
+    }
+  ],
+  "asset_count": 22,
+  "all_assets_match": true,
+  "compiled_bulk_markers": {
+    "bulk-delete-title": true,
+    "bulk-delete-confirmation": true,
+    "preventReplay:!0": true,
+    "_retry:": true,
+    "_csrfRetry:": true,
+    "AbortController": true,
+    "not_attempted": true,
+    "unconfirmed": true,
+    "acknowledge_permanent": true,
+    "MAX_TEST_ACCOUNT_SELECTION": false
+  },
+  "test_scaffolding_in_admin_bundle": false,
+  "compiled_behavior_presence": {
+    "page_limit_50": true,
+    "request_timeout_30_seconds": true,
+    "explicit_no_replay_flag": true
+  }
+}
