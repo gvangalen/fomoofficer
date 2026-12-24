@@ -1,3 +1,13 @@
+# Current CFO READ clock-contract development draft — PR #1797
+
+Phase: **DRAFT_LOCAL_GATES_PENDING**. The user authorized merge/deploy and independent live QA. The one clean development branch is `codex/cfo-clean-read-port-20261224`, based on current main `ac0073ef33e07a1ad43cf9c01dc3ad8a82bdbe16`; no merge, deployment or live QA has occurred for this goal. [Active goal and boundaries](../operations/cfo-read-clock-release-goal-20261224.md).
+
+This is a default-off **QA-only READ canary**, not a broad ordinary-user rollout. The existing Operations deployment mechanism must establish the private dedicated-owner binding without exposing identity/credentials to Build. QA alone runs authenticated live tests after stable final identity. Do not deploy dormant code and present it as a working user-facing repair.
+
+Retained clean predecessor `23291a2b9`: backend9995passed/10existing skips; independent14/14+fourprecursors twice on unchanged model/fixtures/rubric, technical/isolation checks green. Earlier fa836 full arm18 failures and prior backend/tooling failures remain preserved. The production-only reasoning-parity delta and final Operations/export inputs are not covered by those predecessor verdicts; final combined full gates and CI remain pending. Web source gates153commands/14proposals/61i18n/typecheck/lint/audit0/export passed before final tracked export packaging. The previous broad experimental branch's red backend gates are not waived or merged.
+
+---
+
 # Active client release candidate: PR1796 / build4 / audit repair
 
 User goal: final checks, merge/deploy, install1.0.0(4). Frozen app e81b6677c72c077b8eba9d6e9f5bdb6e8cd55cad; mobile tree57330a97c8cfd82f9a3a97d7ea59c75be125c1e7 remains equal78f1a04ab. Base main/public0872351ab93a11086782b962f3eed0707bca6c86. Backend/ops/.github are identical to087. Exact-head CI51428627485 on318 failed security-baseline because frontend es-toolkit1.44.0 is affected by GHSA-mc5p-3gj7-h877. Retained red; no waiver. Only that frontend lock entry was updated to1.54.0 within existing Recharts semver. Independent Security and QA accepted the bounded dependency delta.
