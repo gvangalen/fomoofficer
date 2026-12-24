@@ -1,3 +1,13 @@
+# Current READ QA diagnostic candidate — local gates pending
+
+User-authorized deployment/retest continues after c640's terminal provenance block. Active isolated branch codex/cfo-qa-read-diagnostic-release-20261224 on exact main/live c640300785b01be6cb9c060c5e38575b5546d056. Only QA runner, a synthetic HTTP integration test module and evidence/docs change. Product/API/authguard/facts/model/clients/Ops/workflows remain exact c640. No protected Build call or production change in this phase.
+
+Integrated application pin158b42a90 carries reviewed dc8/628/7ddd diagnostic successors. Owning256 passed in5.95s; canonical full backend is running. Final independent source delta clearance and exact-head CI pending. Actual loopback HTTP main→SID→POST/SSE/GET→synthetic trace→Fernet→effect comparison is covered, including primary+cleanup failures and reuse HTTP/exception distinction. Fixed phase/class labels only; unknown stays unknown. No real-provider/live-cause or universal diagnostic completeness claim.
+
+c640 SID/authpreflight51550367633 PASS; provenance51550860583 terminal FAILURE/BLOCKED:1attempted/0completed, empty encrypted evidence and missing effect-after. POST dispatch and actual RuntimeError/ValueError cause unknown. Full14+4 never started. [Retained sanitized report](../operations/cfo-qa-read-diagnostic-20261224/retained-live-blocker-c640.md) · [Narrow diagnostic goal](../operations/cfo-qa-read-diagnostic-20261224/goal.md). All previous reds remain retained. Main/deployslot remains reserved, no active official QA.
+
+---
+
 # Current SID QA repair — guard-order successor; fresh gates pending
 
 Active draft PR #1798, branch `codex/cfo-qa-sid-release-20261224`, main/live remains199958e4cb4c4f1042aa41bdababa7338bf9e4ec. The prior42ec6/7deffe local full gate is RED:9failed/10027passed/10existing skips,532.87s. All9 concern existing transport-audit no-mint/no-INSERT and valid JWT/revocation tests; no failed case, guard or threshold is removed. No merge/deploy or renewed protected run occurred on that red predecessor.
