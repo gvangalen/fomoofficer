@@ -1,3 +1,13 @@
+# Current evidence ValueError release — PR1800 merged; main CI pending
+
+Exact new main `35bd633d8116a7dfbfc340be7496e72e57d9e9c8` is merged1800 and Git tree-equal to tested7e0fb106128f37477dd135fe5c99ba3f5e143a61. Exact-head CI51587330313 all five SUCCESS; backend10044/13existing CI skips666.60s, first attempt/retry skipped. Full local application-identicala498:10047/10existing skips537.95s CLI0; owning260pass. Independent QA68 and Security40 scoped source clear207e, integrated bytes equal. Root independently repeated disposable PG oldValueError/newintacttrace,5scope negatives/8shape cases; owned container removed.
+
+Main CI51589441930 queued; deployment/activation/public identity/new live QA not yet measured. Current production stays33ea until actual rollout; its innerValueError cause remains unknown and14+4 BLOCKED. The query fix repairs a reproduced overbroad-decoder defect, not a proven claim about live private data. No product/model/facts/auth/actions/client/Ops/workflow bytes changed; old provider/worker evidence only carries for those unchanged bytes. No protected Build call or ordinary-user rollout.
+
+[Exact Build gates](../operations/cfo-evidence-valueerror-fix-20261224/build-gates.json) · [Prepared renewed live goal](../operations/cfo-evidence-valueerror-fix-20261224/live-qa-goal.md). After last successful mainCI/AutoDeploy/Operations QA-only activation and exact public identity, existing independent QA gets the whole unchanged14+4 goal with both fixture flags false. Main/deployslot remains reserved through terminal QA. All previous red/null/WIP/blocked evidence retained; no weaker tests or new skips.
+
+---
+
 # Current evidence ValueError repair — source clear, full gates pending
 
 User-authorized root branch codex/cfo-evidence-valueerror-release-20261224 on base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Integrated application a498e6d17 is byte-identical to independently reviewed207e37b64213b8b26e6207e748936092d6103914. QA68 relevant tests and Security40 scoped source CLEAR; Root owning260passed in6.53s. Full canonical backend running; no PR CI, new deployment or protected run yet.

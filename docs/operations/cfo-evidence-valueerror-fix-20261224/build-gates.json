@@ -1,0 +1,56 @@
+{
+  "candidate_sha": "7e0fb106128f37477dd135fe5c99ba3f5e143a61",
+  "application_pin": "a498e6d17",
+  "author_pin": "207e37b64213b8b26e6207e748936092d6103914",
+  "main_sha": "35bd633d8116a7dfbfc340be7496e72e57d9e9c8",
+  "main_tree_equals_candidate": true,
+  "scope": "QA evidence trace query/subphases/tests/docs only; product/model/facts/API/authguard/clients/Ops/workflows unchanged from33ea",
+  "source_qa": {
+    "verdict": "scoped clear207e",
+    "tests": 68
+  },
+  "source_security_architecture": {
+    "verdict": "scoped clear207e",
+    "tests": 40
+  },
+  "owning": {
+    "passed": 260,
+    "seconds": 6.53,
+    "log_sha256": "8128f78df6e170ce7efcbc6f2a142ec892223f5085e49d85797aa46fb17e0724"
+  },
+  "full_local_backend": {
+    "passed": 10047,
+    "existing_skips": 10,
+    "seconds": 537.95,
+    "exit_code": 0,
+    "log_sha256": "88041fb378032acf49e4434c537d72208621abdaa7b73028a605adefbac218a9"
+  },
+  "root_own_postgresql": {
+    "result": "PASS",
+    "old_whole_state": "ValueError on unrelated synthetic5000digit JSONB number",
+    "new_projection": "intact trace",
+    "bad_selected_numeric": "denied",
+    "scope_negatives": 5,
+    "shape_cases": 8,
+    "log_sha256": "b639977cdbb0037193944995f1b7d22d8c5a8ffb865702efbe7e09c4ad30be4d",
+    "temporary_container_removed": true,
+    "actual_live_cause": "not_inferred"
+  },
+  "exact_pr_ci": {
+    "run_id": 51587330313,
+    "all_five": "success",
+    "backend_passed": 10044,
+    "existing_ci_skips": 13,
+    "seconds": 666.6,
+    "retry_used": false
+  },
+  "main_ci": {
+    "run_id": 51589441930,
+    "result": "queued"
+  },
+  "deployment": "not_measured_new_sha",
+  "qa_activation": "not_measured_new_sha",
+  "independent_live_qa": "not_started_new_sha",
+  "unchanged_product_evidence_carryover": "two original14+4 actual-provider arms and worker18/18 from unchanged product bytes; no live-content acceptance inferred",
+  "retained_33ea": "BLOCKED/UNTESTED; terminal_evidence/plainValueError, exact innercause unknown, no14+4 started"
+}
