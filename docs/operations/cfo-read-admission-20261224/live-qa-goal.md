@@ -1,7 +1,7 @@
 # Independent live QA goal — admitted READ evidence and complete original14+4
 
 Target production SHA: 123b03d4b7cc593ad4dd38100e020dc1a90b99a3 (PR1803, integrated with PR1802 and PR1804).
-Status: ACTIVE — explicit independent QA handoff after final verified release.
+Status: TERMINAL BLOCKED — full18 attempted; six missing encrypted evidence records. See live-qa-123b-blocked.md. No further run authorized by this completed handoff.
 
 Main CI51621433597 and last default AutoDeploy51623565565/QA-only activation51623928585 all SUCCESS. Public proof2026-12-24T16:24:41.403070Z: backend/frontend HTTP200, exact targetSHA, backendok/production, build16:23:11Z. Remote main matches and no newer pending deploy at handoff. Full tree5699c65679ba45fe667a2ad393a9e8c9dcc49057 equals frozen a7. Main/deploy remains frozen through terminal independent QA.
 

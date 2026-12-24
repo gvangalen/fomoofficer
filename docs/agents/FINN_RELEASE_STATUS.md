@@ -1,3 +1,14 @@
+## Terminal independent live QA — BLOCKED on123b
+
+- Exact immutable main/backend/frontend remains `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`; merge/deployment identity succeeded.
+- Full original14+4 workflow51625906224:18 attempted/18 terminal,12 encrypted,6 `qa_read_evidence_privacy` records without encrypted answers. Collection SUCCESS does not mean acceptance; report outcome failed.
+- GET/SSE18/18, SID200/revokedreuse401,66 owner-effect tables unchanged and zero actions/Live/bot activations. Original required bot/setup/AAPL context not established; no full content acceptance.
+- Separate P0 workflow51625139509: admitted/encrypted/transport-safe but unavailable runtime_failure/no_completed_read, a red infrastructure case.
+- Independent verdict BLOCKED. Privacy predicate remains unknown; do not infer a disclosure or precise cause. Runner continuation after privacy barrier is under read-only Security source review; no retry or next release started.
+- Sanitized report: `docs/operations/cfo-read-admission-20261224/live-qa-123b-blocked.md`, SHA256 `9bd3b5cdf5b4e6da7cfac52f31f5d3a6a00f4076f734a78088e535131d336513`.
+- Protected material stays QA-private. No ordinary-user rollout or broader coaching/action acceptance. Prior evidence remains retained below.
+- Evidence-branch-only update; no main push/deploy. Freeze remains until source-review/evidence closeout.
+
 ## Immutable live QA freeze — PR1803 joint release
 
 - Exact main/backend/frontend: `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`; complete tree equals frozen a7.

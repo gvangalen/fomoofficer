@@ -36,7 +36,27 @@
     "conclusion": "success",
     "request": "QA-only canary; no protected binding read by Build"
   },
-  "live_qa": "active goal; independent QA handoff authorized",
+  "live_qa": {
+    "verdict": "BLOCKED",
+    "scope": "dedicated READ QA canary; no ordinary-user/content/action acceptance",
+    "p0_workflow": 51625139509,
+    "p0": "admitted encrypted runtime_failure/no_completed_read; red infrastructure case",
+    "full_workflow": 51625906224,
+    "attempted": 18,
+    "terminal": 18,
+    "encrypted": 12,
+    "evidence_privacy_failures": 6,
+    "poll_sse_equal": 18,
+    "owner_effect_tables_unchanged": 66,
+    "sid_auth": 200,
+    "sid_revoked_reuse": 401,
+    "business_action_live_bot_activation": 0,
+    "report_sha256": "9bd3b5cdf5b4e6da7cfac52f31f5d3a6a00f4076f734a78088e535131d336513",
+    "matrix_artifact_sha256": "4362f196a4d8b58d15ac8ffbf2f775ab0a899932e507858df290d062a88b29c3",
+    "raw_publication_parity": "not measured",
+    "required_original_context": "not established; per-case UNTESTED",
+    "runner_continuation": "read-only source review pending; no new run"
+  },
   "public_proof": "public-release-proof.json",
   "no_newer_pending_deploy": true
 }
