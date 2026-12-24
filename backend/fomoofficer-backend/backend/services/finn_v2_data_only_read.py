@@ -14,22 +14,11 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
+from backend.domain.finn_v2_read_tool_names import READ_TOOL_NAMES
 from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolCall, FinnResponsesToolCatalog, FinnResponsesToolError,
 )
 
-
-READ_TOOL_NAMES = frozenset({
-    "get_my_profile_and_risk_style", "get_profile_portfolio_and_bots",
-    "get_active_asset_context",
-    "get_market_snapshot", "get_indicator_snapshot",
-    "get_current_technical_snapshot", "get_portfolio_and_exposure",
-    "get_saved_bots", "get_decision_history", "get_saved_setup_inventory",
-    "get_personal_coaching_context", "get_personal_asset_outlook",
-    "get_forward_returns", "get_current_asset_scores",
-    "get_setup_market_matches", "get_closed_trade_review",
-    "get_owner_resource_by_id",
-})
 
 _ASSET_TOKEN = re.compile(r"[A-Za-z0-9._-]{1,24}")
 _CAPTION = re.compile(r"(?P<name>.+?)\s*\((?P<symbol>[A-Za-z0-9._-]{1,24})\)")
