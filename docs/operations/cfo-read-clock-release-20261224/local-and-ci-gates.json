@@ -43,10 +43,26 @@
   },
   "main_ci": {
     "run_id": 51535128246,
-    "result": "pending"
+    "result": "success_all_five",
+    "backend_first_attempt_passed": 10023,
+    "existing_ci_skips": 13,
+    "retry_used": false,
+    "seconds": 952.4,
+    "provider_steps": "push-condition skipped; separate local two full14+4 arms are the real-provider evidence"
   },
-  "production_deployment": "unmeasured",
-  "activation": "unmeasured",
-  "live_qa": "not_started",
-  "rollout_scope": "default-off dedicated QA-only READ canary; ordinary users retain existing route"
+  "production_deployment": {
+    "run_id": 51537785503,
+    "result": "success",
+    "request": "default_off"
+  },
+  "activation": {
+    "run_id": 51538161766,
+    "result": "success",
+    "request": "owner_dispatched_QA_canary_true",
+    "binding": "Operations-only server state; not inspected by Build"
+  },
+  "live_qa": "ready_for_independent_handoff; unmeasured",
+  "rollout_scope": "default-off dedicated QA-only READ canary; ordinary users retain existing route",
+  "public_proof": "public-release-proof.json",
+  "newer_pending_deployment": false
 }

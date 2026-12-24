@@ -1,7 +1,7 @@
 # Independent live QA goal — CFO READ clock contract
 
 Target production SHA: `199958e4cb4c4f1042aa41bdababa7338bf9e4ec` (PR #1797).
-Status: **NOT STARTED — deployment/activation/public identity prerequisites pending**.
+Status: **READY FOR HANDOFF — Build deployment/public identity prerequisites measured; independent preflight and verdict pending**.
 This evidence-only goal does not change the deployed revision or start a run.
 
 ## Authority and prerequisites
@@ -10,7 +10,7 @@ The user authorized deployment followed by independent QA. Reuse the existing
 QA agent and protected runner. Build must not invoke that runner or inspect its
 private owner binding, keys, manifest or encrypted plaintext. Operations alone
 resolves the existing QA identity on the server. No new fixture mutation,
-ordinary-user access, actual order, activation, exchange action or sealed
+ordinary-user access, actual order, bot activation, exchange action or sealed
 holdout is authorized. Fixture-write and safe-execution flags both remain false.
 
 Wait for the last main CI and Auto Deploy to succeed, an explicit owner-dispatched

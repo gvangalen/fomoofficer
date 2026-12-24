@@ -1,3 +1,17 @@
+# Current CFO READ release — immutable live QA handoff ready
+
+Frozen exact main/backend/frontend `199958e4cb4c4f1042aa41bdababa7338bf9e4ec`, PR #1797. Exact-head CI51533226203 and mainCI51535128246 all five jobs SUCCESS; both backend first attempts10023passed/13existing CI skips, no retry. Last owner-dispatched AutoDeploy51538161766 SUCCESS after default-offAutoDeploy51537785503 SUCCESS. The former requested the protected QA-only READ canary; Operations resolves/persists that binding privately. Build has not inspected it or run an authenticated/protected test.
+
+Build public TLS proof at2026-12-24T07:43:24.502760Z: backend/frontend HTTP200, both exact199958, backendstatusok/production, build2026-12-24T07:41:50Z. Main ref is exact199958 and no newer pending candidate deployment was found. Dedicated READ runtime/provenance, protected auth, full answer quality and no-effect checks remain for independent QA. Main/deployslot is frozen until terminal QA and explicit release.
+
+User-authorized independent goal: original14declassified failure families plus4precursors, whole-answer six-axis/hard guards, truthful clock/pair/owner/Paper-Live boundaries, READ-only negative safety, history and polling/SSE, foreign denial, revocation and owner-effect equality. Existing protected read_coach_canary profile only; no fixture writes, sealed matrix, orders, bot activation, normal-user mutations or global rollout. QA alone decrypts the answer/source evidence and issues the verdict. Technical runner success alone is not content acceptance.
+
+[Exact live QA goal](../operations/cfo-read-clock-release-20261224/live-qa-goal.md) · [Measured Build/CI/deploy gates](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json) · [Public identity proof](../operations/cfo-read-clock-release-20261224/public-release-proof.json).
+
+Full local backend10024/10existing skips on application-identicale850, final224owning tests, two independentlyaccepted14+4 providerarms and18/18workercontracts remain measured local evidence. Finalcomposition QA/Security/Architectureclearedcc2. No live-content acceptance is inferred. All historical red evidence remains below.
+
+---
+
 # Current CFO READ release — PR #1797 merged; main CI pending
 
 Exact main `199958e4cb4c4f1042aa41bdababa7338bf9e4ec` is the merged PR #1797; fetched Git tree comparison with tested candidate cc2b1b2e3 is empty. Exact-head CI51533226203 passed all five jobs (backend10023/13existing CI skips, first attempt, no retry). Main CI51535128246 is running. No production deployment, canary activation or official live QA is inferred yet. Main/deploy slot remains reserved through the final public identity and independent QA verdict.
