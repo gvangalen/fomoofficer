@@ -339,7 +339,7 @@ def test_rollback_requires_policy_and_queue_readiness_before_success() -> None:
     assert source.index('source "$ENV_FILE"') < source.rindex('export APP_ENV="$ENVIRONMENT"')
     assert "node ops/deploy/check_finn_runtime_policy.js" in source
     assert "python3 ops/deploy/check_worker_queue_readiness.py" in source
-    assert source.index("check_worker_queue_readiness.py") < source.index("pm2 save --force")
+    assert source.index("check_worker_queue_readiness.py") < source.index("save_private_pm2_state")
     assert "export TRADAMIND_BUILD_COMMIT_SHA=" in source
 
 

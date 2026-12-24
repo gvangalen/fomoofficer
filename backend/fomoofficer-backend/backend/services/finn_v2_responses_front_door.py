@@ -3349,14 +3349,77 @@ class FinnResponsesFrontDoor:
             answer_kind="free_text", model_led_coach=False, response_id_reusable=False,
         ), None, previous, locale=locale)
 
+    async def _run_data_only_read(self, **kwargs) -> FinnResponsesFrontDoorResult:
+        """Use only the current owner's typed reads; keep prose under model control."""
+        from backend.services.finn_v2_data_only_read import (
+            DataOnlyOwnerLookup, DataOnlyReadCatalog, enabled as local_lab_enabled,
+            read_route_source,
+        )
+        from backend.services.finn_v2_private_observation import private_response_observer
+
+        previous = kwargs.get("previous_response")
+        prior_visible: list[dict[str, str]] = list(kwargs.get("prior_visible_turns") or ())
+        if not prior_visible and isinstance(previous, dict):
+            prior_question = previous.get("user_message")
+            prior_answer = previous.get("answer")
+            if isinstance(prior_question, str) and prior_question:
+                prior_visible.append({"role": "user", "text": prior_question[:4000]})
+            if isinstance(prior_answer, str) and prior_answer:
+                prior_visible.append({"role": "assistant", "text": prior_answer[:4000]})
+
+        async def checkpoint(response_id: str, trace: tuple[dict[str, Any], ...]) -> None:
+            session_factory = getattr(self.reads, "session_factory", None)
+            if session_factory is None:
+                return
+            async with session_factory() as session:
+                await FinnV2RuntimeContractRepository(session).record_responses_progress(
+                    run_id=self.run_id, user_id=self.user_id,
+                    response_id=response_id, tool_trace=list(trace),
+                )
+                await session.commit()
+
+        catalog = DataOnlyReadCatalog()
+        owner_lookup = DataOnlyOwnerLookup(
+            read_executor=self.reads,
+            session_factory=self.reads.session_factory,
+            user_id=self.user_id,
+        )
+        loop = FinnResponsesLoop(
+            client=self.client, executor=owner_lookup, catalog=catalog,
+            on_tool_result=checkpoint,
+            on_private_observation=(private_response_observer(
+                getattr(self.reads, "session_factory", None),
+                run_id=self.run_id, user_id=self.user_id) if local_lab_enabled() else None),
+            model=os.getenv("FINN_RESPONSES_CHAT_MODEL", "gpt-6-luna"),
+            reasoning_effort=(
+                "medium" if read_route_source(self.user_id) == "production_qa_read_canary"
+                else os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none")
+            ),
+            tool_timeout_seconds=14.0,
+        )
+        result = await loop.run_data_only_read(
+            message=kwargs["message"], prior_visible_turns=tuple(prior_visible),
+            workspace_context=kwargs.get("workspace_context"),
+        )
+        return FinnResponsesFrontDoorResult(
+            response=result, proposal_analysis=None, previous_response=previous,
+            locale=kwargs.get("locale", "nl"),
+        )
+
     async def run(self, **kwargs) -> FinnResponsesFrontDoorResult:
         """Resolve short read references before model-selected sources.
 
         These targets authorize no actions. All domain data is read again for
         this owner; neither prior prose nor a browser hint is domain evidence.
         """
+        data_only_read_authorized = kwargs.pop("data_only_read_authorized", False)
         message = kwargs["message"]
         context = kwargs.get("conversation_context") or {}
+        if data_only_read_authorized is True:
+            from backend.services.finn_v2_data_only_read import eligible
+            if not (getattr(self, "model_led_coach", False) and eligible(message, context, user_id=self.user_id)):
+                raise FinnResponsesError("data_only_read_ineligible")
+            return await self._run_data_only_read(**kwargs)
         previous = kwargs.get("previous_response")
         locale = kwargs.get("locale", "nl")
         facts = FinnV2RequestPreprocessorService().preprocess(message=message)

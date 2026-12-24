@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "../lib/finnProposalCardState.mjs";
+import { finnProjectionDraft, inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "../lib/finnProposalCardState.mjs";
 import { conversationQuestionChoices, hasConfirmableDraft } from "../lib/finnDraftConversation.mjs";
+
+test("empty READ projections cannot become setup or action drafts", () => {
+  for (const draft of [null, {}, [], { supplied_inputs: {} }, { operation_id: "" }]) {
+    assert.equal(finnProjectionDraft(draft), null);
+    assert.equal(finnProjectionDraft(draft, "create_setup"), null);
+  }
+  const setup = { operation_id: "create_setup", supplied_inputs: { name: "Owned setup" } };
+  assert.equal(finnProjectionDraft(setup, "create_setup"), setup);
+  assert.equal(finnProjectionDraft({ ...setup, operation_id: "create_bot" }, "create_setup"), null);
+});
 
 test("a restored verified answer keeps a separate memory invitation", () => {
   const [message] = mapBackendSessionMessages([{ role: "assistant",

@@ -687,6 +687,26 @@ def test_setup_inventory_pair_selector_reads_base_asset_without_hiding_other_pai
     assert result["data"].complete is True
 
 
+def test_setup_inventory_preserves_legacy_complete_and_bounds_typed_coverage():
+    from datetime import datetime, timezone
+    from backend.schemas.finn_v2_evidence_schema import InventoryReadCoverage, InventoryReadFilters
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+
+    adapter = SetupInventoryToolAdapter()
+    setup = {"id": 41, "name": "Owned plan", "symbol": "BTC", "timeframe": "4H"}
+    assert asyncio.run(adapter.execute(setups=[setup], complete=True))["data"].complete is True
+    assert asyncio.run(adapter.execute(setups=[setup], complete=False))["data"].complete is False
+    coverage = InventoryReadCoverage(
+        owner_user_id=7, run_id="run-7", read_at=datetime.now(timezone.utc),
+        filters=InventoryReadFilters(), query_limit=200, source_head_count=1,
+        heads_complete=False, strategies_complete=True, bots_complete=True,
+    )
+    typed = asyncio.run(adapter.execute(setups=[setup], strategies=[], bots=[],
+                                        complete=True, coverage=coverage))["data"]
+    assert typed.complete is False
+    assert typed.coverage.heads_complete is False
+
+
 def test_setup_inventory_rejects_non_crypto_pair_selector_before_owner_read():
     service = FinnV2ToolExecutionService(session=_FakeSession())
     service.resolver.setups.get_user_setups = AsyncMock()

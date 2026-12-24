@@ -22,7 +22,10 @@ from backend.infrastructure.repositories.finn_v2_tool_call_repository import Fin
 from backend.infrastructure.repositories.finn_v2_trace_repository import FinnV2TraceRepository
 from backend.infrastructure.repositories.finn_v2_validation_repository import FinnV2ValidationRepository
 from backend.schemas.finn_v2_tool_schema import ToolExecutionEnvelope
-from backend.schemas.finn_v2_evidence_schema import LinkedStrategyCollectionData, SetupMarketMatchesData
+from backend.schemas.finn_v2_evidence_schema import (
+    LinkedStrategyCollectionData, SetupMarketMatchesData,
+    InventoryReadCoverage, InventoryReadFilters,
+)
 from backend.schemas.finn_v2_orchestrator_schema import ToolPlan
 from backend.services.finn_v2_evidence_ingestion_service import FinnV2EvidenceIngestionService
 from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
@@ -714,11 +717,13 @@ class FinnV2ToolExecutionService:
                 asset_filter = base
             timeframe_filter = str(selector.get("timeframe") or "").strip().upper() or None
             rows = [dict(row) for row in await self.resolver.setups.get_user_setups(user_id)]
+            source_head_count = len(rows)
             complete = len(rows) < 200  # repository caps this read at 200
             reference_ids = selector.get("setup_ids")
-            if isinstance(reference_ids, list) and all(
-                isinstance(value, int) and value > 0 for value in reference_ids
-            ):
+            if reference_ids is not None:
+                if (not isinstance(reference_ids, list) or len(reference_ids) > 200
+                        or any(type(value) is not int or value <= 0 for value in reference_ids)):
+                    raise LookupError("invalid_inventory_setup_filter")
                 requested_ids = set(reference_ids)
                 rows = [row for row in rows if (row.get("setup_id") or row.get("id")) in requested_ids]
             if asset_filter:
@@ -743,11 +748,22 @@ class FinnV2ToolExecutionService:
                 row for row in await self.resolver.bots.get_bot_configs(user_id)
                 if row.get("strategy_id") in strategy_ids
             ] if strategy_ids else []
+            # Declare all actual selectors, including internal ID narrowing.
+            # Stored creation/valuation times do not date this owner lookup.
+            coverage = (InventoryReadCoverage(
+                owner_user_id=user_id, run_id=run.id,
+                read_at=datetime.now(timezone.utc),
+                filters=InventoryReadFilters(asset=asset_filter,
+                    quote_currency=quote_filter, timeframe=timeframe_filter,
+                    setup_ids=sorted(set(reference_ids)) if reference_ids is not None else None),
+                query_limit=200, source_head_count=source_head_count,
+                heads_complete=complete, strategies_complete=True, bots_complete=True,
+            ) if isinstance(getattr(run, "id", None), str) and run.id else None)
             return await self.setup_inventory_adapter.execute(
                 setups=rows, asset_filter=asset_filter,
                 quote_currency_filter=quote_filter,
                 timeframe_filter=timeframe_filter, strategies=strategies,
-                bots=bots, complete=complete,
+                bots=bots, complete=complete, coverage=coverage,
             )
         if tool_name == "read_linked_strategy":
             setup_state = await self._ensure_setup(user_id=user_id, selector=selector, run=run, shared_state=shared_state)

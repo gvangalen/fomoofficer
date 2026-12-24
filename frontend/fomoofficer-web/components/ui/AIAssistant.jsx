@@ -19,7 +19,7 @@ import { useActiveBot } from "@/app/providers/ActiveBotProvider";
 import BrandMark from "@/components/ui/BrandMark";
 import { actionButtonStyles } from "@/components/ui/actionButtonStyles";
 import { getAssistantSessionId, trackAssistantEvent } from "@/lib/api/assistantAnalytics";
-import { explicitQuestionPairs, feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
+import { explicitQuestionPairs, feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnAssetPageSetup, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
 import { normalizeTraderProfilePreferences } from "@/lib/traderProfileOptions";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import FinnCommandCenter from "@/components/finn/FinnCommandCenter";
@@ -33,7 +33,7 @@ import { affirmativeJourneyReply, journeyNextStepAfterConfirmedWrite } from "@/l
 import { clearActiveFinnConversation, readActiveFinnConversation, writeActiveFinnConversation } from "@/lib/finnActiveConversation.mjs";
 import { parseFinnChatText } from "@/lib/finnChatText.mjs";
 import { finnSubmissionLocale } from "@/lib/finnChatLocale.mjs";
-import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
+import { finnProjectionDraft, inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
 import { conversationQuestionChoices, draftConversationCopy, hasConfirmableDraft, isCollectingDraft, isOpenClarification } from "@/lib/finnDraftConversation.mjs";
 import { matchAssetsInText, fetchTradingMarkets } from "@/lib/api/assets";
 import { fetchWatchlist } from "@/lib/api/watchlist";
@@ -931,6 +931,12 @@ function AIAssistantContent({
       activeSetupSymbol: contextualSetup?.symbol,
       selectedAsset: globalSymbol,
     });
+    const visibleAssetQuote = pathname === "/asset"
+      && ["EUR", "USDT"].includes(String(routeParams.get("quote") || "").toUpperCase())
+      ? String(routeParams.get("quote")).toUpperCase() : null;
+    const matchingSetup = pathname === "/asset"
+      ? resolveFinnAssetPageSetup({ setup: contextualSetup, symbol: resolvedWorkspaceSymbol,
+          quote_currency: visibleAssetQuote }) : contextualSetup;
     const visibleReflectionWeek = pathname === "/report" && typeof document !== "undefined"
       ? document.getElementById("reflection-week")?.value : null;
 
@@ -953,10 +959,8 @@ function AIAssistantContent({
       locale,
       page_type: pageMap[pathname] || t?.common?.unknown || "Unknown",
       symbol: resolvedWorkspaceSymbol,
-      quote_currency: pathname === "/asset"
-        ? (["EUR", "USDT"].includes(String(routeParams.get("quote") || "").toUpperCase())
-            ? String(routeParams.get("quote")).toUpperCase() : null)
-        : (contextualSetup?.quote_currency || contextualBot?.quote_currency || null),
+      quote_currency: pathname === "/asset" ? visibleAssetQuote
+        : (matchingSetup?.quote_currency || contextualBot?.quote_currency || null),
       asset_resolution_status: assetStatus,
       timeframe:
         searchParams.get("tf") ||
@@ -964,13 +968,15 @@ function AIAssistantContent({
         (pathname.includes("dashboard") || pathname === "/"
           ? t?.common?.week || "Week"
           : t?.common?.day || "Day"),
-      setup_id: getActiveSetupId(contextualSetup),
-      setup_type: contextualSetup?.setup_type || contextualSetup?.type || null,
-      setup_symbol: contextualSetup?.symbol || null,
-      setup_timeframe: contextualSetup?.timeframe || null,
-      bot_id: botPage ? botContext.botId : focusedBotId || null,
-      strategy_id: contextualStrategy?.id || contextualSetup?.strategy_id || null,
-      setup_name: botPage ? contextualSetup?.name || null : searchParams.get("name") || contextualSetup?.name || null,
+      setup_id: getActiveSetupId(matchingSetup),
+      setup_type: matchingSetup?.setup_type || matchingSetup?.type || null,
+      setup_symbol: matchingSetup?.symbol || null,
+      setup_timeframe: matchingSetup?.timeframe || null,
+      bot_id: botPage ? botContext.botId
+        : pathname === "/asset" && !matchingSetup ? null : focusedBotId || null,
+      strategy_id: contextualStrategy?.id || matchingSetup?.strategy_id || null,
+      setup_name: botPage || pathname === "/asset" ? matchingSetup?.name || null
+        : searchParams.get("name") || matchingSetup?.name || null,
       reflection_week: /^\d{4}-\d{2}-\d{2}$/.test(visibleReflectionWeek || "")
         ? visibleReflectionWeek : null,
       finn_draft: finnDraft,
@@ -1317,7 +1323,7 @@ function AIAssistantContent({
       }
       const verified = run?.response;
       const projection = run?.runtime_trace?.terminal_projection || run?.runtime_trace || {};
-      const setupDraft = projection?.setup_draft || null;
+      const setupDraft = finnProjectionDraft(projection?.setup_draft, "create_setup");
       const draftOperations = [
         "create_strategy", "create_bot",
         "create_manual_trade_plan",
@@ -1327,7 +1333,7 @@ function AIAssistantContent({
       const initialOperationId = projection?.initial_operation_id;
       const finalOperationId = projection?.final_operation_id;
       const operationId = draftOperations.includes(initialOperationId) ? initialOperationId : finalOperationId;
-      const persistedActionDraft = projection?.action_draft || null;
+      const persistedActionDraft = finnProjectionDraft(projection?.action_draft);
       const actionDraft = persistedActionDraft || (draftOperations.includes(operationId)
         ? {
             operation_id: operationId,

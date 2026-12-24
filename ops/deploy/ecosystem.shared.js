@@ -173,6 +173,12 @@ const SHARED_RUNTIME_ENV = pickRuntimeEnv([
 // survive a release when the protected environment deliberately omits a key.
 // A protected value in SHARED_RUNTIME_ENV always takes precedence.
 const FINN_RUNTIME_DEFAULT_ENV = {
+  // Default off on deploy/rollback; PM2 --update-env otherwise retains stale grants.
+  FINN_READ_COACH_CANARY_ENABLED: "0",
+  FINN_READ_COACH_CANARY_OWNER_IDS: "",
+  // The protected QA identity is consumed only by the remote deploy shell.
+  // Clear a stale PM2 value without forwarding that protected identity.
+  FINN_QA_USER_ID: "",
   // PM2 merges process environment. An absent protected pilot binding must
   // remove any owner/bot grant left from an earlier deployment.
   FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT: "",
@@ -222,9 +228,13 @@ function createEcosystem(environmentName) {
   }
   // Closed-trade reflection is a product feature for every production owner.
   // Override stale protected allowlists and PM2 process state on deployment.
+  const canaryEnv = pickRuntimeEnv([
+    "FINN_READ_COACH_CANARY_ENABLED", "FINN_READ_COACH_CANARY_OWNER_IDS",
+  ]);
   const backendRuntimeEnv = environmentName === "production"
-    ? { ...SHARED_RUNTIME_ENV, FINN_TRADE_REVIEW_ROLLOUT: "all", FINN_TRADE_REVIEW_USER_IDS: "" }
-    : SHARED_RUNTIME_ENV;
+    ? { ...SHARED_RUNTIME_ENV, ...canaryEnv,
+        FINN_TRADE_REVIEW_ROLLOUT: "all", FINN_TRADE_REVIEW_USER_IDS: "" }
+    : { ...SHARED_RUNTIME_ENV, ...canaryEnv };
 
   const projectDir = BASE_REMOTE_DIR;
   const frontendDir = path.join(projectDir, "frontend", "fomoofficer-web");

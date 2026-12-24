@@ -35,7 +35,9 @@ def test_deploy_script_gates_pm2_processes_and_has_fallback_rebuild():
     assert "EXPECTED_PM2_APPS=" in source
     assert "check_pm2_apps_online" in source
     assert "for attempt in" in source
-    assert "tradamind_pm2_jlist.json" in source
+    assert "private_pm2_inventory" in source
+    assert "pm2 jlist >/tmp/" not in source
+    assert "PM2_INVENTORY_FILE" in source
     assert "raw.splitlines()" in source
     assert "jlist JSON payload not found" in source
     assert "PM2 gate failed" in source
@@ -53,7 +55,9 @@ def test_deploy_script_gates_pm2_processes_and_has_fallback_rebuild():
     assert 'restart_backend_app()' in source
     assert 'stabilize_backend_app()' in source
     assert 'pm2 delete \\"\\$app\\" || true' in source
-    assert "pm2 save --force" in source
+    assert "save_private_pm2_state" in source
+    private_state = (REPO_ROOT / "ops/deploy/private_pm2_state.sh").read_text()
+    assert "pm2 save --force" in private_state
     assert 'PM2_CONFIG="ecosystem.production.config.js"' in source
 
 

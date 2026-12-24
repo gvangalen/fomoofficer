@@ -46,6 +46,12 @@ class MarketToolAdapter:
                 source_observed_at=getattr(snapshot, "source_observed_at", None),
             ),
             "source_observed_at_utc": raw_observed_utc,
+            "source_observed_source_time_raw": (
+                raw_observed_at.isoformat() if isinstance(raw_observed_at, datetime) else None),
+            "source_observed_zone_verified": (
+                raw_observed_at.tzinfo is not None
+                and raw_observed_at.utcoffset() is not None
+                if isinstance(raw_observed_at, datetime) else False),
             "price": float(snapshot.price) if snapshot.price is not None else None,
             "quote_currency": (
                 str(snapshot.quote_currency).upper()

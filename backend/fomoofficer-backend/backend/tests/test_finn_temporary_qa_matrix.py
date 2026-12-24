@@ -342,7 +342,7 @@ def test_quarantined_diagnosis_reads_only_bound_prior_checkpoint(monkeypatch, tm
 def test_temporary_workflow_never_restarts_one_shot_profiles():
     workflow = (Path(__file__).resolve().parents[4] / ".github" / "workflows"
                 / "finn-production-qa.yml").read_text()
-    guard = 'if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]]; then'
+    guard = 'if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]] || [ "$QA_PROFILE" = read_coach_canary ]; then'
     assert workflow.count(guard) == 2
     assert workflow.index(guard) < workflow.index('if [ "$incomplete" = "true" ]')
     assert 'manual_trade_temporary_diagnose' in workflow

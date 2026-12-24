@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+import re
 from typing import Any
 
 from backend.domain.finn_v2_setup_input_catalog import FinnV2SetupInputCatalog
@@ -86,9 +88,24 @@ class FinnResponsesToolCall:
     target_reference: str | None = None
     personal_context_reads: tuple[str, ...] = ()
     primary_read_tools: tuple[str, ...] = ()
+    user_reference: tuple[dict[str, str], ...] = ()
 
 
 class FinnResponsesToolCatalog:
+    @staticmethod
+    def canonical_report_date(value: Any) -> str | None:
+        """A calendar query, never ownership or evidence that a report exists."""
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value.strip()):
+            raise FinnResponsesToolError("read_report_date_invalid")
+        normalized = value.strip()
+        try:
+            date.fromisoformat(normalized)
+        except ValueError as exc:
+            raise FinnResponsesToolError("read_report_date_invalid") from exc
+        return normalized
+
     def __init__(
         self, registry: FinnV2OperationRegistry | None = None, *, individual_proposals: bool = False,
     ) -> None:
@@ -402,6 +419,18 @@ class FinnResponsesToolCatalog:
                 "asset": {"type": ["string", "null"], "description": "Asset named by the user, if any."},
                 "timeframe": {"type": ["string", "null"], "description": "A real timeframe such as 4H or 1D, never an object name."},
             }
+            if name == "get_decision_history":
+                description += (
+                    " Optional report_date selects the owner's saved daily report by ISO "
+                    "calendar date YYYY-MM-DD. Select the report date independently of a "
+                    "bot decision's timestamp; null leaves the default report selection. "
+                    "A requested date does not prove that the report is available."
+                )
+                properties["report_date"] = {
+                    "type": ["string", "null"],
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "description": "Requested saved-report calendar date, independently of bot and quote clocks; null for the default report.",
+                }
             if name in {"get_current_asset_scores", "get_setup_market_matches",
                         "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
                         "get_personal_asset_outlook",
@@ -415,6 +444,23 @@ class FinnResponsesToolCatalog:
                 # server-resolved; the broad coaching view must not inherit a
                 # workspace asset that hides other personal context.
                 properties = {}
+            if name in {"get_personal_coaching_context", "get_active_plan_and_strategy"}:
+                properties["user_reference"] = {
+                    "type": ["array", "null"],
+                    "items": {"type": "object", "additionalProperties": False,
+                              "properties": {
+                                  "kind": {"type": "string", "enum": [
+                                      "saved_setup_name", "saved_strategy_name",
+                                      "saved_bot_name", "predicate"]},
+                                  "span": {"type": "string", "maxLength": 160},
+                              }, "required": ["kind", "span"]},
+                    "maxItems": 3,
+                    "description": (
+                        "Intent hint only: copy exact words from the current user question. "
+                        "Use a saved_*_name for a user-asserted object name, predicate "
+                        "for an ordinary verb phrase about an already selected object, "
+                        "or null when neither is asserted. This never supplies an ID or fact."),
+                }
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 properties["environment"] = {
                     "type": ["string", "null"], "enum": ["paper", "live", None],
@@ -705,6 +751,8 @@ class FinnResponsesToolCatalog:
             return FinnResponsesToolCall(name, None, {}, (), (), ())
         if name in self.read_tools or name in self.evaluation_contracts:
             allowed = {"asset", "timeframe"}
+            if name == "get_decision_history":
+                allowed.add("report_date")
             if name in {"get_current_asset_scores", "get_setup_market_matches",
                         "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
                         "get_personal_asset_outlook",
@@ -712,6 +760,8 @@ class FinnResponsesToolCatalog:
                 allowed.add("quote_currency")
             if name in {"get_closed_trade_review", "get_personal_coaching_context"}:
                 allowed = set()
+            if name in {"get_personal_coaching_context", "get_active_plan_and_strategy"}:
+                allowed.add("user_reference")
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 allowed.add("environment")
             if name in self.evaluation_contracts:
@@ -725,21 +775,38 @@ class FinnResponsesToolCatalog:
             if set(arguments).difference(allowed):
                 raise FinnResponsesToolError("read_arguments_invalid")
             raw_names = arguments.get("setup_names")
+            raw_references = arguments.get("user_reference")
+            if raw_references is not None and (
+                name not in {"get_personal_coaching_context", "get_active_plan_and_strategy"}
+                or not isinstance(raw_references, list) or len(raw_references) > 3
+                or any(not isinstance(item, dict) or set(item) != {"kind", "span"}
+                       or type(item["kind"]) is not str
+                       or item["kind"] not in {"saved_setup_name", "saved_strategy_name",
+                                                "saved_bot_name", "predicate"}
+                       or not isinstance(item["span"], str)
+                       or not 1 <= len(item["span"]) <= 160
+                       for item in raw_references)
+            ):
+                raise FinnResponsesToolError("read_user_reference_invalid")
             if raw_names is not None and (
                 name != "get_saved_setup_inventory" or not isinstance(raw_names, list)
                 or len(raw_names) > 2 or any(not isinstance(item, str) or not item.strip() for item in raw_names)
             ):
                 raise FinnResponsesToolError("read_arguments_invalid")
             if any(value is not None and not isinstance(value, str)
-                   for key, value in arguments.items() if key != "setup_names"):
+                   for key, value in arguments.items()
+                   if key not in {"setup_names", "user_reference"}):
                 raise FinnResponsesToolError("read_arguments_invalid")
             answer_mode = arguments.get("answer_mode")
             if answer_mode is not None and answer_mode not in {"list", "compare", "explain"}:
                 raise FinnResponsesToolError("read_answer_mode_invalid")
             supplied = {
                 key: value.strip() for key, value in arguments.items()
-                if key not in {"answer_mode", "setup_names"} and isinstance(value, str) and value.strip()
+                if key not in {"answer_mode", "setup_names", "user_reference"}
+                and isinstance(value, str) and value.strip()
             }
+            if name == "get_decision_history" and arguments.get("report_date") is not None:
+                supplied["report_date"] = self.canonical_report_date(arguments["report_date"])
             if len(supplied.get("hypothetical_change", "")) > 500:
                 raise FinnResponsesToolError("read_arguments_invalid")
             if "reference" in supplied and supplied["reference"] not in {"current_request", "previous_response"}:
@@ -761,6 +828,8 @@ class FinnResponsesToolCatalog:
                 name, None, supplied, self.read_tools[name], (), (),
                 answer_mode=answer_mode,
                 setup_names=tuple(item.strip() for item in (raw_names or [])),
+                user_reference=tuple({"kind": item["kind"], "span": item["span"]}
+                                     for item in (raw_references or [])),
             )
         operations = self.proposal_operations.get(name)
         if operations is None:
