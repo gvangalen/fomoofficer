@@ -1,3 +1,7 @@
+## Explicit live handoff — immutable295, QA now assigned
+
+MainCI51659317160 all5SUCCESS, backend10087pass38skip/963.40s/firstattempt. Latest AutoDeploy51661771918 SUCCESS. NormalTLS publicproof20:31:25.276277Z backend/frontend bothHTTP200/exact295/productionok/build20:29:40Z, remote main295 and no newer pending applicable deployment. Build6 source/signature/install proof unchanged. Independent QA may now execute the bounded goal below; main/deploy remain frozen until its terminal report and explicit release.
+
 # Final bounded PR1806 release QA goal — awaiting public handoff
 
 Exact immutable main:295aa0ad49149ba05252a28995bdde9d7f0c7c50. Fulltreea2cf1dcc79646a792d970fdc5248839dbe94b168 equals reviewed candidate428420667fe26a16efe4f3ab83ce21b6f4339326. Backend10359608c09e09bbeedbdc77fdbe6044051bc2fd, frontend6a13900133f59ba1d5ef7fb2e6624d9b39f7e754, mobile4d49a79a38b9252134cf6a12fb61b0ac1c75036a; ops/workflow/CFO source unchanged from20539.

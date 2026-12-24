@@ -1,5 +1,5 @@
 {
-  "recorded_at_utc": "2026-12-24T20:30:01.011439+00:00",
+  "recorded_at_utc": "2026-12-24T20:31:44.519003+00:00",
   "pr": 1806,
   "candidate": "428420667fe26a16efe4f3ab83ce21b6f4339326",
   "pr_ci": {
@@ -16,11 +16,16 @@
   },
   "deploy": {
     "run": 51661771918,
-    "state": "running"
+    "state": "success"
   },
-  "public_identity": "pending",
+  "public_identity": {
+    "sha": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+    "backend_http": 200,
+    "frontend_http": 200,
+    "recorded_at_utc": "2026-12-24T20:31:25.276277+00:00"
+  },
   "installation": "success-in-place-version1.0.0-build6",
-  "independent_release_qa": "pending",
+  "independent_release_qa": "assigned-pending",
   "export": "success",
   "binary_independent_qa": "ACCEPTED_LOCAL_ARTIFACT",
   "launch": "success",
@@ -33,5 +38,11 @@
     "seconds": 646.36,
     "attempt": 1
   },
-  "merged_source_independent_qa": "ACCEPTED_MERGED_COMPOSITION"
+  "merged_source_independent_qa": "ACCEPTED_MERGED_COMPOSITION",
+  "main_backend": {
+    "passed": 10087,
+    "skipped": 38,
+    "seconds": 963.4,
+    "attempt": 1
+  }
 }
