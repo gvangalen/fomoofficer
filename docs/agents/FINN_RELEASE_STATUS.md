@@ -1,3 +1,9 @@
+## PR1806 build6 installed/launched — final CI still pending
+
+Exact source428420667fe26a16efe4f3ab83ce21b6f4339326 remains frozen. Real Release archive/export and independentartifactQA succeeded. iPhone filtered appmetadata confirms1.0.0build6; normal in-place installation and launch succeeded, no uninstall/data erase. IPAda1b579f4c21670aed7ca33200953e9e928ada335885985b101c73aa60103dde, JSd0d3b4cb09693589eade859d41317ffe4cb87bffb836cc27511f02706f63fe63. Signing/profile/entitlements match5; same26December expiry. DeviceHub UI opening timed out, so no physical layout/keyboard acceptance is inferred. ExactPRCI51657539903:4/5green, backend running. Main remains20539; no merge/deploy. Final independentinstall/publicreleaseQA pending.
+
+---
+
 ## PR1806 user-directed redesign — final source428, release pending
 
 No main mutation/deploy has occurred; last public/main20539. Earlier fa93 exactCI51654187260 succeeded and build5 installed/launched, but both are superseded by the requested unified target/CFO/cash design. Final source428420667fe26a16efe4f3ab83ce21b6f4339326 has six local mobile gates green/142 tests and independent sourceNO_BLOCKER_SOURCE/17 tests+probes after closing stale-targetP2. ExactCI51657539903 and build6 archive running; final artifact/install/mainCI/deploy/boundedQA not yet measured. Details in release-evidence/build6.

@@ -1,0 +1,26 @@
+{
+  "source": "428420667fe26a16efe4f3ab83ce21b6f4339326",
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "6",
+  "families": [
+    1,
+    2
+  ],
+  "codesign_strict": "PASS",
+  "ipa_sha256": "da1b579f4c21670aed7ca33200953e9e928ada335885985b101c73aa60103dde",
+  "js_sha256": "d0d3b4cb09693589eade859d41317ffe4cb87bffb836cc27511f02706f63fe63",
+  "production_api_present": true,
+  "local_test_api_absent": true,
+  "profile_expires_utc": "2026-12-26 12:06:47",
+  "registered_device_count": 1,
+  "team": [
+    "6Z4CZM4X5Q"
+  ],
+  "application_identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+  "get_task_allow": true,
+  "keychain_access_groups": null,
+  "aps_environment": null,
+  "ipa_path": "/Users/gvangalen/.codex/artifacts/mobile-1806-release-20261224/build6/export/FomoOfficer.ipa",
+  "app_path": "/Users/gvangalen/.codex/artifacts/mobile-1806-release-20261224/build6/export-unpacked/Payload/FomoOfficer.app"
+}
