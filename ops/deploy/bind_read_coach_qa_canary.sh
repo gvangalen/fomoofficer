@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Source in the remote deploy shell after the protected environment is loaded.
-# This file never prints or writes the protected QA owner identity.
+# Derived binding stays only in Operations-protected server PM2 state.
+# Disable inherited tracing before touching private values.
+set +x
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   echo 'This deploy binding must be sourced.' >&2

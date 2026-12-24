@@ -198,3 +198,16 @@ Operations owns the server-side fixture bindings. Build may use only
 Build access to the QA fixture or QA-exclusive sealed holdout. QA uses the
 protected [FINN Production QA Runner](finn-production-qa-runner.md), so the
 fixture identity and bearer token never leave the server-side process.
+
+### READ canary deployment state
+
+The derived READ-canary owner is resolved only by the remote Operations deploy
+process. It is not returned to Build or copied into Actions artifacts. It does
+persist in server-only PM2 process state and saved state; this is not a
+memory-only binding. The canonical protected QA binding remains unchanged.
+PM2_HOME must be an owned non-symlink directory (0700); dump.pm2 and its backup
+must be owned single-link regular files (0600). Raw runtime inventory uses fresh
+private temporary files removed on success and failure. Secret sourcing and the
+binding helper disable shell tracing, including when a secret file enables it.
+Rollback and default-off deployment clear the derived binding and rotate the
+saved state twice so the backup cannot resurrect a prior canary.

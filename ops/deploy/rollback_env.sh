@@ -1,4 +1,5 @@
 #!/bin/bash
+set +x
 set -euo pipefail
 
 ENVIRONMENT="${1:-}"
@@ -47,7 +48,9 @@ cd "$REMOTE_DIR"
 ENV_FILE="$HOME/.secrets/trading.env"
 if [ -f "$ENV_FILE" ]; then
   set -o allexport
-  source "$ENV_FILE"
+  set +x
+  source "$ENV_FILE" >/dev/null 2>&1
+  set +x
   set +o allexport
 fi
 # A secret file can contain stale deploy selections; the rollback target owns
@@ -61,6 +64,11 @@ export FRONTEND_PORT
 export FINN_READ_COACH_CANARY_ENABLED=0
 export FINN_READ_COACH_CANARY_OWNER_IDS=""
 export FINN_QA_USER_ID=""
+
+# Retain these functions in this shell across checkout of legacy revisions.
+source ./ops/deploy/private_pm2_state.sh
+init_private_pm2_probes
+trap cleanup_private_pm2_probes EXIT
 
 # Keep the pre-cutover global runtime intact for legacy rollback targets.
 LEGACY_CELERY_BIN="${CELERY_BIN:-}"
@@ -148,7 +156,7 @@ PRE_ROLLBACK_FRONTEND_STATIC="$(mktemp -d /tmp/tradamind-rollback-static.XXXXXX)
 PRE_ROLLBACK_PM2_RECONCILER="$(mktemp /tmp/fomo-rollback-pm2.XXXXXX.js)"
 cp ops/deploy/reconcile_pm2_runtime.js "$PRE_ROLLBACK_PM2_RECONCILER"
 
-trap 'rm -rf "$PRE_ROLLBACK_FRONTEND_STATIC"; rm -f "$PRE_ROLLBACK_PM2_RECONCILER"' EXIT
+trap 'cleanup_private_pm2_probes; rm -rf "$PRE_ROLLBACK_FRONTEND_STATIC"; rm -f "$PRE_ROLLBACK_PM2_RECONCILER"' EXIT
 if [ -d frontend/fomoofficer-web/out/_next/static ]; then
   cp -R frontend/fomoofficer-web/out/_next/static/. "$PRE_ROLLBACK_FRONTEND_STATIC/"
 fi
@@ -227,14 +235,14 @@ done
 
 check_pm2_apps_online() {
   for attempt in $(seq 1 20); do
-    pm2 jlist >/tmp/tradamind_rollback_pm2_jlist.json
+    private_pm2_inventory
     if EXPECTED_PM2_APPS="$EXPECTED_PM2_APPS" python3 - <<'PY'
 import json
 import os
 import sys
 
 expected = os.environ.get("EXPECTED_PM2_APPS", "").split()
-with open("/tmp/tradamind_rollback_pm2_jlist.json", "r", encoding="utf-8") as handle:
+with open(os.environ["PM2_INVENTORY_FILE"], "r", encoding="utf-8") as handle:
     raw = handle.read()
 
 json_payload = None
@@ -355,7 +363,7 @@ if [ "$deep_health_ready" != true ]; then
   echo "❌ Rollback deep health or Celery queue readiness failed." >&2
   exit 1
 fi
-pm2 save --force
+save_private_pm2_state
 curl --max-time 10 -fsSI "http://127.0.0.1:${FRONTEND_PORT}/report" | head -n 1
 
 mkdir -p "$DEPLOY_STATE_DIR"

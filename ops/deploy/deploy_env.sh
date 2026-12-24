@@ -1,4 +1,5 @@
 #!/bin/bash
+set +x
 set -euo pipefail
 
 ENVIRONMENT="${1:-}"
@@ -219,6 +220,7 @@ record_remote_deploy_status() {
 }
 
 if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COMMAND_TIMEOUT_SECONDS}s" ssh "${SSH_ARGS[@]}" "ubuntu@$SERVER_IP" "
+  set +x
   set -Eeuo pipefail
   IFS= read -r DEPLOY_GIT_TOKEN || true
   export PATH=$NODE_BIN:\$PATH
@@ -317,6 +319,9 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   record_deploy_exit() {
     local exit_code=\$?
     trap - EXIT ERR
+    if declare -F cleanup_private_pm2_probes >/dev/null; then
+      cleanup_private_pm2_probes || true
+    fi
     if declare -F cleanup_previous_frontend_static >/dev/null; then
       cleanup_previous_frontend_static || true
     fi
@@ -335,7 +340,9 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   ENV_FILE="\$HOME/.secrets/trading.env"
   if [ -f "\$ENV_FILE" ]; then
     set -o allexport
-    source "\$ENV_FILE"
+    set +x
+    source "\$ENV_FILE" >/dev/null 2>&1
+    set +x
     set +o allexport
   fi
   # Environment, topology, capacity, and release identity are deployment-owned.
@@ -381,6 +388,8 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   test \"\$(git rev-parse HEAD)\" = '$TARGET_COMMIT_FULL'
   # Carry only a 0/1 request over SSH. Resolve the protected owner in this
   # remote shell after the trusted revision is checked out.
+  source ./ops/deploy/private_pm2_state.sh
+  init_private_pm2_probes
   source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {
     local metadata_path="ops/deploy/.release_metadata.env"
@@ -561,12 +570,12 @@ EOF
       [ -n \"\$app\" ] || continue
       pm2 stop \"\$app\" >/dev/null 2>&1 || true
     done
-    pm2 jlist >/tmp/tradamind_paper_exit_pm2.json
+    private_pm2_inventory
     PAPER_EXIT_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PY'
 import json
 import os
 
-raw = open('/tmp/tradamind_paper_exit_pm2.json', encoding='utf-8').read()
+raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
 lines = raw.splitlines()
 payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
                 if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
@@ -603,12 +612,12 @@ PY
       [ -n \"\$app\" ] || continue
       pm2 stop \"\$app\" >/dev/null 2>&1 || true
     done
-    pm2 jlist >/tmp/tradamind_market_identity_pm2.json
+    private_pm2_inventory
     MARKET_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PY'
 import json
 import os
 
-raw = open('/tmp/tradamind_market_identity_pm2.json', encoding='utf-8').read()
+raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
 lines = raw.splitlines()
 payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
                 if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
@@ -635,14 +644,14 @@ PY
   PM2_DEPLOY_MODE=phased
   check_pm2_apps_online() {
     for attempt in \$(seq 1 20); do
-      pm2 jlist >/tmp/tradamind_pm2_jlist.json
+      private_pm2_inventory
       if EXPECTED_PM2_APPS=\"$EXPECTED_PM2_APPS\" python3 - <<'PY'
 import json
 import os
 import sys
 
 expected = os.environ.get('EXPECTED_PM2_APPS', '').split()
-with open('/tmp/tradamind_pm2_jlist.json', 'r', encoding='utf-8') as handle:
+with open(os.environ['PM2_INVENTORY_FILE'], 'r', encoding='utf-8') as handle:
     raw = handle.read()
 
 json_payload = None
@@ -880,7 +889,7 @@ PY
     exit 1
   fi
 
-  pm2 save --force
+  save_private_pm2_state
 
   health_ready=false
   for i in \$(seq 1 240); do
@@ -950,6 +959,7 @@ PY
     curl --max-time 10 -fsSI http://127.0.0.1:$FRONTEND_PORT/report | head -n 1
   fi
   cleanup_previous_frontend_static
+  cleanup_private_pm2_probes
   trap - EXIT ERR
 "; then
   :
