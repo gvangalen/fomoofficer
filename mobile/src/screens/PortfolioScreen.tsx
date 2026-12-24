@@ -116,7 +116,7 @@ export function PortfolioScreen() {
         <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
       {data?.balance_time_basis === 'retrieval' && <Text style={[styles.small, { color: colors.textDim }]}>{label('retrievalTimeBasis')}</Text>}
     </View>
-    <View style={{ flex: layout.columns ? 1 : undefined, minWidth: 0 }}><PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings', { section: 'portfolio', portfolioEnvironment: environment })} allocation={<><View style={{ borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 20, marginBottom: 8 }}>
+    <View style={{ flex: layout.columns ? 1 : undefined, minWidth: 0 }}><PortfolioPreferencesCard environment={environment} cashPercent={valuationAvailable && isKnown(global?.cash_balance) && isKnown(global?.total_equity) && global.total_equity>0 ? 100*global.cash_balance/global.total_equity : null} onEdit={() => navigation.navigate('Settings', { section: 'portfolio', portfolioEnvironment: environment })} allocation={<><View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{portfolioCopy.allocationTitle}</Text>
       <PortfolioAllocation allocations={valuationAvailable ? global?.allocations_pct : undefined} cash={valuationAvailable ? global?.cash_balance : null}
         invested={valuationAvailable ? global?.current_position_value : null}
