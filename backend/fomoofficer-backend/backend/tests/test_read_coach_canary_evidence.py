@@ -1,0 +1,172 @@
+"""Synthetic contract checks; these tests never read protected QA material."""
+
+from __future__ import annotations
+
+import json
+import importlib.util
+from pathlib import Path
+
+import pytest
+from cryptography.fernet import Fernet
+
+from backend.scripts.read_coach_canary_evidence import (
+    EncryptedReadEvidence,
+    ReadCoachEvidenceError,
+    manifest_contract,
+)
+
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def _terminal(answer: str = "De bron vermeldt een opgeslagen waarde.") -> dict:
+    return {
+        "status": "completed",
+        "response": {"content": answer, "mode": "READ", "verifier_status": "not_run",
+                     "proposal_id": None, "confirmation_required": False,
+                     "reasoning_provenance": {"reasoning_source": "production_qa_read_canary",
+                                              "read_coach_qa_canary": True}},
+        "runtime_trace": {"initial_operation_id": None, "final_operation_id": None},
+    }
+
+
+def _trace() -> list[dict]:
+    return [{"name": "get_owner_resource_by_id", "status": "completed",
+             "result": {"status": "completed", "data": {"bot_id": 9,
+                                                     "owner_user_id": 71,
+                                                     "budget_total_eur": 100}}}]
+
+
+def test_manifest_is_bounded_read_only_and_key_remains_private(tmp_path):
+    key = Fernet.generate_key()
+    manifest = tmp_path / "qa-manifest.json"
+    manifest.write_text(json.dumps({"public_profile_marker": "read_coach_canary_v1",
+                                    "evidence_key": key.decode(),
+                                    "cases": [{"case_id": "one", "message": "Lees mijn bot.",
+                                               "fixture_action": "read_only",
+                                               "conversation_key": "thread"}]}))
+    loaded_key, cases = manifest_contract(manifest)
+    assert loaded_key == key
+    assert cases[0]["message"] == "Lees mijn bot."
+    for changed in ({"fixture_action": "safe_execution"}, {"message": "x", "owner_user_id": 71},
+                    {"expected_terminal_statuses": ["completed", "confirmed"]}):
+        payload = json.loads(manifest.read_text())
+        payload["cases"][0].update(changed)
+        manifest.write_text(json.dumps(payload))
+        with pytest.raises(ReadCoachEvidenceError, match="qa_read_manifest_invalid"):
+            manifest_contract(manifest)
+    assert key.decode() not in (ROOT / ".github/workflows/finn-production-qa.yml").read_text()
+
+
+def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_path):
+    key = Fernet.generate_key()
+    output = tmp_path / "evidence.enc"
+    writer = EncryptedReadEvidence(path=output, key=key, owner_id=71)
+    summary = writer.append(case_id="one", terminal=_terminal(),
+                            sse_terminal=_terminal(), tool_trace=_trace())
+    writer.close()
+    assert summary["evidence_status"] == "encrypted"
+    assert summary["tool_count"] == 1
+    assert "answer" not in summary
+    assert output.stat().st_mode & 0o777 == 0o600
+    encrypted = output.read_bytes()
+    assert b"De bron vermeldt" not in encrypted
+    assert b"budget_total_eur" not in encrypted
+    recovered = json.loads(Fernet(key).decrypt(encrypted.strip()))
+    assert recovered["answer"] == _terminal()["response"]["content"]
+    assert recovered["tool_trace"][0]["result"]["data"]["budget_total_eur"] == 100
+    assert "owner_user_id" not in recovered["tool_trace"][0]["result"]["data"]
+    with pytest.raises(FileExistsError):
+        EncryptedReadEvidence(path=output, key=key, owner_id=71)
+
+
+@pytest.mark.parametrize("terminal,trace,code", [
+    (_terminal("QA owner 71 heeft een bot."), _trace(), "qa_read_evidence_privacy"),
+    (_terminal("mail@example.com"), _trace(), "qa_read_evidence_privacy"),
+    (_terminal(), [{"status": "completed", "result": {"note": "owner 71"}}],
+     "qa_read_evidence_privacy"),
+    (_terminal(), [], "qa_read_evidence_source_unavailable"),
+    ({**_terminal(), "response": {**_terminal()["response"],
+                                  "reasoning_provenance": {"reasoning_source": "model"}}},
+     _trace(), "qa_read_evidence_route_unverified"),
+    ({**_terminal(), "response": {**_terminal()["response"],
+                                  "verifier_status": "passed"}},
+     _trace(), "qa_read_evidence_route_unverified"),
+    ({**_terminal(), "runtime_trace": {"initial_operation_id": "create_order"}},
+     _trace(), "qa_read_evidence_action_boundary"),
+])
+def test_privacy_source_route_and_action_fail_closed(tmp_path, terminal, trace, code):
+    writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
+                                   key=Fernet.generate_key(), owner_id=71)
+    with pytest.raises(ReadCoachEvidenceError, match=code):
+        writer.append(case_id="one", terminal=terminal,
+                      sse_terminal=terminal, tool_trace=trace)
+    writer.close()
+    assert (tmp_path / "evidence.enc").read_bytes() == b""
+
+
+def test_full_answer_transport_mismatch_withholds_evidence(tmp_path):
+    writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
+                                   key=Fernet.generate_key(), owner_id=71)
+    with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_transport_mismatch"):
+        writer.append(case_id="one", terminal=_terminal(),
+                      sse_terminal=_terminal("Ander antwoord"), tool_trace=_trace())
+    writer.close()
+    assert (tmp_path / "evidence.enc").read_bytes() == b""
+
+
+def test_build_identity_literal_is_not_exported(tmp_path):
+    writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
+                                   key=Fernet.generate_key(), owner_id=71,
+                                   protected_ids=(82,))
+    with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_privacy"):
+        writer.append(case_id="one", terminal=_terminal("Gebruiker 82"),
+                      sse_terminal=_terminal("Gebruiker 82"), tool_trace=_trace())
+    writer.close()
+    assert (tmp_path / "evidence.enc").read_bytes() == b""
+
+
+def test_profile_is_opt_in_and_workflow_transfers_only_ciphertext():
+    workflow = (ROOT / ".github/workflows/finn-production-qa.yml").read_text()
+    wrapper = (ROOT / "ops/qa/run_finn_production_qa.sh").read_text()
+    assert "read_coach_canary" in workflow and "read_coach_canary" in wrapper
+    assert 'remote_evidence="${remote_report%.json}.enc"' in workflow
+    assert 'if [ "$QA_PROFILE" = read_coach_canary ]; then' in workflow
+    assert 'test -s "qa-artifacts/${evidence_name}"' in workflow
+    assert '[ $(printf \'%q\' "$qa_profile") = read_coach_canary ]; then' in workflow
+    assert '--matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log"' in workflow
+
+
+def test_optional_terminal_callback_receives_untruncated_answer_before_public_projection(monkeypatch):
+    script = ROOT / "backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py"
+    spec = importlib.util.spec_from_file_location("qa_runner_evidence_test", script)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    seen = []
+
+    def request(**kwargs):
+        if kwargs.get("method") == "POST":
+            return 200, {"run_id": "run-1", "conversation_id": "conversation-1",
+                         "status": "created"}, 1.0, None
+        return 200, {"run_id": "run-1", "conversation_id": "conversation-1",
+                     **_terminal()}, 1.0, None
+
+    monkeypatch.setattr(module, "request_json", request)
+    monkeypatch.setattr(module, "request_sse_terminal", lambda **_kwargs: (
+        {"run_id": "run-1", "conversation_id": "conversation-1", **_terminal()}, None))
+
+    def callback(case, terminal, sse, run_id, conversation_id):
+        seen.append((terminal["response"]["content"], sse["response"]["content"],
+                     run_id, conversation_id))
+        return {"answer_sha256": "a" * 64, "tool_count": 1}
+
+    result = module.run_cases(
+        base_url="https://fomoofficer.com", token="synthetic", terminal_evidence=callback,
+        cases=[{"case_id": "one", "message": "Lees de bron.",
+                "expected_terminal_statuses": ["completed"]}],
+    )
+    assert seen == [(_terminal()["response"]["content"],) * 2
+                    + ("run-1", "conversation-1")]
+    assert result[0]["read_evidence"] == {"answer_sha256": "a" * 64, "tool_count": 1}
+    assert "content" not in result[0]["terminal"]["response"]

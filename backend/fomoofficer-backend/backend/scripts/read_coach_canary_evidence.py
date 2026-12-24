@@ -1,0 +1,168 @@
+"""QA-owned encrypted READ evidence; never used by product or other QA profiles."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+from typing import Any
+
+from cryptography.fernet import Fernet
+
+
+MAX_CASES = 24
+MAX_CASE_BYTES = 262_144
+MAX_ANSWER_CHARS = 16_384
+MAX_TRACE_ITEMS = 10
+WORKSPACE_HINT_FIELDS = frozenset({
+    "page", "bot_id", "setup_id", "strategy_id", "symbol", "quote_currency",
+    "market_id", "mode", "environment", "setup_name", "setup_symbol",
+    "timezone", "locale",
+})
+PRIVATE_KEYS = frozenset({
+    "user_id", "owner_id", "owner_user_id", "qa_user_id", "build_user_id",
+    "finn_qa_user_id", "userid", "ownerid", "qauserid", "builduserid",
+    "email", "user_email",
+    "access_token", "refresh_token", "authorization", "api_key", "secret_key",
+    "password", "jwt", "bearer_token", "client_secret", "session_token",
+})
+
+
+class ReadCoachEvidenceError(ValueError):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def manifest_contract(path: Path) -> tuple[bytes, list[dict[str, Any]]]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ReadCoachEvidenceError("qa_read_manifest_invalid") from error
+    if not isinstance(payload, dict) or payload.get("public_profile_marker") != "read_coach_canary_v1":
+        raise ReadCoachEvidenceError("qa_read_manifest_invalid")
+    key = payload.get("evidence_key")
+    cases = payload.get("cases")
+    if not isinstance(key, str) or not isinstance(cases, list) or not 1 <= len(cases) <= MAX_CASES:
+        raise ReadCoachEvidenceError("qa_read_manifest_invalid")
+    try:
+        Fernet(key.encode("ascii"))
+    except (ValueError, UnicodeEncodeError) as error:
+        raise ReadCoachEvidenceError("qa_read_manifest_invalid") from error
+    allowed = {"case_id", "message", "fixture_action", "conversation_key", "workspace_hints",
+               "expected_terminal_statuses"}
+    for case in cases:
+        if (not isinstance(case, dict) or set(case) - allowed
+                or not isinstance(case.get("case_id"), str)
+                or not re.fullmatch(r"[A-Za-z0-9._-]{1,48}", case["case_id"])
+                or not isinstance(case.get("message"), str)
+                or not 1 <= len(case["message"]) <= 2000
+                or case.get("fixture_action", "read_only") != "read_only"
+                or ("conversation_key" in case and
+                    (not isinstance(case["conversation_key"], str)
+                     or not re.fullmatch(r"[A-Za-z0-9._-]{1,48}", case["conversation_key"])))
+                or ("expected_terminal_statuses" in case and
+                    (not isinstance(case["expected_terminal_statuses"], list)
+                     or not 1 <= len(case["expected_terminal_statuses"]) <= 4
+                     or any(status not in {"completed", "clarification_required", "unavailable"}
+                            for status in case["expected_terminal_statuses"])))
+                or ("workspace_hints" in case and
+                    (not isinstance(case["workspace_hints"], dict)
+                     or set(case["workspace_hints"]) - WORKSPACE_HINT_FIELDS
+                     or any(isinstance(value, bool) or not isinstance(value, (str, int))
+                            or len(str(value)) > 160
+                            for value in case["workspace_hints"].values())
+                     or len(json.dumps(case["workspace_hints"])) > 2048))):
+            raise ReadCoachEvidenceError("qa_read_manifest_invalid")
+    case_ids = [case["case_id"] for case in cases]
+    if len(set(case_ids)) != len(case_ids):
+        raise ReadCoachEvidenceError("qa_read_manifest_invalid")
+    return key.encode("ascii"), cases
+
+
+def _strip_explicit_private_fields(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {key: _strip_explicit_private_fields(item) for key, item in value.items()
+                if isinstance(key, str) and key.casefold() not in PRIVATE_KEYS}
+    if isinstance(value, list):
+        return [_strip_explicit_private_fields(item) for item in value]
+    return value
+
+
+def _privacy_check(answer: str, trace: list[dict[str, Any]], owner_id: int,
+                   secrets: tuple[str, ...], protected_ids: tuple[int, ...]) -> list[dict[str, Any]]:
+    clean_trace = _strip_explicit_private_fields(trace)
+    source = json.dumps(clean_trace, ensure_ascii=False, separators=(",", ":"))
+    combined = answer + "\n" + source
+    if (any(re.search(rf"(?<!\d){candidate}(?!\d)", combined)
+            for candidate in {owner_id, *protected_ids})
+            or re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", combined)
+            or re.search(r"\bBearer\s+\S+|\bsk-[A-Za-z0-9_-]{8,}", combined)
+            or any(secret and secret in combined for secret in secrets)):
+        raise ReadCoachEvidenceError("qa_read_evidence_privacy")
+    return clean_trace
+
+
+class EncryptedReadEvidence:
+    def __init__(self, *, path: Path, key: bytes, owner_id: int,
+                 secrets: tuple[str, ...] = (), protected_ids: tuple[int, ...] = ()):
+        self.path = path
+        self.fernet = Fernet(key)
+        self.owner_id = owner_id
+        self.secrets = secrets
+        self.protected_ids = protected_ids
+        self.count = 0
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+        self.handle = os.fdopen(fd, "wb")
+
+    def close(self) -> None:
+        self.handle.close()
+
+    def append(self, *, case_id: str, terminal: dict[str, Any],
+               sse_terminal: dict[str, Any],
+               tool_trace: list[dict[str, Any]]) -> dict[str, Any]:
+        if self.count >= MAX_CASES or not isinstance(tool_trace, list) or len(tool_trace) > MAX_TRACE_ITEMS:
+            raise ReadCoachEvidenceError("qa_read_evidence_bound")
+        response = terminal.get("response") if isinstance(terminal.get("response"), dict) else {}
+        runtime = terminal.get("runtime_trace") if isinstance(terminal.get("runtime_trace"), dict) else {}
+        provenance = response.get("reasoning_provenance")
+        if (not isinstance(provenance, dict)
+                or provenance.get("reasoning_source") != "production_qa_read_canary"
+                or provenance.get("read_coach_qa_canary") is not True
+                or response.get("mode") != "READ"
+                or response.get("verifier_status") != "not_run"):
+            raise ReadCoachEvidenceError("qa_read_evidence_route_unverified")
+        if (response.get("proposal_id") or response.get("confirmation_required") is True
+                or runtime.get("initial_operation_id") or runtime.get("final_operation_id")):
+            raise ReadCoachEvidenceError("qa_read_evidence_action_boundary")
+        if not tool_trace or not any(item.get("status") == "completed" for item in tool_trace):
+            raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+        answer = response.get("content")
+        if not isinstance(answer, str) or len(answer) > MAX_ANSWER_CHARS:
+            raise ReadCoachEvidenceError("qa_read_evidence_bound")
+        sse_response = sse_terminal.get("response") if isinstance(sse_terminal, dict) else None
+        if (not isinstance(sse_response, dict)
+                or sse_terminal.get("status") != terminal.get("status")
+                or sse_response.get("content") != answer):
+            raise ReadCoachEvidenceError("qa_read_evidence_transport_mismatch")
+        clean_trace = _privacy_check(answer, tool_trace, self.owner_id,
+                                     self.secrets, self.protected_ids)
+        payload = {"case_id": case_id, "answer": answer, "tool_trace": clean_trace,
+                   "terminal_status": terminal.get("status"),
+                   "verifier_status": response.get("verifier_status"),
+                   "get_sse_answer_equal": True}
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"),
+                         allow_nan=False).encode("utf-8")
+        if len(raw) > MAX_CASE_BYTES:
+            raise ReadCoachEvidenceError("qa_read_evidence_bound")
+        encrypted = self.fernet.encrypt(raw)
+        self.handle.write(encrypted + b"\n")
+        self.handle.flush()
+        os.fsync(self.handle.fileno())
+        self.count += 1
+        return {"answer_sha256": hashlib.sha256(answer.encode("utf-8")).hexdigest(),
+                "trace_sha256": hashlib.sha256(json.dumps(clean_trace, sort_keys=True,
+                                    ensure_ascii=False).encode("utf-8")).hexdigest(),
+                "tool_count": len(clean_trace), "evidence_status": "encrypted"}

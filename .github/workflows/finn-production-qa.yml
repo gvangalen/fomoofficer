@@ -25,6 +25,7 @@ name: FINN Production QA
         options:
           - auth_preflight
           - existing_run_transport_audit
+          - read_coach_canary
           - watchlist_browser_ui
           - watchlist_context_audit
           - manual_trade_source_audit
@@ -175,11 +176,11 @@ jobs:
           set -uo pipefail
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$QA_BASE_URL" =~ ^https://(tradamind|fomoofficer)\.com$ ]]
-          if [ "$QA_BASE_URL" = "https://fomoofficer.com" ] && [[ ! "$QA_PROFILE" =~ ^(auth_preflight|coach_feed_journey|portfolio_goal_journey|portfolio_goal_fixture_audit|portfolio_goal_fixture_cleanup|existing_run_transport_audit)$ ]]; then
+          if [ "$QA_BASE_URL" = "https://fomoofficer.com" ] && [[ ! "$QA_PROFILE" =~ ^(auth_preflight|coach_feed_journey|portfolio_goal_journey|portfolio_goal_fixture_audit|portfolio_goal_fixture_cleanup|existing_run_transport_audit|read_coach_canary)$ ]]; then
             echo "New-domain QA supports auth preflight and bounded feed or portfolio-goal profiles only." >&2
             exit 1
           fi
-          [[ "$QA_PROFILE" =~ ^(auth_preflight|existing_run_transport_audit|watchlist_browser_ui|watchlist_context_audit|manual_trade_source_audit|manual_trade_fixture_preflight|manual_trade_fixture_prepare|manual_trade_temporary_matrix|manual_trade_temporary_diagnose|manual_trade_temporary_cleanup|trade_review_preflight|manifest_key|manifest_version|targeted_regression|runtime_acceptance|action_contract_acceptance|full_release_acceptance|safety|latency|score2_stale_paper|score2_positive_paper|score2_outside_paper|score2_exact_eur_paper|score2_exact_usdt_paper|score2_weekly_smart_dca_paper|score2_finn_weekly_smart_dca_chain|trader_pair_score_continuity|trader_account_state_readback|aapl_paper_quote_coach|aapl_stale_quote_read|aapl_paper_bot_crud|aapl_bot_proposal_diagnose|aapl_closed_market_journey|smart_dca_journey|aapl_paper_quote_fixture_audit|aapl_paper_quote_fixture_cleanup|trader_source_time_parity|trader_paper_exit_reconciliation|trader_paper_exit_review_chain|trader_paper_exit_fixture_audit|trader_paper_exit_review_fixture_audit|trader_paper_exit_review_fixture_cleanup|trader_pair_fixture_cleanup|setup_strategy_journey_fixture_audit|setup_strategy_journey_fixture_cleanup|trader_strategy_schema_audit|closed_paper_trade_review|closed_paper_trade_review_chat|auto_paper_trade_history|portfolio_paper_fx|portfolio_paper_fx_schema|typed_entry_paper|coach_feed_triggers|coach_feed_journey|plan_review_journey|plan_review_journey_fixture_audit|plan_review_journey_fixture_cleanup|plan_review_journey_new_run_audit|plan_review_journey_new_run_cleanup|plan_review_journey_1510_audit|setup_strategy_journey|pair_context_journey|pair_context_journey_fixture_audit|pair_context_journey_fixture_cleanup|confirmed_lesson_pair_journey|confirmed_lesson_pair_fixture_audit|confirmed_lesson_pair_fixture_cleanup|portfolio_goal_journey|portfolio_goal_fixture_audit|portfolio_goal_fixture_cleanup|finn_learning_memory_journey|finn_learning_memory_fixture_audit|finn_learning_memory_fixture_cleanup|finn_advice_paper_result_journey|finn_advice_paper_result_fixture_audit|finn_advice_paper_result_fixture_cleanup)$ ]]
+          [[ "$QA_PROFILE" =~ ^(auth_preflight|existing_run_transport_audit|read_coach_canary|watchlist_browser_ui|watchlist_context_audit|manual_trade_source_audit|manual_trade_fixture_preflight|manual_trade_fixture_prepare|manual_trade_temporary_matrix|manual_trade_temporary_diagnose|manual_trade_temporary_cleanup|trade_review_preflight|manifest_key|manifest_version|targeted_regression|runtime_acceptance|action_contract_acceptance|full_release_acceptance|safety|latency|score2_stale_paper|score2_positive_paper|score2_outside_paper|score2_exact_eur_paper|score2_exact_usdt_paper|score2_weekly_smart_dca_paper|score2_finn_weekly_smart_dca_chain|trader_pair_score_continuity|trader_account_state_readback|aapl_paper_quote_coach|aapl_stale_quote_read|aapl_paper_bot_crud|aapl_bot_proposal_diagnose|aapl_closed_market_journey|smart_dca_journey|aapl_paper_quote_fixture_audit|aapl_paper_quote_fixture_cleanup|trader_source_time_parity|trader_paper_exit_reconciliation|trader_paper_exit_review_chain|trader_paper_exit_fixture_audit|trader_paper_exit_review_fixture_audit|trader_paper_exit_review_fixture_cleanup|trader_pair_fixture_cleanup|setup_strategy_journey_fixture_audit|setup_strategy_journey_fixture_cleanup|trader_strategy_schema_audit|closed_paper_trade_review|closed_paper_trade_review_chat|auto_paper_trade_history|portfolio_paper_fx|portfolio_paper_fx_schema|typed_entry_paper|coach_feed_triggers|coach_feed_journey|plan_review_journey|plan_review_journey_fixture_audit|plan_review_journey_fixture_cleanup|plan_review_journey_new_run_audit|plan_review_journey_new_run_cleanup|plan_review_journey_1510_audit|setup_strategy_journey|pair_context_journey|pair_context_journey_fixture_audit|pair_context_journey_fixture_cleanup|confirmed_lesson_pair_journey|confirmed_lesson_pair_fixture_audit|confirmed_lesson_pair_fixture_cleanup|portfolio_goal_journey|portfolio_goal_fixture_audit|portfolio_goal_fixture_cleanup|finn_learning_memory_journey|finn_learning_memory_fixture_audit|finn_learning_memory_fixture_cleanup|finn_advice_paper_result_journey|finn_advice_paper_result_fixture_audit|finn_advice_paper_result_fixture_cleanup)$ ]]
           [[ "$MANIFEST_ID" =~ ^[a-z0-9][a-z0-9._-]{0,80}$ ]]
           [[ "$RUN_LABEL" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$ ]]
           [ "${#MANIFEST_BUNDLE}" -le 65535 ]
@@ -189,7 +190,11 @@ jobs:
             echo "Safe fixture execution requires fixture-action authorization." >&2
             exit 1
           fi
-          if [[ "$QA_PROFILE" =~ ^(auth_preflight|existing_run_transport_audit|watchlist_browser_ui|watchlist_context_audit|manual_trade_source_audit|manual_trade_fixture_preflight|trade_review_preflight|manifest_key|manifest_version|portfolio_paper_fx_schema)$ ]] && { [ "$ALLOW_FIXTURE_ACTIONS" = "true" ] || [ "$ALLOW_SAFE_FIXTURE_EXECUTION" = "true" ]; }; then
+          if [ "$QA_PROFILE" = "read_coach_canary" ] && { [ "$QA_BASE_URL" != "https://fomoofficer.com" ] || [ "$MANIFEST_ID" = "none" ] || [ "$ALLOW_FIXTURE_ACTIONS" != "false" ] || [ "$ALLOW_SAFE_FIXTURE_EXECUTION" != "false" ]; }; then
+            echo "READ canary QA requires the public origin, a protected manifest, and no fixture actions." >&2
+            exit 1
+          fi
+          if [[ "$QA_PROFILE" =~ ^(auth_preflight|existing_run_transport_audit|read_coach_canary|watchlist_browser_ui|watchlist_context_audit|manual_trade_source_audit|manual_trade_fixture_preflight|trade_review_preflight|manifest_key|manifest_version|portfolio_paper_fx_schema)$ ]] && { [ "$ALLOW_FIXTURE_ACTIONS" = "true" ] || [ "$ALLOW_SAFE_FIXTURE_EXECUTION" = "true" ]; }; then
             echo "Fixture actions are invalid for a non-case QA profile." >&2
             exit 1
           fi
@@ -895,7 +900,11 @@ jobs:
             printf '%s\n' "\$lock_status" > "$state_dir/runner.exit"
             exit "\$lock_status"
           fi
-          PYTHONPATH=backend/fomoofficer-backend python3 $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log" 2>&1 &
+          if [ $(printf '%q' "$qa_profile") = read_coach_canary ]; then
+            PYTHONPATH=backend/fomoofficer-backend python3 $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 >"$state_dir/runner.log" 2>&1 &
+          else
+            PYTHONPATH=backend/fomoofficer-backend python3 $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log" 2>&1 &
+          fi
           runner_child="\$!"
           printf '%s\n' "\$runner_child" > "$state_dir/runner.child.pid"
           wait "\$runner_child"
@@ -929,7 +938,7 @@ jobs:
                 fi
                 # Temporary-owner operations are one-shot. A restart can
                 # overwrite the first report or replay a protected write.
-                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]]; then
+                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]] || [ "$QA_PROFILE" = read_coach_canary ]; then
                   completed=1
                   break
                 fi
@@ -952,7 +961,7 @@ jobs:
                 fi
                 ;;
               interrupted)
-                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]]; then
+                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]] || [ "$QA_PROFILE" = read_coach_canary ]; then
                   break
                 fi
                 if [ "$restarted" -eq 1 ]; then break; fi
@@ -972,6 +981,15 @@ jobs:
             printf '{"schema_version":1,"outcome":"failed","error_category":"ssh","profile":"%s"}\n' "$QA_PROFILE" > "qa-artifacts/${report_name}"
           fi
           sha256sum "qa-artifacts/${report_name}" > "qa-artifacts/${report_name}.sha256"
+          if [ "$QA_PROFILE" = read_coach_canary ]; then
+            remote_evidence="${remote_report%.json}.enc"
+            evidence_name="${report_name%.json}.enc"
+            # The protected key stays in the encrypted QA manifest. Only the
+            # ciphertext and this sanitized report leave the QA host.
+            scp -i "$RUNNER_TEMP/finn-production-qa-key" -o UserKnownHostsFile="$RUNNER_TEMP/finn-production-qa-known-hosts" -o BatchMode=yes -o StrictHostKeyChecking=yes "ubuntu@${QA_HOST}:${remote_evidence}" "qa-artifacts/${evidence_name}"
+            test -s "qa-artifacts/${evidence_name}"
+            sha256sum "qa-artifacts/${evidence_name}" > "qa-artifacts/${evidence_name}.sha256"
+          fi
           # Artifact collection precedes the runner exit check so a crash is
           # visible to QA instead of being mistaken for an empty matrix.
           # shellcheck disable=SC2029 # The runner exit file belongs to this remote workflow state only.
