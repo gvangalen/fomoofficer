@@ -4,6 +4,10 @@ from sqlalchemy import select, update, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.infrastructure.models import User
 import logging
+import os
+from fastapi import HTTPException
+from backend.infrastructure.models import (AuthRefreshSession, AuthPasswordResetToken,
+                                           AuthEmailVerificationToken, SystemLog)
 
 logger = logging.getLogger(__name__)
 
@@ -12,6 +16,26 @@ def _utc_iso(value):
     if value is None:
         return None
     return value.replace(tzinfo=timezone.utc).isoformat() if value.tzinfo is None else value.isoformat()
+
+# Display/lifecycle guard only: it never changes trading state or stops work.
+_ACTIVE_WORK_SQL = """
+EXISTS (SELECT 1 FROM exchange_keys WHERE user_id={owner})
+OR EXISTS (SELECT 1 FROM bot_configs WHERE user_id={owner} AND is_active=TRUE)
+OR EXISTS (SELECT 1 FROM bot_orders WHERE user_id={owner}
+    AND (status IS NULL OR status NOT IN
+         ('filled','cancelled','rejected','error','failed')))
+OR EXISTS (SELECT 1 FROM bot_decisions WHERE user_id={owner}
+    AND (status IS NULL OR status NOT IN
+         ('executed','skipped','failed','failed_execution')))
+OR EXISTS (SELECT 1 FROM finn_v2_executions WHERE user_id={owner}
+    AND completed_at IS NULL)
+"""
+
+
+def _archive_attention_sql(alias="u"):
+    return (f"({alias}.admin_archived_at IS NOT NULL AND "
+            f"({alias}.is_active IS TRUE OR ({_ACTIVE_WORK_SQL.format(owner=alias + '.id')})))")
+
 
 class AdminUserService:
     def __init__(self, db: AsyncSession):
@@ -95,9 +119,21 @@ class AdminUserService:
         search: str = "",
         plan: str = "all",
         user_id: Optional[int] = None,
+        account_view: str = "all",
     ) -> Dict[str, Any]:
         """Return a bounded user page with usage aggregated only for those users."""
         filters = ["(:search = '' OR u.email ILIKE :search OR u.first_name ILIKE :search)"]
+        if account_view not in {"all", "regular", "test", "archived"}:
+            raise ValueError("Invalid account view")
+        attention = _archive_attention_sql()
+        filters.append("u.admin_archived_at IS NOT NULL" if account_view == "archived"
+                       else f"(u.admin_archived_at IS NULL OR {attention})")
+        # Reserved test domains are a display filter only, never archive authorization.
+        test_address = "(LOWER(u.email) ~ :test_domains)"
+        if account_view == "regular":
+            filters.append(f"(NOT {test_address} OR {attention})")
+        elif account_view == "test":
+            filters.append(f"({test_address} OR {attention})")
         if plan != "all":
             filters.append("u.ai_plan = :plan")
         if user_id is not None:
@@ -106,6 +142,7 @@ class AdminUserService:
         params = {
             "search": f"%{search.strip()}%" if search.strip() else "",
             "plan": plan,
+            "test_domains": r"@[^@]+[.](example|invalid|test)$|@(example|invalid|test)$",
             "user_id": user_id,
             "offset": offset,
             "limit": limit,
@@ -118,7 +155,8 @@ class AdminUserService:
                 u.id, u.email, u.first_name, u.last_name, u.role, u.is_active,
                 u.ai_plan, u.ai_requests_used_day, u.ai_requests_limit_day,
                 u.ai_usage_current, u.subscription_status, u.last_login_at,
-                u.created_at,
+                u.created_at, u.admin_archived_at,
+                {attention} AS archive_needs_attention,
                 COALESCE(usage.usage_month_eur, 0) AS usage_month_eur,
                 COALESCE(usage.usage_today_eur, 0) AS usage_today_eur,
                 COALESCE(usage.background_usage_month_eur, 0) AS background_usage_month_eur,
@@ -170,6 +208,8 @@ class AdminUserService:
         items = []
         for row in rows:
             items.append({
+                "admin_archived_at": _utc_iso(row.get("admin_archived_at")),
+                "archive_needs_attention": bool(row.get("archive_needs_attention")),
                 "id": row["id"],
                 "email": row["email"],
                 "first_name": row["first_name"],
@@ -199,12 +239,71 @@ class AdminUserService:
             })
         return {"items": items, "total": int(total), "offset": offset, "limit": limit}
 
+    async def set_archived(self, user_id: int, *, actor_id: int,
+                           confirm_email: str, archived: bool) -> Dict[str, Any]:
+        """Hide inactive accounts reversibly, retaining every ownership/history row."""
+        try:
+            target = (await self.db.execute(
+                select(User).where(User.id == user_id).with_for_update()
+            )).scalars().first()
+            if target is None:
+                raise HTTPException(status_code=404, detail={"code": "ACCOUNT_NOT_FOUND"})
+            preferences = target.ai_preferences if isinstance(target.ai_preferences, dict) else {}
+            protected_ids = set()
+            for key in ("FINN_QA_USER_ID", "FINN_BUILD_SMOKE_USER_ID"):
+                try:
+                    protected_ids.add(int(os.getenv(key, "")))
+                except ValueError:
+                    pass
+            if (user_id == actor_id or target.role != "user" or user_id in protected_ids
+                    or preferences.get("qa_fixture") in
+                    {"finn_production_qa_v1", "finn_production_build_v1"}
+                    or target.email.lower() in {"finn-protected-build@tradamind.example",
+                                                "finn-protected-qa@tradamind.example"}):
+                raise HTTPException(status_code=409, detail={"code": "ACCOUNT_PROTECTED"})
+            if confirm_email.strip().casefold() != target.email.casefold():
+                raise HTTPException(status_code=422, detail={"code": "EMAIL_CONFIRMATION_MISMATCH"})
+            if target.is_active is not False:
+                raise HTTPException(status_code=409, detail={"code": "ACCOUNT_MUST_BE_BLOCKED"})
+            stamp = getattr(target, "admin_archived_at", None)
+            if bool(stamp) == archived:
+                return {"id": user_id, "admin_archived_at": _utc_iso(stamp), "is_active": False}
+            if archived:
+                # No broker credentials or active/in-flight trading work may be hidden.
+                busy = (await self.db.execute(
+                    text("SELECT " + _ACTIVE_WORK_SQL.format(owner=":id")), {"id": user_id}
+                )).scalar()
+                if busy:
+                    raise HTTPException(status_code=409, detail={"code": "ACCOUNT_HAS_ACTIVE_WORK"})
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            target.admin_archived_at = now if archived else None
+            target.admin_archived_by = actor_id if archived else None
+            if archived:
+                if target.email_verified_at is None:
+                    target.email_verification_blocked_at = now
+                for model in (AuthRefreshSession, AuthPasswordResetToken, AuthEmailVerificationToken):
+                    await self.db.execute(update(model).where(
+                        model.user_id == user_id, model.revoked_at.is_(None)
+                    ).values(revoked_at=now))
+            self.db.add(SystemLog(
+                level="info", source="admin", user_id=actor_id,
+                message="Admin account archived" if archived else "Admin account restored to overview",
+                metadata_json={"target_user_id": user_id,
+                               "action": "archive" if archived else "restore"},
+            ))
+            await self.db.commit()
+            return {"id": user_id, "admin_archived_at": _utc_iso(now) if archived else None,
+                    "is_active": False}
+        except Exception:
+            await self.db.rollback()
+            raise
+
     async def get_all_users_overview(self) -> List[Dict[str, Any]]:
         """
         Haalt een lijst op van alle gebruikers met hun AI-statistieken en status.
         """
         try:
-            stmt = text("""
+            stmt = text(f"""
                 SELECT
                     u.id,
                     u.email,
@@ -218,7 +317,8 @@ class AdminUserService:
                     COALESCE(u.ai_usage_current, 0) as ai_usage_current,
                     u.subscription_status,
                     u.last_login_at,
-                    u.created_at,
+                    u.created_at, u.admin_archived_at,
+                    {_archive_attention_sql()} AS archive_needs_attention,
                     COALESCE(SUM(l.cost) FILTER (WHERE l.timestamp >= date_trunc('month', current_date)), 0) as usage_month_eur,
                     COALESCE(SUM(l.cost) FILTER (WHERE l.timestamp >= current_date), 0) as usage_today_eur,
                     COALESCE(SUM(l.cost) FILTER (
@@ -234,6 +334,7 @@ class AdminUserService:
                     MAX(l.timestamp) as last_ai_activity_at
                 FROM users u
                 LEFT JOIN ai_usage_logs l ON l.user_id = u.id
+                WHERE u.admin_archived_at IS NULL OR {_archive_attention_sql()}
                 GROUP BY u.id
                 ORDER BY u.created_at DESC
             """)
@@ -243,6 +344,8 @@ class AdminUserService:
             user_list = []
             for u in users:
                 user_list.append({
+                    "admin_archived_at": _utc_iso(u.get("admin_archived_at")),
+                    "archive_needs_attention": bool(u.get("archive_needs_attention")),
                     "id": u["id"],
                     "email": u["email"],
                     "first_name": u["first_name"],
@@ -296,6 +399,9 @@ class AdminUserService:
             target = locked.scalars().first()
             if target is None:
                 return None
+            if (getattr(target, "admin_archived_at", None) is not None
+                    and filtered_updates != {"is_active": False}):
+                raise HTTPException(status_code=409, detail={"code": "ACCOUNT_ARCHIVED"})
             if target.email_verified_at is None:
                 if filtered_updates.get("is_active") is True or (
                     "role" in filtered_updates and filtered_updates["role"] != "user"

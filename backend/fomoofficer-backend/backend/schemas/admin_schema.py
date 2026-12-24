@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
@@ -133,6 +133,17 @@ class AdminUserOverview(BaseModel):
     last_app_activity_at: Optional[str] = None
     active_days_30d: int = 0
     created_at: Optional[str] = None
+    admin_archived_at: Optional[str] = None
+    archive_needs_attention: bool = False
+
+class AdminUserArchiveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm_email: str = Field(min_length=3, max_length=254)
+
+class AdminUserArchiveResult(BaseModel):
+    id: int
+    admin_archived_at: Optional[str] = None
+    is_active: bool
 
 class AdminUserPage(BaseModel):
     items: List[AdminUserOverview]

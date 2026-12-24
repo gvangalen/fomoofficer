@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "@/app/providers/I18nProvider";
-import { fetchAdminUsers, fetchAdminUserUsage, updateAdminUser } from "@/lib/api/admin";
+import { fetchAdminUsers, fetchAdminUserUsage, updateAdminUser, setAdminUserArchived } from "@/lib/api/admin";
 import { formatCurrency as formatIntlCurrency, formatDateTime } from "@/lib/i18n";
+import OverlayShell from "@/components/ui/OverlayShell";
 import { 
   Users, 
   Search, 
@@ -15,6 +16,8 @@ import {
   Settings2,
   RefreshCcw,
   XCircle,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 
 const PLAN_BADGES = {
@@ -49,6 +52,12 @@ export default function AdminUsersDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterPlan, setFilterPlan] = useState("all");
+  const [accountView, setAccountView] = useState("regular");
+  const [archiveUser, setArchiveUser] = useState(null);
+  const [confirmEmail, setConfirmEmail] = useState("");
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archiveError, setArchiveError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
   const [usageUser, setUsageUser] = useState(null);
   const [usageDetail, setUsageDetail] = useState(null);
@@ -74,6 +83,7 @@ export default function AdminUsersDashboard() {
         limit: PAGE_SIZE,
         search: debouncedSearch,
         plan: filterPlan,
+        accountView,
       });
       if (requestId === requestIdRef.current) {
         setUsers(data.items);
@@ -86,7 +96,7 @@ export default function AdminUsersDashboard() {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [page, debouncedSearch, filterPlan, copy.loadError]);
+  }, [page, debouncedSearch, filterPlan, accountView, copy.loadError]);
 
   useEffect(() => {
     void loadUsers();
@@ -100,6 +110,35 @@ export default function AdminUsersDashboard() {
       setEditingUser(null);
     } catch (err) {
       alert(copy.updateError);
+    }
+  };
+
+  const openArchive = (user) => {
+    setArchiveUser(user);
+    setConfirmEmail("");
+    setArchiveError(null);
+    setNotice(null);
+  };
+
+  const handleArchive = async (event) => {
+    event.preventDefault();
+    if (!archiveUser || archiveBusy) return;
+    const restoring = Boolean(archiveUser.admin_archived_at);
+    setArchiveBusy(true);
+    setArchiveError(null);
+    try {
+      await setAdminUserArchived(archiveUser.id, confirmEmail, !restoring);
+      requestIdRef.current += 1;
+      setArchiveUser(null);
+      setNotice(restoring ? copy.archive.restored : copy.archive.archived);
+      if (users.length === 1 && page > 0) setPage((value) => value - 1);
+      else await loadUsers();
+    } catch (err) {
+      let code;
+      try { code = JSON.parse(err.body)?.detail?.code; } catch { /* Use generic copy. */ }
+      setArchiveError(copy.archive.errors[code] || copy.archive.errors.generic);
+    } finally {
+      setArchiveBusy(false);
     }
   };
 
@@ -163,8 +202,8 @@ export default function AdminUsersDashboard() {
       </div>
 
       {/* 🔍 FILTERS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="relative col-span-2">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="relative md:col-span-2">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
           <input 
             type="text" 
@@ -173,6 +212,14 @@ export default function AdminUsersDashboard() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
+        </div>
+        <div>
+          <label className="sr-only" htmlFor="admin-account-view">{copy.archive.filterLabel}</label>
+          <select id="admin-account-view" value={accountView}
+            onChange={(e) => { setPage(0); setAccountView(e.target.value); setNotice(null); }}
+            className="w-full rounded-2xl border border-slate-100 bg-white px-4 py-4 text-sm font-bold shadow-sm">
+            {Object.entries(copy.archive.views).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </div>
         <div className="relative">
           <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -190,6 +237,8 @@ export default function AdminUsersDashboard() {
         </div>
       </div>
 
+      <p className="mb-4 text-xs text-slate-500">{copy.archive.filterHelp}</p>
+      {notice && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
       {/* 📋 USER TABLE */}
       {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
       <div className="bg-white border border-slate-100 rounded-[32px] shadow-sm overflow-hidden">
@@ -221,6 +270,7 @@ export default function AdminUsersDashboard() {
                     </div>
                     <div>
                       <p className="text-sm font-black text-slate-900 italic tracking-tight">{user.email}</p>
+                      {user.archive_needs_attention && <p role="status" className="mt-2 max-w-sm text-xs font-bold text-amber-800">{copy.archive.needsAttention}</p>}
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 mt-0.5">
                         {user.first_name ? `${user.first_name} ${user.last_name || ""}` : copy.unknownUser}
                       </p>
@@ -288,12 +338,22 @@ export default function AdminUsersDashboard() {
                    >
                      {copy.usageDetails}
                    </button>
-                   <button 
+                   {(!user.admin_archived_at || user.is_active) && <button
+                    aria-label={copy.editUser}
                     onClick={() => setEditingUser(user)}
                     className="p-2.5 hover:bg-slate-100 rounded-xl transition-all text-slate-400 hover:text-slate-900 active:scale-90 border border-transparent hover:border-slate-200"
                    >
                      <Settings2 size={18} />
-                   </button>
+                   </button>}
+                   {user.role === "user" && (
+                     <button type="button" onClick={() => openArchive(user)}
+                       disabled={user.is_active}
+                       title={user.is_active ? copy.archive.blockFirst : undefined}
+                       className="mt-2 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                       {user.admin_archived_at ? <ArchiveRestore size={15} /> : <Archive size={15} />}
+                       {user.admin_archived_at ? copy.archive.restore : copy.archive.remove}
+                     </button>
+                   )}
                 </td>
               </tr>
             ))}
@@ -361,6 +421,31 @@ export default function AdminUsersDashboard() {
             )}
           </div>
         </div>
+      )}
+
+      {archiveUser && (
+        <OverlayShell isOpen onClose={() => setArchiveUser(null)} labelledBy="archive-title"
+          isCloseBlocked={archiveBusy} rootClassName="z-50" backdropClassName="bg-slate-900/40"
+          positionClassName="relative flex min-h-full items-center justify-center p-4"
+          panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+          <form onSubmit={handleArchive}>
+            <h2 id="archive-title" className="text-xl font-bold text-slate-900">{archiveUser.admin_archived_at ? copy.archive.restore : copy.archive.remove}</h2>
+            <p className="mt-3 text-sm text-slate-600">{archiveUser.admin_archived_at ? copy.archive.restoreBody : copy.archive.body}</p>
+            <p className="mt-4 break-all font-bold text-slate-900">{archiveUser.email}</p>
+            <label htmlFor="archive-email" className="mt-5 block text-sm text-slate-600">{copy.archive.confirmLabel}</label>
+            <input id="archive-email" autoFocus autoComplete="off" type="email" required value={confirmEmail}
+              disabled={archiveBusy} onChange={(e) => setConfirmEmail(e.target.value)}
+              className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm" />
+            {archiveError && <p role="alert" className="mt-3 text-sm text-rose-700">{archiveError}</p>}
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" disabled={archiveBusy} onClick={() => setArchiveUser(null)} className="rounded-xl border px-4 py-3 text-sm font-bold">{copy.archive.cancel}</button>
+              <button type="submit" disabled={archiveBusy || confirmEmail.trim().toLowerCase() !== archiveUser.email.toLowerCase()}
+                className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">
+                {archiveBusy ? copy.archive.saving : (archiveUser.admin_archived_at ? copy.archive.restore : copy.archive.remove)}
+              </button>
+            </div>
+          </form>
+        </OverlayShell>
       )}
 
       {/* 🛠️ EDIT MODAL */}

@@ -5092,6 +5092,35 @@
     }
   },
   "adminUsersPage": {
+    "archive": {
+      "needsAttention": "Archiviertes Konto mit aktiven Daten: zur Prüfung wieder sichtbar. Stelle es zur Untersuchung wieder her.",
+      "filterLabel": "Konten anzeigen",
+      "views": {
+        "regular": "Reguläre Adressen",
+        "test": "Testadressen",
+        "all": "Alle Konten",
+        "archived": "Archiviert"
+      },
+      "filterHelp": "Testadressen (.example, .invalid und .test) haben eine eigene Ansicht. Archivieren entfernt ein Konto aus der normalen Übersicht und bewahrt den Verlauf.",
+      "remove": "Aus Übersicht entfernen",
+      "restore": "Wiederherstellen",
+      "body": "Dieses gesperrte Konto wird archiviert. Die Anmeldung bleibt gesperrt; Konto-, Handels- und Prüfverlauf bleiben erhalten. Du findest es unter Archiviert. Dies ist keine endgültige Löschung.",
+      "restoreBody": "Dieses Konto erscheint wieder in der normalen Übersicht. Es bleibt gesperrt, bis du es gesondert aktivierst.",
+      "confirmLabel": "E-Mail-Adresse zur Bestätigung eingeben",
+      "cancel": "Abbrechen",
+      "saving": "Speichern…",
+      "archived": "Konto aus der Übersicht entfernt. Der Verlauf bleibt erhalten.",
+      "restored": "Konto wiederhergestellt. Der Zugriff bleibt gesperrt.",
+      "blockFirst": "Sperre zuerst den Zugriff in den Kontoeinstellungen.",
+      "errors": {
+        "ACCOUNT_NOT_FOUND": "Dieses Konto existiert nicht mehr. Aktualisiere die Übersicht.",
+        "ACCOUNT_PROTECTED": "Dieses Konto ist geschützt und kann nicht archiviert werden.",
+        "ACCOUNT_MUST_BE_BLOCKED": "Sperre zuerst den Zugriff dieses Kontos.",
+        "EMAIL_CONFIRMATION_MISMATCH": "Die E-Mail-Adresse stimmt nicht überein.",
+        "ACCOUNT_HAS_ACTIVE_WORK": "Dieses Konto hat noch Broker-Verbindungen, aktive Bots oder offene Verarbeitung. Archivieren ist gesperrt.",
+        "generic": "Speichern fehlgeschlagen. Bitte erneut versuchen."
+      }
+    },
     "pagination": { "showing": "Zeige", "of": "von", "previous": "Zurück", "next": "Weiter" },
     "loading": "Benutzer werden geladen...",
     "loadError": "Du hast keine Admin-Rechte oder die API ist offline.",

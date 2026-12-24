@@ -4945,6 +4945,35 @@
     }
   },
   "adminUsersPage": {
+    "archive": {
+      "needsAttention": "Archived account with active data: visible again for review. Restore it to investigate.",
+      "filterLabel": "Show accounts",
+      "views": {
+        "regular": "Regular addresses",
+        "test": "Test addresses",
+        "all": "All accounts",
+        "archived": "Archived"
+      },
+      "filterHelp": "Test addresses (.example, .invalid and .test) have a separate view. Archiving removes an account from the normal overview and preserves its history.",
+      "remove": "Remove from overview",
+      "restore": "Restore",
+      "body": "This blocked account will be archived. Sign-in remains blocked; account, trading and audit history are retained. Find it under Archived. This is not permanent deletion.",
+      "restoreBody": "This account returns to the normal overview. It stays blocked until you activate it separately.",
+      "confirmLabel": "Type the email address to confirm",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "archived": "Account removed from the overview. History is retained.",
+      "restored": "Account restored. Access remains blocked.",
+      "blockFirst": "Block access in the account settings first.",
+      "errors": {
+        "ACCOUNT_NOT_FOUND": "This account no longer exists. Refresh the overview.",
+        "ACCOUNT_PROTECTED": "This account is protected and cannot be archived.",
+        "ACCOUNT_MUST_BE_BLOCKED": "Block this account’s access first.",
+        "EMAIL_CONFIRMATION_MISMATCH": "The email address does not match.",
+        "ACCOUNT_HAS_ACTIVE_WORK": "This account still has broker connections, active bots or unfinished processing. Archiving is blocked.",
+        "generic": "Could not save. Please try again."
+      }
+    },
     "pagination": { "showing": "Showing", "of": "of", "previous": "Previous", "next": "Next" },
     "loading": "Loading users...",
     "loadError": "You do not have admin rights or the API is offline.",

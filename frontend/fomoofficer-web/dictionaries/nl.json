@@ -5050,6 +5050,35 @@
     }
   },
   "adminUsersPage": {
+    "archive": {
+      "needsAttention": "Gearchiveerd account met actieve gegevens: opnieuw zichtbaar ter controle. Zet het terug om dit te onderzoeken.",
+      "filterLabel": "Accounts tonen",
+      "views": {
+        "regular": "Reguliere adressen",
+        "test": "Testadressen",
+        "all": "Alle accounts",
+        "archived": "Gearchiveerd"
+      },
+      "filterHelp": "Testadressen (.example, .invalid en .test) staan apart. Archiveren verwijdert een account uit het gewone overzicht en bewaart de historie.",
+      "remove": "Uit overzicht verwijderen",
+      "restore": "Terugzetten",
+      "body": "Dit geblokkeerde account wordt gearchiveerd. Inloggen blijft geblokkeerd; gegevens, handels- en controlehistorie blijven bewaard. Je vindt het terug via Gearchiveerd. Dit is geen definitieve verwijdering.",
+      "restoreBody": "Dit account komt terug in het gewone overzicht. Het blijft geblokkeerd totdat je het afzonderlijk activeert.",
+      "confirmLabel": "Typ het e-mailadres om te bevestigen",
+      "cancel": "Annuleren",
+      "saving": "Opslaan…",
+      "archived": "Account uit het overzicht verwijderd. De historie blijft bewaard.",
+      "restored": "Account teruggezet. Toegang blijft geblokkeerd.",
+      "blockFirst": "Blokkeer eerst de toegang via de accountinstellingen.",
+      "errors": {
+        "ACCOUNT_NOT_FOUND": "Dit account bestaat niet meer. Vernieuw het overzicht.",
+        "ACCOUNT_PROTECTED": "Dit account is beschermd en kan niet worden gearchiveerd.",
+        "ACCOUNT_MUST_BE_BLOCKED": "Blokkeer eerst de toegang van dit account.",
+        "EMAIL_CONFIRMATION_MISMATCH": "Het e-mailadres komt niet overeen.",
+        "ACCOUNT_HAS_ACTIVE_WORK": "Dit account heeft nog brokerkoppelingen, actieve bots of onafgeronde verwerking. Archiveren is geblokkeerd.",
+        "generic": "Opslaan is niet gelukt. Probeer het opnieuw."
+      }
+    },
     "pagination": { "showing": "Toont", "of": "van", "previous": "Vorige", "next": "Volgende" },
     "loading": "Gebruikers laden...",
     "loadError": "Je hebt geen admin rechten of de API is offline.",

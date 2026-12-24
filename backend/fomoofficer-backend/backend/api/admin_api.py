@@ -14,6 +14,8 @@ from backend.schemas.admin_schema import (
     AdminUserPage,
     AdminUserUsageDetail,
     AdminUserUpdate,
+    AdminUserArchiveRequest,
+    AdminUserArchiveResult,
     FinnV2AdminOverview,
     AdminSystemLog,
     AdminLogAnalysisResponse
@@ -81,14 +83,41 @@ async def get_admin_users_page(
     limit: int = Query(50, ge=1, le=100),
     search: str = Query("", max_length=120),
     plan: str = Query("all", max_length=20),
+    account_view: str = Query("all", max_length=20),
     current_user: dict = Depends(check_admin),
     db: AsyncSession = Depends(get_db),
 ):
     if plan not in {"all", "free", "basis", "pro", "premium"}:
         raise HTTPException(status_code=422, detail="Invalid plan filter")
+    if account_view not in {"all", "regular", "test", "archived"}:
+        raise HTTPException(status_code=422, detail="Invalid account view")
     return await AdminUserService(db).get_users_page(
-        offset=offset, limit=limit, search=search, plan=plan
+        offset=offset, limit=limit, search=search, plan=plan, account_view=account_view
     )
+
+@router.post("/admin/users/{user_id}/archive", response_model=AdminUserArchiveResult)
+async def archive_admin_user(
+    user_id: int,
+    confirmation: AdminUserArchiveRequest,
+    current_user: dict = Depends(check_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    return await AdminUserService(db).set_archived(
+        user_id, actor_id=current_user["id"], confirm_email=confirmation.confirm_email, archived=True
+    )
+
+
+@router.post("/admin/users/{user_id}/restore", response_model=AdminUserArchiveResult)
+async def restore_admin_user(
+    user_id: int,
+    confirmation: AdminUserArchiveRequest,
+    current_user: dict = Depends(check_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    return await AdminUserService(db).set_archived(
+        user_id, actor_id=current_user["id"], confirm_email=confirmation.confirm_email, archived=False
+    )
+
 
 @router.get("/admin/users/{user_id}/usage", response_model=AdminUserUsageDetail)
 async def get_admin_user_usage(
@@ -119,6 +148,8 @@ async def update_admin_user(
             raise HTTPException(status_code=404, detail="Gebruiker niet gevonden.")
         
         user_page = await service.get_users_page(user_id=user_id, limit=1)
+        if not user_page["items"]:
+            user_page = await service.get_users_page(user_id=user_id, limit=1, account_view="archived")
         if not user_page["items"]:
             raise HTTPException(status_code=404, detail="Gebruiker niet gevonden.")
         return user_page["items"][0]
