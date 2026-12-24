@@ -1,7 +1,7 @@
 # Independent live QA goal — bounded READ diagnostics and clock contract
 
 Target production SHA: `33ea7d692f392cf0537fcbdb9a8d740436fff34b` (PR #1799).
-Status: **IMMUTABLE LIVE HANDOFF READY. Existing independent QA may re-verify and execute this exact goal.**
+Status: **TERMINAL BLOCKED / UNTESTED on33ea; no retry or further protected call under this terminated goal.**
 Main CI51555820779 all five SUCCESS (backend10040/13existing skips621.39s, first attempt); default AutoDeploy51557712651 SUCCESS; last explicit Operations QA-only activation51558149265 SUCCESS. Public TLS proof2026-12-24T09:45:23.582891Z bothHTTP200/exactSHA/backendokproduction/build09:43:42Z. Remote main exact; no newer pending run across all three events. Main/deploy frozen through terminal QA.
 
 Retain c640 provenance51550860583 as terminal BLOCKED/UNTESTED: one attempt, zero complete, no ciphertext or effect-after; actual exception and POST dispatch unknown. The new revision adds only fixed phase/class diagnostics and a synthetic full HTTP integration test. It does not repair or explain an unmeasured live cause, alter coaching, weaken acceptance, or allow a blind retry of the old run. This is a new exact-source independent goal after all release gates.

@@ -41,7 +41,30 @@
     "dispatch_http": 204,
     "result": "success"
   },
-  "live_qa": "handoff_ready_not_started",
+  "live_qa": {
+    "verdict": "BLOCKED / UNTESTED",
+    "auth_preflight_run": 51558730372,
+    "auth_artifact_sha256": "151ee794bd69b2e692437235e5a7e499655deb8ce9d2b6842e2c8b71d3de97fd",
+    "provenance_run": 51559181733,
+    "provenance_artifact_sha256": "c6016117c8eca02be6884932c8e7f07f462cb0984cf1a2ebcb2fc2c7ed6c4f58",
+    "planned": 1,
+    "attempted": 1,
+    "completed": 0,
+    "diagnostic": {
+      "phase": "terminal_evidence",
+      "exception_class": "ValueError"
+    },
+    "cleanup_error": false,
+    "post_and_terminal_observation": "reached_by_control_flow",
+    "get_sse_parity": "not_proved",
+    "encrypted_answer": "absent",
+    "effect_after": "unavailable",
+    "actual_inner_cause": "unknown",
+    "full_14_plus_4": "not_started",
+    "sid_active_http": 200,
+    "revoked_reuse_http": 401,
+    "sanitized_report_sha256": "787f8fdf687df1ebc4e0ae1ae645d6680f037a1832a877cc11b8f154430384b5"
+  },
   "retained_c640_live": "BLOCKED/UNTESTED; provenance1attempt0completed, actual cause/POSTdispatch unknown; no14+4 started",
   "public_auto_deploy_proof": {
     "expected_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
@@ -79,5 +102,24 @@
       }
     }
   },
-  "newer_pending_run": false
+  "newer_pending_run": false,
+  "terminal_public_proof": {
+    "expected_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+    "checked_at_utc": "2026-12-24T09:52:33.854741+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+        "build_time": "2026-12-24T09:43:42Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+        "build_time": "2026-12-24T09:43:42Z"
+      }
+    }
+  },
+  "release_slot": "free_after_terminal_qa_no_new_source_or_deploy"
 }

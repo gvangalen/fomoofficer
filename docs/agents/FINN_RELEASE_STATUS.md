@@ -1,3 +1,15 @@
+# Current READ QA release — terminal BLOCKED on33ea; deployment stable
+
+Main/backend/frontend remain exact `33ea7d692f392cf0537fcbdb9a8d740436fff34b` (PR1799). Both CI runs all five SUCCESS; default AutoDeploy51557712651 and explicit Operations QA-only activation51558149265 SUCCESS. Final public TLS proof2026-12-24T09:52:33.854741Z bothHTTP200/exactSHA/backendokproduction/build09:43:42Z; remote main exact. No source or deployment change after immutable handoff.
+
+Independent live QA is **TERMINAL BLOCKED / UNTESTED**. Authpreflight51558730372 PASS normalSID200/revoke401. Harmless READ provenance51559181733 FAILURE:1planned/1attempted/0completed; fixed phase terminal_evidence, exact class ValueError, no cleanup error. Source controlflow proves POST200 with run_id and a terminal observation before callback. It does not prove READ-route provenance, GET/SSE equality, final answer, or unchanged owner business state: ciphertext empty and effect-after absent. Actual internal ValueError cause remains unknown; older c640 POST uncertainty remains separately retained. Original14+4 never started. No ordinary-user rollout or general CFO acceptance.
+
+[Independent sanitized terminal report](../operations/cfo-qa-read-diagnostic-20261224/live-qa-blocker-33ea.md) · [Measured Build/QA gates and artifact hashes](../operations/cfo-qa-read-diagnostic-20261224/build-gates.json). QA stopped with no selected retry, protected bypass or new fixture mutation; both action/execution flags false. Build never inspected protected binding/key/manifest/plaintext or ran protected workflow. Missing effect-after is not a no-effect proof.
+
+Main/deployslot is now free after terminal QA. No automatic new source/deploy/protected run is started by this result. A further evidence-interface repair needs a measured/local producer-shaped witness, reviewed source, new gates and an explicit new exact-SHA QA goal. Current diagnostic fields narrow the failure boundary only; no root cause or coaching improvement inferred. All prior reds remain below and in retained reports.
+
+---
+
 # Current READ QA diagnostic — immutable live handoff ready
 
 PR1799 exact main/backend/frontend `33ea7d692f392cf0537fcbdb9a8d740436fff34b`. Exact-head CI51553094720/mainCI51555820779 all five SUCCESS; backend10040/13existing skips first attempt on both (853.01s/621.39s). Default AutoDeploy51557712651 and last explicit Operations QA-only activation51558149265 SUCCESS. Public TLS proof2026-12-24T09:45:23.582891Z: bothHTTP200/exactSHA/backendokproduction/build09:43:42Z; remote main exact, no newer pending run across all three events. Fetched main tree equals tested ebe8.
