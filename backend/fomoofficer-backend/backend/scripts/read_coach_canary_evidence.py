@@ -36,6 +36,31 @@ class ReadCoachEvidenceError(ValueError):
         self.code = code
 
 
+def sanitized_case_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Public checkpoint: no run, conversation, target, answer or source data."""
+    summary = result.get("read_evidence")
+    safe_summary = (
+        {key: summary[key] for key in ("ciphertext_sha256", "tool_count",
+                                          "evidence_status") if key in summary}
+        if isinstance(summary, dict) else None
+    )
+    raw_error = result.get("error_category")
+    error = raw_error if isinstance(raw_error, str) and re.fullmatch(r"[a-z_]{1,64}", raw_error) else None
+    terminal = result.get("terminal") or {}
+    status = terminal.get("status") if isinstance(terminal, dict) else None
+    return {
+        "case_id": result.get("case_id"),
+        "case_status": result.get("case_status"),
+        "terminal_status": status if status in {"completed", "clarification_required", "unavailable",
+                                                 "failed", "rejected", "blocked", "downgraded"} else None,
+        "error_category": error,
+        "polling_sse_equal": result.get("polling_sse_equal") is True,
+        "read_evidence": safe_summary,
+        "fixture_action": {"mode": "read_only"},
+        "read_evidence_profile": True,
+    }
+
+
 def manifest_contract(path: Path) -> tuple[bytes, list[dict[str, Any]]]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -125,6 +150,10 @@ class EncryptedReadEvidence:
                tool_trace: list[dict[str, Any]]) -> dict[str, Any]:
         if self.count >= MAX_CASES or not isinstance(tool_trace, list) or len(tool_trace) > MAX_TRACE_ITEMS:
             raise ReadCoachEvidenceError("qa_read_evidence_bound")
+        from backend.services.finn_v2_data_only_read import READ_TOOL_NAMES
+        if any(not isinstance(item, dict) or item.get("name") not in READ_TOOL_NAMES
+               or item.get("operation_id") is not None for item in tool_trace):
+            raise ReadCoachEvidenceError("qa_read_evidence_action_boundary")
         response = terminal.get("response") if isinstance(terminal.get("response"), dict) else {}
         runtime = terminal.get("runtime_trace") if isinstance(terminal.get("runtime_trace"), dict) else {}
         provenance = response.get("reasoning_provenance")
@@ -143,9 +172,21 @@ class EncryptedReadEvidence:
         if not isinstance(answer, str) or len(answer) > MAX_ANSWER_CHARS:
             raise ReadCoachEvidenceError("qa_read_evidence_bound")
         sse_response = sse_terminal.get("response") if isinstance(sse_terminal, dict) else None
+        sse_runtime = sse_terminal.get("runtime_trace") if isinstance(sse_terminal, dict) else None
         if (not isinstance(sse_response, dict)
+                or not isinstance(sse_runtime, dict)
+                or not terminal.get("run_id")
+                or not terminal.get("conversation_id")
+                or sse_terminal.get("run_id") != terminal.get("run_id")
+                or sse_terminal.get("conversation_id") != terminal.get("conversation_id")
                 or sse_terminal.get("status") != terminal.get("status")
-                or sse_response.get("content") != answer):
+                or sse_response.get("content") != answer
+                or any(sse_response.get(field) != response.get(field)
+                       for field in ("mode", "proposal_id", "confirmation_required",
+                                     "verifier_status", "reasoning_provenance"))
+                or any(sse_runtime.get(field) != runtime.get(field)
+                       for field in ("initial_operation_id", "final_operation_id",
+                                     "contract_id", "contract_revision"))):
             raise ReadCoachEvidenceError("qa_read_evidence_transport_mismatch")
         clean_trace = _privacy_check(answer, tool_trace, self.owner_id,
                                      self.secrets, self.protected_ids)
@@ -162,7 +203,5 @@ class EncryptedReadEvidence:
         self.handle.flush()
         os.fsync(self.handle.fileno())
         self.count += 1
-        return {"answer_sha256": hashlib.sha256(answer.encode("utf-8")).hexdigest(),
-                "trace_sha256": hashlib.sha256(json.dumps(clean_trace, sort_keys=True,
-                                    ensure_ascii=False).encode("utf-8")).hexdigest(),
+        return {"ciphertext_sha256": hashlib.sha256(encrypted).hexdigest(),
                 "tool_count": len(clean_trace), "evidence_status": "encrypted"}

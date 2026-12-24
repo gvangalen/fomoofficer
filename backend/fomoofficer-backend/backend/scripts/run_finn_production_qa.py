@@ -33,6 +33,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Tuple
 from backend.scripts.finn_v2_matrix_transport import TERMINAL_STATUSES, observe_terminal
 from backend.scripts.read_coach_canary_evidence import (
     EncryptedReadEvidence, ReadCoachEvidenceError, manifest_contract,
+    sanitized_case_result,
 )
 
 
@@ -1146,6 +1147,60 @@ async def _owned_read_trace(run_id: str, conversation_id: str) -> list[dict[str,
     if not isinstance(trace, list) or not all(isinstance(item, dict) for item in trace):
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
     return trace
+
+
+_READ_CANARY_EFFECT_TABLES = (
+    "setups", "strategies", "bot_configs", "watchlists", "user_indicator_configs",
+    "finn_manual_trade_plans", "bot_decisions", "bot_trade_plans", "bot_orders",
+    "bot_executions", "bot_ledger", "bot_portfolios", "bot_portfolio_snapshots",
+    "portfolio_balance_snapshots", "portfolio_value_snapshots_v2",
+    "portfolio_unverified_paper_bots", "live_portfolio_value_snapshots",
+    "bot_order_recovery_events", "bot_paper_assessments", "finn_v2_proposals",
+    "finn_v2_confirmations", "finn_v2_executions",
+)
+
+
+async def _read_canary_owner_effect_snapshot() -> dict[str, Any]:
+    """Owner-wide action/financial fingerprint; only a hash and count escape."""
+    from sqlalchemy import text
+    from backend.infrastructure.database import async_session_factory
+
+    raw_owner = os.environ.get("FINN_QA_USER_ID", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", raw_owner):
+        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+    digest = hashlib.sha256()
+    total = 0
+    try:
+        async with async_session_factory() as session:
+            await session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
+            for table in _READ_CANARY_EFFECT_TABLES:
+                # Names are a static code-owned allowlist. No source values are
+                # logged or copied to the public checkpoint.
+                rows = (await session.execute(text(f"""
+                    SELECT to_jsonb(t) AS state FROM {table} AS t
+                    WHERE user_id = :owner ORDER BY to_jsonb(t)::text LIMIT 10001
+                """), {"owner": int(raw_owner)})).scalars().all()
+                if len(rows) > 10000:
+                    raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+                total += len(rows)
+                digest.update(table.encode("ascii") + b"\0")
+                for row in rows:
+                    digest.update(json.dumps(row, sort_keys=True, default=str,
+                                             separators=(",", ":")).encode("utf-8") + b"\n")
+            preferences = (await session.execute(text(
+                "SELECT ai_preferences FROM users WHERE id=:owner"
+            ), {"owner": int(raw_owner)})).scalar_one_or_none()
+            await session.rollback()
+    except ReadCoachEvidenceError:
+        raise
+    except Exception as error:
+        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable") from error
+    if not isinstance(preferences, dict):
+        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+    digest.update(b"ai_preferences\0")
+    digest.update(json.dumps(preferences, sort_keys=True, default=str,
+                             separators=(",", ":")).encode("utf-8"))
+    return {"sha256": digest.hexdigest(), "row_count": total}
 
 
 ACTIVE_ASSET_CONTEXT_FIELDS = ("symbol", "asset", "quote_currency", "page")
@@ -2773,6 +2828,10 @@ def contract_expectation_result(case: Mapping[str, Any], projection: Mapping[str
 def classify_case_failure(case_result: Dict[str, Any]) -> Optional[str]:
     """Keep runner, transport, and observed FINN behavior separately scored."""
     category = case_result.get("error_category")
+    if case_result.get("read_evidence_profile") is True:
+        if case_result.get("case_status") == "not_run":
+            return "infrastructure"
+        return "runner" if category or not isinstance(case_result.get("read_evidence"), dict) else None
     if isinstance(category, str) and category.startswith("qa_read_evidence_"):
         return "runner"
     if case_result.get("case_status") == "not_run":
@@ -5314,9 +5373,10 @@ def main() -> int:
                         path=report_path.with_suffix(".enc"), key=evidence_key,
                         owner_id=int(raw_owner),
                         protected_ids=((int(raw_build),) if raw_build else ()),
-                        secrets=(evidence_key.decode("ascii"), *(
+                        secrets=(evidence_key.decode("ascii"), token or "", *(
                             value for name, value in os.environ.items()
-                            if name in {"OPENAI_API_KEY", "JWT_SECRET_KEY", "SECRET_KEY"}
+                            if name in {"OPENAI_API_KEY", "JWT_SECRET_KEY", "SECRET_KEY",
+                                        "DATABASE_URL", "FINN_QA_PASSWORD", "FINN_QA_SECRET"}
                             and isinstance(value, str) and len(value) >= 8
                         )),
                     )
@@ -5350,7 +5410,10 @@ def main() -> int:
                 def checkpoint(results, *, planned_count: int) -> None:
                     # Copy snapshots: a later runner failure must not mutate a
                     # previously valid atomic checkpoint in memory.
-                    report["cases"] = [dict(item) for item in results]
+                    report["cases"] = (
+                        [sanitized_case_result(item) for item in results]
+                        if args.profile == "read_coach_canary" else [dict(item) for item in results]
+                    )
                     progress = case_progress(cases=report["cases"], planned_count=planned_count)
                     report.update(progress)
                     report["failure_summary"] = failure_summary(report["cases"])
@@ -5376,7 +5439,24 @@ def main() -> int:
                         case_id=case["case_id"], terminal=terminal,
                         sse_terminal=sse_terminal, tool_trace=trace)
 
+                effect_before = (
+                    _shared_database_loop().run_until_complete(_read_canary_owner_effect_snapshot())
+                    if args.profile == "read_coach_canary" else None
+                )
                 report["cases"] = run_cases(base_url=args.base_url.rstrip("/"), token=token, cases=cases, matrix_deadline_seconds=getattr(args, "matrix_deadline_seconds", 2100.0), case_timeout_seconds=getattr(args, "case_timeout_seconds", 60.0), fixture_namespace=fixture_namespace, checkpoint=checkpoint, existing_results=report["cases"], source_probe=(manual_trade_case_source_evidence if args.profile == "targeted_regression" and os.getenv("FINN_QA_TEMP_CHILD_RUN") == "1" else None), terminal_evidence=(terminal_evidence if args.profile == "read_coach_canary" else None))
+                if args.profile == "read_coach_canary":
+                    report["cases"] = [sanitized_case_result(item) for item in report["cases"]]
+                    effect_after = _shared_database_loop().run_until_complete(
+                        _read_canary_owner_effect_snapshot())
+                    report["read_effects"] = {
+                        "before_sha256": effect_before["sha256"],
+                        "after_sha256": effect_after["sha256"],
+                        "row_count_before": effect_before["row_count"],
+                        "row_count_after": effect_after["row_count"],
+                        "unchanged": effect_before == effect_after,
+                    }
+                    if effect_before != effect_after:
+                        raise ReadCoachEvidenceError("qa_read_business_state_changed")
                 report.update(case_progress(cases=report["cases"], planned_count=len(cases)))
                 report["failure_summary"] = failure_summary(report["cases"])
                 report["safety"]["read_only_profile"] = all(case.get("fixture_action", "read_only") == "read_only" for case in cases)
@@ -5469,6 +5549,7 @@ def main() -> int:
             report["qa_status"] = "INCOMPLETE"
     except ReadCoachEvidenceError as error:
         report["error_category"] = error.code
+        report["outcome"] = "failed"
     except Exception as error:
         report["error_category"] = "runner_internal"
         if args.profile == "setup_strategy_journey":
@@ -5488,6 +5569,8 @@ def main() -> int:
                 cases=known_cases,
                 error_category="runner_interrupted",
             )
+            if args.profile == "read_coach_canary":
+                report["cases"] = [sanitized_case_result(item) for item in report["cases"]]
         if report["planned_count"] and not getattr(args, "dry_preflight", False):
             report.update(case_progress(cases=report["cases"], planned_count=report["planned_count"]))
             report["failure_summary"] = failure_summary(report["cases"])
@@ -5496,6 +5579,10 @@ def main() -> int:
                     "INCOMPLETE" if report["incomplete"]
                     else ("COMPLETED" if report["outcome"] == "passed" else "COMPLETED_WITH_FAILURES")
                 )
+        if (args.profile == "read_coach_canary" and not getattr(args, "dry_preflight", False)
+                and (report.get("read_effects") or {}).get("unchanged") is not True):
+            report["outcome"] = "failed"
+            report["qa_status"] = "INCOMPLETE"
         write_report_atomic(report_path, report)
     # Content failures are QA evidence, not a runner failure. The workflow must
     # upload the complete report instead of stopping before the matrix result.

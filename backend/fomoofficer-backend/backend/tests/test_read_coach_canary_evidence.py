@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import importlib.util
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from backend.scripts.read_coach_canary_evidence import (
     EncryptedReadEvidence,
     ReadCoachEvidenceError,
     manifest_contract,
+    sanitized_case_result,
 )
 
 
@@ -21,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 def _terminal(answer: str = "De bron vermeldt een opgeslagen waarde.") -> dict:
     return {
+        "run_id": "run-1", "conversation_id": "conversation-1",
         "status": "completed",
         "response": {"content": answer, "mode": "READ", "verifier_status": "not_run",
                      "proposal_id": None, "confirmation_required": False,
@@ -68,6 +71,7 @@ def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_p
     assert summary["evidence_status"] == "encrypted"
     assert summary["tool_count"] == 1
     assert "answer" not in summary
+    assert "answer_sha256" not in summary and "trace_sha256" not in summary
     assert output.stat().st_mode & 0o777 == 0o600
     encrypted = output.read_bytes()
     assert b"De bron vermeldt" not in encrypted
@@ -83,7 +87,8 @@ def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_p
 @pytest.mark.parametrize("terminal,trace,code", [
     (_terminal("QA owner 71 heeft een bot."), _trace(), "qa_read_evidence_privacy"),
     (_terminal("mail@example.com"), _trace(), "qa_read_evidence_privacy"),
-    (_terminal(), [{"status": "completed", "result": {"note": "owner 71"}}],
+    (_terminal(), [{"name": "get_owner_resource_by_id", "status": "completed",
+                    "result": {"note": "owner 71"}}],
      "qa_read_evidence_privacy"),
     (_terminal(), [], "qa_read_evidence_source_unavailable"),
     ({**_terminal(), "response": {**_terminal()["response"],
@@ -94,6 +99,8 @@ def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_p
      _trace(), "qa_read_evidence_route_unverified"),
     ({**_terminal(), "runtime_trace": {"initial_operation_id": "create_order"}},
      _trace(), "qa_read_evidence_action_boundary"),
+    (_terminal(), [{"name": "create_order", "status": "completed"}],
+     "qa_read_evidence_action_boundary"),
 ])
 def test_privacy_source_route_and_action_fail_closed(tmp_path, terminal, trace, code):
     writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
@@ -124,6 +131,79 @@ def test_build_identity_literal_is_not_exported(tmp_path):
                       sse_terminal=_terminal("Gebruiker 82"), tool_trace=_trace())
     writer.close()
     assert (tmp_path / "evidence.enc").read_bytes() == b""
+
+
+def test_public_case_checkpoint_excludes_ids_targets_and_plaintext():
+    row = {"case_id": "one", "case_status": "completed",
+           "run_id": "protected-run", "conversation_id": "protected-conversation",
+           "terminal": {"status": "completed", "response": {"content": "private answer"},
+                        "runtime_trace": {"canonical_target": "private-bot"}},
+           "read_evidence": {"ciphertext_sha256": "a" * 64, "tool_count": 1,
+                             "evidence_status": "encrypted", "answer_sha256": "guessable"}}
+    public = sanitized_case_result(row)
+    assert public["case_id"] == "one"
+    assert public["terminal_status"] == "completed"
+    assert public["read_evidence"] == {"ciphertext_sha256": "a" * 64,
+                                       "tool_count": 1, "evidence_status": "encrypted"}
+    assert all(value not in json.dumps(public) for value in (
+        "protected-run", "protected-conversation", "private answer", "private-bot", "guessable"))
+
+
+def test_owner_effect_fingerprint_covers_all_declared_tables_and_changes(monkeypatch):
+    script = ROOT / "backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py"
+    spec = importlib.util.spec_from_file_location("qa_runner_effect_test", script)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    from backend.infrastructure import database
+
+    states = {table: {"value": 0} for table in module._READ_CANARY_EFFECT_TABLES}
+    visited = []
+
+    class Result:
+        def __init__(self, value):
+            self.value = value
+
+        def scalars(self):
+            return self
+
+        def all(self):
+            return self.value
+
+        def scalar_one_or_none(self):
+            return self.value
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def execute(self, statement, params=None):
+            query = str(statement)
+            if query.startswith("SET TRANSACTION"):
+                return Result(None)
+            assert params == {"owner": 71}
+            if "FROM users" in query:
+                return Result({"qa_fixture": "finn_production_qa_v1"})
+            for table in states:
+                if f"FROM {table} AS t" in query:
+                    visited.append(table)
+                    return Result([states[table]])
+            raise AssertionError(query)
+
+        async def rollback(self):
+            return None
+
+    monkeypatch.setattr(database, "async_session_factory", lambda: Session())
+    monkeypatch.setenv("FINN_QA_USER_ID", "71")
+    first = asyncio.run(module._read_canary_owner_effect_snapshot())
+    assert set(visited) == set(module._READ_CANARY_EFFECT_TABLES)
+    assert first["row_count"] == len(states)
+    states["bot_ledger"] = {"value": 1}
+    second = asyncio.run(module._read_canary_owner_effect_snapshot())
+    assert second["sha256"] != first["sha256"]
 
 
 def test_profile_is_opt_in_and_workflow_transfers_only_ciphertext():
@@ -159,7 +239,7 @@ def test_optional_terminal_callback_receives_untruncated_answer_before_public_pr
     def callback(case, terminal, sse, run_id, conversation_id):
         seen.append((terminal["response"]["content"], sse["response"]["content"],
                      run_id, conversation_id))
-        return {"answer_sha256": "a" * 64, "tool_count": 1}
+        return {"ciphertext_sha256": "a" * 64, "tool_count": 1}
 
     result = module.run_cases(
         base_url="https://fomoofficer.com", token="synthetic", terminal_evidence=callback,
@@ -168,5 +248,5 @@ def test_optional_terminal_callback_receives_untruncated_answer_before_public_pr
     )
     assert seen == [(_terminal()["response"]["content"],) * 2
                     + ("run-1", "conversation-1")]
-    assert result[0]["read_evidence"] == {"answer_sha256": "a" * 64, "tool_count": 1}
+    assert result[0]["read_evidence"] == {"ciphertext_sha256": "a" * 64, "tool_count": 1}
     assert "content" not in result[0]["terminal"]["response"]
