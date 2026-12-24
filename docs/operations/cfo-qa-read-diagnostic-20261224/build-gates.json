@@ -26,10 +26,58 @@
   },
   "main_ci": {
     "run_id": 51555820779,
-    "result": "queued"
+    "all_five": "success",
+    "retry_used": false,
+    "backend_passed": 10040,
+    "existing_ci_skips": 13,
+    "seconds": 621.39
   },
-  "deployment": "not_measured_new_sha",
-  "qa_activation": "not_measured_new_sha",
-  "live_qa": "not_started_new_sha",
-  "retained_c640_live": "BLOCKED/UNTESTED; provenance1attempt0completed, actual cause/POSTdispatch unknown; no14+4 started"
+  "deployment": {
+    "run_id": 51557712651,
+    "result": "success"
+  },
+  "qa_activation": {
+    "run_id": 51558149265,
+    "dispatch_http": 204,
+    "result": "success"
+  },
+  "live_qa": "handoff_ready_not_started",
+  "retained_c640_live": "BLOCKED/UNTESTED; provenance1attempt0completed, actual cause/POSTdispatch unknown; no14+4 started",
+  "public_auto_deploy_proof": {
+    "expected_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+    "checked_at_utc": "2026-12-24T09:42:57.805439+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+        "build_time": "2026-12-24T09:41:00Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+        "build_time": "2026-12-24T09:41:00Z"
+      }
+    }
+  },
+  "public_final_proof": {
+    "expected_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+    "checked_at_utc": "2026-12-24T09:45:23.582891+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+        "build_time": "2026-12-24T09:43:42Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+        "build_time": "2026-12-24T09:43:42Z"
+      }
+    }
+  },
+  "newer_pending_run": false
 }

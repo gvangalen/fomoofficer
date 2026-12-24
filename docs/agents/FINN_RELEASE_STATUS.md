@@ -1,3 +1,13 @@
+# Current READ QA diagnostic — immutable live handoff ready
+
+PR1799 exact main/backend/frontend `33ea7d692f392cf0537fcbdb9a8d740436fff34b`. Exact-head CI51553094720/mainCI51555820779 all five SUCCESS; backend10040/13existing skips first attempt on both (853.01s/621.39s). Default AutoDeploy51557712651 and last explicit Operations QA-only activation51558149265 SUCCESS. Public TLS proof2026-12-24T09:45:23.582891Z: bothHTTP200/exactSHA/backendokproduction/build09:43:42Z; remote main exact, no newer pending run across all three events. Fetched main tree equals tested ebe8.
+
+Only QA diagnostics/tests/docs changed; underlying product/facts/model/authguard/clients/Ops/workflows exact c640. The c640 provenance failure is retained, actual cause unknown. New fixed phase/class fields supply bounded failure evidence; local synthetic full HTTP pass is not live cause reproduction. No general CFO content or ordinary-user rollout acceptance inferred.
+
+[Exact Build gates](../operations/cfo-qa-read-diagnostic-20261224/build-gates.json) · [Frozen renewed live goal](../operations/cfo-qa-read-diagnostic-20261224/live-qa-goal.md). Reuse existing independent QA after its own identity checks. Harmless READ provenance first, then unchanged14+4; both fixture flags false, no sealed/normal-user/Live writes. Build made no protected call. Main/deploy slot remains immutable through terminal verdict; all earlier reds retained below.
+
+---
+
 # Current READ QA diagnostic — PR1799 merged; main CI pending
 
 Exact new main `33ea7d692f392cf0537fcbdb9a8d740436fff34b` is merged1799 and Git tree-equal to tested ebe8bd1ff4bdac954e690892af2640804f75325f. Exact-head CI51553094720 all five SUCCESS; backend10040passed/13existing CI skips in853.01s, first attempt/retry skipped. Full local application-identical158b:10043passed/10existing skips in536.56s CLI0; owning256passed. Independent QA/Security/Architecture cleared exact7ddd, integrated runner/test bytes identical.
