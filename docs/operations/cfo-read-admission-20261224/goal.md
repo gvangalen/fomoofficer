@@ -13,3 +13,7 @@ The later profile/facts coaching comparison is separate: same model/questions, a
 ## Retained source-review red and correction
 
 On7c, Security found that encrypted provider-unavailable was classified passed by the canary consumer. Root intentionally interrupted its partial full run and cancelled draftCI51607250102; neither counts as final validation. Correctedf1 explicitly exports only fixed model_answer/runtime_failure origin, classifies runtimefailure as infrastructure failure while retaining ciphertext, and tests unavailable→completed execution of both cases with overallfailed. Canonical clarification may be technically observed but is still independently graded by QA; no_completed_read is never factual coaching proof. No source test thresholds or cases removed.
+
+## Joint release integration
+
+Frozen UI parent0441 (PR1804) changes only the stable admin-dialog callback, export and proof docs; backend stays equal to tested e889 tree10359608. Both exact PRCI gates remain mandatory. Merge UI first, then1803; verify final whole tree equals the tested combined candidate. Cancel intermediate mainCI before any partial deploy. Last combined mainCI/deploy/Operations QA-only activation/publicidentity precede both independently scoped QA goals on one immutableSHA. AdminQA never deletes production accounts or invokes protected FINN; CFOQA never writes business/Live fixtures.

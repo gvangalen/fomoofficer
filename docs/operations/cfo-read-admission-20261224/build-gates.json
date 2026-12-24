@@ -69,10 +69,37 @@
     "ownPGhelpercatalogtypeassertion corrected SQLcast v2",
     "actionhelper DB0 nonempty16 refused; DB1 singlepingreadiness failed beforecases; freshDB2 nowrunning"
   ],
-  "main_deploy_slot": "temporarilyreleasedforPR1802; no merge here before finalmain/live+terminalotherQA+integrationgates",
+  "main_deploy_slot": "joint coordinated release; no merge until both final exact PR CI gates are green",
   "official_live_qa": "not_started; priorffc030BLOCKED retained",
   "all_four_verified_own_services_stopped": true,
   "integrated_application_pin": "b03a494cc9e833ab60be545b9294f76108329676",
   "backend_tree_equals_full_test_author19a": true,
-  "exact_candidate_ci": "pending new final docs head"
+  "exact_candidate_ci": "pending new final docs head",
+  "combined_full_backend": {
+    "tested_pin": "e8896e710266a2adbd10a494f1028ec2d6b79404",
+    "backend_tree": "10359608c09e09bbeedbdc77fdbe6044051bc2fd",
+    "passed": 10090,
+    "skipped": 35,
+    "skip_breakdown": "10 existing +25 admin opt-inPG separately tested",
+    "seconds": 546.76,
+    "exit_code": 0,
+    "log_sha256": "9094e237410ae12f10369628b081756e8e1d1c13aa9d33d3f16e99fcc85ce486",
+    "unchanged_after_ui_hotfix": true
+  },
+  "integration_reviews_e889": {
+    "qa": "scopedCLEAR133tests",
+    "security_architecture": "scopedCLEAR117tests"
+  },
+  "frozen_ui_parent": {
+    "pr": 1804,
+    "head": "0441b41149e32d609cb69881bd29567d850dcf80",
+    "frontend_tree": "eb2614a79a954731dc4fbf065e643b09be1bb77c",
+    "source_browser_qa": "ACCEPTED_LOCAL",
+    "ui_exact_ci": 51617838005,
+    "ci_status": "running"
+  },
+  "prior_e889_ci": {
+    "run_id": 51615452549,
+    "result": "cancelled for UI parent correction, not a pass"
+  }
 }

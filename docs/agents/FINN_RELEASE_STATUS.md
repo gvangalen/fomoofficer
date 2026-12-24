@@ -1,3 +1,9 @@
+## Final local combination — frozen UI0441 + CFO1803, joint release plan
+
+The candidate includes frozen UI hotfix0441b41149e32d609cb69881bd29567d850dcf80 (PR1804, parentmain533) and CFO PR1803. Frontend must equal UI treeeb2614a79a954731dc4fbf065e643b09be1bb77c; backend must remain10359608c09e09bbeedbdc77fdbe6044051bc2fd, already tested on e889 with10090pass/35skips546.76s/exit0. Skips are10existing and25admin opt-inPG cases separately tested by its independent review. CFO provider/evidence/runtime sources remain identical to reviewedf1/test19a and locally accepted14+4/18-worker proofs. Mobile/ops/workflows stay identical to main533.
+
+Both exact PR-CI gates must pass. Agreed order: other Build merges UI1804, then this Build merges1803 against the fixed expected head and verifies the entire finalmain tree equals this tested combination. Any intermediate mainCI is cancelled before a deploy. Only the last combinedmain CI and AutoDeploy may proceed. Then approved Operations QA-only activation, last public identity/no pending deployment proof, and separate admin-bounded QA and full original14+4 CFO QA use one immutable finalSHA. No official QA starts earlier; no ordinary-user/business/Live writes. Each goal has an independent scoped verdict. No extra docs-only main push under QA.
+
 ## Combined local integration with PR1802 — production release remains separately frozen
 
 Local candidate includes definitive main533ec43a9ea386f8d8ff8ec3806f12ccf0363830 plus CFO PR1803. The only merge conflict was this append-only status prefix; both releases' evidence is preserved below. Admin/export/mobile/ops/workflows must remain byte-identical to533; CFO application/contract tests fromf1/19a remain intact. Combined full backend and exact-headCI are required before merge. Earlier local10069/14+4/18-worker proofs remain measured on their explicit pins, not an already-combined whole-tree claim.

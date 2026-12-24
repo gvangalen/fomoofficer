@@ -54,6 +54,7 @@ export default function AdminUsersDashboard() {
   const [filterPlan, setFilterPlan] = useState("all");
   const [accountView, setAccountView] = useState("regular");
   const [deletingUser, setDeletingUser] = useState(null);
+  const closeDeleteDialog = useCallback(() => setDeletingUser(null), []);
   const [confirmEmail, setConfirmEmail] = useState("");
   const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -421,7 +422,7 @@ export default function AdminUsersDashboard() {
       )}
 
       {deletingUser && (
-        <OverlayShell isOpen onClose={() => setDeletingUser(null)} labelledBy="delete-user-title"
+        <OverlayShell isOpen onClose={closeDeleteDialog} labelledBy="delete-user-title"
           isCloseBlocked={deleteBusy} rootClassName="z-50" backdropClassName="bg-slate-900/40"
           positionClassName="relative flex min-h-full items-center justify-center p-4"
           panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
@@ -440,7 +441,7 @@ export default function AdminUsersDashboard() {
             </label>
             {deleteError && <p role="alert" className="mt-3 text-sm text-rose-700">{deleteError}</p>}
             <div className="mt-6 flex justify-end gap-3">
-              <button type="button" disabled={deleteBusy} onClick={() => setDeletingUser(null)} className="rounded-xl border px-4 py-3 text-sm font-bold">{copy.removal.cancel}</button>
+              <button type="button" disabled={deleteBusy} onClick={closeDeleteDialog} className="rounded-xl border px-4 py-3 text-sm font-bold">{copy.removal.cancel}</button>
               <button type="submit" disabled={deleteBusy || !deleteAcknowledged || confirmEmail.trim().toLowerCase() !== deletingUser.email.toLowerCase()}
                 className="rounded-xl bg-rose-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">
                 {deleteBusy ? copy.removal.saving : copy.removal.remove}
