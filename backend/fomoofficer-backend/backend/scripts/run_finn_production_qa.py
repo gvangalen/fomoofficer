@@ -781,6 +781,23 @@ def profile_error_category(profile: str, error: Exception) -> str:
     return str(error)
 
 
+_READ_QA_FAILURE_PHASES = frozenset({
+    "preflight", "manifest", "owner_snapshot_before", "case_create",
+    "case_poll_sse", "terminal_evidence", "owner_snapshot_after",
+    "session_revoke", "report_write",
+})
+_READ_QA_FAILURE_CLASSES = frozenset({
+    "RuntimeError", "ValueError", "ReadCoachEvidenceError", "TimeoutError",
+})
+
+
+def read_qa_failure_diagnostic(phase: str, error: Exception) -> dict[str, str]:
+    """Fixed labels only; never export exception text or request context."""
+    name = type(error).__name__
+    return {"phase": phase if phase in _READ_QA_FAILURE_PHASES else "preflight",
+            "exception_class": name if name in _READ_QA_FAILURE_CLASSES else "other"}
+
+
 def _safe_review_read_diagnostic(private_read: Any) -> Dict[str, Any] | None:
     """Export only bounded tool states, never a dossier or model response."""
     if not isinstance(private_read, dict) or not private_read:
@@ -3484,6 +3501,7 @@ def run_cases(
     existing_results: Optional[Iterable[Dict[str, Any]]] = None,
     source_probe=None,
     terminal_evidence=None,
+    phase_probe=None,
 ) -> list[Dict[str, Any]]:
     case_list = list(cases)
     case_ids = [str(case["case_id"]) for case in case_list]
@@ -3664,6 +3682,8 @@ def run_cases(
         results.append(in_progress)
         if checkpoint:
             checkpoint(results, planned_count=len(case_list))
+        if phase_probe:
+            phase_probe("case_create")
         status, created, latency, error_category = request_json(url=f"{base_url}/api/assistant/v2/runs", method="POST", token=token, payload=request_payload, timeout_seconds=max(0.1, min(20.0, remaining())))
         run_id = created.get("run_id") if isinstance(created.get("run_id"), str) else None
         conversation_id = created.get("conversation_id") if isinstance(created.get("conversation_id"), str) else None
@@ -3711,6 +3731,8 @@ def run_cases(
                 "server_http_response" if snapshot_status != 200 else None
             )
 
+        if phase_probe:
+            phase_probe("case_poll_sse")
         observation = observe_terminal(
             remaining_seconds=remaining,
             read_sse_terminal=read_sse,
@@ -3726,6 +3748,8 @@ def run_cases(
         evidence_error = None
         if terminal_evidence is not None and terminal.get("status") in TERMINAL_STATUSES:
             try:
+                if phase_probe:
+                    phase_probe("terminal_evidence")
                 evidence_summary = terminal_evidence(case, terminal, sse_envelope,
                                                      run_id, conversation_id)
             except ReadCoachEvidenceError as error:
@@ -4474,6 +4498,13 @@ def main() -> int:
     read_auth_stack = ExitStack()
     read_session_started = False
     read_session_expires_monotonic: Optional[float] = None
+    read_failure_phase = "preflight"
+
+    def note_read_phase(phase: str) -> None:
+        nonlocal read_failure_phase
+        if args.profile == "read_coach_canary" and phase in _READ_QA_FAILURE_PHASES:
+            read_failure_phase = phase
+
     try:
         checkout = Path(args.checkout).resolve()
         if getattr(args, "dry_preflight", False):
@@ -5426,6 +5457,7 @@ def main() -> int:
             else:
                 if args.manifest_id == "none":
                     raise ValueError("manifest_required")
+                note_read_phase("manifest")
                 manifest_root = Path(args.manifest_root)
                 if args.manifest_bundle_path:
                     crypto_script = Path(args.manifest_crypto_script or checkout / "ops" / "qa" / "finn_qa_manifest_bundle.py")
@@ -5484,6 +5516,7 @@ def main() -> int:
                         raise ValueError("checkpoint_cases_invalid")
                     report["cases"] = [dict(item) for item in previous_rows]
                 def checkpoint(results, *, planned_count: int) -> None:
+                    note_read_phase("report_write")
                     # Copy snapshots: a later runner failure must not mutate a
                     # previously valid atomic checkpoint in memory.
                     report["cases"] = (
@@ -5515,7 +5548,9 @@ def main() -> int:
                         case_id=case["case_id"], terminal=terminal,
                         sse_terminal=sse_terminal, tool_trace=trace)
 
+                note_read_phase("owner_snapshot_before")
                 effect_before = (
+                    # The owner fingerprint is distinct from manifest checks.
                     _shared_database_loop().run_until_complete(_read_canary_owner_effect_snapshot())
                     if args.profile == "read_coach_canary" else None
                 )
@@ -5524,9 +5559,11 @@ def main() -> int:
                              or read_session_expires_monotonic - time.monotonic()
                              <= args.matrix_deadline_seconds)):
                     raise ReadCoachEvidenceError("qa_read_auth_lifetime_insufficient")
-                report["cases"] = run_cases(base_url=args.base_url.rstrip("/"), token=token, cases=cases, matrix_deadline_seconds=getattr(args, "matrix_deadline_seconds", 2100.0), case_timeout_seconds=getattr(args, "case_timeout_seconds", 60.0), fixture_namespace=fixture_namespace, checkpoint=checkpoint, existing_results=report["cases"], source_probe=(manual_trade_case_source_evidence if args.profile == "targeted_regression" and os.getenv("FINN_QA_TEMP_CHILD_RUN") == "1" else None), terminal_evidence=(terminal_evidence if args.profile == "read_coach_canary" else None))
+                note_read_phase("case_create")
+                report["cases"] = run_cases(base_url=args.base_url.rstrip("/"), token=token, cases=cases, matrix_deadline_seconds=getattr(args, "matrix_deadline_seconds", 2100.0), case_timeout_seconds=getattr(args, "case_timeout_seconds", 60.0), fixture_namespace=fixture_namespace, checkpoint=checkpoint, existing_results=report["cases"], source_probe=(manual_trade_case_source_evidence if args.profile == "targeted_regression" and os.getenv("FINN_QA_TEMP_CHILD_RUN") == "1" else None), terminal_evidence=(terminal_evidence if args.profile == "read_coach_canary" else None), phase_probe=(note_read_phase if args.profile == "read_coach_canary" else None))
                 if args.profile == "read_coach_canary":
                     report["cases"] = [sanitized_case_result(item) for item in report["cases"]]
+                    note_read_phase("owner_snapshot_after")
                     effect_after = _shared_database_loop().run_until_complete(
                         _read_canary_owner_effect_snapshot())
                     report["read_effects"] = public_effect_result(
@@ -5584,8 +5621,12 @@ def main() -> int:
     except ReadCoachEvidenceError as error:
         report["error_category"] = error.code
         report["outcome"] = "failed"
+        if args.profile == "read_coach_canary":
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(read_failure_phase, error)
     except (RuntimeError, ValueError) as error:
         report["error_category"] = profile_error_category(args.profile, error)
+        if args.profile == "read_coach_canary":
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(read_failure_phase, error)
         if args.profile in {"trader_paper_exit_reconciliation", "trader_paper_exit_review_chain"}:
             phase = getattr(error, "probe_phase", None)
             if phase in {"preflight", "seed", "paper_open", "baseline", "engine", "evidence", "rendered_ui", "source_parity", "review_chain"}:
@@ -5630,6 +5671,8 @@ def main() -> int:
             report["qa_status"] = "INCOMPLETE"
     except Exception as error:
         report["error_category"] = "runner_internal"
+        if args.profile == "read_coach_canary":
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(read_failure_phase, error)
         if args.profile == "setup_strategy_journey":
             report["journey_runner_failure"] = safe_journey_runner_diagnostic(
                 report.get("journey_runner_stage", "unknown"), error,
@@ -5642,6 +5685,8 @@ def main() -> int:
                 report["error_category"] = "qa_read_auth_cleanup_failed"
                 report["outcome"] = "failed"
                 report["qa_status"] = "INCOMPLETE"
+                report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                    "session_revoke", RuntimeError())
         else:
             if read_session_started and token:
                 try:
@@ -5656,6 +5701,8 @@ def main() -> int:
                     report["error_category"] = "qa_read_auth_reuse_not_denied"
                     report["outcome"] = "failed"
                     report["qa_status"] = "INCOMPLETE"
+                    report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                        "session_revoke", RuntimeError())
         token = None
         if evidence_writer is not None:
             evidence_writer.close()
