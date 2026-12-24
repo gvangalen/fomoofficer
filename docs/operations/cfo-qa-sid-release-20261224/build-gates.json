@@ -1,0 +1,40 @@
+{
+  "candidate_sha": "69ddf188f15a1d1a6220bda646a54e1a59f453f5",
+  "main_sha": "c640300785b01be6cb9c060c5e38575b5546d056",
+  "main_tree_equals_candidate": true,
+  "scope": "QA SID lifecycle only; product/API/authguard/facts/model/clients/Ops/workflows unchanged versus199958",
+  "source_qa": "scoped clear b9 guard successor and final69 composition",
+  "source_security_architecture": "scoped clear b9 and final69",
+  "owning_tests": {
+    "passed": 287,
+    "seconds": 4.42,
+    "log_sha256": "4546fb3e340e17b3307280a27a86f52e8cfbab3f844736b2e3165f81df17367f"
+  },
+  "full_local_backend": {
+    "passed": 10036,
+    "existing_skips": 10,
+    "seconds": 530.88,
+    "exit_code": 0,
+    "log_sha256": "7168b10ef3db4d4cf80f71485ee7ed03d733aa1ade8171f65dd0bacb119062ac"
+  },
+  "exact_pr_ci": {
+    "run_id": 51544719766,
+    "all_five": "success",
+    "backend_passed": 10033,
+    "existing_ci_skips": 13,
+    "seconds": 697.25,
+    "retry_used": false
+  },
+  "main_ci": {
+    "run_id": 51547033072,
+    "result": "pending"
+  },
+  "deployment": "not_measured_new_sha",
+  "qa_activation": "not_measured_new_sha",
+  "independent_live_qa": "not_started_new_sha",
+  "retained_predecessors": {
+    "199958_live": "BLOCKED/UNTESTED; planned/attempted/completed0 due legacy token without sid; no provider/content/effects",
+    "42ec6_7deffe_full_local": "9failed/10027passed/10existing skips,532.87s; all guard/valid-JWT transport tests restored without weakening assertions"
+  },
+  "provider_worker_web_carryover": "two accepted original14+4 arms, worker18/18 and web gates on unchanged product bytes; not live content acceptance"
+}

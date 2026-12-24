@@ -1,3 +1,15 @@
+# Current SID QA repair — PR #1798 merged; new main CI pending
+
+Exact new main `c640300785b01be6cb9c060c5e38575b5546d056` is merged1798. Fetched Git tree equals tested69ddf188. Exact-head CI51544719766 all five SUCCESS; backend10033passed/13existing CI skips in697.25s first attempt/no retry. Full local69:10036passed/10existing skips CLI0 in530.88s; integrated owning287passed. Scoped independent source QA/Security/Architecture cleared exact69 after preserving all guard/revocation assertions.
+
+Main CI51547033072 is running. New SHA deployment, Ops QA-only activation, public identity and renewed independent live QA remain unmeasured. Production remains prior199958 until actual deployment; that prior live content verdict stays BLOCKED/UNTESTED. Do not mix local/CI source results with live coaching acceptance. No Build protected call.
+
+Only QA runner/tests/docs changed; product/API/authguard/facts/model/clients/Ops/workflow bytes equal deployed199958. Normal SID remains live across whole READ matrix/evidence; all fixture and own/foreign-run guards precede signing/INSERT; exact JWT/DBexpiry and bounded90min lifetime with<=80min matrix, remaining margin, finally revoke+reuse401 and CLI1 cleanup failure. Existing short preflight default5min and other profiles unchanged. No refresh credential, role/binding bypass, business/ordinary-user action or global rollout.
+
+[Measured Build gates](../operations/cfo-qa-sid-release-20261224/build-gates.json) · [Repair goal and retained red](../operations/cfo-qa-sid-session-repair-goal-20261224.md). Main/deployslot remains reserved through final deployment and the existing QA agent's terminal goal. All prior9-test regressions and199958 blocked live evidence remain below.
+
+---
+
 # Current SID QA repair — guard-order successor; fresh gates pending
 
 Active draft PR #1798, branch `codex/cfo-qa-sid-release-20261224`, main/live remains199958e4cb4c4f1042aa41bdababa7338bf9e4ec. The prior42ec6/7deffe local full gate is RED:9failed/10027passed/10existing skips,532.87s. All9 concern existing transport-audit no-mint/no-INSERT and valid JWT/revocation tests; no failed case, guard or threshold is removed. No merge/deploy or renewed protected run occurred on that red predecessor.
