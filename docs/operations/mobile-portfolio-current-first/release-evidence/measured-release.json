@@ -5,7 +5,7 @@
   "functional_source": "d8bc76544fb45689f285dcf1176289934ffc89f9",
   "pr_ci": {
     "run": 51654187260,
-    "state": "pending"
+    "state": "success"
   },
   "native_version": "1.0.0",
   "native_build": "5",
@@ -20,5 +20,7 @@
   "binary_proof": "strictcodesign-pass-version1.0.0-build5-productionHTTPS",
   "binary_independent_qa": "ACCEPTED_ARTIFACT",
   "launch": "success-after-user-unlocked-device",
-  "source_composition_independent_qa": "NO_BLOCKER_SOURCE_COMPOSITION"
+  "source_composition_independent_qa": "NO_BLOCKER_SOURCE_COMPOSITION",
+  "superseded_by": "428420667fe26a16efe4f3ab83ce21b6f4339326",
+  "superseded_reason": "user requested cohesive goal/CFO/cash redesign before release"
 }

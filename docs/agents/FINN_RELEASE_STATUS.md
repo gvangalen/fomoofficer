@@ -1,8 +1,16 @@
-# PR1806 client release — build5 candidate, final CI and native archive pending
+## PR1806 user-directed redesign — final source428, release pending
 
-Explicit user request: finalchecks, merge/deploy PR1806 and install latestsigned iPhone app. Finalheadfa93a261cfb06a36283fc437fab479acdb472e60 changesonlyiosbuildNumber4→5 after reviewed UI d8bc76544. Its priorCI51650930278 all5SUCCESS remains historical; new exactCI51654187260 is pending. Main/public base20539. Native iOSRelease archive is building in an isolated worktree; no signing/install/merge/deployment success yet claimed.
+No main mutation/deploy has occurred; last public/main20539. Earlier fa93 exactCI51654187260 succeeded and build5 installed/launched, but both are superseded by the requested unified target/CFO/cash design. Final source428420667fe26a16efe4f3ab83ce21b6f4339326 has six local mobile gates green/142 tests and independent sourceNO_BLOCKER_SOURCE/17 tests+probes after closing stale-targetP2. ExactCI51657539903 and build6 archive running; final artifact/install/mainCI/deploy/boundedQA not yet measured. Details in release-evidence/build6.
 
-[Active bounded client/native goal](../operations/mobile-portfolio-current-first/release-evidence/goal.md). No backend/ops/workflow/chatlogic changes, production business writes or protectedFINN. CFO root temporarily releasedslot; its prior blocked/nonaccepted evidence remains separate. Freeze through latestCI/deploy and terminal independent boundedQA, no docs-onlymainpush.
+---
+
+# PR1806 client release — build5 installed, exact PR CI pending
+
+Explicit user request: finalchecks, merge/deploy PR1806 and latest iPhone installation. Finalheadfa93a261cfb06a36283fc437fab479acdb472e60 changesonlyiosbuildNumber4→5 after reviewed UI d8bc76544. Sourcecomposition independently NO_BLOCKER. PriorCI51650930278 all5SUCCESS is historical; finalexactCI51654187260 has4SUCCESS/backendfirstsuitepending. Main/public base20539 unchanged; no mainmerge/liveclaim yet.
+
+Native signed archive/export SUCCESS, independent ACCEPTED_ARTIFACT:1.0.0(5)/com.fomoofficer.app/productionHTTPS,strictcodesign/profile/appID/keychainparity withbuild4, no local testrouting. Same registered-device PersonalTeamprofile expires26December12:06:47UTC; no APNs/store/TestFlight acceptance. Normal in-placeinstallation completed and filtereddevicequery confirmedbuild5; firstlaunchwaslocked, userunlockedphone, retrylaunchsuccess. Independent bounded installation metadata review is pending; no physicalUIflowclaim.
+
+[Active bounded client/native goal](../operations/mobile-portfolio-current-first/release-evidence/goal.md). No backend/ops/workflow/chatlogic changes, account/business writes or protectedFINN. CFOroot temporarilyreleasedslot; historicalblocked/nonaccepted evidence stays separate. Freeze through finalCI/deploy and terminal independent boundedQA, no docs-onlymainpush.
 
 ---
 
