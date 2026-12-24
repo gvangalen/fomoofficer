@@ -1,3 +1,14 @@
+## Current measured release — PR1803 joint release (main CI pending)
+
+- Definitive main: `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`.
+- Frozen candidate: `a7a4c6b936afe2afcd5ed4fb3f4a33578914e375`; full final-main tree is exactly equal: `5699c65679ba45fe667a2ad393a9e8c9dcc49057`.
+- PR1803 CI51618156973 and PR1804 CI51617838005: all five jobs SUCCESS. Intermediate UI main CI51621299206 was CANCELLED before deploy.
+- Main CI and last default/activation deployments remain pending. No new live or coaching acceptance claim.
+- One main/deploy freeze is held through final deployment identity and independent full unchanged14+4 QA. The new route remains QA-only; no ordinary-user rollout.
+- Prepared goal: `docs/operations/cfo-read-admission-20261224/live-qa-goal.md`. It is not active until final public-SHA proof and explicit handoff.
+- Earlier live P0 route/evidence failure and all historical red results remain retained below.
+- This status update is evidence-branch only; no extra main push or deployment.
+
 ## Final local combination — frozen UI0441 + CFO1803, joint release plan
 
 The candidate includes frozen UI hotfix0441b41149e32d609cb69881bd29567d850dcf80 (PR1804, parentmain533) and CFO PR1803. Frontend must equal UI treeeb2614a79a954731dc4fbf065e643b09be1bb77c; backend must remain10359608c09e09bbeedbdc77fdbe6044051bc2fd, already tested on e889 with10090pass/35skips546.76s/exit0. Skips are10existing and25admin opt-inPG cases separately tested by its independent review. CFO provider/evidence/runtime sources remain identical to reviewedf1/test19a and locally accepted14+4/18-worker proofs. Mobile/ops/workflows stay identical to main533.
