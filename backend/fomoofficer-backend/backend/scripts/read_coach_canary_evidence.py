@@ -12,6 +12,7 @@ from typing import Any
 from cryptography.fernet import Fernet
 
 from backend.domain.finn_v2_read_tool_names import READ_TOOL_NAMES
+from backend.domain.finn_v2_read_route_contract import read_terminal_route_predicate
 
 
 MAX_CASES = 24
@@ -33,9 +34,12 @@ PRIVATE_KEYS = frozenset({
 
 
 class ReadCoachEvidenceError(ValueError):
-    def __init__(self, code: str):
+    def __init__(self, code: str, *, predicate: str | None = None):
         super().__init__(code)
         self.code = code
+        self.predicate = predicate if predicate in {
+            "admission", "status_mode", "verifier", "provenance",
+        } else None
 
 
 def sanitized_case_result(result: dict[str, Any]) -> dict[str, Any]:
@@ -50,11 +54,17 @@ def sanitized_case_result(result: dict[str, Any]) -> dict[str, Any]:
     error = raw_error if isinstance(raw_error, str) and re.fullmatch(r"[a-z_]{1,64}", raw_error) else None
     terminal = result.get("terminal") or {}
     status = terminal.get("status") if isinstance(terminal, dict) else None
+    if status is None:
+        status = result.get("terminal_status")
+    predicate = result.get("read_route_predicate")
     return {
         "case_id": result.get("case_id"),
         "case_status": result.get("case_status"),
         "terminal_status": status if status in {"completed", "clarification_required", "unavailable",
                                                  "failed", "rejected", "blocked", "downgraded"} else None,
+        "read_route_predicate": predicate if predicate in {
+            "admission", "status_mode", "verifier", "provenance",
+        } else None,
         "error_category": error,
         "polling_sse_equal": result.get("polling_sse_equal") is True,
         "read_evidence": safe_summary,
@@ -155,7 +165,8 @@ class EncryptedReadEvidence:
 
     def append(self, *, case_id: str, terminal: dict[str, Any],
                sse_terminal: dict[str, Any],
-               tool_trace: list[dict[str, Any]], phase_probe=None) -> dict[str, Any]:
+               tool_trace: list[dict[str, Any]], read_admission=None,
+               phase_probe=None) -> dict[str, Any]:
         if phase_probe:
             phase_probe("evidence_guard")
         if self.count >= MAX_CASES or not isinstance(tool_trace, list) or len(tool_trace) > MAX_TRACE_ITEMS:
@@ -165,13 +176,10 @@ class EncryptedReadEvidence:
             raise ReadCoachEvidenceError("qa_read_evidence_action_boundary")
         response = terminal.get("response") if isinstance(terminal.get("response"), dict) else {}
         runtime = terminal.get("runtime_trace") if isinstance(terminal.get("runtime_trace"), dict) else {}
-        provenance = response.get("reasoning_provenance")
-        if (not isinstance(provenance, dict)
-                or provenance.get("reasoning_source") != "production_qa_read_canary"
-                or provenance.get("read_coach_qa_canary") is not True
-                or response.get("mode") != "READ"
-                or response.get("verifier_status") != "not_run"):
-            raise ReadCoachEvidenceError("qa_read_evidence_route_unverified")
+        predicate = read_terminal_route_predicate(
+            terminal, read_admission, user_id=self.owner_id)
+        if predicate is not None:
+            raise ReadCoachEvidenceError("qa_read_evidence_route_unverified", predicate=predicate)
         if (response.get("proposal_id") or response.get("confirmation_required") is True
                 or runtime.get("initial_operation_id") or runtime.get("final_operation_id")):
             raise ReadCoachEvidenceError("qa_read_evidence_action_boundary")

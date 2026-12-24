@@ -5335,9 +5335,16 @@ class FinnV2RunService:
             raise LookupError("FINN V2 run not found")
         if data_only_read:
             from backend.services.finn_v2_data_only_read import read_route_source
+            from backend.domain.finn_v2_read_route_contract import read_admission_matches
             reasoning_source = read_route_source(user_id)
             if reasoning_source is None:
                 raise RuntimeContractConflictError("data_only_read_ineligible")
+            admitted_contract = await self.runtime_contracts.get_for_run(run_id=run_id)
+            if (admitted_contract is None or not read_admission_matches(
+                    dict(admitted_contract.state_json or {}).get("read_route_admission"),
+                    run_id=run_id, conversation_id=run.conversation_id,
+                    user_id=user_id, source=reasoning_source)):
+                raise RuntimeContractConflictError("data_only_read_admission_missing")
         status = answer.status
         if status not in {"completed", "unavailable", "clarification_required"}:
             raise ValueError("responses_read_terminal_status_invalid")
@@ -7112,7 +7119,9 @@ class FinnV2RunService:
         selector_started: asyncio.Event, selection_ready: asyncio.Event,
     ) -> tuple[FinnResponsesFrontDoorResult, str]:
         """Local-only READ preparation that does not invoke legacy topic selectors."""
-        from backend.services.finn_v2_data_only_read import eligible, workspace_navigation_hint
+        from backend.services.finn_v2_data_only_read import (
+            eligible, read_route_source, workspace_navigation_hint,
+        )
 
         async with async_session_factory() as session:
             service = cls(session)
@@ -7177,6 +7186,13 @@ class FinnV2RunService:
             message = run.message
             workspace_context = workspace_navigation_hint(
                 getattr(run, "workspace_hints_json", None))
+            route_source = read_route_source(user_id)
+            if route_source is None:
+                raise RuntimeContractConflictError("data_only_read_ineligible")
+            await service.runtime_contracts.record_read_route_admission(
+                run_id=run_id, user_id=user_id,
+                conversation_id=conversation_id, route_source=route_source,
+            )
             selector_started.set()
             await service.runtime_contracts.record_phase_timestamp(
                 run_id=run_id, phase="selector_started",
@@ -7793,11 +7809,15 @@ class FinnV2RunService:
                     raise
                 logger.info("FINN V2 failure cleanup found an existing terminal run", extra={"run_id": run_id})
                 return
+            response_json = dict(contract.terminal_projection_json["response"])
             response_json["_runtime_contract_projection"] = contract.terminal_projection_json
             await self.persist_transition(
                 run_id,
                 user_id,
                 next_status="failed",
+                **({"interaction_mode": "UNAVAILABLE"}
+                   if response_json.get("reasoning_provenance", {}).get("selected_read_route")
+                   else {}),
                 error_code=error_code,
                 error_message=error_message,
                 retryable=retryable,
@@ -7839,6 +7859,7 @@ class FinnV2RunService:
                 raise
             logger.info("FINN V2 unavailable terminalizer found an existing terminal run", extra={"run_id": run_id})
             return
+        response_json = dict(contract.terminal_projection_json["response"])
         response_json["_runtime_contract_projection"] = contract.terminal_projection_json
         await self.persist_transition(
             run_id, user_id, next_status="unavailable", interaction_mode="UNAVAILABLE",

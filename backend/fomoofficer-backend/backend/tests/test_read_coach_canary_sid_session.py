@@ -147,9 +147,14 @@ def test_read_profile_uses_one_real_sid_validator_across_matrix_and_revokes(
         "READ profile must not revoke a separate preflight session"))
     async def empty_trace(_run_id, _conversation_id):
         return []
+    async def admitted(_run_id, _conversation_id, _status):
+        return {"version": 1, "run_id": "run-1",
+                "conversation_id": "conversation-1", "user_id": 71,
+                "route_source": "production_qa_read_canary"}
     async def stable_effects():
         return {"sha256": "a" * 64, "row_count": 0}
     monkeypatch.setattr(module, "_owned_read_trace", empty_trace)
+    monkeypatch.setattr(module, "_owned_read_admission", admitted)
     monkeypatch.setattr(module, "_read_canary_owner_effect_snapshot", stable_effects)
     captured = {}
 
@@ -172,12 +177,14 @@ def test_read_profile_uses_one_real_sid_validator_across_matrix_and_revokes(
             raise RuntimeError("synthetic transport failure")
         terminal = {
             "run_id": "run-1", "conversation_id": "conversation-1", "status": "completed",
+            "mode": "READ",
             "response": {"content": "Welke bron bedoel je?", "mode": "READ",
+                         "response_source": "v2_runtime",
                          "verifier_status": "not_run", "proposal_id": None,
                          "confirmation_required": False,
                          "reasoning_provenance": {"reasoning_source": "production_qa_read_canary",
                                                   "read_coach_qa_canary": True}},
-            "runtime_trace": {},
+            "runtime_trace": {"terminal_status": "completed", "final_mode": "READ"},
         }
         evidence = kwargs["terminal_evidence"](
             {"case_id": "one"}, terminal, terminal, "run-1", "conversation-1")
