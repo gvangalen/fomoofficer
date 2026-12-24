@@ -15,9 +15,20 @@
     "run": 51614891817,
     "state": "cancelled-before-deployment"
   },
-  "auto_deploy": "pending",
-  "public_identity": "pending",
-  "independent_release_qa": "pending",
+  "auto_deploy": {
+    "run": 51623565565,
+    "state": "success"
+  },
+  "public_identity": {
+    "recorded_at_utc": "2026-12-24T16:25:37.016820+00:00",
+    "backend_http": 200,
+    "frontend_http": 200,
+    "both_sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3",
+    "backend_status": "ok",
+    "environment": "production",
+    "both_build_time": "2026-12-24T16:23:11Z"
+  },
+  "independent_release_qa": "pending-active-bounded-goal",
   "production_deletions": 0,
   "focus_correction": {
     "pr": 1804,
@@ -45,5 +56,17 @@
     "ci_state": "success-all-five",
     "frontend_tree": "eb2614a79a954731dc4fbf065e643b09be1bb77c",
     "merge": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3"
+  },
+  "final_main_ci": {
+    "run": 51621433597,
+    "state": "success-all-five",
+    "backend_passed": 10087,
+    "backend_skipped": 38,
+    "backend_seconds": 701.9
+  },
+  "last_activation_deploy": {
+    "run": 51623928585,
+    "state": "success",
+    "sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3"
   }
 }

@@ -1,0 +1,30 @@
+{
+  "recorded_at_utc": "2026-12-24T16:25:37.016820+00:00",
+  "expected_sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3",
+  "checks": [
+    {
+      "surface": "backend",
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3",
+          "build_time": "2026-12-24T16:23:11Z"
+        }
+      }
+    },
+    {
+      "surface": "frontend",
+      "http": 200,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3",
+        "build_time": "2026-12-24T16:23:11Z"
+      }
+    }
+  ],
+  "note": "System Python urllib trust-store failed; curl default verified TLS used, no certificate bypass."
+}

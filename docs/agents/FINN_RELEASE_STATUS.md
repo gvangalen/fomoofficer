@@ -1,4 +1,10 @@
-# PR1802 admin capability — combined main merged, final deployment pending
+# PR1802 admin capability — live123b, bounded independent QA active
+
+Final joint main/backend/frontend SHA `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`, fulltree5699c65679ba45fe667a2ad393a9e8c9dcc49057 equals reviewed combineda7. PR1802 admin deletion and PR1804 UI focus correction are included unchanged in joint PR1803. ExactPRCIs51611605011/51617838005/51618156973 passed; finalmainCI51621433597 all5SUCCESS (backend10087pass/38skip/701.90s, no retry). DefaultAutoDeploy51623565565 and last QA-onlyactivation deploy51623928585 SUCCESS. Own verifiedTLSpublicproof16:25:37Z: backend/frontendHTTP200, exact123b, backendok/production, build16:23:11Z.
+
+Bounded independent admin releaseQA is now assigned on this immutableSHA under [explicit read-only supplement](../operations/admin-test-account-delete/release-evidence/bounded-final-qa-goal.md). It checks publicidentity/artifact/sourceparity only. No account inspection, POST/DELETE, protected FINN runner or content acceptance by this task. Separately owned CFO14+4QA is active on the same SHA; main/deployfreeze transfers to that root after terminaladminverdict, and remains fixed until that root explicitly releases it. No docs-onlymainpush.
+
+Earlier main533CI51614891817 and intermediate eedCI51621299206 were deliberately cancelled before deployment to close the locally reproduced focus defect and avoid standalone releases. Independent browsertyping/ack/Cancel/focusrestore and frozen0441exportQA passed; canonical frontend gates/build/audit passed; local PostgreSQL25 and unit/API/privacy/CSRF evidence retained. All failure evidence remains historical. This is measured deployment availability, not yet independent admin release acceptance or broad CFO acceptance.
 
 ---
 
