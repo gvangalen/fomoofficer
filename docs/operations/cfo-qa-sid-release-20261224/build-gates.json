@@ -27,14 +27,62 @@
   },
   "main_ci": {
     "run_id": 51547033072,
-    "result": "pending"
+    "all_five": "success",
+    "backend_passed": 10033,
+    "existing_ci_skips": 13,
+    "seconds": 725.67,
+    "retry_used": false
   },
-  "deployment": "not_measured_new_sha",
-  "qa_activation": "not_measured_new_sha",
-  "independent_live_qa": "not_started_new_sha",
+  "deployment": {
+    "run_id": 51549175038,
+    "result": "success"
+  },
+  "qa_activation": {
+    "run_id": 51549778145,
+    "dispatch_http": 204,
+    "result": "success"
+  },
+  "independent_live_qa": "handoff_ready_not_started",
   "retained_predecessors": {
     "199958_live": "BLOCKED/UNTESTED; planned/attempted/completed0 due legacy token without sid; no provider/content/effects",
     "42ec6_7deffe_full_local": "9failed/10027passed/10existing skips,532.87s; all guard/valid-JWT transport tests restored without weakening assertions"
   },
-  "provider_worker_web_carryover": "two accepted original14+4 arms, worker18/18 and web gates on unchanged product bytes; not live content acceptance"
+  "provider_worker_web_carryover": "two accepted original14+4 arms, worker18/18 and web gates on unchanged product bytes; not live content acceptance",
+  "public_auto_deploy_proof": {
+    "expected_sha": "c640300785b01be6cb9c060c5e38575b5546d056",
+    "checked_at_utc": "2026-12-24T08:53:13.454275+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "c640300785b01be6cb9c060c5e38575b5546d056",
+        "build_time": "2026-12-24T08:51:41Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "c640300785b01be6cb9c060c5e38575b5546d056",
+        "build_time": "2026-12-24T08:51:41Z"
+      }
+    }
+  },
+  "public_final_proof": {
+    "expected_sha": "c640300785b01be6cb9c060c5e38575b5546d056",
+    "checked_at_utc": "2026-12-24T08:55:36.618293+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "c640300785b01be6cb9c060c5e38575b5546d056",
+        "build_time": "2026-12-24T08:53:56Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "c640300785b01be6cb9c060c5e38575b5546d056",
+        "build_time": "2026-12-24T08:53:56Z"
+      }
+    }
+  },
+  "pending_runs_for_main": false
 }
