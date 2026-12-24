@@ -1,3 +1,11 @@
+## Local READ admission-contract candidate — no new deployment
+
+Active user goal remains ValueError investigation/repair/fullvalidation/deploy and same QA's entire14+4 live. Main/liveffc03083af0855f0cad380b7e43e72b7c689aff3 is unchanged; last P0routeguard BLOCKED report retained in docs/operations/cfo-read-admission-20261224. Actual live predicate remains unknown. No official QA active and no protected rerun.
+
+Author7c758882fa6bac5dc8e110531a5bd4174db6de61 integrated byte-identically as applicationd8134766f4612295a0c2ae2da6476d52f83eb0e7. Author355 focused tests pass. Root focused/full backend are running. Independent exact source QA/Security/Architecture pending; only design and local-tool delta pre-execution clearances exist. No new provider/service calls yet. Source changes are route admission/provenance/evidence and regressions only, no semantic/model/tool/action/client/Ops/workflow changes. Fresh local14+4/18worker gates required after source clearance. No ordinary-user/global coaching acceptance.
+
+Main/deploy remains reserved through this complete coherent repair plus terminal same-agent live QA. Only local candidate/evidence branches may change until final gates; no automatic loop or speculative release.
+
 # Active evidence import-boundary repair — source clear, local full gates running
 
 The same explicit user task remains unresolved: fix evidence ValueError and execute complete14+4 live QA. Base/main/live35bd633d8116a7dfbfc340be7496e72e57d9e9c8. Previous P0 workflow51593318954 is terminal BLOCKED/UNTESTED at evidence_guard/plainValueError; no ciphertext/full matrix. No active protected run. Root isolated branch codex/cfo-evidence-import-boundary-release-20261224; original dirty workspace untouched; main/deployslot remains reserved.
