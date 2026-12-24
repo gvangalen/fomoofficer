@@ -1,3 +1,11 @@
+## Release closeout — deployed, live QA BLOCKED, slot released
+
+- Main/backend/frontend stays `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`; PR1803 merged/deployed and independent full14+4 executed.
+- QA is terminal BLOCKED; no official runner remains active. Six evidence-privacy failures prevent full grading; required original personal contexts were also not established. No ordinary-user/coaching/action acceptance.
+- Independent Security confirmed P1 continuation gap in QA-runner after evidence privacy failure. Generic stop/cleanup recommendation is recorded in `docs/operations/cfo-read-admission-20261224/runner-continuation-source-review.md`. Exact privacy predicate remains unknown; no disclosure proven.
+- No new patch, selected retry, fixture mutation or release was started. Release/main/deploy slot is free for explicitly coordinated later work; this blocked result and all earlier reds must be retained.
+- This evidence update is not a main push or deployment.
+
 ## Terminal independent live QA — BLOCKED on123b
 
 - Exact immutable main/backend/frontend remains `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`; merge/deployment identity succeeded.

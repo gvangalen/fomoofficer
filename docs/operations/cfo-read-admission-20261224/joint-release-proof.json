@@ -55,8 +55,9 @@
     "matrix_artifact_sha256": "4362f196a4d8b58d15ac8ffbf2f775ab0a899932e507858df290d062a88b29c3",
     "raw_publication_parity": "not measured",
     "required_original_context": "not established; per-case UNTESTED",
-    "runner_continuation": "read-only source review pending; no new run"
+    "runner_continuation": "P1 source contract gap confirmed by independent Security; no patch/retry/new release"
   },
   "public_proof": "public-release-proof.json",
-  "no_newer_pending_deploy": true
+  "no_newer_pending_deploy": true,
+  "release_phase": "terminal BLOCKED; coordination slot free after evidence closeout"
 }
