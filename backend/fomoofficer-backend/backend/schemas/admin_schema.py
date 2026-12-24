@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
@@ -133,6 +133,22 @@ class AdminUserOverview(BaseModel):
     last_app_activity_at: Optional[str] = None
     active_days_30d: int = 0
     created_at: Optional[str] = None
+
+class AdminUserDeleteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirm_email: str = Field(min_length=3, max_length=254)
+    acknowledge_permanent: StrictBool
+
+    @field_validator("acknowledge_permanent")
+    @classmethod
+    def requires_acknowledgement(cls, value):
+        if value is not True:
+            raise ValueError("Permanent deletion must be acknowledged")
+        return value
+
+class AdminUserDeleteResult(BaseModel):
+    id: int
+    deleted: bool
 
 class AdminUserPage(BaseModel):
     items: List[AdminUserOverview]

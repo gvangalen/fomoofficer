@@ -1,0 +1,37 @@
+[
+  {
+    "script": "typecheck",
+    "exit_code": 0,
+    "seconds": 7.8
+  },
+  {
+    "script": "lint:i18n",
+    "exit_code": 0,
+    "seconds": 1.0
+  },
+  {
+    "script": "test:i18n",
+    "exit_code": 0,
+    "seconds": 0.8
+  },
+  {
+    "script": "test:commands",
+    "exit_code": 0,
+    "seconds": 1.1
+  },
+  {
+    "script": "test:proposals",
+    "exit_code": 0,
+    "seconds": 0.1
+  },
+  {
+    "script": "audit:high",
+    "exit_code": 0,
+    "seconds": 0.7
+  },
+  {
+    "script": "build",
+    "exit_code": 0,
+    "seconds": 18.4
+  }
+]

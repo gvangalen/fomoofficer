@@ -4945,6 +4945,36 @@
     }
   },
   "adminUsersPage": {
+    "removal": {
+      "filterLabel": "Show accounts",
+      "views": {
+        "regular": "Regular addresses",
+        "test": "Test addresses",
+        "all": "All accounts"
+      },
+      "filterHelp": "Test addresses (.example, .invalid and .test) have a separate view. Blocked test accounts without Live data or unfinished work can be permanently deleted.",
+      "remove": "Delete permanently",
+      "body": "This deletes the test account and its linked test data, such as conversations and Paper data. This cannot be undone. Anonymized cost records and the admin audit event are retained.",
+      "confirmLabel": "Type the email address to confirm",
+      "acknowledge": "I understand that this account and its linked test data will be permanently deleted.",
+      "cancel": "Cancel",
+      "saving": "Deleting…",
+      "deleted": "Test account permanently deleted.",
+      "blockFirst": "Block access in the account settings first.",
+      "errors": {
+        "ACCOUNT_NOT_FOUND": "This account no longer exists. Refresh the overview.",
+        "ACCOUNT_PROTECTED": "This account is protected and cannot be deleted.",
+        "ACCOUNT_MUST_BE_BLOCKED": "Block this account’s access first.",
+        "ACCOUNT_NOT_TEST_ADDRESS": "This cleanup feature is only for accounts with a test address.",
+        "EMAIL_CONFIRMATION_MISMATCH": "The email address does not match.",
+        "ACCOUNT_HAS_ACTIVE_WORK": "This account still has active bots, a test lease or unfinished processing. Deletion is blocked.",
+        "ACCOUNT_HAS_LIVE_DATA": "This account has broker connections or Live data and cannot be deleted here.",
+        "ACCOUNT_CROSS_OWNER_REFERENCE": "Other accounts reference this test data. Nothing was deleted.",
+        "ACCOUNT_DEPENDENCIES": "The linked data cannot be safely deleted. Nothing was changed.",
+        "ACCOUNT_TOO_LARGE": "This account contains too much data for this targeted cleanup.",
+        "generic": "Could not delete. Please try again."
+      }
+    },
     "pagination": { "showing": "Showing", "of": "of", "previous": "Previous", "next": "Next" },
     "loading": "Loading users...",
     "loadError": "You do not have admin rights or the API is offline.",

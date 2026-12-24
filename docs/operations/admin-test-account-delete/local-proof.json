@@ -1,0 +1,17 @@
+{
+  "backend_targeted": {
+    "passed": 39,
+    "skipped": 0
+  },
+  "postgres_cases": {
+    "passed": 25
+  },
+  "canonical_local_schema_clone": {
+    "result": "PASS",
+    "used_chat_paper_account_deleted": true,
+    "other_users_preserved": true,
+    "cost_anonymized": true
+  },
+  "production_connections": 0,
+  "source_service_sha256": "1515b58f2c6aed8beed36515281612ee803ef3aee152a8355a9547e907b961de"
+}

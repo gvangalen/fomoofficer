@@ -1,3 +1,19 @@
+## Combined local integration with PR1802 — production release remains separately frozen
+
+Local candidate includes definitive main533ec43a9ea386f8d8ff8ec3806f12ccf0363830 plus CFO PR1803. The only merge conflict was this append-only status prefix; both releases' evidence is preserved below. Admin/export/mobile/ops/workflows must remain byte-identical to533; CFO application/contract tests fromf1/19a remain intact. Combined full backend and exact-headCI are required before merge. Earlier local10069/14+4/18-worker proofs remain measured on their explicit pins, not an already-combined whole-tree claim.
+
+PR1802 owns main/deploy/its boundedQA until its explicit terminal release. There is no official CFO-QA active. Do not merge/deploy this candidate during that release. After final integration gates and slot return, deploy exact finalmain, verify publicidentity and QA-onlyactivation, and reuse same independentQA for full unchanged14+4. No ordinary-user/globalcoachingacceptance or fixture/business/Live writes.
+
+# PR1802 admin capability release — final export candidate, CI pending
+
+Explicit user goal: final checks, merge and deploy the reviewed permanent testaccount removal. Original product source1f2c36a7fa51894af3635cd8d7fdd7fff9362e1e/base main-publicffc03083. All12 QA-reviewed source hashes match. This is an admin capability release, not a FINN content fix or acceptance of any other active QA goal. Root CFO release coordination is pending; no merge/deploy or official admin production QA yet.
+
+Initial exact-head CI51607674507 retained RED: frontend export-input verification rejected the missing tracked out/ export. Backend10066passed/38skips and Security/mobile/workflow passed. The25 explicit opt-in PostgreSQL cases among those CI skips all ran locally and independently; no new threshold waiver. Final candidate now includes a fresh successful web export from unchanged source plus release documentation, with final exact-head CI still required. Independent artifact QA is checking source parity and export wiring.
+
+Local39 targeted tests,25 real PostgreSQL adversarial cases and empty canonical-schema clone PASS; seven frontend gates PASS. Independent QA/Security25PG+28unit tests and Architecture sourceclear remain bounded local evidence. No production accounts/messages/orders/settings changed. [Explicit release goal](../operations/admin-test-account-delete/release-goal.md). After deployment, only matching public identity/availability is Build-owned; the existing QA task owns the bounded terminal independent verdict. No protected runner or CFO provider/content scope is added.
+
+---
+
 ## Complete local gates — pending final CI and coordinated integration
 
 Root integrated test-only19a as applicationb03a494cc9e833ab60be545b9294f76108329676; backendtree equals exact tested author19a2d52ada3decc14d8ee4f5355864caa1aace93. Full canonical backend10069passed/10existing skips557.58s/exit0; Root303focused and author400owning pass. Sourcef1 QA62/Security102 clear; foundationtest-only19a QA44/Security44 clear. No productsource change in19a, no old assertion removed.
