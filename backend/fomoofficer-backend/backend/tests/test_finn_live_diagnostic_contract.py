@@ -297,6 +297,70 @@ def test_secret_scanner_uses_real_token_boundaries():
             _safe_json({"label": synthetic})
 
 
+def test_nested_credential_keys_fail_capture_without_changing_provider_input():
+    secret_value = "synthetic-private-value"
+    for key in ("access_token", "refresh_token", "password", "client_secret",
+                "AccessToken", "REFRESH-TOKEN", "ClientSecret", "api-key"):
+        nested = {"context": {"extra": {key: secret_value}},
+                  "history": [{"role": "user", "metadata": {key: secret_value}}],
+                  "tool_result": {"results": [{key: secret_value}]}}
+        with pytest.raises(ValueError):
+            _safe_json(nested)
+    assert _safe_json({"session_id": "ordinary-chat", "token_count": 14,
+                       "max_output_tokens": 1000}) == {
+                           "session_id": "ordinary-chat", "token_count": 14,
+                           "max_output_tokens": 1000,
+                       }
+
+    class Responses:
+        calls = []
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return type("Response", (), {"id": "r", "status": "completed",
+                                          "output_text": "public answer", "output": (),
+                                          "incomplete_details": None})()
+
+    class Client:
+        responses = Responses()
+
+        def with_options(self, **_kwargs):
+            return self
+
+    raw = Client()
+    wrapped = instrument_client(raw, asynchronous=True)
+    payload = {"model": "model", "input": [{"role": "user", "content": "question",
+                                            "metadata": {"access_token": secret_value}}]}
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+
+    async def perform():
+        with capture_calls(buffer):
+            return await wrapped.responses.create(**payload)
+
+    answer = asyncio.run(perform())
+    assert answer.output_text == "public answer"
+    assert raw.responses.calls == [payload]
+    assert buffer.incomplete == "capture_incomplete"
+    assert secret_value not in json.dumps(buffer.events)
+
+
+def test_string_encoded_tool_arguments_and_outputs_reject_private_assignments():
+    for text in (
+        '{"access_token":"synthetic-value"}',
+        '{"result":{"client_secret":"synthetic-value"}}',
+        '{"REFRESH-TOKEN":"synthetic-value"}',
+        json.dumps('{"access_token":"synthetic-value"}'),
+        'malformed {"password":"synthetic-value"',
+        'opaque clientSecret: synthetic-value',
+    ):
+        with pytest.raises(ValueError):
+            _safe_json({"function_call": {"arguments": text}})
+        with pytest.raises(ValueError):
+            _safe_json({"tool_result": {"output": text}})
+    safe = '{"session_id":"ordinary-chat","max_output_tokens":1000,"token_count":8}'
+    assert _safe_json({"arguments": safe})["arguments"] == safe
+
+
 def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch):
     from backend.services import finn_live_diagnostic_store as store
 
@@ -357,6 +421,14 @@ def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch)
     ))
     assert no_receipt["capture_status"] == "incomplete"
     assert no_receipt["runs"][0]["capture_status"] == "incomplete"
+    data[store._run_key(run_id)] = json.dumps({**json.loads(data[store._run_key(run_id)]),
+                                               "receipt_count": 1,
+                                               "api_entry_count": 0}).encode()
+    entry_failed_after_claim = asyncio.run(store.export_snapshot(
+        lease_ref=lease, expected_source_sha=sha,
+        expected_recipient_fingerprint=fp,
+    ))
+    assert entry_failed_after_claim["capture_status"] == "incomplete"
     with pytest.raises(ValueError):
         asyncio.run(store.export_snapshot(
             lease_ref=lease, expected_source_sha="f" * 40,
@@ -397,3 +469,25 @@ def test_worker_store_failure_keeps_capture_incomplete_without_retrying_provider
     monkeypatch.setattr(store, "finalize_run", finalize)
     asyncio.run(flush_buffer(buffer, lifecycle_done=True))
     assert seen == ["sdk_request", "capture_summary", "finalized_incomplete"]
+
+
+def test_zero_sdk_calls_do_not_claim_model_was_not_invoked(monkeypatch):
+    from backend.services import finn_live_diagnostic_store as store
+    from backend.services.finn_live_diagnostic_worker import flush_buffer
+
+    seen = []
+
+    async def append(event, **_kwargs):
+        seen.append(event)
+        return True
+
+    async def finalize(**kwargs):
+        assert kwargs["complete"] is False
+
+    monkeypatch.setattr(store, "append_event", append)
+    monkeypatch.setattr(store, "finalize_run", finalize)
+    asyncio.run(flush_buffer(DiagnosticCallBuffer(7, "conv", "run", "lease"),
+                              lifecycle_done=True))
+    assert len(seen) == 1
+    assert seen[0]["kind"] == "capture_summary"
+    assert seen[0]["reason"] == "model_invocation_unverified"

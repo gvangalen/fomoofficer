@@ -53,6 +53,11 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
 
     recorded = 0
     incomplete = buffer.incomplete
+    if buffer.call_count == 0 and incomplete is None:
+        # A missing SDK event cannot prove that the coach was not invoked.
+        # A server-owned pre-model clarification remains visible in terminal
+        # state, but its model-call coverage is conservatively incomplete.
+        incomplete = "model_invocation_unverified"
     if not lifecycle_done:
         incomplete = "lifecycle_not_released"
     for event in tuple(buffer.events):

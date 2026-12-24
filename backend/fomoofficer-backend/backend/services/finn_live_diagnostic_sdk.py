@@ -41,6 +41,53 @@ _CURRENT: ContextVar["DiagnosticCallBuffer | None"] = ContextVar(
 _PURPOSE: ContextVar[str] = ContextVar("finn_live_diagnostic_sdk_purpose", default="unclassified")
 
 
+def _private_key(key: str) -> bool:
+    normalized = re.sub(r"[^a-z0-9]", "", key.casefold())
+    return (
+        key.casefold() in FORBIDDEN_KEYS
+        or normalized in {"authorization", "headers", "cookie", "cookies", "authsid", "sid",
+                          "jwt", "idtoken", "encryptedcontent", "reasoningtext",
+                          "reasoningsummary"}
+        or normalized.startswith(("cookie", "bearer"))
+        or normalized.endswith(("token", "password", "secret", "credential",
+                                "apikey", "privatekey"))
+    )
+
+
+_ASSIGNED_KEY = re.compile(r"[\"']?([A-Za-z][A-Za-z0-9_-]{0,80})[\"']?\s*[:=]")
+
+
+def _private_assignment_in_text(value: str) -> bool:
+    # Tool arguments and tool results are often JSON *strings*. Check that
+    # capture copy as data without altering the provider's original string.
+    def contains_private_key(node: Any) -> bool:
+        if isinstance(node, dict):
+            return any(_private_key(str(key)) or contains_private_key(child)
+                       for key, child in node.items())
+        if isinstance(node, list):
+            return any(contains_private_key(child) for child in node)
+        return False
+
+    current = value
+    for _ in range(3):
+        if len(current.encode("utf-8")) > MAX_EVENT_BYTES:
+            raise ValueError("diagnostic_event_over_budget")
+        if any(_private_key(match.group(1)) for match in _ASSIGNED_KEY.finditer(current)):
+            return True
+        if not current.lstrip().startswith(("{", "[", '"')):
+            return False
+        try:
+            parsed = json.loads(current)
+        except (ValueError, TypeError):
+            return False
+        if contains_private_key(parsed):
+            return True
+        if not isinstance(parsed, str) or parsed == current:
+            return False
+        current = parsed
+    return False
+
+
 def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
     copy = deepcopy(value)
     def project(node: Any) -> Any:
@@ -53,14 +100,14 @@ def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
                 return {"type": "reasoning", "omitted": "opaque_provider_context"}
             result = {}
             for key, child in node.items():
-                if not isinstance(key, str) or key.lower() in FORBIDDEN_KEYS:
+                if not isinstance(key, str) or _private_key(key):
                     raise ValueError("diagnostic_private_field_excluded")
                 result[key] = project(child)
             return result
         elif isinstance(node, (list, tuple)):
             return [project(child) for child in node]
         elif isinstance(node, str):
-            if _CREDENTIAL.search(node) or any(
+            if _CREDENTIAL.search(node) or _private_assignment_in_text(node) or any(
                 secret and len(secret) >= 12 and secret in node
                 for secret in (os.getenv("OPENAI_API_KEY"), os.getenv("JWT_SECRET_KEY"),
                                os.getenv("SECRET_KEY"), os.getenv("DATABASE_URL"))
