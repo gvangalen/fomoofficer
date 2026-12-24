@@ -1,3 +1,9 @@
+## Terminal outcome — ACCEPTED_BOUNDED_RELEASE
+
+Independent QA completed on exact295 with own CI/deploy/remote/public checks, normalTLS20:33:08Z exactidentity, public Portfolio HTML/RSC and all24 referenced assets matching tracked export, exact source/IPA6/installcorrelation. Report SHA256cfeebcb9fe668f7449511876c6c0cfc87540a3d767c3a1bb04e55f5f5de42c7c; aggregatec7c3dd0ad269061911dc5ec873fa92276f8528503951cb0f0539a5b3559a69c3. No active QA remains. No further main/deploy is planned from this completed client goal; release-slot handoff is coordinated with the CFO root after this evidence commit.
+
+Physical UI/keyboard/rotation and coaching content remain outside acceptance. Main295 remains unchanged; no docs-only runtime deploy.
+
 ## Explicit live handoff — immutable295, QA now assigned
 
 MainCI51659317160 all5SUCCESS, backend10087pass38skip/963.40s/firstattempt. Latest AutoDeploy51661771918 SUCCESS. NormalTLS publicproof20:31:25.276277Z backend/frontend bothHTTP200/exact295/productionok/build20:29:40Z, remote main295 and no newer pending applicable deployment. Build6 source/signature/install proof unchanged. Independent QA may now execute the bounded goal below; main/deploy remain frozen until its terminal report and explicit release.

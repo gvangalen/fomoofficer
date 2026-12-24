@@ -1,5 +1,5 @@
 {
-  "recorded_at_utc": "2026-12-24T20:31:44.519003+00:00",
+  "recorded_at_utc": "2026-12-24T20:34:51.896237+00:00",
   "pr": 1806,
   "candidate": "428420667fe26a16efe4f3ab83ce21b6f4339326",
   "pr_ci": {
@@ -25,7 +25,11 @@
     "recorded_at_utc": "2026-12-24T20:31:25.276277+00:00"
   },
   "installation": "success-in-place-version1.0.0-build6",
-  "independent_release_qa": "assigned-pending",
+  "independent_release_qa": {
+    "verdict": "ACCEPTED_BOUNDED_RELEASE",
+    "report_sha256": "cfeebcb9fe668f7449511876c6c0cfc87540a3d767c3a1bb04e55f5f5de42c7c",
+    "proof_sha256": "c7c3dd0ad269061911dc5ec873fa92276f8528503951cb0f0539a5b3559a69c3"
+  },
   "export": "success",
   "binary_independent_qa": "ACCEPTED_LOCAL_ARTIFACT",
   "launch": "success",
@@ -44,5 +48,8 @@
     "skipped": 38,
     "seconds": 963.4,
     "attempt": 1
-  }
+  },
+  "qa_active": false,
+  "physical_ui": "unverified-DeviceHub-unavailable",
+  "cfo_content_acceptance": "not_in_scope-historical_failures_retained"
 }

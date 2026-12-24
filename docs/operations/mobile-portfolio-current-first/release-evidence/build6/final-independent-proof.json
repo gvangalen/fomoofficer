@@ -1,0 +1,376 @@
+{
+  "checked_at_utc": "2026-12-24T20:33:08.270161+00:00",
+  "tls": "curl default verification, no insecure flags",
+  "public": {
+    "/api/health": {
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+          "build_time": "2026-12-24T20:29:40Z"
+        }
+      }
+    },
+    "/build-info.json": {
+      "http": 200,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+        "build_time": "2026-12-24T20:29:40Z"
+      }
+    }
+  },
+  "portfolio_html": {
+    "http": 200,
+    "exact_export_bytes": true,
+    "sha256": "820b14cac4d955cb2d5428bdb57b09812c5337134a6f22318f326df1c212911c"
+  },
+  "portfolio_rsc": {
+    "http": 200,
+    "exact_export_bytes": true,
+    "sha256": "d552fa291d3378390e256b3b733a4ad31535451d3ed6c58b9eb0b486908a4379"
+  },
+  "referenced_assets": [
+    {
+      "path": "/_next/static/chunks/2115-eb84f16c8f59a50e.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "1207554078c8de541e3bea6e2c28e15818be05240d4a4a6f019f16b8318e5391"
+    },
+    {
+      "path": "/_next/static/chunks/2224-bf36a10907c2e5e3.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "64c6cfbe64da1792f09b00965dbe8cbd04c4a32254e90e31ba44e2999491423d"
+    },
+    {
+      "path": "/_next/static/chunks/2359-275cdc5c34f8e6f9.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "5452b351e784a75d63fa8f2d56e74e9d35c56263eebde833808eb648e7e0e5d2"
+    },
+    {
+      "path": "/_next/static/chunks/2577-e5321c998d5e95fa.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "b1423b966869c1ff2065285b8cb75314ce9df75fb6a2627f1258571a1873d26b"
+    },
+    {
+      "path": "/_next/static/chunks/4641-f9a1f0f8abe3c26a.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "b2f14dc6c557096e36d02cddfebe0bce7ef8b71d424cd8a49113f3f5cf819832"
+    },
+    {
+      "path": "/_next/static/chunks/531-149ecc8f7fd35061.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "47eaaf4d50fe5baaa151ef49da0b5aa2c9734078320677e975980e5d9d8629c1"
+    },
+    {
+      "path": "/_next/static/chunks/5655-4ee2991c36644824.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "ce4ce4d19b5ab95186752fc7c51abe77fdbc39a7afeda05cb8598fb106da4189"
+    },
+    {
+      "path": "/_next/static/chunks/6379-ce55a3e3b46e936a.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "a4fe465dc1cc915a3c1d4bdbb1df7cf5e4dbdccf8c47fb4693bfb5fd258fa545"
+    },
+    {
+      "path": "/_next/static/chunks/6478-16c6916d26271ed0.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "404de66b506a29ffde3368fca21fa7074d2c1dc2960b4a17b05477dd896e8869"
+    },
+    {
+      "path": "/_next/static/chunks/6479-ed6a2f67696e70c2.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "96fbb38c292d3de447a9554ed70acb1c1568c2c882d4d98bf7e0fc6fae082935"
+    },
+    {
+      "path": "/_next/static/chunks/7088-52ba5dbdfde86faf.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "6744193f916d59354ed0cdb68e97916cdd484e24be06560554ae7ae63934e257"
+    },
+    {
+      "path": "/_next/static/chunks/7333-2565b245db66bba4.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "cb37bd3c8082d1f2ef1804b09d7828c958bbc5e8663661585b99df0086835e59"
+    },
+    {
+      "path": "/_next/static/chunks/7afcdc1b-6afd26ce3a85c356.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "002ca1254005ed22a66f6ebc532a2b2f7f99e212acdbb5f77b23102f427372c9"
+    },
+    {
+      "path": "/_next/static/chunks/8140-090e34a38931e426.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "9f6320ce819bfb3604b0cc1d69674fb8ac6d74bb5544d7aa6a8a06c413cb97b9"
+    },
+    {
+      "path": "/_next/static/chunks/8179-b054e11fed165b2d.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "1b8f94af003322b05aa41435a50af989fb7fb8b3704d269f79f3061bd7fa6289"
+    },
+    {
+      "path": "/_next/static/chunks/941-dd80ab1de8efbcf6.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "8584fa1f34ac68be5f79000d89c3a7fec74daf1840ada7fc85667f9741d0ce42"
+    },
+    {
+      "path": "/_next/static/chunks/app/(protected)/layout-2474876ecd5390ea.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "34f593e71660dcfd211ede5096541e30b4adb284325c93bb4d6abfe941b902f2"
+    },
+    {
+      "path": "/_next/static/chunks/app/(protected)/portfolio/page-e3b352c2a3137bb4.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "c47a9cfa23adbd35ea4b6b3047f7b2bf693a85bea3224f578405095efae69803"
+    },
+    {
+      "path": "/_next/static/chunks/app/layout-643def4b28e0a114.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "65b64e415795cc792953e360221546ca58e796032e5b941971d2fe8b087f8457"
+    },
+    {
+      "path": "/_next/static/chunks/app/not-found-81010807275ce337.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "6ebd96be2d4a4388705ca552bade18af32ecb46f2e87a5d3732b270db1065ce4"
+    },
+    {
+      "path": "/_next/static/chunks/main-app-3d3ec096ba2b9ad6.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "7a852bffa2c0afaa4d04971975776f96b6db741f0b9adad0d37949df62d991fc"
+    },
+    {
+      "path": "/_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "path": "/_next/static/chunks/webpack-78d67ca8c69ba8a9.js",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "62d8cd00eabd54c32154810a6143d46114d2fecefd8937592427979d97dda066"
+    },
+    {
+      "path": "/_next/static/css/2f865662b7fbb39d.css",
+      "http": 200,
+      "exact_export_bytes": true,
+      "sha256": "ae60eefd5510ee6f60c7c716eab53d8f44b68e7fecc9b4428382276e34c24794"
+    }
+  ],
+  "web_source_chart_first": true,
+  "web_desktop_columns_retained": true,
+  "compiled_order_class_present": true,
+  "remote_main": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+  "tree_matches_reviewed_candidate": true,
+  "github": {
+    "mainRun": {
+      "id": 51659317160,
+      "name": "CI",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+      "created_at": "2026-12-24T20:12:18Z"
+    },
+    "prJobs": [
+      {
+        "id": 159678518831,
+        "name": "frontend-quality",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159678519048,
+        "name": "mobile-quality",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159678519185,
+        "name": "workflow-validation",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159678519188,
+        "name": "backend-tests",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159678519224,
+        "name": "security-baseline",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "deployJobs": [
+      {
+        "id": 159692527661,
+        "name": "deploy",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "latestRuns": [
+      {
+        "id": 51661771918,
+        "name": "Auto Deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+        "created_at": "2026-12-24T20:29:19Z"
+      },
+      {
+        "id": 51659317160,
+        "name": "CI",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+        "created_at": "2026-12-24T20:12:18Z"
+      },
+      {
+        "id": 51659246381,
+        "name": "Auto Deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+        "created_at": "2026-12-24T20:11:50Z"
+      },
+      {
+        "id": 51657539903,
+        "name": "CI",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "428420667fe26a16efe4f3ab83ce21b6f4339326",
+        "created_at": "2026-12-24T20:00:17Z"
+      },
+      {
+        "id": 51656155338,
+        "name": "Auto Deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+        "created_at": "2026-12-24T19:50:29Z"
+      },
+      {
+        "id": 51654187260,
+        "name": "CI",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "fa93a261cfb06a36283fc437fab479acdb472e60",
+        "created_at": "2026-12-24T19:36:51Z"
+      },
+      {
+        "id": 51653481175,
+        "name": "Auto Deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+        "created_at": "2026-12-24T19:32:04Z"
+      },
+      {
+        "id": 51651547017,
+        "name": "Auto Deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "head_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+        "created_at": "2026-12-24T19:18:58Z"
+      },
+      {
+        "id": 51650930278,
+        "name": "CI",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d8bc76544fb45689f285dcf1176289934ffc89f9",
+        "created_at": "2026-12-24T19:14:49Z"
+      },
+      {
+        "id": 51649741319,
+        "name": "CI",
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4421cfa87b8a12f0b9ad12ba7285ff79d21e486a",
+        "created_at": "2026-12-24T19:06:55Z"
+      }
+    ],
+    "mainJobs": [
+      {
+        "id": 159684362626,
+        "name": "backend-tests",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159684363074,
+        "name": "mobile-quality",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159684363098,
+        "name": "security-baseline",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159684363218,
+        "name": "frontend-quality",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 159684363250,
+        "name": "workflow-validation",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "pending_applicable_deploy_checks": {
+    "latest_repo_run_is_expected_successful_deploy": true,
+    "newer_deploy_in_latest_runs": false,
+    "returned_active_run_metadata_no_applicable_newer_deploy": true,
+    "historical_unrelated_queued_metadata_excluded": true
+  },
+  "evidence_hashes": {
+    "/tmp/mobile-1806-unified-goal-qa.md": "3102cb5f6d78f8289fa76bcccdf1651cec65551a8772a9bc0988120a2f058114",
+    "/tmp/mobile-1806-unified-goal-final-qa.md": "86b1e74e2c585df0dc24a2c0287dfb0ff3d6313043738706cb0963f17bdc9adc",
+    "/tmp/mobile-1806-build6-independent-artifact-proof.json": "27cf1d003565f729f0fb753a6627c568d7d3883f9f2a5d967874a8848eb0e3c0",
+    "/tmp/mobile-1806-build6-independent-install-proof.json": "6f190a86302e58e8a7e6007291aaf38ca2f979955d43cf2e33cdd45023c518e1",
+    "/tmp/mobile-1806-merged-source-qa.md": "abb7b7b174b973fd8cfd3f9a5a9e45dba96def54f3cbb0003656223e0a45ba03"
+  }
+}

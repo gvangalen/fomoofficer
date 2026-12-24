@@ -1,3 +1,13 @@
+## PR1806 terminal — ACCEPTED_BOUNDED_RELEASE on295aa0ad4
+
+Finalmain/backend/frontend295aa0ad49149ba05252a28995bdde9d7f0c7c50, fulltreea2cf1dcc exact428. PRCI51657539903/mainCI51659317160 all5SUCCESS; latestAutoDeploy51661771918SUCCESS. Build normalTLS proof20:31:25Z and independent20:33:08Z bothHTTP200/exact295/backendproductionok/build20:29:40Z. Independent publicPortfolioHTML/RSC and all24 referencedassets equal trackedexport; native source/IPA6/installmetadata correlate with finalmain. Verdict ACCEPTED_BOUNDED_RELEASE, reportcfeebcb9fe668f7449511876c6c0cfc87540a3d767c3a1bb04e55f5f5de42c7c, proofc7c3dd0ad269061911dc5ec873fa92276f8528503951cb0f0539a5b3559a69c3.
+
+Signed1.0.0build6 installed in place/launched on the connected iPhone, independently confirmed; unchanged signing/profile26December expiry. DeviceHub UI opening failed, so physical screen/keyboard/rotation remains unverified. No auth/account/protectedrunner/businesswrite/CFOcontent acceptance. All prior initialP2/fix and historical CFO BLOCKED/NOT_ACCEPTED evidence retained. No active QA or further main/deploy from this completed client goal; explicit slot handoff follows this immutable evidence commit. No docs-onlymainpush/deploy.
+
+[Final bounded goal and report](../operations/mobile-portfolio-current-first/release-evidence/build6/final-bounded-qa-goal.md).
+
+---
+
 ## PR1806 live295 — independent bounded release QA assigned
 
 Main/backend/frontend exact295aa0ad49149ba05252a28995bdde9d7f0c7c50. PRCI51657539903/mainCI51659317160 all5SUCCESS, latestAutoDeploy51661771918 SUCCESS; normalTLS publicproof20:31:25.276277Z bothHTTP200/exact295/backendproductionok/build20:29:40Z, no newer pending applicable deploy. Wholemain tree equals tested428/a2cf1dcc. Signed build6 installed/launched and artifact/install/mergedcomposition independently accepted within bounds. Active goal in release-evidence/build6/final-bounded-qa-goal.md now handed to existingQA; verdict pending, main/deploy still frozen. No accounts/auth/runner/business/CFO coaching or physical-screen acceptance is part of this bounded evaluation; earlier CFO failures remain separate.
