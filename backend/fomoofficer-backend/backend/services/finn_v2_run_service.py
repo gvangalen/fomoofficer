@@ -7185,7 +7185,6 @@ class FinnV2RunService:
         result = await FinnResponsesFrontDoor(
             client=openai_client.async_client, session_factory=async_session_factory,
             user_id=user_id, run_id=run_id, model_led_coach=True,
-            conversation_id=conversation_id,
         ).run(
             message=message, instructions="", conversation_context=context,
             verified_asset=None, previous_response=previous, locale=locale,

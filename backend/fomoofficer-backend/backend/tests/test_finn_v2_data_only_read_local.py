@@ -963,9 +963,9 @@ def test_persisted_owner_history_is_context_only_before_fresh_read(monkeypatch):
 
     captured = []
 
-    class Front:
-        def __init__(self, **kwargs): pass
-
+    # Exercise the real constructor contract; only the provider-facing run
+    # is replaced, so an unsupported factory keyword cannot be hidden.
+    class Front(FinnResponsesFrontDoor):
         async def run(self, **kwargs):
             captured.append(kwargs)
             return FinnResponsesFrontDoorResult(
