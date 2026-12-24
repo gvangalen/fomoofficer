@@ -1,5 +1,5 @@
 {
-  "recorded_at_utc": "2026-12-24T20:13:23.521469+00:00",
+  "recorded_at_utc": "2026-12-24T20:30:01.011439+00:00",
   "pr": 1806,
   "candidate": "428420667fe26a16efe4f3ab83ce21b6f4339326",
   "pr_ci": {
@@ -12,9 +12,12 @@
   "merge": "success",
   "main_ci": {
     "run": 51659317160,
+    "state": "success"
+  },
+  "deploy": {
+    "run": 51661771918,
     "state": "running"
   },
-  "deploy": "pending",
   "public_identity": "pending",
   "installation": "success-in-place-version1.0.0-build6",
   "independent_release_qa": "pending",
