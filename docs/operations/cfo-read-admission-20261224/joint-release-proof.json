@@ -1,0 +1,36 @@
+{
+  "main_sha": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3",
+  "candidate_sha": "a7a4c6b936afe2afcd5ed4fb3f4a33578914e375",
+  "full_tree": "5699c65679ba45fe667a2ad393a9e8c9dcc49057",
+  "tree_equal": true,
+  "pr_ci": {
+    "1803": {
+      "run": 51618156973,
+      "conclusion": "success"
+    },
+    "1804": {
+      "run": 51617838005,
+      "conclusion": "success"
+    }
+  },
+  "intermediate_ui_main_ci": {
+    "run": 51621299206,
+    "conclusion": "cancelled"
+  },
+  "main_ci": {
+    "run": 51621433597,
+    "conclusion": "success",
+    "jobs_passed": 5,
+    "backend_passed": 10087,
+    "backend_skipped": 38,
+    "backend_seconds": 701.9,
+    "backend_attempt": 1,
+    "provider_ci_steps": "skipped; real-provider local18 evidence remains separate"
+  },
+  "default_deploy": {
+    "run": 51623565565,
+    "status": "in_progress"
+  },
+  "qa_activation": "pending",
+  "live_qa": "not_started"
+}

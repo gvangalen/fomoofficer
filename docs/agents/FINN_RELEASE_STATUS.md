@@ -1,9 +1,9 @@
-## Current measured release — PR1803 joint release (main CI pending)
+## Current measured release — PR1803 joint release (default deploy running)
 
 - Definitive main: `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`.
 - Frozen candidate: `a7a4c6b936afe2afcd5ed4fb3f4a33578914e375`; full final-main tree is exactly equal: `5699c65679ba45fe667a2ad393a9e8c9dcc49057`.
 - PR1803 CI51618156973 and PR1804 CI51617838005: all five jobs SUCCESS. Intermediate UI main CI51621299206 was CANCELLED before deploy.
-- Main CI and last default/activation deployments remain pending. No new live or coaching acceptance claim.
+- Main CI51621433597: all five SUCCESS; backend10087passed/38unchanged skips/701.90s first attempt. Default AutoDeploy51623565565 is running; QA activation remains pending. No new live or coaching acceptance claim.
 - One main/deploy freeze is held through final deployment identity and independent full unchanged14+4 QA. The new route remains QA-only; no ordinary-user rollout.
 - Prepared goal: `docs/operations/cfo-read-admission-20261224/live-qa-goal.md`. It is not active until final public-SHA proof and explicit handoff.
 - Earlier live P0 route/evidence failure and all historical red results remain retained below.
