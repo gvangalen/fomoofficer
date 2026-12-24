@@ -40,7 +40,31 @@
     "seconds": 960.16,
     "retry_used": false
   },
-  "live_qa": "immutable handoff ready; same independent QA owns original P0 and full14+4",
+  "live_qa": {
+    "status": "TERMINAL BLOCKED/UNTESTED",
+    "auth_preflight_run": 51602980377,
+    "auth_artifact_sha256": "9b299d4cc52834fcca6fc37ef03c935eb956b63e569cc8938f7945b5d67b4b81",
+    "active_auth_http": 200,
+    "revoked_reuse_http": 401,
+    "business_fixture_writes": 0,
+    "content_verdict": "not_measured",
+    "provenance_run": 51603588463,
+    "full_14_plus_4": "not_started",
+    "retained_preflight_origin_error": "manifest_key51603131667 denied before protected connection; corrected allowlisted51603309537 success",
+    "provenance_result": "qa_read_evidence_route_unverified",
+    "planned": 1,
+    "attempted": 1,
+    "completed": 1,
+    "encrypted_bytes": 0,
+    "polling_sse_equal": true,
+    "effects": {
+      "unchanged": true,
+      "table_count": 66
+    },
+    "route_predicate": "unknown; sanitized fields not available",
+    "artifact_sha256": "9bcfc0b18911ee3a37147b054630d67a96c956d728f95d861bff62b2481abe26",
+    "report_sha256": "49eaa745ddf051ced474a779921db76cbdd413092abf8d27b082c8cb0e2d20d8"
+  },
   "main_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
   "main_tree_equals_candidate": true,
   "main_ci": {
