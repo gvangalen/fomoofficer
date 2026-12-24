@@ -19,6 +19,7 @@ from backend.services.finn_v2_responses_tool_catalog import (
 from backend.services.provider_data_policy import minimize_provider_tool_payload
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_turn_contract import requests_comparison
+from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
 
 
 logger = logging.getLogger(__name__)
@@ -489,6 +490,7 @@ class FinnResponsesLoop:
             # Do not log the event, provider text, exception body or credentials.
             logger.warning("FINN private observation not retained type=%s", type(exc).__name__)
 
+    @with_capture_purpose("coach_main")
     async def run(
         self,
         *,
@@ -1559,6 +1561,7 @@ class FinnResponsesLoop:
                 )
         raise FinnResponsesError("responses_tool_round_limit")
 
+    @with_capture_purpose("coach_main")
     async def run_data_only_read(
         self, *, message: str, prior_visible_turns: tuple[dict[str, str], ...] = (),
         workspace_context: dict[str, Any] | None = None,

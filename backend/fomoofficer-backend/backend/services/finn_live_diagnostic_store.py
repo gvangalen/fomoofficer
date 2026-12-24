@@ -1,0 +1,436 @@
+"""Ephemeral encrypted evidence for three owner-consented FINN runs.
+
+No plaintext model request, result, tool output or answer is stored here.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import secrets
+from datetime import datetime, timezone
+from functools import lru_cache
+from hashlib import sha256
+from typing import Any
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+from backend.services.finn_live_diagnostic_contract import (
+    MAX_RUNS, activation_seconds, eligible_owner, enabled, lease_seconds, recipient_public_key,
+    session_key, source_sha,
+)
+
+
+MAX_EVENT_BYTES = 512 * 1024
+MAX_EVENTS_PER_RUN = 96
+MAX_RUN_BYTES = 2 * 1024 * 1024
+MAX_LEASE_BYTES = 6 * 1024 * 1024
+_START = """
+if redis.call('EXISTS', KEYS[1]) ~= 0 then return 0 end
+local spent = redis.call('GET', KEYS[3])
+if spent and tonumber(spent) >= tonumber(ARGV[3]) then return 0 end
+if not spent then redis.call('SET', KEYS[3], 0, 'EX', tonumber(ARGV[2])) end
+redis.call('SET', KEYS[1], ARGV[4], 'EX', tonumber(ARGV[1]))
+redis.call('SET', KEYS[2], ARGV[5], 'EX', tonumber(ARGV[1]))
+return 1
+"""
+_CLAIM = """
+local raw = redis.call('GET', KEYS[1])
+if not raw then return 0 end
+local lease = cjson.decode(raw)
+if lease.stopped == true then return 0 end
+if lease.owner_id ~= tonumber(ARGV[1]) or lease.session_id ~= ARGV[2] then return 0 end
+if lease.conversation_id ~= cjson.null and lease.conversation_id ~= ARGV[3] then return 0 end
+if lease.conversation_id == cjson.null then lease.conversation_id = ARGV[3] end
+for _, old in ipairs(lease.run_ids) do
+  if old == ARGV[4] then return 2 end
+end
+if #lease.run_ids >= tonumber(ARGV[5]) then return 0 end
+local spent = redis.call('GET', KEYS[3])
+if not spent or tonumber(spent) >= tonumber(ARGV[5]) then return 0 end
+table.insert(lease.run_ids, ARGV[4])
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 1 then return 0 end
+redis.call('SET', KEYS[1], cjson.encode(lease), 'EX', ttl)
+redis.call('INCR', KEYS[3])
+redis.call('SET', KEYS[2], cjson.encode({lease_id=lease.lease_id,owner_id=lease.owner_id,
+  session_id=lease.session_id,conversation_id=lease.conversation_id,
+  run_id=ARGV[4],recipient_fingerprint=lease.recipient_fingerprint,
+  source_sha=lease.source_sha,byte_count=0}), 'EX', ttl)
+return 1
+"""
+_STOP = """
+local raw = redis.call('GET', KEYS[1])
+if not raw then return 0 end
+local lease = cjson.decode(raw)
+if lease.owner_id ~= tonumber(ARGV[1]) or lease.session_id ~= ARGV[2] then return 0 end
+lease.stopped = true
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 1 then return 0 end
+redis.call('SET', KEYS[1], cjson.encode(lease), 'EX', ttl)
+return 1
+"""
+_APPEND = """
+local raw = redis.call('GET', KEYS[1])
+if not raw then return 0 end
+local row = cjson.decode(raw)
+local lease_raw = redis.call('GET', KEYS[3])
+if not lease_raw then return 0 end
+local lease = cjson.decode(lease_raw)
+if row.owner_id ~= tonumber(ARGV[1]) or row.conversation_id ~= ARGV[2]
+   or row.run_id ~= ARGV[3] or row.lease_id ~= ARGV[4] then return 0 end
+if lease.lease_id ~= row.lease_id or lease.owner_id ~= row.owner_id
+   or lease.session_id ~= row.session_id or lease.stopped == true
+   or lease.source_sha ~= row.source_sha then return 0 end
+if redis.call('LLEN', KEYS[2]) >= tonumber(ARGV[5]) then return -1 end
+if ARGV[9] == 'client_receipt' and (row.receipt_count or 0) >= 2 then return -1 end
+local size = string.len(ARGV[6])
+if (row.byte_count or 0) + size > tonumber(ARGV[7])
+   or (lease.byte_count or 0) + size > tonumber(ARGV[8]) then return -1 end
+local ttl = redis.call('TTL', KEYS[1])
+local lease_ttl = redis.call('TTL', KEYS[3])
+if ttl < 1 or lease_ttl < 1 then return 0 end
+redis.call('RPUSH', KEYS[2], ARGV[6])
+redis.call('EXPIRE', KEYS[2], ttl)
+row.byte_count = (row.byte_count or 0) + size
+if ARGV[9] == 'client_receipt' then row.receipt_count = (row.receipt_count or 0) + 1 end
+if ARGV[9] == 'api_entry' then row.api_entry_count = (row.api_entry_count or 0) + 1 end
+if ARGV[9] == 'capture_summary' then row.summary_count = (row.summary_count or 0) + 1 end
+lease.byte_count = (lease.byte_count or 0) + size
+redis.call('SET', KEYS[1], cjson.encode(row), 'EX', ttl)
+redis.call('SET', KEYS[3], cjson.encode(lease), 'EX', lease_ttl)
+return 1
+"""
+_FINALIZE = """
+local raw = redis.call('GET', KEYS[1])
+local lease_raw = redis.call('GET', KEYS[2])
+if not raw or not lease_raw then return 0 end
+local row = cjson.decode(raw)
+local lease = cjson.decode(lease_raw)
+if row.owner_id ~= tonumber(ARGV[1]) or row.conversation_id ~= ARGV[2]
+   or row.run_id ~= ARGV[3] or row.lease_id ~= ARGV[4]
+   or lease.lease_id ~= row.lease_id or lease.stopped == true then return 0 end
+local ttl = redis.call('TTL', KEYS[1])
+if ttl < 1 then return 0 end
+row.capture_status = ARGV[5]
+redis.call('SET', KEYS[1], cjson.encode(row), 'EX', ttl)
+return 1
+"""
+
+
+@lru_cache(maxsize=1)
+def _redis():
+    import redis.asyncio as redis
+    url = os.getenv("REDIS_URL") or os.getenv("CELERY_BROKER_URL")
+    if not url:
+        raise RuntimeError("diagnostic_redis_unavailable")
+    return redis.from_url(url, socket_connect_timeout=1, socket_timeout=1)
+
+
+def _run_key(run_id: str) -> str:
+    return f"finn:live-diagnostic:v1:run:{run_id}"
+
+
+def _events_key(run_id: str) -> str:
+    return f"finn:live-diagnostic:v1:events:{run_id}"
+
+
+def _quota_key(owner_id: int) -> str:
+    return f"finn:live-diagnostic:v1:quota:{owner_id}"
+
+
+def _index_key(lease_ref: str) -> str:
+    return f"finn:live-diagnostic:v1:index:{lease_ref}"
+
+
+def recipient_fingerprint() -> str | None:
+    key = recipient_public_key()
+    return sha256(key).hexdigest() if key is not None else None
+
+
+def encrypt_event(event: dict[str, Any], *, run_id: str,
+                  lease_id: str, sequence: int,
+                  forbidden_values: tuple[str, ...] = ()) -> str:
+    from backend.services.finn_live_diagnostic_sdk import _safe_json
+    event = _safe_json(event, forbidden_values=forbidden_values)
+    plain = json.dumps(event, ensure_ascii=False, allow_nan=False,
+                       separators=(",", ":")).encode("utf-8")
+    if not plain or len(plain) > MAX_EVENT_BYTES:
+        raise ValueError("diagnostic_event_over_budget")
+    key_bytes = recipient_public_key()
+    if key_bytes is None:
+        raise ValueError("diagnostic_recipient_unavailable")
+    ephemeral = X25519PrivateKey.generate()
+    shared = ephemeral.exchange(X25519PublicKey.from_public_bytes(key_bytes))
+    key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None,
+               info=b"finn-live-diagnostic-v1").derive(shared)
+    nonce = secrets.token_bytes(12)
+    fingerprint = sha256(key_bytes).hexdigest()
+    aad = f"{run_id}:{lease_id}:{sequence}:{fingerprint}".encode("utf-8")
+    cipher = AESGCM(key).encrypt(nonce, plain, aad)
+    return json.dumps({
+        "version": 1,
+        "ephemeral_public_key": base64.b64encode(ephemeral.public_key().public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )).decode("ascii"),
+        "nonce": base64.b64encode(nonce).decode("ascii"),
+        "ciphertext": base64.b64encode(cipher).decode("ascii"),
+        "recipient_fingerprint": fingerprint,
+        "run_id": run_id,
+        "lease_id": lease_id,
+        "sequence": sequence,
+    }, separators=(",", ":"))
+
+
+async def start_lease(*, owner_id: int, session_id: str) -> str | None:
+    fingerprint = recipient_fingerprint()
+    ttl = lease_seconds()
+    release = source_sha()
+    if fingerprint is None or release is None or ttl < 1:
+        return None
+    lease_id = secrets.token_urlsafe(24)
+    row = {"lease_id": lease_id, "owner_id": owner_id, "session_id": session_id,
+           "conversation_id": None, "run_ids": [], "recipient_fingerprint": fingerprint,
+           "source_sha": release, "stopped": False, "byte_count": 0}
+    index = {"owner_id": owner_id, "session_id": session_id,
+             "lease_id": lease_id, "source_sha": release,
+             "recipient_fingerprint": fingerprint}
+    admitted = await _redis().eval(
+        _START, 3, session_key(owner_id, session_id), _index_key(lease_id),
+        _quota_key(owner_id), ttl, activation_seconds(), MAX_RUNS,
+        json.dumps(row, separators=(",", ":")),
+        json.dumps(index, separators=(",", ":")),
+    )
+    if admitted:
+        return lease_id
+    existing = await lease_for_session(owner_id=owner_id, session_id=session_id)
+    return existing["lease_id"] if existing is not None and not existing.get("stopped") else None
+
+
+async def stop_lease(*, owner_id: int, session_id: str) -> bool:
+    return bool(await _redis().eval(_STOP, 1, session_key(owner_id, session_id),
+                                    owner_id, session_id))
+
+
+async def lease_for_session(*, owner_id: int, session_id: str) -> dict[str, Any] | None:
+    raw = await _redis().get(session_key(owner_id, session_id))
+    if not raw:
+        return None
+    row = json.loads(raw)
+    if (row.get("owner_id") != owner_id or row.get("session_id") != session_id
+            or not isinstance(row.get("lease_id"), str)
+            or not isinstance(row.get("run_ids"), list)
+            or row.get("stopped") is True
+            or row.get("source_sha") != source_sha()
+            or row.get("recipient_fingerprint") != recipient_fingerprint()):
+        return None
+    return row
+
+
+async def claim_run(*, owner_id: int, session_id: str,
+                    conversation_id: str, run_id: str) -> str | None:
+    if not enabled() or not await session_active(owner_id=owner_id, session_id=session_id):
+        return None
+    key = session_key(owner_id, session_id)
+    result = await _redis().eval(_CLAIM, 3, key, _run_key(run_id), _quota_key(owner_id),
+                                 owner_id, session_id, conversation_id, run_id, MAX_RUNS)
+    if result not in (1, 2):
+        return None
+    row = await _redis().get(_run_key(run_id))
+    if row is None:
+        return None
+    parsed = json.loads(row)
+    return parsed.get("lease_id") if isinstance(parsed.get("lease_id"), str) else None
+
+
+async def run_binding(*, owner_id: int, conversation_id: str,
+                      run_id: str, lease_id: str) -> dict[str, Any] | None:
+    raw = await _redis().get(_run_key(run_id))
+    if not raw:
+        return None
+    row = json.loads(raw)
+    if (row.get("owner_id") != owner_id or row.get("conversation_id") != conversation_id
+            or row.get("run_id") != run_id or row.get("lease_id") != lease_id
+            or row.get("recipient_fingerprint") != recipient_fingerprint()
+            or row.get("source_sha") != source_sha()):
+        return None
+    return row
+
+
+async def lookup_run_binding(*, owner_id: int, conversation_id: str,
+                             run_id: str) -> dict[str, Any] | None:
+    if not enabled():
+        return None
+    raw = await _redis().get(_run_key(run_id))
+    if not raw:
+        return None
+    row = json.loads(raw)
+    if (row.get("owner_id") != owner_id or row.get("conversation_id") != conversation_id
+            or row.get("run_id") != run_id or not isinstance(row.get("lease_id"), str)
+            or not isinstance(row.get("session_id"), str)
+            or row.get("source_sha") != source_sha()):
+        return None
+    lease = await lease_for_session(owner_id=owner_id, session_id=row["session_id"])
+    if (lease is None or lease.get("lease_id") != row["lease_id"]
+            or lease.get("conversation_id") != conversation_id
+            or run_id not in lease.get("run_ids", ())):
+        return None
+    if not await session_active(owner_id=owner_id, session_id=row["session_id"]):
+        return None
+    return await run_binding(owner_id=owner_id, conversation_id=conversation_id,
+                             run_id=run_id, lease_id=row["lease_id"])
+
+
+async def session_active(*, owner_id: int, session_id: str) -> bool:
+    """Use the same persisted SID owner and revocation boundary as ordinary auth."""
+    from sqlalchemy import select
+    from backend.infrastructure.database import async_session_factory
+    from backend.infrastructure.models import AuthRefreshSession, User
+
+    async with async_session_factory() as session:
+        result = await session.execute(
+            select(AuthRefreshSession.jti, User.role, User.is_active,
+                   User.email_verified_at, User.email)
+            .join(User, User.id == AuthRefreshSession.user_id)
+            .where(AuthRefreshSession.jti == session_id,
+                   AuthRefreshSession.user_id == owner_id,
+                   AuthRefreshSession.revoked_at.is_(None),
+                   AuthRefreshSession.rotated_at.is_(None),
+                   AuthRefreshSession.expires_at > datetime.now(timezone.utc).replace(tzinfo=None),
+                   User.role == "user", User.is_active.is_(True),
+                   User.email_verified_at.is_not(None))
+        )
+        row = result.one_or_none()
+        return row is not None and eligible_owner(
+            owner_id=owner_id, role=row.role, active=row.is_active,
+            verified=row.email_verified_at is not None, email=row.email,
+        )
+
+
+async def append_event(event: dict[str, Any], *, owner_id: int,
+                       conversation_id: str, run_id: str, lease_id: str) -> bool:
+    if not enabled():
+        return False
+    binding = await run_binding(owner_id=owner_id, conversation_id=conversation_id,
+                                run_id=run_id, lease_id=lease_id)
+    if binding is None:
+        return False
+    if not await session_active(owner_id=owner_id, session_id=binding["session_id"]):
+        return False
+    encrypted = encrypt_event(event, run_id=run_id,
+                              lease_id=lease_id, sequence=secrets.randbits(64),
+                              forbidden_values=(binding["session_id"],))
+    return (await _redis().eval(
+        _APPEND, 3, _run_key(run_id), _events_key(run_id),
+        session_key(owner_id, binding["session_id"]), owner_id,
+        conversation_id, run_id, lease_id, MAX_EVENTS_PER_RUN, encrypted,
+        MAX_RUN_BYTES, MAX_LEASE_BYTES, str(event.get("kind") or ""),
+    )) == 1
+
+
+async def finalize_run(*, owner_id: int, conversation_id: str,
+                       run_id: str, lease_id: str, complete: bool) -> bool:
+    binding = await run_binding(owner_id=owner_id, conversation_id=conversation_id,
+                                run_id=run_id, lease_id=lease_id)
+    if binding is None:
+        return False
+    if not await session_active(owner_id=owner_id, session_id=binding["session_id"]):
+        return False
+    return (await _redis().eval(
+        _FINALIZE, 2, _run_key(run_id), session_key(owner_id, binding["session_id"]),
+        owner_id, conversation_id, run_id, lease_id,
+        "complete" if complete else "incomplete",
+    )) == 1
+
+
+async def export_snapshot(*, lease_ref: str, expected_source_sha: str,
+                          expected_recipient_fingerprint: str) -> dict[str, Any]:
+    """Protected QA transport reads one exact encrypted lease, never an owner scan."""
+    if (not re.fullmatch(r"[A-Za-z0-9_-]{32}", lease_ref)
+            or not re.fullmatch(r"[0-9a-f]{40}", expected_source_sha)
+            or not re.fullmatch(r"[0-9a-f]{64}", expected_recipient_fingerprint)):
+        raise ValueError("diagnostic_export_reference_invalid")
+    raw_index = await _redis().get(_index_key(lease_ref))
+    if not raw_index:
+        raise ValueError("diagnostic_export_expired")
+    index = json.loads(raw_index)
+    owner_id = index.get("owner_id")
+    sid = index.get("session_id")
+    if (type(owner_id) is not int or owner_id <= 0 or not isinstance(sid, str)
+            or not sid or index.get("lease_id") != lease_ref
+            or index.get("source_sha") != expected_source_sha
+            or index.get("recipient_fingerprint") != expected_recipient_fingerprint
+            or expected_source_sha != source_sha()
+            or expected_recipient_fingerprint != recipient_fingerprint()):
+        raise ValueError("diagnostic_export_binding_invalid")
+    raw_lease = await _redis().get(session_key(owner_id, sid))
+    if not raw_lease or not await session_active(owner_id=owner_id, session_id=sid):
+        raise ValueError("diagnostic_export_owner_unavailable")
+    lease = json.loads(raw_lease)
+    run_ids = lease.get("run_ids")
+    conversation_id = lease.get("conversation_id")
+    if (lease.get("lease_id") != lease_ref or lease.get("owner_id") != owner_id
+            or lease.get("session_id") != sid
+            or lease.get("source_sha") != expected_source_sha
+            or lease.get("recipient_fingerprint") != expected_recipient_fingerprint
+            or not isinstance(run_ids, list) or len(run_ids) > MAX_RUNS
+            or len(set(run_ids)) != len(run_ids)
+            or (run_ids and not isinstance(conversation_id, str))):
+        raise ValueError("diagnostic_export_lease_invalid")
+    runs = []
+    total_bytes = 0
+    for run_id in run_ids:
+        if not isinstance(run_id, str) or not re.fullmatch(r"finn-v2-run-[0-9a-f]{32}", run_id):
+            raise ValueError("diagnostic_export_run_invalid")
+        raw_run = await _redis().get(_run_key(run_id))
+        if not raw_run:
+            raise ValueError("diagnostic_export_run_expired")
+        row = json.loads(raw_run)
+        if (row.get("run_id") != run_id or row.get("owner_id") != owner_id
+                or row.get("session_id") != sid
+                or row.get("conversation_id") != conversation_id
+                or row.get("lease_id") != lease_ref
+                or row.get("source_sha") != expected_source_sha
+                or row.get("recipient_fingerprint") != expected_recipient_fingerprint):
+            raise ValueError("diagnostic_export_run_binding_invalid")
+        records = await _redis().lrange(_events_key(run_id), 0, MAX_EVENTS_PER_RUN)
+        if len(records) > MAX_EVENTS_PER_RUN:
+            raise ValueError("diagnostic_export_event_count_invalid")
+        encoded = []
+        for raw in records:
+            total_bytes += len(raw)
+            if total_bytes > MAX_LEASE_BYTES:
+                raise ValueError("diagnostic_export_over_budget")
+            envelope = json.loads(raw)
+            if (envelope.get("run_id") != run_id
+                    or envelope.get("lease_id") != lease_ref
+                    or envelope.get("recipient_fingerprint") != expected_recipient_fingerprint):
+                raise ValueError("diagnostic_export_record_invalid")
+            encoded.append(raw.decode("utf-8"))
+        chain_complete = (row.get("capture_status") == "complete"
+                          and type(row.get("api_entry_count")) is int
+                          and row["api_entry_count"] == 1
+                          and type(row.get("summary_count")) is int
+                          and row["summary_count"] == 1
+                          and type(row.get("receipt_count")) is int
+                          and row["receipt_count"] >= 1)
+        runs.append({"run_id": run_id,
+                     "capture_status": "complete" if chain_complete else "incomplete",
+                     "record_count": len(encoded),
+                     "receipt_count": row.get("receipt_count", 0),
+                     "ciphertext_records": encoded})
+    return {"version": 1, "lease_reference": lease_ref,
+            "source_sha": expected_source_sha,
+            "recipient_fingerprint": expected_recipient_fingerprint,
+            "run_count": len(runs),
+            "event_count": sum(run["record_count"] for run in runs),
+            "capture_status": "complete" if runs and all(
+                run["capture_status"] == "complete" and run["record_count"] > 0
+                for run in runs) else "incomplete",
+            "runs": runs}

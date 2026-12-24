@@ -1,3 +1,15 @@
+# Active diagnostic-only release — complete local gates, CI/deploy pending
+
+Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). No coaching, prompt, model, tool, question-selection, feedback or answer-template repair belongs to this batch. The coordinated base is definitive main295aa0ad49149ba05252a28995bdde9d7f0c7c50 (PR1806); its mobile/Portfolio source and evidence are retained. The integrated backend tree be3b8e9d799758424c4ba0b2291af7713e85acab is identical to independently source-cleared and locally tested322eb6546. One diagnostic release candidate is being prepared; no new deployment or live question has occurred.
+
+Measured local gates: complete canonical backend10130 passed/35 existing skips/541.89s/exit0; real-provider worker action matrix18/18 with zero Live bots or broker orders; owning222 tests, independent pool/contract/gateway29 and Ops55; all seven frontend gates including61 i18n/171 commands/14 proposals/audit0/build. Real Redis7.2.17 synthetic Lua quota/stop/TTL parity also passed separately. [Measured gate hashes](../operations/cfo-live-diagnostic-chain-20261224/local-gates.json).
+
+Independent local UI3: technical chain3/3 complete, six SDK calls and24 encrypted events, normal login and genuine DOM receipts. Content remains NOT_ACCEPTED: in turns1/2 the retained visible model answer differs from server publication; turn2 loses its requested swing/4H-profile comparison. Turn3 is semantically intact. The first proven break is exchange→serverterminal; exact function is unproven. This is local evidence, not production acceptance, and the coaching defect is deliberately unchanged. Prior incomplete/failed attempts remain retained; none was renamed green.
+
+Main/deploy slot is now reserved for this diagnostic batch through exact CI, last AutoDeploy, diagnostic-only bounded Operations activation, matching public SHA and the same independent QA's three ordinary live UI questions. READ canary off, no protected fixture/holdout/14+4 run, no business/order/confirmation writes. QA alone owns private recipient/decryption and the ciphertext export workflow. Build only verifies deployment identity/availability after release. Do not deploy or change the candidate during official QA; no automatic follow-up repair or matrix is authorized by its verdict.
+
+---
+
 ## PR1806 unified native Portfolio summary — local checks complete, not deployed
 
 Active user scope: finish the chart-first Portfolio release and iPhone installation, with the latest requested cohesive target/CFO/cash redesign included. Current main/public identity was last verified as20539c33345bed57cce20f1d008d968e206531d1; no merge or deployment from this task yet. The earlier fa93 CI51654187260 succeeded but is superseded by the new design. Build5 installed/launched is also only an interim artifact.
@@ -30249,4 +30261,8 @@ measured typecheck/152commands/13proposals/audit0/build-export baseline.
 No protected production QA is active for this local CFO batch; existing QA
 Agent is reserved for the other release and will not be reassigned concurrently.
 All prior failure and scope limits remain unchanged.
+
+## Ordinary UI three-turn diagnosis — isolated implementation in review
+
+The requested diagnostic chain is being built on the isolated `codex/cfo-live-diagnostic-chain-20261224` branch from backend baseline `20539c33345bed57cce20f1d008d968e206531d1`. It records at most three owner-consented ordinary USER turns from a reserved test-domain account, only during a default-off Ops window. The owner, active SID, conversation, run and recipient are rechecked before encrypted private evidence is written. Visible SDK requests and responses, source/tool trace, terminal state, rendered answer and feedback subject are distinct observations; opaque provider reasoning, credentials and auth SID are excluded. Capture failures mark the evidence incomplete and do not rewrite FINN answers. No production activation, protected export, provider run or content acceptance has been performed on this branch. Root owns integration, release and independent live QA after source review and full gates.
 

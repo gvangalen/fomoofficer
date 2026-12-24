@@ -1,6 +1,6 @@
 1:"$Sreact.fragment"
-9:I[42194,[],""]
-:HL["/_next/static/css/2f865662b7fbb39d.css","style"]
+9:I[57150,[],""]
+:HL["/_next/static/css/43ac4db80b127ed1.css","style"]
 :HL["/_next/static/css/19c9db1a3af975a5.css","style"]
 2:T1488,
 (function () {
@@ -131,21 +131,21 @@
     if (shouldRecover(reason)) clearStaleApp(reason);
     else recoverMixedDeploy(reason);
   });
-})();0:{"P":null,"b":"static-export","p":"","c":["","strategy"],"i":false,"f":[[["",{"children":["(protected)",{"children":["strategy",{"children":["__PAGE__",{}]}]}]},"$undefined","$undefined",true],["",["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/2f865662b7fbb39d.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"nl","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$2"}}],"$L3"]}],"$L4"]}]]}],{"children":["(protected)","$L5",{"children":["strategy","$L6",{"children":["__PAGE__","$L7",{},null,false]},null,false]},null,false]},null,false],"$L8",false]],"m":"$undefined","G":["$9",[]],"s":false,"S":true}
-b:I[67243,["5655","static/chunks/5655-4ee2991c36644824.js","7088","static/chunks/7088-52ba5dbdfde86faf.js","2115","static/chunks/2115-eb84f16c8f59a50e.js","8179","static/chunks/8179-b054e11fed165b2d.js","4641","static/chunks/4641-f9a1f0f8abe3c26a.js","7177","static/chunks/app/layout-643def4b28e0a114.js"],"default"]
-c:I[15102,["5655","static/chunks/5655-4ee2991c36644824.js","7088","static/chunks/7088-52ba5dbdfde86faf.js","2115","static/chunks/2115-eb84f16c8f59a50e.js","8179","static/chunks/8179-b054e11fed165b2d.js","4641","static/chunks/4641-f9a1f0f8abe3c26a.js","7177","static/chunks/app/layout-643def4b28e0a114.js"],"default"]
-d:I[46842,[],""]
-e:I[4152,[],""]
-f:I[84077,["6479","static/chunks/6479-ed6a2f67696e70c2.js","2115","static/chunks/2115-eb84f16c8f59a50e.js","4345","static/chunks/app/not-found-81010807275ce337.js"],"default"]
-10:I[13569,["5655","static/chunks/5655-4ee2991c36644824.js","7088","static/chunks/7088-52ba5dbdfde86faf.js","2115","static/chunks/2115-eb84f16c8f59a50e.js","8179","static/chunks/8179-b054e11fed165b2d.js","4641","static/chunks/4641-f9a1f0f8abe3c26a.js","7177","static/chunks/app/layout-643def4b28e0a114.js"],"default"]
-11:I[65649,[],"ClientSegmentRoot"]
-12:I[22017,["6479","static/chunks/6479-ed6a2f67696e70c2.js","5655","static/chunks/5655-4ee2991c36644824.js","7088","static/chunks/7088-52ba5dbdfde86faf.js","941","static/chunks/941-dd80ab1de8efbcf6.js","2115","static/chunks/2115-eb84f16c8f59a50e.js","8179","static/chunks/8179-b054e11fed165b2d.js","531","static/chunks/531-149ecc8f7fd35061.js","4641","static/chunks/4641-f9a1f0f8abe3c26a.js","7333","static/chunks/7333-2565b245db66bba4.js","8140","static/chunks/8140-090e34a38931e426.js","2359","static/chunks/2359-275cdc5c34f8e6f9.js","2224","static/chunks/2224-bf36a10907c2e5e3.js","4163","static/chunks/app/(protected)/layout-2474876ecd5390ea.js"],"default"]
-14:I[53531,[],"ClientPageRoot"]
-15:I[25387,["6479","static/chunks/6479-ed6a2f67696e70c2.js","5655","static/chunks/5655-4ee2991c36644824.js","8545","static/chunks/8545-39c00d2912aaedae.js","2115","static/chunks/2115-eb84f16c8f59a50e.js","8179","static/chunks/8179-b054e11fed165b2d.js","531","static/chunks/531-149ecc8f7fd35061.js","2929","static/chunks/2929-2426d69f258b4e63.js","9459","static/chunks/9459-baad5a4664a501c3.js","1315","static/chunks/1315-249bc3057bd7f57c.js","7428","static/chunks/7428-5a3f9f7f2cc70cfa.js","9663","static/chunks/9663-f76de1444c7478f0.js","3944","static/chunks/app/(protected)/strategy/page-dae1e0c50b764fda.js"],"default"]
-18:I[41235,[],"OutletBoundary"]
-1a:I[44738,[],"AsyncMetadataOutlet"]
-1c:I[41235,[],"ViewportBoundary"]
-1e:I[41235,[],"MetadataBoundary"]
+})();0:{"P":null,"b":"static-export","p":"","c":["","strategy"],"i":false,"f":[[["",{"children":["(protected)",{"children":["strategy",{"children":["__PAGE__",{}]}]}]},"$undefined","$undefined",true],["",["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/css/43ac4db80b127ed1.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]],["$","html",null,{"lang":"nl","suppressHydrationWarning":true,"children":[["$","head",null,{"children":[["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$2"}}],"$L3"]}],"$L4"]}]]}],{"children":["(protected)","$L5",{"children":["strategy","$L6",{"children":["__PAGE__","$L7",{},null,false]},null,false]},null,false]},null,false],"$L8",false]],"m":"$undefined","G":["$9",[]],"s":false,"S":true}
+b:I[69835,["5319","static/chunks/5319-36a1ade57528f891.js","3562","static/chunks/3562-66ceb62a6d3b7ea2.js","8111","static/chunks/8111-eb18234b075f9ce4.js","7619","static/chunks/7619-6f6bd9f13bf342c5.js","9617","static/chunks/9617-b7e4ff67a4889b5b.js","7177","static/chunks/app/layout-7d48acc9715111e5.js"],"default"]
+c:I[55038,["5319","static/chunks/5319-36a1ade57528f891.js","3562","static/chunks/3562-66ceb62a6d3b7ea2.js","8111","static/chunks/8111-eb18234b075f9ce4.js","7619","static/chunks/7619-6f6bd9f13bf342c5.js","9617","static/chunks/9617-b7e4ff67a4889b5b.js","7177","static/chunks/app/layout-7d48acc9715111e5.js"],"default"]
+d:I[9766,[],""]
+e:I[98924,[],""]
+f:I[33293,["2619","static/chunks/2619-04bc32f026a0d946.js","8111","static/chunks/8111-eb18234b075f9ce4.js","4345","static/chunks/app/not-found-eabf0cde0ba6c3f8.js"],"default"]
+10:I[11803,["5319","static/chunks/5319-36a1ade57528f891.js","3562","static/chunks/3562-66ceb62a6d3b7ea2.js","8111","static/chunks/8111-eb18234b075f9ce4.js","7619","static/chunks/7619-6f6bd9f13bf342c5.js","9617","static/chunks/9617-b7e4ff67a4889b5b.js","7177","static/chunks/app/layout-7d48acc9715111e5.js"],"default"]
+11:I[17989,[],"ClientSegmentRoot"]
+12:I[3964,["2619","static/chunks/2619-04bc32f026a0d946.js","5319","static/chunks/5319-36a1ade57528f891.js","3562","static/chunks/3562-66ceb62a6d3b7ea2.js","9909","static/chunks/9909-cf47edc69d506ee7.js","8111","static/chunks/8111-eb18234b075f9ce4.js","7619","static/chunks/7619-6f6bd9f13bf342c5.js","1731","static/chunks/1731-aeabf6967bec3018.js","9617","static/chunks/9617-b7e4ff67a4889b5b.js","4453","static/chunks/4453-084b4adc55fb857a.js","9283","static/chunks/9283-7a8aa7ea29822583.js","4005","static/chunks/4005-1260a26debfb5336.js","6573","static/chunks/6573-4230cbdb4cb9d68d.js","4163","static/chunks/app/(protected)/layout-172149749491a7af.js"],"default"]
+14:I[81959,[],"ClientPageRoot"]
+15:I[86061,["2619","static/chunks/2619-04bc32f026a0d946.js","5319","static/chunks/5319-36a1ade57528f891.js","6891","static/chunks/6891-4e979974ec442c7b.js","8111","static/chunks/8111-eb18234b075f9ce4.js","7619","static/chunks/7619-6f6bd9f13bf342c5.js","1731","static/chunks/1731-aeabf6967bec3018.js","3217","static/chunks/3217-3167468087515a78.js","6227","static/chunks/6227-1ff5c3bdea8bf7c7.js","2307","static/chunks/2307-28e3982becb944c2.js","5988","static/chunks/5988-6181004314d99407.js","7580","static/chunks/7580-723649b31bccdbd9.js","3944","static/chunks/app/(protected)/strategy/page-c2db61e5ff898757.js"],"default"]
+18:I[24431,[],"OutletBoundary"]
+1a:I[15278,[],"AsyncMetadataOutlet"]
+1c:I[24431,[],"ViewportBoundary"]
+1e:I[24431,[],"MetadataBoundary"]
 1f:"$Sreact.suspense"
 a:T619,
     (function () {
@@ -195,6 +195,6 @@ a:T619,
 17:"$5:props:children:1:props:params"
 1d:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover"}],["$","meta","2",{"name":"theme-color","content":"#2F6BFF"}]]
 19:null
-21:I[71690,[],"IconMark"]
+21:I[80622,[],"IconMark"]
 1b:{"metadata":[["$","title","0",{"children":"Fomo Officer — Professional Trading Discipline Engine"}],["$","meta","1",{"name":"description","content":"Premium Trading Dashboard for automated strategies and market intelligence."}],["$","link","2",{"rel":"manifest","href":"/manifest.json","crossOrigin":"$undefined"}],["$","link","3",{"rel":"canonical","href":"https://fomoofficer.com"}],["$","meta","4",{"name":"mobile-web-app-capable","content":"yes"}],["$","meta","5",{"name":"apple-mobile-web-app-title","content":"Fomo Officer"}],["$","meta","6",{"name":"apple-mobile-web-app-status-bar-style","content":"default"}],["$","link","7",{"rel":"icon","href":"/fomoofficer-icon-48.png?v=f-mark","type":"image/png","sizes":"48x48"}],["$","link","8",{"rel":"icon","href":"/fomoofficer-icon.svg?v=f-mark","type":"image/svg+xml","sizes":"any"}],["$","link","9",{"rel":"apple-touch-icon","href":"/fomoofficer-apple-touch-180.png","type":"image/png","sizes":"180x180"}],["$","$L21","10",{}]],"error":null,"digest":"$undefined"}
 20:"$1b:metadata"

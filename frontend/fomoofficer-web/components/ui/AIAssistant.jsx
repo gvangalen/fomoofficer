@@ -5,7 +5,7 @@ import { appendConversationSuffix, hasUnseenConversationReview } from "@/lib/con
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, saveFinnAnswerFeedback, deleteFinnAnswerFeedback, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
+import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, saveFinnAnswerFeedback, deleteFinnAnswerFeedback, consentFinnLiveDiagnostic, stopFinnLiveDiagnostic, recordFinnLiveDiagnosticReceipt, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
 import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -525,12 +525,48 @@ function AIAssistantContent({
   const [chatAssetOverride, setChatAssetOverride] = useState(null);
   const [activeFinnSessionId, setActiveFinnSessionId] = useState(null);
   const [availableFinnSessions, setAvailableFinnSessions] = useState([]);
+  // Shown only from an explicit QA diagnostic link. No chat or model context
+  // receives this state; the server independently checks owner consent.
+  const diagnosticLink = searchParams?.get("cfo_diagnostic") === "1";
+  const [diagnosticConsent, setDiagnosticConsent] = useState(null);
+  const diagnosticStreamsRef = useRef(new Set());
+  const diagnosticRunIdsRef = useRef(new Set());
+  const diagnosticReceiptsRef = useRef(new Set());
 
   const visibleManualTradePlans = savedManualTradePlans.ownerId === user?.id
     ? savedManualTradePlans.items
     : [];
 
   useEffect(() => { setSavedManualTradePlans({ ownerId: null, items: [] }); }, [user?.id]);
+
+  useEffect(() => {
+    setDiagnosticConsent(null);
+    diagnosticStreamsRef.current.clear();
+    diagnosticRunIdsRef.current.clear();
+    diagnosticReceiptsRef.current.clear();
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!diagnosticLink || !diagnosticConsent) return;
+    for (const message of messages) {
+      const runId = message?.state?.run_id;
+      if (!runId || message.role !== "assistant" || message.isComplete === false
+          || !diagnosticRunIdsRef.current.has(runId)
+          || diagnosticReceiptsRef.current.has(runId)) continue;
+      const element = document.querySelector(`[data-finn-diagnostic-answer="${CSS.escape(runId)}"]`);
+      if (!element) continue;
+      diagnosticReceiptsRef.current.add(runId);
+      void recordFinnLiveDiagnosticReceipt({
+        run_id: runId, displayed_text: element.textContent || "",
+        displayed_subject: document.querySelector(
+          `[data-finn-diagnostic-feedback-subject="${CSS.escape(runId)}"]`
+        )?.textContent || null,
+      }).catch(() => {
+        // A missing browser observation leaves diagnostic evidence incomplete;
+        // it must not change the already published answer.
+      });
+    }
+  }, [messages, diagnosticConsent, diagnosticLink]);
 
   useEffect(() => {
     setShowMemoryPanel(false);
@@ -683,6 +719,19 @@ function AIAssistantContent({
         setMessages((current) => current.map((item) => item?.state?.run_id === runId
           ? { ...item, feedbackRating: rating, feedbackReason: reason,
               feedbackReasonOpen: rating === "down" && reason === null, feedbackSaving: false } : item));
+      }
+      if (diagnosticLink && diagnosticConsent && diagnosticRunIdsRef.current.has(runId)) {
+        const element = document.querySelector(`[data-finn-diagnostic-answer="${CSS.escape(runId)}"]`);
+        void recordFinnLiveDiagnosticReceipt({
+          run_id: runId, displayed_text: element?.textContent || currentMessage.text || "",
+          displayed_subject: document.querySelector(
+            `[data-finn-diagnostic-feedback-subject="${CSS.escape(runId)}"]`
+          )?.textContent || null,
+          feedback_rating: shouldRemoveAnswerFeedback(currentMessage.feedbackRating, rating, reason)
+            ? null : rating,
+          feedback_reason: shouldRemoveAnswerFeedback(currentMessage.feedbackRating, rating, reason)
+            ? null : reason,
+        }).catch(() => {});
       }
     } catch {
       setMessages((current) => current.map((item) => item?.state?.run_id === runId
@@ -1730,6 +1779,7 @@ function AIAssistantContent({
     }
 
     const streamId = `stream-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    if (diagnosticLink && diagnosticConsent) diagnosticStreamsRef.current.add(streamId);
     stopRequestedStreamIdRef.current = null;
     activeStreamIdRef.current = streamId;
 
@@ -1822,6 +1872,9 @@ function AIAssistantContent({
           await persistActiveFinnSessionId(envelope?.session_id || chatSessionId);
           if (activeStreamIdRef.current !== streamId) return;
           const pendingRunId = envelope?.state?.run_id || envelope?.response_trace?.run_id;
+          if (pendingRunId && diagnosticStreamsRef.current.has(streamId)) {
+            diagnosticRunIdsRef.current.add(pendingRunId);
+          }
           if (stopRequestedStreamIdRef.current === streamId) {
             stopRequestedStreamIdRef.current = null;
             if (pendingRunId) {
@@ -2004,6 +2057,7 @@ function AIAssistantContent({
         2,
         chatSessionId,
         selectedFeedItemId,
+        Boolean(diagnosticLink && diagnosticConsent),
       );
     } catch (err) {
       if (activeStreamIdRef.current !== streamId) return;
@@ -3330,7 +3384,9 @@ function AIAssistantContent({
                     ? "rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
                     : "text-foreground dark:text-slate-100"
                 }`}>
-                <p className={`whitespace-pre-line break-words text-[15px] ${dock ? "leading-relaxed" : "leading-7"}`}>
+                <p data-finn-diagnostic-answer={diagnosticLink && diagnosticConsent && m.role === "assistant"
+                    ? m.state?.run_id : undefined}
+                   className={`whitespace-pre-line break-words text-[15px] ${dock ? "leading-relaxed" : "leading-7"}`}>
                   {m.role === "assistant"
                     ? parseFinnChatText(m.text).map((part, index) => part.bold
                       ? <strong key={index}>{part.text}</strong>
@@ -3364,7 +3420,9 @@ function AIAssistantContent({
                 )}
                 {m.role === "assistant" && m.isComplete !== false && m.adviceCapture?.market_id && m.state?.run_id && !m.adviceRecorded && !m.isError && (
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">{at("draftCards.adviceChoiceQuestion", "", { pair: m.adviceCapture.trading_pair })}</span>
+                    <span data-finn-diagnostic-feedback-subject={diagnosticLink && diagnosticConsent
+                        ? m.state.run_id : undefined}
+                      className="text-slate-500 dark:text-slate-400">{at("draftCards.adviceChoiceQuestion", "", { pair: m.adviceCapture.trading_pair })}</span>
                     {[["consider", at("draftCards.adviceConsider")], ["depart", at("draftCards.adviceDepart")], ["skip", at("draftCards.adviceSkip")]].map(([choice, label]) => (
                       <button key={choice} type="button" disabled={loading || executingAction}
                         onClick={async () => {
@@ -3583,6 +3641,31 @@ function AIAssistantContent({
               className="mb-3 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
               {at("uiText.backToChat")}
             </button>
+          ) : null}
+          {diagnosticLink && user?.id ? (
+            <div className="mb-2 rounded-lg border border-amber-300 p-2 text-xs dark:border-amber-700">
+              {diagnosticConsent ? (
+                <>
+                  <span>{at("draftCards.diagnosticActive")} </span>
+                  <code>{diagnosticConsent.lease_ref}</code>{" "}
+                  <button type="button" className="underline" onClick={async () => {
+                    try {
+                      await stopFinnLiveDiagnostic();
+                      setDiagnosticConsent(null);
+                    } catch { showSnackbar(at("draftCards.diagnosticStopFailed"), "warning"); }
+                  }}>{at("draftCards.diagnosticStop")}</button>
+                </>
+              ) : (
+                <button type="button" className="underline" onClick={async () => {
+                  try {
+                    const consent = await consentFinnLiveDiagnostic();
+                    if (consent?.status === "armed" && consent?.lease_ref) {
+                      setDiagnosticConsent({ lease_ref: consent.lease_ref });
+                    } else { showSnackbar(at("draftCards.diagnosticUnavailable"), "warning"); }
+                  } catch { showSnackbar(at("draftCards.diagnosticUnavailable"), "warning"); }
+                }}>{at("draftCards.diagnosticStart")}</button>
+              )}
+            </div>
           ) : null}
           <div className="relative group">
           {isSimpleFinnModal && showComposerMenu ? (

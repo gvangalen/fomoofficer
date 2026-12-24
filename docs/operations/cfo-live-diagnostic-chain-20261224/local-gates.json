@@ -1,0 +1,74 @@
+{
+  "source_pin": "322eb6546c0260723813a1287280b7f79a9b93d9",
+  "backend_tree": "be3b8e9d799758424c4ba0b2291af7713e85acab",
+  "integrated_main": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+  "backend": {
+    "passed": 10130,
+    "skipped_existing": 35,
+    "seconds": 541.89,
+    "exit_code": 0
+  },
+  "independent_delta_tests": 29,
+  "ops_tests": 55,
+  "worker_contracts": {
+    "passed": 18,
+    "total": 18,
+    "capture_enabled": false,
+    "real_provider": true,
+    "live_bot_count": 0,
+    "broker_orders": 0
+  },
+  "frontend": {
+    "typecheck": true,
+    "i18n_lint": true,
+    "i18n_tests": 61,
+    "command_tests": 171,
+    "proposal_tests": 14,
+    "high_vulnerabilities": 0,
+    "production_build": true
+  },
+  "independent_local_ui": {
+    "technical_complete": 3,
+    "questions": 3,
+    "sdk_calls": 6,
+    "encrypted_events": 24,
+    "content_verdict": "NOT_ACCEPTED",
+    "first_proven_deviation": "exchange_to_server_terminal_publication",
+    "exact_internal_function": "not_proven",
+    "production_claim": false
+  },
+  "source_reviews": {
+    "qa": "scoped_clear_322eb",
+    "security_architecture": "scoped_clear_322eb"
+  },
+  "artifact_sha256": {
+    "backend": "01d81a79bdcde18e110d0674a4f2b82556fafa2569351a6ae466cc8bea6e8ff1",
+    "ui3_report": "bf880b82c7243a7d5debf746221f772ef165aa609d43f7012a03bd81da30d785",
+    "worker_matrix": "dd15008b5efc7b14f67dd0b55a7a3befb14975311304553298f90db8f57e1d99",
+    "redis72": "e393331ff85e5c5cdd498fe2aeea55a0ee1404f106568d316c45550ebe3a3a9d",
+    "typecheck": "c8517da43a6c9d02243802f8a95ea6010c3d245a66d62d2550beeefba23e3e68",
+    "i18n_lint": "0a31ede993eceb1685ad60720c74be2be25e163ed844df324811ebef863b0ac1",
+    "i18n_tests": "b637fcb929d2456e93c3a757d63fff22350844ebce2e2c77f808a660ab1d9f17",
+    "command_tests": "7dd64e016d1d6b1852c957dc5b369279f946d6292668aeba4c45e92a9062d7c0",
+    "proposal_tests": "55fb642c2408df2b3a6669cbbd93968dbfb4b21051e891f8bde8f26527ed5bfb",
+    "audit": "e0aa0a700da18e43ebd446e4a7f3e66791bbc568839a8bb72204619b8f9f004e",
+    "build": "c029dff003d5998627fc9aa635b5825f3c52877bd2ca0b42a9bf7004c893c777"
+  },
+  "retained_failures": [
+    "early_nonfrozen_fullsuite_interrupted",
+    "superseded_9761_fullsuite_interrupted",
+    "isolated_action_start_DB_PASS_precedence",
+    "empty_action_clone_missing_static_catalog_and_rules_15_of_18",
+    "first_local_test_domain_login_rejection_before_chat",
+    "0ae_local_ui_only_six_events_incomplete"
+  ],
+  "targeted_prior_source": {
+    "source_pin": "0ae83220e510d38849aab9b541c6fad5dc334082",
+    "owning_backend_tests": 222
+  },
+  "pool_fix_exact_source": {
+    "source_pin": "322eb6546c0260723813a1287280b7f79a9b93d9",
+    "owning_contract_and_lifecycle_tests": 166,
+    "independent_contract_pool_gateway_tests": 29
+  }
+}

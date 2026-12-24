@@ -26,6 +26,7 @@ from backend.services.finn_v2_responses_loop import (
     limited_evaluation_format,
     plan_review_next_step_from_evidence,
 )
+from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
 from backend.services.finn_v2_selected_plan_review_answer import render_selected_plan_review_answer
 from backend.services.finn_v2_coach_evidence_plan import (
     coach_evidence_plan, verified_ambiguous_plan_answer, verified_missing_plan_answer,
@@ -3212,6 +3213,7 @@ class FinnResponsesAnswerVerifier:
                         allowed.add("EUR")
         return claimed <= allowed
 
+    @with_capture_purpose("answer_verifier")
     async def _personal_advice_is_grounded(
         self, *, answer: str, evidence: list[dict[str, Any]], remaining: float | None,
         question: str | None = None, previous_answer: str | None = None,
@@ -3549,6 +3551,7 @@ class FinnResponsesAnswerVerifier:
             })
             return False
 
+    @with_capture_purpose("answer_verifier")
     async def _technical_limitation_is_grounded(
         self, *, answer: str, remaining: float | None,
     ) -> bool:
@@ -3589,6 +3592,7 @@ class FinnResponsesAnswerVerifier:
         except Exception:
             return False
 
+    @with_capture_purpose("answer_verifier")
     async def _catalog_answer_is_focused(
         self, *, question: str, answer: str, options: list[dict[str, str]], remaining: float | None,
     ) -> tuple[bool, str]:
@@ -3745,6 +3749,7 @@ class FinnResponsesAnswerVerifier:
         except Exception:
             return False, ""
 
+    @with_capture_purpose("answer_verifier")
     async def verify(
         self, *, message: str, result: FinnResponsesResult,
         previous_response: dict[str, Any] | None = None,

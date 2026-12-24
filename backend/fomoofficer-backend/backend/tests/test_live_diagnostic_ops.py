@@ -1,0 +1,129 @@
+"""Synthetic Operations boundaries; no production identity, network or lease."""
+import base64
+from datetime import datetime, timezone
+import importlib.util
+import os
+from pathlib import Path
+import stat
+import subprocess
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+def module(name, relative):
+    spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    loaded = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+config = module("diagnostic_config_test", "ops/deploy/live_diagnostic_config.py")
+exporter = module("diagnostic_export_test", "ops/qa/export_live_diagnostic.py")
+NOW = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+VALID = {"LIVE_DIAGNOSTIC_REQUEST": "1", "APP_ENV": "production",
+         "READ_COACH_QA_CANARY_REQUEST": "0", "TRADAMIND_BUILD_COMMIT_SHA": "a" * 40,
+         "LIVE_DIAGNOSTIC_QA_PUBLIC_KEY": base64.b64encode(bytes(range(32))).decode(),
+         "FINN_QA_USER_ID": "123", "FINN_BUILD_SMOKE_USER_ID": "456"}
+
+
+def test_default_off_needs_no_private_identity_and_clears_stale_grant():
+    result = config.build_settings({"FINN_LIVE_DIAGNOSTIC_ENABLED": "1"}, NOW)
+    assert result == dict(zip(config.KEYS, ("0", "", "", "")))
+
+
+def test_activation_has_fixed_one_hour_expiry_and_private_exclusions():
+    result = config.build_settings(VALID, NOW)
+    assert result[config.KEYS[0]] == "1"
+    assert result[config.KEYS[2]] == "2026-12-24T13:00:00Z"
+    assert result[config.KEYS[3]] == "123,456"
+
+
+@pytest.mark.parametrize("changed", [
+    {"LIVE_DIAGNOSTIC_REQUEST": "yes"}, {"APP_ENV": "staging"},
+    {"READ_COACH_QA_CANARY_REQUEST": "1"}, {"TRADAMIND_BUILD_COMMIT_SHA": "bad"},
+    {"LIVE_DIAGNOSTIC_QA_PUBLIC_KEY": "'$(id)"},
+    {"LIVE_DIAGNOSTIC_QA_PUBLIC_KEY": base64.b64encode(bytes(32)).decode()},
+    {"FINN_QA_USER_ID": ""}, {"FINN_QA_USER_ID": "0"},
+    {"FINN_QA_USER_ID": "123,789"}, {"FINN_QA_USER_ID": "2147483648"},
+    {"FINN_BUILD_SMOKE_USER_ID": "123"}, {"FINN_BUILD_SMOKE_USER_ID": ""},
+])
+def test_invalid_or_overlapping_activation_fails_closed(changed):
+    with pytest.raises(ValueError):
+        config.build_settings({**VALID, **changed}, NOW)
+
+
+def test_private_metadata_roundtrip_mode_and_default_off_replacement(tmp_path):
+    path = tmp_path / ".live_diagnostic_metadata.env"
+    settings = config.build_settings(VALID, NOW)
+    config.write_settings(path, settings)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert exporter.load_metadata(path) == settings
+    config.write_settings(path, config.build_settings({}, NOW))
+    assert exporter.load_metadata(path)[config.KEYS[0]] == "0"
+    assert not list(tmp_path.glob("*.tmp.*"))
+
+
+def test_metadata_symlink_or_extra_shell_command_rejected(tmp_path):
+    target = tmp_path / "target"
+    target.write_text("untouched")
+    path = tmp_path / ".live_diagnostic_metadata.env"
+    path.symlink_to(target)
+    with pytest.raises(ValueError):
+        config.write_settings(path, config.build_settings({}, NOW))
+    with pytest.raises(OSError):
+        exporter.load_metadata(path)
+    assert target.read_text() == "untouched"
+    path.unlink()
+    path.write_text("export SOMETHING='$(touch bad)'\n")
+    path.chmod(0o600)
+    with pytest.raises(ValueError):
+        exporter.load_metadata(path)
+    assert not (tmp_path / "bad").exists()
+
+
+def test_metadata_wide_permissions_rejected(tmp_path):
+    path = tmp_path / ".live_diagnostic_metadata.env"
+    config.write_settings(path, config.build_settings({}, NOW))
+    path.chmod(0o644)
+    with pytest.raises(ValueError):
+        exporter.load_metadata(path)
+
+
+def test_binder_does_not_log_private_identifiers(tmp_path):
+    (tmp_path / "ops/deploy").mkdir(parents=True)
+    for name in ("live_diagnostic_config.py", "bind_live_diagnostic.sh"):
+        (tmp_path / "ops/deploy" / name).write_bytes((ROOT / "ops/deploy" / name).read_bytes())
+    run = subprocess.run(["bash", "-c", "source ops/deploy/bind_live_diagnostic.sh"],
+                         cwd=tmp_path, env={"PATH": os.environ["PATH"], **VALID},
+                         capture_output=True, text=True)
+    assert run.returncode == 0
+    assert "123" not in run.stdout + run.stderr
+    assert "456" not in run.stdout + run.stderr
+    assert VALID["LIVE_DIAGNOSTIC_QA_PUBLIC_KEY"] not in run.stdout + run.stderr
+
+
+def test_export_workflow_has_no_login_or_model_action_and_exact_main_guard():
+    raw = (ROOT / ".github/workflows/cfo-live-diagnostic-export.yml").read_text()
+    workflow = yaml.load(raw, Loader=yaml.BaseLoader)
+    assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert "github.actor == github.repository_owner" in raw
+    assert "verify_manual_release.py" in raw
+    assert "StrictHostKeyChecking=yes" in raw
+    assert "LAST_GOOD_COMMIT" in raw
+    assert "retention-days: 1" in raw
+    assert "run_finn_production_qa" not in raw
+    assert "git reset" not in raw and "git checkout" not in raw
+    assert "--lease-ref" in raw and "--recipient-fingerprint" in raw
+
+
+def test_deploy_orders_binding_before_private_owner_is_consumed_and_rollback_clears():
+    deploy = (ROOT / "ops/deploy/deploy_env.sh").read_text()
+    assert deploy.index("git reset --hard") < deploy.index("source ./ops/deploy/bind_live_diagnostic.sh")
+    assert deploy.index("source ./ops/deploy/bind_live_diagnostic.sh") < deploy.index("source ./ops/deploy/bind_read_coach_qa_canary.sh")
+    rollback = (ROOT / "ops/deploy/rollback_env.sh").read_text()
+    assert "export FINN_LIVE_DIAGNOSTIC_ENABLED=0" in rollback
+    assert 'export FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS=""' in rollback
+    assert ".live_diagnostic_metadata.env" in rollback

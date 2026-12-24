@@ -64,6 +64,11 @@ export FRONTEND_PORT
 export FINN_READ_COACH_CANARY_ENABLED=0
 export FINN_READ_COACH_CANARY_OWNER_IDS=""
 export FINN_QA_USER_ID=""
+export FINN_LIVE_DIAGNOSTIC_ENABLED=0
+export FINN_LIVE_DIAGNOSTIC_QA_PUBLIC_KEY=""
+export FINN_LIVE_DIAGNOSTIC_UNTIL_UTC=""
+export FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS=""
+rm -f -- ops/deploy/.live_diagnostic_metadata.env
 
 # Retain these functions in this shell across checkout of legacy revisions.
 source ./ops/deploy/private_pm2_state.sh

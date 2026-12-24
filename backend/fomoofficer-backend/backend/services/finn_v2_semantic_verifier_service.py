@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 from backend.schemas.finn_v2_verifier_schema import SemanticVerificationResult
 from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
+from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
 from backend.utils import openai_client
 from backend.utils.openai_client import StructuredOutputSpec
 
@@ -194,6 +195,7 @@ class FinnV2SemanticVerifierService:
             model=response.get("model"),
         )
 
+    @with_capture_purpose("answer_verifier")
     async def verify_async(
         self,
         *,
