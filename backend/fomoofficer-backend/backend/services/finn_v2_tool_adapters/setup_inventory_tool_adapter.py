@@ -108,9 +108,9 @@ class SetupInventoryToolAdapter:
             quote_currency_filter = coverage.filters.quote_currency
             timeframe_filter = coverage.filters.timeframe
         # Compatibility field is derived, never a second completeness source.
-        legacy_complete = bool(coverage is not None and coverage.heads_complete
-            and coverage.filters.setup_ids is None
-            and coverage.strategies_complete and coverage.bots_complete)
+        legacy_complete = (bool(complete) if coverage is None else bool(
+            coverage.heads_complete and coverage.filters.setup_ids is None
+            and coverage.strategies_complete and coverage.bots_complete))
         payload = SavedSetupInventoryData(
             setups=rows, setup_count=len(rows), asset_filter=asset_filter,
             quote_currency_filter=quote_currency_filter,
