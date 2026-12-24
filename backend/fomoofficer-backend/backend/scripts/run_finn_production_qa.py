@@ -782,7 +782,7 @@ def profile_error_category(profile: str, error: Exception) -> str:
 
 
 _READ_QA_FAILURE_PHASES = frozenset({
-    "preflight", "manifest", "owner_snapshot_before", "case_create",
+    "unknown", "preflight", "manifest", "owner_snapshot_before", "case_create",
     "case_poll_sse", "terminal_evidence", "owner_snapshot_after",
     "session_revoke", "report_write",
 })
@@ -791,11 +791,11 @@ _READ_QA_FAILURE_CLASSES = frozenset({
 })
 
 
-def read_qa_failure_diagnostic(phase: str, error: Exception) -> dict[str, str]:
+def read_qa_failure_diagnostic(phase: str, error: Exception | None) -> dict[str, str]:
     """Fixed labels only; never export exception text or request context."""
-    name = type(error).__name__
-    return {"phase": phase if phase in _READ_QA_FAILURE_PHASES else "preflight",
-            "exception_class": name if name in _READ_QA_FAILURE_CLASSES else "other"}
+    name = type(error).__name__ if error is not None else "none"
+    return {"phase": phase if phase in _READ_QA_FAILURE_PHASES else "unknown",
+            "exception_class": name if name in _READ_QA_FAILURE_CLASSES or name == "none" else "other"}
 
 
 def _safe_review_read_diagnostic(private_read: Any) -> Dict[str, Any] | None:
@@ -5680,13 +5680,14 @@ def main() -> int:
     finally:
         try:
             read_auth_stack.close()
-        except Exception:
+        except Exception as error:
             if read_session_started:
                 report["error_category"] = "qa_read_auth_cleanup_failed"
                 report["outcome"] = "failed"
                 report["qa_status"] = "INCOMPLETE"
-                report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
-                    "session_revoke", RuntimeError())
+                cleanup_diagnostic = read_qa_failure_diagnostic("session_revoke", error)
+                report.setdefault("read_failure_diagnostic", cleanup_diagnostic)
+                report["read_cleanup_diagnostic"] = cleanup_diagnostic
         else:
             if read_session_started and token:
                 try:
@@ -5701,8 +5702,9 @@ def main() -> int:
                     report["error_category"] = "qa_read_auth_reuse_not_denied"
                     report["outcome"] = "failed"
                     report["qa_status"] = "INCOMPLETE"
-                    report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
-                        "session_revoke", RuntimeError())
+                    cleanup_diagnostic = read_qa_failure_diagnostic("session_revoke", None)
+                    report.setdefault("read_failure_diagnostic", cleanup_diagnostic)
+                    report["read_cleanup_diagnostic"] = cleanup_diagnostic
         token = None
         if evidence_writer is not None:
             evidence_writer.close()

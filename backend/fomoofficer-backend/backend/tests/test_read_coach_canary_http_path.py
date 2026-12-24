@@ -28,11 +28,12 @@ def _load(path, name):
     return module
 
 
-@pytest.mark.parametrize("failure", [None, "after_create", "trace"])
+@pytest.mark.parametrize("failure", [None, "after_create", "trace", "create_and_cleanup"])
 def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tmp_path, failure):
     runner = _load(SCRIPT, "synthetic_http_qa_runner")
     sid_test = _load(SID_TEST, "synthetic_http_sid_helper")
-    store = sid_test._install_synthetic_sid_store(monkeypatch)
+    store = sid_test._install_synthetic_sid_store(
+        monkeypatch, cleanup_fails=failure == "create_and_cleanup")
     monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "0")
     monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_EXECUTION", "0")
     terminal = {
@@ -141,7 +142,7 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
         return {"sha256": "a" * 64, "row_count": 0}
 
     monkeypatch.setattr(runner, "_read_canary_owner_effect_snapshot", unchanged_effects)
-    if failure == "after_create":
+    if failure in {"after_create", "create_and_cleanup"}:
         original_request_json = runner.request_json
 
         def fail_after_real_create(**kwargs):
@@ -177,7 +178,7 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
         server.server_close()
         thread.join(timeout=3)
     report = json.loads(report_path.read_text())
-    assert store["revoked"] is True
+    assert store["revoked"] is (failure != "create_and_cleanup")
     assert (tmp_path / "report.enc").is_file()
     if failure is None:
         assert report["outcome"] == "passed"
@@ -193,11 +194,16 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             ("GET", "/api/assistant/v2/runs/synthetic-run"),
         ]
     else:
-        assert report["error_category"] == "qa_read_runner_unavailable"
+        assert report["error_category"] == (
+            "qa_read_auth_cleanup_failed" if failure == "create_and_cleanup"
+            else "qa_read_runner_unavailable")
         assert report["read_failure_diagnostic"] == {
-            "phase": "case_create" if failure == "after_create" else "terminal_evidence",
+            "phase": "case_create" if failure != "trace" else "terminal_evidence",
             "exception_class": "RuntimeError",
         }
+        if failure == "create_and_cleanup":
+            assert report["read_cleanup_diagnostic"] == {
+                "phase": "session_revoke", "exception_class": "RuntimeError"}
         assert "synthetic-private" not in report_path.read_text()
         assert report["cases"][0]["case_status"] == "in_progress"
         assert calls[1] == ("POST", "/api/assistant/v2/runs")
@@ -209,6 +215,8 @@ def test_read_failure_diagnostic_is_closed_and_does_not_export_exception_text():
     assert runner.read_qa_failure_diagnostic("case_create", private) == {
         "phase": "case_create", "exception_class": "RuntimeError"}
     assert runner.read_qa_failure_diagnostic("private-owner-stage", private) == {
-        "phase": "preflight", "exception_class": "RuntimeError"}
+        "phase": "unknown", "exception_class": "RuntimeError"}
     assert runner.read_qa_failure_diagnostic("case_create", OSError("private")) == {
         "phase": "case_create", "exception_class": "other"}
+    assert runner.read_qa_failure_diagnostic("session_revoke", None) == {
+        "phase": "session_revoke", "exception_class": "none"}
