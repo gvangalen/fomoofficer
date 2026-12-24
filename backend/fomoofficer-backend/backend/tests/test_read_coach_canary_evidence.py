@@ -5,7 +5,10 @@ from __future__ import annotations
 import json
 import importlib.util
 import asyncio
+import os
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 from cryptography.fernet import Fernet
@@ -20,6 +23,25 @@ from backend.scripts.read_coach_canary_evidence import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
+
+
+def test_read_tool_names_are_one_side_effect_free_product_contract():
+    from backend.domain.finn_v2_read_tool_names import READ_TOOL_NAMES
+    from backend.services.finn_v2_data_only_read import READ_TOOL_NAMES as product_names
+    from backend.scripts import read_coach_canary_evidence as evidence_module
+
+    assert product_names is READ_TOOL_NAMES
+    assert evidence_module.READ_TOOL_NAMES is READ_TOOL_NAMES
+    assert len(READ_TOOL_NAMES) == 17
+    probe = subprocess.run(
+        [sys.executable, "-c", "import sys; from backend.domain.finn_v2_read_tool_names "
+         "import READ_TOOL_NAMES; from backend.scripts.read_coach_canary_evidence "
+         "import EncryptedReadEvidence; assert len(READ_TOOL_NAMES)==17; "
+         "assert 'pydantic' not in sys.modules"],
+        cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT / "backend/fomoofficer-backend")},
+        capture_output=True, timeout=10,
+    )
+    assert probe.returncode == 0
 
 
 def _terminal(answer: str = "De bron vermeldt een opgeslagen waarde.") -> dict:

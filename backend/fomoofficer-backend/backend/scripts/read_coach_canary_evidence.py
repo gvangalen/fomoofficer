@@ -11,6 +11,8 @@ from typing import Any
 
 from cryptography.fernet import Fernet
 
+from backend.domain.finn_v2_read_tool_names import READ_TOOL_NAMES
+
 
 MAX_CASES = 24
 MAX_CASE_BYTES = 262_144
@@ -158,7 +160,6 @@ class EncryptedReadEvidence:
             phase_probe("evidence_guard")
         if self.count >= MAX_CASES or not isinstance(tool_trace, list) or len(tool_trace) > MAX_TRACE_ITEMS:
             raise ReadCoachEvidenceError("qa_read_evidence_bound")
-        from backend.services.finn_v2_data_only_read import READ_TOOL_NAMES
         if any(not isinstance(item, dict) or item.get("name") not in READ_TOOL_NAMES
                or item.get("operation_id") is not None for item in tool_trace):
             raise ReadCoachEvidenceError("qa_read_evidence_action_boundary")

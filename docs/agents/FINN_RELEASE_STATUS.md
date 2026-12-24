@@ -1,3 +1,15 @@
+# Active evidence import-boundary repair — source clear, local full gates running
+
+The same explicit user task remains unresolved: fix evidence ValueError and execute complete14+4 live QA. Base/main/live35bd633d8116a7dfbfc340be7496e72e57d9e9c8. Previous P0 workflow51593318954 is terminal BLOCKED/UNTESTED at evidence_guard/plainValueError; no ciphertext/full matrix. No active protected run. Root isolated branch codex/cfo-evidence-import-boundary-release-20261224; original dirty workspace untouched; main/deployslot remains reserved.
+
+Concrete local import witness: released35bd evidence append with globalpython3/Pydantic1.10.26 fails plainValueError when importing READ_TOOL_NAMES through application schemas; backendvenv/Pydantic2.13.4 succeeds. New author76b6108dbdcf38b035ca2d6949fa19ef50a9970f (integratedb31) uses one side-effect-free domain set shared by product and evidence; same17 names and identical provider-facing definitions hash. Root's same before/after synthetic script fails onold and encrypts onnew without loadingPydantic. This is a local causal witness, not a measured protected-host version claim.
+
+Independent source QA/Security clear76b,81 affected tests each; author335focused passed. Root fullcanonical onb31 and verified focused modules running. The first Root focused command named a nonexistent optional module and ran0tests/exit4; corrected verified paths are used and the command-error log is retained, not counted as a source/test pass. No known assertion dropped, threshold lowered or new skip.
+
+[Current goal](../operations/cfo-evidence-import-boundary-20261224/goal.md) · [Retained sanitized35bd blocker](../operations/cfo-evidence-import-boundary-20261224/retained-live-blocker-35bd.md). No model/prompt/action/API/auth/client/Ops/workflow change; READ service only imports/re-exports the same domain contract. Source query/owner/privacy/encryption/effect/SID guards stay. No new PR/deploy/protected call yet. Old query repair remains valid for its reproduced class; it did not resolve the liveguard failure. All older reds retained below.
+
+---
+
 # Current evidence ValueError repair — source clear, full gates pending
 
 User-authorized root branch codex/cfo-evidence-valueerror-release-20261224 on base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Integrated application a498e6d17 is byte-identical to independently reviewed207e37b64213b8b26e6207e748936092d6103914. QA68 relevant tests and Security40 scoped source CLEAR; Root owning260passed in6.53s. Full canonical backend running; no PR CI, new deployment or protected run yet.
