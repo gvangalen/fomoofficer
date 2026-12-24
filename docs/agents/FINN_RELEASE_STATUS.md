@@ -1,3 +1,11 @@
+# DIAGNOSTIC RELEASE TERMINAL — live measurement BLOCKED, slot released
+
+Main/backend/frontend remain32185f0db83076e3bdbe48ca9ebf2f7961e3463d (PR1807). Independent live UI3 is terminal BLOCKED/UNTESTED before consent,0/3 questions and no provider/export. The exact inner server reason remains unproven. Independent Security/Architecture read-only public-source assessment found no established hard configuration bug: the UI deliberately folds several distinct admission/store responses into one message, so visible account and successful deployment cannot distinguish them. No auth, cohort, exclusion, expiry or Redis hypothesis is promoted to fact.
+
+No active QA, automatic retry or subsequent repair/deployment from this task. Main/deployslot is released; any later ordinary deployment clears the temporary diagnostic grant, whose own hard expiry remains enforced. Coach/question/prompt/model/tool/action logic is unchanged. Historical CFO failures and local Q2 publication-loss evidence remain retained, not accepted as resolved. Evidence-only branch records terminal report; do not merge it merely for status.
+
+---
+
 # TERMINAL LIVE UI3 — BLOCKED / UNTESTED before consent
 
 Independent QA on exact live/main32185f0db83076e3bdbe48ca9ebf2f7961e3463d confirmed public TLS identity, ordinary visible USER/test-domain account and selected own AAPL Paper bot/linked4H strategy. One normal UI click `Start privémeting van drie vragen` yielded `PRIVÉMETING IS NIET BESCHIKBAAR.` No visible consent lease/reference, no question, provider call or encrypted export followed. Exactly0/3 questions executed. Actual server-side admission/configuration reason is NOT_ESTABLISHED from the UI; do not infer an auth, Redis, exclusion or activation cause.
