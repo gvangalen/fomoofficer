@@ -123,8 +123,7 @@ class AuthService:
     async def register_user(self, data: RegisterRequest, *, base_url: str | None = None) -> None:
         existing = await self.repository.get_by_email(data.email)
         if existing:
-            if (existing.email_verified_at is None and existing.email_verification_blocked_at is None
-                    and getattr(existing, "admin_archived_at", None) is None):
+            if existing.email_verified_at is None and existing.email_verification_blocked_at is None:
                 await self._safe_send_email_verification(existing, resolve_supported_locale(data.locale), base_url=base_url)
             return
 
@@ -169,8 +168,7 @@ class AuthService:
 
     async def resend_email_verification(self, data: ResendVerificationRequest, *, base_url: str | None = None) -> None:
         user = await self.repository.get_by_email(data.email)
-        if (not user or user.email_verified_at is not None or user.email_verification_blocked_at is not None
-                or getattr(user, "admin_archived_at", None) is not None):
+        if not user or user.email_verified_at is not None or user.email_verification_blocked_at is not None:
             return
         await self._safe_send_email_verification(user, resolve_supported_locale(data.locale), base_url=base_url)
 

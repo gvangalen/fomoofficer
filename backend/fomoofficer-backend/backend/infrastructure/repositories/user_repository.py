@@ -268,8 +268,7 @@ class UserRepository:
         activated = await self.db.execute(
             update(User)
             .where(User.id == user_id, User.email_verified_at.is_(None),
-                   User.email_verification_blocked_at.is_(None), User.is_active.is_(False),
-                   User.admin_archived_at.is_(None))
+                   User.email_verification_blocked_at.is_(None), User.is_active.is_(False))
             .values(email_verified_at=now, password_hash=password_hash, is_active=True)
             .returning(User.id)
         )

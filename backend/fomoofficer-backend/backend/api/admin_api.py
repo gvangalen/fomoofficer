@@ -7,6 +7,7 @@ from backend.infrastructure.database import get_db
 from backend.utils.auth_utils import get_current_user
 from backend.services.admin_ai_service import AdminAiService
 from backend.services.admin_user_service import AdminUserService
+from backend.services.admin_user_delete_service import AdminUserDeleteService
 from backend.services.admin_finn_v2_service import AdminFinnV2Service
 from backend.schemas.admin_schema import (
     AdminAiStatsResponse,
@@ -14,8 +15,8 @@ from backend.schemas.admin_schema import (
     AdminUserPage,
     AdminUserUsageDetail,
     AdminUserUpdate,
-    AdminUserArchiveRequest,
-    AdminUserArchiveResult,
+    AdminUserDeleteRequest,
+    AdminUserDeleteResult,
     FinnV2AdminOverview,
     AdminSystemLog,
     AdminLogAnalysisResponse
@@ -89,33 +90,21 @@ async def get_admin_users_page(
 ):
     if plan not in {"all", "free", "basis", "pro", "premium"}:
         raise HTTPException(status_code=422, detail="Invalid plan filter")
-    if account_view not in {"all", "regular", "test", "archived"}:
+    if account_view not in {"all", "regular", "test"}:
         raise HTTPException(status_code=422, detail="Invalid account view")
     return await AdminUserService(db).get_users_page(
         offset=offset, limit=limit, search=search, plan=plan, account_view=account_view
     )
 
-@router.post("/admin/users/{user_id}/archive", response_model=AdminUserArchiveResult)
-async def archive_admin_user(
+@router.delete("/admin/users/{user_id}", response_model=AdminUserDeleteResult)
+async def delete_admin_user(
     user_id: int,
-    confirmation: AdminUserArchiveRequest,
+    confirmation: AdminUserDeleteRequest,
     current_user: dict = Depends(check_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    return await AdminUserService(db).set_archived(
-        user_id, actor_id=current_user["id"], confirm_email=confirmation.confirm_email, archived=True
-    )
-
-
-@router.post("/admin/users/{user_id}/restore", response_model=AdminUserArchiveResult)
-async def restore_admin_user(
-    user_id: int,
-    confirmation: AdminUserArchiveRequest,
-    current_user: dict = Depends(check_admin),
-    db: AsyncSession = Depends(get_db),
-):
-    return await AdminUserService(db).set_archived(
-        user_id, actor_id=current_user["id"], confirm_email=confirmation.confirm_email, archived=False
+    return await AdminUserDeleteService(db).delete(
+        user_id, actor_id=current_user["id"], confirm_email=confirmation.confirm_email
     )
 
 
@@ -148,8 +137,6 @@ async def update_admin_user(
             raise HTTPException(status_code=404, detail="Gebruiker niet gevonden.")
         
         user_page = await service.get_users_page(user_id=user_id, limit=1)
-        if not user_page["items"]:
-            user_page = await service.get_users_page(user_id=user_id, limit=1, account_view="archived")
         if not user_page["items"]:
             raise HTTPException(status_code=404, detail="Gebruiker niet gevonden.")
         return user_page["items"][0]

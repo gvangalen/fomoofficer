@@ -16,8 +16,6 @@ class User(Base):
     email_verified_at = Column(DateTime, nullable=True, server_default=text("CURRENT_TIMESTAMP"))
     email_verification_blocked_at = Column(DateTime, nullable=True)
     deletion_requested_at = Column(DateTime, nullable=True)
-    admin_archived_at = Column(DateTime, nullable=True)
-    admin_archived_by = Column(Integer, nullable=True)
     first_name = Column(String)
     last_name = Column(String)
     last_login_at = Column(DateTime)

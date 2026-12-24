@@ -2,22 +2,22 @@
   {
     "script": "typecheck",
     "exit_code": 0,
-    "seconds": 1.7
+    "seconds": 7.8
   },
   {
     "script": "lint:i18n",
     "exit_code": 0,
-    "seconds": 0.4
+    "seconds": 1.0
   },
   {
     "script": "test:i18n",
     "exit_code": 0,
-    "seconds": 0.5
+    "seconds": 0.8
   },
   {
     "script": "test:commands",
     "exit_code": 0,
-    "seconds": 0.5
+    "seconds": 1.1
   },
   {
     "script": "test:proposals",
@@ -27,11 +27,11 @@
   {
     "script": "audit:high",
     "exit_code": 0,
-    "seconds": 0.6
+    "seconds": 0.7
   },
   {
     "script": "build",
     "exit_code": 0,
-    "seconds": 25.6
+    "seconds": 18.4
   }
 ]

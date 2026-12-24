@@ -91,9 +91,9 @@ export const fetchAdminTelemetry = async () => {
   };
 };
 
-/** Reversible removal from the admin overview; never hard-deletes user history. */
-export const setAdminUserArchived = (userId, confirmEmail, archived) =>
-  fetchAuth(`/api/admin/users/${encodeURIComponent(userId)}/${archived ? 'archive' : 'restore'}`, {
-    method: 'POST',
-    body: JSON.stringify({ confirm_email: confirmEmail }),
+/** Permanently delete one reviewed inactive test account after explicit confirmation. */
+export const deleteAdminTestUser = (userId, confirmEmail) =>
+  fetchAuth(`/api/admin/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm_email: confirmEmail, acknowledge_permanent: true }),
   });
