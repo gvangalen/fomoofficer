@@ -3351,7 +3351,10 @@ class FinnResponsesFrontDoor:
 
     async def _run_data_only_read(self, **kwargs) -> FinnResponsesFrontDoorResult:
         """Use only the current owner's typed reads; keep prose under model control."""
-        from backend.services.finn_v2_data_only_read import DataOnlyOwnerLookup, DataOnlyReadCatalog, enabled as local_lab_enabled
+        from backend.services.finn_v2_data_only_read import (
+            DataOnlyOwnerLookup, DataOnlyReadCatalog, enabled as local_lab_enabled,
+            read_route_source,
+        )
         from backend.services.finn_v2_private_observation import private_response_observer
 
         previous = kwargs.get("previous_response")
@@ -3388,7 +3391,10 @@ class FinnResponsesFrontDoor:
                 getattr(self.reads, "session_factory", None),
                 run_id=self.run_id, user_id=self.user_id) if local_lab_enabled() else None),
             model=os.getenv("FINN_RESPONSES_CHAT_MODEL", "gpt-6-luna"),
-            reasoning_effort=os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none"),
+            reasoning_effort=(
+                "medium" if read_route_source(self.user_id) == "production_qa_read_canary"
+                else os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none")
+            ),
             tool_timeout_seconds=14.0,
         )
         result = await loop.run_data_only_read(

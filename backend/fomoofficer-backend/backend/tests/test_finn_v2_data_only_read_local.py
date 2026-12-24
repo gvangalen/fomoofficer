@@ -647,6 +647,68 @@ def test_front_door_routes_only_local_read_before_legacy_subject_selection(monke
     assert seen[-1] == ("data_only", action)
 
 
+@pytest.mark.parametrize(
+    ("app_env", "global_effort", "expected_effort", "private_observer"),
+    [
+        ("production", "none", "medium", False),
+        ("local_finn", "none", "none", True),
+        ("local_finn", "medium", "medium", True),
+    ],
+)
+def test_data_only_read_loop_effort_is_bound_to_server_route(
+    monkeypatch, app_env, global_effort, expected_effort, private_observer,
+):
+    from backend.services import finn_v2_responses_front_door as front_module
+
+    monkeypatch.setenv("APP_ENV", app_env)
+    monkeypatch.setenv("FINN_RESPONSES_REASONING_EFFORT", global_effort)
+    monkeypatch.setenv("FINN_DATA_ONLY_READ_EXPERIMENT", "1")
+    monkeypatch.setenv("FINN_DATA_ONLY_READ_LAB_OWNER_ID", "7")
+    monkeypatch.setenv("FINN_READ_COACH_CANARY_ENABLED", "1")
+    monkeypatch.setenv("FINN_READ_COACH_CANARY_OWNER_IDS", "7")
+    captured = {}
+
+    class CapturedLoop:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        async def run_data_only_read(self, **kwargs):
+            return SimpleNamespace(text="Eigen bron gelezen.", tool_trace=())
+
+    monkeypatch.setattr(front_module, "FinnResponsesLoop", CapturedLoop)
+    monkeypatch.setattr(
+        "backend.services.finn_v2_private_observation.private_response_observer",
+        lambda *args, **kwargs: object(),
+    )
+    front = object.__new__(FinnResponsesFrontDoor)
+    front.client = object()
+    front.reads = SimpleNamespace(session_factory=None)
+    front.run_id = "run-7"
+    front.user_id = 7
+    result = asyncio.run(front._run_data_only_read(message="Lees mijn bot.", locale="nl"))
+    assert result.response.text == "Eigen bron gelezen."
+    assert captured["reasoning_effort"] == expected_effort
+    assert (captured["on_private_observation"] is not None) is private_observer
+
+
+def test_production_nonmember_cannot_construct_data_only_loop(monkeypatch):
+    from backend.services import finn_v2_responses_front_door as front_module
+
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("FINN_READ_COACH_CANARY_ENABLED", "1")
+    monkeypatch.setenv("FINN_READ_COACH_CANARY_OWNER_IDS", "7")
+    monkeypatch.setenv("FINN_RESPONSES_REASONING_EFFORT", "none")
+    constructed = []
+    monkeypatch.setattr(front_module, "FinnResponsesLoop", lambda **kwargs: constructed.append(kwargs))
+    front = object.__new__(FinnResponsesFrontDoor)
+    front.model_led_coach = True
+    front.user_id = 8
+    with pytest.raises(FinnResponsesError, match="data_only_read_ineligible"):
+        asyncio.run(front.run(message="Lees mijn bot.", conversation_context={},
+                              data_only_read_authorized=True))
+    assert constructed == []
+
+
 def test_model_lookup_id_becomes_exact_owner_setup_selector_in_real_executor(monkeypatch):
     from backend.infrastructure.repositories.setup_repository import SetupRepository
     from backend.infrastructure.repositories.strategy_repository import StrategyRepository
