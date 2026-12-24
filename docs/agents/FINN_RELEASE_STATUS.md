@@ -1,3 +1,13 @@
+# Current READ QA diagnostic — PR1799 merged; main CI pending
+
+Exact new main `33ea7d692f392cf0537fcbdb9a8d740436fff34b` is merged1799 and Git tree-equal to tested ebe8bd1ff4bdac954e690892af2640804f75325f. Exact-head CI51553094720 all five SUCCESS; backend10040passed/13existing CI skips in853.01s, first attempt/retry skipped. Full local application-identical158b:10043passed/10existing skips in536.56s CLI0; owning256passed. Independent QA/Security/Architecture cleared exact7ddd, integrated runner/test bytes identical.
+
+Main CI51555820779 queued; no new deployment/QA activation/public identity/live result inferred. Current production stays prior c640 until actual deployment. Its SID/auth proof passes but provenance51550860583 remains BLOCKED/UNTESTED; actual cause and POST dispatch unknown. The14+4 content set never started. New diagnostic fixed phase/class fields supply a future witness; synthetic HTTP success does not explain the old live failure.
+
+[Build gates](../operations/cfo-qa-read-diagnostic-20261224/build-gates.json) · [Narrow diagnostic goal](../operations/cfo-qa-read-diagnostic-20261224/goal.md). Only QA runner/tests/docs changed; product/facts/model/authguard/clients/Ops/workflows untouched. Build makes no protected call; existing QA will receive a new exact immutable goal only after all deployment gates. Main/deployslot remains reserved. No official QA active during deployment phase.
+
+---
+
 # Current READ QA diagnostic candidate — local gates pending
 
 User-authorized deployment/retest continues after c640's terminal provenance block. Active isolated branch codex/cfo-qa-read-diagnostic-release-20261224 on exact main/live c640300785b01be6cb9c060c5e38575b5546d056. Only QA runner, a synthetic HTTP integration test module and evidence/docs change. Product/API/authguard/facts/model/clients/Ops/workflows remain exact c640. No protected Build call or production change in this phase.

@@ -1,0 +1,35 @@
+{
+  "candidate_sha": "ebe8bd1ff4bdac954e690892af2640804f75325f",
+  "main_sha": "33ea7d692f392cf0537fcbdb9a8d740436fff34b",
+  "main_tree_equals_candidate": true,
+  "scope": "QA fixed-enum diagnostics and synthetic real HTTP test only; product/auth/facts/model/clients/Ops/workflows exact c640",
+  "source_qa_security_architecture": "clear7ddd; integrated runner/test bytes identical",
+  "owning": {
+    "passed": 256,
+    "seconds": 5.95,
+    "log_sha256": "86aea2d817e8184ded45b8179c8bc07f9497b0de7881722110aca6564f582a02"
+  },
+  "full_local_backend": {
+    "passed": 10043,
+    "existing_skips": 10,
+    "seconds": 536.56,
+    "exit": 0,
+    "log_sha256": "8c75ead45ad53ba7fae2699fceb4ce490cba54473cb4ab85dd68c7f4d4f1bf83"
+  },
+  "exact_pr_ci": {
+    "run_id": 51553094720,
+    "all_five": "success",
+    "backend_passed": 10040,
+    "existing_ci_skips": 13,
+    "seconds": 853.01,
+    "retry_used": false
+  },
+  "main_ci": {
+    "run_id": 51555820779,
+    "result": "queued"
+  },
+  "deployment": "not_measured_new_sha",
+  "qa_activation": "not_measured_new_sha",
+  "live_qa": "not_started_new_sha",
+  "retained_c640_live": "BLOCKED/UNTESTED; provenance1attempt0completed, actual cause/POSTdispatch unknown; no14+4 started"
+}
