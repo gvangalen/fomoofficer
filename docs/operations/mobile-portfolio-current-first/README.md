@@ -1,3 +1,13 @@
+# Portfolio: current allocation and a unified target summary
+
+The final user steering combines the portfolio target, CFO proposal and cash share into one native summary. The existing allocation chart is a peer card above it. The summary uses the established surface/border/blue/type tokens; it has one edit action, three allocation columns, a current-versus-target cash comparison and a quiet cash-alert status. Proposed cash is explicitly labelled as a proposal; only an explicit successful confirmation becomes a confirmed target. Saved freeform goals remain readable without inferred percentages. The profile editor retains the percentage inputs and validated Live/Paper cash settings.
+
+The first independent redesign review found P2: returning from Profile refreshed only cash, leaving the target/derived difference stale. The focus GET now also refreshes the saved target; it neither regenerates a proposal nor writes preferences. Late initial preference reads cannot overwrite the newer focus response. Removing a target does not recycle its old percentages as a fresh proposal: the user can explicitly request a new proposal. Four additional behavioral cases cover proposal confirmation/double tap, freeform targets, changed saved targets and removed targets. This brings the full mobile suite to 142 tests. Independent final review and release evidence are recorded separately.
+
+Native build number is 6. The prior fa93/build5 artifact and successful CI51654187260 are historical, superseded by this requested redesign; they do not prove final-source acceptance. No backend, CFO reasoning, auth, order, ops or workflow changes are included. Historical CFO failures remain unresolved by this UI work.
+
+## Retained earlier implementation evidence
+
 # Portfolio: current holdings first and compact cash alert status
 
 The user requested two related mobile presentation improvements: current allocation and pie chart before the CFO proposal, and a cash alert that recedes into the background once configured.

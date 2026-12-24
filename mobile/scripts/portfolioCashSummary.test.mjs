@@ -14,7 +14,7 @@ const deferred = () => { let resolve, reject; const promise = new Promise((ok, f
 
 // Render the actual component function with deterministic hook and native-element doubles.
 // This tests state/effect/interaction behavior, not physical layout or a real navigation session.
-function harness({ editor = false, environment = 'live', get = async () => preferences() } = {}) {
+function harness({ editor = false, environment = 'live', get = async () => preferences(), cashPercent = null } = {}) {
   const states = [], refs = [], effects = [], reads = [], writes = [], posts = [];
   let stateIndex, refIndex, effectIndex, focused = true, tree, edits = 0, updates = 0;
   const context = {
@@ -26,14 +26,14 @@ function harness({ editor = false, environment = 'live', get = async () => prefe
     useIsFocused: () => focused,
     useAppPreferences: () => ({ appearance: 'light', language: 'nl' }),
     preferenceColors: () => ({}),
-    translate: (_lang, key, values) => key.endsWith('.active') ? `Cash alert ${values.percent}%` : key.endsWith('.off') ? 'Cash alert off' : key.endsWith('.unavailable') ? 'Cash unavailable' : 'Edit',
+    translate: (_lang, key, values) => key.endsWith('.active') ? `Cash alert ${values.percent}%` : key.endsWith('.off') ? 'Cash alert off' : key.endsWith('.unavailable') ? 'Cash unavailable' : key === 'portfolio.goal.editLabel' ? 'Edit target and cash alert' : key.startsWith('portfolio.goal.') ? key.slice(15) : 'Edit',
     cashPreferenceKey, parseAllocationGoal, validAllocation, allocationKeys, confirmedAllocationGoal,
     apiClient: { get: path => { reads.push(path); return get(); }, post: async path => { posts.push(path); return { status: 'ready', proposal: { cash: 15, stocks: 5, crypto: 80, environment } }; }, request: async (path, options) => { writes.push({ path, ...options }); } },
   };
   runInNewContext(`${compiled}\nglobalThis.Body = PreferencesBody;`, context);
   function render() {
     stateIndex = refIndex = effectIndex = 0;
-    tree = context.Body({ environment, editor, onEdit: () => { edits++; } });
+    tree = context.Body({ environment, editor, cashPercent, onEdit: () => { edits++; } });
     for (const effect of effects) if (effect.pending) { effect.pending = false; effect.cleanup?.(); effect.cleanup = effect.callback(); }
     return tree;
   }
@@ -57,7 +57,7 @@ test('Portfolio renders only saved cash status and opens the existing editor exp
   assert.equal(h.nodes('Switch').length, 0);
   assert.equal(h.nodes('TextInput').length, 0);
   assert.doesNotMatch(h.text(), /Cashmelding opslaan/);
-  h.nodes('Pressable').find(node => node.props.accessibilityLabel?.includes('Cash alert')).props.onPress();
+  h.nodes('Pressable').find(node => node.props.accessibilityLabel?.includes('cash alert')).props.onPress();
   assert.equal(h.edits(), 1);
   assert.equal(h.writes.length, 0);
 });
@@ -124,4 +124,41 @@ test('pending cash refresh cannot update state after unmount', async () => {
   h.focus(false); h.focus(true); h.unmount(); const before = h.updates();
   pending.resolve(preferences(25)); await tick();
   assert.equal(h.updates(), before);
+});
+
+// An unconfirmed proposal stays a proposal until the explicit confirmation succeeds.
+test('proposal confirmation saves only the displayed allocation and becomes a confirmed target', async () => {
+  const h = harness({ get: async () => ({ preferences: { live_cash_alert_below_pct: 15 } }), cashPercent: 7 });
+  h.render(); await tick(); h.render();
+  assert.match(h.text(), /proposal/); assert.match(h.text(), /cashProposed/);
+  assert.doesNotMatch(h.text(), /confirmed/); assert.equal(h.writes.length, 0);
+  const confirm = h.nodes('Pressable').find(node => h.text(node) === 'confirm');
+  confirm.props.onPress(); confirm.props.onPress(); await tick(); h.render();
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].body.portfolio_goal, confirmedAllocationGoal({ cash: 15, stocks: 5, crypto: 80 }));
+  assert.match(h.text(), /confirmed/); assert.match(h.text(), /cashTarget/);
+  assert.equal(h.nodes('Pressable').some(node => h.text(node) === 'confirm'), false);
+});
+
+test('freeform goals stay readable without inventing target percentages', async () => {
+  const h = harness({ cashPercent: 7 }); h.render(); await tick(); h.render();
+  assert.match(h.text(), /Saved goal/); assert.doesNotMatch(h.text(), /cashTarget|cashProposed/);
+  assert.equal(h.posts.length, 0); assert.equal(h.writes.length, 0);
+});
+
+test('return from profile refreshes the saved target without regenerating or confirming a proposal', async () => {
+  let goal=confirmedAllocationGoal({cash:15,stocks:5,crypto:80});
+  const h=harness({get:async()=>({preferences:{portfolio_goal:goal,live_cash_alert_below_pct:15}}),cashPercent:7});
+  h.render(); await tick(); h.render(); assert.match(h.text(), /15%/);
+  h.focus(false);goal=confirmedAllocationGoal({cash:25,stocks:5,crypto:70});h.focus(true);await tick();h.render();
+  assert.match(h.text(), /25%/);assert.doesNotMatch(h.text(), /80%/);
+  assert.equal(h.posts.length,0);assert.equal(h.writes.length,0);
+});
+
+test('a removed target is not presented as a fresh CFO proposal', async () => {
+  let goal=confirmedAllocationGoal({cash:15,stocks:5,crypto:80});
+  const h=harness({get:async()=>({preferences:{portfolio_goal:goal}})});h.render();await tick();h.render();
+  h.focus(false);goal='';h.focus(true);await tick();h.render();
+  assert.match(h.text(),/refreshProposal/);assert.doesNotMatch(h.text(),/80%/);
+  assert.equal(h.posts.length,0);assert.equal(h.writes.length,0);
 });

@@ -20,6 +20,16 @@ Native signed archive/export SUCCESS, independent ACCEPTED_ARTIFACT:1.0.0(5)/com
 
 ---
 
+## PR1806 unified native Portfolio summary — local checks complete, not deployed
+
+Active user scope: finish the chart-first Portfolio release and iPhone installation, with the latest requested cohesive target/CFO/cash redesign included. Current main/public identity was last verified as20539c33345bed57cce20f1d008d968e206531d1; no merge or deployment from this task yet. The earlier fa93 CI51654187260 succeeded but is superseded by the new design. Build5 installed/launched is also only an interim artifact.
+
+New native summary and build6 configuration are local: mobile typecheck/lint/test:chat142 and Expo web/iOS/Android exports pass. The first independent review identified a stale saved-target P2, fixed locally with new return-from-profile regressions; exact final independent review is NO_BLOCKER_SOURCE (17/17 independent tests plus late-response/freeform probes). A real device Release archive is building. No claims yet for build6 signing/install, final CI, deployment or physical UI flows.
+
+Backend/ops/workflows and CFO source remain unchanged from20539; historical CFO BLOCKED/NOT_ACCEPTED evidence stays separate. Final immutable source/release/artifact evidence will be retained on a separate evidence branch; no docs-only runtime deployment.
+
+---
+
 ## Final local combination — frozen UI0441 + CFO1803, joint release plan
 
 The candidate includes frozen UI hotfix0441b41149e32d609cb69881bd29567d850dcf80 (PR1804, parentmain533) and CFO PR1803. Frontend must equal UI treeeb2614a79a954731dc4fbf065e643b09be1bb77c; backend must remain10359608c09e09bbeedbdc77fdbe6044051bc2fd, already tested on e889 with10090pass/35skips546.76s/exit0. Skips are10existing and25admin opt-inPG cases separately tested by its independent review. CFO provider/evidence/runtime sources remain identical to reviewedf1/test19a and locally accepted14+4/18-worker proofs. Mobile/ops/workflows stay identical to main533.
