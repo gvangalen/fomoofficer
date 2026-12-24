@@ -783,7 +783,7 @@ def profile_error_category(profile: str, error: Exception) -> str:
 
 _READ_QA_FAILURE_PHASES = frozenset({
     "unknown", "preflight", "manifest", "owner_snapshot_before", "case_create",
-    "case_poll_sse", "terminal_evidence", "owner_snapshot_after",
+    "case_poll_sse", "terminal_evidence", "case_finalize", "owner_snapshot_after",
     "session_revoke", "report_write",
 })
 _READ_QA_FAILURE_CLASSES = frozenset({
@@ -1180,7 +1180,7 @@ async def _owned_read_trace(run_id: str, conversation_id: str) -> list[dict[str,
     state_type, exchange_type, trace_type, trace = row
     if state_type != "object":
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
-    if exchange_type is None:
+    if exchange_type in {None, "null"}:
         return []
     if exchange_type != "object":
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
@@ -3776,6 +3776,8 @@ def run_cases(
                 evidence_error = error.code
         elif terminal_evidence is not None:
             evidence_error = "qa_read_evidence_terminal_unavailable"
+        if phase_probe:
+            phase_probe("case_finalize")
         projection = safe_projection(terminal)
         sse_projection = safe_projection(sse_envelope) if sse_envelope else {}
         actual = projection["runtime_trace"].get("final_operation_id") or projection["runtime_trace"].get("initial_operation_id")
@@ -4522,9 +4524,11 @@ def main() -> int:
     read_evidence_subphase: str | None = None
 
     def note_read_phase(phase: str) -> None:
-        nonlocal read_failure_phase
+        nonlocal read_failure_phase, read_evidence_subphase
         if args.profile == "read_coach_canary" and phase in _READ_QA_FAILURE_PHASES:
             read_failure_phase = phase
+            if phase != "terminal_evidence":
+                read_evidence_subphase = None
 
     def note_evidence_subphase(subphase: str) -> None:
         nonlocal read_evidence_subphase

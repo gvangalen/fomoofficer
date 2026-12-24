@@ -29,6 +29,7 @@ def _load(path, name):
 
 
 @pytest.mark.parametrize("failure", [None, "after_create", "trace", "privacy_stage",
+                                     "after_evidence",
                                      "create_and_cleanup",
                                      "reuse_throw", "reuse_http200"])
 def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tmp_path, failure):
@@ -145,6 +146,11 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             return None
 
     monkeypatch.setattr(database, "async_session_factory", CompositeSession)
+    if failure == "after_evidence":
+        def fail_after_encrypted_evidence(_terminal):
+            raise ValueError("synthetic-private-case-result-detail")
+
+        monkeypatch.setattr(runner, "safe_projection", fail_after_encrypted_evidence)
     if failure == "privacy_stage":
         from backend.scripts import read_coach_canary_evidence as evidence_module
 
@@ -218,6 +224,12 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
         assert report["read_cleanup_diagnostic"] == report["read_failure_diagnostic"]
         assert "synthetic-private" not in report_path.read_text()
         assert report["cases"][0]["read_evidence"]["source_status"] == "completed_read"
+    elif failure == "after_evidence":
+        assert report["error_category"] == "qa_read_runner_unavailable"
+        assert report["read_failure_diagnostic"] == {
+            "phase": "case_finalize", "exception_class": "ValueError"}
+        assert "synthetic-private" not in report_path.read_text()
+        assert (tmp_path / "report.enc").stat().st_size > 0
     else:
         assert report["error_category"] == (
             "qa_read_auth_cleanup_failed" if failure == "create_and_cleanup"

@@ -301,7 +301,10 @@ def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):
             state_type = "null" if state.get("__json_root_null__") else "object"
             if exchange is None and "responses_exchange" not in state:
                 return (state_type, None, None, None)
-            exchange_type = "object" if isinstance(exchange, dict) else "null"
+            exchange_type = ("object" if isinstance(exchange, dict) else "null"
+                             if exchange is None else "string"
+                             if isinstance(exchange, str) else "array"
+                             if isinstance(exchange, list) else "number")
             trace = exchange.get("tool_trace") if isinstance(exchange, dict) else None
             trace_type = ("array" if isinstance(trace, list) else "null"
                           if isinstance(exchange, dict) and "tool_trace" in exchange else None)
@@ -334,6 +337,8 @@ def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):
     with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
         asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
     state["responses_exchange"] = None
+    assert asyncio.run(module._owned_read_trace("run-1", "conversation-1")) == []
+    state["responses_exchange"] = "malformed"
     with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
         asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
     state.clear()
