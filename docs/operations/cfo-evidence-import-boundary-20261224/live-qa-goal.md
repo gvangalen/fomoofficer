@@ -1,7 +1,9 @@
 # Independent live QA goal — dependency-isolated evidence and full14+4
 
 Target production SHA: `ffc03083af0855f0cad380b7e43e72b7c689aff3` (PR #1801).
-Status: PREPARATION ONLY; do not invoke protected QA before explicit verified-SHA handoff.
+Status: **IMMUTABLE LIVE HANDOFF READY. Existing independent QA may re-verify and execute the complete agreed goal.**
+
+Exact-headCI51595850838/mainCI51598811977 all five SUCCESS; defaultAutoDeploy51601588396 and last Operations QA-only activation51602253705 SUCCESS. Public TLS proof2026-12-24T14:16:24.157186Z bothHTTP200/exactSHA/backendokproduction/build14:14:13Z. Remote main exact; no newer pending deployment across all three events. Main/deploy frozen through terminal QA.
 
 The active user request remains the evidence ValueError repair plus the entire unchanged14 original families+fourprecursors. Prior35bd P0 failed at terminal_evidence/evidence_guard/ValueError; retain that terminal BLOCKED report. This minimal repair removes application schema startup from the single shared READ allowlist dependency. Root independently reproduced old ValueError and new encrypted evidence in fresh global Python. Protected host dependency version was not inspected or assumed. The same17names and provider-facing definitions remain identical. No permission, owner/effect/privacy/transport/clock/content/rubric changes.
 

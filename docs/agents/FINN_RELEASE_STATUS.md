@@ -1,3 +1,9 @@
+## IMMUTABLE LIVE QA HANDOFF — PR1801, 2026-12-24 14:16 UTC
+
+Exact main/backend/frontend ffc03083af0855f0cad380b7e43e72b7c689aff3 is live. Exact-headCI51595850838/mainCI51598811977 all five SUCCESS; backend10045/13existing skips on each first attempt (960.16s/944.18s). DefaultAutoDeploy51601588396 and last approved Operations QA-only activation51602253705 SUCCESS. Final public TLS proof14:16:24Z bothHTTP200/exactSHA/backendokproduction/build14:14:13Z; remote main exact and no newer pending deployment. Root335 focused +10048 full local/10existing skips green. Source76b independent QA/Security clear81each; effective provider/tool contract unchanged. Local global-Python old/new causal witness retained; no protected-host dependency claim.
+
+Reuse the same independent QA for exact original harmless P0, then entire unchanged14 families+fourprecursors with original rubric/owner/pair/mode/amount/fill/action/clock boundaries. Both fixture flags false, no sealed cases or ordinary-user/business/Live writes. QA alone owns protected authentication/private evidence and terminal verdict. Main/deploy frozen until terminal QA and explicit release. Prior35bd evidence_guard/ValueError BLOCKED report retained; no prior failure is relabeled. Current live coaching acceptance remains pending. Status/goal/gates are evidence-only, no main/docs deployment.
+
 ## Evidence dependency repair merged — awaiting main CI/deploy, 2026-12-24
 
 PR1801 is merged as exact main ffc03083af0855f0cad380b7e43e72b7c689aff3, tree identical to reviewed/tested candidate ef6427ac55f3b897eb0cd61d8091ba140032fc1f (application b31d230b2 / author76b6108). Root335 focused tests and full10048pass/10existing skips538.22s are green. Exact-headCI51595850838 all five SUCCESS, backend10045pass/13existing skips960.16s in first attempt. Source QA/Security clear81each; effective provider definitions identical, prior actual-provider/worker contract evidence retained without fresh/live-content claim.

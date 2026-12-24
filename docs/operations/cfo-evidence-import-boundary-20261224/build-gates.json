@@ -40,11 +40,61 @@
     "seconds": 960.16,
     "retry_used": false
   },
-  "live_qa": "pending new verified deployment; prior35bd remains BLOCKED/UNTESTED",
+  "live_qa": "immutable handoff ready; same independent QA owns original P0 and full14+4",
   "main_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
   "main_tree_equals_candidate": true,
   "main_ci": {
     "run_id": 51598811977,
-    "status": "queued"
-  }
+    "all_five": "success",
+    "backend_passed": 10045,
+    "existing_skips": 13,
+    "seconds": 944.18,
+    "retry_used": false
+  },
+  "deployment": {
+    "run_id": 51601588396,
+    "result": "success"
+  },
+  "public_auto_deploy_proof": {
+    "expected_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+    "checked_at_utc": "2026-12-24T14:13:34.757415+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+        "build_time": "2026-12-24T14:11:38Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+        "build_time": "2026-12-24T14:11:38Z"
+      }
+    }
+  },
+  "qa_activation": {
+    "run_id": 51602253705,
+    "dispatch_http": 204,
+    "result": "success"
+  },
+  "public_final_proof": {
+    "expected_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+    "checked_at_utc": "2026-12-24T14:16:24.157186+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+        "build_time": "2026-12-24T14:14:13Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+        "build_time": "2026-12-24T14:14:13Z"
+      }
+    }
+  },
+  "newer_pending_run": false
 }
