@@ -1,3 +1,11 @@
+# Current CFO live QA — terminal provenance runner block on c640
+
+Main/backend/frontend remain `c640300785b01be6cb9c060c5e38575b5546d056` (PR1798), successful mainCI/defaultdeploy/QA-only activation and public200 exactSHA. Independent QA is terminal **BLOCKED / UNTESTED**. Authpreflight51550367633 PASS; provenance51550860583 FAILURE with1planned/1attempted/0completed, retained in-progress row, generic qa_read_runner_unavailable, empty ciphertext and missing effect-after. Same SID auth200 and finally revoked reuse401. Product POST dispatch and exact RuntimeError/ValueError phase/type are unknown; completed-row product_calls0 does not prove no POST. No14+4 content case or route provenance is accepted.
+
+[Independent sanitized report](../operations/cfo-qa-sid-release-20261224/live-qa-provenance-blocker-c640.md) · [Measured gates](../operations/cfo-qa-sid-release-20261224/build-gates.json). QA stopped; Build investigates only public runner code and synthetic/local integration. No protected inspection/retry/bypass or cause invented. Product source remains unchanged; root reserves main/deploy through necessary local diagnosis and reviewed repair. All prior199958 blocked and9-test red predecessors retained.
+
+---
+
 # Current SID QA repair — immutable live QA handoff ready
 
 PR #1798 is exact main/backend/frontend `c640300785b01be6cb9c060c5e38575b5546d056`. Exact-head CI51544719766 and main CI51547033072 all five SUCCESS. Main backend10033passed/13existing skips,725.67s, first attempt. Default AutoDeploy51549175038 and last explicit Operations QA-only activation51549778145 SUCCESS. Public TLS proof2026-12-24T08:55:36.618293Z: bothHTTP200/exactSHA/backendok/production/build08:53:56Z. Remote main exact; no newer pending run for this SHA across all three events.

@@ -1,7 +1,7 @@
 # Independent live QA goal — CFO READ clock contract
 
 Target production SHA: `c640300785b01be6cb9c060c5e38575b5546d056` (PR #1798, retaining PR #1797 product bytes).
-Status: **IMMUTABLE LIVE HANDOFF READY. Existing independent QA may re-verify and execute this goal.**
+Status: **TERMINAL BLOCKED / UNTESTED on c640. No new protected run or retry authorized under this terminated handoff.**
 Main CI51547033072 all five SUCCESS; default AutoDeploy51549175038 SUCCESS; last explicit Ops activation AutoDeploy51549778145 SUCCESS. Public TLS proof2026-12-24T08:55:36.618293Z: both HTTP200/exact targetSHA, backendok/production/build08:53:56Z. Current remote main matches; no pending newer run for main across push/workflow_run/workflow_dispatch. Main/deploy frozen through terminal verdict.
 Prior199958 stays TERMINAL BLOCKED/UNTESTED before content. PR1798 repairs only ordinary SID lifetime/cleanup in the QA runner; no product/authguard exception.
 This evidence-only goal does not change the deployed revision or start a run.

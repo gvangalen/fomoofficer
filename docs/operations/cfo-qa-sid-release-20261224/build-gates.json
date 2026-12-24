@@ -42,7 +42,24 @@
     "dispatch_http": 204,
     "result": "success"
   },
-  "independent_live_qa": "handoff_ready_not_started",
+  "independent_live_qa": {
+    "verdict": "BLOCKED / UNTESTED",
+    "auth_preflight_run": 51550367633,
+    "auth_artifact_sha256": "71b0c40442b5a31aa2f41401ec35ac5c3eb43c023a4189c5a1cb8f793779ac24",
+    "provenance_run": 51550860583,
+    "provenance_artifact_sha256": "786a1d91cc39b8663ee1224435979ec4c0d16d62e04b69cac91f6a71b7e8aec4",
+    "planned": 1,
+    "attempted": 1,
+    "completed": 0,
+    "full_14_plus_4": "not_started",
+    "error_category": "qa_read_runner_unavailable",
+    "exact_phase_type": "not_retained",
+    "post_dispatch": "unknown",
+    "owner_effect_after": "not_available",
+    "sid_active_http": 200,
+    "revoked_reuse_http": 401,
+    "sanitized_report_sha256": "17399daeaf11ae25a2a8f4379c8a68b0b0aea14f1d2ca24f6f2ca8ba39bb8580"
+  },
   "retained_predecessors": {
     "199958_live": "BLOCKED/UNTESTED; planned/attempted/completed0 due legacy token without sid; no provider/content/effects",
     "42ec6_7deffe_full_local": "9failed/10027passed/10existing skips,532.87s; all guard/valid-JWT transport tests restored without weakening assertions"
