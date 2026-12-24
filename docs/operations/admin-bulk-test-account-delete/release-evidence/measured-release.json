@@ -13,10 +13,24 @@
   "merge": "20539c33345bed57cce20f1d008d968e206531d1",
   "main_ci": {
     "run": 51639966379,
-    "state": "pending"
+    "state": "success-all-five",
+    "backend_passed": 10087,
+    "backend_skipped": 38,
+    "seconds": 666.54
   },
-  "auto_deploy": "pending",
-  "public_identity": "pending",
-  "independent_release_qa": "pending",
+  "auto_deploy": {
+    "run": 51641860845,
+    "state": "success"
+  },
+  "public_identity": {
+    "recorded_at_utc": "2026-12-24T18:17:51.850312+00:00",
+    "backend_http": 200,
+    "frontend_http": 200,
+    "both_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+    "backend_status": "ok",
+    "environment": "production",
+    "build_time": "2026-12-24T18:15:45Z"
+  },
+  "independent_release_qa": "pending-active-bounded-goal",
   "production_deletions": 0
 }

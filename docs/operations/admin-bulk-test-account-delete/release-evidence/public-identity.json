@@ -1,0 +1,31 @@
+{
+  "recorded_at_utc": "2026-12-24T18:17:51.850312+00:00",
+  "expected_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+  "checks": [
+    {
+      "surface": "backend",
+      "http": 200,
+      "sha_match": true,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+          "build_time": "2026-12-24T18:15:45Z"
+        }
+      }
+    },
+    {
+      "surface": "frontend",
+      "http": 200,
+      "sha_match": true,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "20539c33345bed57cce20f1d008d968e206531d1",
+        "build_time": "2026-12-24T18:15:45Z"
+      }
+    }
+  ]
+}

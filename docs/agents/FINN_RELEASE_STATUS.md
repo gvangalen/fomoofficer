@@ -1,8 +1,8 @@
-# PR1805 bulk admin release — merged20539, mainCI pending
+# PR1805 bulk admin release — live20539, bounded independent QA active
 
-Explicit user request: merge/deploy PR1805. Candidate c5cbede549ef5cea6ed2bfffefaa6db4b1f5cba4, application55e228aa, all8sourcehashesmatch reviewedsource. ExactPRCI51628671487 all5SUCCESS (backend10087pass/38skip/876.31s). Backend10359608c/mobile/ops/workflows unchanged from123b. Local frontendgates and independent18tests/browser/source/export QA+Security are retained. Definitive main20539c33345bed57cce20f1d008d968e206531d1 merged; mainCI51639966379, AutoDeploy/publicSHA and bounded releaseQA are pending; no deployment acceptance claimed.
+Final main/backend/frontend SHA `20539c33345bed57cce20f1d008d968e206531d1`, fulltree4c238d06921cd90a65adafea249cbf334ec00cf5 exact candidatec5cbede54. ExactPRCI51628671487 and finalmainCI51639966379 all5SUCCESS (mainbackend10087pass/38skip/666.54s). Last AutoDeploy51641860845 SUCCESS. Own verifiedTLSpublicproof18:17:51Z: backend/frontendHTTP200, exact20539, backendok/production, build18:15:45Z. No newer pending CI/deploy observed for this SHA.
 
-[Active release goal](../operations/admin-bulk-test-account-delete/release-evidence/goal.md). Scope deploys a capability only: no production DELETE/POST/accountinspection or protectedFINN. CFO root released slot; its prior123b officialQA BLOCKED remains historical and unaltered in evidence1743b1412. Admin freeze stays through terminal bounded read-only releaseQA. Later evidence only on this branch, no docs-onlymainpush.
+[Active release goal](../operations/admin-bulk-test-account-delete/release-evidence/goal.md). Existing independent adminQA now assigned bounded read-only release identity/publicadminexport/sourceparity on immutable20539. No productionauth/accountinspection/POST/DELETE/protectedFINN runner or content acceptance. Main/deployfreeze remains until terminal verdict. Backend10359608c/mobile/ops/workflows remain unchanged. Prior123bCFOQA BLOCKED and evidence1743b1412 are preserved as historical judgments; this frontend release does not accept or repair them. No docs-onlymainpush.
 
 ---
 
