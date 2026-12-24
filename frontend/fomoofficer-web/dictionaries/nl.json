@@ -5050,6 +5050,36 @@
     }
   },
   "adminUsersPage": {
+    "removal": {
+      "filterLabel": "Accounts tonen",
+      "views": {
+        "regular": "Reguliere adressen",
+        "test": "Testadressen",
+        "all": "Alle accounts"
+      },
+      "filterHelp": "Testadressen (.example, .invalid en .test) staan apart. Geblokkeerde testaccounts zonder Live-gegevens of lopend werk kun je definitief verwijderen.",
+      "remove": "Definitief verwijderen",
+      "body": "Je verwijdert dit testaccount en de gekoppelde testgegevens, zoals gesprekken en Paper-data. Dit kan niet ongedaan worden gemaakt. Geanonimiseerde kostenregistratie en de beheerlog blijven bewaard.",
+      "confirmLabel": "Typ het e-mailadres om te bevestigen",
+      "acknowledge": "Ik begrijp dat dit account en de gekoppelde testgegevens definitief worden verwijderd.",
+      "cancel": "Annuleren",
+      "saving": "Verwijderen…",
+      "deleted": "Testaccount definitief verwijderd.",
+      "blockFirst": "Blokkeer eerst de toegang via de accountinstellingen.",
+      "errors": {
+        "ACCOUNT_NOT_FOUND": "Dit account bestaat niet meer. Vernieuw het overzicht.",
+        "ACCOUNT_PROTECTED": "Dit account is beschermd en kan niet worden verwijderd.",
+        "ACCOUNT_MUST_BE_BLOCKED": "Blokkeer eerst de toegang van dit account.",
+        "ACCOUNT_NOT_TEST_ADDRESS": "Deze opruimfunctie is alleen voor accounts met een testadres.",
+        "EMAIL_CONFIRMATION_MISMATCH": "Het e-mailadres komt niet overeen.",
+        "ACCOUNT_HAS_ACTIVE_WORK": "Dit account heeft nog actieve bots, een testlease of lopende verwerking. Verwijderen is geblokkeerd.",
+        "ACCOUNT_HAS_LIVE_DATA": "Dit account heeft brokerkoppelingen of Live-gegevens en kan hier niet worden verwijderd.",
+        "ACCOUNT_CROSS_OWNER_REFERENCE": "Andere accounts verwijzen naar deze testgegevens. Er is niets verwijderd.",
+        "ACCOUNT_DEPENDENCIES": "De gekoppelde gegevens kunnen niet veilig worden verwijderd. Er is niets gewijzigd.",
+        "ACCOUNT_TOO_LARGE": "Dit account bevat te veel gegevens voor deze gerichte opruimactie.",
+        "generic": "Verwijderen is niet gelukt. Probeer het opnieuw."
+      }
+    },
     "pagination": { "showing": "Toont", "of": "van", "previous": "Vorige", "next": "Volgende" },
     "loading": "Gebruikers laden...",
     "loadError": "Je hebt geen admin rechten of de API is offline.",

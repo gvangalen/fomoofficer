@@ -95,9 +95,15 @@ class AdminUserService:
         search: str = "",
         plan: str = "all",
         user_id: Optional[int] = None,
+        account_view: str = "all",
     ) -> Dict[str, Any]:
         """Return a bounded user page with usage aggregated only for those users."""
         filters = ["(:search = '' OR u.email ILIKE :search OR u.first_name ILIKE :search)"]
+        if account_view not in {"all", "regular", "test"}:
+            raise ValueError("Invalid account view")
+        if account_view != "all":
+            test_address = "(LOWER(u.email) ~ :test_domains)"
+            filters.append(test_address if account_view == "test" else f"NOT {test_address}")
         if plan != "all":
             filters.append("u.ai_plan = :plan")
         if user_id is not None:
@@ -106,6 +112,7 @@ class AdminUserService:
         params = {
             "search": f"%{search.strip()}%" if search.strip() else "",
             "plan": plan,
+            "test_domains": r"@(?:[^@]+[.])?(?:example|invalid|test)$",
             "user_id": user_id,
             "offset": offset,
             "limit": limit,

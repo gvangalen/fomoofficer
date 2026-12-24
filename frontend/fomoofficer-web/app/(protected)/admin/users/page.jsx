@@ -2,19 +2,22 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "@/app/providers/I18nProvider";
-import { fetchAdminUsers, fetchAdminUserUsage, updateAdminUser } from "@/lib/api/admin";
+import { fetchAdminUsers, fetchAdminUserUsage, updateAdminUser, deleteAdminTestUser } from "@/lib/api/admin";
 import { formatCurrency as formatIntlCurrency, formatDateTime } from "@/lib/i18n";
-import { 
-  Users, 
-  Search, 
-  Filter, 
-  Zap, 
-  Mail, 
+import OverlayShell from "@/components/ui/OverlayShell";
+import { isTestAddress } from "@/lib/adminTestAccounts";
+import {
+  Users,
+  Search,
+  Filter,
+  Zap,
+  Mail,
   Calendar,
   Clock,
   Settings2,
   RefreshCcw,
   XCircle,
+  Trash2,
 } from "lucide-react";
 
 const PLAN_BADGES = {
@@ -49,6 +52,13 @@ export default function AdminUsersDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterPlan, setFilterPlan] = useState("all");
+  const [accountView, setAccountView] = useState("regular");
+  const [deletingUser, setDeletingUser] = useState(null);
+  const [confirmEmail, setConfirmEmail] = useState("");
+  const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
   const [usageUser, setUsageUser] = useState(null);
   const [usageDetail, setUsageDetail] = useState(null);
@@ -74,6 +84,7 @@ export default function AdminUsersDashboard() {
         limit: PAGE_SIZE,
         search: debouncedSearch,
         plan: filterPlan,
+        accountView,
       });
       if (requestId === requestIdRef.current) {
         setUsers(data.items);
@@ -86,7 +97,7 @@ export default function AdminUsersDashboard() {
     } finally {
       if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [page, debouncedSearch, filterPlan, copy.loadError]);
+  }, [page, debouncedSearch, filterPlan, accountView, copy.loadError]);
 
   useEffect(() => {
     void loadUsers();
@@ -100,6 +111,35 @@ export default function AdminUsersDashboard() {
       setEditingUser(null);
     } catch (err) {
       alert(copy.updateError);
+    }
+  };
+
+  const openDelete = (user) => {
+    setDeletingUser(user);
+    setConfirmEmail("");
+    setDeleteAcknowledged(false);
+    setDeleteError(null);
+    setNotice(null);
+  };
+
+  const handleDelete = async (event) => {
+    event.preventDefault();
+    if (!deletingUser || deleteBusy || !deleteAcknowledged) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteAdminTestUser(deletingUser.id, confirmEmail);
+      requestIdRef.current += 1;
+      setDeletingUser(null);
+      setNotice(copy.removal.deleted);
+      if (users.length === 1 && page > 0) setPage((value) => value - 1);
+      else await loadUsers();
+    } catch (err) {
+      let code;
+      try { code = JSON.parse(err.body)?.detail?.code; } catch { /* Use generic copy. */ }
+      setDeleteError(copy.removal.errors[code] || copy.removal.errors.generic);
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -150,9 +190,9 @@ export default function AdminUsersDashboard() {
             {copy.subtitle}
           </p>
         </div>
-        
+
         <div className="flex items-center gap-4">
-          <button 
+          <button
             onClick={() => void loadUsers()}
             className="px-6 py-3 bg-white border border-slate-200 rounded-2xl font-black text-[10px] uppercase tracking-widest text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-all shadow-sm flex items-center gap-2 active:scale-95"
           >
@@ -163,20 +203,28 @@ export default function AdminUsersDashboard() {
       </div>
 
       {/* 🔍 FILTERS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="relative col-span-2">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="relative md:col-span-2">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-          <input 
-            type="text" 
+          <input
+            type="text"
             placeholder={copy.searchPlaceholder}
             className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all shadow-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
+        <div>
+          <label className="sr-only" htmlFor="admin-account-view">{copy.removal.filterLabel}</label>
+          <select id="admin-account-view" value={accountView}
+            onChange={(e) => { setPage(0); setAccountView(e.target.value); setNotice(null); }}
+            className="w-full rounded-2xl border border-slate-100 bg-white px-4 py-4 text-sm font-bold shadow-sm">
+            {Object.entries(copy.removal.views).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
         <div className="relative">
           <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-          <select 
+          <select
             className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl text-sm font-black uppercase tracking-widest appearance-none focus:outline-none transition-all shadow-sm italic cursor-pointer"
             value={filterPlan}
             onChange={(e) => { setPage(0); setFilterPlan(e.target.value); }}
@@ -190,6 +238,8 @@ export default function AdminUsersDashboard() {
         </div>
       </div>
 
+      <p className="mb-4 text-xs text-slate-500">{copy.removal.filterHelp}</p>
+      {notice && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
       {/* 📋 USER TABLE */}
       {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
       <div className="bg-white border border-slate-100 rounded-[32px] shadow-sm overflow-hidden">
@@ -247,7 +297,7 @@ export default function AdminUsersDashboard() {
                        <span className="text-[11px] font-black text-slate-900">{user.ai_requests_used_day} / {user.ai_requests_limit_day}</span>
                     </div>
                     <div className="h-1.5 w-full bg-slate-50 rounded-full overflow-hidden">
-                      <div 
+                      <div
                         className={`h-full rounded-full transition-all duration-500 ${
                           (user.ai_requests_used_day / user.ai_requests_limit_day) > 0.8 ? 'bg-rose-500' : 'bg-blue-600'
                         }`}
@@ -288,12 +338,19 @@ export default function AdminUsersDashboard() {
                    >
                      {copy.usageDetails}
                    </button>
-                   <button 
+                   <button
                     onClick={() => setEditingUser(user)}
                     className="p-2.5 hover:bg-slate-100 rounded-xl transition-all text-slate-400 hover:text-slate-900 active:scale-90 border border-transparent hover:border-slate-200"
                    >
                      <Settings2 size={18} />
                    </button>
+                   {user.role === "user" && isTestAddress(user.email) && (
+                     <button type="button" onClick={() => openDelete(user)} disabled={user.is_active}
+                       title={user.is_active ? copy.removal.blockFirst : undefined}
+                       className="mt-2 inline-flex items-center gap-2 rounded-xl border border-rose-100 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40">
+                       <Trash2 size={15} />{copy.removal.remove}
+                     </button>
+                   )}
                 </td>
               </tr>
             ))}
@@ -363,6 +420,36 @@ export default function AdminUsersDashboard() {
         </div>
       )}
 
+      {deletingUser && (
+        <OverlayShell isOpen onClose={() => setDeletingUser(null)} labelledBy="delete-user-title"
+          isCloseBlocked={deleteBusy} rootClassName="z-50" backdropClassName="bg-slate-900/40"
+          positionClassName="relative flex min-h-full items-center justify-center p-4"
+          panelClassName="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+          <form onSubmit={handleDelete}>
+            <h2 id="delete-user-title" className="text-xl font-bold text-slate-900">{copy.removal.remove}</h2>
+            <p className="mt-3 text-sm text-slate-600">{copy.removal.body}</p>
+            <p className="mt-4 break-all font-bold text-slate-900">{deletingUser.email}</p>
+            <label htmlFor="delete-user-email" className="mt-5 block text-sm text-slate-600">{copy.removal.confirmLabel}</label>
+            <input id="delete-user-email" autoFocus autoComplete="off" type="email" required value={confirmEmail}
+              disabled={deleteBusy} onChange={(e) => setConfirmEmail(e.target.value)}
+              className="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm" />
+            <label className="mt-4 flex items-start gap-3 text-sm text-slate-600">
+              <input type="checkbox" required checked={deleteAcknowledged} disabled={deleteBusy}
+                onChange={(e) => setDeleteAcknowledged(e.target.checked)} className="mt-1" />
+              {copy.removal.acknowledge}
+            </label>
+            {deleteError && <p role="alert" className="mt-3 text-sm text-rose-700">{deleteError}</p>}
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" disabled={deleteBusy} onClick={() => setDeletingUser(null)} className="rounded-xl border px-4 py-3 text-sm font-bold">{copy.removal.cancel}</button>
+              <button type="submit" disabled={deleteBusy || !deleteAcknowledged || confirmEmail.trim().toLowerCase() !== deletingUser.email.toLowerCase()}
+                className="rounded-xl bg-rose-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">
+                {deleteBusy ? copy.removal.saving : copy.removal.remove}
+              </button>
+            </div>
+          </form>
+        </OverlayShell>
+      )}
+
       {/* 🛠️ EDIT MODAL */}
       {editingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
@@ -372,26 +459,26 @@ export default function AdminUsersDashboard() {
                  <h2 className="text-xl font-black text-slate-900 italic tracking-tight mb-1">{copy.editUser}</h2>
                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{editingUser.email}</p>
                </div>
-               <button 
+               <button
                 onClick={() => setEditingUser(null)}
                 className="p-2 hover:bg-slate-50 rounded-xl text-slate-400 transition-colors"
                >
                  <XCircle size={20} />
                </button>
             </div>
-            
+
             <div className="p-8 space-y-8">
                {/* PLAN SELECT */}
                <div>
                   <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4 block italic">{copy.plan}</label>
                   <div className="grid grid-cols-2 gap-3">
                     {['basis', 'pro', 'premium'].map((plan) => (
-                      <button 
+                      <button
                         key={plan}
                         onClick={() => handleUpdateUser(editingUser.id, { ai_plan: plan })}
                         className={`px-4 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all italic ${
-                          editingUser.ai_plan === plan 
-                            ? 'bg-slate-900 border-slate-900 text-white' 
+                          editingUser.ai_plan === plan
+                            ? 'bg-slate-900 border-slate-900 text-white'
                             : 'bg-white border-slate-100 text-slate-400 hover:border-slate-900 hover:text-slate-900'
                         }`}
                       >
@@ -405,10 +492,10 @@ export default function AdminUsersDashboard() {
                <div>
                   <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4 block italic">{copy.dailyLimitLong}</label>
                   <div className="flex items-center gap-4">
-                    <input 
-                      type="range" 
-                      min="10" 
-                      max="2000" 
+                    <input
+                      type="range"
+                      min="10"
+                      max="2000"
                       step="10"
                       className="flex-1 accent-slate-900 cursor-pointer h-2 bg-slate-100 rounded-full appearance-none"
                       value={editingUser.ai_requests_limit_day}
@@ -427,11 +514,11 @@ export default function AdminUsersDashboard() {
                     <h4 className="text-[11px] font-black text-slate-900 uppercase tracking-widest italic mb-1">{copy.access}</h4>
                     <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">{copy.toggleAccess}</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => handleUpdateUser(editingUser.id, { is_active: !editingUser.is_active })}
                     className={`px-5 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all italic ${
-                      editingUser.is_active 
-                        ? 'bg-green-100 text-green-700 border border-green-200' 
+                      editingUser.is_active
+                        ? 'bg-green-100 text-green-700 border border-green-200'
                         : 'bg-rose-100 text-rose-700 border border-rose-200'
                     }`}
                   >
@@ -441,7 +528,7 @@ export default function AdminUsersDashboard() {
             </div>
 
             <div className="p-8 bg-slate-50/50 border-t border-slate-50">
-               <button 
+               <button
                 onClick={() => setEditingUser(null)}
                 className="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-[11px] uppercase tracking-widest italic shadow-xl shadow-slate-900/20 active:scale-[0.98] transition-all"
                >

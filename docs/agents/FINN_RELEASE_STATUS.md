@@ -1,3 +1,13 @@
+# PR1802 admin capability release — final export candidate, CI pending
+
+Explicit user goal: final checks, merge and deploy the reviewed permanent testaccount removal. Original product source1f2c36a7fa51894af3635cd8d7fdd7fff9362e1e/base main-publicffc03083. All12 QA-reviewed source hashes match. This is an admin capability release, not a FINN content fix or acceptance of any other active QA goal. Root CFO release coordination is pending; no merge/deploy or official admin production QA yet.
+
+Initial exact-head CI51607674507 retained RED: frontend export-input verification rejected the missing tracked out/ export. Backend10066passed/38skips and Security/mobile/workflow passed. The25 explicit opt-in PostgreSQL cases among those CI skips all ran locally and independently; no new threshold waiver. Final candidate now includes a fresh successful web export from unchanged source plus release documentation, with final exact-head CI still required. Independent artifact QA is checking source parity and export wiring.
+
+Local39 targeted tests,25 real PostgreSQL adversarial cases and empty canonical-schema clone PASS; seven frontend gates PASS. Independent QA/Security25PG+28unit tests and Architecture sourceclear remain bounded local evidence. No production accounts/messages/orders/settings changed. [Explicit release goal](../operations/admin-test-account-delete/release-goal.md). After deployment, only matching public identity/availability is Build-owned; the existing QA task owns the bounded terminal independent verdict. No protected runner or CFO provider/content scope is added.
+
+---
+
 # Active evidence import-boundary repair — source clear, local full gates running
 
 The same explicit user task remains unresolved: fix evidence ValueError and execute complete14+4 live QA. Base/main/live35bd633d8116a7dfbfc340be7496e72e57d9e9c8. Previous P0 workflow51593318954 is terminal BLOCKED/UNTESTED at evidence_guard/plainValueError; no ciphertext/full matrix. No active protected run. Root isolated branch codex/cfo-evidence-import-boundary-release-20261224; original dirty workspace untouched; main/deployslot remains reserved.

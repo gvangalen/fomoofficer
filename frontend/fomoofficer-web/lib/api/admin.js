@@ -14,8 +14,8 @@ export const fetchAdminAiStats = () => {
  * Haalt alle gebruikers op voor het admin dashboard.
  * Vereist rol: 'admin'
  */
-export const fetchAdminUsers = ({ offset = 0, limit = 50, search = '', plan = 'all' } = {}) => {
-  const query = new URLSearchParams({ offset, limit, search, plan });
+export const fetchAdminUsers = ({ offset = 0, limit = 50, search = '', plan = 'all', accountView = 'all' } = {}) => {
+  const query = new URLSearchParams({ offset, limit, search, plan, account_view: accountView });
   return fetchAuth(`/api/admin/users/page?${query}`, {
     method: 'GET',
   });
@@ -90,3 +90,10 @@ export const fetchAdminTelemetry = async () => {
     finnV2: finnV2.status === 'fulfilled' ? finnV2.value : null,
   };
 };
+
+/** Permanently delete one reviewed inactive test account after explicit confirmation. */
+export const deleteAdminTestUser = (userId, confirmEmail) =>
+  fetchAuth(`/api/admin/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm_email: confirmEmail, acknowledge_permanent: true }),
+  });
