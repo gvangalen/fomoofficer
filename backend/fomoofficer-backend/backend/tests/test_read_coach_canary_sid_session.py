@@ -75,8 +75,11 @@ def _install_synthetic_sid_store(monkeypatch, *, cleanup_fails=False):
             return None
 
     class AsyncResult:
+        def __init__(self, *, owner_matches=True):
+            self.owner_matches = owner_matches
+
         def scalar_one_or_none(self):
-            return (store["sid"] if store["sid"] and not store["revoked"]
+            return (store["sid"] if self.owner_matches and store["sid"] and not store["revoked"]
                     and store["expires_at"] > datetime.now(timezone.utc).replace(tzinfo=None)
                     else None)
 
@@ -87,7 +90,13 @@ def _install_synthetic_sid_store(monkeypatch, *, cleanup_fails=False):
         async def __aexit__(self, *_args):
             return None
 
-        async def execute(self, _statement):
+        async def execute(self, statement):
+            # Evaluate the real validator's owner and SID predicates rather
+            # than returning 200 for every syntactically valid JWT.
+            params = statement.compile().params
+            assert "jti_1" in params and "user_id_1" in params
+            if params["jti_1"] != store["sid"] or params["user_id_1"] != 71:
+                return AsyncResult(owner_matches=False)
             return AsyncResult()
 
     monkeypatch.setattr(database, "SessionLocal", lambda: SyncSession())
@@ -213,6 +222,9 @@ def test_read_sid_expiry_and_missing_sid_are_rejected_by_real_validator(monkeypa
         with pytest.raises(HTTPException) as missing:
             asyncio.run(auth_utils._validate_access_session({**payload, "sid": None}))
         assert missing.value.status_code == 401
+        with pytest.raises(HTTPException) as wrong_owner:
+            asyncio.run(auth_utils._validate_access_session({**payload, "sub": "72"}))
+        assert wrong_owner.value.status_code == 401
         store["expires_at"] = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=1)
         assert _auth_status(token) == 401
     assert store["revoked"] is True
