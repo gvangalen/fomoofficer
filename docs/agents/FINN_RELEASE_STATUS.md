@@ -1,3 +1,13 @@
+# Current evidence ValueError repair — source clear, full gates pending
+
+User-authorized root branch codex/cfo-evidence-valueerror-release-20261224 on base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Integrated application a498e6d17 is byte-identical to independently reviewed207e37b64213b8b26e6207e748936092d6103914. QA68 relevant tests and Security40 scoped source CLEAR; Root owning260passed in6.53s. Full canonical backend running; no PR CI, new deployment or protected run yet.
+
+The proven local defect is overbroad JSONB decoding: an unrelated synthetic5000digit value makes old whole-state fetch raise plain ValueError; the new owner/run/conversation/terminal-bound projection returns only intact tool_trace and typed shape flags. Legacy missing/JSONnull exchange=[] preserved; malformed selected trace and its decoder errors fail closed. No scalar normalization, owner/action/auth relaxation or answer rewrite. Fixed evidence substages are private-value-free; post-callback case_finalize clears stale diagnosis. Old e3db null-boundary regression and WIP fake-type test red were corrected without weakening original checks.
+
+Live33ea still has UNKNOWN inner cause and BLOCKED14+4. The local before/after proves a structural defect class, not that live P0 had the synthetic huge value. [Active goal](../operations/cfo-evidence-valueerror-fix-20261224/goal.md) · [Retained sanitized blocker](../operations/cfo-evidence-valueerror-fix-20261224/retained-live-qa-blocker-33ea.md). Root's offline18 own provider-source rows also encrypt successfully with synthetic terminal identity; no live cause or content acceptance inferred. Product/model/facts/API/authguard/clients/Ops/workflows unchanged. Main/deployslot remains reserved; no official QA active until a new verified exact-SHA handoff.
+
+---
+
 # Active terminal evidence ValueError repair — investigation, no candidate yet
 
 New explicit user task: reproduce/fix the terminal_evidence ValueError, fully test/deploy and let existing independent QA execute the complete14+4 live set. Base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Root isolated branch codex/cfo-evidence-valueerror-release-20261224; original dirty workspace untouched. No source fix, new production call, candidate, merge/deploy or content acceptance yet. Main/deployslot reserved for this goal.
