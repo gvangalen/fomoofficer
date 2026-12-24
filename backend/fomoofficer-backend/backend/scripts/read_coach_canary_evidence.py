@@ -50,6 +50,8 @@ def sanitized_case_result(result: dict[str, Any]) -> dict[str, Any]:
                                           "source_status", "evidence_status") if key in summary}
         if isinstance(summary, dict) else None
     )
+    if safe_summary is not None and summary.get("answer_origin") in {"model_answer", "runtime_failure"}:
+        safe_summary["answer_origin"] = summary["answer_origin"]
     raw_error = result.get("error_category")
     error = raw_error if isinstance(raw_error, str) and re.fullmatch(r"[a-z_]{1,64}", raw_error) else None
     terminal = result.get("terminal") or {}
@@ -187,6 +189,10 @@ class EncryptedReadEvidence:
             "completed_read" if any(item.get("status") == "completed" for item in tool_trace)
             else "no_completed_read"
         )
+        answer_origin = (
+            "runtime_failure" if terminal.get("status") in {"unavailable", "failed"}
+            else "model_answer"
+        )
         answer = response.get("content")
         if not isinstance(answer, str) or len(answer) > MAX_ANSWER_CHARS:
             raise ReadCoachEvidenceError("qa_read_evidence_bound")
@@ -215,6 +221,7 @@ class EncryptedReadEvidence:
                    "terminal_status": terminal.get("status"),
                    "verifier_status": response.get("verifier_status"),
                    "source_status": source_status,
+                   "answer_origin": answer_origin,
                    "get_sse_answer_equal": True}
         if phase_probe:
             phase_probe("encode")
@@ -233,4 +240,5 @@ class EncryptedReadEvidence:
         self.count += 1
         return {"ciphertext_sha256": hashlib.sha256(encrypted).hexdigest(),
                 "tool_count": len(clean_trace), "source_status": source_status,
+                "answer_origin": answer_origin,
                 "evidence_status": "encrypted"}

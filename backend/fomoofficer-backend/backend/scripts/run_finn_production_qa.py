@@ -2972,7 +2972,17 @@ def classify_case_failure(case_result: Dict[str, Any]) -> Optional[str]:
     if case_result.get("read_evidence_profile") is True:
         if case_result.get("case_status") == "not_run":
             return "infrastructure"
-        return "runner" if category or not isinstance(case_result.get("read_evidence"), dict) else None
+        evidence = case_result.get("read_evidence")
+        if category or not isinstance(evidence, dict):
+            return "runner"
+        terminal = case_result.get("terminal")
+        status = (terminal.get("status") if isinstance(terminal, dict)
+                  else case_result.get("terminal_status"))
+        if status in {"unavailable", "failed"} and evidence.get("answer_origin") == "runtime_failure":
+            return "infrastructure"
+        if status in {"completed", "clarification_required"} and evidence.get("answer_origin") == "model_answer":
+            return None
+        return "runner"
     if isinstance(category, str) and category.startswith("qa_read_evidence_"):
         return "runner"
     if case_result.get("case_status") == "not_run":

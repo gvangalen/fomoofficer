@@ -219,7 +219,8 @@ def test_public_case_checkpoint_excludes_ids_targets_and_plaintext():
                         "runtime_trace": {"canonical_target": "private-bot"}},
            "read_evidence": {"ciphertext_sha256": "a" * 64, "tool_count": 1,
                              "source_status": "completed_read",
-                             "evidence_status": "encrypted", "answer_sha256": "guessable"}}
+                             "evidence_status": "encrypted", "answer_sha256": "guessable",
+                             "answer_origin": "private-origin"}}
     public = sanitized_case_result(row)
     assert public["case_id"] == "one"
     assert public["terminal_status"] == "completed"
@@ -228,7 +229,8 @@ def test_public_case_checkpoint_excludes_ids_targets_and_plaintext():
                                        "tool_count": 1, "source_status": "completed_read",
                                        "evidence_status": "encrypted"}
     assert all(value not in json.dumps(public) for value in (
-        "protected-run", "protected-conversation", "private answer", "private-bot", "guessable"))
+        "protected-run", "protected-conversation", "private answer", "private-bot", "guessable",
+        "private-origin"))
 
 
 def test_read_route_predicate_is_fixed_and_publicly_bounded(tmp_path):
