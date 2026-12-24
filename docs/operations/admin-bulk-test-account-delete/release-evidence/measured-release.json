@@ -1,0 +1,22 @@
+{
+  "recorded_at_utc": "2026-12-24T18:03:04.981910+00:00",
+  "pr": 1805,
+  "candidate": "c5cbede549ef5cea6ed2bfffefaa6db4b1f5cba4",
+  "application_source": "55e228aa70a28a88696359fa3ee802d7184b9c0f",
+  "pr_ci": {
+    "run": 51628671487,
+    "state": "success-all-five",
+    "backend_passed": 10087,
+    "backend_skipped": 38,
+    "seconds": 876.31
+  },
+  "merge": "20539c33345bed57cce20f1d008d968e206531d1",
+  "main_ci": {
+    "run": 51639966379,
+    "state": "pending"
+  },
+  "auto_deploy": "pending",
+  "public_identity": "pending",
+  "independent_release_qa": "pending",
+  "production_deletions": 0
+}

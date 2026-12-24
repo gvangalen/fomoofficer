@@ -1,3 +1,11 @@
+# PR1805 bulk admin release — merged20539, mainCI pending
+
+Explicit user request: merge/deploy PR1805. Candidate c5cbede549ef5cea6ed2bfffefaa6db4b1f5cba4, application55e228aa, all8sourcehashesmatch reviewedsource. ExactPRCI51628671487 all5SUCCESS (backend10087pass/38skip/876.31s). Backend10359608c/mobile/ops/workflows unchanged from123b. Local frontendgates and independent18tests/browser/source/export QA+Security are retained. Definitive main20539c33345bed57cce20f1d008d968e206531d1 merged; mainCI51639966379, AutoDeploy/publicSHA and bounded releaseQA are pending; no deployment acceptance claimed.
+
+[Active release goal](../operations/admin-bulk-test-account-delete/release-evidence/goal.md). Scope deploys a capability only: no production DELETE/POST/accountinspection or protectedFINN. CFO root released slot; its prior123b officialQA BLOCKED remains historical and unaltered in evidence1743b1412. Admin freeze stays through terminal bounded read-only releaseQA. Later evidence only on this branch, no docs-onlymainpush.
+
+---
+
 ## Final local combination — frozen UI0441 + CFO1803, joint release plan
 
 The candidate includes frozen UI hotfix0441b41149e32d609cb69881bd29567d850dcf80 (PR1804, parentmain533) and CFO PR1803. Frontend must equal UI treeeb2614a79a954731dc4fbf065e643b09be1bb77c; backend must remain10359608c09e09bbeedbdc77fdbe6044051bc2fd, already tested on e889 with10090pass/35skips546.76s/exit0. Skips are10existing and25admin opt-inPG cases separately tested by its independent review. CFO provider/evidence/runtime sources remain identical to reviewedf1/test19a and locally accepted14+4/18-worker proofs. Mobile/ops/workflows stay identical to main533.
