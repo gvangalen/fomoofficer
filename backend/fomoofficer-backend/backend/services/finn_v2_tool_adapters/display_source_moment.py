@@ -28,3 +28,33 @@ def amsterdam_source_moment(value: datetime | str | None) -> str | None:
     if not isinstance(instant, datetime):
         return None
     return instant.astimezone(ZoneInfo("Europe/Amsterdam")).strftime("%Y-%m-%d %H:%M:%S %Z")
+
+
+def source_moment_provenance(
+    value: datetime | str | None, *, basis: str,
+    zone_verified: bool | None,
+) -> dict[str, str | bool | None]:
+    """Display an attested instant without upgrading a legacy clock convention."""
+    raw = value.isoformat() if isinstance(value, datetime) else value
+    result: dict[str, str | bool | None] = {
+        "source_value": raw if isinstance(raw, str) else None,
+        "source_zone": None,
+        "basis": basis,
+        "zone_verified": False,
+        "utc": None,
+        "amsterdam": None,
+    }
+    if zone_verified is not True or not isinstance(raw, str):
+        return result
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return result
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return result
+    result["zone_verified"] = True
+    result["source_zone"] = parsed.strftime("%z")
+    result["utc"] = parsed.astimezone(timezone.utc).isoformat(timespec="seconds")
+    result["amsterdam"] = parsed.astimezone(ZoneInfo("Europe/Amsterdam")).strftime(
+        "%Y-%m-%d %H:%M:%S %Z")
+    return result

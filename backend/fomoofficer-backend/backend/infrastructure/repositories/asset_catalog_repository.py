@@ -14,6 +14,18 @@ class AssetCatalogRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def lookup_exact_reference(self, reference: str, *, limit: int = 101) -> list[dict[str, Any]]:
+        """Registered symbol or display name, including inactive historical assets."""
+        result = await self.session.execute(text("""
+            SELECT symbol, display_name, is_active
+            FROM asset_catalog
+            WHERE LOWER(symbol) = LOWER(:reference)
+               OR LOWER(display_name) = LOWER(:reference)
+            ORDER BY symbol ASC
+            LIMIT :limit
+        """), {"reference": reference, "limit": limit})
+        return [dict(row._mapping) for row in result.fetchall()]
+
     async def get_assets(self, symbols: Sequence[str]) -> dict[str, dict[str, Any]]:
         normalized = list(dict.fromkeys(str(symbol or "").strip().upper() for symbol in symbols if str(symbol or "").strip()))
         if not normalized:

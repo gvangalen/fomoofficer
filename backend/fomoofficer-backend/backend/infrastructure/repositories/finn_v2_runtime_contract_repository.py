@@ -526,6 +526,13 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         state["terminal_status"] = status
         state["terminal_response_type"] = "failure" if status == "failed" else "response"
         state["terminal_response"] = dict(response or {})
+        from backend.services.finn_v2_private_observation import append_private_observation
+        content = (response or {}).get("content")
+        if state.get("_private_coach_audit") or mode == "READ":
+            state = append_private_observation(state, {
+                "kind": "terminal_decision", "content": content if isinstance(content, str) else "",
+                "metadata": {"status": status, "reason": error_code, "mode": mode},
+            })
         # The terminal projection is materialized before the write below, so
         # reserve that next revision explicitly. Polling/SSE then expose the
         # same revision that is persisted with this terminal state.
@@ -539,6 +546,19 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         row = await self._write_revision(row=row, state=state)
         row.terminal_projection_json = projection
         await self._flush_with_rollback(operation="materialize_runtime_terminal", entity_type="FinnV2RuntimeContract", run_id=run_id)
+        return row
+
+    async def record_private_coach_observation(
+        self, *, run_id: str, user_id: int, event: Dict[str, Any],
+    ) -> FinnV2RuntimeContract:
+        """Private diagnostics do not revise the public runtime contract."""
+        from backend.services.finn_v2_private_observation import append_private_observation
+        row = await self._required_for_update(run_id)
+        if row.user_id != user_id:
+            raise RuntimeContractConflictError("private_coach_observation_owner_mismatch")
+        row.state_json = append_private_observation(row.state_json or {}, event)
+        await self._flush_with_rollback(operation="private_coach_observation",
+            entity_type="FinnV2RuntimeContract", run_id=run_id)
         return row
 
     async def record_responses_progress(
@@ -599,6 +619,8 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
 
     async def record_verified_setup_subject(
         self, *, run_id: str, user_id: int, subject: Optional[Dict[str, Any]],
+        unresolved_requested_bot_ids: Optional[list[int]] = None,
+        unresolved_requested_reference: Optional[str] = None,
     ) -> FinnV2RuntimeContract:
         """Checkpoint only a verified, owner-bound conversation subject."""
         row = await self._required_for_update(run_id)
@@ -614,6 +636,16 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
             raise RuntimeContractConflictError("verified_setup_subject_invalid")
         state = deepcopy(row.state_json or {})
         state["verified_setup_subject"] = deepcopy(subject) if subject is not None else None
+        if unresolved_requested_bot_ids is not None:
+            if (not isinstance(unresolved_requested_bot_ids, list)
+                    or any(type(bot_id) is not int or bot_id < 1
+                           for bot_id in unresolved_requested_bot_ids)):
+                raise RuntimeContractConflictError("requested_bot_ids_invalid")
+            state["unresolved_requested_bot_ids"] = sorted(set(unresolved_requested_bot_ids))
+        if unresolved_requested_reference is not None:
+            if not isinstance(unresolved_requested_reference, str) or len(unresolved_requested_reference) > 1000:
+                raise RuntimeContractConflictError("requested_reference_invalid")
+            state["unresolved_requested_reference"] = unresolved_requested_reference
         return await self._write_revision(row=row, state=state)
 
     async def record_responses_clarification(

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from backend.schemas.finn_v2_evidence_schema import SavedSetupInventoryData
+from collections.abc import Mapping
+
+from backend.schemas.finn_v2_evidence_schema import SavedSetupInventoryData, InventoryReadCoverage
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
 from backend.services.finn_v2_tool_adapters.setup_tool_adapter import _dca_day_name
 from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency, setup_pair
@@ -12,7 +14,15 @@ class SetupInventoryToolAdapter:
                       timeframe_filter: str | None = None,
                       strategies: list[dict] | None = None,
                       bots: list[dict] | None = None,
-                      complete: bool = True):
+                      complete: bool = True,
+                      coverage: InventoryReadCoverage | None = None):
+        if coverage is not None:
+            for item in [*setups, *(strategies or []), *(bots or [])]:
+                if not isinstance(item, Mapping) or any(
+                        item.get(key) is not None and (type(item[key]) is not int
+                            or item[key] != coverage.owner_user_id)
+                        for key in ("owner_user_id", "user_id", "owner_id")):
+                    raise ValueError("inventory_source_owner_mismatch")
         linked_strategies: dict[int, list[dict]] = {}
         strategy_setup: dict[int, int] = {}
         for strategy in strategies or []:
@@ -73,10 +83,38 @@ class SetupInventoryToolAdapter:
             }
             for row in setups
         ]
+        if coverage is not None:
+            if len(rows) > coverage.source_head_count:
+                raise ValueError("inventory_returned_more_than_queried")
+            # Missing child input is unknown, never a fetched empty list.
+            strategy_ids = [item.get("strategy_id") or item.get("id") for item in strategies or []]
+            bot_ids = [item.get("bot_id") or item.get("id") for item in bots or []]
+            returned_ids = {row["setup_id"] for row in rows}
+            strategy_complete = (coverage.strategies_complete and strategies is not None
+                and all(type(value) is int and value > 0 for value in strategy_ids)
+                and len(set(strategy_ids)) == len(strategy_ids)
+                and all(type(item.get("setup_id")) is int
+                        and item["setup_id"] in returned_ids for item in strategies))
+            bot_complete = (coverage.bots_complete and bots is not None and strategy_complete
+                and all(type(value) is int and value > 0 for value in bot_ids)
+                and len(set(bot_ids)) == len(bot_ids)
+                and all(type(item.get("strategy_id")) is int
+                        and item["strategy_id"] in strategy_setup
+                        and type(item.get("is_live")) is bool for item in bots))
+            coverage = coverage.model_copy(update={
+                "heads_complete": bool(coverage.heads_complete and complete),
+                "strategies_complete": bool(strategy_complete), "bots_complete": bool(bot_complete)})
+            asset_filter = coverage.filters.asset
+            quote_currency_filter = coverage.filters.quote_currency
+            timeframe_filter = coverage.filters.timeframe
+        # Compatibility field is derived, never a second completeness source.
+        legacy_complete = bool(coverage is not None and coverage.heads_complete
+            and coverage.filters.setup_ids is None
+            and coverage.strategies_complete and coverage.bots_complete)
         payload = SavedSetupInventoryData(
             setups=rows, setup_count=len(rows), asset_filter=asset_filter,
             quote_currency_filter=quote_currency_filter,
-            timeframe_filter=timeframe_filter, complete=complete,
+            timeframe_filter=timeframe_filter, complete=legacy_complete, coverage=coverage,
         )
         return {
             "data": payload,

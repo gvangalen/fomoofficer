@@ -5322,6 +5322,7 @@ class FinnV2RunService:
         previous_response: dict[str, Any] | None = None,
         locale: str | None = None,
         model_only_experiment: bool = False,
+        data_only_read: bool = False,
         persist_owner_bound_subject: bool = False,
         minimal_source_boundary: bool = False,
         verifier_ran: bool = True,
@@ -5338,7 +5339,7 @@ class FinnV2RunService:
         if is_terminal_status(run.status):
             raise RuntimeContractConflictError("runtime_contract_already_terminal")
         validate_run_transition(run.status, status)
-        if status == "completed":
+        if status == "completed" and not data_only_read:
             from backend.services.finn_v2_saved_amount_provenance import append_saved_amount_provenance
 
             answer = replace(answer, text=append_saved_amount_provenance(
@@ -5385,7 +5386,8 @@ class FinnV2RunService:
                 **({"score_read_comparison": answer.rejection_details["score_read_comparison"]}
                    if answer.used_previous_response and answer.rejection_details
                    and isinstance(answer.rejection_details.get("score_read_comparison"), dict) else {}),
-                **({"provider_response_id": response_id}
+                **({} if data_only_read else
+                   {"provider_response_id": response_id}
                    if reasoning_source != "owner_scoped_account_projection" else
                    {"answer_boundary": "owner_scoped_account_bundle"}),
                 **({"answer_boundary": "minimal_typed_source"}
@@ -5439,6 +5441,11 @@ class FinnV2RunService:
                 previous_run_id=str(previous_response["run_id"]),
             )
         contract_before_terminal = await self.runtime_contracts.get_for_run(run_id=run_id)
+        if data_only_read and any(
+            (contract_before_terminal.state_json or {}).get(key) is not None
+            for key in ("initial_operation_id", "final_operation_id", "proposal_id", "confirmation_id")
+        ):
+            raise RuntimeContractConflictError("data_only_read_operation_metadata_present")
         exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
         if (minimal_source_boundary and exchange.get("answer")
                 and exchange.get("response_id_reusable", True)
@@ -5457,7 +5464,7 @@ class FinnV2RunService:
             )
             exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
         subject: dict[str, Any] | None = None
-        if status == "clarification_required" and (not model_only_experiment or persist_owner_bound_subject):
+        if status == "clarification_required" and not data_only_read and (not model_only_experiment or persist_owner_bound_subject):
             from backend.services.finn_v2_verified_setup_reference import verified_partial_coach_subject
             subject = verified_partial_coach_subject({
                 "terminal_status": status, "owner_user_id": user_id,
@@ -5465,7 +5472,7 @@ class FinnV2RunService:
                 "tool_trace": exchange.get("tool_trace") or [],
                 "turn_contract": exchange.get("turn_contract") or {},
             })
-        if status == "completed" and (not model_only_experiment or persist_owner_bound_subject):
+        if status == "completed" and not data_only_read and (not model_only_experiment or persist_owner_bound_subject):
             current_view = {
                 "terminal_status": "completed", "owner_user_id": user_id,
                 "terminal_kind": exchange.get("answer_kind"),
@@ -5516,7 +5523,7 @@ class FinnV2RunService:
             run_id=run_id, user_id=user_id, subject=subject,
         )
         if (
-            status == "completed" and subject
+            status == "completed" and subject and not data_only_read
             and (contract_before_terminal.state_json or {}).get("initial_operation_id") in {
                 None, "read_active_setup",
             }
@@ -5585,7 +5592,7 @@ class FinnV2RunService:
             payload_json=self._trace_payload(run, status=status, response_source="v2_runtime"),
         )
         feed_item_id = str((run.client_context_json or {}).get("feed_item_id") or "").strip()
-        if feed_item_id and run.conversation_id:
+        if feed_item_id and run.conversation_id and not data_only_read:
             from backend.services.finn_coach_feed_service import FinnCoachFeedService
             feed_service = FinnCoachFeedService(self.session)
             item = await feed_service.detail(
@@ -5602,7 +5609,7 @@ class FinnV2RunService:
                     await feed_service.record_discussion_outcome(
                         user_id=user_id, item_id=feed_item_id, terminal_status=status,
                     )
-        if status in {"completed", "clarification_required"} and run.conversation_id:
+        if status in {"completed", "clarification_required"} and run.conversation_id and not data_only_read:
             await self.conversations.set_responses_cursor(
                 conversation_id=run.conversation_id, user_id=user_id,
                 run_id=run_id, response_id=response_id, locale=locale,
@@ -7091,6 +7098,109 @@ class FinnV2RunService:
         )
         return result, verification_message
 
+    @classmethod
+    async def prepare_data_only_read_turn(
+        cls, *, run_id: str, user_id: int,
+        selector_started: asyncio.Event, selection_ready: asyncio.Event,
+    ) -> tuple[FinnResponsesFrontDoorResult, str]:
+        """Local-only READ preparation that does not invoke legacy topic selectors."""
+        from backend.services.finn_v2_data_only_read import eligible, workspace_navigation_hint
+
+        async with async_session_factory() as session:
+            service = cls(session)
+            run = await service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
+            if run is None or run.status != "planned":
+                raise LookupError("responses_run_not_planned_or_unowned")
+            context = (await service.conversations.get_context(
+                conversation_id=run.conversation_id, user_id=user_id,
+            )) if run.conversation_id else {}
+            prior_contract = (await service.runtime_contracts.get_latest_for_conversation(
+                conversation_id=run.conversation_id, user_id=user_id,
+                exclude_run_id=run_id,
+            )) if run.conversation_id else None
+            open_proposals = (await FinnV2ProposalRepository(session).list_open_for_conversation(
+                conversation_id=run.conversation_id, user_id=user_id,
+            )) if run.conversation_id else []
+            if open_proposals or not eligible(run.message, context, user_id=user_id,
+                            prior_state=dict(getattr(prior_contract, "state_json", None) or {})):
+                raise RuntimeContractConflictError("data_only_read_ineligible")
+            previous = None
+            prior_visible_turns: list[dict[str, str]] = []
+            before_created_at, before_run_id = run.created_at, run_id
+            if run.conversation_id:
+                # The actual preceding owner/conversation runs supply ordinary
+                # visible dialogue only. Their answers, traces and model cursor
+                # do not certify a current value or selected actor.
+                for _ in range(3):
+                    prior_contract = await service.runtime_contracts.get_preceding_read_turn(
+                        conversation_id=run.conversation_id, user_id=user_id,
+                        before_created_at=before_created_at, before_run_id=before_run_id,
+                    )
+                    if prior_contract is None:
+                        break
+                    prior_run = await service.runs.get_by_id_for_user(
+                        run_id=prior_contract.run_id, user_id=user_id,
+                    )
+                    if (prior_run is None or prior_run.conversation_id != run.conversation_id
+                            or (prior_run.created_at, prior_run.id)
+                            >= (before_created_at, before_run_id)):
+                        break
+                    before_created_at, before_run_id = prior_run.created_at, prior_run.id
+                    prior_state = dict(prior_contract.state_json or {})
+                    if prior_state.get("terminal_status") not in {
+                        "completed", "clarification_required", "unavailable",
+                    }:
+                        continue
+                    prior_answer = dict(prior_state.get("terminal_response") or {}).get("content")
+                    if not isinstance(prior_answer, str) or not prior_answer:
+                        continue
+                    prior_visible_turns[0:0] = [
+                        {"role": "user", "text": prior_run.message[:4000]},
+                        {"role": "assistant", "text": prior_answer[:4000]},
+                    ]
+                    if previous is None:
+                        previous = {"run_id": prior_run.id, "owner_user_id": user_id,
+                                    "conversation_id": run.conversation_id,
+                                    "user_message": prior_run.message,
+                                    "answer": prior_answer,
+                                    "terminal_status": prior_state["terminal_status"]}
+            locale = _capability_turn_locale(run, context, None)
+            conversation_id = run.conversation_id
+            message = run.message
+            workspace_context = workspace_navigation_hint(
+                getattr(run, "workspace_hints_json", None))
+            selector_started.set()
+            await service.runtime_contracts.record_phase_timestamp(
+                run_id=run_id, phase="selector_started",
+            )
+            await session.commit()
+        result = await FinnResponsesFrontDoor(
+            client=openai_client.async_client, session_factory=async_session_factory,
+            user_id=user_id, run_id=run_id, model_led_coach=True,
+            conversation_id=conversation_id,
+        ).run(
+            message=message, instructions="", conversation_context=context,
+            verified_asset=None, previous_response=previous, locale=locale,
+            prior_visible_turns=tuple(prior_visible_turns),
+            workspace_context=workspace_context,
+            data_only_read_authorized=True,
+        )
+        if result.response.answer_kind != "data_only_read" or result.proposal_analysis is not None:
+            raise RuntimeContractConflictError("data_only_read_route_changed")
+        async with async_session_factory() as session:
+            contracts = FinnV2RuntimeContractRepository(session)
+            await contracts.record_responses_exchange(
+                run_id=run_id, user_id=user_id,
+                response_id=result.response.response_id,
+                tool_trace=list(result.response.tool_trace), answer=result.response.text,
+                answer_kind="data_only_read", uses_previous_response=bool(previous),
+                response_id_reusable=False,
+            )
+            await contracts.record_phase_timestamp(run_id=run_id, phase="selector_completed")
+            await session.commit()
+        selection_ready.set()
+        return result, message
+
     async def transition_run(
         self,
         run_id: str,
@@ -7887,6 +7997,85 @@ class FinnV2RunService:
                             next_status=status,
                             response_source="foundation_placeholder",
                         )
+
+                # Route the local READ experiment before any legacy question,
+                # page, prior-action or source selector can alter the request.
+                from backend.services.finn_v2_data_only_read import (
+                    designated_owner as data_only_read_designated_owner,
+                    eligible as data_only_read_eligible,
+                )
+                local_read = False
+                lab_owned = data_only_read_designated_owner(user_id)
+                if lab_owned:
+                    async with async_session_factory() as session:
+                        service = cls(session)
+                        gate_run = await service.runs.get_by_id_for_user(
+                            run_id=run_id, user_id=user_id,
+                        )
+                        if gate_run is None:
+                            raise LookupError("FINN V2 run not found")
+                        if service._is_visible_run(gate_run) and gate_run.conversation_id:
+                            gate_context = (await service.conversations.get_context(
+                                conversation_id=gate_run.conversation_id, user_id=user_id,
+                            )) if gate_run.conversation_id else {}
+                            gate_prior = (await service.runtime_contracts.get_latest_for_conversation(
+                                conversation_id=gate_run.conversation_id, user_id=user_id,
+                                exclude_run_id=run_id,
+                            )) if gate_run.conversation_id else None
+                            gate_open = await FinnV2ProposalRepository(session).list_open_for_conversation(
+                                conversation_id=gate_run.conversation_id, user_id=user_id,
+                            )
+                            local_read = not gate_open and data_only_read_eligible(
+                                gate_run.message, gate_context, user_id=user_id,
+                                prior_state=dict(getattr(gate_prior, "state_json", None) or {}),
+                            )
+                    if not local_read:
+                        selector_started.set()
+                        selection_ready.set()
+                        async with async_session_factory() as session:
+                            await cls(session).terminalize_unavailable(
+                                run_id=run_id, user_id=user_id,
+                                error_code="data_only_read_lab_scope_unavailable",
+                            )
+                            await session.commit()
+                        return
+                if local_read:
+                    from backend.services.ai_usage_observability_service import ai_usage_context
+                    try:
+                        with ai_usage_context(entry_point="finn_v2_responses", user_id=user_id):
+                            prepared, _ = await cls.prepare_data_only_read_turn(
+                                run_id=run_id, user_id=user_id,
+                                selector_started=selector_started,
+                                selection_ready=selection_ready,
+                            )
+                    except RuntimeContractConflictError as exc:
+                        if str(exc) != "data_only_read_ineligible":
+                            raise
+                        selector_started.set()
+                        selection_ready.set()
+                        async with async_session_factory() as session:
+                            await cls(session).terminalize_unavailable(
+                                run_id=run_id, user_id=user_id,
+                                error_code="data_only_read_lab_scope_unavailable",
+                            )
+                            await session.commit()
+                        return
+                    async with async_session_factory() as session:
+                        await cls(session).complete_responses_read(
+                            run_id=run_id, user_id=user_id,
+                            response_id=prepared.response.response_id,
+                            answer=FinnResponsesVerifiedAnswer(
+                                "completed", prepared.response.text, None, (),
+                            ),
+                            previous_response=prepared.previous_response,
+                            locale=prepared.locale,
+                            model_only_experiment=True,
+                            data_only_read=True,
+                            verifier_ran=False,
+                            reasoning_source="local_data_only_read",
+                        )
+                        await session.commit()
+                    return
 
                 async with async_session_factory() as session:
                     service = cls(session)
@@ -9485,6 +9674,16 @@ class FinnV2RunService:
             SET advice_snapshot='[redacted]'
             WHERE decided_at < :cutoff AND advice_snapshot <> '[redacted]'
         """), {"cutoff": message_cutoff})
+        # Private source/model observations follow the shorter of the chat
+        # and trace retention windows, without altering public run state.
+        private_audit_retention = await self.session.execute(text("""
+            UPDATE finn_v2_runtime_contracts AS contract
+            SET state_json = contract.state_json - '_private_coach_audit'
+            FROM finn_v2_runs AS run
+            WHERE contract.run_id = run.id AND contract.user_id = run.user_id
+                AND run.created_at < :cutoff
+                AND contract.state_json ? '_private_coach_audit'
+        """), {"cutoff": max(message_cutoff, trace_cutoff)})
         redacted = await self.runs.redact_messages_older_than(message_cutoff)
         deleted = await self.runs.delete_traces_older_than(trace_cutoff)
         tool_retention = await self.tools.apply_retention()
@@ -9493,6 +9692,7 @@ class FinnV2RunService:
             extra={"message_redacted": redacted, "traces_deleted": deleted, **tool_retention},
         )
         return {"messages_redacted": redacted, "traces_deleted": deleted,
+                "private_coach_audits_redacted": private_audit_retention.rowcount,
                 "memory_candidates_expired": candidate_retention.rowcount,
                 "advice_snapshots_redacted": advice_retention.rowcount,
                 **tool_retention}
