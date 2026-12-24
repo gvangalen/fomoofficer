@@ -1,0 +1,39 @@
+{
+  "measured_at": "2026-12-24T16:45:07.206691+00:00",
+  "base": "123b03d4b7cc593ad4dd38100e020dc1a90b99a3",
+  "environment": "local actual React component and disposable in-memory fake HTTP API only",
+  "browser": {
+    "select_page": "3 inactive selected; active account22 excluded",
+    "confirmation": "exact count phrase and ack enables submit; full sequential typing succeeds",
+    "results": "2/3 deleted, protected20 refused, continued21 success",
+    "refresh": "closed modal, only20and22 remain, selection0"
+  },
+  "requests": [
+    {
+      "id": 19,
+      "body": {
+        "confirm_email": "bulk-19@agent.example",
+        "acknowledge_permanent": true
+      },
+      "csrf": true
+    },
+    {
+      "id": 20,
+      "body": {
+        "confirm_email": "bulk-20@agent.example",
+        "acknowledge_permanent": true
+      },
+      "csrf": true
+    },
+    {
+      "id": 21,
+      "body": {
+        "confirm_email": "bulk-21@agent.example",
+        "acknowledge_permanent": true
+      },
+      "csrf": true
+    }
+  ],
+  "production_writes": 0,
+  "backend_changed": false
+}

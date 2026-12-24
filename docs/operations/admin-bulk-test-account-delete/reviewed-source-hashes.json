@@ -1,0 +1,10 @@
+{
+  "frontend/fomoofficer-web/components/admin/BulkTestAccountDeleteDialog.jsx": "7409d7d2e8774a72b5d8d4625c13ca4bad3277d3d6857406ca7872cfb9cf5665",
+  "frontend/fomoofficer-web/app/(protected)/admin/users/page.jsx": "6c89b789cf92177d83f955c2d1fdb9126ccc3ee292f3e0c2df261169b7994e80",
+  "frontend/fomoofficer-web/lib/adminTestAccounts.js": "824ff5bd2229468239561fbb38ce0ce98f450e75e5dbc0467ea139b84cc5e736",
+  "frontend/fomoofficer-web/lib/api/admin.js": "de6f1b73fcacb27f061206861fb85b5cb48696535421a402bec6a740cb77b8dc",
+  "frontend/fomoofficer-web/tests/admin-test-accounts.test.mjs": "80c7f92a8faadb5af4458e165f4ddd4221bff3f5fc6b9d632ad033b80b5fe952",
+  "frontend/fomoofficer-web/dictionaries/nl.json": "9921e7059ff2ae13eae3b5fad0f30bd4fa2a0bbaceaf5b74e2f0ac76df04b7dd",
+  "frontend/fomoofficer-web/dictionaries/en.json": "3237d0a57c0138d02b871ead081e544fe6812b21bd3ff07dc0440373902c8ad2",
+  "frontend/fomoofficer-web/dictionaries/de.json": "344e224d25550ffd17f5b11e68d6eee18f306a2010ced9191ecd1adf82661781"
+}

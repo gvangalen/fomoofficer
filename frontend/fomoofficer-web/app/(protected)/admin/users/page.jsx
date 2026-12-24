@@ -5,7 +5,8 @@ import { useTranslation } from "@/app/providers/I18nProvider";
 import { fetchAdminUsers, fetchAdminUserUsage, updateAdminUser, deleteAdminTestUser } from "@/lib/api/admin";
 import { formatCurrency as formatIntlCurrency, formatDateTime } from "@/lib/i18n";
 import OverlayShell from "@/components/ui/OverlayShell";
-import { isTestAddress } from "@/lib/adminTestAccounts";
+import BulkTestAccountDeleteDialog from "@/components/admin/BulkTestAccountDeleteDialog";
+import { isTestAddress, isSelectableTestAccount, snapshotTestAccountSelection, MAX_TEST_ACCOUNT_SELECTION } from "@/lib/adminTestAccounts";
 import {
   Users,
   Search,
@@ -26,7 +27,7 @@ const PLAN_BADGES = {
   premium: "bg-purple-50 text-purple-600 border-purple-100",
   free: "bg-slate-50 text-slate-600 border-slate-100"
 };
-const PAGE_SIZE = 50;
+const PAGE_SIZE = MAX_TEST_ACCOUNT_SELECTION;
 
 function formatCurrency(value, locale) {
   const amount = Number(value || 0);
@@ -53,6 +54,8 @@ export default function AdminUsersDashboard() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterPlan, setFilterPlan] = useState("all");
   const [accountView, setAccountView] = useState("regular");
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkTargets, setBulkTargets] = useState(null);
   const [deletingUser, setDeletingUser] = useState(null);
   const closeDeleteDialog = useCallback(() => setDeletingUser(null), []);
   const [confirmEmail, setConfirmEmail] = useState("");
@@ -78,6 +81,7 @@ export default function AdminUsersDashboard() {
 
   const loadUsers = useCallback(async () => {
     const requestId = ++requestIdRef.current;
+    setSelectedIds([]);
     setLoading(true);
     try {
       const data = await fetchAdminUsers({
@@ -103,6 +107,17 @@ export default function AdminUsersDashboard() {
   useEffect(() => {
     void loadUsers();
   }, [loadUsers]);
+
+  const selectableUsers = users.filter(isSelectableTestAccount);
+  const selectedUsers = selectableUsers.filter((user) => selectedIds.includes(user.id));
+  const allVisibleSelected = selectableUsers.length > 0 && selectedUsers.length === selectableUsers.length;
+  const closeBulkDialog = useCallback((deletedCount, hasRun) => {
+    setBulkTargets(null);
+    if (!hasRun) return;
+    setSelectedIds([]);
+    if (deletedCount >= users.length && page > 0) setPage((value) => value - 1);
+    else void loadUsers();
+  }, [users.length, page, loadUsers]);
 
   const handleUpdateUser = async (userId, updates) => {
     try {
@@ -167,7 +182,7 @@ export default function AdminUsersDashboard() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  if (loading) return (
+  if (loading && !bulkTargets) return (
       <div className="p-10 flex flex-col items-center justify-center min-h-[60vh]">
       <div className="w-12 h-12 border-4 border-slate-900/10 border-t-slate-900 rounded-full animate-spin mb-4" />
       <p className="text-slate-400 font-black uppercase tracking-widest text-[10px] italic">{copy.loading}</p>
@@ -212,13 +227,13 @@ export default function AdminUsersDashboard() {
             placeholder={copy.searchPlaceholder}
             className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-all shadow-sm"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSelectedIds([]); setSearchTerm(e.target.value); }}
           />
         </div>
         <div>
           <label className="sr-only" htmlFor="admin-account-view">{copy.removal.filterLabel}</label>
           <select id="admin-account-view" value={accountView}
-            onChange={(e) => { setPage(0); setAccountView(e.target.value); setNotice(null); }}
+            onChange={(e) => { setSelectedIds([]); setPage(0); setAccountView(e.target.value); setNotice(null); }}
             className="w-full rounded-2xl border border-slate-100 bg-white px-4 py-4 text-sm font-bold shadow-sm">
             {Object.entries(copy.removal.views).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -228,7 +243,7 @@ export default function AdminUsersDashboard() {
           <select
             className="w-full pl-12 pr-4 py-4 bg-white border border-slate-100 rounded-2xl text-sm font-black uppercase tracking-widest appearance-none focus:outline-none transition-all shadow-sm italic cursor-pointer"
             value={filterPlan}
-            onChange={(e) => { setPage(0); setFilterPlan(e.target.value); }}
+            onChange={(e) => { setSelectedIds([]); setPage(0); setFilterPlan(e.target.value); }}
           >
             <option value="all">{copy.allPlans}</option>
             <option value="free">{copy.planLabels.free}</option>
@@ -240,6 +255,23 @@ export default function AdminUsersDashboard() {
       </div>
 
       <p className="mb-4 text-xs text-slate-500">{copy.removal.filterHelp}</p>
+      {selectableUsers.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+          <label className="flex items-center gap-2 font-semibold text-slate-700">
+            <input type="checkbox" checked={allVisibleSelected}
+              ref={(input) => { if (input) input.indeterminate = selectedUsers.length > 0 && !allVisibleSelected; }}
+              onChange={() => setSelectedIds(allVisibleSelected ? [] : selectableUsers.map((user) => user.id))} />
+            {copy.removal.bulk.selectPage}
+          </label>
+          <span className="text-slate-500">{copy.removal.bulk.selected.replace("{count}", selectedUsers.length)}</span>
+          <button type="button" disabled={selectedUsers.length === 0}
+            onClick={() => setBulkTargets(snapshotTestAccountSelection(selectedUsers))}
+            className="ml-auto rounded-xl border border-rose-200 px-4 py-2 font-bold text-rose-700 disabled:opacity-40">
+            {copy.removal.bulk.remove.replace("{count}", selectedUsers.length)}
+          </button>
+          <p className="w-full text-xs text-slate-500">{copy.removal.bulk.selectionHelp}</p>
+        </div>
+      )}
       {notice && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
       {/* 📋 USER TABLE */}
       {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>}
@@ -267,6 +299,10 @@ export default function AdminUsersDashboard() {
               <tr key={user.id} className="group hover:bg-slate-50/50 transition-colors">
                 <td className="px-8 py-6">
                   <div className="flex items-center gap-4">
+                    {isSelectableTestAccount(user) && <input type="checkbox"
+                      aria-label={copy.removal.bulk.selectOne.replace("{email}", user.email)}
+                      checked={selectedIds.includes(user.id)}
+                      onChange={(event) => setSelectedIds((ids) => event.target.checked ? [...ids, user.id] : ids.filter((id) => id !== user.id))} />}
                     <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 group-hover:bg-slate-900 group-hover:text-white transition-all">
                       <Mail size={18} />
                     </div>
@@ -371,9 +407,9 @@ export default function AdminUsersDashboard() {
         <div className="mt-5 flex items-center justify-between gap-4 text-sm text-slate-600">
           <span>{copy.pagination?.showing || "Showing"} {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, total)} {copy.pagination?.of || "of"} {total}</span>
           <div className="flex items-center gap-3">
-            <button type="button" disabled={page === 0} onClick={() => setPage((value) => value - 1)} className="rounded-xl border border-slate-200 px-4 py-2 disabled:opacity-40">{copy.pagination?.previous || "Previous"}</button>
+            <button type="button" disabled={page === 0} onClick={() => { setSelectedIds([]); setPage((value) => value - 1); }} className="rounded-xl border border-slate-200 px-4 py-2 disabled:opacity-40">{copy.pagination?.previous || "Previous"}</button>
             <span>{page + 1} / {totalPages}</span>
-            <button type="button" disabled={page + 1 >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-xl border border-slate-200 px-4 py-2 disabled:opacity-40">{copy.pagination?.next || "Next"}</button>
+            <button type="button" disabled={page + 1 >= totalPages} onClick={() => { setSelectedIds([]); setPage((value) => value + 1); }} className="rounded-xl border border-slate-200 px-4 py-2 disabled:opacity-40">{copy.pagination?.next || "Next"}</button>
           </div>
         </div>
       )}
@@ -420,6 +456,8 @@ export default function AdminUsersDashboard() {
           </div>
         </div>
       )}
+
+      {bulkTargets && <BulkTestAccountDeleteDialog targets={bulkTargets} copy={copy.removal} onClose={closeBulkDialog} />}
 
       {deletingUser && (
         <OverlayShell isOpen onClose={closeDeleteDialog} labelledBy="delete-user-title"

@@ -5078,6 +5078,27 @@
         "ACCOUNT_DEPENDENCIES": "De gekoppelde gegevens kunnen niet veilig worden verwijderd. Er is niets gewijzigd.",
         "ACCOUNT_TOO_LARGE": "Dit account bevat te veel gegevens voor deze gerichte opruimactie.",
         "generic": "Verwijderen is niet gelukt. Probeer het opnieuw."
+      },
+      "bulk": {
+        "selectPage": "Selecteer alle op deze pagina",
+        "selectOne": "Selecteer {email}",
+        "selected": "{count} geselecteerd",
+        "selectionHelp": "Alleen geblokkeerde testaccounts op deze pagina, maximaal 50. De server controleert ieder account opnieuw. Zoeken, filteren of bladeren wist je selectie.",
+        "remove": "Verwijder selectie ({count})",
+        "title": "{count} testaccounts definitief verwijderen",
+        "body": "Je verwijdert onderstaande accounts en hun gekoppelde testgegevens, waaronder gesprekken en Paper-data. Dit kan niet ongedaan worden gemaakt. Kostenregistratie en beheerlog blijven bewaard. Elk account wordt apart verwerkt; een weigering draait eerder verwijderde accounts niet terug.",
+        "phrase": "VERWIJDER {count} TESTACCOUNTS",
+        "confirmLabel": "Typ “{phrase}” om deze selectie te bevestigen",
+        "acknowledge": "Ik begrijp dat deze geselecteerde accounts en hun testgegevens permanent worden verwijderd.",
+        "progress": "{done} van {total} verwerkt…",
+        "summary": "{deleted} van {total} accounts bevestigd verwijderd.",
+        "resultHelp": "Niet-bevestigde uitkomsten kunnen betekenen dat een verzoek toch verwerkt is. Sluit dit venster en controleer het vernieuwde overzicht voordat je opnieuw selecteert. Er wordt niets automatisch opnieuw geprobeerd.",
+        "outcomes": {
+          "deleted": "Verwijderd",
+          "unconfirmed": "Verwijdering niet bevestigd",
+          "not_attempted": "Niet geprobeerd: verwerking gestopt"
+        },
+        "closeResults": "Sluiten en overzicht vernieuwen"
       }
     },
     "pagination": { "showing": "Toont", "of": "van", "previous": "Vorige", "next": "Volgende" },

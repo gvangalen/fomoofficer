@@ -1,0 +1,40 @@
+[
+  {
+    "gate": "lint:i18n",
+    "exit": 0,
+    "seconds": 0.78
+  },
+  {
+    "gate": "test:i18n",
+    "exit": 0,
+    "seconds": 0.69
+  },
+  {
+    "gate": "test:commands",
+    "exit": 0,
+    "seconds": 0.84
+  },
+  {
+    "gate": "test:proposals",
+    "exit": 0,
+    "seconds": 0.16
+  },
+  {
+    "gate": "test:setups",
+    "exit": 0,
+    "seconds": 0.16
+  },
+  {
+    "gate": "audit:high",
+    "exit": 0,
+    "seconds": 0.6
+  },
+  {
+    "gate": "typecheck",
+    "exit": 0
+  },
+  {
+    "gate": "build",
+    "exit": 0
+  }
+]
