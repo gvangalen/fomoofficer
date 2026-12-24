@@ -1,3 +1,15 @@
+# Current diagnostic release — main merged, main CI pending
+
+Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). Definitive main is `32185f0db83076e3bdbe48ca9ebf2f7961e3463d` (PR #1807), full tree `497d4c1b14f3e1ab2f8f019ada1e13b307d59d9c`, identical to frozen tested candidate `9dcc4b163f1fd45ab3f1cd5eafc4ac0ff927a922`. Peer PR1806 client/mobile source and evidence remain retained. Main/deploy freeze is owned by this diagnostic-only task through terminal independent QA.
+
+Exact-head CI51663434881: all five SUCCESS; backend first attempt10127 passed/38 existing skips/961.53s, retry skipped. Main CI51665952478 is in progress. No new public deployment, diagnostic activation or live question has been measured yet. Prior public SHA remains295aa0ad4; this status is evidence-only and does not trigger a main deployment.
+
+Local technical UI chain3/3 is complete. Corrected independent content assessment is NOT_ACCEPTED: turn1 mechanically differs but still answers the question; turn2 loses the requested saved swing/4H-style comparison; turn3 remains intact. First proven semantic deviation is turn2 exchange-to-server publication, exact function unproven. [Corrected local report v2](../operations/cfo-live-diagnostic-chain-20261224/local-ui3-qa-v2.md) supersedes only the interpretation; the original report is retained. No coaching repair belongs to this task.
+
+Independent live QA is NOT_STARTED. After final main CI, last default AutoDeploy, diagnostic-only bounded Operations activation (READ canary false), exact public SHA and no pending deployment, the same QA agent repeats exactly the existing three ordinary UI questions. QA owns consent, private key, encrypted export and decryption. No protected fixture/holdout/14+4/business writes. Build does not call the QA export workflow or read raw decrypted traces.
+
+---
+
 # Active diagnostic-only release — complete local gates, CI/deploy pending
 
 Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). No coaching, prompt, model, tool, question-selection, feedback or answer-template repair belongs to this batch. The coordinated base is definitive main295aa0ad49149ba05252a28995bdde9d7f0c7c50 (PR1806); its mobile/Portfolio source and evidence are retained. The integrated backend tree be3b8e9d799758424c4ba0b2291af7713e85acab is identical to independently source-cleared and locally tested322eb6546. One diagnostic release candidate is being prepared; no new deployment or live question has occurred.
