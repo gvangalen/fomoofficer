@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from backend.domain.finn_v2_contract import InvalidRunTransitionError, validate_run_transition
+from backend.domain.finn_v2_runtime_contract import terminal_projection
 from backend.schemas.finn_v2_schema import AgentRunRequest
 from backend.services import finn_v2_gateway_service as gateway_module
 from backend.services.finn_v2_gateway_service import FinnV2GatewayService
@@ -106,6 +107,7 @@ class _FakeConversationRepo:
 class _FakeRuntimeContracts:
     def __init__(self):
         self.calls = []
+        self.terminal_inputs = None
 
     async def create_for_run(self, *, run):
         self.calls.append(("create", run.id))
@@ -116,7 +118,12 @@ class _FakeRuntimeContracts:
 
     async def materialize_terminal(self, **kwargs):
         self.calls.append(("terminal", kwargs["run_id"], kwargs["status"]))
-        return SimpleNamespace(terminal_projection_json={"run_id": kwargs["run_id"], "terminal_status": kwargs["status"]})
+        self.terminal_inputs = kwargs
+        state = {"contract_id": f"contract-{kwargs['run_id']}", "contract_revision": 1,
+                 "identity": {"run_id": kwargs["run_id"], "conversation_id": "conv-1"}}
+        return SimpleNamespace(terminal_projection_json=terminal_projection(
+            state, status=kwargs["status"], mode=kwargs["mode"],
+            response=kwargs["response"], error_code=kwargs.get("error_code")))
 
     async def get_for_run(self, *, run_id):
         return None
@@ -322,6 +329,11 @@ def test_fail_run_rolls_back_inactive_session_before_transition(monkeypatch):
 
     assert session.rollback_calls == 1
     assert run.status == "failed"
+    assert service.runtime_contracts.terminal_inputs["mode"] == "UNAVAILABLE"
+    assert service.traces.events[-1]["payload_json"]["response_source"] == "foundation_placeholder"
+    assert run.response_json["content"] == service.runtime_contracts.terminal_inputs["response"]["content"]
+    assert run.response_json["_runtime_contract_projection"]["final_mode"] == "UNAVAILABLE"
+    assert run.response_json["_runtime_contract_projection"]["terminal_status"] == "failed"
 
 
 class _FakeConversationRepo:

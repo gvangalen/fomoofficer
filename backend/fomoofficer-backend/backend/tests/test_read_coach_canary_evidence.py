@@ -47,13 +47,20 @@ def test_read_tool_names_are_one_side_effect_free_product_contract():
 def _terminal(answer: str = "De bron vermeldt een opgeslagen waarde.") -> dict:
     return {
         "run_id": "run-1", "conversation_id": "conversation-1",
-        "status": "completed",
+        "status": "completed", "mode": "READ",
         "response": {"content": answer, "mode": "READ", "verifier_status": "not_run",
+                     "response_source": "v2_runtime",
                      "proposal_id": None, "confirmation_required": False,
                      "reasoning_provenance": {"reasoning_source": "production_qa_read_canary",
                                               "read_coach_qa_canary": True}},
-        "runtime_trace": {"initial_operation_id": None, "final_operation_id": None},
+        "runtime_trace": {"initial_operation_id": None, "final_operation_id": None,
+                          "terminal_status": "completed", "final_mode": "READ"},
     }
+
+
+def _admission() -> dict:
+    return {"version": 1, "run_id": "run-1", "conversation_id": "conversation-1",
+            "user_id": 71, "route_source": "production_qa_read_canary"}
 
 
 def _trace() -> list[dict]:
@@ -89,7 +96,7 @@ def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_p
     output = tmp_path / "evidence.enc"
     writer = EncryptedReadEvidence(path=output, key=key, owner_id=71)
     phases = []
-    summary = writer.append(case_id="one", terminal=_terminal(),
+    summary = writer.append(read_admission=_admission(), case_id="one", terminal=_terminal(),
                             sse_terminal=_terminal(), tool_trace=_trace(),
                             phase_probe=phases.append)
     writer.close()
@@ -129,7 +136,7 @@ def test_evidence_encode_failure_has_fixed_stage_and_no_ciphertext(tmp_path, mon
     with monkeypatch.context() as patch:
         patch.setattr(evidence_module.json, "dumps", failing_encode)
         with pytest.raises(ValueError):
-            writer.append(case_id="one", terminal=_terminal(),
+            writer.append(read_admission=_admission(), case_id="one", terminal=_terminal(),
                           sse_terminal=_terminal(), tool_trace=_trace(),
                           phase_probe=phases.append)
     writer.close()
@@ -149,7 +156,8 @@ def test_evidence_encode_failure_has_fixed_stage_and_no_ciphertext(tmp_path, mon
     ({**_terminal(), "response": {**_terminal()["response"],
                                   "verifier_status": "passed"}},
      _trace(), "qa_read_evidence_route_unverified"),
-    ({**_terminal(), "runtime_trace": {"initial_operation_id": "create_order"}},
+    ({**_terminal(), "runtime_trace": {**_terminal()["runtime_trace"],
+                                      "initial_operation_id": "create_order"}},
      _trace(), "qa_read_evidence_action_boundary"),
     (_terminal(), [{"name": "create_order", "status": "completed"}],
      "qa_read_evidence_action_boundary"),
@@ -158,7 +166,7 @@ def test_privacy_source_route_and_action_fail_closed(tmp_path, terminal, trace, 
     writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
                                    key=Fernet.generate_key(), owner_id=71)
     with pytest.raises(ReadCoachEvidenceError, match=code):
-        writer.append(case_id="one", terminal=terminal,
+        writer.append(read_admission=_admission(), case_id="one", terminal=terminal,
                       sse_terminal=terminal, tool_trace=trace)
     writer.close()
     assert (tmp_path / "evidence.enc").read_bytes() == b""
@@ -168,7 +176,7 @@ def test_full_answer_transport_mismatch_withholds_evidence(tmp_path):
     writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
                                    key=Fernet.generate_key(), owner_id=71)
     with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_transport_mismatch"):
-        writer.append(case_id="one", terminal=_terminal(),
+        writer.append(read_admission=_admission(), case_id="one", terminal=_terminal(),
                       sse_terminal=_terminal("Ander antwoord"), tool_trace=_trace())
     writer.close()
     assert (tmp_path / "evidence.enc").read_bytes() == b""
@@ -177,8 +185,13 @@ def test_full_answer_transport_mismatch_withholds_evidence(tmp_path):
 def test_source_free_clarification_is_encrypted_and_marked_unproved(tmp_path):
     key = Fernet.generate_key()
     writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc", key=key, owner_id=71)
-    summary = writer.append(case_id="one", terminal=_terminal("Welke bron bedoel je?"),
-                            sse_terminal=_terminal("Welke bron bedoel je?"), tool_trace=[])
+    terminal = _terminal("Welke bron bedoel je?")
+    terminal["status"] = "clarification_required"
+    terminal["mode"] = terminal["response"]["mode"] = "CLARIFICATION"
+    terminal["runtime_trace"].update(terminal_status="clarification_required",
+                                     final_mode="CLARIFICATION")
+    summary = writer.append(read_admission=_admission(), case_id="one", terminal=terminal,
+                            sse_terminal=terminal, tool_trace=[])
     writer.close()
     assert summary["source_status"] == "no_completed_read"
     assert summary["tool_count"] == 0
@@ -193,7 +206,7 @@ def test_build_identity_literal_is_not_exported(tmp_path):
                                    key=Fernet.generate_key(), owner_id=71,
                                    protected_ids=(82,))
     with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_privacy"):
-        writer.append(case_id="one", terminal=_terminal("Gebruiker 82"),
+        writer.append(read_admission=_admission(), case_id="one", terminal=_terminal("Gebruiker 82"),
                       sse_terminal=_terminal("Gebruiker 82"), tool_trace=_trace())
     writer.close()
     assert (tmp_path / "evidence.enc").read_bytes() == b""
@@ -206,15 +219,35 @@ def test_public_case_checkpoint_excludes_ids_targets_and_plaintext():
                         "runtime_trace": {"canonical_target": "private-bot"}},
            "read_evidence": {"ciphertext_sha256": "a" * 64, "tool_count": 1,
                              "source_status": "completed_read",
-                             "evidence_status": "encrypted", "answer_sha256": "guessable"}}
+                             "evidence_status": "encrypted", "answer_sha256": "guessable",
+                             "answer_origin": "private-origin"}}
     public = sanitized_case_result(row)
     assert public["case_id"] == "one"
     assert public["terminal_status"] == "completed"
+    assert sanitized_case_result(public)["terminal_status"] == "completed"
     assert public["read_evidence"] == {"ciphertext_sha256": "a" * 64,
                                        "tool_count": 1, "source_status": "completed_read",
                                        "evidence_status": "encrypted"}
     assert all(value not in json.dumps(public) for value in (
-        "protected-run", "protected-conversation", "private answer", "private-bot", "guessable"))
+        "protected-run", "protected-conversation", "private answer", "private-bot", "guessable",
+        "private-origin"))
+
+
+def test_read_route_predicate_is_fixed_and_publicly_bounded(tmp_path):
+    writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
+                                   key=Fernet.generate_key(), owner_id=71)
+    with pytest.raises(ReadCoachEvidenceError) as caught:
+        writer.append(case_id="one", terminal=_terminal(),
+                      sse_terminal=_terminal(), tool_trace=[], read_admission=None)
+    writer.close()
+    assert caught.value.code == "qa_read_evidence_route_unverified"
+    assert caught.value.predicate == "admission"
+    public = sanitized_case_result({"case_id": "one", "case_status": "completed",
+                                    "terminal_status": "completed",
+                                    "read_route_predicate": caught.value.predicate,
+                                    "private_value": "not-exported"})
+    assert public["read_route_predicate"] == "admission"
+    assert "not-exported" not in json.dumps(public)
 
 
 def test_public_effect_result_does_not_export_owner_state_fingerprints():
@@ -367,6 +400,63 @@ def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):
     state["__json_root_null__"] = True
     with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
         asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
+
+
+def test_owned_read_admission_requires_matching_terminal_and_identity(monkeypatch):
+    script = ROOT / "backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py"
+    spec = importlib.util.spec_from_file_location("qa_runner_admission_test", script)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    from backend.infrastructure import database
+
+    values = {"admission": _admission(), "run_status": "completed",
+              "contract_status": "completed"}
+
+    class Result:
+        def one_or_none(self):
+            if values.get("missing_row"):
+                return None
+            return (values["admission"], values["run_status"],
+                    values["contract_status"], values.get("initial_operation_id"),
+                    values.get("final_operation_id"))
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def execute(self, statement, params):
+            sql = str(statement)
+            assert "finn_v2_conversations" in sql
+            assert "c.conversation_id = r.conversation_id" in sql
+            assert "read_route_admission" in sql
+            assert params == {"run_id": "run-1", "conversation_id": "conversation-1",
+                              "owner_id": 71}
+            return Result()
+
+        async def rollback(self):
+            return None
+
+    monkeypatch.setattr(database, "async_session_factory", lambda: Session())
+    monkeypatch.setenv("FINN_QA_USER_ID", "71")
+    assert asyncio.run(module._owned_read_admission(
+        "run-1", "conversation-1", "completed")) == _admission()
+    for changed in ({"admission": None}, {"run_status": "failed"},
+                    {"contract_status": "unavailable"},
+                    {"initial_operation_id": "create_order"},
+                    {"final_operation_id": "create_order"},
+                    {"admission": {**_admission(), "user_id": 72}},
+                    {"missing_row": True}):
+        values.update({"admission": _admission(), "run_status": "completed",
+                       "contract_status": "completed", "missing_row": False,
+                       "initial_operation_id": None, "final_operation_id": None})
+        values.update(changed)
+        with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_route_unverified"):
+            asyncio.run(module._owned_read_admission(
+                "run-1", "conversation-1", "completed"))
 
 
 def test_owned_trace_decoder_value_error_is_typed_source_unavailable(monkeypatch):

@@ -20,6 +20,7 @@ from backend.services.finn_v2_responses_loop import (
 from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolError
+from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import RuntimeContractConflictError
 from backend.services.finn_v2_private_observation import (
     append_private_observation, MAX_EVENTS, PRIVATE_COACH_AUDIT_KEY,
 )
@@ -937,7 +938,15 @@ def test_real_publisher_keeps_model_body_and_no_action_or_cursor(question, route
     exchange = {"response_id": "raw-model", "answer": "  Precies deze AI-tekst\n",
                 "answer_kind": "data_only_read", "tool_trace": [],
                 "response_id_reusable": False}
-    contract = SimpleNamespace(state_json={"responses_exchange": exchange})
+    contract = SimpleNamespace(state_json={
+        "responses_exchange": exchange,
+        "read_route_admission": {
+            "version": 1, "run_id": "read-run", "conversation_id": "owner-chat",
+            "user_id": 7, "route_source": (
+                "local_data_only_read" if route == "local"
+                else "production_qa_read_canary"),
+        },
+    })
     recorded = []
 
     async def record_subject(**kwargs):
@@ -972,6 +981,12 @@ def test_real_publisher_keeps_model_body_and_no_action_or_cursor(question, route
         True if route == "production_canary" else None)
     assert recorded[0]["subject"] is None
     service.conversations.set_responses_cursor.assert_not_awaited()
+    contract.state_json.pop("read_route_admission")
+    with pytest.raises(RuntimeContractConflictError, match="data_only_read_admission_missing"):
+        asyncio.run(service.complete_responses_read(
+            run_id="read-run", user_id=7, response_id="raw-model", answer=answer,
+            data_only_read=True, model_only_experiment=True, verifier_ran=False,
+        ))
 
 
 def test_persisted_owner_history_is_context_only_before_fresh_read(monkeypatch):
@@ -1029,6 +1044,7 @@ def test_persisted_owner_history_is_context_only_before_fresh_read(monkeypatch):
     # is replaced, so an unsupported factory keyword cannot be hidden.
     class Front(FinnResponsesFrontDoor):
         async def run(self, **kwargs):
+            assert admission.await_count == 1
             captured.append(kwargs)
             return FinnResponsesFrontDoorResult(
                 FinnResponsesResult("Fresh answer", "model-4", (),
@@ -1044,6 +1060,8 @@ def test_persisted_owner_history_is_context_only_before_fresh_read(monkeypatch):
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "get_latest_for_conversation", AsyncMock(return_value=None))
     monkeypatch.setattr(FinnV2ProposalRepository, "list_open_for_conversation", AsyncMock(return_value=[]))
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_phase_timestamp", AsyncMock())
+    admission = AsyncMock()
+    monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_read_route_admission", admission)
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_responses_exchange", AsyncMock())
     started, ready = asyncio.Event(), asyncio.Event()
     result, message = asyncio.run(service_module.FinnV2RunService.prepare_data_only_read_turn(
@@ -1053,6 +1071,10 @@ def test_persisted_owner_history_is_context_only_before_fresh_read(monkeypatch):
     assert message == current.message and result.response.text == "Fresh answer"
     assert captured[0]["message"] == current.message
     assert captured[0]["data_only_read_authorized"] is True
+    admission.assert_awaited_once_with(
+        run_id="r4", user_id=7, conversation_id="chat-7",
+        route_source="local_data_only_read",
+    )
     assert captured[0]["verified_asset"] is None
     assert captured[0]["workspace_context"]["viewed_resource_ids"] == {
         "bot_id": 304, "setup_id": 1, "strategy_id": 1}

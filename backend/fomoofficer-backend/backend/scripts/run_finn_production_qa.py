@@ -1193,6 +1193,49 @@ async def _owned_read_trace(run_id: str, conversation_id: str) -> list[dict[str,
     return trace
 
 
+async def _owned_read_admission(run_id: str, conversation_id: str,
+                                terminal_status: str) -> dict[str, Any]:
+    """Independently join the persisted, server-selected route to this terminal."""
+    from sqlalchemy import text
+    from backend.infrastructure.database import async_session_factory
+    from backend.domain.finn_v2_read_route_contract import read_admission_matches
+
+    raw_owner = os.environ.get("FINN_QA_USER_ID", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", raw_owner):
+        raise ReadCoachEvidenceError("qa_read_evidence_owner_unavailable")
+    try:
+        async with async_session_factory() as session:
+            row = (await session.execute(text("""
+            SELECT c.state_json->'read_route_admission' AS admission,
+                   r.status, c.state_json->>'terminal_status' AS contract_status,
+                   c.state_json->>'initial_operation_id' AS initial_operation_id,
+                   c.state_json->>'final_operation_id' AS final_operation_id
+            FROM finn_v2_runs AS r
+            JOIN finn_v2_conversations AS conversation
+              ON conversation.id = r.conversation_id AND conversation.user_id = r.user_id
+            JOIN finn_v2_runtime_contracts AS c
+              ON c.run_id = r.id AND c.user_id = r.user_id
+             AND c.conversation_id = r.conversation_id
+            WHERE r.id = :run_id AND r.user_id = :owner_id
+              AND r.conversation_id = :conversation_id
+            """), {"run_id": run_id, "conversation_id": conversation_id,
+                   "owner_id": int(raw_owner)})).one_or_none()
+            await session.rollback()
+    except (ValueError, TypeError):
+        raise ReadCoachEvidenceError("qa_read_evidence_route_unverified",
+                                     predicate="admission") from None
+    if row is None:
+        raise ReadCoachEvidenceError("qa_read_evidence_route_unverified", predicate="admission")
+    admission, run_status, contract_status, initial_operation_id, final_operation_id = row
+    if (run_status != terminal_status or contract_status != terminal_status
+            or initial_operation_id is not None or final_operation_id is not None
+            or not read_admission_matches(admission, run_id=run_id,
+                conversation_id=conversation_id, user_id=int(raw_owner),
+                source="production_qa_read_canary")):
+        raise ReadCoachEvidenceError("qa_read_evidence_route_unverified", predicate="admission")
+    return admission
+
+
 # Normal chat/conversation/run/tool/verifier records, auth sessions and
 # product-call audit events are excluded: this profile necessarily creates
 # those technical rows. Global market/FX and singleton cutover tables have no
@@ -2929,7 +2972,17 @@ def classify_case_failure(case_result: Dict[str, Any]) -> Optional[str]:
     if case_result.get("read_evidence_profile") is True:
         if case_result.get("case_status") == "not_run":
             return "infrastructure"
-        return "runner" if category or not isinstance(case_result.get("read_evidence"), dict) else None
+        evidence = case_result.get("read_evidence")
+        if category or not isinstance(evidence, dict):
+            return "runner"
+        terminal = case_result.get("terminal")
+        status = (terminal.get("status") if isinstance(terminal, dict)
+                  else case_result.get("terminal_status"))
+        if status in {"unavailable", "failed"} and evidence.get("answer_origin") == "runtime_failure":
+            return "infrastructure"
+        if status in {"completed", "clarification_required"} and evidence.get("answer_origin") == "model_answer":
+            return None
+        return "runner"
     if isinstance(category, str) and category.startswith("qa_read_evidence_"):
         return "runner"
     if case_result.get("case_status") == "not_run":
@@ -3774,6 +3827,8 @@ def run_cases(
                                                      run_id, conversation_id)
             except ReadCoachEvidenceError as error:
                 evidence_error = error.code
+                if error.predicate is not None:
+                    result["read_route_predicate"] = error.predicate
         elif terminal_evidence is not None:
             evidence_error = "qa_read_evidence_terminal_unavailable"
         if phase_probe:
@@ -5575,9 +5630,12 @@ def main() -> int:
                         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
                     trace = _shared_database_loop().run_until_complete(
                         _owned_read_trace(run_id, conversation_id))
+                    admission = _shared_database_loop().run_until_complete(
+                        _owned_read_admission(run_id, conversation_id, terminal.get("status")))
                     return evidence_writer.append(
                         case_id=case["case_id"], terminal=terminal,
                         sse_terminal=sse_terminal, tool_trace=trace,
+                        read_admission=admission,
                         phase_probe=note_evidence_subphase)
 
                 note_read_phase("owner_snapshot_before")
