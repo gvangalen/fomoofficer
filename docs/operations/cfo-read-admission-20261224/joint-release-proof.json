@@ -29,8 +29,14 @@
   },
   "default_deploy": {
     "run": 51623565565,
-    "status": "in_progress"
+    "conclusion": "success"
   },
-  "qa_activation": "pending",
-  "live_qa": "not_started"
+  "qa_activation": {
+    "run": 51623928585,
+    "conclusion": "success",
+    "request": "QA-only canary; no protected binding read by Build"
+  },
+  "live_qa": "active goal; independent QA handoff authorized",
+  "public_proof": "public-release-proof.json",
+  "no_newer_pending_deploy": true
 }

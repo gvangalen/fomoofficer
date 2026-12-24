@@ -1,3 +1,12 @@
+## Immutable live QA freeze — PR1803 joint release
+
+- Exact main/backend/frontend: `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`; complete tree equals frozen a7.
+- Main CI51621433597 and default AutoDeploy51623565565 / last QA-only activation51623928585: SUCCESS.
+- Public TLS proof16:24:41Z: both HTTP200/exactSHA, backendok/production, build16:23:11Z. Remote main matches; no newer pending deployment.
+- Active goal: `docs/operations/cfo-read-admission-20261224/live-qa-goal.md`; independent QA owns unchanged full14+4 and protected authentication/evidence. Build performs no protected call.
+- No ordinary-user rollout, fixture/action/Live writes or sealed set. Runtime/content reds remain reds; all safely gradable cases continue.
+- Main/deploy frozen until terminal QA. No broad coaching acceptance yet. Evidence-only branch; no main push.
+
 ## Current measured release — PR1803 joint release (default deploy running)
 
 - Definitive main: `123b03d4b7cc593ad4dd38100e020dc1a90b99a3`.
