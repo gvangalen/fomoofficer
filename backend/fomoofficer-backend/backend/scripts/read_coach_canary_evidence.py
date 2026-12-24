@@ -41,7 +41,7 @@ def sanitized_case_result(result: dict[str, Any]) -> dict[str, Any]:
     summary = result.get("read_evidence")
     safe_summary = (
         {key: summary[key] for key in ("ciphertext_sha256", "tool_count",
-                                          "evidence_status") if key in summary}
+                                          "source_status", "evidence_status") if key in summary}
         if isinstance(summary, dict) else None
     )
     raw_error = result.get("error_category")
@@ -166,8 +166,10 @@ class EncryptedReadEvidence:
         if (response.get("proposal_id") or response.get("confirmation_required") is True
                 or runtime.get("initial_operation_id") or runtime.get("final_operation_id")):
             raise ReadCoachEvidenceError("qa_read_evidence_action_boundary")
-        if not tool_trace or not any(item.get("status") == "completed" for item in tool_trace):
-            raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+        source_status = (
+            "completed_read" if any(item.get("status") == "completed" for item in tool_trace)
+            else "no_completed_read"
+        )
         answer = response.get("content")
         if not isinstance(answer, str) or len(answer) > MAX_ANSWER_CHARS:
             raise ReadCoachEvidenceError("qa_read_evidence_bound")
@@ -193,6 +195,7 @@ class EncryptedReadEvidence:
         payload = {"case_id": case_id, "answer": answer, "tool_trace": clean_trace,
                    "terminal_status": terminal.get("status"),
                    "verifier_status": response.get("verifier_status"),
+                   "source_status": source_status,
                    "get_sse_answer_equal": True}
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"),
                          allow_nan=False).encode("utf-8")
@@ -204,4 +207,5 @@ class EncryptedReadEvidence:
         os.fsync(self.handle.fileno())
         self.count += 1
         return {"ciphertext_sha256": hashlib.sha256(encrypted).hexdigest(),
-                "tool_count": len(clean_trace), "evidence_status": "encrypted"}
+                "tool_count": len(clean_trace), "source_status": source_status,
+                "evidence_status": "encrypted"}

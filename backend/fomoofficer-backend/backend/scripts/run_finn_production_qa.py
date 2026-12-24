@@ -1142,8 +1142,12 @@ async def _owned_read_trace(run_id: str, conversation_id: str) -> list[dict[str,
         await session.rollback()
     if row is None or not isinstance(row[0], dict):
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
-    exchange = row[0].get("responses_exchange") or {}
-    trace = exchange.get("tool_trace") if isinstance(exchange, dict) else None
+    exchange = row[0].get("responses_exchange")
+    if exchange is None:
+        return []
+    if not isinstance(exchange, dict):
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+    trace = exchange.get("tool_trace", [])
     if not isinstance(trace, list) or not all(isinstance(item, dict) for item in trace):
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
     return trace
@@ -1155,8 +1159,9 @@ _READ_CANARY_EFFECT_TABLES = (
     "bot_executions", "bot_ledger", "bot_portfolios", "bot_portfolio_snapshots",
     "portfolio_balance_snapshots", "portfolio_value_snapshots_v2",
     "portfolio_unverified_paper_bots", "live_portfolio_value_snapshots",
+    "paper_cash_transfers", "live_portfolio_cash_allocations", "finn_trade_reviews",
     "bot_order_recovery_events", "bot_paper_assessments", "finn_v2_proposals",
-    "finn_v2_confirmations", "finn_v2_executions",
+    "finn_v2_confirmations", "finn_v2_eligibility_decisions", "finn_v2_executions",
 )
 
 

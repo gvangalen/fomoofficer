@@ -90,7 +90,6 @@ def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_p
     (_terminal(), [{"name": "get_owner_resource_by_id", "status": "completed",
                     "result": {"note": "owner 71"}}],
      "qa_read_evidence_privacy"),
-    (_terminal(), [], "qa_read_evidence_source_unavailable"),
     ({**_terminal(), "response": {**_terminal()["response"],
                                   "reasoning_provenance": {"reasoning_source": "model"}}},
      _trace(), "qa_read_evidence_route_unverified"),
@@ -122,6 +121,20 @@ def test_full_answer_transport_mismatch_withholds_evidence(tmp_path):
     assert (tmp_path / "evidence.enc").read_bytes() == b""
 
 
+def test_source_free_clarification_is_encrypted_and_marked_unproved(tmp_path):
+    key = Fernet.generate_key()
+    writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc", key=key, owner_id=71)
+    summary = writer.append(case_id="one", terminal=_terminal("Welke bron bedoel je?"),
+                            sse_terminal=_terminal("Welke bron bedoel je?"), tool_trace=[])
+    writer.close()
+    assert summary["source_status"] == "no_completed_read"
+    assert summary["tool_count"] == 0
+    decrypted = json.loads(Fernet(key).decrypt((tmp_path / "evidence.enc").read_bytes().strip()))
+    assert decrypted["answer"] == "Welke bron bedoel je?"
+    assert decrypted["source_status"] == "no_completed_read"
+    assert decrypted["tool_trace"] == []
+
+
 def test_build_identity_literal_is_not_exported(tmp_path):
     writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
                                    key=Fernet.generate_key(), owner_id=71,
@@ -139,12 +152,14 @@ def test_public_case_checkpoint_excludes_ids_targets_and_plaintext():
            "terminal": {"status": "completed", "response": {"content": "private answer"},
                         "runtime_trace": {"canonical_target": "private-bot"}},
            "read_evidence": {"ciphertext_sha256": "a" * 64, "tool_count": 1,
+                             "source_status": "completed_read",
                              "evidence_status": "encrypted", "answer_sha256": "guessable"}}
     public = sanitized_case_result(row)
     assert public["case_id"] == "one"
     assert public["terminal_status"] == "completed"
     assert public["read_evidence"] == {"ciphertext_sha256": "a" * 64,
-                                       "tool_count": 1, "evidence_status": "encrypted"}
+                                       "tool_count": 1, "source_status": "completed_read",
+                                       "evidence_status": "encrypted"}
     assert all(value not in json.dumps(public) for value in (
         "protected-run", "protected-conversation", "private answer", "private-bot", "guessable"))
 
@@ -204,6 +219,44 @@ def test_owner_effect_fingerprint_covers_all_declared_tables_and_changes(monkeyp
     states["bot_ledger"] = {"value": 1}
     second = asyncio.run(module._read_canary_owner_effect_snapshot())
     assert second["sha256"] != first["sha256"]
+
+
+def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):
+    script = ROOT / "backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py"
+    spec = importlib.util.spec_from_file_location("qa_runner_no_trace_test", script)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    from backend.infrastructure import database
+
+    state = {}
+
+    class Result:
+        def one_or_none(self):
+            return (state,)
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def execute(self, statement, params):
+            assert "finn_v2_conversations" in str(statement)
+            assert params == {"run_id": "run-1", "conversation_id": "conversation-1",
+                              "owner_id": 71}
+            return Result()
+
+        async def rollback(self):
+            return None
+
+    monkeypatch.setattr(database, "async_session_factory", lambda: Session())
+    monkeypatch.setenv("FINN_QA_USER_ID", "71")
+    assert asyncio.run(module._owned_read_trace("run-1", "conversation-1")) == []
+    state["responses_exchange"] = {"tool_trace": "malformed"}
+    with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
+        asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
 
 
 def test_profile_is_opt_in_and_workflow_transfers_only_ciphertext():
