@@ -30240,3 +30240,7 @@ No protected production QA is active for this local CFO batch; existing QA
 Agent is reserved for the other release and will not be reassigned concurrently.
 All prior failure and scope limits remain unchanged.
 
+## Ordinary UI three-turn diagnosis — isolated implementation in review
+
+The requested diagnostic chain is being built on the isolated `codex/cfo-live-diagnostic-chain-20261224` branch from backend baseline `20539c33345bed57cce20f1d008d968e206531d1`. It records at most three owner-consented ordinary USER turns from a reserved test-domain account, only during a default-off Ops window. The owner, active SID, conversation, run and recipient are rechecked before encrypted private evidence is written. Visible SDK requests and responses, source/tool trace, terminal state, rendered answer and feedback subject are distinct observations; opaque provider reasoning, credentials and auth SID are excluded. Capture failures mark the evidence incomplete and do not rewrite FINN answers. No production activation, protected export, provider run or content acceptance has been performed on this branch. Root owns integration, release and independent live QA after source review and full gates.
+

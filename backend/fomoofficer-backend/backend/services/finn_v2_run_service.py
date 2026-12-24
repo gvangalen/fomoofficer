@@ -32,6 +32,7 @@ from backend.infrastructure.repositories.finn_v2_runtime_contract_repository imp
 from backend.infrastructure.repositories.finn_v2_trace_repository import FinnV2TraceRepository
 from backend.infrastructure.database import async_session_factory
 from backend.infrastructure.models import FinnV2Run, User
+from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
 from backend.services.locale_config import normalize_locale, resolve_chat_locale, response_language_name
 from backend.services.finn_v2_delivery_service import FinnV2DeliveryService
 from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
@@ -4989,6 +4990,7 @@ def _simple_coach_structural_violations(
     return tuple(name for name, supported in checks if not supported)
 
 
+@with_capture_purpose("capability_explanation")
 async def _explain_execution_capability(
     *, message: str, locale: str, separate_setup: bool,
     guided_entry_question: bool = False,
@@ -5075,6 +5077,7 @@ def _capability_turn_locale(run: FinnV2Run, context: dict, preferred: str | None
     )
 
 
+@with_capture_purpose("answer_repair")
 async def _simple_coach_experiment_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
 ) -> tuple[FinnResponsesVerifiedAnswer, str, str | None]:
@@ -7997,7 +8000,8 @@ class FinnV2RunService:
             )
 
     @classmethod
-    async def run_foundation_lifecycle_owned(cls, *, run_id: str, user_id: int) -> None:
+    async def run_foundation_lifecycle_owned(cls, *, run_id: str, user_id: int,
+                                             diagnostic_observation: bool = False) -> None:
         """Run each lifecycle boundary in a fresh database unit of work.
 
         The coordinator only exchanges immutable ids and a typed phase outcome
@@ -8007,6 +8011,7 @@ class FinnV2RunService:
         selection_ready = asyncio.Event()
         flags = FinnV2FlagService()
         lifecycle: asyncio.Task | None = None
+        diagnostic_buffer = None
         selector_started_waiter: asyncio.Task | None = None
         selection_waiter: asyncio.Task | None = None
         lifecycle_released = asyncio.Event()
@@ -9557,6 +9562,16 @@ class FinnV2RunService:
                 if candidate_run is None:
                     raise LookupError("FINN V2 run not found")
                 responses_visible = cls._is_visible_run(candidate_run)
+                if (diagnostic_observation is True and responses_visible
+                        and candidate_run.conversation_id):
+                    from backend.services.finn_live_diagnostic_worker import prepare_buffer
+                    try:
+                        diagnostic_buffer = await asyncio.wait_for(prepare_buffer(
+                            owner_id=user_id, conversation_id=candidate_run.conversation_id,
+                            run_id=run_id,
+                        ), timeout=0.75)
+                    except Exception:
+                        diagnostic_buffer = None
             # Context hydration, selector, and post-selection work have
             # separate budgets.  The provider watchdog begins only after
             # context hydration has completed and the selector is about to
@@ -9572,7 +9587,12 @@ class FinnV2RunService:
             # ``create_task`` snapshots the context variable, keeping this
             # deadline attached to provider work even after the coordinator
             # resumes to watch for terminalisation.
-            lifecycle = asyncio.create_task(_run_owned_lifecycle())
+            if diagnostic_buffer is None:
+                lifecycle = asyncio.create_task(_run_owned_lifecycle())
+            else:
+                from backend.services.finn_live_diagnostic_sdk import capture_calls
+                with capture_calls(diagnostic_buffer):
+                    lifecycle = asyncio.create_task(_run_owned_lifecycle())
             selector_started_waiter = asyncio.create_task(selector_started.wait())
             selection_waiter = asyncio.create_task(selection_ready.wait())
             # One absolute budget prevents a selector allowance followed by a
@@ -9678,6 +9698,15 @@ class FinnV2RunService:
                 selection_waiter.cancel()
                 with suppress(asyncio.CancelledError, asyncio.TimeoutError):
                     await selection_waiter
+            if diagnostic_buffer is not None:
+                try:
+                    from backend.services.finn_live_diagnostic_worker import flush_buffer
+                    await asyncio.wait_for(flush_buffer(
+                        diagnostic_buffer,
+                        lifecycle_done=lifecycle is not None and lifecycle.done(),
+                    ), timeout=3.0)
+                except Exception:
+                    logger.warning("FINN live diagnostic worker capture incomplete")
 
     @staticmethod
     def _is_visible_run(run) -> bool:

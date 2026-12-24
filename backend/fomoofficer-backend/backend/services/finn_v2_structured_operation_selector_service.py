@@ -13,6 +13,7 @@ from backend.services.asset_catalog_service import resolve_catalog_symbol
 from backend.utils import openai_client
 from backend.services.finn_v2_responses_model import finn_structured_model_options
 from backend.utils.openai_client import StructuredOutputSpec
+from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class FinnV2StructuredOperationSelectorService:
     def __init__(self, provider: Optional[Callable[..., Mapping[str, Any]]] = None):
         self._provider = provider or openai_client.ask_gpt_structured_response
 
+    @with_capture_purpose("selector")
     async def select_async(
         self,
         *,

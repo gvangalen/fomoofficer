@@ -11,11 +11,13 @@ from typing import Any
 from backend.services.asset_catalog_service import mentioned_catalog_symbols
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_responses_model import finn_responses_model_options
+from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
 
 logger = logging.getLogger(__name__)
 
 
 class FinnResponsesToolRelevanceGuard:
+    @with_capture_purpose("tool_relevance")
     async def strategy_rule_coverage(
         self, *, message: str, collected_inputs: dict[str, object],
     ) -> str:
@@ -93,6 +95,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return "unclear"
 
+    @with_capture_purpose("tool_relevance")
     async def setup_rule_coverage(
         self, *, message: str, collected_inputs: dict[str, object],
     ) -> str:
@@ -195,6 +198,7 @@ class FinnResponsesToolRelevanceGuard:
             logger.warning("FINN setup-rule coverage unavailable: %s", type(error).__name__)
             return "unclear"
 
+    @with_capture_purpose("tool_relevance")
     async def immediate_bot_target(self, *, message: str) -> str:
         """Independent semantic verdict for an unrecognized bot follow-up.
 
@@ -249,6 +253,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return "unclear"
 
+    @with_capture_purpose("tool_relevance")
     async def saved_plan_query_kind(
         self, *, message: str, previous_kind: str = "", previous_answer: str = "",
     ) -> dict[str, str] | None:
@@ -319,6 +324,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return None
 
+    @with_capture_purpose("tool_relevance")
     async def requested_action_contract(
         self, *, message: str, contracts: list[dict[str, str]],
     ) -> str | None:
@@ -377,6 +383,7 @@ class FinnResponsesToolRelevanceGuard:
         self.response_focus: str | None = None
         self.horizon_classification_question = False
 
+    @with_capture_purpose("tool_relevance")
     async def direct_answer_requires_read(
         self, *, message: str, answer: str, previous_verified_answer: str = "",
     ) -> bool:
@@ -423,6 +430,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return False
 
+    @with_capture_purpose("tool_relevance")
     async def requested_mutation_domain(
         self, *, message: str, domains: list[dict[str, str]],
     ) -> str | None:
@@ -471,6 +479,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return None
 
+    @with_capture_purpose("tool_relevance")
     async def continues_clarification(
         self, *, message: str, original_request: str, question: str,
     ) -> bool:
@@ -520,6 +529,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return False
 
+    @with_capture_purpose("tool_relevance")
     async def corrects_guided_target(
         self, *, message: str, original_operation: str, requested_slot: str,
         corrected_domain: str,
@@ -565,6 +575,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return False
 
+    @with_capture_purpose("tool_relevance")
     async def continues_guided_operation(
         self, *, message: str, operation_id: str, operation_purpose: str,
         requested_slot: str, question: str,
@@ -622,6 +633,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return None
 
+    @with_capture_purpose("tool_relevance")
     async def preferred_read_operation(
         self, *, message: str, previous_answer: str, proposed_tool: str,
         proposed_purpose: str, evaluation_options: list[dict[str, str]],
@@ -767,6 +779,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return None
 
+    @with_capture_purpose("tool_relevance")
     async def previous_answer_suffices(
         self, *, message: str, previous_answer: str,
         model: str | None = None, reasoning_effort: str = "none",
@@ -919,6 +932,7 @@ class FinnResponsesToolRelevanceGuard:
         except Exception:
             return None
 
+    @with_capture_purpose("tool_relevance")
     async def is_relevant(
         self, *, message: str, previous_answer: str, tool_name: str,
         tool_purpose: str, is_proposal: bool,

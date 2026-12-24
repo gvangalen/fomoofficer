@@ -140,6 +140,37 @@ def test_gateway_serializes_sqlalchemy_objects_in_hints(monkeypatch):
     assert run.client_context_json["market_snapshot"]["change_24h"] == 2.3
 
 
+def test_diagnostic_capture_timeout_does_not_change_gateway_run(monkeypatch):
+    from backend.services import finn_live_diagnostic_store as diagnostic_store
+    from backend.services.finn_live_diagnostic_contract import DiagnosticBinding, diagnostic_context
+
+    monkeypatch.setenv("JWT_SECRET_KEY", "x" * 32)
+    monkeypatch.setattr(gateway_module, "FinnV2ConversationRepository", _FakeConversationRepo)
+    monkeypatch.setattr(gateway_module, "FinnV2RunRepository", _FakeRunRepo)
+    monkeypatch.setattr(gateway_module, "FinnV2RunService", _FakeRunService)
+    monkeypatch.setattr(gateway_module.run_rate_limiter, "check_rate_limit", lambda *args, **kwargs: None)
+
+    async def stalled_claim(**_kwargs):
+        await asyncio.sleep(10)
+
+    monkeypatch.setattr(diagnostic_store, "claim_run", stalled_claim)
+    service = gateway_module.FinnV2GatewayService(session=object())
+    monkeypatch.setattr(service.flags, "resolve_mode", lambda _user_id: "visible_runtime")
+    monkeypatch.setattr(service.flags, "allows_transport", lambda _transport: True)
+    monkeypatch.setattr(service.flags, "max_runs_per_minute", lambda: 20)
+    binding = DiagnosticBinding(owner_id=7, session_id="synthetic-auth-sid",
+                                client_request={"query": "same question"})
+    with diagnostic_context(binding):
+        run = asyncio.run(service.create_run(
+            user_id=7, request=AgentRunRequest(message="same question"),
+            request_path="/api/assistant/chat", request_id="diagnostic-timeout",
+            trace_id="diagnostic-timeout",
+        ))
+    assert run.message == "same question"
+    assert run.status == "created"
+    assert len(service.run_service.created) == 1
+
+
 def test_gateway_registers_combined_task_in_real_visible_runtime_mode(monkeypatch):
     monkeypatch.setenv("JWT_SECRET_KEY", "x" * 32)
     monkeypatch.setattr(gateway_module, "FinnV2ConversationRepository", _FakeConversationRepo)

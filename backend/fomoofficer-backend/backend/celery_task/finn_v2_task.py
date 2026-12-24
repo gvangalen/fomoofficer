@@ -104,8 +104,12 @@ def close_interactive_worker_loop(**_kwargs):
     reject_on_worker_lost=True,
     track_started=True,
 )
-def process_finn_v2_run(self, *, run_id: str) -> str:
-    return _run_async(_process_finn_v2_run(run_id=run_id, owner=str(self.request.id or "celery")))
+def process_finn_v2_run(self, *, run_id: str,
+                        diagnostic_observation: bool = False) -> str:
+    return _run_async(_process_finn_v2_run(
+        run_id=run_id, owner=str(self.request.id or "celery"),
+        diagnostic_observation=diagnostic_observation is True,
+    ))
 
 
 @shared_task(
@@ -123,7 +127,8 @@ async def _warm_finn_v2_interactive_worker() -> str:
     return "ready"
 
 
-async def _process_finn_v2_run(*, run_id: str, owner: str) -> str:
+async def _process_finn_v2_run(*, run_id: str, owner: str,
+                               diagnostic_observation: bool = False) -> str:
     async with async_session_factory() as session:
         dispatches = FinnV2DispatchRepository(session)
         run = (await session.execute(select(FinnV2Run).where(FinnV2Run.id == run_id))).scalars().first()
@@ -171,7 +176,12 @@ async def _process_finn_v2_run(*, run_id: str, owner: str) -> str:
         async with async_session_factory() as session:
             await FinnV2DispatchRepository(session).heartbeat(dispatch_id=dispatch_id, owner=owner, lease_seconds=DISPATCH_LEASE_SECONDS)
             await session.commit()
-        await FinnV2RunService.run_foundation_lifecycle_owned(run_id=run_id, user_id=user_id)
+        if diagnostic_observation:
+            await FinnV2RunService.run_foundation_lifecycle_owned(
+                run_id=run_id, user_id=user_id, diagnostic_observation=True,
+            )
+        else:
+            await FinnV2RunService.run_foundation_lifecycle_owned(run_id=run_id, user_id=user_id)
         async with async_session_factory() as session:
             completed_run = (
                 await session.execute(select(FinnV2Run).where(FinnV2Run.id == run_id))

@@ -1,0 +1,399 @@
+"""Pure owner/recipient and encrypted evidence boundaries."""
+
+import base64
+import asyncio
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+from backend.services.finn_live_diagnostic_contract import (
+    eligible_owner, excluded_owner_ids, session_key,
+)
+from backend.services.finn_live_diagnostic_store import encrypt_event
+from backend.services.finn_live_diagnostic_sdk import (
+    DiagnosticCallBuffer, _safe_json, capture_calls, instrument_client,
+)
+
+
+def _recipient(monkeypatch):
+    private = X25519PrivateKey.generate()
+    public = private.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_QA_PUBLIC_KEY", base64.b64encode(public).decode())
+    return private
+
+
+def _decrypt(private, record):
+    envelope = json.loads(record)
+    shared = private.exchange(X25519PublicKey.from_public_bytes(base64.b64decode(
+        envelope["ephemeral_public_key"])))
+    key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None,
+               info=b"finn-live-diagnostic-v1").derive(shared)
+    aad = (f"{envelope['run_id']}:{envelope['lease_id']}:"
+           f"{envelope['sequence']}:{envelope['recipient_fingerprint']}").encode()
+    return json.loads(AESGCM(key).decrypt(base64.b64decode(envelope["nonce"]),
+                                       base64.b64decode(envelope["ciphertext"]), aad))
+
+
+def test_owner_consent_requires_server_flags_verified_user_and_exclusion(monkeypatch):
+    private = _recipient(monkeypatch)
+    assert private is not None
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS", "5,6")
+    monkeypatch.setenv("TRADAMIND_BUILD_COMMIT_SHA", "a" * 40)
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
+                       (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat())
+    args = dict(owner_id=7, role="user", active=True, verified=True,
+                email="ordinary@qa.example")
+    assert eligible_owner(**args) is False
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
+                       (datetime.now(timezone.utc) + timedelta(hours=4)).isoformat())
+    assert eligible_owner(**args) is False
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_ENABLED", "1")
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
+                       (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat())
+    assert eligible_owner(**args) is True
+    assert eligible_owner(**{**args, "owner_id": 5}) is False
+    assert eligible_owner(**{**args, "email": "ordinary@real.invalid-site.com"}) is False
+    assert eligible_owner(**{**args, "role": "admin"}) is False
+    assert eligible_owner(**{**args, "verified": False}) is False
+    assert eligible_owner(**{**args, "active": False}) is False
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS", "5, 6")
+    assert excluded_owner_ids() is None
+    assert eligible_owner(**args) is False
+
+
+def test_session_key_rejects_missing_identity():
+    assert session_key(7, "sid") == session_key(7, "sid")
+    assert session_key(7, "sid") == session_key(7, "another-sid")
+    assert session_key(7, "sid") != session_key(8, "sid")
+    assert "sid" not in session_key(7, "sid")
+    with pytest.raises(ValueError):
+        session_key(0, "sid")
+    with pytest.raises(ValueError):
+        session_key(7, "")
+
+
+def test_diagnostic_routes_use_actual_app_cookie_csrf_middleware():
+    from fastapi.testclient import TestClient
+    from backend.main import app
+
+    path = "/api/assistant/v2/live-diagnostic/consent"
+    client = TestClient(app)
+    cross_origin = {"Origin": "https://untrusted.example"}
+    missing = client.post(path, headers=cross_origin,
+                          cookies={"access_token": "synthetic-invalid-token"})
+    mismatch = client.post(path, headers={**cross_origin, "X-CSRF-Token": "wrong"},
+                           cookies={"access_token": "synthetic-invalid-token",
+                                    "csrf_token": "synthetic-csrf"})
+    matched = client.post(path, headers={**cross_origin, "X-CSRF-Token": "synthetic-csrf"},
+                          cookies={"access_token": "synthetic-invalid-token",
+                                   "csrf_token": "synthetic-csrf"})
+    bearer = client.post(path, headers={**cross_origin,
+                                       "Authorization": "Bearer synthetic-invalid-token"})
+    assert missing.status_code == mismatch.status_code == 403
+    assert matched.status_code == bearer.status_code == 401
+
+
+def test_encrypted_record_round_trip_and_context_tamper(monkeypatch):
+    private = _recipient(monkeypatch)
+    event = {"kind": "sdk_request", "input": [{"role": "user", "content": "own test"}]}
+    record = encrypt_event(event, run_id="run-opaque", lease_id="lease-opaque", sequence=1)
+    assert "own test" not in record
+    assert _decrypt(private, record) == event
+    envelope = json.loads(record)
+    envelope["sequence"] = 2
+    with pytest.raises(Exception):
+        _decrypt(private, json.dumps(envelope))
+
+
+def test_auth_sid_is_excluded_but_chat_session_id_remains(monkeypatch):
+    private = _recipient(monkeypatch)
+    auth_sid = "private-auth-sid-synthetic"
+    chat_session_id = "ordinary-chat-session-synthetic"
+    event = {"kind": "api_entry", "submitted": {"session_id": chat_session_id}}
+    encrypted = encrypt_event(event, run_id="run-opaque", lease_id="lease-opaque",
+                              sequence=1, forbidden_values=(auth_sid,))
+    assert _decrypt(private, encrypted)["submitted"]["session_id"] == chat_session_id
+    assert auth_sid not in encrypted
+    with pytest.raises(ValueError):
+        encrypt_event({"text": auth_sid}, run_id="run-opaque", lease_id="lease-opaque",
+                      sequence=2, forbidden_values=(auth_sid,))
+
+
+def test_nonfinite_and_oversize_plaintext_rejected(monkeypatch):
+    _recipient(monkeypatch)
+    with pytest.raises(ValueError):
+        encrypt_event({"x": float("nan")}, run_id="run", lease_id="lease", sequence=1)
+    with pytest.raises(ValueError):
+        encrypt_event({"x": "x" * (512 * 1024)}, run_id="run", lease_id="lease", sequence=1)
+
+
+def test_sdk_wrapper_forwards_exact_payload_clone_and_original_result():
+    class Response:
+        id = "resp-1"
+        status = "completed"
+        output_text = "Visible answer"
+        output = ()
+        incomplete_details = None
+
+    class Responses:
+        def __init__(self):
+            self.calls = []
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return answer
+
+    class Client:
+        def __init__(self):
+            self.responses = Responses()
+
+        def with_options(self, **_kwargs):
+            return self
+
+    answer = Response()
+    raw = Client()
+    wrapped = instrument_client(raw, asynchronous=True)
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    payload = {"model": "gpt-6-luna", "instructions": "Visible instruction",
+               "input": [{"role": "user", "content": "own question"}], "store": False}
+    async def perform():
+        with capture_calls(buffer):
+            return await wrapped.with_options(timeout=3).responses.create(**payload)
+    actual = asyncio.run(perform())
+    assert actual is answer
+    assert len(raw.responses.calls) == 1
+    assert raw.responses.calls[0] == payload
+    assert buffer.incomplete is None
+    assert [event["kind"] for event in buffer.events] == ["sdk_request", "sdk_response"]
+    assert buffer.events[0]["request"] == payload
+    payload["input"][0]["content"] = "mutated later"
+    assert buffer.events[0]["request"]["input"][0]["content"] == "own question"
+
+
+def test_sdk_wrapper_preserves_exception_once_even_when_capture_is_incomplete():
+    marker = RuntimeError("original")
+
+    class Responses:
+        calls = 0
+
+        async def create(self, **_kwargs):
+            self.calls += 1
+            raise marker
+
+    class Client:
+        responses = Responses()
+
+        def with_options(self, **_kwargs):
+            return self
+
+    wrapped = instrument_client(Client(), asynchronous=True)
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    async def perform():
+        with capture_calls(buffer):
+            return await wrapped.responses.create(model="model", input=[{"authorization": "secret"}])
+    with pytest.raises(RuntimeError) as raised:
+        asyncio.run(perform())
+    assert raised.value is marker
+    assert wrapped._inner.responses.calls == 1
+    assert buffer.incomplete == "capture_incomplete"
+
+
+def test_opaque_reasoning_is_omitted_but_original_next_round_is_forwarded():
+    hidden = "HIDDEN_PROVIDER_REASONING_SENTINEL"
+
+    class Response:
+        id = "resp"
+        status = "completed"
+        output_text = "Visible"
+        output = ()
+        incomplete_details = None
+
+    class Responses:
+        def __init__(self):
+            self.calls = []
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return Response()
+
+    class Client:
+        def __init__(self):
+            self.responses = Responses()
+
+        def with_options(self, **_kwargs):
+            return self
+
+    raw = Client()
+    wrapped = instrument_client(raw, asynchronous=True)
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    input_rows = [{"type": "function_call_output", "call_id": "c", "output": "read result"},
+                  {"type": "reasoning", "encrypted_content": hidden}]
+
+    async def perform():
+        with capture_calls(buffer):
+            await wrapped.responses.create(model="model", input=input_rows)
+    asyncio.run(perform())
+    assert raw.responses.calls[0]["input"] is input_rows
+    assert raw.responses.calls[0]["input"][1]["encrypted_content"] == hidden
+    assert buffer.incomplete is None
+    assert buffer.events[0]["request"]["input"][0] == input_rows[0]
+    assert buffer.events[0]["request"]["input"][1] == {
+        "type": "reasoning", "omitted": "opaque_provider_context"}
+    assert hidden not in json.dumps(buffer.events)
+
+
+def test_sync_selector_capture_is_in_memory_only():
+    answer = object()
+
+    class Responses:
+        calls = 0
+
+        def create(self, **_kwargs):
+            self.calls += 1
+            return answer
+
+    class Client:
+        responses = Responses()
+
+        def with_options(self, **_kwargs):
+            return self
+
+    wrapped = instrument_client(Client(), asynchronous=False)
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    with capture_calls(buffer):
+        assert wrapped.with_options(timeout=3).responses.create(model="model", input="hi") is answer
+    assert wrapped._inner.responses.calls == 1
+    assert buffer.incomplete is None
+    assert buffer.call_count == 1
+
+
+def test_opaque_sdk_reasoning_object_keeps_visible_input_order():
+    class OpaqueReasoning:
+        type = "reasoning"
+        encrypted_content = "hidden-synthetic-provider-state"
+
+    items = [{"role": "user", "content": "visible"}, OpaqueReasoning(),
+             {"type": "function_call_output", "call_id": "c", "output": "result"}]
+    captured = _safe_json({"input": items})
+    assert captured["input"] == [
+        items[0], {"type": "reasoning", "omitted": "opaque_provider_context"}, items[2],
+    ]
+    assert items[1].encrypted_content == "hidden-synthetic-provider-state"
+    assert "hidden-synthetic-provider-state" not in json.dumps(captured)
+
+
+def test_secret_scanner_uses_real_token_boundaries():
+    assert _safe_json({"label": "risk-adjusted-return-comparison"}) == {
+        "label": "risk-adjusted-return-comparison"}
+    for synthetic in ("sk-abcdefghijklmnopqrstu", "Bearer abcdefghijklmnopqrst",
+                      "eyJabcdefghijk.abcdefghijk.abcdefghijk"):
+        with pytest.raises(ValueError):
+            _safe_json({"label": synthetic})
+
+
+def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch):
+    from backend.services import finn_live_diagnostic_store as store
+
+    owner = 7
+    sid = "synthetic-auth-sid"
+    lease = "a" * 32
+    run_id = "finn-v2-run-" + "b" * 32
+    conversation = "finn-v2-conv-" + "c" * 32
+    sha = "d" * 40
+    _recipient(monkeypatch)
+    fp = store.recipient_fingerprint()
+    record = store.encrypt_event({"kind": "api_entry", "submitted": {"session_id": "chat"}},
+                                 run_id=run_id, lease_id=lease, sequence=1)
+    record = record.encode()
+    data = {
+        store._index_key(lease): json.dumps({"owner_id": owner, "session_id": sid,
+            "lease_id": lease, "source_sha": sha, "recipient_fingerprint": fp}).encode(),
+        session_key(owner, sid): json.dumps({"owner_id": owner, "session_id": sid,
+            "lease_id": lease, "source_sha": sha, "recipient_fingerprint": fp,
+            "conversation_id": conversation, "run_ids": [run_id]}).encode(),
+        store._run_key(run_id): json.dumps({"owner_id": owner, "session_id": sid,
+            "lease_id": lease, "run_id": run_id, "conversation_id": conversation,
+            "source_sha": sha, "recipient_fingerprint": fp,
+            "capture_status": "complete", "receipt_count": 1,
+            "api_entry_count": 1, "summary_count": 1}).encode(),
+    }
+
+    class Redis:
+        async def get(self, key):
+            return data.get(key)
+
+        async def lrange(self, key, _start, _stop):
+            return [record] if key == store._events_key(run_id) else []
+
+    monkeypatch.setattr(store, "_redis", lambda: Redis())
+    monkeypatch.setattr(store, "source_sha", lambda: sha)
+    monkeypatch.setattr(store, "recipient_fingerprint", lambda: fp)
+
+    async def active(**kwargs):
+        return kwargs == {"owner_id": owner, "session_id": sid}
+
+    monkeypatch.setattr(store, "session_active", active)
+    snapshot = asyncio.run(store.export_snapshot(
+        lease_ref=lease, expected_source_sha=sha,
+        expected_recipient_fingerprint=fp,
+    ))
+    assert snapshot["lease_reference"] == lease
+    assert snapshot["run_count"] == snapshot["event_count"] == 1
+    assert snapshot["capture_status"] == "complete"
+    assert snapshot["runs"][0]["ciphertext_records"] == [record.decode()]
+    assert sid not in json.dumps(snapshot)
+    assert "owner_id" not in json.dumps(snapshot)
+    data[store._run_key(run_id)] = json.dumps({**json.loads(data[store._run_key(run_id)]),
+                                               "receipt_count": 0}).encode()
+    no_receipt = asyncio.run(store.export_snapshot(
+        lease_ref=lease, expected_source_sha=sha,
+        expected_recipient_fingerprint=fp,
+    ))
+    assert no_receipt["capture_status"] == "incomplete"
+    assert no_receipt["runs"][0]["capture_status"] == "incomplete"
+    with pytest.raises(ValueError):
+        asyncio.run(store.export_snapshot(
+            lease_ref=lease, expected_source_sha="f" * 40,
+            expected_recipient_fingerprint=fp,
+        ))
+    data[store._run_key(run_id)] = json.dumps({**json.loads(data[store._run_key(run_id)]),
+                                               "owner_id": owner + 1}).encode()
+    with pytest.raises(ValueError):
+        asyncio.run(store.export_snapshot(
+            lease_ref=lease, expected_source_sha=sha,
+            expected_recipient_fingerprint=fp,
+        ))
+
+
+def test_worker_store_failure_keeps_capture_incomplete_without_retrying_provider(monkeypatch):
+    from backend.services import finn_live_diagnostic_store as store
+    from backend.services.finn_live_diagnostic_worker import flush_buffer
+
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    buffer.events.append({"kind": "sdk_request", "call_index": 1,
+                          "request": {"model": "model", "input": "question"}})
+    buffer.call_count = 1
+    seen = []
+
+    async def append(event, **_kwargs):
+        seen.append(event["kind"])
+        if event["kind"] == "sdk_request":
+            raise RuntimeError("synthetic store fault")
+        assert event["status"] == "incomplete"
+        assert event["reason"] == "capture_store_incomplete"
+        return True
+
+    async def finalize(**kwargs):
+        assert kwargs["complete"] is False
+        seen.append("finalized_incomplete")
+
+    monkeypatch.setattr(store, "append_event", append)
+    monkeypatch.setattr(store, "finalize_run", finalize)
+    asyncio.run(flush_buffer(buffer, lifecycle_done=True))
+    assert seen == ["sdk_request", "capture_summary", "finalized_incomplete"]
