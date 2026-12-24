@@ -300,7 +300,10 @@ def test_secret_scanner_uses_real_token_boundaries():
 def test_nested_credential_keys_fail_capture_without_changing_provider_input():
     secret_value = "synthetic-private-value"
     for key in ("access_token", "refresh_token", "password", "client_secret",
-                "AccessToken", "REFRESH-TOKEN", "ClientSecret", "api-key"):
+                "AccessToken", "REFRESH-TOKEN", "ClientSecret", "api-key",
+                "secret_phrase", "private_credential_blob", "password_reset_code",
+                "client_secret_value", "authorization_header", "password_hash",
+                "refresh_token_hash", "api_key_hint"):
         nested = {"context": {"extra": {key: secret_value}},
                   "history": [{"role": "user", "metadata": {key: secret_value}}],
                   "tool_result": {"results": [{key: secret_value}]}}
@@ -345,11 +348,17 @@ def test_nested_credential_keys_fail_capture_without_changing_provider_input():
 
 
 def test_string_encoded_tool_arguments_and_outputs_reject_private_assignments():
+    wrapped = '{"access_token":"synthetic-value"}'
+    for _ in range(5):
+        wrapped = json.dumps(wrapped)
     for text in (
         '{"access_token":"synthetic-value"}',
         '{"result":{"client_secret":"synthetic-value"}}',
         '{"REFRESH-TOKEN":"synthetic-value"}',
         json.dumps('{"access_token":"synthetic-value"}'),
+        wrapped,
+        json.dumps({"message": json.dumps({"access_token": "synthetic-value"})}),
+        json.dumps({"result": {"client_secret_value": "synthetic-value"}}),
         'malformed {"password":"synthetic-value"',
         'opaque clientSecret: synthetic-value',
     ):
@@ -359,6 +368,13 @@ def test_string_encoded_tool_arguments_and_outputs_reject_private_assignments():
             _safe_json({"tool_result": {"output": text}})
     safe = '{"session_id":"ordinary-chat","max_output_tokens":1000,"token_count":8}'
     assert _safe_json({"arguments": safe})["arguments"] == safe
+    deeply_wrapped = safe
+    for _ in range(10):
+        deeply_wrapped = json.dumps(deeply_wrapped)
+    with pytest.raises(ValueError):
+        _safe_json({"arguments": deeply_wrapped})
+    with pytest.raises(ValueError):
+        _safe_json({"arguments": json.dumps(["safe"] * 5000)})
 
 
 def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch):

@@ -43,12 +43,21 @@ _PURPOSE: ContextVar[str] = ContextVar("finn_live_diagnostic_sdk_purpose", defau
 
 def _private_key(key: str) -> bool:
     normalized = re.sub(r"[^a-z0-9]", "", key.casefold())
+    if normalized in {"tokencount", "inputtokencount", "outputtokencount",
+                      "maxoutputtokens"}:
+        return False
     return (
         key.casefold() in FORBIDDEN_KEYS
         or normalized in {"authorization", "headers", "cookie", "cookies", "authsid", "sid",
                           "jwt", "idtoken", "encryptedcontent", "reasoningtext",
                           "reasoningsummary"}
         or normalized.startswith(("cookie", "bearer"))
+        or any(fragment in normalized for fragment in (
+            "password", "secret", "credential", "privatekey", "apikey",
+            "authorization", "authentication", "authsid", "bearer", "jwt",
+            "accesstoken", "refreshtoken", "authtoken", "sessiontoken", "idtoken",
+        ))
+        or normalized.startswith("token")
         or normalized.endswith(("token", "password", "secret", "credential",
                                 "apikey", "privatekey"))
     )
@@ -60,32 +69,46 @@ _ASSIGNED_KEY = re.compile(r"[\"']?([A-Za-z][A-Za-z0-9_-]{0,80})[\"']?\s*[:=]")
 def _private_assignment_in_text(value: str) -> bool:
     # Tool arguments and tool results are often JSON *strings*. Check that
     # capture copy as data without altering the provider's original string.
-    def contains_private_key(node: Any) -> bool:
+    visited = 0
+
+    def bounded_node() -> None:
+        nonlocal visited
+        visited += 1
+        if visited > 4096:
+            raise ValueError("diagnostic_nested_json_over_budget")
+
+    def contains_private_key(node: Any, depth: int) -> bool:
+        bounded_node()
+        if depth > 8:
+            raise ValueError("diagnostic_nested_json_over_budget")
         if isinstance(node, dict):
-            return any(_private_key(str(key)) or contains_private_key(child)
+            return any(_private_key(str(key)) or contains_private_key(child, depth + 1)
                        for key, child in node.items())
         if isinstance(node, list):
-            return any(contains_private_key(child) for child in node)
+            return any(contains_private_key(child, depth + 1) for child in node)
+        if isinstance(node, str):
+            return scan_text(node, depth)
         return False
 
-    current = value
-    for _ in range(3):
+    def scan_text(current: str, depth: int) -> bool:
+        bounded_node()
         if len(current.encode("utf-8")) > MAX_EVENT_BYTES:
             raise ValueError("diagnostic_event_over_budget")
         if any(_private_key(match.group(1)) for match in _ASSIGNED_KEY.finditer(current)):
             return True
         if not current.lstrip().startswith(("{", "[", '"')):
             return False
+        if depth >= 8:
+            raise ValueError("diagnostic_nested_json_over_budget")
         try:
             parsed = json.loads(current)
         except (ValueError, TypeError):
             return False
-        if contains_private_key(parsed):
-            return True
-        if not isinstance(parsed, str) or parsed == current:
+        if parsed == current:
             return False
-        current = parsed
-    return False
+        return contains_private_key(parsed, depth + 1)
+
+    return scan_text(value, 0)
 
 
 def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
