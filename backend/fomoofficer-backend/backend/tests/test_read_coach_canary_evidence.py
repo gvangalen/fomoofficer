@@ -14,6 +14,7 @@ from backend.scripts.read_coach_canary_evidence import (
     EncryptedReadEvidence,
     ReadCoachEvidenceError,
     manifest_contract,
+    public_effect_result,
     sanitized_case_result,
 )
 
@@ -162,6 +163,16 @@ def test_public_case_checkpoint_excludes_ids_targets_and_plaintext():
                                        "evidence_status": "encrypted"}
     assert all(value not in json.dumps(public) for value in (
         "protected-run", "protected-conversation", "private answer", "private-bot", "guessable"))
+
+
+def test_public_effect_result_does_not_export_owner_state_fingerprints():
+    before = {"sha256": "a" * 64, "row_count": 9}
+    assert public_effect_result(before, dict(before), 66) == {
+        "unchanged": True, "table_count": 66,
+    }
+    assert public_effect_result(before, {"sha256": "b" * 64, "row_count": 9}, 66) == {
+        "unchanged": False, "table_count": 66,
+    }
 
 
 def test_owner_effect_fingerprint_covers_all_declared_tables_and_changes(monkeypatch):

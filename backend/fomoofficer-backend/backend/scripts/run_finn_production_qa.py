@@ -33,7 +33,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional, Tuple
 from backend.scripts.finn_v2_matrix_transport import TERMINAL_STATUSES, observe_terminal
 from backend.scripts.read_coach_canary_evidence import (
     EncryptedReadEvidence, ReadCoachEvidenceError, manifest_contract,
-    sanitized_case_result,
+    public_effect_result, sanitized_case_result,
 )
 
 
@@ -5496,13 +5496,10 @@ def main() -> int:
                     report["cases"] = [sanitized_case_result(item) for item in report["cases"]]
                     effect_after = _shared_database_loop().run_until_complete(
                         _read_canary_owner_effect_snapshot())
-                    report["read_effects"] = {
-                        "before_sha256": effect_before["sha256"],
-                        "after_sha256": effect_after["sha256"],
-                        "row_count_before": effect_before["row_count"],
-                        "row_count_after": effect_after["row_count"],
-                        "unchanged": effect_before == effect_after,
-                    }
+                    report["read_effects"] = public_effect_result(
+                        effect_before, effect_after,
+                        len(_READ_CANARY_EFFECT_TABLES) + len(_READ_CANARY_OPTIONAL_REPORT_TABLES),
+                    )
                     if effect_before != effect_after:
                         raise ReadCoachEvidenceError("qa_read_business_state_changed")
                 report.update(case_progress(cases=report["cases"], planned_count=len(cases)))

@@ -61,6 +61,12 @@ def sanitized_case_result(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def public_effect_result(before: dict[str, Any], after: dict[str, Any],
+                         table_count: int) -> dict[str, Any]:
+    """Use private digests for comparison without exporting source fingerprints."""
+    return {"unchanged": before == after, "table_count": table_count}
+
+
 def manifest_contract(path: Path) -> tuple[bytes, list[dict[str, Any]]]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
