@@ -28,7 +28,8 @@ def _load(path, name):
     return module
 
 
-@pytest.mark.parametrize("failure", [None, "after_create", "trace", "create_and_cleanup",
+@pytest.mark.parametrize("failure", [None, "after_create", "trace", "privacy_stage",
+                                     "create_and_cleanup",
                                      "reuse_throw", "reuse_http200"])
 def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tmp_path, failure):
     runner = _load(SCRIPT, "synthetic_http_qa_runner")
@@ -116,10 +117,10 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
 
     class TraceResult:
         def one_or_none(self):
-            return ({"responses_exchange": {"tool_trace": [
+            return ("object", "object", "array", [
                 {"name": "get_saved_bots", "status": "completed",
                  "operation_id": None, "result": {"source": "synthetic"}},
-            ]}},)
+            ])
 
     class CompositeSession:
         async def __aenter__(self):
@@ -131,7 +132,7 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             return await self.sid_session.__aexit__(*args)
 
         async def execute(self, statement, params=None):
-            if "SELECT c.state_json" in str(statement):
+            if "state_json #> '{responses_exchange,tool_trace}'" in str(statement):
                 assert params["run_id"] == "synthetic-run"
                 assert params["conversation_id"] == "synthetic-conversation"
                 assert params["owner_id"] == 71
@@ -144,6 +145,13 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             return None
 
     monkeypatch.setattr(database, "async_session_factory", CompositeSession)
+    if failure == "privacy_stage":
+        from backend.scripts import read_coach_canary_evidence as evidence_module
+
+        def fail_private_check(*_args, **_kwargs):
+            raise ValueError("synthetic-private-privacy-detail")
+
+        monkeypatch.setattr(evidence_module, "_privacy_check", fail_private_check)
 
     async def unchanged_effects():
         return {"sha256": "a" * 64, "row_count": 0}
@@ -215,8 +223,11 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             "qa_read_auth_cleanup_failed" if failure == "create_and_cleanup"
             else "qa_read_runner_unavailable")
         assert report["read_failure_diagnostic"] == {
-            "phase": "case_create" if failure != "trace" else "terminal_evidence",
-            "exception_class": "RuntimeError",
+            "phase": "terminal_evidence" if failure in {"trace", "privacy_stage"}
+            else "case_create",
+            "exception_class": "ValueError" if failure == "privacy_stage" else "RuntimeError",
+            **({"subphase": "trace_read" if failure == "trace" else "privacy"}
+               if failure in {"trace", "privacy_stage"} else {}),
         }
         if failure == "create_and_cleanup":
             assert exit_code == 1

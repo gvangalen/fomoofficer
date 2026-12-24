@@ -153,7 +153,9 @@ class EncryptedReadEvidence:
 
     def append(self, *, case_id: str, terminal: dict[str, Any],
                sse_terminal: dict[str, Any],
-               tool_trace: list[dict[str, Any]]) -> dict[str, Any]:
+               tool_trace: list[dict[str, Any]], phase_probe=None) -> dict[str, Any]:
+        if phase_probe:
+            phase_probe("evidence_guard")
         if self.count >= MAX_CASES or not isinstance(tool_trace, list) or len(tool_trace) > MAX_TRACE_ITEMS:
             raise ReadCoachEvidenceError("qa_read_evidence_bound")
         from backend.services.finn_v2_data_only_read import READ_TOOL_NAMES
@@ -196,6 +198,8 @@ class EncryptedReadEvidence:
                        for field in ("initial_operation_id", "final_operation_id",
                                      "contract_id", "contract_revision"))):
             raise ReadCoachEvidenceError("qa_read_evidence_transport_mismatch")
+        if phase_probe:
+            phase_probe("privacy")
         clean_trace = _privacy_check(answer, tool_trace, self.owner_id,
                                      self.secrets, self.protected_ids)
         payload = {"case_id": case_id, "answer": answer, "tool_trace": clean_trace,
@@ -203,11 +207,17 @@ class EncryptedReadEvidence:
                    "verifier_status": response.get("verifier_status"),
                    "source_status": source_status,
                    "get_sse_answer_equal": True}
+        if phase_probe:
+            phase_probe("encode")
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"),
                          allow_nan=False).encode("utf-8")
         if len(raw) > MAX_CASE_BYTES:
             raise ReadCoachEvidenceError("qa_read_evidence_bound")
+        if phase_probe:
+            phase_probe("encrypt")
         encrypted = self.fernet.encrypt(raw)
+        if phase_probe:
+            phase_probe("write")
         self.handle.write(encrypted + b"\n")
         self.handle.flush()
         os.fsync(self.handle.fileno())
