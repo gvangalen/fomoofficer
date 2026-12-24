@@ -13,6 +13,8 @@ from types import SimpleNamespace
 from cryptography.fernet import Fernet
 import pytest
 from backend.infrastructure import database
+from backend.domain.finn_v2_runtime_contract import terminal_projection
+from backend.schemas.finn_v2_schema import VerifiedResponse
 
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -30,7 +32,10 @@ def _load(path, name):
 
 @pytest.mark.parametrize("failure", [None, "after_create", "trace", "privacy_stage",
                                      "after_evidence",
-                                     "create_and_cleanup",
+                                     "create_and_cleanup", "provider_unavailable",
+                                     "provider_unavailable_then_completed",
+                                     "modeled_clarification",
+                                     "admission_absent", "admission_foreign",
                                      "reuse_throw", "reuse_http200"])
 def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tmp_path, failure):
     runner = _load(SCRIPT, "synthetic_http_qa_runner")
@@ -39,15 +44,53 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
         monkeypatch, cleanup_fails=failure == "create_and_cleanup")
     monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "0")
     monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_EXECUTION", "0")
+    two_cases = failure == "provider_unavailable_then_completed"
+    terminal_status = ("unavailable" if failure in {"provider_unavailable", "provider_unavailable_then_completed"}
+                       else "clarification_required" if failure == "modeled_clarification"
+                       else "completed")
+    terminal_mode = {"completed": "READ", "clarification_required": "CLARIFICATION",
+                     "unavailable": "UNAVAILABLE"}[terminal_status]
+    provenance = (
+        {"reasoning_source": "runtime_failure",
+         "selected_read_route": "production_qa_read_canary",
+         "answer_origin": "runtime_failure"}
+        if failure in {"provider_unavailable", "provider_unavailable_then_completed"} else
+        {"reasoning_source": "production_qa_read_canary",
+         "read_coach_qa_canary": True}
+    )
+    product_response = {
+        "content": "Welke bron bedoel je?", "mode": terminal_mode,
+        "proposal_id": None, "confirmation_required": False,
+        "verifier_status": "not_run", "response_source": "v2_runtime",
+        "reasoning_provenance": provenance,
+    }
+    projection = terminal_projection({
+        "contract_id": "synthetic-contract", "contract_revision": 1,
+        "identity": {"run_id": "synthetic-run",
+                     "conversation_id": "synthetic-conversation"},
+    }, status=terminal_status, mode=terminal_mode, response=product_response)
     terminal = {
         "run_id": "synthetic-run", "conversation_id": "synthetic-conversation",
-        "status": "clarification_required", "mode": "READ", "runtime_trace": {},
-        "response": {"content": "Welke bron bedoel je?", "mode": "READ",
-                     "proposal_id": None, "confirmation_required": False,
-                     "verifier_status": "not_run",
-                     "reasoning_provenance": {"reasoning_source": "production_qa_read_canary",
-                                              "read_coach_qa_canary": True}},
+        "status": terminal_status, "mode": terminal_mode, "runtime_trace": projection,
+        "response": VerifiedResponse(**projection["response"]).model_dump(mode="json"),
     }
+    second_terminal = None
+    if two_cases:
+        second_response = {
+            **product_response, "mode": "READ",
+            "reasoning_provenance": {"reasoning_source": "production_qa_read_canary",
+                                     "read_coach_qa_canary": True},
+        }
+        second_projection = terminal_projection({
+            "contract_id": "synthetic-contract-two", "contract_revision": 1,
+            "identity": {"run_id": "synthetic-run-two",
+                         "conversation_id": "synthetic-conversation"},
+        }, status="completed", mode="READ", response=second_response)
+        second_terminal = {
+            "run_id": "synthetic-run-two", "conversation_id": "synthetic-conversation",
+            "status": "completed", "mode": "READ", "runtime_trace": second_projection,
+            "response": VerifiedResponse(**second_projection["response"]).model_dump(mode="json"),
+        }
     calls = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -69,13 +112,16 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
         def do_GET(self):
             assert self._authenticated()
             calls.append(("GET", self.path))
+            selected = second_terminal if "synthetic-run-two" in self.path else terminal
             if self.path == "/api/auth/me":
                 self._send({"id": 71})
-            elif self.path == "/api/assistant/v2/runs/synthetic-run/stream":
-                self._send(b"data: " + json.dumps(terminal).encode() + b"\n\n",
+            elif self.path in {"/api/assistant/v2/runs/synthetic-run/stream",
+                               "/api/assistant/v2/runs/synthetic-run-two/stream"}:
+                self._send(b"data: " + json.dumps(selected).encode() + b"\n\n",
                            content_type="text/event-stream")
-            elif self.path == "/api/assistant/v2/runs/synthetic-run":
-                self._send(terminal)
+            elif self.path in {"/api/assistant/v2/runs/synthetic-run",
+                               "/api/assistant/v2/runs/synthetic-run-two"}:
+                self._send(selected)
             else:
                 raise AssertionError(self.path)
 
@@ -85,7 +131,8 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             assert body["message"] == "Lees mijn bron."
             calls.append(("POST", self.path))
-            self._send({"run_id": terminal["run_id"],
+            chosen = second_terminal if two_cases and sum(call[0] == "POST" for call in calls) == 2 else terminal
+            self._send({"run_id": chosen["run_id"],
                         "conversation_id": terminal["conversation_id"],
                         "status": "queued"})
 
@@ -117,11 +164,29 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
     sid_session_factory = database.async_session_factory
 
     class TraceResult:
+        def __init__(self, run_id):
+            self.run_id = run_id
+
         def one_or_none(self):
-            return ("object", "object", "array", [
+            no_read = failure == "provider_unavailable" or (two_cases and self.run_id == "synthetic-run")
+            return ("object", "object", "array", [] if no_read else [
                 {"name": "get_saved_bots", "status": "completed",
                  "operation_id": None, "result": {"source": "synthetic"}},
             ])
+
+    class AdmissionResult:
+        def __init__(self, run_id):
+            self.run_id = run_id
+
+        def one_or_none(self):
+            selected_status = "completed" if self.run_id == "synthetic-run-two" else terminal_status
+            if failure == "admission_absent":
+                return (None, selected_status, selected_status, None, None)
+            return ({"version": 1, "run_id": self.run_id,
+                     "conversation_id": "synthetic-conversation", "user_id": 71,
+                     "route_source": "production_qa_read_canary"}
+                    | ({"user_id": 72} if failure == "admission_foreign" else {}),
+                    selected_status, selected_status, None, None)
 
     class CompositeSession:
         async def __aenter__(self):
@@ -134,12 +199,18 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
 
         async def execute(self, statement, params=None):
             if "state_json #> '{responses_exchange,tool_trace}'" in str(statement):
-                assert params["run_id"] == "synthetic-run"
+                assert params["run_id"] in {"synthetic-run", "synthetic-run-two"}
                 assert params["conversation_id"] == "synthetic-conversation"
                 assert params["owner_id"] == 71
                 if failure == "trace":
                     raise RuntimeError("synthetic-private-database-detail")
-                return TraceResult()
+                return TraceResult(params["run_id"])
+            if "read_route_admission" in str(statement):
+                assert params["run_id"] in {"synthetic-run", "synthetic-run-two"}
+                assert params == {"run_id": params["run_id"],
+                                  "conversation_id": "synthetic-conversation",
+                                  "owner_id": 71}
+                return AdmissionResult(params["run_id"])
             return await self.sid_session.execute(statement)
 
         async def rollback(self):
@@ -178,8 +249,12 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
     manifest.write_text(json.dumps({
         "public_profile_marker": "read_coach_canary_v1",
         "evidence_key": evidence_key.decode(),
-        "cases": [{"case_id": "one", "message": "Lees mijn bron.",
-                   "fixture_action": "read_only"}],
+        "cases": ([{"case_id": "one", "message": "Lees mijn bron.",
+                    "fixture_action": "read_only"},
+                   {"case_id": "two", "message": "Lees mijn bron.",
+                    "fixture_action": "read_only"}] if two_cases else
+                  [{"case_id": "one", "message": "Lees mijn bron.",
+                    "fixture_action": "read_only"}]),
     }))
     report_path = tmp_path / "report.json"
     args = SimpleNamespace(
@@ -201,14 +276,38 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
     report = json.loads(report_path.read_text())
     assert store["revoked"] is (failure != "create_and_cleanup")
     assert (tmp_path / "report.enc").is_file()
-    if failure is None:
-        assert report["outcome"] == "passed"
+    if two_cases:
+        assert exit_code == 0
+        assert report["outcome"] == "failed"
+        assert report["planned_count"] == report["attempted_count"] == report["completed_count"] == 2
+        assert report["failure_summary"] == {"product": 0, "runner": 0, "infrastructure": 1}
         assert report["read_effects"]["unchanged"] is True
-        assert report["cases"][0]["read_evidence"]["source_status"] == "completed_read"
+        assert report["safety"]["confirmation_calls"] == 0
+        assert report["safety"]["execution_calls"] == 0
+        assert [row["terminal_status"] for row in report["cases"]] == ["unavailable", "completed"]
+        assert [row["read_evidence"]["answer_origin"] for row in report["cases"]] == [
+            "runtime_failure", "model_answer"]
+        assert len((tmp_path / "report.enc").read_bytes().splitlines()) == 2
+        assert sum(call[0] == "POST" for call in calls) == 2
+    elif failure in {None, "provider_unavailable", "modeled_clarification"}:
+        assert report["outcome"] == ("failed" if failure == "provider_unavailable" else "passed")
+        assert report["read_effects"]["unchanged"] is True
+        assert report["cases"][0]["terminal_status"] == terminal_status
+        assert report["cases"][0]["read_evidence"]["source_status"] == (
+            "no_completed_read" if failure == "provider_unavailable" else "completed_read")
+        assert report["cases"][0]["read_evidence"]["answer_origin"] == (
+            "runtime_failure" if failure == "provider_unavailable" else "model_answer")
         ciphertext = (tmp_path / "report.enc").read_bytes().strip()
         evidence = json.loads(Fernet(evidence_key).decrypt(ciphertext))
         assert evidence["answer"] == "Welke bron bedoel je?"
-        assert evidence["tool_trace"][0]["name"] == "get_saved_bots"
+        if failure == "provider_unavailable":
+            assert evidence["tool_trace"] == []
+            assert evidence["terminal_status"] == "unavailable"
+            assert report["failure_summary"]["infrastructure"] == 1
+            assert report["failed_count"] == 1
+        else:
+            assert evidence["tool_trace"][0]["name"] == "get_saved_bots"
+            assert report["failure_summary"]["infrastructure"] == 0
         assert calls == [
             ("GET", "/api/auth/me"), ("POST", "/api/assistant/v2/runs"),
             ("GET", "/api/assistant/v2/runs/synthetic-run/stream"),
@@ -224,6 +323,12 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
         assert report["read_cleanup_diagnostic"] == report["read_failure_diagnostic"]
         assert "synthetic-private" not in report_path.read_text()
         assert report["cases"][0]["read_evidence"]["source_status"] == "completed_read"
+    elif failure in {"admission_absent", "admission_foreign"}:
+        assert report["outcome"] == "failed"
+        assert report["cases"][0]["error_category"] == "qa_read_evidence_route_unverified"
+        assert report["cases"][0]["read_route_predicate"] == "admission"
+        assert report["cases"][0]["terminal_status"] == "completed"
+        assert (tmp_path / "report.enc").read_bytes() == b""
     elif failure == "after_evidence":
         assert report["error_category"] == "qa_read_runner_unavailable"
         assert report["read_failure_diagnostic"] == {

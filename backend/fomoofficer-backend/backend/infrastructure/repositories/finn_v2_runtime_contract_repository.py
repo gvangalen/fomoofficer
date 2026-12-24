@@ -525,9 +525,22 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         state["final_mode"] = mode or state.get("final_mode") or state.get("requested_mode")
         state["terminal_status"] = status
         state["terminal_response_type"] = "failure" if status == "failed" else "response"
-        state["terminal_response"] = dict(response or {})
+        terminal_response = dict(response or {})
+        if status in {"unavailable", "failed"} and mode == "UNAVAILABLE":
+            from backend.domain.finn_v2_read_route_contract import read_admission_matches
+            admission = state.get("read_route_admission")
+            if (read_admission_matches(admission, run_id=row.run_id,
+                    conversation_id=row.conversation_id, user_id=row.user_id)
+                    and state.get("initial_operation_id") is None
+                    and state.get("final_operation_id") is None):
+                terminal_response["reasoning_provenance"] = {
+                    "reasoning_source": "runtime_failure",
+                    "selected_read_route": admission["route_source"],
+                    "answer_origin": "runtime_failure",
+                }
+        state["terminal_response"] = terminal_response
         from backend.services.finn_v2_private_observation import append_private_observation
-        content = (response or {}).get("content")
+        content = terminal_response.get("content")
         # A private observation created by the lab route is the only audit
         # admission. Ordinary production READ turns must not duplicate text.
         if state.get("_private_coach_audit"):
@@ -544,7 +557,7 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         timestamps["terminal_at"] = datetime.now(timezone.utc).isoformat()
         state["phase_timestamps"] = timestamps
         state.setdefault("transition_log", []).append({"type": "terminal", "status": status})
-        projection = terminal_projection(state, status=status, mode=mode, response=response, error_code=error_code)
+        projection = terminal_projection(state, status=status, mode=mode, response=terminal_response, error_code=error_code)
         row = await self._write_revision(row=row, state=state)
         row.terminal_projection_json = projection
         await self._flush_with_rollback(operation="materialize_runtime_terminal", entity_type="FinnV2RuntimeContract", run_id=run_id)
@@ -707,6 +720,40 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         timestamps.setdefault("created_at", row.created_at.astimezone(timezone.utc).isoformat())
         timestamps.setdefault(phase, datetime.now(timezone.utc).isoformat())
         state["phase_timestamps"] = timestamps
+        return await self._write_revision(row=row, state=state)
+
+    async def record_read_route_admission(
+        self, *, run_id: str, user_id: int, conversation_id: str, route_source: str,
+    ) -> FinnV2RuntimeContract:
+        """Seal the server-selected READ route before its provider request."""
+        from backend.domain.finn_v2_read_route_contract import (
+            READ_ROUTE_VERSION, READ_ROUTE_SOURCES, read_admission_matches,
+        )
+
+        row = await self._required_for_update(run_id)
+        state = deepcopy(row.state_json or {})
+        if (type(user_id) is not int or user_id < 1
+                or not isinstance(conversation_id, str) or not conversation_id
+                or not isinstance(route_source, str)
+                or row.user_id != user_id or row.conversation_id != conversation_id
+                or state.get("terminal_status") != PENDING_STATUS
+                or state.get("initial_operation_id") is not None
+                or state.get("final_operation_id") is not None
+                or route_source not in READ_ROUTE_SOURCES):
+            raise RuntimeContractConflictError("read_route_admission_invalid")
+        admission = {
+            "version": READ_ROUTE_VERSION, "run_id": row.run_id,
+            "conversation_id": row.conversation_id, "user_id": row.user_id,
+            "route_source": route_source,
+        }
+        previous = state.get("read_route_admission")
+        if previous is not None:
+            if not read_admission_matches(previous, run_id=row.run_id,
+                    conversation_id=row.conversation_id, user_id=row.user_id,
+                    source=route_source):
+                raise RuntimeContractConflictError("read_route_admission_conflict")
+            return row
+        state["read_route_admission"] = admission
         return await self._write_revision(row=row, state=state)
 
     async def _required_for_update(self, run_id: str) -> FinnV2RuntimeContract:

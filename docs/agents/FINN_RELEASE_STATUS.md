@@ -1,3 +1,15 @@
+## Final local combination — frozen UI0441 + CFO1803, joint release plan
+
+The candidate includes frozen UI hotfix0441b41149e32d609cb69881bd29567d850dcf80 (PR1804, parentmain533) and CFO PR1803. Frontend must equal UI treeeb2614a79a954731dc4fbf065e643b09be1bb77c; backend must remain10359608c09e09bbeedbdc77fdbe6044051bc2fd, already tested on e889 with10090pass/35skips546.76s/exit0. Skips are10existing and25admin opt-inPG cases separately tested by its independent review. CFO provider/evidence/runtime sources remain identical to reviewedf1/test19a and locally accepted14+4/18-worker proofs. Mobile/ops/workflows stay identical to main533.
+
+Both exact PR-CI gates must pass. Agreed order: other Build merges UI1804, then this Build merges1803 against the fixed expected head and verifies the entire finalmain tree equals this tested combination. Any intermediate mainCI is cancelled before a deploy. Only the last combinedmain CI and AutoDeploy may proceed. Then approved Operations QA-only activation, last public identity/no pending deployment proof, and separate admin-bounded QA and full original14+4 CFO QA use one immutable finalSHA. No official QA starts earlier; no ordinary-user/business/Live writes. Each goal has an independent scoped verdict. No extra docs-only main push under QA.
+
+## Combined local integration with PR1802 — production release remains separately frozen
+
+Local candidate includes definitive main533ec43a9ea386f8d8ff8ec3806f12ccf0363830 plus CFO PR1803. The only merge conflict was this append-only status prefix; both releases' evidence is preserved below. Admin/export/mobile/ops/workflows must remain byte-identical to533; CFO application/contract tests fromf1/19a remain intact. Combined full backend and exact-headCI are required before merge. Earlier local10069/14+4/18-worker proofs remain measured on their explicit pins, not an already-combined whole-tree claim.
+
+PR1802 owns main/deploy/its boundedQA until its explicit terminal release. There is no official CFO-QA active. Do not merge/deploy this candidate during that release. After final integration gates and slot return, deploy exact finalmain, verify publicidentity and QA-onlyactivation, and reuse same independentQA for full unchanged14+4. No ordinary-user/globalcoachingacceptance or fixture/business/Live writes.
+
 # PR1802 admin capability release — final export candidate, CI pending
 
 Explicit user goal: final checks, merge and deploy the reviewed permanent testaccount removal. Original product source1f2c36a7fa51894af3635cd8d7fdd7fff9362e1e/base main-publicffc03083. All12 QA-reviewed source hashes match. This is an admin capability release, not a FINN content fix or acceptance of any other active QA goal. Root CFO release coordination is pending; no merge/deploy or official admin production QA yet.
@@ -7,6 +19,28 @@ Initial exact-head CI51607674507 retained RED: frontend export-input verificatio
 Local39 targeted tests,25 real PostgreSQL adversarial cases and empty canonical-schema clone PASS; seven frontend gates PASS. Independent QA/Security25PG+28unit tests and Architecture sourceclear remain bounded local evidence. No production accounts/messages/orders/settings changed. [Explicit release goal](../operations/admin-test-account-delete/release-goal.md). After deployment, only matching public identity/availability is Build-owned; the existing QA task owns the bounded terminal independent verdict. No protected runner or CFO provider/content scope is added.
 
 ---
+
+## Complete local gates — pending final CI and coordinated integration
+
+Root integrated test-only19a as applicationb03a494cc9e833ab60be545b9294f76108329676; backendtree equals exact tested author19a2d52ada3decc14d8ee4f5355864caa1aace93. Full canonical backend10069passed/10existing skips557.58s/exit0; Root303focused and author400owning pass. Sourcef1 QA62/Security102 clear; foundationtest-only19a QA44/Security44 clear. No productsource change in19a, no old assertion removed.
+
+Fresh correct-route actual-provider14+4 on code-equivalentc44 completed18/18, all captureCOMPLETE/raw=published/GETSSE, owner/source/business unchanged, foreign404/revoked401. IndependentQA ACCEPTED_LOCAL14/14 content+4precursors, eachscore>=11/allaxes>=1; artifactSHAea44b46e1c8a6e7e0094ad4915ee7ef8f541b551b39c1283c683e919dacf8d2e. Worker-driven18actionmatrix PASS18/18, brokerorders/Livebots/Livecalls/productionconnections0; artifactSHA53188fa5138ad1f7b6a223fd0ff7ae986f424c07d15d5c60f7d53d2c41db2509. Old16queuedDB0 payloadbytesunchanged; noflush/replay/reset. RealPG TEMP-only proof8owner/status/actionnegatives PASS. Allfour own API/worker processes verified and gracefully stopped; existing labs retained.
+
+Same draftPR1803; final exact-headCI pending. Main/live lastverifiedffc030, no officialliveQAactive; main/deploy reservation temporarilyreleasedforPR1802, no merge/deploy here before its finalmain/live/terminalboundedQA and combinedintegrationgates. Official14+4 stillUNTESTED; earlierP0/source/testhelperreds retained in goal/gates. No ordinary-user/globalcoachingacceptance, no semantic/model/prompt/tool/actionrights changes.
+
+## Corrected local READ consumer — final source review and full gates pending
+
+Author f1dd5e7935a6f5dbcc8d13dbaf9b640a9e495185 (on7c) is integrated byte-identically as applicationadbb88623042c0949f30d3505d7fb14cb0c88ca3. Security found a real7c consumer bug: encrypted provider-unavailable could count as passed. That is corrected: fixed answer_originruntime_failure remains encrypted but counts infrastructure failure; unavailable→completed executes both cases and report remains failed. Author356 focused tests pass; exact source QA/Security reviews and Root fresh full/focused runs pending. No new provider/service/protected calls yet.
+
+OldRoot7c/d813 full suite was intentionally interrupted after1935pass114.64s/exit2, NOT a full pass. Old draftCI51607250102 on82ec was deliberately cancelled for known source blocker. Retain all reds, no threshold/assertion/skip waiver. Same draftPR1803 continues; no merge/deploy. Main/liveffc030 remains unchanged with full14+4 untested. Local tool delta pre-execution clearances require this separately cleared exact source and proof/health/queue bounds.
+
+## Local READ admission-contract candidate — no new deployment
+
+Active user goal remains ValueError investigation/repair/fullvalidation/deploy and same QA's entire14+4 live. Main/liveffc03083af0855f0cad380b7e43e72b7c689aff3 is unchanged; last P0routeguard BLOCKED report retained in docs/operations/cfo-read-admission-20261224. Actual live predicate remains unknown. No official QA active and no protected rerun.
+
+Author7c758882fa6bac5dc8e110531a5bd4174db6de61 integrated byte-identically as applicationd8134766f4612295a0c2ae2da6476d52f83eb0e7. Author355 focused tests pass. Root focused/full backend are running. Independent exact source QA/Security/Architecture pending; only design and local-tool delta pre-execution clearances exist. No new provider/service calls yet. Source changes are route admission/provenance/evidence and regressions only, no semantic/model/tool/action/client/Ops/workflow changes. Fresh local14+4/18worker gates required after source clearance. No ordinary-user/global coaching acceptance.
+
+Main/deploy remains reserved through this complete coherent repair plus terminal same-agent live QA. Only local candidate/evidence branches may change until final gates; no automatic loop or speculative release.
 
 # Active evidence import-boundary repair — source clear, local full gates running
 
