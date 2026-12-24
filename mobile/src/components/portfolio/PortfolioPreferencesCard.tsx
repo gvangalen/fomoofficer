@@ -34,6 +34,7 @@ function PreferencesBody({environment, editor=false, onEdit, cashPercent, alloca
   const confirmedTarget=parseAllocationGoal(goal);
   const button={minHeight:44,padding:12,borderRadius:12,justifyContent:'center' as const};
   return <View style={{gap:12,padding:flat?0:20,borderWidth:flat?0:1,borderColor:colors.border,borderRadius:flat?0:16,backgroundColor:colors.surface}}>
+    {allocation}
     <Text style={{color:colors.text,fontSize:18,fontWeight:'600'}}>Jouw portefeuilledoel</Text>
     {!ready&&!error?<ActivityIndicator color={colors.accent}/>:null}
     {goal?<Text style={{color:colors.text}}>{goal}</Text>:null}
@@ -49,7 +50,6 @@ function PreferencesBody({environment, editor=false, onEdit, cashPercent, alloca
     </View>
     {cashPercent!=null?<Text style={{color:colors.text}}>Huidig cashaandeel: {cashPercent.toFixed(1)}%</Text>:null}
     {cashPercent!=null&&confirmedTarget?<Text style={{color:colors.textMuted}}>Cash wijkt {(cashPercent-confirmedTarget.cash)>=0?'+':''}{(cashPercent-confirmedTarget.cash).toFixed(1)} procentpunt af van je bevestigde doel ({confirmedTarget.cash}%).</Text>:null}
-    {allocation}
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:colors.text,flex:1}}>Cashmelding voor {environment==='live'?'Live':'Paper'}</Text><Switch disabled={!ready||saving} value={cashEnabled} onValueChange={setCashEnabled}/></View>
     <Text style={{color:colors.textMuted}}>CFO waarschuwt wanneer je cashaandeel onder jouw percentage zakt.</Text>
     {cashEnabled?<TextInput accessibilityLabel="Cashmelding onder percentage" editable={!saving} keyboardType="number-pad" placeholder="1–99%" value={cash} onChangeText={setCash} style={{...button,color:colors.text,borderWidth:1,borderColor:colors.border}}/>:null}

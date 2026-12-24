@@ -1,0 +1,22 @@
+[
+  {
+    "gate": "typecheck",
+    "exit": 0,
+    "seconds": 3.73
+  },
+  {
+    "gate": "lint",
+    "exit": 0,
+    "seconds": 3.84
+  },
+  {
+    "gate": "smoke:ios",
+    "exit": 0,
+    "seconds": 12.28
+  },
+  {
+    "gate": "smoke:android",
+    "exit": 0,
+    "seconds": 11.3
+  }
+]
