@@ -1,3 +1,9 @@
+## Evidence dependency repair merged — awaiting main CI/deploy, 2026-12-24
+
+PR1801 is merged as exact main ffc03083af0855f0cad380b7e43e72b7c689aff3, tree identical to reviewed/tested candidate ef6427ac55f3b897eb0cd61d8091ba140032fc1f (application b31d230b2 / author76b6108). Root335 focused tests and full10048pass/10existing skips538.22s are green. Exact-headCI51595850838 all five SUCCESS, backend10045pass/13existing skips960.16s in first attempt. Source QA/Security clear81each; effective provider definitions identical, prior actual-provider/worker contract evidence retained without fresh/live-content claim.
+
+MainCI51598811977 is queued; latest AutoDeploy and explicit Operations QA-only activation/public identity still pending. No new protected QA authorized until immutable verified handoff. Prior35bd P0 remains terminal BLOCKED/UNTESTED evidence_guard/ValueError. Main/deploy slot reserved through deployment and same independent QA's original P0/full unchanged14+4. No ordinary-user rollout, sealed cases, fixture/business/Live writes. This status is evidence-branch only, no extra main deploy.
+
 # Active evidence import-boundary repair — source clear, local full gates running
 
 The same explicit user task remains unresolved: fix evidence ValueError and execute complete14+4 live QA. Base/main/live35bd633d8116a7dfbfc340be7496e72e57d9e9c8. Previous P0 workflow51593318954 is terminal BLOCKED/UNTESTED at evidence_guard/plainValueError; no ciphertext/full matrix. No active protected run. Root isolated branch codex/cfo-evidence-import-boundary-release-20261224; original dirty workspace untouched; main/deployslot remains reserved.

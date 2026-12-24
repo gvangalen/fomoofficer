@@ -1,0 +1,50 @@
+{
+  "candidate_sha": "ef6427ac55f3b897eb0cd61d8091ba140032fc1f",
+  "application_pin": "b31d230b24d86c95fa215757e4e4cf9cc0a42a94",
+  "author_pin": "76b6108dbdcf38b035ca2d6949fa19ef50a9970f",
+  "pr": 1801,
+  "source_qa": {
+    "verdict": "SCOPED CLEAR",
+    "passed": 81
+  },
+  "source_security_architecture": {
+    "verdict": "SCOPED CLEAR",
+    "passed": 81
+  },
+  "focused": {
+    "passed": 335,
+    "seconds": 7.89,
+    "exit_code": 0,
+    "sha256": "aa15d13a8f58926b3128325a730e0ebe6c391453bd26b6b047fbd26da4a85ac4"
+  },
+  "full_local_backend": {
+    "passed": 10048,
+    "existing_skips": 10,
+    "seconds": 538.22,
+    "exit_code": 0,
+    "sha256": "a738efc6e648e07d1dc8dd28af9a7891fcbd5cb2c551c897a367fd73e00b1e33"
+  },
+  "before_after": {
+    "old": "ValueError/Pydantic imported",
+    "new": "encrypted/no Pydantic import",
+    "protected_host_dependency_version": "not_inspected"
+  },
+  "provider_contract_sha256": "a8be00b031a1088727cfbc981c3bca1146ed2746dc19adffb023350144b2c12e",
+  "fresh_provider_call": false,
+  "prior_actual_provider_and_worker_evidence": "retained for unchanged effective contracts only; not live acceptance",
+  "exact_head_ci": {
+    "run_id": 51595850838,
+    "all_five": "success",
+    "backend_passed": 10045,
+    "existing_skips": 13,
+    "seconds": 960.16,
+    "retry_used": false
+  },
+  "live_qa": "pending new verified deployment; prior35bd remains BLOCKED/UNTESTED",
+  "main_sha": "ffc03083af0855f0cad380b7e43e72b7c689aff3",
+  "main_tree_equals_candidate": true,
+  "main_ci": {
+    "run_id": 51598811977,
+    "status": "queued"
+  }
+}
