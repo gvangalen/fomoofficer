@@ -8000,6 +8000,33 @@ class FinnV2RunService:
             )
 
     @classmethod
+    async def _visible_run_and_diagnostic_buffer(cls, *, run_id: str, user_id: int,
+                                                 diagnostic_observation: bool):
+        """Release the candidate run's DB unit before diagnostic lease lookup.
+
+        The lease lookup validates the SID in a separate unit of work. Only
+        immutable visibility and conversation identity cross this boundary.
+        """
+        async with async_session_factory() as session:
+            candidate_run = await cls(session).runs.get_by_id_for_user(
+                run_id=run_id, user_id=user_id)
+            if candidate_run is None:
+                raise LookupError("FINN V2 run not found")
+            responses_visible = cls._is_visible_run(candidate_run)
+            conversation_id = candidate_run.conversation_id
+        diagnostic_buffer = None
+        if diagnostic_observation is True and responses_visible and conversation_id:
+            from backend.services.finn_live_diagnostic_worker import prepare_buffer
+            try:
+                diagnostic_buffer = await asyncio.wait_for(prepare_buffer(
+                    owner_id=user_id, conversation_id=conversation_id,
+                    run_id=run_id,
+                ), timeout=0.75)
+            except Exception:
+                diagnostic_buffer = None
+        return responses_visible, diagnostic_buffer
+
+    @classmethod
     async def run_foundation_lifecycle_owned(cls, *, run_id: str, user_id: int,
                                              diagnostic_observation: bool = False) -> None:
         """Run each lifecycle boundary in a fresh database unit of work.
@@ -9557,21 +9584,10 @@ class FinnV2RunService:
                     lifecycle.result()
 
         try:
-            async with async_session_factory() as session:
-                candidate_run = await cls(session).runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
-                if candidate_run is None:
-                    raise LookupError("FINN V2 run not found")
-                responses_visible = cls._is_visible_run(candidate_run)
-                if (diagnostic_observation is True and responses_visible
-                        and candidate_run.conversation_id):
-                    from backend.services.finn_live_diagnostic_worker import prepare_buffer
-                    try:
-                        diagnostic_buffer = await asyncio.wait_for(prepare_buffer(
-                            owner_id=user_id, conversation_id=candidate_run.conversation_id,
-                            run_id=run_id,
-                        ), timeout=0.75)
-                    except Exception:
-                        diagnostic_buffer = None
+            responses_visible, diagnostic_buffer = await cls._visible_run_and_diagnostic_buffer(
+                run_id=run_id, user_id=user_id,
+                diagnostic_observation=diagnostic_observation,
+            )
             # Context hydration, selector, and post-selection work have
             # separate budgets.  The provider watchdog begins only after
             # context hydration has completed and the selector is about to
