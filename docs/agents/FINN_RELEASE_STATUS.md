@@ -1,3 +1,11 @@
+# Diagnostic release — default live, bounded activation pending
+
+Exact main/backend/frontend `32185f0db83076e3bdbe48ca9ebf2f7961e3463d` is publicly verified after default AutoDeploy51667803438 SUCCESS. Main CI51665952478 all five SUCCESS; backend10127 passed/38 existing skips/705.77s first attempt, retry skipped. Verified TLS public proof2026-12-24T21:14:23.558902Z: bothHTTP200, backendok/production, build21:12:13Z, exact32185. Operations diagnostic-only activation51668165733 has been requested on the same SHA, READ canary false, pinned live public-recipient fingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00; its completion and final public identity are still pending.
+
+Independent live QA remains NOT_STARTED. Main/deploy remains frozen through last activation success, exact public identity/no pending deployment and terminal same-agent ordinary UI3. Active scope/limits stay in the linked goal below. No ordinary live question, consent or export has yet been performed. This branch is evidence-only; no main/docs-only runtime push.
+
+---
+
 # Current diagnostic release — main merged, main CI pending
 
 Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). Definitive main is `32185f0db83076e3bdbe48ca9ebf2f7961e3463d` (PR #1807), full tree `497d4c1b14f3e1ab2f8f019ada1e13b307d59d9c`, identical to frozen tested candidate `9dcc4b163f1fd45ab3f1cd5eafc4ac0ff927a922`. Peer PR1806 client/mobile source and evidence remain retained. Main/deploy freeze is owned by this diagnostic-only task through terminal independent QA.
