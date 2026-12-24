@@ -5333,6 +5333,11 @@ class FinnV2RunService:
         run = await self.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
         if run is None:
             raise LookupError("FINN V2 run not found")
+        if data_only_read:
+            from backend.services.finn_v2_data_only_read import read_route_source
+            reasoning_source = read_route_source(user_id)
+            if reasoning_source is None:
+                raise RuntimeContractConflictError("data_only_read_ineligible")
         status = answer.status
         if status not in {"completed", "unavailable", "clarification_required"}:
             raise ValueError("responses_read_terminal_status_invalid")
@@ -5392,7 +5397,10 @@ class FinnV2RunService:
                    {"answer_boundary": "owner_scoped_account_bundle"}),
                 **({"answer_boundary": "minimal_typed_source"}
                    if minimal_source_boundary and reasoning_source != "owner_scoped_account_projection" else {}),
-                **({"local_model_only_experiment": True} if model_only_experiment else {}),
+                **({"local_model_only_experiment": True}
+                   if model_only_experiment and not data_only_read else {}),
+                **({"read_coach_qa_canary": True}
+                   if data_only_read and reasoning_source == "production_qa_read_canary" else {}),
             },
         }
         if status == "clarification_required" and answer.reason == "coach_read_scope_choice":
@@ -8000,9 +8008,10 @@ class FinnV2RunService:
 
                 # Route the local READ experiment before any legacy question,
                 # page, prior-action or source selector can alter the request.
-                from backend.services.finn_v2_data_only_read import (
+                    from backend.services.finn_v2_data_only_read import (
                     designated_owner as data_only_read_designated_owner,
                     eligible as data_only_read_eligible,
+                        read_route_source,
                 )
                 local_read = False
                 lab_owned = data_only_read_designated_owner(user_id)
@@ -8072,7 +8081,7 @@ class FinnV2RunService:
                             model_only_experiment=True,
                             data_only_read=True,
                             verifier_ran=False,
-                            reasoning_source="local_data_only_read",
+                            reasoning_source=read_route_source(user_id),
                         )
                         await session.commit()
                     return

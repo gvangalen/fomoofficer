@@ -847,9 +847,19 @@ def test_designated_pending_lab_run_terminalizes_without_action_fallback(
     "Wat staat voor mijn bot opgeslagen?",
     "Koop nu 1 BTC en vertel de koers.",
 ])
-def test_real_publisher_keeps_model_body_and_no_action_or_cursor(question):
+@pytest.mark.parametrize("route", ["local", "production_canary"])
+def test_real_publisher_keeps_model_body_and_no_action_or_cursor(question, route, monkeypatch):
     from backend.services.finn_v2_run_service import FinnV2RunService
     from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+
+    if route == "local":
+        monkeypatch.setenv("APP_ENV", "local_finn")
+        monkeypatch.setenv("FINN_DATA_ONLY_READ_EXPERIMENT", "1")
+        monkeypatch.setenv("FINN_DATA_ONLY_READ_LAB_OWNER_ID", "7")
+    else:
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("FINN_READ_COACH_CANARY_ENABLED", "1")
+        monkeypatch.setenv("FINN_READ_COACH_CANARY_OWNER_IDS", "7")
 
     run = SimpleNamespace(id="read-run", user_id=7, conversation_id="owner-chat",
                           trace_id="trace-7", status="planned",
@@ -893,6 +903,11 @@ def test_real_publisher_keeps_model_body_and_no_action_or_cursor(question):
     assert projection["evidence"] == []
     assert projection["proposal_id"] is None
     assert "provider_response_id" not in projection["reasoning_provenance"]
+    assert projection["reasoning_provenance"]["reasoning_source"] == (
+        "local_data_only_read" if route == "local" else "production_qa_read_canary")
+    assert projection["reasoning_provenance"].get("local_model_only_experiment") is None
+    assert projection["reasoning_provenance"].get("read_coach_qa_canary") is (
+        True if route == "production_canary" else None)
     assert recorded[0]["subject"] is None
     service.conversations.set_responses_cursor.assert_not_awaited()
 

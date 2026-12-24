@@ -498,6 +498,13 @@ def designated_owner(user_id: int) -> bool:
     return local_owner or _production_canary_owner() == user_id
 
 
+def read_route_source(user_id: int) -> str | None:
+    """Server-derived public route identity, never a client-provided selector."""
+    if not designated_owner(user_id):
+        return None
+    return "local_data_only_read" if enabled() else "production_qa_read_canary"
+
+
 def eligible(
     message: str, context: dict[str, Any], *, user_id: int,
     message_override: str | None = None,
