@@ -1,16 +1,19 @@
 {
-  "recorded_at_utc": "2026-12-24T20:04:00.736640+00:00",
+  "recorded_at_utc": "2026-12-24T20:13:23.521469+00:00",
   "pr": 1806,
   "candidate": "428420667fe26a16efe4f3ab83ce21b6f4339326",
   "pr_ci": {
     "run": 51657539903,
-    "state": "running"
+    "state": "success"
   },
   "native_build": "6",
   "source_qa": "NO_BLOCKER_SOURCE",
   "archive": "success",
-  "merge": "pending",
-  "main_ci": "pending",
+  "merge": "success",
+  "main_ci": {
+    "run": 51659317160,
+    "state": "running"
+  },
   "deploy": "pending",
   "public_identity": "pending",
   "installation": "success-in-place-version1.0.0-build6",
@@ -18,5 +21,13 @@
   "export": "success",
   "binary_independent_qa": "ACCEPTED_LOCAL_ARTIFACT",
   "launch": "success",
-  "install_independent_qa": "ACCEPTED_INSTALL_METADATA"
+  "install_independent_qa": "ACCEPTED_INSTALL_METADATA",
+  "main_sha": "295aa0ad49149ba05252a28995bdde9d7f0c7c50",
+  "fulltree": "a2cf1dcc79646a792d970fdc5248839dbe94b168",
+  "pr_backend": {
+    "passed": 10087,
+    "skipped": 38,
+    "seconds": 646.36,
+    "attempt": 1
+  }
 }

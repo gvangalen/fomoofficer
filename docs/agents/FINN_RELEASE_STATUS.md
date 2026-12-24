@@ -1,3 +1,9 @@
+## PR1806 merged as295aa0ad4 — mainCI running, deployment pending
+
+ExactPRCI51657539903 all5SUCCESS (backend10087pass38skip/646.36s/firstattempt). Finalmain295aa0ad49149ba05252a28995bdde9d7f0c7c50 fulltreea2cf1dcc equals tested428 exactly; backend10359608/frontend6a139001/mobile4d49a79/ops6036/workflows3ef3. MainCI51659317160 running. No new public295 deployment/QA proof yet; last public20539. Build6archive/install/launch and independent artifact/installQA accepted within their bounds. Physical DeviceHub UI remained unavailable. Main/deployfreeze retained through final deploy and independent bounded QA; no protected/CFO/account/business writes. Old CFO outcomes remain separate.
+
+---
+
 ## PR1806 build6 installed/launched — final CI still pending
 
 Exact source428420667fe26a16efe4f3ab83ce21b6f4339326 remains frozen. Real Release archive/export and independentartifactQA succeeded. iPhone filtered appmetadata confirms1.0.0build6; normal in-place installation and launch succeeded, no uninstall/data erase. IPAda1b579f4c21670aed7ca33200953e9e928ada335885985b101c73aa60103dde, JSd0d3b4cb09693589eade859d41317ffe4cb87bffb836cc27511f02706f63fe63. Signing/profile/entitlements match5; same26December expiry. DeviceHub UI opening timed out, so no physical layout/keyboard acceptance is inferred. ExactPRCI51657539903:4/5green, backend running. Main remains20539; no merge/deploy. Final independentinstall/publicreleaseQA pending.
