@@ -1,3 +1,15 @@
+# Current SID QA repair — guard-order successor; fresh gates pending
+
+Active draft PR #1798, branch `codex/cfo-qa-sid-release-20261224`, main/live remains199958e4cb4c4f1042aa41bdababa7338bf9e4ec. The prior42ec6/7deffe local full gate is RED:9failed/10027passed/10existing skips,532.87s. All9 concern existing transport-audit no-mint/no-INSERT and valid JWT/revocation tests; no failed case, guard or threshold is removed. No merge/deploy or renewed protected run occurred on that red predecessor.
+
+Exact b9a34529af4ac1b9ae59ef673da6b41f5876ed8e restores all fixture/own-read/foreign-run guards BEFORE token signing/decoding and SID INSERT, preserving exact expiry and final revocation. The old opaque valid-case token stub becomes a tracking wrapper around the real signer/decoder under a synthetic key. Original unsafe and cleanup assertions remain. Independent QA/Security scoped source CLEAR; author249/QA63/Security38 owning tests pass. Root's fresh integrated owning/full-backend and final exact-head CI still must pass.
+
+No product/API/authguard/facts/model/coaching/client/Ops/workflow bytes change versus199958. Only QA runner/tests/docs change. The deployed199958 independent QA remains terminal BLOCKED/UNTESTED before all14+4 content turns; that report is retained below. No new identity, secret binding, refresh credential, fixture/business write, ordinary-user access or auth exception. [Current goal and retained regression](../operations/cfo-qa-sid-session-repair-goal-20261224.md).
+
+Main/deployslot remains reserved for this user's repair/deploy/retest task; no official QA is active during local repair. After all gates, deploy and activate the dedicated QA-only READ cohort through Operations, verify fresh exact public identity, then reuse the existing independent QA agent for the whole unchanged live set. No source/local/technical success upgrades the old blocked live verdict.
+
+---
+
 # Current protected READ QA SID repair candidate — integrated gates pending
 
 User's deploy-and-live-retest goal continues after the measured199958 runner-auth block. Active branch `codex/cfo-qa-sid-release-20261224`, base main/live199958e4cb4c4f1042aa41bdababa7338bf9e4ec. Only QA runner/tests/docs change; production/API/auth utilities/model/facts/clients/Ops/workflows remain byte-identical to199958. No protected Build call or production change in this repair phase.

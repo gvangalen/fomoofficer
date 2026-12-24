@@ -51,3 +51,20 @@ Only QA uses the approved protected workflow and private key/manifest. Missing
 required evidence is BLOCKED/UNTESTED. Do not treat source/local/technical
 success as live coaching acceptance. Keep the candidate frozen through the
 whole independent verdict; retain the199958 blocked report and all earlier reds.
+
+## Retained full-suite regression and guard-order correction
+
+Integrated42ec6/7deffe full backend is retained red:9failed/10027passed/10existing
+skips,532.87s. All9 are the existing transport-audit session test: unsafe fixtures
+must mint no token and INSERT no session; the successful transport-exception
+fixture must be revoked. Signing was incorrectly moved before those guards,
+and the old valid-case token stub was not a real JWT for the new decoder.
+
+Source b9a34529af4ac1b9ae59ef673da6b41f5876ed8e restores mint/decode AFTER
+all fixture and own/foreign-run guards, before INSERT in the same DB context.
+The original no-mint/no-INSERT and exception/revoke/count assertions remain.
+The valid-case test wraps the real signer under a synthetic key and decodes
+actual claims; no fake decoder or weaker assertion was introduced. Independent
+QA/Security scoped-cleared the exact delta (63/38 tests); author combined
+owning249 passed. Fresh integrated owning/full-backend and exact CI remain
+required before merge. The live199958 matrix is still BLOCKED/UNTESTED.
