@@ -1,6 +1,6 @@
 # CFO READ clock-contract release goal
 
-Status: development draft; final local gates and CI pending.
+Status: integrated source reviews clear; final local backend and CI pending.
 
 ## Authorized goal and rollout
 
@@ -29,3 +29,18 @@ No ordinary user's data or preferences, actual order, active bot or exchange con
 Clean application `23291a2b9e44ed64810db8f0bf771c7504c2f561`: full backend9995passed/10existing skips. Independent original14+4 first and unchanged confirmation each accepted14/14; artifact hashes `e8e72d804b45af1a0760781987d84b0ca0796d884a1e68493042655aa05e207b` and `93630e7aa999e80c25ec8cd64ed2a20a90b8f2fbfcc8d9dd6170f6a317d5177c`. The prior evaluated fa836 arm failed all18 before the provider due an unsupported FrontDoor constructor keyword; artifact `3ecb0475868005603b9e4fd92ef4163c2f7123da0d32d4a45d34c6540cfc3c90` remains NOT_ACCEPTED. Four earlier clean-port backend failures and pre-run tooling/host isolation failures remain retained. None is relabeled as green.
 
 The production-only medium-effort parity delta and final Operations/export inputs require the final combined source's gates. Current local gates do not establish deploy, activation, ordinary-user improvement or live acceptance.
+
+## Protected answer evidence
+
+The read_coach_canary profile uses the existing protected authentication and
+owner-bound runner, with no business fixture writes or execution authority.
+QA alone creates the per-run Fernet key inside its existing encrypted manifest
+bundle and decrypts full answers/source traces privately. Only ciphertext and
+case/status/count/hash summaries enter shared artifacts; no key, binding or
+plaintext answer is returned to Build. Source-free clarifications/denials remain
+available for independent grading with an explicit no_completed_read status;
+that status is not a grounding or content pass. An owner-scoped 26-table business
+fingerprint must remain unchanged, and unknown tool names or transport/action
+identity mismatch fail closed. These technical checks do not replace six-axis
+whole-answer grading. Derived canary binding persists only in Operations-
+protected server PM2 state; it is not a memory-only claim.

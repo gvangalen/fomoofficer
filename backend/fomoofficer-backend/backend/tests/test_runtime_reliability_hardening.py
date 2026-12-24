@@ -98,7 +98,10 @@ def test_deploy_uses_the_exact_successful_ci_commit_before_startup():
     workflow = (REPO_ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
     deploy_script = (REPO_ROOT / "ops" / "deploy" / "deploy_env.sh").read_text(encoding="utf-8")
 
-    assert "ref: ${{ github.event.workflow_run.head_sha }}" in workflow
+    assert "ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release_sha || github.event.workflow_run.head_sha }}" in workflow
+    assert "verify_manual_release.py" in workflow
+    assert "github.actor == github.repository_owner" in workflow
+    assert "github.ref == 'refs/heads/main'" in workflow
     assert 'test "$(git rev-parse HEAD)" = "$EXPECTED_CI_SHA"' in workflow
     assert "git rev-parse FETCH_HEAD" in deploy_script
     assert "deploy_exit_code=$?" in deploy_script
