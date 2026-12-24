@@ -1,3 +1,13 @@
+# Active terminal evidence ValueError repair — investigation, no candidate yet
+
+New explicit user task: reproduce/fix the terminal_evidence ValueError, fully test/deploy and let existing independent QA execute the complete14+4 live set. Base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Root isolated branch codex/cfo-evidence-valueerror-release-20261224; original dirty workspace untouched. No source fix, new production call, candidate, merge/deploy or content acceptance yet. Main/deployslot reserved for this goal.
+
+Prior independent live51559181733 is terminal BLOCKED/UNTESTED: plain ValueError at terminal_evidence, POST200+terminal-observation boundary reached,1attempt/0complete, no ciphertext or effect-after, actual inner cause unknown. SID200/revoke401 passed. Own local minimal realPG row→trace→Fernet/effect chain and offline replay of18 earlier own local provider source rows succeed; these do not reproduce the live error or prove its cause. No NaN or import/binding theory is promoted to fact.
+
+[Current explicit goal](../operations/cfo-evidence-valueerror-fix-20261224/goal.md) · [Retained sanitized live blocker](../operations/cfo-evidence-valueerror-fix-20261224/retained-live-qa-blocker-33ea.md). Build works only on public code/own fixtures; existing QA/Security review source. No protected Build inspection or runner call. Old canonical snapshots below are historical, not current measured release authority.
+
+---
+
 # Current READ QA diagnostic candidate — local gates pending
 
 User-authorized deployment/retest continues after c640's terminal provenance block. Active isolated branch codex/cfo-qa-read-diagnostic-release-20261224 on exact main/live c640300785b01be6cb9c060c5e38575b5546d056. Only QA runner, a synthetic HTTP integration test module and evidence/docs change. Product/API/authguard/facts/model/clients/Ops/workflows remain exact c640. No protected Build call or production change in this phase.
