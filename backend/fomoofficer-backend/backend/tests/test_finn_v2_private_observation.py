@@ -142,6 +142,14 @@ def test_terminal_materialization_keeps_audit_private_and_prior_context_excludes
     assert PRIVATE_COACH_AUDIT_KEY not in json.dumps(previous)
 
 
+def test_ordinary_read_terminal_does_not_create_private_answer_audit():
+    repo, row = repository_and_row()
+    asyncio.run(repo.materialize_terminal(run_id=row.run_id, status="completed", mode="READ",
+        response={"content": "Ordinary owner answer."}, error_code=None))
+    assert PRIVATE_COACH_AUDIT_KEY not in row.state_json
+    assert row.terminal_projection_json is not None
+
+
 @pytest.mark.parametrize("message_days,trace_days", [(7, 30), (30, 7)])
 def test_private_audit_retention_uses_shorter_existing_policy(monkeypatch, message_days, trace_days):
     from datetime import timedelta

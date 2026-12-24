@@ -528,7 +528,9 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         state["terminal_response"] = dict(response or {})
         from backend.services.finn_v2_private_observation import append_private_observation
         content = (response or {}).get("content")
-        if state.get("_private_coach_audit") or mode == "READ":
+        # A private observation created by the lab route is the only audit
+        # admission. Ordinary production READ turns must not duplicate text.
+        if state.get("_private_coach_audit"):
             state = append_private_observation(state, {
                 "kind": "terminal_decision", "content": content if isinstance(content, str) else "",
                 "metadata": {"status": status, "reason": error_code, "mode": mode},
