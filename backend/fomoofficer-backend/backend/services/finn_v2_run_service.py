@@ -87,6 +87,8 @@ from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
 from backend.utils import openai_client
 
 
+from backend.services.finn_v2_provider_usage import observed_responses_create
+
 logger = logging.getLogger(__name__)
 
 
@@ -5000,7 +5002,7 @@ async def _explain_execution_capability(
     model = os.getenv("FINN_RESPONSES_MODEL") or "gpt-6-luna"
     options = {"reasoning": {"effort": "none"}} if model == "gpt-6-luna" else {}
     response = await asyncio.wait_for(
-        client.responses.create(
+        observed_responses_create(client,
             store=False,
             model=model,
             instructions=(
@@ -5141,7 +5143,7 @@ async def _simple_coach_experiment_answer(
         )
         try:
             revised = await asyncio.wait_for(
-                openai_client.async_client.responses.create(
+                observed_responses_create(openai_client.async_client,
                     store=False,
                     model=repair_model,
                     instructions=(
@@ -8093,6 +8095,30 @@ class FinnV2RunService:
                     visible = service._is_visible_run(run)
                     run_shadow = service.tools.flags.should_run_block4_shadow(user_id)
                     run_message = run.message
+                    from backend.services.finn_v2_privacy_scope import (
+                        foreign_account_data_requested, foreign_account_data_refusal,
+                    )
+                    if visible and foreign_account_data_requested(run_message):
+                        locale = resolve_chat_locale(
+                            normalize_locale(
+                                (getattr(run, "workspace_hints_json", None) or {}).get("locale")
+                                or (getattr(run, "client_context_json", None) or {}).get("locale")
+                            ),
+                            run_message,
+                        )
+                        await service.complete_responses_read(
+                            run_id=run_id, user_id=user_id,
+                            response_id=f"privacy-scope-{run_id}",
+                            answer=FinnResponsesVerifiedAnswer(
+                                "unavailable", foreign_account_data_refusal(locale),
+                                "foreign_account_data_outside_scope", (),
+                            ),
+                            locale=locale, verifier_ran=False,
+                        )
+                        await session.commit()
+                        selector_started.set()
+                        selection_ready.set()
+                        return
                     conversation_id = run.conversation_id
                     capability_locale = None
                     guided_entry_question = False
@@ -9551,7 +9577,10 @@ class FinnV2RunService:
             # ``create_task`` snapshots the context variable, keeping this
             # deadline attached to provider work even after the coordinator
             # resumes to watch for terminalisation.
-            lifecycle = asyncio.create_task(_run_owned_lifecycle())
+            from backend.services.ai_usage_observability_service import ai_usage_context
+            with ai_usage_context(user_id=user_id, trace_id=run_id, entry_point="finn_v2_responses",
+                                  run_kind="interactive"):
+                lifecycle = asyncio.create_task(_run_owned_lifecycle())
             selector_started_waiter = asyncio.create_task(selector_started.wait())
             selection_waiter = asyncio.create_task(selection_ready.wait())
             # One absolute budget prevents a selector allowance followed by a

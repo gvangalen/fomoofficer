@@ -58,9 +58,10 @@ def test_exact_live_reconciliation_keeps_market_id_after_catalog_deactivation(mo
     assert "trading_markets" not in connection.order_select_sql
 
 
-def test_exact_eur_live_partial_fees_are_booked_once_from_cumulative_exchange_facts(monkeypatch):
+@pytest.mark.parametrize("market_id", [None, 123])
+def test_exact_eur_live_partial_fees_are_booked_once_from_cumulative_exchange_facts(monkeypatch, market_id):
     connection = _Connection()
-    connection.market_id = 123
+    connection.market_id = market_id
     connection.exchange_name = "bitvavo"
     ledger = []
     first_fill = {"id": "fill-1", "amount": "0.0004", "price": "50000",
@@ -188,9 +189,10 @@ def test_exact_eur_live_rejects_duplicate_exchange_fill_ids(monkeypatch):
     assert ledger == []
 
 
-def test_exact_eur_live_buy_books_base_fee_as_lower_net_position(monkeypatch):
+@pytest.mark.parametrize("market_id", [None, 123])
+def test_exact_eur_live_buy_books_base_fee_as_lower_net_position(monkeypatch, market_id):
     connection = _Connection()
-    connection.market_id = 123
+    connection.market_id = market_id
     connection.exchange_name = "bitvavo"
     ledger = []
     monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
@@ -203,14 +205,16 @@ def test_exact_eur_live_buy_books_base_fee_as_lower_net_position(monkeypatch):
     assert reconciliation.reconcile_live_orders()["settled"] == 1
     assert ledger[0]["cash_delta_eur"] == Decimal("-50")
     assert ledger[0]["qty_delta"] == Decimal("0.0009975")
-    assert ledger[0]["market_id"] == 123
+    assert ledger[0]["market_id"] == market_id
 
 
-def test_exact_eur_live_sell_books_eur_fee_as_lower_cash_proceeds(monkeypatch):
+@pytest.mark.parametrize("market_id", [None, 123])
+def test_exact_eur_live_sell_books_eur_fee_as_lower_cash_proceeds(monkeypatch, market_id):
     connection = _Connection()
-    connection.market_id = 123
+    connection.market_id = market_id
     connection.exchange_name = "bitvavo"
     connection.side = "sell"
+    connection.limit_price = 50000
     ledger = []
     monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
     monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _bitvavo_order([
@@ -226,9 +230,10 @@ def test_exact_eur_live_sell_books_eur_fee_as_lower_cash_proceeds(monkeypatch):
 
 @pytest.mark.parametrize("fee", [None, {"currency": "BNB", "cost": 0.1},
                                  {"currency": "EUR", "cost": 10}])
-def test_exact_eur_live_fill_waits_for_supported_complete_fee(monkeypatch, fee):
+@pytest.mark.parametrize("market_id", [None, 123])
+def test_exact_eur_live_fill_waits_for_supported_complete_fee(monkeypatch, fee, market_id):
     connection = _Connection()
-    connection.market_id = 123
+    connection.market_id = market_id
     connection.exchange_name = "bitvavo"
     ledger = []
     monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
@@ -264,12 +269,14 @@ class _Cursor:
             self.connection.order_select_sql = normalized
             self.rows = [(
                 44, 1, 9, None, "BTC", self.connection.side, self.connection.exchange_name,
-                "exchange-55", "BTC/EUR", 0.001, 50000,
+                "exchange-55", "BTC/EUR", self.connection.submitted_qty, self.connection.limit_price,
                 self.connection.executed_qty, self.connection.executed_price,
                 self.connection.market_id,
             )] if self.connection.status == "sent" else []
         elif "for update" in normalized:
-            self.rows = [(self.connection.status, self.connection.executed_qty, self.connection.executed_price)]
+            self.rows = [(self.connection.status, self.connection.executed_qty,
+                          self.connection.executed_price, self.connection.limit_price,
+                          self.connection.submitted_qty)]
         elif "max(fill_sequence)" in normalized:
             self.rows = [(self.connection.fill_count,)]
         elif "meta->'booked_fills'" in normalized:
@@ -318,7 +325,9 @@ class _Connection:
         self.commits = 0
         self.market_id = None
         self.side = "buy"
-        self.exchange_name = "test-exchange"
+        self.limit_price = 50100
+        self.submitted_qty = Decimal("0.001")
+        self.exchange_name = "bitvavo"
         self.order_select_sql = ""
 
     def cursor(self):
@@ -334,17 +343,29 @@ class _Connection:
         pass
 
 
+def _book(connection, ledger, **fields):
+    ledger.append(fields)
+    connection.fill_count += 1
+    connection.booked_cash += abs(fields["cash_delta_eur"])
+    connection.booked_qty += fields["qty_delta"]
+    connection.booked_fee_eur += Decimal(fields["meta"]["fee_eur"])
+    connection.booked_fee_base += Decimal(fields["meta"]["fee_base"])
+    connection.booked_fills.append(fields["meta"]["booked_fills"])
+
+
+def _legacy_fill(fill_id, amount, price, fee="0"):
+    return {"id": fill_id, "amount": amount, "price": price, "fee": fee, "feeCurrency": "EUR"}
+
+
 def test_reconciliation_records_confirmed_fill_once(monkeypatch):
     connection = _Connection()
     ledger = []
     monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
-    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _exchange_order(**{
-        "status": "closed", "filled": 0.0008, "average": 50100,
-    }))
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _bitvavo_order([
+        _legacy_fill("fill-1", "0.0008", "50100", "0.08"),
+    ]))
     def book(**kwargs):
-        ledger.append(kwargs)
-        connection.fill_count += 1
-        connection.booked_cash += abs(kwargs["cash_delta_eur"])
+        _book(connection, ledger, **kwargs)
     monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", book)
 
     first = reconciliation.reconcile_live_orders()
@@ -355,21 +376,19 @@ def test_reconciliation_records_confirmed_fill_once(monkeypatch):
     assert connection.status == "filled"
     assert connection.execution_writes == 1
     assert len(ledger) == 1
-    assert ledger[0]["qty_delta"] == 0.0008
-    assert ledger[0]["cash_delta_eur"] == Decimal("-40.08")
+    assert ledger[0]["qty_delta"] == Decimal("0.0008")
+    assert ledger[0]["cash_delta_eur"] == Decimal("-40.16")
 
 
 def test_reconciliation_books_open_partial_fill_once(monkeypatch):
     connection = _Connection()
     ledger = []
     monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
-    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _exchange_order(**{
-        "status": "open", "filled": 0.0008, "average": 50100,
-    }))
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _bitvavo_order([
+        _legacy_fill("fill-1", "0.0008", "50100"),
+    ], status="open"))
     def book(**kwargs):
-        ledger.append(kwargs)
-        connection.fill_count += 1
-        connection.booked_cash += abs(kwargs["cash_delta_eur"])
+        _book(connection, ledger, **kwargs)
     monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", book)
 
     assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 0}
@@ -378,29 +397,28 @@ def test_reconciliation_books_open_partial_fill_once(monkeypatch):
     assert connection.execution_writes == 1
     assert connection.retry_advances == 1
     assert len(ledger) == 1
-    assert ledger[0]["qty_delta"] == 0.0008
+    assert ledger[0]["qty_delta"] == Decimal("0.0008")
 
 
 def test_reconciliation_books_only_new_quantity_on_terminal_fill(monkeypatch):
     connection = _Connection()
     ledger = []
-    exchange = _exchange_order(status="open", filled=0.0004, average=50000)
+    first_fill = _legacy_fill("fill-1", "0.0004", "50000")
+    exchange = _bitvavo_order([first_fill], status="open")
     monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
     monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: exchange.copy())
 
     def book(**kwargs):
-        ledger.append(kwargs)
-        connection.fill_count += 1
-        connection.booked_cash += abs(kwargs["cash_delta_eur"])
+        _book(connection, ledger, **kwargs)
     monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", book)
 
     assert reconciliation.reconcile_live_orders()["settled"] == 0
-    exchange.update(status="closed", filled=0.001, average=50100)
+    exchange.update(_bitvavo_order([first_fill, _legacy_fill("fill-2", "0.0006", "50100")]))
     assert reconciliation.reconcile_live_orders()["settled"] == 1
     assert [entry["fill_sequence"] for entry in ledger] == [0, 1]
-    assert [entry["qty_delta"] for entry in ledger] == pytest.approx([0.0004, 0.0006])
-    assert [entry["cash_delta_eur"] for entry in ledger] == [Decimal("-20.0000"), Decimal("-30.1000")]
-    assert connection.executed_qty == 0.001
+    assert [entry["qty_delta"] for entry in ledger] == [Decimal("0.0004"), Decimal("0.0006")]
+    assert [entry["cash_delta_eur"] for entry in ledger] == [Decimal("-20.0000"), Decimal("-30.0600")]
+    assert connection.executed_qty == Decimal("0.001")
     assert connection.status == "filled"
 
 
@@ -419,14 +437,140 @@ def test_reconciliation_does_not_invent_fill_price_from_limit(monkeypatch):
     assert ledger == []
 
 
+@pytest.mark.parametrize("problem", ["unsupported_exchange", "missing_fee", "gross_only_history"])
+def test_legacy_reconciliation_preserves_sent_without_provable_fees(monkeypatch, problem):
+    connection = _Connection()
+    order = _bitvavo_order([
+        _legacy_fill("fill-1", "0.0004", "50000", "0.04"),
+        _legacy_fill("fill-2", "0.0006", "50000", "0.06"),
+    ])
+    if problem == "unsupported_exchange":
+        connection.exchange_name = "unsupported"
+    elif problem == "missing_fee":
+        del order["info"]["fills"][0]["fee"]
+    else:
+        connection.executed_qty = 0.0004
+        connection.booked_cash = Decimal("20")
+        connection.booked_qty = Decimal("0.0004")
+        connection.booked_fills = [None]
+        connection.fill_count = 1
+    ledger = []
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: order)
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **fields: ledger.append(fields))
+
+    assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 1}
+    assert connection.status == "sent"
+    assert connection.execution_writes == 0
+    assert ledger == []
+
+
+@pytest.mark.parametrize("market_id", [None, 123])
+@pytest.mark.parametrize("side,prices", [
+    ("buy", ("48000", "51000")),
+    ("sell", ("49000", "52000")),
+])
+def test_reconciliation_rejects_individual_fill_outside_limit_despite_valid_average(
+        monkeypatch, market_id, side, prices):
+    connection = _Connection()
+    connection.market_id = market_id
+    connection.side = side
+    connection.limit_price = 50000
+    order = _bitvavo_order([
+        _legacy_fill("fill-1", "0.0005", prices[0], "0.05"),
+        _legacy_fill("fill-2", "0.0005", prices[1], "0.05"),
+    ], side=side)
+    assert (order["average"] < 50000 if side == "buy" else order["average"] > 50000)
+    ledger = []
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: order)
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **fields: ledger.append(fields))
+
+    assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 1}
+    assert connection.status == "sent"
+    assert connection.execution_writes == 0
+    assert ledger == []
+
+
+@pytest.mark.parametrize("market_id", [None, 123])
+@pytest.mark.parametrize("limit_price", [None, 0, -1, "NaN", "Infinity", "invalid"])
+def test_reconciliation_rejects_missing_or_invalid_committed_limit(monkeypatch, market_id, limit_price):
+    connection = _Connection()
+    connection.market_id = market_id
+    connection.limit_price = limit_price
+    ledger = []
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _bitvavo_order([
+        _legacy_fill("fill-1", "0.001", "50000", "0.1"),
+    ]))
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **fields: ledger.append(fields))
+
+    assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 1}
+    assert connection.status == "sent"
+    assert connection.execution_writes == 0
+    assert ledger == []
+
+
+@pytest.mark.parametrize("market_id", [None, 123])
+@pytest.mark.parametrize("problem", ["inflated_gross", "inflated_raw_gross", "buy_quantity", "sell_quantity"])
+def test_reconciliation_rejects_tolerated_overrun_of_committed_reserve(monkeypatch, market_id, problem):
+    connection = _Connection()
+    connection.market_id = market_id
+    connection.limit_price = Decimal("100000")
+    connection.side = "sell" if problem == "sell_quantity" else "buy"
+    if problem in {"inflated_gross", "inflated_raw_gross"}:
+        order = _bitvavo_order([_legacy_fill("fill-1", ".001", "100000", "10.000009")])
+        order["info"]["filledAmountQuote"] = "100.00009"
+        # Either representation can claim gross above the proven limit.
+        if problem == "inflated_gross":
+            order["cost"] = "100.00009"
+        else:
+            order["info"]["feePaid"] = "10"
+            order["info"]["fills"][0]["fee"] = "10"
+    else:
+        amount = ".00100000001"
+        fill = _legacy_fill("fill-1", amount, "100000", "10")
+        if connection.side == "sell":
+            fill.update(fee=".000100000001", feeCurrency="BTC")
+        order = _bitvavo_order([fill], side=connection.side)
+    ledger = []
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: order)
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **fields: ledger.append(fields))
+
+    assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 1}
+    assert connection.status == "sent"
+    assert connection.execution_writes == 0
+    assert ledger == []
+
+
+@pytest.mark.parametrize("side,currency,fee,expected_cash,expected_qty", [
+    ("buy", "EUR", "10", "-110", ".001"),
+    ("sell", "BTC", ".0001", "100", "-.0011"),
+])
+def test_reconciliation_accepts_exact_committed_reserve_boundary(
+        monkeypatch, side, currency, fee, expected_cash, expected_qty):
+    connection = _Connection()
+    connection.side = side
+    connection.limit_price = Decimal("100000")
+    fill = dict(_legacy_fill("fill-1", ".001", "100000", fee), feeCurrency=currency)
+    ledger = []
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _bitvavo_order([fill], side=side))
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **fields: ledger.append(fields))
+
+    assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 1, "errors": 0}
+    assert ledger[0]["cash_delta_eur"] == Decimal(expected_cash)
+    assert ledger[0]["qty_delta"] == Decimal(expected_qty)
+
+
 def test_reconciliation_keeps_subcent_confirmed_fill(monkeypatch):
     connection = _Connection()
     ledger = []
     monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
-    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _exchange_order(**{
-        "status": "closed", "filled": 0.00000001, "average": 50000,
-        "cost": 0.0005,
-    }))
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _bitvavo_order([
+        _legacy_fill("fill-1", "0.00000001", "50000"),
+    ]))
 
     def book(**kwargs):
         ledger.append(kwargs)
@@ -437,7 +581,7 @@ def test_reconciliation_keeps_subcent_confirmed_fill(monkeypatch):
 
     assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 1, "errors": 0}
     assert ledger[0]["cash_delta_eur"] == Decimal("-0.0005")
-    assert ledger[0]["qty_delta"] == pytest.approx(0.00000001)
+    assert ledger[0]["qty_delta"] == Decimal("0.00000001")
 
 
 def test_reconciliation_rejects_fill_larger_than_submitted_order(monkeypatch):

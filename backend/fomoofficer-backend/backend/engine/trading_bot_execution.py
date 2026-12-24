@@ -449,7 +449,7 @@ def _validate_live_auto_order_risk(
             FROM bot_orders WHERE user_id=%s AND execution_environment='live'
               AND side='buy' AND status IN
                 ('ready', 'pending', 'sending', 'sent', 'unknown_exchange_state')
-              AND (%s IS NULL OR NOT (bot_id=%s AND decision_id=%s))
+              AND (%s IS NULL OR (bot_id, decision_id) IS DISTINCT FROM (%s, %s))
         """, (user_id, bot_id, bot_id, decision_id))
         pending = [(str(asset).upper(), float(amount or 0)) for asset, amount in cur.fetchall()]
     pending_total = sum(amount for _, amount in pending)
@@ -2625,6 +2625,10 @@ def run_trading_bot_execution(
                     skip_reasons[bot["bot_id"]] = "live_assessment_requires_eur_pair"
                     continue
 
+            if bot.get("is_live") and bot.get("mode") == "auto" and not live_assessment_only:
+                skip_reasons[bot["bot_id"]] = "legacy_live_auto_execution_unavailable"
+                continue
+
             assessment_parent_hash = None
             if live_assessment_only:
                 assessment_parent_hash = _lock_exact_live_assessment_identity(
@@ -3562,16 +3566,15 @@ def _auto_execute_decision(
         raise RuntimeError("Automatic execution requires auto mode")
     if is_live:
         # Share the account lock with manual orders and exchange key changes.
-        # The lock is released by the durable intent commit before the remote call.
+        # Preserve the account-wide unresolved-order guard even for unsupported auto requests.
         with conn.cursor() as cur:
             cur.execute("SELECT pg_advisory_xact_lock(%s, %s)", (user_id, 0))
             cur.execute("""
                 SELECT 1 FROM bot_orders
                 WHERE user_id=%s AND execution_environment='live'
                   AND status IN ('sending', 'sent', 'unknown_exchange_state')
-                  AND NOT (bot_id=%s AND decision_id=%s)
                 LIMIT 1
-            """, (user_id, bot_id, decision_id))
+            """, (user_id,))
             if cur.fetchone():
                 raise RuntimeError("Another live exchange order is unresolved")
     # Lock the current owner-scoped configuration before any exchange call.
@@ -3597,6 +3600,8 @@ def _auto_execute_decision(
     market_id = current_bot[8]
     if market_id is not None and is_live:
         raise BotSafetyBlock("Live-uitvoering voor dit handelspaar is nog niet beschikbaar.")
+    if is_live:
+        raise BotSafetyBlock("Automatische Live-uitvoering is nog niet beschikbaar.")
     symbol = (order.get("symbol") or DEFAULT_SYMBOL).upper()
     side = (order.get("side") or "buy").lower().strip()
     if market_id is not None:

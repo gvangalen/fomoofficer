@@ -127,7 +127,9 @@ class ExchangeService:
             
         # Bitvavo settings - requires operatorId for orders
         if exchange_name.lower() == 'bitvavo':
-            config['options'] = {'operatorId': 1} # Mandatory integer ID for Bitvavo
+            # A clientOrderId is not permanent exchange idempotency. Never
+            # let the transport retry an ambiguous create-order response.
+            config['options'] = {'operatorId': 1, 'maxRetriesOnFailure': 0}
 
         client = exchange_class(config)
         return client
@@ -207,30 +209,20 @@ class ExchangeService:
         Creates an order on the exchange.
         """
         try:
-            # Map symbol if needed (Bitvavo uses BTC-EUR)
-            ccxt_symbol = symbol
-            if '-' not in symbol and '/' not in symbol:
-                ccxt_symbol = f"{symbol}/EUR" # Default to EUR pair
-
-            logger.info(f"🚀 Executing {order_type} {side} order for {amount} {ccxt_symbol} at {price}")
-            params = {}
-            if client_order_id is not None:
-                if str(getattr(client, 'id', '')).lower() != 'bitvavo' or order_type != 'limit':
-                    raise ValueError('Client order identity is supported only for Bitvavo limit orders')
-                params['clientOrderId'] = str(UUID(str(client_order_id)))
-                if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
-                    raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
-                params['operatorId'] = operator_id
-            
-            if order_type == 'market':
-                order = await client.create_order(ccxt_symbol, 'market', side, amount)
-            else:
-                if params:
-                    order = await client.create_order(ccxt_symbol, 'limit', side, amount, price, params)
-                else:
-                    order = await client.create_order(ccxt_symbol, 'limit', side, amount, price)
-                
-            return order
+            # Defense in depth: no legacy, inferred-pair or market-order
+            # transport path can bypass the durable manual pilot contract.
+            if client_order_id is None:
+                raise ValueError("A durable client order ID is required for Live submission")
+            if str(getattr(client, 'id', '')).lower() != 'bitvavo' or order_type != 'limit':
+                raise ValueError('Client order identity is supported only for Bitvavo limit orders')
+            if symbol != "BTC/EUR":
+                raise ValueError("Only the exact BTC/EUR Live transport is supported")
+            params = {'clientOrderId': str(UUID(str(client_order_id)))}
+            if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
+                raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
+            params['operatorId'] = operator_id
+            logger.info("Submitting exact Bitvavo limit order")
+            return await client.create_order(symbol, 'limit', side, amount, price, params)
         except Exception:
             logger.error("Exchange order submission failed on %s", client.id)
             raise

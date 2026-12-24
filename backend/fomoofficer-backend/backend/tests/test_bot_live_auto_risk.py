@@ -195,3 +195,38 @@ def test_auto_live_execution_serializes_with_manual_orders_and_rejects_unresolve
         )
     assert connection.queries[0] == "select pg_advisory_xact_lock(%s, %s)"
     assert "from bot_orders" in connection.queries[1]
+
+
+@pytest.mark.parametrize("cutover", [False, True])
+def test_legacy_live_auto_worker_skips_before_creating_intent(monkeypatch, cutover):
+    from backend.engine import trading_bot_execution as worker
+
+    class Connection:
+        def commit(self):
+            pass
+
+        def rollback(self):
+            pytest.fail("worker unexpectedly rolled back")
+
+        def close(self):
+            pass
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("unsupported automatic Live bot reached order or exchange path")
+
+    monkeypatch.setattr(worker, "get_db_connection", Connection)
+    monkeypatch.setattr(worker, "_lock_active_owner", lambda *_: True)
+    monkeypatch.setattr(worker, "_get_active_bots", lambda *_: [
+        {"bot_id": 2, "is_live": True, "mode": "auto", "market_id": None},
+    ])
+    monkeypatch.setattr(worker, "PAPER_AUTO_EXIT_CUTOVER", cutover)
+    for name in ("_maybe_execute_paper_position_exit", "_persist_decision_and_order",
+                 "_clear_existing_pending_orders_for_day", "_persist_bot_order",
+                 "_auto_execute_decision", "_get_live_exchange_balance",
+                 "_execute_on_exchange_sync"):
+        monkeypatch.setattr(worker, name, forbidden)
+
+    result = worker.run_trading_bot_execution(user_id=1)
+    assert result["ok"] is True
+    assert result["decisions"] == []
+    assert result["skip_reasons"] == {2: "legacy_live_auto_execution_unavailable"}
