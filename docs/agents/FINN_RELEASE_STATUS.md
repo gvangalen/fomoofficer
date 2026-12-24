@@ -1,3 +1,13 @@
+# TERMINAL LIVE UI3 — BLOCKED / UNTESTED before consent
+
+Independent QA on exact live/main32185f0db83076e3bdbe48ca9ebf2f7961e3463d confirmed public TLS identity, ordinary visible USER/test-domain account and selected own AAPL Paper bot/linked4H strategy. One normal UI click `Start privémeting van drie vragen` yielded `PRIVÉMETING IS NIET BESCHIKBAAR.` No visible consent lease/reference, no question, provider call or encrypted export followed. Exactly0/3 questions executed. Actual server-side admission/configuration reason is NOT_ESTABLISHED from the UI; do not infer an auth, Redis, exclusion or activation cause.
+
+[Independent declassified terminal report](../operations/cfo-live-diagnostic-chain-20261224/live-ui3-32185-blocked-qa.md), SHA256eecfd0ecc830881c033dcedd1209a5ec68afca1e201b5982a138a149155a728a. Four-stage live answer evaluation is UNTESTED for all three questions. The earlier local technical3/3 and Q2 semantic publication failure remain local evidence, not a live coaching verdict. No automatic question retry, alternate account/route, protected fixture,14+4 or coach repair took place.
+
+Release mechanics remain verified: PRCI51663434881/mainCI51665952478 all five SUCCESS; defaultdeploy51667803438 and last diagnostic-only activation51668165733 SUCCESS; both publicHTTP200/exact32185/backendokproduction/build21:15:09Z. Diagnostic grant has hard one-hour expiry; no consent lease was shown. QA browser activity closed, existing session unchanged, no new SID or cleanup required. No active QA remains. Root is finalizing evidence and a read-only public-source assessment of admission; no further runtime change or deployment has been made.
+
+---
+
 # LIVE IMMUTABLE UI3 DIAGNOSTIC QA — ready for independent execution
 
 Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). Exact remote main/backend/frontend `32185f0db83076e3bdbe48ca9ebf2f7961e3463d` (PR1807). Exact-head CI51663434881 and main CI51665952478 all five SUCCESS; main backend10127 passed/38 existing skips/705.77s first attempt, retry skipped. Default AutoDeploy51667803438 SUCCESS; LAST diagnostic-only manual AutoDeploy51668165733 SUCCESS. No newer pending applicable deployment observed.
