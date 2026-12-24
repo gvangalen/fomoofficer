@@ -1,0 +1,101 @@
+name: CFO Live Diagnostic Export
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Exact current main/live SHA with successful push CI
+        required: true
+        type: string
+      lease_reference:
+        description: Opaque own-consent lease reference (no account identifiers)
+        required: true
+        type: string
+      recipient_fingerprint:
+        description: SHA256 of the approved QA public recipient key
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cfo-diagnostic-export
+  cancel-in-progress: false
+
+jobs:
+  ciphertext-export:
+    if: >-
+      github.repository == 'gvangalen/fomoofficer' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ inputs.release_sha }}
+          persist-credentials: false
+      - name: Verify exact main and successful CI
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LEASE_REF: ${{ inputs.lease_reference }}
+          RECIPIENT: ${{ inputs.recipient_fingerprint }}
+        run: |
+          set -euo pipefail
+          [[ "$LEASE_REF" =~ ^[A-Za-z0-9_-]{32}$ ]]
+          [[ "$RECIPIENT" =~ ^[0-9a-f]{64}$ ]]
+          python3 ops/deploy/verify_manual_release.py
+      - name: Read exact encrypted lease through pinned Operations connection
+        env:
+          QA_HOST: ${{ secrets.QA_SSH_HOST || secrets.HOST || secrets.SERVER_IP }}
+          QA_KEY: ${{ secrets.QA_SSH_PRIVATE_KEY || secrets.SSH_PRIVATE_KEY || secrets.DEPLOY_SSH_KEY }}
+          QA_KNOWN_HOSTS: ${{ secrets.QA_SSH_KNOWN_HOSTS }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          LEASE_REF: ${{ inputs.lease_reference }}
+          RECIPIENT: ${{ inputs.recipient_fingerprint }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          test -n "$QA_HOST" && test -n "$QA_KEY" && test -n "$QA_KNOWN_HOSTS"
+          umask 077
+          key="$RUNNER_TEMP/cfo-diagnostic-key"
+          hosts="$RUNNER_TEMP/cfo-diagnostic-hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$QA_KEY" > "$key"
+          printf '%s\n' "$QA_KNOWN_HOSTS" > "$hosts"
+          mkdir -p diagnostic-artifacts
+          export_hash="$(sha256sum ops/qa/export_live_diagnostic.py | cut -d' ' -f1)"
+          printf -v command 'bash -s -- %q %q %q %q' "$RELEASE_SHA" "$LEASE_REF" "$RECIPIENT" "$export_hash"
+          ssh -T -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$hosts" -o ConnectTimeout=15 \
+            "ubuntu@$QA_HOST" "$command" > diagnostic-artifacts/ciphertext.json <<'REMOTE'
+          set -euo pipefail
+          set +x
+          cd /home/ubuntu/fomoofficer
+          test "$(git rev-parse HEAD)" = "$1"
+          test "$(cat ops/deploy/production/LAST_GOOD_COMMIT)" = "$1"
+          test "$(sha256sum ops/qa/export_live_diagnostic.py | cut -d' ' -f1)" = "$4"
+          digest="$(sha256sum backend/fomoofficer-backend/backend/requirements.txt | cut -c1-16)"
+          python="$PWD/.venvs/backend-production-$digest/bin/python"
+          test -x "$python"
+          set -a
+          source "$HOME/.secrets/trading.env"
+          set +a
+          "$python" ops/qa/export_live_diagnostic.py --release-sha "$1" \
+            --lease-ref "$2" --recipient-fingerprint "$3"
+          REMOTE
+          python3 -m json.tool diagnostic-artifacts/ciphertext.json >/dev/null
+          sha256sum diagnostic-artifacts/ciphertext.json > diagnostic-artifacts/SHA256SUMS
+      - name: Upload ciphertext only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cfo-live-diagnostic-${{ github.run_id }}
+          path: diagnostic-artifacts/
+          if-no-files-found: error
+          retention-days: 1

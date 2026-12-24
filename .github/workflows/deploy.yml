@@ -17,6 +17,16 @@ on:
         required: true
         default: false
         type: boolean
+      activate_live_diagnostic_capture:
+        description: Temporarily permit three self-consented ordinary test-account runs
+        required: true
+        default: false
+        type: boolean
+      live_diagnostic_qa_public_key:
+        description: QA recipient public raw32 key in Base64, never a private key
+        required: false
+        default: ""
+        type: string
 
 permissions:
   actions: read
@@ -157,6 +167,8 @@ jobs:
           DEPLOY_GIT_TOKEN: ${{ github.token }}
           SKIP_GIT_PUSH: "true"
           READ_COACH_QA_CANARY_REQUEST: ${{ github.event_name == 'workflow_dispatch' && inputs.activate_read_coach_qa_canary && '1' || '0' }}
+          LIVE_DIAGNOSTIC_REQUEST: ${{ github.event_name == 'workflow_dispatch' && inputs.activate_live_diagnostic_capture && '1' || '0' }}
+          LIVE_DIAGNOSTIC_QA_PUBLIC_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.live_diagnostic_qa_public_key || '' }}
         run: |
           set -euo pipefail
           for attempt in 1 2; do

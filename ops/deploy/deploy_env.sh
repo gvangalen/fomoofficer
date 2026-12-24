@@ -6,6 +6,8 @@ ENVIRONMENT="${1:-}"
 BRANCH="${2:-}"
 COMMIT_MSG="${3:-Deploy ${ENVIRONMENT}}"
 READ_COACH_QA_CANARY_REQUEST="${READ_COACH_QA_CANARY_REQUEST:-0}"
+LIVE_DIAGNOSTIC_REQUEST="${LIVE_DIAGNOSTIC_REQUEST:-0}"
+LIVE_DIAGNOSTIC_QA_PUBLIC_KEY="${LIVE_DIAGNOSTIC_QA_PUBLIC_KEY:-}"
 
 if [ -z "$ENVIRONMENT" ] || [ -z "$BRANCH" ]; then
   echo "Usage: $0 <environment> <branch> [commit message]" >&2
@@ -17,6 +19,20 @@ if [[ "$READ_COACH_QA_CANARY_REQUEST" != 0 && "$READ_COACH_QA_CANARY_REQUEST" !=
 fi
 if [[ "$READ_COACH_QA_CANARY_REQUEST" == 1 && "$ENVIRONMENT" != production ]]; then
   echo "READ coach QA canary is production-only." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_REQUEST" != 0 && "$LIVE_DIAGNOSTIC_REQUEST" != 1 ]]; then
+  echo "Invalid live diagnostic deployment request." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 1 ]]; then
+  if [[ "$ENVIRONMENT" != production || "$READ_COACH_QA_CANARY_REQUEST" != 0 \
+        || ! "$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
+    echo "Invalid ordinary-route diagnostic activation." >&2
+    exit 1
+  fi
+elif [[ -n "$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY" ]]; then
+  echo "A diagnostic recipient requires explicit activation." >&2
   exit 1
 fi
 
@@ -227,6 +243,8 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   export REMOTE_DIR=$REMOTE_DIR
   export APP_ENV=$ENVIRONMENT
   export READ_COACH_QA_CANARY_REQUEST=$READ_COACH_QA_CANARY_REQUEST
+  export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
+  export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
   export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
@@ -390,6 +408,10 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   # remote shell after the trusted revision is checked out.
   source ./ops/deploy/private_pm2_state.sh
   init_private_pm2_probes
+  # Resolve protected exclusions before the canary binder consumes its owner.
+  export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
+  export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
+  source ./ops/deploy/bind_live_diagnostic.sh
   source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {
     local metadata_path="ops/deploy/.release_metadata.env"
