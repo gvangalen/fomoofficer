@@ -303,7 +303,8 @@ def test_nested_credential_keys_fail_capture_without_changing_provider_input():
                 "AccessToken", "REFRESH-TOKEN", "ClientSecret", "api-key",
                 "secret_phrase", "private_credential_blob", "password_reset_code",
                 "client_secret_value", "authorization_header", "password_hash",
-                "refresh_token_hash", "api_key_hint"):
+                "refresh_token_hash", "api_key_hint", "auth_header",
+                "httpAuthorization", "session_cookie", "otp_code"):
         nested = {"context": {"extra": {key: secret_value}},
                   "history": [{"role": "user", "metadata": {key: secret_value}}],
                   "tool_result": {"results": [{key: secret_value}]}}

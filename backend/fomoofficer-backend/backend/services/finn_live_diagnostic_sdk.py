@@ -55,6 +55,7 @@ def _private_key(key: str) -> bool:
         or any(fragment in normalized for fragment in (
             "password", "secret", "credential", "privatekey", "apikey",
             "authorization", "authentication", "authsid", "bearer", "jwt",
+            "cookie", "otpcode", "authheader",
             "accesstoken", "refreshtoken", "authtoken", "sessiontoken", "idtoken",
         ))
         or normalized.startswith("token")
