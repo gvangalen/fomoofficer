@@ -249,24 +249,8 @@ function PortfolioPageInner() {
       {statusMessage && !loading && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{statusMessage}</p>}
       {environment === "paper" && <p className="text-xs text-slate-500 dark:text-slate-400">{copy.paperMoney}</p>}
       <section className="grid gap-6 rounded-2xl border border-slate-200 p-5 dark:border-slate-800 lg:grid-cols-[minmax(0,1fr)_300px]" aria-label={copy.goalTitle}>
-        <div>
-        <h2 className="text-lg font-semibold">{copy.goalTitle}</h2>
-        {preferencesReady && portfolioPreferences.goal && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-          {portfolioPreferences.goal}
-        </p>}
-        {portfolioPreferencesStatus === "loading" && <p className="mt-2 text-sm text-slate-600" role="status">{copy.preferencesLoading}</p>}
-        {portfolioPreferencesStatus === "error" && <div className="mt-2 text-sm text-slate-600" role="alert">
-          {copy.preferencesLoadError} <button type="button" className="font-semibold text-blue-600 hover:underline"
-            onClick={() => setPortfolioPreferencesReload((count) => count + 1)}>{copy.preferencesRetry}</button>
-        </div>}
-        {preferencesReady && <AllocationProposal key={`${user?.id}:${locale}:${environment}`} environment={environment} copy={copy.proposal} savedGoal={portfolioPreferences.goal} locale={locale?.split("-")[0] || "nl"}
-          onSaved={(goal) => setPortfolioPreferences((current) => ({ ...current, goal }))} />}
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
-          <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
-        </div>
-        </div>
-        <div className="border-t border-slate-200 pt-5 dark:border-slate-800 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{copy.allocationTitle}</h3>
+        <div className="border-b border-slate-200 pb-5 dark:border-slate-800 lg:order-2 lg:border-b-0 lg:border-l lg:pb-0 lg:pl-6">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{copy.allocationTitle}</h2>
           {allocation.length > 0 ? <>
             <div className="mx-auto h-44 w-44" role="img" aria-label={`${copy.allocationTitle}: ${allocation.map((item) => `${item.name} ${formatNumber(item.value, locale, { maximumFractionDigits: 1 })}%`).join(", ")}`}>
               <ResponsiveContainer width="100%" height="100%">
@@ -283,6 +267,22 @@ function PortfolioPageInner() {
               </li>)}
             </ul>
           </> : <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{copy.allocationUnavailable}</p>}
+        </div>
+        <div className="lg:order-1">
+        <h2 className="text-lg font-semibold">{copy.goalTitle}</h2>
+        {preferencesReady && portfolioPreferences.goal && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+          {portfolioPreferences.goal}
+        </p>}
+        {portfolioPreferencesStatus === "loading" && <p className="mt-2 text-sm text-slate-600" role="status">{copy.preferencesLoading}</p>}
+        {portfolioPreferencesStatus === "error" && <div className="mt-2 text-sm text-slate-600" role="alert">
+          {copy.preferencesLoadError} <button type="button" className="font-semibold text-blue-600 hover:underline"
+            onClick={() => setPortfolioPreferencesReload((count) => count + 1)}>{copy.preferencesRetry}</button>
+        </div>}
+        {preferencesReady && <AllocationProposal key={`${user?.id}:${locale}:${environment}`} environment={environment} copy={copy.proposal} savedGoal={portfolioPreferences.goal} locale={locale?.split("-")[0] || "nl"}
+          onSaved={(goal) => setPortfolioPreferences((current) => ({ ...current, goal }))} />}
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+          <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
+        </div>
         </div>
       </section>
 
