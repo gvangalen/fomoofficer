@@ -46,11 +46,59 @@
   },
   "main_ci": {
     "run_id": 51589441930,
-    "result": "queued"
+    "all_five": "success",
+    "backend_passed": 10044,
+    "existing_ci_skips": 13,
+    "seconds": 815.49,
+    "retry_used": false
   },
-  "deployment": "not_measured_new_sha",
-  "qa_activation": "not_measured_new_sha",
-  "independent_live_qa": "not_started_new_sha",
+  "deployment": {
+    "run_id": 51591859430,
+    "result": "success"
+  },
+  "qa_activation": {
+    "run_id": 51592212419,
+    "dispatch_http": 204,
+    "result": "success"
+  },
+  "independent_live_qa": "handoff_ready_not_started",
   "unchanged_product_evidence_carryover": "two original14+4 actual-provider arms and worker18/18 from unchanged product bytes; no live-content acceptance inferred",
-  "retained_33ea": "BLOCKED/UNTESTED; terminal_evidence/plainValueError, exact innercause unknown, no14+4 started"
+  "retained_33ea": "BLOCKED/UNTESTED; terminal_evidence/plainValueError, exact innercause unknown, no14+4 started",
+  "public_auto_deploy_proof": {
+    "expected_sha": "35bd633d8116a7dfbfc340be7496e72e57d9e9c8",
+    "checked_at_utc": "2026-12-24T13:12:30.915092+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "35bd633d8116a7dfbfc340be7496e72e57d9e9c8",
+        "build_time": "2026-12-24T13:10:50Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "35bd633d8116a7dfbfc340be7496e72e57d9e9c8",
+        "build_time": "2026-12-24T13:10:50Z"
+      }
+    }
+  },
+  "public_final_proof": {
+    "expected_sha": "35bd633d8116a7dfbfc340be7496e72e57d9e9c8",
+    "checked_at_utc": "2026-12-24T13:14:48.976645+00:00",
+    "surfaces": {
+      "backend": {
+        "http_status": 200,
+        "commit_sha": "35bd633d8116a7dfbfc340be7496e72e57d9e9c8",
+        "build_time": "2026-12-24T13:13:11Z",
+        "status": "ok",
+        "environment": "production"
+      },
+      "frontend": {
+        "http_status": 200,
+        "commit_sha": "35bd633d8116a7dfbfc340be7496e72e57d9e9c8",
+        "build_time": "2026-12-24T13:13:11Z"
+      }
+    }
+  },
+  "newer_pending_run": false
 }

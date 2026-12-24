@@ -1,7 +1,8 @@
 # Independent live QA goal — evidence query fix and full14+4
 
 Target production SHA: `35bd633d8116a7dfbfc340be7496e72e57d9e9c8` (PR #1800).
-Status: **PREPARED; not authorized to start until new main CI, last deployment, explicit Operations QA-only activation and public exact-SHA proof are recorded.**
+Status: **IMMUTABLE LIVE HANDOFF READY. Existing independent QA may re-verify and execute the complete agreed goal.**
+Main CI51589441930 all five SUCCESS (backend10044/13existing skips815.49s, first attempt); default AutoDeploy51591859430 SUCCESS; last explicit Operations QA-only activation51592212419 SUCCESS. Public TLS proof2026-12-24T13:14:48.976645Z bothHTTP200/exactSHA/backendokproduction/build13:13:11Z. Remote main exact; no newer pending run across all three events. Main/deploy frozen through terminal QA.
 
 The user explicitly requests fixing the evidence ValueError and executing the entire unchanged14 original failure families+fourprecursors live. The source fix projects only the owner-bound JSONB tool trace rather than decoding unrelated runtime state. Own disposable PostgreSQL proves the old broad-decoder defect and new intact trace, with selected malformed data still denied. Actual live33ea innercause remains unknown; preserve its terminal BLOCKED report. New fixed evidence substages localize a future failure without private values, and case_finalize avoids stale evidence attribution.
 

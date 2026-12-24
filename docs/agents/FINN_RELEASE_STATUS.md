@@ -1,3 +1,13 @@
+# Current evidence ValueError release — immutable full14+4 live QA handoff ready
+
+PR1800 exact main/backend/frontend `35bd633d8116a7dfbfc340be7496e72e57d9e9c8`. Exact-head CI51587330313/mainCI51589441930 all five SUCCESS; backend10044/13existing skips first attempt on both (666.60s/815.49s). Default AutoDeploy51591859430 and last explicit Operations QA-only activation51592212419 SUCCESS. Public TLS proof2026-12-24T13:14:48.976645Z bothHTTP200/exactSHA/backendokproduction/build13:13:11Z; remote main exact, no newer pending run across all three events. Fetched main tree equals tested7e0.
+
+The structural overbroad JSONB reader defect is fixed with strict owner/run/conversation/terminal-bound trace projection, same privacy/encryption/effect/SID guards and fixed no-value substages. Independent source QA/Security clear207e; local backend10047/10existing skips, owning260 and independent Root disposablePG before/after/negative tests passed. Actual old33ea private innercause remains unknown; its BLOCKED report is retained. No product/model/action/client/auth permission change or ordinary-user rollout.
+
+[Exact Build gates](../operations/cfo-evidence-valueerror-fix-20261224/build-gates.json) · [Frozen full14+4 live goal](../operations/cfo-evidence-valueerror-fix-20261224/live-qa-goal.md). Reuse existing independent QA after its own identity checks. Harmless original P0 READ provenance first, then whole unchanged14+4 even after content failures; both fixture flags false, no sealed/normal-user/Live writes. QA alone decrypts answer/source evidence and owns final verdict. Build has made no protected call. Main/deployslot remains immutable through terminal QA; all old reds preserved.
+
+---
+
 # Current evidence ValueError release — PR1800 merged; main CI pending
 
 Exact new main `35bd633d8116a7dfbfc340be7496e72e57d9e9c8` is merged1800 and Git tree-equal to tested7e0fb106128f37477dd135fe5c99ba3f5e143a61. Exact-head CI51587330313 all five SUCCESS; backend10044/13existing CI skips666.60s, first attempt/retry skipped. Full local application-identicala498:10047/10existing skips537.95s CLI0; owning260pass. Independent QA68 and Security40 scoped source clear207e, integrated bytes equal. Root independently repeated disposable PG oldValueError/newintacttrace,5scope negatives/8shape cases; owned container removed.
