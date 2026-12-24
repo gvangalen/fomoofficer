@@ -39,7 +39,7 @@ bundle and decrypts full answers/source traces privately. Only ciphertext and
 case/status/count/hash summaries enter shared artifacts; no key, binding or
 plaintext answer is returned to Build. Source-free clarifications/denials remain
 available for independent grading with an explicit no_completed_read status;
-that status is not a grounding or content pass. An owner-scoped 26-table business
+that status is not a grounding or content pass. An owner-scoped 62-required/4-optional-table business
 fingerprint must remain unchanged, and unknown tool names or transport/action
 identity mismatch fail closed. These technical checks do not replace six-axis
 whole-answer grading. Derived canary binding persists only in Operations-
