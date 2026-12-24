@@ -56,6 +56,10 @@ export APP_ENV="$ENVIRONMENT"
 export REMOTE_DIR="$RELEASE_REMOTE_DIR"
 export BACKEND_PORT
 export FRONTEND_PORT
+# A rollback always closes the optional READ QA canary, even if the protected
+# environment or an existing PM2 process still contains an earlier binding.
+export FINN_READ_COACH_CANARY_ENABLED=0
+export FINN_READ_COACH_CANARY_OWNER_IDS=""
 
 # Keep the pre-cutover global runtime intact for legacy rollback targets.
 LEGACY_CELERY_BIN="${CELERY_BIN:-}"

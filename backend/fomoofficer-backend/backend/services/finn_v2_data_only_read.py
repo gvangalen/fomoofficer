@@ -471,15 +471,31 @@ def workspace_navigation_hint(raw: Any) -> dict[str, Any]:
 
 
 def enabled() -> bool:
+    """The existing private local lab switch; production has a separate gate."""
     return (os.getenv("APP_ENV") == "local_finn"
             and os.getenv("FINN_DATA_ONLY_READ_EXPERIMENT") == "1")
 
 
+def _production_canary_owner() -> int | None:
+    if (os.getenv("APP_ENV") != "production"
+            or os.getenv("FINN_READ_COACH_CANARY_ENABLED") != "1"):
+        return None
+    raw = os.getenv("FINN_READ_COACH_CANARY_OWNER_IDS", "")
+    if (not raw or not raw.isascii() or not raw.isdecimal()
+            or raw[0] == "0" or len(raw) > 10):
+        return None
+    owner_id = int(raw)
+    return owner_id if owner_id <= 2**31 - 1 else None
+
+
 def designated_owner(user_id: int) -> bool:
+    if type(user_id) is not int or user_id < 1:
+        return False
     raw = os.getenv("FINN_DATA_ONLY_READ_LAB_OWNER_ID", "")
-    return bool(enabled() and raw.isascii() and raw.isdecimal()
-                and type(user_id) is int and user_id > 0
-                and int(raw) == user_id)
+    local_owner = bool(enabled() and raw.isascii() and raw.isdecimal()
+                       and raw[0] != "0" and len(raw) <= 10
+                       and int(raw) == user_id)
+    return local_owner or _production_canary_owner() == user_id
 
 
 def eligible(
