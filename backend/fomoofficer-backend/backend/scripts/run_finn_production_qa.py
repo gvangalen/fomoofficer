@@ -2000,13 +2000,6 @@ def _qa_read_auth_session(other_run_id: str | None = None, *, ttl_minutes: int =
         raise RuntimeError("existing_run_audit_fixture_unsafe")
     owner = int(bound)
     sid = "qa-read-audit-" + uuid.uuid4().hex
-    token = create_token({"sub": str(owner), "role": "user", "sid": sid},
-                         timedelta(minutes=ttl_minutes), "access")
-    signed = decode_token(token)
-    if (signed.get("sid") != sid or signed.get("sub") != str(owner)
-            or signed.get("type") != "access" or not isinstance(signed.get("exp"), int)):
-        raise RuntimeError("existing_run_audit_fixture_unsafe")
-    signed_expiry = datetime.fromtimestamp(signed["exp"], timezone.utc).replace(tzinfo=None)
     registered = False
     try:
         with SessionLocal() as db:
@@ -2044,6 +2037,15 @@ def _qa_read_auth_session(other_run_id: str | None = None, *, ttl_minutes: int =
                 """), {"owner": owner, "run": other_run_id}).scalar_one()
                 if not other_exists:
                     raise RuntimeError("existing_run_audit_other_run_missing")
+            # Mint only after every fixture and optional foreign-run guard.
+            # JWT and stored SID must still share the exact signed expiry.
+            token = create_token({"sub": str(owner), "role": "user", "sid": sid},
+                                 timedelta(minutes=ttl_minutes), "access")
+            signed = decode_token(token)
+            if (signed.get("sid") != sid or signed.get("sub") != str(owner)
+                    or signed.get("type") != "access" or not isinstance(signed.get("exp"), int)):
+                raise RuntimeError("existing_run_audit_fixture_unsafe")
+            signed_expiry = datetime.fromtimestamp(signed["exp"], timezone.utc).replace(tzinfo=None)
             db.execute(sql_text("""
                 INSERT INTO auth_refresh_sessions(user_id,jti,token_hash,expires_at,created_at)
                 VALUES(:owner,:sid,:hash,:expires,:now)
