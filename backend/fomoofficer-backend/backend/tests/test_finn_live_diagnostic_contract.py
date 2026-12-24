@@ -304,7 +304,7 @@ def test_nested_credential_keys_fail_capture_without_changing_provider_input():
                 "secret_phrase", "private_credential_blob", "password_reset_code",
                 "client_secret_value", "authorization_header", "password_hash",
                 "refresh_token_hash", "api_key_hint", "auth_header",
-                "httpAuthorization", "session_cookie", "otp_code"):
+                "httpAuthorization", "session_cookie", "otp_code", "auth"):
         nested = {"context": {"extra": {key: secret_value}},
                   "history": [{"role": "user", "metadata": {key: secret_value}}],
                   "tool_result": {"results": [{key: secret_value}]}}
@@ -363,6 +363,7 @@ def test_string_encoded_tool_arguments_and_outputs_reject_private_assignments():
         'malformed {"password":"synthetic-value"',
         'foo {\\"access_token\\":\\"synthetic-value\\"}',
         'Authorization\\": \\"synthetic-value\\"',
+        'foo {' + '\\' * 9 + '"access_token' + '\\' * 9 + '": "synthetic-value"}',
         'opaque clientSecret: synthetic-value',
     ):
         with pytest.raises(ValueError):

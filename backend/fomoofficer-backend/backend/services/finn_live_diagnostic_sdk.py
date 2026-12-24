@@ -48,7 +48,7 @@ def _private_key(key: str) -> bool:
         return False
     return (
         key.casefold() in FORBIDDEN_KEYS
-        or normalized in {"authorization", "headers", "cookie", "cookies", "authsid", "sid",
+        or normalized in {"auth", "authorization", "headers", "cookie", "cookies", "authsid", "sid",
                           "jwt", "idtoken", "encryptedcontent", "reasoningtext",
                           "reasoningsummary"}
         or normalized.startswith(("cookie", "bearer"))
@@ -65,6 +65,11 @@ def _private_key(key: str) -> bool:
 
 
 _ASSIGNED_KEY = re.compile(r"[\"']?([A-Za-z][A-Za-z0-9_-]{0,80})[\"']?\s*[:=]")
+_PRIVATE_TEXT_LABEL = re.compile(
+    r"(?i)(?:access[_-]?token|refresh[_-]?token|authorization|password|"
+    r"api[_-]?key|client[_-]?secret|cookie|otp(?:[_-]|\b)|"
+    r"credential(?:[_-]|\b)|secret(?:[_-]|\b))"
+)
 
 
 def _private_assignment_in_text(value: str) -> bool:
@@ -97,6 +102,8 @@ def _private_assignment_in_text(value: str) -> bool:
         bounded_node()
         if len(current.encode("utf-8")) > MAX_EVENT_BYTES:
             raise ValueError("diagnostic_event_over_budget")
+        if _PRIVATE_TEXT_LABEL.search(current):
+            return True
         # A malformed or prefixed tool-result string may still contain JSON
         # assignment syntax with escaped quotes. Inspect only a bounded copy.
         marker_view = current
@@ -104,6 +111,8 @@ def _private_assignment_in_text(value: str) -> bool:
             if '\\"' not in marker_view:
                 break
             marker_view = marker_view.replace('\\"', '"')
+        if '\\"' in marker_view:
+            raise ValueError("diagnostic_nested_json_over_budget")
         if any(_private_key(match.group(1)) for match in _ASSIGNED_KEY.finditer(marker_view)):
             return True
         if not current.lstrip().startswith(("{", "[", '"')):
