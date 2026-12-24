@@ -4,9 +4,18 @@ set -euo pipefail
 ENVIRONMENT="${1:-}"
 BRANCH="${2:-}"
 COMMIT_MSG="${3:-Deploy ${ENVIRONMENT}}"
+READ_COACH_QA_CANARY_REQUEST="${READ_COACH_QA_CANARY_REQUEST:-0}"
 
 if [ -z "$ENVIRONMENT" ] || [ -z "$BRANCH" ]; then
   echo "Usage: $0 <environment> <branch> [commit message]" >&2
+  exit 1
+fi
+if [[ "$READ_COACH_QA_CANARY_REQUEST" != 0 && "$READ_COACH_QA_CANARY_REQUEST" != 1 ]]; then
+  echo "READ_COACH_QA_CANARY_REQUEST must be 0 or 1." >&2
+  exit 1
+fi
+if [[ "$READ_COACH_QA_CANARY_REQUEST" == 1 && "$ENVIRONMENT" != production ]]; then
+  echo "READ coach QA canary is production-only." >&2
   exit 1
 fi
 
@@ -215,6 +224,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   export PATH=$NODE_BIN:\$PATH
   export REMOTE_DIR=$REMOTE_DIR
   export APP_ENV=$ENVIRONMENT
+  export READ_COACH_QA_CANARY_REQUEST=$READ_COACH_QA_CANARY_REQUEST
   export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
@@ -332,6 +342,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   # A long-lived secrets file may still contain values from another environment;
   # restore the validated deploy selections after sourcing it.
   export APP_ENV=$ENVIRONMENT
+  export READ_COACH_QA_CANARY_REQUEST=$READ_COACH_QA_CANARY_REQUEST
   export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
@@ -368,6 +379,9 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   git cat-file -e '$TARGET_COMMIT_FULL^{commit}'
   git reset --hard '$TARGET_COMMIT_FULL'
   test \"\$(git rev-parse HEAD)\" = '$TARGET_COMMIT_FULL'
+  # Carry only a 0/1 request over SSH. Resolve the protected owner in this
+  # remote shell after the trusted revision is checked out.
+  source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {
     local metadata_path="ops/deploy/.release_metadata.env"
     local temporary_path="\${metadata_path}.tmp.\$\$"

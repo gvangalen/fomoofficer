@@ -176,6 +176,9 @@ const FINN_RUNTIME_DEFAULT_ENV = {
   // Default off on deploy/rollback; PM2 --update-env otherwise retains stale grants.
   FINN_READ_COACH_CANARY_ENABLED: "0",
   FINN_READ_COACH_CANARY_OWNER_IDS: "",
+  // The protected QA identity is consumed only by the remote deploy shell.
+  // Clear a stale PM2 value without forwarding that protected identity.
+  FINN_QA_USER_ID: "",
   // PM2 merges process environment. An absent protected pilot binding must
   // remove any owner/bot grant left from an earlier deployment.
   FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT: "",

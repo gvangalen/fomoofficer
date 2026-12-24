@@ -60,6 +60,7 @@ export FRONTEND_PORT
 # environment or an existing PM2 process still contains an earlier binding.
 export FINN_READ_COACH_CANARY_ENABLED=0
 export FINN_READ_COACH_CANARY_OWNER_IDS=""
+export FINN_QA_USER_ID=""
 
 # Keep the pre-cutover global runtime intact for legacy rollback targets.
 LEGACY_CELERY_BIN="${CELERY_BIN:-}"
