@@ -1,0 +1,21 @@
+{
+  "source": "428420667fe26a16efe4f3ab83ce21b6f4339326",
+  "own_query_exit": 0,
+  "own_query_outcome": "success",
+  "matching_bundle": "com.fomoofficer.app",
+  "matched_app_count": 1,
+  "app": {
+    "bundleIdentifier": "com.fomoofficer.app",
+    "bundleVersion": "6",
+    "name": "Fomo Officer",
+    "version": "1.0.0"
+  },
+  "retained_install_outcome": "success",
+  "retained_launch_outcome": "success",
+  "same_device_private_comparison": true,
+  "install_command_has_no_uninstall": true,
+  "installed_from_verified_export": true,
+  "retained_install_bundle_correct": true,
+  "launch_process_positive": true,
+  "launch_executable_matches_installed_container": true
+}

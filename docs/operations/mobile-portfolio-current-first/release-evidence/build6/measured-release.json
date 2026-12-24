@@ -17,5 +17,6 @@
   "independent_release_qa": "pending",
   "export": "success",
   "binary_independent_qa": "ACCEPTED_LOCAL_ARTIFACT",
-  "launch": "success"
+  "launch": "success",
+  "install_independent_qa": "ACCEPTED_INSTALL_METADATA"
 }
