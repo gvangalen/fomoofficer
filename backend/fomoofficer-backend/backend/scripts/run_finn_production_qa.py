@@ -783,19 +783,26 @@ def profile_error_category(profile: str, error: Exception) -> str:
 
 _READ_QA_FAILURE_PHASES = frozenset({
     "unknown", "preflight", "manifest", "owner_snapshot_before", "case_create",
-    "case_poll_sse", "terminal_evidence", "owner_snapshot_after",
+    "case_poll_sse", "terminal_evidence", "case_finalize", "owner_snapshot_after",
     "session_revoke", "report_write",
 })
 _READ_QA_FAILURE_CLASSES = frozenset({
     "RuntimeError", "ValueError", "ReadCoachEvidenceError", "TimeoutError",
 })
+_READ_QA_EVIDENCE_SUBPHASES = frozenset({
+    "trace_read", "evidence_guard", "privacy", "encode", "encrypt", "write",
+})
 
 
-def read_qa_failure_diagnostic(phase: str, error: Exception | None) -> dict[str, str]:
+def read_qa_failure_diagnostic(phase: str, error: Exception | None,
+                               evidence_subphase: str | None = None) -> dict[str, str]:
     """Fixed labels only; never export exception text or request context."""
     name = type(error).__name__ if error is not None else "none"
-    return {"phase": phase if phase in _READ_QA_FAILURE_PHASES else "unknown",
-            "exception_class": name if name in _READ_QA_FAILURE_CLASSES or name == "none" else "other"}
+    diagnostic = {"phase": phase if phase in _READ_QA_FAILURE_PHASES else "unknown",
+                  "exception_class": name if name in _READ_QA_FAILURE_CLASSES or name == "none" else "other"}
+    if phase == "terminal_evidence" and evidence_subphase in _READ_QA_EVIDENCE_SUBPHASES:
+        diagnostic["subphase"] = evidence_subphase
+    return diagnostic
 
 
 def _safe_review_read_diagnostic(private_read: Any) -> Dict[str, Any] | None:
@@ -1138,37 +1145,50 @@ def runtime_diagnostic(run_id: str) -> Dict[str, Any]:
 
 
 async def _owned_read_trace(run_id: str, conversation_id: str) -> list[dict[str, Any]]:
-    """Read the completed run's typed trace for its protected QA owner only."""
+    """Read only the completed run's typed trace for its protected QA owner."""
     from sqlalchemy import text
     from backend.infrastructure.database import async_session_factory
 
     raw_owner = os.environ.get("FINN_QA_USER_ID", "")
     if not re.fullmatch(r"[1-9][0-9]{0,9}", raw_owner):
         raise ReadCoachEvidenceError("qa_read_evidence_owner_unavailable")
-    async with async_session_factory() as session:
-        row = (await session.execute(text("""
-            SELECT c.state_json
-            FROM finn_v2_runs AS r
-            JOIN finn_v2_conversations AS conversation
-              ON conversation.id = r.conversation_id AND conversation.user_id = r.user_id
-            JOIN finn_v2_runtime_contracts AS c
-              ON c.run_id = r.id AND c.user_id = r.user_id
-            WHERE r.id = :run_id AND r.user_id = :owner_id
-              AND r.conversation_id = :conversation_id
-              AND r.status IN ('completed','clarification_required','unavailable',
-                               'failed','rejected','blocked','downgraded')
-        """), {"run_id": run_id, "conversation_id": conversation_id,
-               "owner_id": int(raw_owner)})).one_or_none()
-        await session.rollback()
-    if row is None or not isinstance(row[0], dict):
+    try:
+        async with async_session_factory() as session:
+            row = (await session.execute(text("""
+                SELECT jsonb_typeof(c.state_json) AS state_type,
+                       jsonb_typeof(c.state_json->'responses_exchange') AS exchange_type,
+                       jsonb_typeof(c.state_json #> '{responses_exchange,tool_trace}') AS trace_type,
+                       c.state_json #> '{responses_exchange,tool_trace}' AS tool_trace
+                FROM finn_v2_runs AS r
+                JOIN finn_v2_conversations AS conversation
+                  ON conversation.id = r.conversation_id AND conversation.user_id = r.user_id
+                JOIN finn_v2_runtime_contracts AS c
+                  ON c.run_id = r.id AND c.user_id = r.user_id
+                WHERE r.id = :run_id AND r.user_id = :owner_id
+                  AND r.conversation_id = :conversation_id
+                  AND r.status IN ('completed','clarification_required','unavailable',
+                                   'failed','rejected','blocked','downgraded')
+            """), {"run_id": run_id, "conversation_id": conversation_id,
+                   "owner_id": int(raw_owner)})).one_or_none()
+            await session.rollback()
+    except (ValueError, TypeError):
+        # A bad JSON value inside the selected trace is unproved source data.
+        # Unrelated runtime state is never decoded by this query.
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable") from None
+    if row is None:
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
-    exchange = row[0].get("responses_exchange")
-    if exchange is None:
+    state_type, exchange_type, trace_type, trace = row
+    if state_type != "object":
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+    if exchange_type in {None, "null"}:
         return []
-    if not isinstance(exchange, dict):
+    if exchange_type != "object":
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
-    trace = exchange.get("tool_trace", [])
-    if not isinstance(trace, list) or not all(isinstance(item, dict) for item in trace):
+    if trace_type is None:
+        return []
+    if trace_type != "array" or not isinstance(trace, list) or not all(
+        isinstance(item, dict) for item in trace
+    ):
         raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
     return trace
 
@@ -3756,6 +3776,8 @@ def run_cases(
                 evidence_error = error.code
         elif terminal_evidence is not None:
             evidence_error = "qa_read_evidence_terminal_unavailable"
+        if phase_probe:
+            phase_probe("case_finalize")
         projection = safe_projection(terminal)
         sse_projection = safe_projection(sse_envelope) if sse_envelope else {}
         actual = projection["runtime_trace"].get("final_operation_id") or projection["runtime_trace"].get("initial_operation_id")
@@ -4499,11 +4521,19 @@ def main() -> int:
     read_session_started = False
     read_session_expires_monotonic: Optional[float] = None
     read_failure_phase = "preflight"
+    read_evidence_subphase: str | None = None
 
     def note_read_phase(phase: str) -> None:
-        nonlocal read_failure_phase
+        nonlocal read_failure_phase, read_evidence_subphase
         if args.profile == "read_coach_canary" and phase in _READ_QA_FAILURE_PHASES:
             read_failure_phase = phase
+            if phase != "terminal_evidence":
+                read_evidence_subphase = None
+
+    def note_evidence_subphase(subphase: str) -> None:
+        nonlocal read_evidence_subphase
+        if subphase in _READ_QA_EVIDENCE_SUBPHASES:
+            read_evidence_subphase = subphase
 
     try:
         checkout = Path(args.checkout).resolve()
@@ -5538,6 +5568,7 @@ def main() -> int:
                     write_report_atomic(report_path, report)
 
                 def terminal_evidence(case, terminal, sse_terminal, run_id, conversation_id):
+                    note_evidence_subphase("trace_read")
                     if evidence_writer is None:
                         return None
                     if not run_id or not conversation_id:
@@ -5546,7 +5577,8 @@ def main() -> int:
                         _owned_read_trace(run_id, conversation_id))
                     return evidence_writer.append(
                         case_id=case["case_id"], terminal=terminal,
-                        sse_terminal=sse_terminal, tool_trace=trace)
+                        sse_terminal=sse_terminal, tool_trace=trace,
+                        phase_probe=note_evidence_subphase)
 
                 note_read_phase("owner_snapshot_before")
                 effect_before = (
@@ -5622,11 +5654,13 @@ def main() -> int:
         report["error_category"] = error.code
         report["outcome"] = "failed"
         if args.profile == "read_coach_canary":
-            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(read_failure_phase, error)
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                read_failure_phase, error, read_evidence_subphase)
     except (RuntimeError, ValueError) as error:
         report["error_category"] = profile_error_category(args.profile, error)
         if args.profile == "read_coach_canary":
-            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(read_failure_phase, error)
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                read_failure_phase, error, read_evidence_subphase)
         if args.profile in {"trader_paper_exit_reconciliation", "trader_paper_exit_review_chain"}:
             phase = getattr(error, "probe_phase", None)
             if phase in {"preflight", "seed", "paper_open", "baseline", "engine", "evidence", "rendered_ui", "source_parity", "review_chain"}:
@@ -5672,7 +5706,8 @@ def main() -> int:
     except Exception as error:
         report["error_category"] = "runner_internal"
         if args.profile == "read_coach_canary":
-            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(read_failure_phase, error)
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                read_failure_phase, error, read_evidence_subphase)
         if args.profile == "setup_strategy_journey":
             report["journey_runner_failure"] = safe_journey_runner_diagnostic(
                 report.get("journey_runner_stage", "unknown"), error,

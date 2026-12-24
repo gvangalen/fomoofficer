@@ -1,3 +1,23 @@
+# Current evidence ValueError repair — source clear, full gates pending
+
+User-authorized root branch codex/cfo-evidence-valueerror-release-20261224 on base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Integrated application a498e6d17 is byte-identical to independently reviewed207e37b64213b8b26e6207e748936092d6103914. QA68 relevant tests and Security40 scoped source CLEAR; Root owning260passed in6.53s. Full canonical backend running; no PR CI, new deployment or protected run yet.
+
+The proven local defect is overbroad JSONB decoding: an unrelated synthetic5000digit value makes old whole-state fetch raise plain ValueError; the new owner/run/conversation/terminal-bound projection returns only intact tool_trace and typed shape flags. Legacy missing/JSONnull exchange=[] preserved; malformed selected trace and its decoder errors fail closed. No scalar normalization, owner/action/auth relaxation or answer rewrite. Fixed evidence substages are private-value-free; post-callback case_finalize clears stale diagnosis. Old e3db null-boundary regression and WIP fake-type test red were corrected without weakening original checks.
+
+Live33ea still has UNKNOWN inner cause and BLOCKED14+4. The local before/after proves a structural defect class, not that live P0 had the synthetic huge value. [Active goal](../operations/cfo-evidence-valueerror-fix-20261224/goal.md) · [Retained sanitized blocker](../operations/cfo-evidence-valueerror-fix-20261224/retained-live-qa-blocker-33ea.md). Root's offline18 own provider-source rows also encrypt successfully with synthetic terminal identity; no live cause or content acceptance inferred. Product/model/facts/API/authguard/clients/Ops/workflows unchanged. Main/deployslot remains reserved; no official QA active until a new verified exact-SHA handoff.
+
+---
+
+# Active terminal evidence ValueError repair — investigation, no candidate yet
+
+New explicit user task: reproduce/fix the terminal_evidence ValueError, fully test/deploy and let existing independent QA execute the complete14+4 live set. Base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Root isolated branch codex/cfo-evidence-valueerror-release-20261224; original dirty workspace untouched. No source fix, new production call, candidate, merge/deploy or content acceptance yet. Main/deployslot reserved for this goal.
+
+Prior independent live51559181733 is terminal BLOCKED/UNTESTED: plain ValueError at terminal_evidence, POST200+terminal-observation boundary reached,1attempt/0complete, no ciphertext or effect-after, actual inner cause unknown. SID200/revoke401 passed. Own local minimal realPG row→trace→Fernet/effect chain and offline replay of18 earlier own local provider source rows succeed; these do not reproduce the live error or prove its cause. No NaN or import/binding theory is promoted to fact.
+
+[Current explicit goal](../operations/cfo-evidence-valueerror-fix-20261224/goal.md) · [Retained sanitized live blocker](../operations/cfo-evidence-valueerror-fix-20261224/retained-live-qa-blocker-33ea.md). Build works only on public code/own fixtures; existing QA/Security review source. No protected Build inspection or runner call. Old canonical snapshots below are historical, not current measured release authority.
+
+---
+
 # Current READ QA diagnostic candidate — local gates pending
 
 User-authorized deployment/retest continues after c640's terminal provenance block. Active isolated branch codex/cfo-qa-read-diagnostic-release-20261224 on exact main/live c640300785b01be6cb9c060c5e38575b5546d056. Only QA runner, a synthetic HTTP integration test module and evidence/docs change. Product/API/authguard/facts/model/clients/Ops/workflows remain exact c640. No protected Build call or production change in this phase.

@@ -66,9 +66,12 @@ def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_p
     key = Fernet.generate_key()
     output = tmp_path / "evidence.enc"
     writer = EncryptedReadEvidence(path=output, key=key, owner_id=71)
+    phases = []
     summary = writer.append(case_id="one", terminal=_terminal(),
-                            sse_terminal=_terminal(), tool_trace=_trace())
+                            sse_terminal=_terminal(), tool_trace=_trace(),
+                            phase_probe=phases.append)
     writer.close()
+    assert phases == ["evidence_guard", "privacy", "encode", "encrypt", "write"]
     assert summary["evidence_status"] == "encrypted"
     assert summary["tool_count"] == 1
     assert "answer" not in summary
@@ -83,6 +86,33 @@ def test_encrypted_evidence_roundtrip_private_permissions_and_no_plaintext(tmp_p
     assert "owner_user_id" not in recovered["tool_trace"][0]["result"]["data"]
     with pytest.raises(FileExistsError):
         EncryptedReadEvidence(path=output, key=key, owner_id=71)
+
+
+def test_evidence_encode_failure_has_fixed_stage_and_no_ciphertext(tmp_path, monkeypatch):
+    from backend.scripts import read_coach_canary_evidence as evidence_module
+
+    writer = EncryptedReadEvidence(path=tmp_path / "evidence.enc",
+                                   key=Fernet.generate_key(), owner_id=71)
+    phases = []
+    real_dumps = json.dumps
+    calls = 0
+
+    def failing_encode(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise ValueError("synthetic-private-encoding-detail")
+        return real_dumps(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(evidence_module.json, "dumps", failing_encode)
+        with pytest.raises(ValueError):
+            writer.append(case_id="one", terminal=_terminal(),
+                          sse_terminal=_terminal(), tool_trace=_trace(),
+                          phase_probe=phases.append)
+    writer.close()
+    assert phases == ["evidence_guard", "privacy", "encode"]
+    assert (tmp_path / "evidence.enc").read_bytes() == b""
 
 
 @pytest.mark.parametrize("terminal,trace,code", [
@@ -267,7 +297,18 @@ def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):
 
     class Result:
         def one_or_none(self):
-            return (state,)
+            exchange = state.get("responses_exchange")
+            state_type = "null" if state.get("__json_root_null__") else "object"
+            if exchange is None and "responses_exchange" not in state:
+                return (state_type, None, None, None)
+            exchange_type = ("object" if isinstance(exchange, dict) else "null"
+                             if exchange is None else "string"
+                             if isinstance(exchange, str) else "array"
+                             if isinstance(exchange, list) else "number")
+            trace = exchange.get("tool_trace") if isinstance(exchange, dict) else None
+            trace_type = ("array" if isinstance(trace, list) else "null"
+                          if isinstance(exchange, dict) and "tool_trace" in exchange else None)
+            return (state_type, exchange_type, trace_type, trace)
 
     class Session:
         async def __aenter__(self):
@@ -278,6 +319,8 @@ def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):
 
         async def execute(self, statement, params):
             assert "finn_v2_conversations" in str(statement)
+            assert "state_json #> '{responses_exchange,tool_trace}'" in str(statement)
+            assert "SELECT c.state_json" not in str(statement)
             assert params == {"run_id": "run-1", "conversation_id": "conversation-1",
                               "owner_id": 71}
             return Result()
@@ -288,7 +331,45 @@ def test_owned_early_denial_without_exchange_preserves_empty_trace(monkeypatch):
     monkeypatch.setattr(database, "async_session_factory", lambda: Session())
     monkeypatch.setenv("FINN_QA_USER_ID", "71")
     assert asyncio.run(module._owned_read_trace("run-1", "conversation-1")) == []
+    state["responses_exchange"] = {}
+    assert asyncio.run(module._owned_read_trace("run-1", "conversation-1")) == []
     state["responses_exchange"] = {"tool_trace": "malformed"}
+    with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
+        asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
+    state["responses_exchange"] = None
+    assert asyncio.run(module._owned_read_trace("run-1", "conversation-1")) == []
+    state["responses_exchange"] = "malformed"
+    with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
+        asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
+    state.clear()
+    state["__json_root_null__"] = True
+    with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
+        asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
+
+
+def test_owned_trace_decoder_value_error_is_typed_source_unavailable(monkeypatch):
+    script = ROOT / "backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py"
+    spec = importlib.util.spec_from_file_location("qa_runner_trace_decode_test", script)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    from backend.infrastructure import database
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def execute(self, statement, params):
+            assert "state_json #> '{responses_exchange,tool_trace}'" in str(statement)
+            assert "SELECT c.state_json" not in str(statement)
+            assert params["owner_id"] == 71
+            raise ValueError("synthetic-private-numeric-decoder-detail")
+
+    monkeypatch.setattr(database, "async_session_factory", lambda: Session())
+    monkeypatch.setenv("FINN_QA_USER_ID", "71")
     with pytest.raises(ReadCoachEvidenceError, match="qa_read_evidence_source_unavailable"):
         asyncio.run(module._owned_read_trace("run-1", "conversation-1"))
 
