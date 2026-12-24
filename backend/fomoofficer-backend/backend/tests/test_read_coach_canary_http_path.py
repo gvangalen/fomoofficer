@@ -28,7 +28,8 @@ def _load(path, name):
     return module
 
 
-@pytest.mark.parametrize("failure", [None, "after_create", "trace", "create_and_cleanup"])
+@pytest.mark.parametrize("failure", [None, "after_create", "trace", "create_and_cleanup",
+                                     "reuse_throw", "reuse_http200"])
 def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tmp_path, failure):
     runner = _load(SCRIPT, "synthetic_http_qa_runner")
     sid_test = _load(SID_TEST, "synthetic_http_sid_helper")
@@ -102,8 +103,14 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
 
     monkeypatch.setattr(urllib.request, "urlopen", local_urlopen)
     monkeypatch.setattr(runner, "release_identity", lambda **_kwargs: {"matches": True})
-    monkeypatch.setattr(runner, "existing_run_audit_get", lambda **kwargs: (
-        sid_test._auth_status(kwargs["token"]), {}))
+    def reuse_probe(**kwargs):
+        if failure == "reuse_throw":
+            raise RuntimeError("synthetic-private-reuse-error")
+        if failure == "reuse_http200":
+            return 200, {}
+        return sid_test._auth_status(kwargs["token"]), {}
+
+    monkeypatch.setattr(runner, "existing_run_audit_get", reuse_probe)
 
     sid_session_factory = database.async_session_factory
 
@@ -172,7 +179,7 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
     )
     monkeypatch.setattr(runner, "parse_args", lambda: args)
     try:
-        runner.main()
+        exit_code = runner.main()
     finally:
         server.shutdown()
         server.server_close()
@@ -193,6 +200,16 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             ("GET", "/api/assistant/v2/runs/synthetic-run/stream"),
             ("GET", "/api/assistant/v2/runs/synthetic-run"),
         ]
+    elif failure in {"reuse_throw", "reuse_http200"}:
+        assert exit_code == 1
+        assert report["error_category"] == "qa_read_auth_reuse_not_denied"
+        assert report["read_failure_diagnostic"] == {
+            "phase": "session_revoke",
+            "exception_class": "RuntimeError" if failure == "reuse_throw" else "none",
+        }
+        assert report["read_cleanup_diagnostic"] == report["read_failure_diagnostic"]
+        assert "synthetic-private" not in report_path.read_text()
+        assert report["cases"][0]["read_evidence"]["source_status"] == "completed_read"
     else:
         assert report["error_category"] == (
             "qa_read_auth_cleanup_failed" if failure == "create_and_cleanup"
@@ -202,6 +219,7 @@ def test_read_profile_real_http_post_sse_get_encrypt_and_effects(monkeypatch, tm
             "exception_class": "RuntimeError",
         }
         if failure == "create_and_cleanup":
+            assert exit_code == 1
             assert report["read_cleanup_diagnostic"] == {
                 "phase": "session_revoke", "exception_class": "RuntimeError"}
         assert "synthetic-private" not in report_path.read_text()

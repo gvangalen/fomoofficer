@@ -5690,19 +5690,21 @@ def main() -> int:
                 report["read_cleanup_diagnostic"] = cleanup_diagnostic
         else:
             if read_session_started and token:
+                reuse_error = None
                 try:
                     revoked_status, _ = existing_run_audit_get(
                         url=args.base_url.rstrip("/") + "/api/auth/me",
                         token=token, negative=True)
-                except Exception:
+                except Exception as error:
                     revoked_status = None
+                    reuse_error = error
                 report["qa_owner_preflight"]["auth_session_revoked"] = revoked_status == 401
                 report["qa_owner_preflight"]["revoked_session_http_status"] = revoked_status
                 if revoked_status != 401:
                     report["error_category"] = "qa_read_auth_reuse_not_denied"
                     report["outcome"] = "failed"
                     report["qa_status"] = "INCOMPLETE"
-                    cleanup_diagnostic = read_qa_failure_diagnostic("session_revoke", None)
+                    cleanup_diagnostic = read_qa_failure_diagnostic("session_revoke", reuse_error)
                     report.setdefault("read_failure_diagnostic", cleanup_diagnostic)
                     report["read_cleanup_diagnostic"] = cleanup_diagnostic
         token = None
