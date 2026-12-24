@@ -33,7 +33,7 @@ import { affirmativeJourneyReply, journeyNextStepAfterConfirmedWrite } from "@/l
 import { clearActiveFinnConversation, readActiveFinnConversation, writeActiveFinnConversation } from "@/lib/finnActiveConversation.mjs";
 import { parseFinnChatText } from "@/lib/finnChatText.mjs";
 import { finnSubmissionLocale } from "@/lib/finnChatLocale.mjs";
-import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
+import { finnProjectionDraft, inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
 import { conversationQuestionChoices, draftConversationCopy, hasConfirmableDraft, isCollectingDraft, isOpenClarification } from "@/lib/finnDraftConversation.mjs";
 import { matchAssetsInText, fetchTradingMarkets } from "@/lib/api/assets";
 import { fetchWatchlist } from "@/lib/api/watchlist";
@@ -1317,7 +1317,7 @@ function AIAssistantContent({
       }
       const verified = run?.response;
       const projection = run?.runtime_trace?.terminal_projection || run?.runtime_trace || {};
-      const setupDraft = projection?.setup_draft || null;
+      const setupDraft = finnProjectionDraft(projection?.setup_draft, "create_setup");
       const draftOperations = [
         "create_strategy", "create_bot",
         "create_manual_trade_plan",
@@ -1327,7 +1327,7 @@ function AIAssistantContent({
       const initialOperationId = projection?.initial_operation_id;
       const finalOperationId = projection?.final_operation_id;
       const operationId = draftOperations.includes(initialOperationId) ? initialOperationId : finalOperationId;
-      const persistedActionDraft = projection?.action_draft || null;
+      const persistedActionDraft = finnProjectionDraft(projection?.action_draft);
       const actionDraft = persistedActionDraft || (draftOperations.includes(operationId)
         ? {
             operation_id: operationId,
