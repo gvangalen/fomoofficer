@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { explicitQuestionPairs } from "../lib/finnAssetIsolation.js";
+import { explicitQuestionPairs, resolveFinnAssetPageSetup } from "../lib/finnAssetIsolation.js";
 
 test("CFO question label follows explicit pair corrections without hiding real comparisons", () => {
   for (const [question, expected] of [
@@ -218,4 +218,14 @@ test("plan actions use FINN chat rather than inline specialist cards", () => {
   assert.doesNotMatch(planSource, /FinnSpecialistContext/);
   assert.match(planSource, /onFinnAction=\{\(\) => askFinnForPlan\(activePlan, "setup"\)\}/);
   assert.match(planSource, /onAskFinn=\{\(\) => askFinnForPlan\(plan\)\}/);
+});
+
+
+test("analysis workspace keeps resource IDs only for the visible instrument", () => {
+  const setup = { id: 21, symbol: "BTC", quote_currency: "EUR", strategy_id: 7 };
+  assert.equal(resolveFinnAssetPageSetup({ setup, symbol: "BTC", quote_currency: "EUR" }), setup);
+  assert.equal(resolveFinnAssetPageSetup({ setup, symbol: "ETH", quote_currency: "EUR" }), null);
+  assert.equal(resolveFinnAssetPageSetup({ setup, symbol: "BTC", quote_currency: "USDT" }), null);
+  assert.equal(resolveFinnAssetPageSetup({ setup: null, symbol: "BTC", quote_currency: "EUR" }), null);
+  assert.equal(resolveFinnAssetPageSetup({ setup, symbol: null }), null);
 });

@@ -111,6 +111,13 @@ export function resolveFinnBotPageContext({ search = "", activeBot = null, selec
   };
 }
 
+export function resolveFinnAssetPageSetup({ setup = null, symbol = null, quote_currency = null } = {}) {
+  if (!setup || !normalizeScopedAssetSymbol(symbol)
+      || normalizeScopedAssetSymbol(setup.symbol) !== normalizeScopedAssetSymbol(symbol)) return null;
+  const quote = String(quote_currency || "").trim().toUpperCase();
+  return quote && String(setup.quote_currency || "").trim().toUpperCase() !== quote ? null : setup;
+}
+
 export function resolveFinnSubmissionContext({
   pathname,
   livePageContext,
