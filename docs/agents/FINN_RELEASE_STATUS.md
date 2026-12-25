@@ -1,3 +1,9 @@
+# Offline appendix — rejection pair unavailable, terminal verdict unchanged
+
+No new live calls or code changes. QA offline inspection of existing8a8 evidence confirms fixed source_moment_conflicts_with_source, but no rejection_details/source_moment_rule/source_moment_facts or validated claim-to-source moment pair was captured. Correctness of the verifier refusal remains NOTESTABLISHED; unrelated executiondate/ID recovery question is still proven. [Sanitized appendix](../operations/cfo-private-measurement-test-domains-20261225/live-ui3-q2-moment-addendum.md), SHA109a539f0f31bf0674512d317040e7e8cadce393ead7e0dc6b0c38d7286756d7. Capturecomplete3/3 means the defined encrypted event contract completed, not that every internal validator comparison was observable. Main/deployslot remains released; no activeQA or runtime changes from this task.
+
+---
+
 # TERMINAL8a8 — private measurement complete3/3; content NOT_ACCEPTED1/3
 
 Explicit goal [diagnostic admission and same ordinary UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md) is measured on immutable main/backend/frontend8a8227c5f6391d087cb41603e811f12f06b4b07e, PR1813. ExactPRCI51771300636/mainCI51772977126 all5SUCCESS; latest default51774456719 and diagnostic-onlyactivation51774763991 SUCCESS. BuildTLS11:05:46.084780Z bothHTTP200/exact8a8/backendokproduction/build11:03:51Z. Entiremain tree matches testedff26. All local/source/security/HTTP/worker evidence retained below.
