@@ -1,0 +1,23 @@
+{
+  "source": "256b09c508fa2e7252b4eafd5dbe2fdab5110744",
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "8",
+  "families": [
+    1,
+    2
+  ],
+  "codesign_strict": "PASS",
+  "ipa_sha256": "2eb848236bd791bbc0fca3a424bcda91a2bdaebfa36a1c0735e0af4498e4478f",
+  "js_sha256": "6d60989ad17ea754e4a56cbf390cde2bf8d7761a028fa78abfbfae8d25b1ea66",
+  "production_api_present": true,
+  "local_test_api_absent": true,
+  "profile_expires_utc": "2026-12-26 12:06:47",
+  "team": [
+    "6Z4CZM4X5Q"
+  ],
+  "application_identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+  "get_task_allow": true,
+  "keychain_access_groups": null,
+  "aps_environment": null
+}
