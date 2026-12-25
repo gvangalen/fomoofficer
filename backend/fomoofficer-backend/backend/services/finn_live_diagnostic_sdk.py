@@ -8,6 +8,7 @@ returned unchanged. Durable encrypted writes happen outside this proxy.
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 from contextlib import contextmanager
@@ -15,12 +16,14 @@ from contextvars import ContextVar
 from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import wraps
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 
 MAX_CALLS = 32
 MAX_EVENT_BYTES = 512 * 1024
 MAX_BUFFER_BYTES = 2 * 1024 * 1024
+MAX_DECISIONS = 64
+MAX_DECISION_BYTES = 128 * 1024
 REQUEST_KEYS = frozenset({
     "model", "instructions", "input", "tools", "text", "tool_choice",
     "previous_response_id", "parallel_tool_calls", "reasoning",
@@ -200,6 +203,8 @@ class DiagnosticCallBuffer:
     incomplete: str | None = None
     byte_count: int = 0
     call_count: int = 0
+    decision_events: list[dict[str, Any]] = field(default_factory=list)
+    decision_bytes: int = 0
 
     def _add(self, event: dict[str, Any]) -> None:
         if self.incomplete is not None:
@@ -236,6 +241,84 @@ class DiagnosticCallBuffer:
     def failure(self, index: int) -> None:
         self._add({"kind": "sdk_failure", "call_index": index,
                    "classification": "provider_call_raised"})
+
+    def decision(self, event: dict[str, Any]) -> None:
+        """Best-effort typed decision evidence; never consumes SDK call slots."""
+        if self.incomplete is not None:
+            return
+        try:
+            copy = _safe_json({**event, "decision_order": len(self.decision_events) + 1})
+            size = len(json.dumps(copy, ensure_ascii=False,
+                                  separators=(",", ":")).encode("utf-8"))
+            if (len(self.decision_events) >= MAX_DECISIONS
+                    or self.decision_bytes + size > MAX_DECISION_BYTES
+                    or self.byte_count + size > MAX_BUFFER_BYTES):
+                raise ValueError("diagnostic_decision_over_budget")
+            self.decision_events.append(copy)
+            self.decision_bytes += size
+            self.byte_count += size
+        except Exception:
+            self.incomplete = "capture_incomplete"
+
+
+def observe_decision(event: dict[str, Any]) -> None:
+    """Record only inside an admitted owner-bound diagnostic ContextVar."""
+    buffer = _CURRENT.get()
+    if buffer is not None:
+        try:
+            buffer.decision(event)
+        except Exception:
+            buffer.incomplete = "capture_incomplete"
+
+
+def observe_source_moment(*, stage: str, rule: str, outcome: str,
+                          answer: str, temporal_comparison_performed: bool | None,
+                          output_answer: str | None = None,
+                          claim: dict[str, Any] | None = None,
+                          sources: tuple[dict[str, Any], ...] = (),
+                          source_candidate_count: int | None = None,
+                          evaluated_predicates: tuple[dict[str, Any], ...] = (),
+                          details_factory: Callable[[], dict[str, Any]] | None = None) -> None:
+    """Fingerprint an already evaluated source decision in the private buffer."""
+    buffer = _CURRENT.get()
+    if buffer is None:
+        return
+    try:
+        if details_factory is not None:
+            details = details_factory()
+            claim = details.get("claim", claim)
+            sources = tuple(details.get("sources", sources))
+            source_candidate_count = details.get("source_candidate_count", source_candidate_count)
+            evaluated_predicates = tuple(details.get("evaluated_predicates", evaluated_predicates))
+        if stage not in {"source_check", "verifier_prior_score", "verifier_current",
+                         "typed_recovery", "paper_history_policy"}:
+            raise ValueError("diagnostic_decision_stage_invalid")
+        if outcome not in {"pass", "reject", "policy_gate"}:
+            raise ValueError("diagnostic_decision_outcome_invalid")
+        if len(sources) > 8 or len(evaluated_predicates) > 24:
+            raise ValueError("diagnostic_decision_over_budget")
+        candidate_count = len(sources) if source_candidate_count is None else source_candidate_count
+        if type(candidate_count) is not int or candidate_count < len(sources):
+            raise ValueError("diagnostic_decision_candidates_invalid")
+        if isinstance(claim, dict) and claim.get("locator") is None:
+            fragment = claim.get("value")
+            if isinstance(fragment, str) and fragment and answer.count(fragment) == 1:
+                start = answer.index(fragment)
+                claim = {**claim, "locator": {"start": start, "end": start + len(fragment)}}
+        buffer.decision({
+            "kind": "source_moment_decision", "stage": stage,
+            "rule": rule, "outcome": outcome,
+            "temporal_comparison_performed": temporal_comparison_performed,
+            "answer_sha256": hashlib.sha256(answer.encode("utf-8")).hexdigest(),
+            "output_answer_sha256": (hashlib.sha256(output_answer.encode("utf-8")).hexdigest()
+                                     if output_answer is not None else None),
+            "claim": claim, "sources": sources,
+            "source_candidate_count": candidate_count,
+            "sources_truncated": candidate_count > len(sources),
+            "evaluated_predicates": evaluated_predicates,
+        })
+    except Exception:
+        buffer.incomplete = "capture_incomplete"
 
 
 @contextmanager

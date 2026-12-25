@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 from backend.services.finn_live_diagnostic_sdk import DiagnosticCallBuffer
@@ -45,6 +46,44 @@ def _server_projection(run: Any, contract: Any) -> dict[str, Any]:
     }
 
 
+def _source_moment_output_observed(projection: dict[str, Any],
+                                   decisions: list[dict[str, Any]]) -> bool:
+    """Only exact output links can complete this private measurement."""
+    terminal = projection.get("terminal") or {}
+    published = (terminal.get("projection") or {}).get("response") or {}
+    if not isinstance(published, dict):
+        return False
+    uncertainty = published.get("uncertainty") or []
+    if not isinstance(uncertainty, list):
+        return False
+    if "source_moment_conflicts_with_source" not in uncertainty:
+        return True
+    content = published.get("content")
+    if not isinstance(content, str):
+        return False
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    for event in decisions:
+        if event.get("output_answer_sha256") != digest:
+            continue
+        if (event.get("stage") == "paper_history_policy"
+                and event.get("rule") == "policy_gate_no_temporal_comparison"
+                and event.get("outcome") == "policy_gate"):
+            return True
+        if event.get("stage") not in {"verifier_prior_score", "verifier_current"}:
+            continue
+        if {"name": "verifier_return_unavailable", "result": True} not in (
+                event.get("evaluated_predicates") or []):
+            continue
+        if any(prior.get("decision_order", 0) < event.get("decision_order", 0)
+               and prior.get("stage") == event.get("stage")
+               and prior.get("answer_sha256") == event.get("answer_sha256")
+               and prior.get("outcome") == "reject"
+               and prior.get("temporal_comparison_performed") is not None
+               for prior in decisions):
+            return True
+    return False
+
+
 async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) -> None:
     """Best effort capture only; a missing summary means incomplete evidence."""
     from backend.infrastructure.database import async_session_factory
@@ -52,6 +91,7 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
     from backend.services.finn_v2_run_service import FinnV2RunService
 
     recorded = 0
+    recorded_decisions = 0
     incomplete = buffer.incomplete
     if buffer.call_count == 0 and incomplete is None:
         # A missing SDK event cannot prove that the coach was not invoked.
@@ -71,6 +111,19 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
             incomplete = "capture_store_incomplete"
             break
         recorded += 1
+    if buffer.decision_events and incomplete is None:
+        try:
+            okay = await append_event({
+                "kind": "source_moment_decisions",
+                "observations": tuple(buffer.decision_events),
+            }, owner_id=buffer.owner_id, conversation_id=buffer.conversation_id,
+                run_id=buffer.run_id, lease_id=buffer.lease_id)
+        except Exception:
+            okay = False
+        if not okay:
+            incomplete = "capture_store_incomplete"
+        else:
+            recorded_decisions = len(buffer.decision_events)
     if incomplete is None:
         try:
             async with async_session_factory() as session:
@@ -84,19 +137,24 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
                         or contract.conversation_id != buffer.conversation_id):
                     raise ValueError("diagnostic_owner_join_invalid")
                 projection = _server_projection(run, contract)
+            if not _source_moment_output_observed(projection, buffer.decision_events):
+                incomplete = "source_moment_decision_unobserved"
+                raise ValueError("diagnostic_source_moment_decision_unobserved")
             okay = await append_event(projection, owner_id=buffer.owner_id,
                                       conversation_id=buffer.conversation_id,
                                       run_id=buffer.run_id, lease_id=buffer.lease_id)
             if not okay:
                 incomplete = "capture_store_incomplete"
         except Exception:
-            incomplete = "server_projection_incomplete"
+            if incomplete is None:
+                incomplete = "server_projection_incomplete"
     # This final receipt is evidence of capture completeness, never an answer
     # or publication authority. Its absence is itself an incomplete trace.
     try:
         summary_written = await append_event({
             "kind": "capture_summary", "sdk_call_count": buffer.call_count,
             "recorded_call_events": recorded,
+            "recorded_decision_events": recorded_decisions,
             "status": "complete" if incomplete is None else "incomplete",
             "reason": incomplete,
         }, owner_id=buffer.owner_id, conversation_id=buffer.conversation_id,

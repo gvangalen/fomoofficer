@@ -3365,6 +3365,16 @@ def _minimal_read_answer(
                 "en": "Which execution date or execution ID should I check for this bot?",
                 "de": "Welches Ausführungsdatum oder welche Ausführungs-ID soll ich für diesen Bot prüfen?",
             }.get(language, "Which execution date or execution ID should I check for this bot?")
+            from backend.services.finn_live_diagnostic_sdk import observe_source_moment
+            observe_source_moment(stage="paper_history_policy",
+                rule="policy_gate_no_temporal_comparison", outcome="policy_gate",
+                answer=result.text, output_answer=question,
+                temporal_comparison_performed=False,
+                evaluated_predicates=(
+                    {"name": "source_only_paper_history", "result": True},
+                    {"name": "result_completed", "result": True},
+                    {"name": "typed_current", "result": False},
+                ))
             result = FinnResponsesVerifiedAnswer(
                 "clarification_required", question, "source_moment_conflicts_with_source", current,
                 clarification={"question": question, "reason": "source_moment_conflicts_with_source", "choices": []},
