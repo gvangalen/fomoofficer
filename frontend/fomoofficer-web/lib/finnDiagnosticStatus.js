@@ -18,6 +18,6 @@ export function diagnosticConsentDenial(error) {
   }
 }
 
-export function suppressDiagnosticConsentRawLog(path, status) {
-  return path === CONSENT_PATH && (status === 403 || status === 404);
+export function suppressDiagnosticConsentRawLog(path) {
+  return path === CONSENT_PATH;
 }

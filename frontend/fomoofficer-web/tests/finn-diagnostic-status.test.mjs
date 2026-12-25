@@ -37,14 +37,13 @@ test("only bounded, exact consent denials become visible status codes", () => {
 
 test("raw console body is suppressed only for this consent endpoint", async () => {
   const consent = "/api/assistant/v2/live-diagnostic/consent";
-  assert.equal(suppressDiagnosticConsentRawLog(consent, 403), true);
-  assert.equal(suppressDiagnosticConsentRawLog(consent, 404), true);
-  assert.equal(suppressDiagnosticConsentRawLog(consent, 401), false);
-  assert.equal(suppressDiagnosticConsentRawLog(consent, 503), false);
-  assert.equal(suppressDiagnosticConsentRawLog("/api/assistant/v2/live-diagnostic/stop", 403), false);
-  assert.equal(suppressDiagnosticConsentRawLog("/api/assistant/chat", 403), false);
+  for (const status of [403, 404, 500, 503]) {
+    assert.equal(suppressDiagnosticConsentRawLog(consent, status), true);
+  }
+  assert.equal(suppressDiagnosticConsentRawLog("/api/assistant/v2/live-diagnostic/stop"), false);
+  assert.equal(suppressDiagnosticConsentRawLog("/api/assistant/chat"), false);
   const source = await readFile(new URL("../lib/api/auth.ts", import.meta.url), "utf8");
-  assert.match(source, /!suppressDiagnosticConsentRawLog\(path, res\.status\)/);
+  assert.match(source, /!suppressDiagnosticConsentRawLog\(path\)/);
 });
 
 test("diagnostic code stays in the test-only panel and resets with owner and new start", async () => {

@@ -285,7 +285,7 @@ async function fetchAuthInternal(
       }
     }
     if (res.status !== 401 && !expectedHandledConflict
-        && !suppressDiagnosticConsentRawLog(path, res.status)) {
+        && !suppressDiagnosticConsentRawLog(path)) {
       console.error(`❌ fetchAuth ${path} failed:`, res.status, text);
     }
     throw error;
