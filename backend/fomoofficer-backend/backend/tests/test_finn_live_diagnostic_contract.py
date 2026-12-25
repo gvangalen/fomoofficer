@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from backend.services.finn_live_diagnostic_contract import (
-    eligible_owner, excluded_owner_ids, session_key,
+    eligible_owner, excluded_owner_ids, is_diagnostic_test_email, session_key,
 )
 from backend.services.finn_live_diagnostic_store import encrypt_event
 from backend.services.finn_live_diagnostic_sdk import (
@@ -58,6 +58,11 @@ def test_owner_consent_requires_server_flags_verified_user_and_exclusion(monkeyp
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
                        (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat())
     assert eligible_owner(**args) is True
+    for email in ("ordinary@example.com", "ordinary@sub.example.net",
+                  "ordinary@EXAMPLE.ORG"):
+        assert eligible_owner(**{**args, "email": email}) is True
+    for email in ("ordinary@notexample.com", "ordinary@example.com.evil"):
+        assert eligible_owner(**{**args, "email": email}) is False
     assert eligible_owner(**{**args, "owner_id": 5}) is False
     assert eligible_owner(**{**args, "email": "ordinary@real.invalid-site.com"}) is False
     assert eligible_owner(**{**args, "role": "admin"}) is False
@@ -66,6 +71,28 @@ def test_owner_consent_requires_server_flags_verified_user_and_exclusion(monkeyp
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS", "5, 6")
     assert excluded_owner_ids() is None
     assert eligible_owner(**args) is False
+
+
+@pytest.mark.parametrize("address", [
+    "owner@example", "owner@sub.example", "owner@invalid", "owner@sub.invalid",
+    "owner@test", "owner@deep.sub.test", "Owner@EXAMPLE.COM",
+    "owner+tag@example.net", "owner@deep.sub.example.org",
+])
+def test_diagnostic_reserved_email_accepts_exact_namespaces(address):
+    assert is_diagnostic_test_email(address) is True
+
+
+@pytest.mark.parametrize("address", [
+    "owner@notexample.com", "owner@fooexample.com", "owner@example.com.evil",
+    "owner@example.co", "owner@foo.test.evil", "owner@-example.com",
+    "owner@example..com", "owner@.example.com", "owner@example.com.",
+    "owner@@example.com", "@example.com", "owner@", "owner @example.com",
+    " owner@example.com", "owner@example.com ", "owner@foo_example.com",
+    "owner@exampⅼe.com", "öwner@example.com", "owner@ｅxample.com",
+    "owner@ordinary.com", "owner@com", None, 7,
+])
+def test_diagnostic_reserved_email_rejects_malformed_and_spoofs(address):
+    assert is_diagnostic_test_email(address) is False
 
 
 def test_session_key_rejects_missing_identity():
@@ -123,6 +150,16 @@ def test_denied_own_consent_reason_preserves_gate_and_private_values(monkeypatch
     assert unavailable.value.detail == {"code": "diagnostic_consent_denied",
                                         "reason": "SESSION_UNAVAILABLE"}
     assert "synthetic private" not in json.dumps(unavailable.value.detail)
+    with pytest.raises(HTTPException) as claims:
+        asyncio.run(api._owner(request, {"id": 7, "role": "admin"}, None,
+                               consent_reason=True))
+    assert claims.value.status_code == 403
+    assert claims.value.detail == {"code": "diagnostic_consent_denied",
+                                   "reason": "OWNER_CLAIMS_UNAVAILABLE"}
+    with pytest.raises(HTTPException) as old_claims:
+        asyncio.run(api._owner(request, {"id": 7, "role": "admin"}, None))
+    assert old_claims.value.status_code == 403
+    assert old_claims.value.detail == "Diagnostic owner unavailable"
 
 
 def test_accepted_own_consent_does_not_run_reason_diagnostic(monkeypatch):
@@ -154,6 +191,62 @@ def test_accepted_own_consent_does_not_run_reason_diagnostic(monkeypatch):
     monkeypatch.setattr(api, "eligible_owner", lambda **_kwargs: True)
     assert asyncio.run(api._owner(request, {"id": 7, "role": "user"}, DB(),
                                   consent_reason=True)) == (7, "own-sid")
+
+
+def test_consent_token_failures_and_late_owner_race_stay_closed(monkeypatch):
+    from fastapi import HTTPException, Request
+    from backend.api import finn_live_diagnostic_api as api
+
+    no_token = Request({"type": "http", "headers": []})
+    with pytest.raises(HTTPException) as missing:
+        api._ordinary_sid(no_token, 7, consent_reason=True)
+    assert missing.value.status_code == 403
+    assert missing.value.detail == {"code": "diagnostic_consent_denied",
+                                    "reason": "SESSION_UNAVAILABLE"}
+
+    bearer = Request({"type": "http", "headers": [(b"authorization", b"Bearer malformed-token")]})
+    with pytest.raises(HTTPException) as malformed:
+        api._ordinary_sid(bearer, 7, consent_reason=True)
+    assert malformed.value.status_code == 403
+    assert malformed.value.detail == missing.value.detail
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "7", "role": "user"})
+    with pytest.raises(HTTPException) as no_sid:
+        api._ordinary_sid(bearer, 7, consent_reason=True)
+    assert no_sid.value.status_code == 403
+    assert no_sid.value.detail == missing.value.detail
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "8", "role": "user", "sid": "foreign-sid"})
+    with pytest.raises(HTTPException) as foreign:
+        api._ordinary_sid(bearer, 7, consent_reason=True)
+    assert foreign.value.status_code == 403
+    assert foreign.value.detail == missing.value.detail
+
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "7", "role": "user", "sid": "own-sid"})
+
+    async def active(**_kwargs):
+        return True
+
+    class Gone:
+        def scalar_one_or_none(self):
+            return None
+
+    class DB:
+        async def execute(self, _query):
+            return Gone()
+
+    monkeypatch.setattr(api, "session_active", active)
+    with pytest.raises(HTTPException) as raced:
+        asyncio.run(api._owner(bearer, {"id": 7, "role": "user"}, DB(),
+                               consent_reason=True))
+    assert raced.value.status_code == 404
+    assert raced.value.detail == {"code": "diagnostic_consent_denied",
+                                  "reason": "OWNER_NOT_ELIGIBLE"}
+    with pytest.raises(HTTPException) as old:
+        asyncio.run(api._owner(bearer, {"id": 7, "role": "user"}, DB()))
+    assert old.value.status_code == 404
+    assert old.value.detail == "Diagnostic unavailable"
 
 
 def test_consent_denial_reason_requires_valid_persisted_owner_before_config(monkeypatch):
@@ -188,11 +281,31 @@ def test_consent_denial_reason_requires_valid_persisted_owner_before_config(monk
     assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "SESSION_UNAVAILABLE"
     row.revoked_at = None
     row.email = "private-owner@ordinary.com"
-    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_NOT_ELIGIBLE"
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_TEST_DOMAIN_UNAVAILABLE"
+    row.email = "private-owner@example.com"
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_INACTIVE"
+    row.email = "private-owner@notexample.com"
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_TEST_DOMAIN_UNAVAILABLE"
     row.email = "private-owner@diagnostic.test"
+    row.email_verified_at = None
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_ACCOUNT_UNAVAILABLE"
+    row.email_verified_at = datetime.now(timezone.utc)
+    row.is_active = False
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_ACCOUNT_UNAVAILABLE"
+    row.is_active = True
+    row.user_id = 8
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "SESSION_UNAVAILABLE"
+    row.user_id = 7
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="")) == "SESSION_UNAVAILABLE"
     monkeypatch.setattr(store, "enabled", lambda: True)
     monkeypatch.setattr(contract, "activation_seconds", lambda: 120)
     monkeypatch.setattr(contract, "recipient_public_key", lambda: None)
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_CONFIG_UNAVAILABLE"
+    monkeypatch.setattr(contract, "recipient_public_key", lambda: b"synthetic-public-key")
+    monkeypatch.setattr(contract, "source_sha", lambda: "a" * 40)
+    monkeypatch.setattr(contract, "excluded_owner_ids", lambda: {7})
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_RESERVED"
+    monkeypatch.setattr(contract, "excluded_owner_ids", lambda: None)
     assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_CONFIG_UNAVAILABLE"
 
 
