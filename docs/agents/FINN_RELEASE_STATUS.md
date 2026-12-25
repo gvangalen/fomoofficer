@@ -1,3 +1,11 @@
+# Diagnostic test-domain release — merged8a8, mainCI/deployment pending
+
+PR1813 merged as8a8227c5f6391d087cb41603e811f12f06b4b07e. Entiremain tree5a0617f0856ac8c7782d75098826c1bff0dd18e9 equals tested candidateff26880e02f2618304a9f1e2e705dd04d00401d3. ExactPRCI51771300636 all5SUCCESS, backend10163passed/38existing skips/2864warnings/737.23s first attempt, retry skipped. MainCI/defaultdeploy/diagnostic-onlyactivation/publicidentity pending; current public818, no new liveQA. [Active goal](../operations/cfo-private-measurement-test-domains-20261225/goal.md).
+
+Finalcomposition QA CLEAR, report0455eb2c5a9317bbbc789e3e9c1202a2bff74d0b84db328384d26ea32d1f28be. Earlier source/security/local/worker/HTTP proofs retained below; only diagnostic reserved-example namespace is intentionally expanded. This evidence-only branch must never trigger another main/docs-onlydeployment. Hold main/deploy/profileplanstrategy-writefreeze through finalidentity and terminal sameexistingQA UI3followup. No coach/profile/action change or permanent qualitymonitor.
+
+---
+
 # Diagnostic test-domain candidate — complete local gates, exact CI pending
 
 Active goal: [diagnostic namespace correction and same ordinary UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Source9a96a8686a40a1595153102ef86d1c21316a9583 integrated asb7ca53837; no later product changes. Exactly diagnostic contract/store/test differ from818. Frontend/mobile/Ops/workflows/destructive account-delete/list policies byte-identical818. Normative reserved-example namespace correction is deliberate limited diagnostic eligibility expansion, not a per-account exception; other owner/session/config/exclusion/lease guards and coach/model/tool/action/provider logic unchanged.
