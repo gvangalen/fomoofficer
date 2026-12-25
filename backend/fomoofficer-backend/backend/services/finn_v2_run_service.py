@@ -9325,6 +9325,11 @@ class FinnV2RunService:
                                         conversation_id=conversation_id, user_id=user_id, context=context,
                                     )
                                     await session.commit()
+                        from backend.services.finn_live_diagnostic_sdk import (
+                            decision_checkpoint, paper_policy_order_since, observe_source_moment,
+                        )
+                        policy_candidate_answer = None
+                        policy_candidate_order = None
                         if prepared.proposal_analysis is None:
                             responses_stage_started = monotonic()
                             logger.info(
@@ -9354,11 +9359,18 @@ class FinnV2RunService:
                                 and prepared.response.text.strip()
                             ):
                                 minimal_read_used = True
+                                policy_checkpoint = decision_checkpoint()
                                 answer = _minimal_read_answer(
                                     message=message, prepared=prepared,
                                     user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                                     owner_user_id=user_id, conversation_id=conversation_id,
                                 )
+                                if (answer.status == "clarification_required"
+                                        and answer.reason == "source_moment_conflicts_with_source"):
+                                    policy_candidate_order = paper_policy_order_since(
+                                        policy_checkpoint, output_answer=answer.text)
+                                    if policy_candidate_order is not None:
+                                        policy_candidate_answer = answer
                             elif _simple_coach_experiment_enabled() and prepared.response.text.strip():
                                 answer, final_response_id, revised_text = await _simple_coach_experiment_answer(
                                     message=message, prepared=prepared,
@@ -9419,6 +9431,8 @@ class FinnV2RunService:
                                 and cls._read_only_repair_eligible(prepared.response.tool_trace)
                                 and cls._read_repair_has_budget(remaining, explain_limit=explain_limit)
                             ):
+                                policy_candidate_answer = None
+                                policy_candidate_order = None
                                 prepared, message = await cls.prepare_responses_turn(
                                     run_id=run_id, user_id=user_id,
                                     selector_started=selector_started,
@@ -9450,11 +9464,18 @@ class FinnV2RunService:
                                     and prepared.response.text.strip()
                                 ):
                                     minimal_read_used = True
+                                    policy_checkpoint = decision_checkpoint()
                                     answer = _minimal_read_answer(
                                         message=message, prepared=prepared,
                                         user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                                         owner_user_id=user_id, conversation_id=conversation_id,
                                     )
+                                    if (answer.status == "clarification_required"
+                                            and answer.reason == "source_moment_conflicts_with_source"):
+                                        policy_candidate_order = paper_policy_order_since(
+                                            policy_checkpoint, output_answer=answer.text)
+                                        if policy_candidate_order is not None:
+                                            policy_candidate_answer = answer
                                 elif _simple_coach_experiment_enabled():
                                     answer, final_response_id, revised_text = await _simple_coach_experiment_answer(
                                         message=message, prepared=prepared,
@@ -9497,6 +9518,12 @@ class FinnV2RunService:
                                 message=run.message, prepared=prepared, answer=answer,
                                 user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                             )
+                        if answer is policy_candidate_answer and policy_candidate_order is not None:
+                            observe_source_moment(stage="terminal_selection",
+                                rule="selected_paper_history_policy", outcome="policy_gate",
+                                answer=answer.text, output_answer=answer.text,
+                                temporal_comparison_performed=False,
+                                source_decision_order=policy_candidate_order)
                         nominated_memory = None
                         if (
                             answer.status == "completed"

@@ -301,6 +301,24 @@ def concrete_decision_order_since(checkpoint: int | None, *, stage: str,
     return matches[0] if len(matches) == 1 else None
 
 
+def paper_policy_order_since(checkpoint: int | None, *, output_answer: str) -> int | None:
+    """Identify the Paper policy gate from one selected read attempt only."""
+    buffer = _CURRENT.get()
+    if buffer is None or checkpoint is None:
+        return None
+    try:
+        digest = hashlib.sha256(output_answer.encode("utf-8")).hexdigest()
+        matches = [event["decision_order"] for event in buffer.decision_events[checkpoint:]
+                   if event.get("stage") == "paper_history_policy"
+                   and event.get("rule") == "policy_gate_no_temporal_comparison"
+                   and event.get("outcome") == "policy_gate"
+                   and event.get("output_answer_sha256") == digest]
+        return matches[0] if len(matches) == 1 else None
+    except Exception:
+        buffer.incomplete = "capture_incomplete"
+        return None
+
+
 def observe_source_moment(*, stage: str, rule: str, outcome: str,
                           answer: str, temporal_comparison_performed: bool | None,
                           output_answer: str | None = None,
@@ -324,7 +342,7 @@ def observe_source_moment(*, stage: str, rule: str, outcome: str,
             comparisons = tuple(details.get("comparisons", comparisons))
             evaluated_predicates = tuple(details.get("evaluated_predicates", evaluated_predicates))
         if stage not in {"source_check", "verifier_prior_score", "verifier_current",
-                         "typed_recovery", "paper_history_policy"}:
+                         "typed_recovery", "paper_history_policy", "terminal_selection"}:
             raise ValueError("diagnostic_decision_stage_invalid")
         if outcome not in {"pass", "reject", "policy_gate"}:
             raise ValueError("diagnostic_decision_outcome_invalid")

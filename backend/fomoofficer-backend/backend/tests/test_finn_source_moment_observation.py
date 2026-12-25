@@ -429,21 +429,32 @@ def test_source_moment_terminal_requires_existing_output_link_and_actual_decisio
     projection = {"terminal": {"projection": {"response": {
         "content": output, "uncertainty": ["source_moment_conflicts_with_source"]}}}}
     assert not _source_moment_output_observed(projection, [])
-    policy = {"stage": "paper_history_policy", "rule": "policy_gate_no_temporal_comparison",
+    policy = {"decision_order": 1,
+              "stage": "paper_history_policy", "rule": "policy_gate_no_temporal_comparison",
               "outcome": "policy_gate", "output_answer_sha256": digest,
               "temporal_comparison_performed": False}
-    assert _source_moment_output_observed(projection, [policy])
+    selection = {"decision_order": 2, "stage": "terminal_selection",
+                 "rule": "selected_paper_history_policy", "outcome": "policy_gate",
+                 "output_answer_sha256": digest, "source_decision_order": 1}
+    assert not _source_moment_output_observed(projection, [policy])
+    assert _source_moment_output_observed(projection, [policy, selection])
     assert not _source_moment_output_observed(projection, [
-        {**policy, "output_answer_sha256": "0" * 64}])
+        {**policy, "output_answer_sha256": "0" * 64}, selection])
     missing_uncertainty = {"terminal": {"projection": {
         "terminal_reason": "source_moment_conflicts_with_source",
         "response": {"content": output, "uncertainty": []}}}}
-    assert not _source_moment_output_observed(missing_uncertainty, [policy])
+    assert not _source_moment_output_observed(missing_uncertainty, [policy, selection])
     inconsistent = {"terminal": {"projection": {
         "terminal_reason": "different_reason",
         "response": {"content": output,
                      "uncertainty": ["source_moment_conflicts_with_source"]}}}}
-    assert not _source_moment_output_observed(inconsistent, [policy])
+    assert not _source_moment_output_observed(inconsistent, [policy, selection])
+    earlier = {**policy, "evaluated_predicates": [{"name": "base.single_asset", "result": False}]}
+    later = {**policy, "decision_order": 2,
+             "evaluated_predicates": [{"name": "base.single_asset", "result": True}]}
+    assert not _source_moment_output_observed(projection, [earlier, later])
+    assert _source_moment_output_observed(projection, [
+        earlier, later, {**selection, "decision_order": 3, "source_decision_order": 2}])
 
     candidate = hashlib.sha256(b"rejected candidate").hexdigest()
     compared = {"decision_order": 1, "stage": "verifier_current",
@@ -489,6 +500,29 @@ def test_verifier_checkpoint_never_reuses_previous_identical_answer_decision():
             outcome="reject", answer=answer, temporal_comparison_performed=None)
         assert concrete_decision_order_since(second, stage="verifier_current",
                                              answer=answer) is None
+
+
+def test_paper_policy_checkpoint_selects_only_latest_invocation():
+    from backend.services.finn_live_diagnostic_sdk import (
+        decision_checkpoint, paper_policy_order_since, observe_source_moment,
+    )
+
+    buffer = _buffer()
+    text = "Welke uitvoeringsdatum wil je laten controleren?"
+    with capture_calls(buffer):
+        first = decision_checkpoint()
+        observe_source_moment(stage="paper_history_policy",
+            rule="policy_gate_no_temporal_comparison", outcome="policy_gate",
+            answer="eerste kandidaat", output_answer=text,
+            temporal_comparison_performed=False)
+        assert paper_policy_order_since(first, output_answer=text) == 1
+        second = decision_checkpoint()
+        assert paper_policy_order_since(second, output_answer=text) is None
+        observe_source_moment(stage="paper_history_policy",
+            rule="policy_gate_no_temporal_comparison", outcome="policy_gate",
+            answer="tweede kandidaat", output_answer=text,
+            temporal_comparison_performed=False)
+        assert paper_policy_order_since(second, output_answer=text) == 2
 
 
 @pytest.mark.parametrize("capture_mode", ("off", "on", "failure", "overflow"))

@@ -73,9 +73,17 @@ def _source_moment_output_observed(projection: dict[str, Any],
     for event in decisions:
         if event.get("output_answer_sha256") != digest:
             continue
-        if (event.get("stage") == "paper_history_policy"
-                and event.get("rule") == "policy_gate_no_temporal_comparison"
-                and event.get("outcome") == "policy_gate"):
+        if (event.get("stage") == "terminal_selection"
+                and event.get("rule") == "selected_paper_history_policy"
+                and event.get("outcome") == "policy_gate"
+                and type(event.get("source_decision_order")) is int
+                and any(prior.get("decision_order") == event["source_decision_order"]
+                        and prior.get("decision_order", 0) < event.get("decision_order", 0)
+                        and prior.get("stage") == "paper_history_policy"
+                        and prior.get("rule") == "policy_gate_no_temporal_comparison"
+                        and prior.get("outcome") == "policy_gate"
+                        and prior.get("output_answer_sha256") == digest
+                        for prior in decisions)):
             return True
         if event.get("stage") not in {"verifier_prior_score", "verifier_current"}:
             continue
