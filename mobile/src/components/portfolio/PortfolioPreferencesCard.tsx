@@ -77,7 +77,6 @@ function PreferencesBody({environment, editor=false, onEdit, cashPercent, alloca
         {onEdit?<Pressable accessibilityRole="button" accessibilityLabel={copy('editLabel')} onPress={onEdit} style={{minHeight:44,justifyContent:'center',paddingHorizontal:4}}><Text style={{color:colors.accent,fontSize:14,fontWeight:'600'}}>{translate(language,'common.edit')}</Text></Pressable>:null}
       </View>
       {!ready&&!error||ready&&!goal&&!proposal&&!error?<ActivityIndicator color={colors.accent}/>:null}
-      {!goal&&summary?<Text style={{color:colors.textDim,fontSize:13,lineHeight:20}}>{copy('intro')}</Text>:null}
       {summary?<View style={{flexDirection:'row',gap:12}}>{allocationKeys.map(key=><View key={key} style={{flex:1,minWidth:0,gap:6}}>
         <Text style={{color:colors.textDim,fontSize:12,lineHeight:18,minHeight:36}}>{copy(key==='crypto'&&proposal?.crypto_asset==='BTC'?'bitcoin':key)}</Text>
         <Text style={{color:colors.text,fontSize:24,fontWeight:'600'}}>{percent(summary[key])}</Text>
