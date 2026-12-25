@@ -15,3 +15,11 @@ Earlier full suites and worker matrices passed, but are not final trace-complete
 ## Independent live scope
 
 After final local gates, exact CI, deployment and diagnostic-only activation, QA repeats only the same three ordinary questions in [the active goal](goal.md). QA owns private decryption and its four-stage verdict. No protected fixture/holdout/14+4, orders, activation, confirmations, settings/profile/feedback or account-data writes. Public deployment identity and coaching verdict remain separate.
+
+## Terminal independent live result
+
+PR1815 is live as `cf39360aa7309ff703121e7670feb0c8f907b63a`. PR/main CI and default/diagnostic-only deployments passed; [post-QA public identity](public-terminal-cf393.json) still shows bothHTTP200/exactcf393.
+
+Independent QA verdict: **NOT_ACCEPTED for coaching, 1/3 usable; technical capture 3/3 complete**. [Unmodified sanitized QA report](live-cf393-qa.md), SHA256 `c0f60555df73e2c2a789067262fa3156309ee362eebe0989a2f932abecd572dc`; [bounded result](live-cf393-result.json). Question2's actual selected policy gate, not a measured timestamp comparison, replaced relevant model coaching with an unrelated execution-date/ID question. The trace proves the selected policy path and its evaluated conditions; whether those conditions were rightly false remains unknown. Question3 separately failed context/tool selection despite a read AAPL base amount of EUR400. No coaching logic was changed by this task.
+
+QA stopped consent and logged out. Root did not access the private key/export; only the sanitized handoff was copied. No further source change, retest or deployment starts automatically. The main/deploy slot is explicitly released at terminal handoff; old8a8 evidence remains retained.

@@ -1,0 +1,43 @@
+{
+  "production_sha": "cf39360aa7309ff703121e7670feb0c8f907b63a",
+  "independent_verdict": "NOT_ACCEPTED",
+  "content_usable": 1,
+  "questions_total": 3,
+  "technical_capture_complete": 3,
+  "sdk_calls_per_turn": [
+    2,
+    2,
+    6
+  ],
+  "encrypted_events": 33,
+  "qa_export_workflow": 51797531433,
+  "qa_report_sha256": "c0f60555df73e2c2a789067262fa3156309ee362eebe0989a2f932abecd572dc",
+  "qa_report_path": "live-cf393-qa.md",
+  "qa_reported_ciphertext_zip_sha256": "fea3b8edb5116aa2c88b03684948c06901d566af81fd61ad2b0e40af88b3fd27",
+  "qa_reported_ciphertext_json_sha256": "8c48423750807cda0327e71e4bafa6e152a196ae418e6756437cc793901002e7",
+  "root_accessed_qa_key_or_export": false,
+  "turn2_selected_chain": [
+    {
+      "order": 5,
+      "stage": "paper_history_policy",
+      "rule": "policy_gate_no_temporal_comparison"
+    },
+    {
+      "order": 6,
+      "stage": "terminal_selection",
+      "rule": "selected_paper_history_policy"
+    }
+  ],
+  "turn2_temporal_comparisons": 0,
+  "turn2_first_proven_quality_failure": "Unrelated server execution-date/ID clarification replaced relevant model coaching. Whether the policy predicates themselves were correctly false remains unknown.",
+  "turn3_observation": "Broad personal context/inventory and asset=null led to unnecessary strategy clarification despite selected AAPL context and read base amount EUR400.",
+  "qa_cleanup_reported": {
+    "consent_stopped_via_ui": true,
+    "ordinary_test_account_logged_out": true,
+    "extra_questions": false,
+    "feedback_actions": false,
+    "orders_or_settings_actions": false,
+    "full_business_state_diff_measured": false
+  },
+  "scope_limit": "Only the agreed ordinary three questions, no protected fixture/holdout/14+4 or general production acceptance. No automatic coach repair/retest."
+}

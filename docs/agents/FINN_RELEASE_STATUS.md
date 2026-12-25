@@ -1,3 +1,25 @@
+# cf393 UI3 TERMINAL — content NOT_ACCEPTED1/3, measurement3/3complete
+
+Definitive main/backend/frontend remainscf39360aa7309ff703121e7670feb0c8f907b63a (PR1815); no code/main/deploy change during QA. PR-CI51792715545/main-CI51794784040 all five SUCCESS; defaultAutoDeploy51796147754 and last diagnostic-only51796718150 SUCCESS. Final verifiedTLS14:18:24.664591Z bothHTTP200/exactcf393/backendokproduction/build14:04:35Z; remote maincf393/no newer applicable deployment. [Final public proof](../operations/cfo-source-moment-measurement-20261225/public-terminal-cf393.json).
+
+Independent ordinary UI3 verdict **NOT_ACCEPTED**, content1/3usable; technical QA-only capture3/3complete,3runs/33events/SDK2,2,6. QA exportworkflow51797531433 SUCCESS. [Unmodified sanitized report](../operations/cfo-source-moment-measurement-20261225/live-cf393-qa.md), SHAc0f60555df73e2c2a789067262fa3156309ee362eebe0989a2f932abecd572dc; [bounded result and ciphertext hashes](../operations/cfo-source-moment-measurement-20261225/live-cf393-result.json). Root did not access QAprivatekey/ciphertext/auth material.
+
+Turn1 is usable. Turn2's selected private chain is policy5 paper_history_policy/policy_gate_no_temporal_comparison→selection6→published execution-date/ID clarification, with0concrete time comparisons. The visible model answer did discuss the saved swing/4H style, AAPL plan, score40 and old Paper quote. Observed false policy conditions include single_asset/projection/reason_eligible/page_reference/typed_current; their correctness remains unknown. The proven quality failure is the unrelated server replacement, not a proven clock mismatch. Earlier rule-only bot_decision_clock_mismatch observations have no operand pair and prove no timestamp conflict. Turn3 separately selected broad context/inventory and asset=null despite visible AAPL context and a read EUR400 strategy base, then asked unnecessarily which strategy; server/DOM preserved that model answer semantically.
+
+QA reports exactly3questions once, no extra prompts/feedback/order/settings actions, consent stopped viaUI and ordinary account logged out. A full business-state diff was not measured. This is not protected fixture/runner/holdout/14+4 or general CFO acceptance. Coaching/comparison/source-choice/tool/public-output/action code was unchanged; no automatic repair/retest/deploy follows. Old8a8 technical3/3/content1/3NOT_ACCEPTED remains distinct. All peer7ed broker/client/mobile/Ops/workflow bytes and evidence are retained.
+
+The measurement task is terminal and main/deploy/profileplanstrategy-writefreeze is explicitly released in Root's coordinated handoff. No active QA remains for this goal. Status/evidence updates are docs-only on the separate evidence branch; no docs-only runtime deployment.
+
+---
+
+# cf393 ordinary UI3 — three terminal turns, private export/verdict pending
+
+Independent QA reports the same authorized ordinary AAPL4HPaper context visible, one own consent armed, and exactly all three agreed read-only questions asked once in one new conversation with terminal UI results. Turn2 again displayed the execution-date/ID clarification. This is a progress observation, not an accepted causal/content verdict. QA-only encrypted export, selected decision-chain review and cleanup are still in progress. No extra questions, actions or feedback were reported.
+
+Immutable main/backend/frontend remainscf39360aa7309ff703121e7670feb0c8f907b63a; no code, mainmerge or deployment during QA. Main/deploy/profileplanstrategy-writefreeze remains reserved until the independent terminal report and explicit handoff. Root does not access the private key/export/auth material. Earlier8a8 technical3/3/content1/3NOT_ACCEPTED stays retained and distinct.
+
+---
+
 # LIVE IMMUTABLE source-moment/UI3 QA — exact cf393
 
 Active explicit goal: [actual source decision and same ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive main/backend/frontend cf39360aa7309ff703121e7670feb0c8f907b63a, fulltreed5f4000e97d7619415a2f5536884e380201e2117 exact candidate6a258d552. PR-CI51792715545/main-CI51794784040 all five SUCCESS; backend10245passed/51existing skips on each, 890.07s/647.81s. Last defaultAutoDeploy51796147754 and last diagnostic-only manualAutoDeploy51796718150 SUCCESS. No newer applicable deployment pending, remote maincf393. READcanaryfalse; pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00.
