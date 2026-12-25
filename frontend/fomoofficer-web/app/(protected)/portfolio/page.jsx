@@ -9,6 +9,7 @@ import { getAssistantPreferences } from "@/lib/api/ai";
 import { openFinnContext } from "@/lib/finnCommandSearch";
 import { useForegroundSync } from "@/hooks/useForegroundSync";
 import { useAuth } from "@/components/auth/AuthProvider";
+import BrokerAccountResult from "@/components/portfolio/BrokerAccountResult";
 import AllocationProposal from "@/components/portfolio/AllocationProposal";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/i18n";
 import { PORTFOLIO_TIME_OPTIONS } from "@/lib/portfolioDateTime.mjs";
@@ -366,7 +367,7 @@ function PortfolioPageInner() {
           [copy.positions, global.current_position_value],
           [copy.result, result],
         ].map(([label, value]) => (
-          <div key={label} className="min-w-0">
+          environment === "live" && label === copy.result ? <BrokerAccountResult key={label} ownerId={user?.id} locale={locale}/> : <div key={label} className="min-w-0">
             <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
             <div className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{money(value)}</div>
           </div>

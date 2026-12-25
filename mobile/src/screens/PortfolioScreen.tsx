@@ -1,3 +1,4 @@
+import { BrokerAccountResult } from '../components/portfolio/BrokerAccountResult';
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import desktopPortfolioCopy from '../components/workspace/desktopPortfolioCopy.json';
@@ -107,7 +108,7 @@ export function PortfolioScreen() {
         <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} tablet={layout.tablet} />
         <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} tablet={layout.tablet} />
         <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} tablet={layout.tablet} />
-        <Metric label={label('result')} value={money(result)} colors={colors} tablet={layout.tablet} />
+        {environment==='live'?<BrokerAccountResult focused={focused} tablet={layout.tablet}/>:<Metric label={label('result')} value={money(result)} colors={colors} tablet={layout.tablet} />}
       </View>
       <Text style={[styles.small,{color:colors.textDim}]}>{label('readAt')}: {time(data?.read_at) ?? label('unknown')}</Text>
       {data?.valuation_as_of ? <Text style={[styles.small,{color:colors.textDim}]}>{label('asOf')}: {time(data.valuation_as_of)}</Text>:null}
