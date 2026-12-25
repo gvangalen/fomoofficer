@@ -4711,21 +4711,39 @@ class FinnResponsesAnswerVerifier:
         if result.answer_kind == "free_text" and result.uses_previous_response:
             from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported, score_evidence_for_followup
             prior_scores = score_evidence_for_followup(evidence, previous_response)
+            from backend.services.finn_live_diagnostic_sdk import (
+                decision_checkpoint, concrete_decision_order_since,
+            )
+            prior_score_checkpoint = decision_checkpoint()
             if prior_scores and not score_snapshot_claims_supported(
                 result.text, prior_scores, diagnostics=source_moment_diagnostics,
+                observation_stage="verifier_prior_score",
             ):
-                return FinnResponsesVerifiedAnswer(
+                rejected = FinnResponsesVerifiedAnswer(
                     "unavailable", self._fallback_copy("responses_evidence_not_verified", message=message, locale=locale),
                     "source_moment_conflicts_with_source", evidence,
                     rejection_details={"fact_mismatch": "current_source_moment",
                                        "source_moment_rule": source_moment_diagnostics[0],
                                        "source_moment_facts": source_moment_repair_facts(prior_scores)},
                 )
+                from backend.services.finn_live_diagnostic_sdk import observe_source_moment
+                observe_source_moment(stage="verifier_prior_score",
+                    rule=source_moment_diagnostics[0], outcome="reject",
+                    answer=result.text, output_answer=rejected.text,
+                    temporal_comparison_performed=None,
+                    source_decision_order=concrete_decision_order_since(
+                        prior_score_checkpoint, stage="verifier_prior_score", answer=result.text),
+                    evaluated_predicates=({"name": "verifier_return_unavailable", "result": True},))
+                return rejected
+        from backend.services.finn_live_diagnostic_sdk import (
+            decision_checkpoint, concrete_decision_order_since,
+        )
+        current_source_checkpoint = decision_checkpoint()
         if result.answer_kind == "free_text" and not current_source_moments_supported(
             result.text, evidence, question=message, diagnostics=source_moment_diagnostics,
-            user_time_zone=user_time_zone,
+            user_time_zone=user_time_zone, observation_stage="verifier_current",
         ):
-            return FinnResponsesVerifiedAnswer(
+            rejected = FinnResponsesVerifiedAnswer(
                 "unavailable",
                 self._fallback_copy("responses_evidence_not_verified", message=message, locale=locale),
                 "source_moment_conflicts_with_source", evidence,
@@ -4735,6 +4753,15 @@ class FinnResponsesAnswerVerifier:
                     "source_moment_facts": source_moment_repair_facts(evidence),
                 },
             )
+            from backend.services.finn_live_diagnostic_sdk import observe_source_moment
+            observe_source_moment(stage="verifier_current",
+                rule=source_moment_diagnostics[0] if source_moment_diagnostics else "unknown",
+                outcome="reject", answer=result.text, output_answer=rejected.text,
+                temporal_comparison_performed=None,
+                source_decision_order=concrete_decision_order_since(
+                    current_source_checkpoint, stage="verifier_current", answer=result.text),
+                evaluated_predicates=({"name": "verifier_return_unavailable", "result": True},))
+            return rejected
         if (
             result.answer_kind == "free_text"
             and not self._price_relation_claim_supported(result.text, evidence, user_message=message)

@@ -1,0 +1,14 @@
+{
+  "source_pin": "c1b7556be16f132cbf8e1271145c65dc2e356101",
+  "result": "failed_required_decision_observation_missing",
+  "route": "free_text",
+  "verification_reason": "coach_source_incomplete",
+  "sdk_call_count": 2,
+  "decision_observations": 0,
+  "cipher_capture_status": "complete",
+  "terminal_status": "clarification_required",
+  "normal_worker_provider": true,
+  "fixture_exact_market_was_unbound": true,
+  "product_source_changed": false,
+  "retained": true
+}

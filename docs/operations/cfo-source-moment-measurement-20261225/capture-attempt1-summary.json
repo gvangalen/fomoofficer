@@ -1,0 +1,9 @@
+{
+  "phase": "fixture_before_model",
+  "result": "failed",
+  "error_category": "sqlalchemy_literal_json_bind_collision",
+  "source_pin": "c1b7556be16f132cbf8e1271145c65dc2e356101",
+  "provider_calls": 0,
+  "fix": "bind_serialized_json_parameter",
+  "retained": true
+}

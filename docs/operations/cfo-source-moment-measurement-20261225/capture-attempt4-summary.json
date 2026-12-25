@@ -1,0 +1,14 @@
+{
+  "source_pin": "c1b7556be16f132cbf8e1271145c65dc2e356101",
+  "result": "failed_required_decision_observation_missing",
+  "sdk_call_count": 4,
+  "decision_observations": 0,
+  "cipher_capture_status": "complete",
+  "terminal_status": "completed",
+  "normal_worker_provider": true,
+  "fixed_source_reason_observed": "trade_review_disabled",
+  "local_feature_default": "off",
+  "production_ecosystem_feature": "all",
+  "product_source_changed": false,
+  "retained": true
+}
