@@ -1,21 +1,25 @@
 {
-  "source_sha": "3944ad8a14be630f1f95c682934a9712a39d241b",
-  "source_review_sha": "3944ad8a14be630f1f95c682934a9712a39d241b",
+  "candidate_sha": "6a258d5521b5df9d90980799ebfa2f039edf8554",
+  "application_sha": "3944ad8a14be630f1f95c682934a9712a39d241b",
+  "base_main": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
   "full_backend": {
-    "status": "running_final_source",
-    "prior_full_source": "609465575c9e95be3b2bc01259489a73142cc48f",
-    "prior_passed": 10248,
-    "prior_skipped": 48,
-    "prior_exit_code": 0,
-    "prior_seconds": 549.7,
-    "prior_limit": "Earlier source still had unselected generic-verifier trace completeness gap; not final release proof."
+    "passed": 10248,
+    "skipped": 48,
+    "warnings": 2864,
+    "seconds": 539.06,
+    "exit_code": 0,
+    "skips_note": "Existing optional tests; 13 broker PostgreSQL cases proven separately on preserved exact peer service."
   },
   "worker_matrix": {
-    "status": "running_final_source",
-    "prior_source": "609465575c9e95be3b2bc01259489a73142cc48f",
-    "prior_contracts_passed": 18,
-    "prior_contracts_failed": 0,
-    "prior_complete": true
+    "complete": true,
+    "contracts_total": 18,
+    "contracts_passed": 18,
+    "contracts_failed": 0,
+    "broker_orders": 0,
+    "live_bot_count": 0,
+    "live_trading_calls": 0,
+    "production_connections": 0,
+    "synthetic_local_only": true
   },
   "independent_source_qa": {
     "passed": 26,
@@ -26,8 +30,24 @@
     "verdict": "SCOPED_SOURCE_CLEAR"
   },
   "build_adjacent_tests": 823,
-  "encrypted_worker_capture": "pending_fresh_final_source_after_retained_attempt5_gap",
-  "live_questions": 0,
+  "encrypted_worker_capture": {
+    "source_sha": "6a258d5521b5df9d90980799ebfa2f039edf8554",
+    "synthetic_local_only": true,
+    "normal_worker_provider": true,
+    "capture_status": "complete",
+    "sdk_call_count": 5,
+    "encrypted_events": 15,
+    "decision_batches": 1,
+    "decision_observations": 7,
+    "fixed_policy_gate_observed": true,
+    "observed_temporal_comparisons": 0,
+    "terminal_status": "clarification_required",
+    "receipt_scope": "synthetic HTTP mapping, not DOM",
+    "own_key_not_QA_key": true,
+    "fixture_seed_scope": "fresh own local user; one synthetic Paper row requested"
+  },
+  "encrypted_capture_limit": "Own synthetic Build key and HTTP mapping, not live QA key, not mounted DOM. Actual policy path exercised; no temporal comparison occurred. Earlier unsuccessful or unexercised attempts remain retained.",
+  "frontend_local_validation": "No frontend/mobile/Ops/workflow changes vs definitive7ed; exact-tree peer gates reused, not fresh local reruns. Exact CI independently runs every surface.",
   "coach_logic_changed": false,
-  "frontend_local_validation": "No frontend/mobile/Ops/workflow changes vs definitive peer7ed; reuse measured exact-tree peer gates, CI still runs all surfaces."
+  "live_questions": 0
 }

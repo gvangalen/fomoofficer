@@ -1,0 +1,16 @@
+{
+  "source_sha": "6a258d5521b5df9d90980799ebfa2f039edf8554",
+  "synthetic_local_only": true,
+  "normal_worker_provider": true,
+  "capture_status": "complete",
+  "sdk_call_count": 5,
+  "encrypted_events": 15,
+  "decision_batches": 1,
+  "decision_observations": 7,
+  "fixed_policy_gate_observed": true,
+  "observed_temporal_comparisons": 0,
+  "terminal_status": "clarification_required",
+  "receipt_scope": "synthetic HTTP mapping, not DOM",
+  "own_key_not_QA_key": true,
+  "fixture_seed_scope": "fresh own local user; one synthetic Paper row requested"
+}

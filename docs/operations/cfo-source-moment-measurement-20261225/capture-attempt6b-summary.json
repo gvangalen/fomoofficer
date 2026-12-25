@@ -1,0 +1,17 @@
+{
+  "source_pin": "6a258d5521b5df9d90980799ebfa2f039edf8554",
+  "result": "targeted_decision_path_not_exercised",
+  "sdk_call_count": 3,
+  "decision_observations": 0,
+  "cipher_capture_status": "complete",
+  "terminal_status": "completed",
+  "normal_worker_provider": true,
+  "actual_tools": [
+    "get_active_plan_and_strategy",
+    "get_personal_coaching_context",
+    "get_portfolio_and_exposure"
+  ],
+  "review_history_read": false,
+  "product_source_changed": false,
+  "retained": true
+}

@@ -1,0 +1,8 @@
+{
+  "result": "startup_not_run",
+  "error_category": "local_port_bind_busy",
+  "listener_count": 0,
+  "socket_states": [],
+  "product_source_changed": false,
+  "retained": true
+}

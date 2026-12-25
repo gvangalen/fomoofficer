@@ -1,3 +1,15 @@
+# Source-moment observer — all local gates green, exact CI pending
+
+One draft PR1815 candidate6a258d5521b5df9d90980799ebfa2f039edf8554, application3944ad8, base/main7ed15e8. [Active goal](../operations/cfo-source-moment-measurement-20261225/goal.md). No new main merge/deploy or live questions. Main/deployslot remains reserved through exact CI, default deploy, diagnostic-only activation and terminal independent ordinary UI3.
+
+Measured local gates: final full backend10248passed/48existing skips/2864warnings/539.06s/exit0; fresh real-provider worker18/18complete/0failed, actual runner reports0brokerorders/0Livebots/0Livecalls/0productionconnections. Separate exact-candidate own worker capture COMPLETE with5SDKcalls/15encryptedrecords/7decisionobservations: actual Paper-policy path, no fabricated clock pair, selected policy/partial-return/publication link. Synthetic own Build key and HTTP receipt only; no QAkey/fixture/DOM claim. Own services stopped; retained data/queues and failed attempts preserved. [Full local evidence](../operations/cfo-source-moment-measurement-20261225/local-gates.json).
+
+Independent sourceQA26/SecurityArchitecture42 and Build823adjacent passed. No coach/provider/tool/source-choice/comparison/output/action changes; unsupported unproved branches remain incomplete. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exact7ed, with measured peer exact-tree frontend gates reused rather than a fresh local rerun. CI51792715545 has four green jobs; canonical backend is still running. All five must succeed before merge. The ordinary same-user AAPL4HPaper login is ready; no diagnostic consent or question on this candidate yet. General CFO quality remains separately NOT_ACCEPTED until measured; no protected runner/14+4 or profile/plan/strategy writes.
+
+This update is evidence-only on a separate branch, not an additional runtime candidate or docs-only deployment.
+
+---
+
 # Source-moment observer — one frozen draft candidate, final local gates pending
 
 Active goal: [actual source decision and unchanged ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive production/remote base is peer7ed15e8d782405ed69335b4de22e9abf3415e1e0; peer explicitly released its terminal slot, now reserved for this observer release and agreed independent UI3. No new main merge, deployment, consent or questions yet.
