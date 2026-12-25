@@ -19,3 +19,7 @@ Real signed iOS Release archive/export succeeded. Strict codesign, appID/version
 Build7 installed normally in place and launched successfully on the connected iPhone. An independent filtered app query confirms1.0.0build7; installQA ACCEPTED_INSTALL_METADATA. No uninstall/data erase, preference change, order or bot action was requested. Actual build7 physical label/return/keyboard behavior is left for the user's requested testing; installed metadata is not promoted to that acceptance.
 
 No production account identifiers, target percentages, portfolio values or physical screenshots are published here. Detailed native logs/IPA remain in the local private artifact directory. Historical CFO-content/diagnostic failures remain separate. The other task retains its main/deploy/production-QA slot; this client branch is not silently integrated into it.
+
+## Post-install read-only screen observation
+
+The new build opened the existing Portfolio session. One initial observation showed the generic overview-load error while a separate coordinated backend activation was in progress; public health/build-info reported the newer backend source. The next passive physical screen observation showed the portfolio figures/chart loaded again. No manual refresh, auth inspection, preference write or native code repair was performed for this observation, and no causal conclusion is inferred from timing. This does not broaden physical navigation or backend acceptance.
