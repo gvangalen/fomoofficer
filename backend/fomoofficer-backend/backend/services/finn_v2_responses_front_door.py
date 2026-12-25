@@ -3645,6 +3645,8 @@ class FinnResponsesFrontDoor:
         rejection_feedback: dict[str, Any] | None = None,
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
+        prior_visible_turns: tuple[dict[str, str], ...] = (),
+        workspace_context: dict[str, Any] | None = None,
     ) -> FinnResponsesFrontDoorResult:
         if verified_bot_intent_message is not None:
             # The public wrapper has already checked this deictic bot against
@@ -6815,6 +6817,55 @@ class FinnResponsesFrontDoor:
         # on the old prose answer or asking the model to infer an identity.
         prior_selected = _verified_listed_setup_reference(previous_response)
         verified_subject = verified_selected_setup(previous_response)
+        prior_subject = dict((previous_response or {}).get("verified_setup_subject") or {})
+        prior_subject_pair = str(prior_subject.get("pair") or "")
+        if mentioned_pairs and (not prior_subject_pair
+                                or mentioned_pairs != {tuple(prior_subject_pair.split("/"))}):
+            verified_subject = None
+        explicit_bot_ids = positive_bot_ids(message)
+        if explicit_bot_ids and explicit_bot_ids != {prior_subject.get("bot_id")}:
+            verified_subject = None
+        # A current, explicitly named owner object supersedes an older
+        # conversational referent even when both use the same instrument.
+        # Reuse the canonical owner-name matcher; model tool arguments and
+        # workspace hints cannot certify this choice.
+        if (verified_subject and is_read_only_turn
+                and prior_subject.get("subject_origin") == "owner_graph_current"):
+            owner_session_factory = getattr(self.reads, "session_factory", None)
+            if owner_session_factory is not None:
+                try:
+                    async with owner_session_factory() as owner_session:
+                        owner_resolver = FinnV2EntityResolutionService(owner_session)
+                        owner_setups = await owner_resolver.setups.get_user_setups(self.user_id)
+                        owner_bots = await owner_resolver.bots.get_bot_configs(self.user_id)
+                    if len(owner_setups) > 200 or len(owner_bots) > 200:
+                        verified_subject = None
+                    else:
+                        named_setups = {int(row.get("setup_id") or row.get("id"))
+                            for row in owner_setups if isinstance(row, dict)
+                            and type(row.get("setup_id") or row.get("id")) is int
+                            and owner_resolver._message_mentions_name(message, row.get("name"))}
+                        named_bots = {int(row["id"]) for row in owner_bots
+                            if isinstance(row, dict) and type(row.get("id")) is int
+                            and owner_resolver._message_mentions_name(message, row.get("name"))}
+                        if (named_setups and named_setups != {verified_subject[0]}
+                                or named_bots and named_bots != {prior_subject.get("bot_id")}):
+                            verified_subject = None
+                except Exception:
+                    # Missing owner evidence cannot keep an old selector.
+                    verified_subject = None
+        verified_subject_context = (
+            {key: prior_subject.get(key) for key in (
+                "subject_kind", "setup_id", "strategy_id", "bot_id", "name",
+                "symbol", "pair", "quote_currency", "market_id", "is_live",
+            )}
+            if verified_subject and prior_subject.get("subject_origin") == "owner_graph_current"
+            and prior_subject.get("owner_id") == self.user_id
+            and (previous_response or {}).get("run_id") in (
+                prior_subject.get("source_run_id"), prior_subject.get("carried_in_run_id"))
+            and prior_subject.get("conversation_id") == (previous_response or {}).get("conversation_id")
+            else None
+        )
         subject_asset = (
             verified_selected_setup_asset(previous_response, verified_subject[0])
             if verified_subject else None
@@ -6950,9 +7001,22 @@ class FinnResponsesFrontDoor:
             and not mixed_bot_position
             and re.search(r"\b(?:plan\w*|setup\w*|concept\w*|opzet\w*)\b", message, re.I)
         )
+        # The existing explicit collection-read contract is a user-request
+        # constraint. A model-declared single scope cannot silently turn it
+        # into a persisted single-owner selection.
+        explicit_collection_constraint = bool(
+            is_read_only_turn and (
+                complete_collection_read or explicit_list or named_plan_comparison
+            )
+        )
         normalized_inventory_read = (
             complete_collection_read or setup_relationship_read or named_plan_comparison
         )
+        if explicit_collection_constraint:
+            # A collection request has no single inherited current subject.
+            verified_subject = None
+            verified_subject_context = None
+            subject_reference = False
         if (
             getattr(self, "model_led_coach", False)
             and locale.lower().startswith("nl")
@@ -7701,6 +7765,14 @@ class FinnResponsesFrontDoor:
                     # Bind that name only to a unique row from this turn's
                     # owner-scoped inventory; never trust a model-supplied ID.
                     model_setup_name = str(call.inputs.get("setup_name") or "").strip().casefold()
+                    user_named_other_setup = bool(
+                        verified_subject and model_setup_name
+                        and model_setup_name in message.casefold()
+                        and model_setup_name != verified_subject[1].casefold()
+                    )
+                    if (user_named_other_setup and previous_setup_target.get("entity_id")
+                            == verified_subject[0]):
+                        previous_setup_target = {}
                     inventory_target_ids = {
                         int(row["setup_id"])
                         for prior_read in read_context
@@ -7725,31 +7797,18 @@ class FinnResponsesFrontDoor:
                         )
                     ):
                         reference = "previous_response"
-                    prior_setups = [
-                        item for prior_call in (previous_response or {}).get("tool_trace", [])
-                        for item in (prior_call.get("result", {}).get("results") or [])
-                        if item.get("scope") == "read_active_setup"
-                        and item.get("status") == "completed"
-                        and isinstance(item.get("data"), dict)
-                        and item["data"].get("setup_id")
-                    ]
-                    prior_name = str(prior_setups[-1]["data"].get("name") or "") if prior_setups else ""
+                    prior_name = verified_subject[1] if verified_subject else ""
                     matches_prior_name = bool(
                         prior_name and call.inputs.get("setup_name", "").casefold() == prior_name.casefold()
                     )
-                    if verified_subject and (
+                    if verified_subject and not user_named_other_setup and (
                         subject_reference or reference == "previous_response" or matches_prior_name
                     ):
                         previous_setup_target = {
                             "entity_type": "setup", "entity_id": verified_subject[0],
                         }
                     elif reference == "previous_response" or matches_prior_name:
-                        if prior_setups:
-                            previous_setup_target = {
-                                "entity_type": "setup",
-                                "entity_id": prior_setups[-1]["data"]["setup_id"],
-                            }
-                        elif reference == "previous_response":
+                        if reference == "previous_response":
                             action_result = dict(conversation_context.get("previous_action_result") or {})
                             if (
                                 action_result.get("owner_user_id") == self.user_id
@@ -9824,6 +9883,9 @@ class FinnResponsesFrontDoor:
         )
         result = await loop.run(
             message=model_message or message,
+            prior_visible_turns=prior_visible_turns,
+            workspace_context=workspace_context,
+            verified_subject_context=verified_subject_context,
             instructions=(
                 self._model_led_instructions(locale, feed_evidence=feed_evidence)
                 + (
@@ -10387,6 +10449,14 @@ class FinnResponsesFrontDoor:
             read_only=is_read_only_turn, pending_operation=pending_operation, locale=locale,
             user_time_zone=workspace_hints.get("time_zone"),
         )
+        if getattr(self, "model_led_coach", False) and is_read_only_turn:
+            from backend.services.finn_v2_verified_setup_reference import read_subject_scope_from_trace
+            scope = read_subject_scope_from_trace(result.tool_trace)
+            if explicit_collection_constraint and scope in {"single_candidate", "unchanged"}:
+                scope = "unresolved"
+            if scope == "unchanged" and prior_subject and verified_subject is None:
+                scope = "unresolved"
+            result = replace(result, read_subject_scope=scope)
         recent_action_result = dict(conversation_context.get("previous_action_result") or {})
         if recent_action_result.get("owner_user_id") != self.user_id or recent_action_result.get("result_status") != "succeeded":
             recent_action_result = {}

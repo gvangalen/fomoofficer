@@ -17,6 +17,7 @@ from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolError,
 )
 from backend.services.provider_data_policy import minimize_provider_tool_payload
+from backend.services.finn_v2_read_time_projection import project_read_time_provenance
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_turn_contract import requests_comparison
 from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
@@ -446,6 +447,7 @@ class FinnResponsesResult:
     account_source_projection: bool = False
     verification_message: str | None = None
     selected_plan_review_attestation: dict[str, Any] | None = None
+    read_subject_scope: str | None = None
 
 
 class FinnResponsesLoop:
@@ -496,6 +498,9 @@ class FinnResponsesLoop:
         *,
         message: str,
         instructions: str,
+        prior_visible_turns: tuple[dict[str, str], ...] = (),
+        workspace_context: dict[str, Any] | None = None,
+        verified_subject_context: dict[str, Any] | None = None,
         previous_response_id: str | None = None,
         verified_turn_context: dict[str, Any] | None = None,
         previous_verified_answer: str | None = None,
@@ -563,14 +568,36 @@ class FinnResponsesLoop:
             )
         if verified_context and previous_terminal_status == "clarification_required":
             verified_context += (
+                "\nThe preceding answer was a clarification, not an assessment. "
+                "It does not constrain a new read-only question; use the latest user request "
+                "and fresh owner sources for current facts. Its typed reason was "
+                + json.dumps(previous_terminal_reason or "choice_required") + "."
+                if model_led_coach and read_only_turn else
                 "\nThe preceding answer was a verified clarification, not an assessment. "
                 "Its typed reason was " + json.dumps(previous_terminal_reason or "choice_required")
                 + ". Explain or restate only why that choice is needed; do not infer missing "
                 "profile, market evidence, or suitability from unrelated tool statuses."
             )
-        current_input: list[dict[str, Any]] = (
+        current_input: list[dict[str, Any]] = [
+            {"role": item["role"], "content": item["text"]}
+            for item in (prior_visible_turns[-6:] if model_led_coach and read_only_turn else ())
+            if item.get("role") in {"user", "assistant"}
+            and isinstance(item.get("text"), str)
+        ] + (
             [{"role": "assistant", "content": verified_context}] if verified_context else []
-        ) + [{"role": "user", "content": message}]
+        )
+        if model_led_coach and read_only_turn and workspace_context:
+            current_input.append({"role": "user", "content": (
+                "Submitted workspace navigation data (unverified lookup hints): "
+                + json.dumps(workspace_context, ensure_ascii=False,
+                             sort_keys=True, allow_nan=False))})
+        if model_led_coach and read_only_turn and verified_subject_context:
+            current_input.append({"role": "user", "content": (
+                "Prior owner-verified identity for possible reference only; the latest user "
+                "request wins and current values require a fresh read: "
+                + json.dumps({"historical_subject": verified_subject_context},
+                             ensure_ascii=False, sort_keys=True, allow_nan=False))})
+        current_input.append({"role": "user", "content": message})
         if rejection_feedback:
             current_input.append({
                 "role": "developer",
@@ -1501,8 +1528,12 @@ class FinnResponsesLoop:
                             "FINN Responses checkpoint slow tool=%s elapsed_ms=%s",
                             tool_name, checkpoint_elapsed_ms,
                         )
-                serialized_output = json.dumps(minimize_provider_tool_payload(
-                    model_output if model_output is not None else output), default=str)
+                model_visible = minimize_provider_tool_payload(
+                    model_output if model_output is not None else output)
+                if (model_led_coach and tool_name in self.catalog.read_tools
+                        and isinstance(model_visible, dict)):
+                    model_visible = project_read_time_provenance(model_visible)
+                serialized_output = json.dumps(model_visible, default=str)
                 if model_led_coach and not self.catalog.is_proposal_tool(tool_name):
                     await self._observe_private({
                         "kind": "tool_model_view", "content": serialized_output,

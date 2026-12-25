@@ -89,6 +89,7 @@ class FinnResponsesToolCall:
     personal_context_reads: tuple[str, ...] = ()
     primary_read_tools: tuple[str, ...] = ()
     user_reference: tuple[dict[str, str], ...] = ()
+    selection_scope: str | None = None
 
 
 class FinnResponsesToolCatalog:
@@ -419,6 +420,20 @@ class FinnResponsesToolCatalog:
                 "asset": {"type": ["string", "null"], "description": "Asset named by the user, if any."},
                 "timeframe": {"type": ["string", "null"], "description": "A real timeframe such as 4H or 1D, never an object name."},
             }
+            if name in self.read_tools:
+                properties["selection_scope"] = {
+                    "type": ["string", "null"],
+                    "enum": ["single_subject", "collection", "collection_member", "unresolved", None],
+                    "description": (
+                        "Current user request scope, not an owner ID or action authority. "
+                        "single_subject means this request selects one subject; collection means "
+                        "the requested answer covers the collection; collection_member means this "
+                        "tool reads one member to support a collection answer; unresolved when "
+                        "the user's scope is unclear. An inventory read can support a single "
+                        "subject question without making it a collection request. The latest "
+                        "user request overrides earlier conversation or page context."
+                    ),
+                }
             if name == "get_decision_history":
                 description += (
                     " Optional report_date selects the owner's saved daily report by ISO "
@@ -751,6 +766,8 @@ class FinnResponsesToolCatalog:
             return FinnResponsesToolCall(name, None, {}, (), (), ())
         if name in self.read_tools or name in self.evaluation_contracts:
             allowed = {"asset", "timeframe"}
+            if name in self.read_tools:
+                allowed.add("selection_scope")
             if name == "get_decision_history":
                 allowed.add("report_date")
             if name in {"get_current_asset_scores", "get_setup_market_matches",
@@ -800,9 +817,14 @@ class FinnResponsesToolCatalog:
             answer_mode = arguments.get("answer_mode")
             if answer_mode is not None and answer_mode not in {"list", "compare", "explain"}:
                 raise FinnResponsesToolError("read_answer_mode_invalid")
+            selection_scope = arguments.get("selection_scope")
+            if selection_scope is not None and selection_scope not in {
+                "single_subject", "collection", "collection_member", "unresolved",
+            }:
+                raise FinnResponsesToolError("read_selection_scope_invalid")
             supplied = {
                 key: value.strip() for key, value in arguments.items()
-                if key not in {"answer_mode", "setup_names", "user_reference"}
+                if key not in {"answer_mode", "setup_names", "user_reference", "selection_scope"}
                 and isinstance(value, str) and value.strip()
             }
             if name == "get_decision_history" and arguments.get("report_date") is not None:
@@ -827,6 +849,7 @@ class FinnResponsesToolCatalog:
             return FinnResponsesToolCall(
                 name, None, supplied, self.read_tools[name], (), (),
                 answer_mode=answer_mode,
+                selection_scope=selection_scope,
                 setup_names=tuple(item.strip() for item in (raw_names or [])),
                 user_reference=tuple({"kind": item["kind"], "span": item["span"]}
                                      for item in (raw_references or [])),

@@ -472,6 +472,9 @@ class LatestReportData(BaseModel):
     id: Optional[int] = None
     generated_at: Optional[datetime] = None
     generated_at_amsterdam: Optional[str] = None
+    generation_source_time_raw: Optional[str] = None
+    generation_time_zone_verified: bool = False
+    generation_time_basis: str = "saved_report_generation_without_source_zone"
     market_score: Optional[float] = None
     macro_score: Optional[float] = None
     technical_score: Optional[float] = None

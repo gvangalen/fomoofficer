@@ -758,6 +758,13 @@ class ReviewToolAdapter:
                         for key in ("execution_recorded_at", "order_created_at", "order_updated_at",
                                     "ledger_first_execution_at", "ledger_last_execution_at")
                     }
+                    recorded = fill.get("execution_recorded_at")
+                    clock_fields["execution_record_source_time_raw"] = (
+                        recorded.isoformat() if isinstance(recorded, datetime)
+                        else str(recorded) if recorded is not None else None)
+                    clock_fields["execution_record_time_zone_verified"] = (
+                        isinstance(recorded, datetime) and recorded.tzinfo is not None
+                        and recorded.utcoffset() is not None)
                     # Legacy naive timestamps have no per-row zone attestation.
                     clock_fields["execution_time_zone_verified"] = False
                     clock_fields["execution_time_zone_basis"] = "legacy_naive_utc_convention"

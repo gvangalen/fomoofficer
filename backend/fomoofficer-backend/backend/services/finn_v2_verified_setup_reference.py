@@ -28,6 +28,42 @@ _CARDINALS = {
 }
 
 
+_SUBJECT_READ_NAMES = frozenset({
+    "get_decision_history", "get_active_plan_and_strategy", "get_saved_setup_inventory",
+    "get_saved_setup", "get_saved_bots", "get_linked_strategies",
+    "get_personal_coaching_context",
+})
+
+
+def read_subject_scope_from_trace(tool_trace: tuple[dict[str, Any], ...]) -> str:
+    """Use the model's typed request scope, never tool presence or answer prose.
+
+    The value only decides whether a single subject may be retained. It does
+    not resolve a target, authorize a read, or alter the tool arguments.
+    """
+    scopes = []
+    for call in tool_trace:
+        if not isinstance(call, dict) or call.get("name") not in _SUBJECT_READ_NAMES:
+            continue
+        if call.get("status") != "completed":
+            return "unresolved"
+        arguments = call.get("arguments")
+        scope = arguments.get("selection_scope") if isinstance(arguments, dict) else None
+        if scope not in {"single_subject", "collection", "collection_member"}:
+            return "unresolved"
+        scopes.append(scope)
+    if not scopes:
+        # A profile-only read did not attempt to select or change an actor.
+        # This carries historical identity only; a later value needs a new
+        # owner-graph read and the current request can always supersede it.
+        return "unchanged"
+    broad = any(scope in {"collection", "collection_member"} for scope in scopes)
+    single = any(scope == "single_subject" for scope in scopes)
+    if broad and single:
+        return "unresolved"
+    return "broad" if broad else "single_candidate"
+
+
 def continued_setup_pair(message: str, previous: Mapping[str, Any] | None, *,
                          owner_id: int) -> str | None:
     """Recover a read target, never a chosen setup, from the immediate turn.
@@ -106,7 +142,11 @@ def verified_selected_setup(previous: Mapping[str, Any] | None) -> tuple[int, st
         if (isinstance(subject, dict) and subject.get("owner_id") == previous.get("owner_user_id")
                 and type(subject.get("setup_id")) is int and subject["setup_id"] > 0
                 and isinstance(subject.get("name"), str) and subject["name"].strip()
-                and subject.get("subject_origin") == "partial_current_owner"):
+                and (subject.get("subject_origin") == "partial_current_owner"
+                     or (subject.get("subject_origin") == "owner_graph_current"
+                         and previous.get("run_id") in {
+                             subject.get("source_run_id"), subject.get("carried_in_run_id")}
+                         and subject.get("conversation_id") == previous.get("conversation_id")))):
             return subject["setup_id"], subject["name"]
         return None
     if previous.get("terminal_kind") in {
@@ -131,6 +171,10 @@ def verified_selected_setup(previous: Mapping[str, Any] | None) -> tuple[int, st
         isinstance(subject, dict)
         and isinstance(subject.get("owner_id"), int) and subject["owner_id"] > 0
         and subject.get("owner_id") == previous.get("owner_user_id")
+        and (subject.get("subject_origin") != "owner_graph_current"
+             or (previous.get("run_id") in {
+                     subject.get("source_run_id"), subject.get("carried_in_run_id")}
+                 and subject.get("conversation_id") == previous.get("conversation_id")))
         and isinstance(subject.get("setup_id"), int)
         and subject["setup_id"] > 0
         and isinstance(subject.get("name"), str) and subject["name"].strip()
@@ -233,6 +277,105 @@ def verified_selected_setup(previous: Mapping[str, Any] | None) -> tuple[int, st
             ):
                 return selected_ids[0], str(rows[0].get("name") or "")
     return None
+
+
+def verified_owner_graph_subject(
+    tool_trace: tuple[dict[str, Any], ...], *, owner_id: int,
+    conversation_id: str, source_run_id: str,
+    prior_subject: Mapping[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Certify one freshly read owner actor without relying on answer prose.
+
+    A current bot-plan marker or an already certified subject supplies identity;
+    the current read must independently prove its setup, strategy and bot graph.
+    A collection read and the last row in a trace never select a subject.
+    """
+    if (type(owner_id) is not int or owner_id <= 0
+            or not isinstance(conversation_id, str) or not conversation_id
+            or not isinstance(source_run_id, str) or not source_run_id):
+        return None
+    marked_bot_ids = {
+        marker.get("bot_id")
+        for call in tool_trace if isinstance(call, dict)
+        for marker in [(call.get("result") or {}).get("verified_current_bot_plan")]
+        if isinstance(marker, dict) and marker.get("owner_user_id") == owner_id
+        and type(marker.get("bot_id")) is int and marker["bot_id"] > 0
+    }
+    prior = dict(prior_subject or {})
+    prior_bot_id = prior.get("bot_id") if (
+        prior.get("owner_id") == owner_id
+        and prior.get("subject_origin") == "owner_graph_current"
+        and prior.get("conversation_id") == conversation_id
+        and type(prior.get("bot_id")) is int and prior["bot_id"] > 0
+    ) else None
+    if len(marked_bot_ids) > 1:
+        return None
+    # A fresh server-verified actor wins over a prior actor, including when
+    # both share an asset. The prior identity is only a fallback candidate.
+    bot_id = next(iter(marked_bot_ids), None) if marked_bot_ids else prior_bot_id
+    if bot_id is None:
+        return None
+    focused_calls = [call for call in tool_trace if isinstance(call, dict)
+                     and call.get("name") in {"get_decision_history", "get_active_plan_and_strategy"}
+                     and call.get("status") == "completed"]
+    rows = [row for call in focused_calls
+            for row in (call.get("result") or {}).get("results") or []
+            if isinstance(row, dict) and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict)]
+    current_setups = [row["data"] for row in rows
+                      if row.get("scope") == "read_active_setup"]
+    if (not current_setups or any(type(row.get("setup_id")) is not int
+                                  for row in current_setups)
+            or len({row["setup_id"] for row in current_setups}) != 1):
+        return None
+    bots = [row["data"] for row in rows if row.get("scope") == "read_linked_bot"
+            and row["data"].get("bot_id") == bot_id]
+    if not bots or any(bot != bots[0] for bot in bots):
+        return None
+    bot = bots[0]
+    setup_id, strategy_id = bot.get("setup_id"), bot.get("strategy_id")
+    if (type(setup_id) is not int or setup_id <= 0
+            or type(strategy_id) is not int or strategy_id <= 0
+            or type(bot.get("is_live")) is not bool):
+        return None
+    setups = [row["data"] for row in rows if row.get("scope") == "read_active_setup"
+              and row["data"].get("setup_id") == setup_id]
+    strategies = [row["data"] for row in rows if row.get("scope") == "read_linked_strategy"
+                  and row["data"].get("strategy_id") == strategy_id]
+    if (not setups or any(setup != setups[0] for setup in setups)
+            or not strategies or any(strategy != strategies[0] for strategy in strategies)):
+        return None
+    setup, strategy = setups[0], strategies[0]
+    if (strategy.get("setup_id") != setup_id
+            or not isinstance(setup.get("name"), str) or not setup["name"].strip()
+            or not isinstance(setup.get("symbol"), str) or not setup["symbol"].strip()
+            or not isinstance(setup.get("pair"), str) or not setup["pair"].strip()
+            or setup.get("quote_currency") != setup["pair"].split("/")[-1]
+            or setup["symbol"] != setup["pair"].split("/")[0]):
+        return None
+    for data in (bot, strategy):
+        for key in ("symbol", "pair", "quote_currency", "market_id"):
+            if key in data and data[key] != setup.get(key):
+                return None
+    if prior_bot_id is not None and not marked_bot_ids and any(
+        prior.get(key) != value for key, value in (
+            ("setup_id", setup_id), ("strategy_id", strategy_id),
+            ("symbol", setup["symbol"]), ("pair", setup["pair"]),
+            ("market_id", setup.get("market_id")), ("is_live", bot["is_live"]),
+        )
+    ):
+        return None
+    return {
+        "owner_id": owner_id, "conversation_id": conversation_id,
+        "source_run_id": source_run_id, "subject_origin": "owner_graph_current",
+        "selection_scope": "single",
+        "resolution_origin": "fresh_owner_graph" if marked_bot_ids else "prior_revalidated",
+        "subject_kind": "live_bot" if bot["is_live"] else "paper_bot",
+        "setup_id": setup_id, "strategy_id": strategy_id, "bot_id": bot_id,
+        "name": setup["name"], "symbol": setup["symbol"], "pair": setup["pair"],
+        "quote_currency": setup["quote_currency"], "market_id": setup.get("market_id"),
+        "is_live": bot["is_live"],
+    }
 
 
 def verified_selected_setup_asset(previous: Mapping[str, Any] | None, setup_id: int) -> str | None:

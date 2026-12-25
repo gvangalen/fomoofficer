@@ -601,10 +601,13 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         uses_previous_response: bool = False,
         response_id_reusable: bool = True,
         turn_contract: dict[str, Any] | None = None,
+        read_subject_scope: str | None = None,
     ) -> FinnV2RuntimeContract:
         """Keep the model exchange on the existing owner-bound run contract."""
         if not response_id or not answer.strip():
             raise ValueError("responses_exchange_incomplete")
+        if read_subject_scope not in {None, "broad", "single_candidate", "unresolved", "unchanged"}:
+            raise ValueError("responses_exchange_read_subject_scope_invalid")
         row = await self._required_for_update(run_id)
         if row.user_id != user_id:
             raise RuntimeContractConflictError("responses_exchange_owner_mismatch")
@@ -626,6 +629,7 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
             "uses_previous_response": uses_previous_response,
             "response_id_reusable": response_id_reusable,
             "turn_contract": deepcopy(turn_contract),
+            **({"read_subject_scope": read_subject_scope} if read_subject_scope else {}),
             "conversation_id": row.conversation_id,
             "run_id": row.run_id,
             "supersedes_response_id": supersedes_response_id,

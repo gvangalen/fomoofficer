@@ -273,6 +273,47 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     }
 
 
+async def _owner_visible_turns(orchestrator, run, *, user_id: int, limit: int = 3):
+    """Return bounded displayed dialogue from this owner's preceding runs."""
+    if not run.conversation_id:
+        return (), None
+    turns: list[dict[str, str]] = []
+    latest = None
+    before_created_at, before_run_id = run.created_at, run.id
+    for _ in range(limit):
+        contract = await orchestrator.runtime_contracts.get_preceding_read_turn(
+            conversation_id=run.conversation_id, user_id=user_id,
+            before_created_at=before_created_at, before_run_id=before_run_id,
+        )
+        if contract is None:
+            break
+        prior_run = await orchestrator.runs.get_by_id_for_user(
+            run_id=contract.run_id, user_id=user_id,
+        )
+        if (prior_run is None or prior_run.conversation_id != run.conversation_id
+                or (prior_run.created_at, prior_run.id) >= (before_created_at, before_run_id)):
+            break
+        before_created_at, before_run_id = prior_run.created_at, prior_run.id
+        state = dict(contract.state_json or {})
+        if state.get("terminal_status") not in {
+            "completed", "clarification_required", "unavailable",
+        }:
+            continue
+        answer = dict(state.get("terminal_response") or {}).get("content")
+        if not isinstance(answer, str) or not answer:
+            continue
+        turns[0:0] = [
+            {"role": "user", "text": prior_run.message[:4000]},
+            {"role": "assistant", "text": answer[:4000]},
+        ]
+        if latest is None:
+            latest = {"run_id": prior_run.id, "owner_user_id": user_id,
+                      "conversation_id": run.conversation_id,
+                      "user_message": prior_run.message, "answer": answer,
+                      "terminal_status": state["terminal_status"]}
+    return tuple(turns), latest
+
+
 def _trusted_latest_factual_response(prior_contract, *, user_id: int,
                                       conversation_id: str) -> dict | None:
     """Recover a verified factual read subject without a provider cursor."""
@@ -5579,6 +5620,7 @@ class FinnV2RunService:
                 uses_previous_response=bool(exchange.get("uses_previous_response")),
                 response_id_reusable=False,
                 turn_contract=exchange.get("turn_contract"),
+                read_subject_scope=exchange.get("read_subject_scope"),
             )
             exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
         subject: dict[str, Any] | None = None
@@ -5637,6 +5679,62 @@ class FinnV2RunService:
                         # the last owner-verified setup merely because it omits its
                         # name. An explicit newly read setup takes precedence above.
                         subject = prior_subject
+        if status in {"completed", "clarification_required"} and not data_only_read and run.conversation_id:
+            from backend.services.finn_v2_verified_setup_reference import verified_owner_graph_subject
+            prior_graph = dict((previous_response or {}).get("verified_setup_subject") or {})
+            if ((previous_response or {}).get("run_id") not in (
+                    prior_graph.get("source_run_id"), prior_graph.get("carried_in_run_id"))
+                    or (previous_response or {}).get("owner_user_id") != user_id
+                    or (previous_response or {}).get("conversation_id") != run.conversation_id):
+                prior_graph = {}
+            mentioned_assets = mentioned_catalog_symbols(run.message)
+            trace = tuple(exchange.get("tool_trace") or ())
+            direct_targets = [row["data"].get("setup_id") for call in trace
+                              for row in (call.get("result") or {}).get("results") or []
+                              if isinstance(row, dict) and row.get("scope") == "read_active_setup"
+                              and row.get("status") == "completed"
+                              and isinstance(row.get("data"), dict)]
+            malformed_target = any(type(target) is not int or target <= 0
+                                   for target in direct_targets)
+            direct_ids = {target for target in direct_targets
+                          if type(target) is int and target > 0}
+            from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+            stated_bot_ids = positive_bot_ids(run.message)
+            collection_answer = exchange.get("answer_kind") in {
+                "saved_setup_collection", "saved_confirmation_inventory",
+                "cross_asset_rule_scope", "cross_asset_scope_unresolved",
+            }
+            collection_read = any(call.get("name") == "get_saved_setup_inventory"
+                                  and call.get("status") == "completed" for call in trace)
+            if (exchange.get("read_subject_scope") == "unchanged"
+                    and prior_graph.get("subject_origin") == "owner_graph_current"
+                    and not direct_targets
+                    and (not stated_bot_ids or stated_bot_ids == {prior_graph.get("bot_id")})
+                    and (not mentioned_assets or mentioned_assets == {prior_graph.get("symbol")})):
+                # Identity remains a historical reference, not a fresh value.
+                # The next subject-bearing read must revalidate the owner graph.
+                subject = {**prior_graph, "carried_in_run_id": run_id,
+                           "resolution_origin": "historical_reference"}
+            elif (exchange.get("read_subject_scope") != "single_candidate" or collection_answer
+                    or (collection_read and not direct_ids)
+                    or malformed_target or len(direct_ids) > 1):
+                subject = None
+            else:
+                if (prior_graph and direct_ids and direct_ids != {prior_graph.get("setup_id")}
+                        and isinstance(subject, dict)
+                        and subject.get("setup_id") == prior_graph.get("setup_id")):
+                    subject = None
+                graph_subject = verified_owner_graph_subject(
+                    trace, owner_id=user_id, conversation_id=run.conversation_id,
+                    source_run_id=run_id,
+                    prior_subject=prior_graph if not mentioned_assets else None,
+                )
+                if graph_subject is not None:
+                    subject = graph_subject
+                else:
+                    # A model-selected scope is not an owner-graph identity.
+                    # No old answer prose or ancestor subject can certify it.
+                    subject = None
         await self.runtime_contracts.record_verified_setup_subject(
             run_id=run_id, user_id=user_id, subject=subject,
         )
@@ -6367,19 +6465,32 @@ class FinnV2RunService:
                         locale=locale,
                     ), message
             previous_response = None
+            latest_contract = await orchestrator.runtime_contracts.get_latest_for_conversation(
+                conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
+            ) if conversation_id else None
+            read_facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+            ordinary_read = (read_facts.action_polarity in {"read", "evaluate"}
+                             and not read_facts.financial_execution_intent)
+            preceding_read = (await orchestrator.runtime_contracts.get_preceding_read_turn(
+                conversation_id=conversation_id, user_id=user_id,
+                before_created_at=run.created_at, before_run_id=run_id,
+            ) if ordinary_read and conversation_id
+               and isinstance(getattr(run, "created_at", None), datetime)
+               else None)
+            prior_contract = preceding_read if ordinary_read else latest_contract
             # Keep verified conversation facts across a language switch. Only
-            # the provider continuation belongs to the previous language.
-            if cursor.get("run_id") and cursor.get("response_id"):
-                prior_contract = await orchestrator.runtime_contracts.get_for_run(
-                    run_id=str(cursor["run_id"]),
-                )
+            # the provider continuation belongs to the previous language. A
+            # cursor from an older updated run cannot replace the preceding
+            # owner/conversation turn as the subject of this question.
+            if (prior_contract is not None and cursor.get("run_id") == prior_contract.run_id
+                    and cursor.get("response_id")):
                 previous_response = _trusted_cursor_previous_response(
                     prior_contract, cursor, user_id=user_id,
                     conversation_id=conversation_id, locale=locale,
                 )
-            prior_contract = await orchestrator.runtime_contracts.get_latest_for_conversation(
-                conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
-            ) if conversation_id else None
+            prior_visible_turns = (await _owner_visible_turns(
+                orchestrator, run, user_id=user_id,
+            ))[0] if ordinary_read else ()
             prior_state = dict((prior_contract.state_json or {}) if prior_contract else {})
             if previous_response is None and prior_state.get("terminal_status") in {
                 "unavailable", "clarification_required",
@@ -6424,6 +6535,7 @@ class FinnV2RunService:
                 )
                 if preceding_run is not None and preceding_run.conversation_id == conversation_id:
                     previous_response["user_message"] = preceding_run.message
+                    previous_response["conversation_id"] = conversation_id
                     # A completed, owner-verified prior turn can supply a
                     # previously read report even when it had no setup subject.
                     # The report itself is still re-read through the owner's
@@ -6798,11 +6910,15 @@ class FinnV2RunService:
                 run_id=run_id, phase="selector_started",
             )
             await session.commit()
+        from backend.services.finn_v2_data_only_read import workspace_navigation_hint
         result = await FinnResponsesFrontDoor(
             client=client, session_factory=async_session_factory,
             user_id=user_id, run_id=run_id, model_led_coach=True,
         ).run(
             message=message,
+            prior_visible_turns=prior_visible_turns,
+            workspace_context=workspace_navigation_hint(
+                getattr(run, "workspace_hints_json", None)),
             verified_memory_candidate_text=verified_memory_candidate_text,
             clarification_name=smart_dca_clarification_name,
             workspace_hints=dict(getattr(run, "workspace_hints_json", None) or {}),
@@ -7156,6 +7272,7 @@ class FinnV2RunService:
                 uses_previous_response=result.response.uses_previous_response,
                 response_id_reusable=result.response.response_id_reusable,
                 turn_contract=result.response.turn_contract,
+                read_subject_scope=result.response.read_subject_scope,
             )
             if (
                 guided.get("status") == "collecting"
