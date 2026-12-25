@@ -311,7 +311,7 @@ async def sync_performance(session, user_id: int) -> dict:
         async def batch():
             nonlocal state
             for _ in range(PAGES_PER_SYNC):
-                response = await client.request("account/history", "private", "GET", {
+                response = await client.request("account/history", ["private"], "GET", {
                     "fromDate": int(timestamp(state["start_guard_at"]).timestamp() * 1000),
                     "toDate": int((timestamp(state["end_at"]) + timedelta(seconds=BOUNDARY_SECONDS)).timestamp() * 1000),
                     "page": state["page"], "maxItems": PAGE_SIZE})
@@ -320,7 +320,7 @@ async def sync_performance(session, user_id: int) -> dict:
                     break
         await asyncio.wait_for(batch(), timeout=10)
         if state.get("complete"):
-            staking = await asyncio.wait_for(client.request("stakingBalance", "private", "GET", {}), timeout=3)
+            staking = await asyncio.wait_for(client.request("stakingBalance", ["private"], "GET", {}), timeout=3)
             if not isinstance(staking, list) or len(staking) > 40:
                 raise ValueError("staking_scope_unverified")
             for position in staking:
