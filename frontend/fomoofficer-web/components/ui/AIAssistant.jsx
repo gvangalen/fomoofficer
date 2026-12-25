@@ -20,6 +20,7 @@ import BrandMark from "@/components/ui/BrandMark";
 import { actionButtonStyles } from "@/components/ui/actionButtonStyles";
 import { getAssistantSessionId, trackAssistantEvent } from "@/lib/api/assistantAnalytics";
 import { explicitQuestionPairs, feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnAssetPageSetup, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
+import { diagnosticConsentDenial } from "@/lib/finnDiagnosticStatus";
 import { normalizeTraderProfilePreferences } from "@/lib/traderProfileOptions";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import FinnCommandCenter from "@/components/finn/FinnCommandCenter";
@@ -529,6 +530,7 @@ function AIAssistantContent({
   // receives this state; the server independently checks owner consent.
   const diagnosticLink = searchParams?.get("cfo_diagnostic") === "1";
   const [diagnosticConsent, setDiagnosticConsent] = useState(null);
+  const [diagnosticDenialReason, setDiagnosticDenialReason] = useState(null);
   const diagnosticStreamsRef = useRef(new Set());
   const diagnosticRunIdsRef = useRef(new Set());
   const diagnosticReceiptsRef = useRef(new Set());
@@ -541,6 +543,7 @@ function AIAssistantContent({
 
   useEffect(() => {
     setDiagnosticConsent(null);
+    setDiagnosticDenialReason(null);
     diagnosticStreamsRef.current.clear();
     diagnosticRunIdsRef.current.clear();
     diagnosticReceiptsRef.current.clear();
@@ -1252,6 +1255,7 @@ function AIAssistantContent({
   };
 
   const startNewFinnConversation = async () => {
+    setDiagnosticDenialReason(null);
     sessionRestoreGenerationRef.current += 1;
     // Starting a fresh conversation abandons an unsubmitted feed selection.
     // A later unrelated question must not inherit that item's identity.
@@ -3649,6 +3653,7 @@ function AIAssistantContent({
                   <span>{at("draftCards.diagnosticActive")} </span>
                   <code>{diagnosticConsent.lease_ref}</code>{" "}
                   <button type="button" className="underline" onClick={async () => {
+                    setDiagnosticDenialReason(null);
                     try {
                       await stopFinnLiveDiagnostic();
                       setDiagnosticConsent(null);
@@ -3657,14 +3662,23 @@ function AIAssistantContent({
                 </>
               ) : (
                 <button type="button" className="underline" onClick={async () => {
+                  setDiagnosticDenialReason(null);
                   try {
                     const consent = await consentFinnLiveDiagnostic();
                     if (consent?.status === "armed" && consent?.lease_ref) {
                       setDiagnosticConsent({ lease_ref: consent.lease_ref });
                     } else { showSnackbar(at("draftCards.diagnosticUnavailable"), "warning"); }
-                  } catch { showSnackbar(at("draftCards.diagnosticUnavailable"), "warning"); }
+                  } catch (error) {
+                    setDiagnosticDenialReason(diagnosticConsentDenial(error));
+                    showSnackbar(at("draftCards.diagnosticUnavailable"), "warning");
+                  }
                 }}>{at("draftCards.diagnosticStart")}</button>
               )}
+              {!diagnosticConsent && diagnosticDenialReason ? (
+                <span data-finn-diagnostic-denial={diagnosticDenialReason} className="ml-2">
+                  {diagnosticDenialReason}
+                </span>
+              ) : null}
             </div>
           ) : null}
           <div className="relative group">
