@@ -1,5 +1,5 @@
 {
-  "status": "bounded-sdk-release-accepted-physical-visibility-blocked",
+  "status": "terminal-bounded-sdk-release-accepted-physical-visibility-blocked",
   "coordinator_slot": "owned-by-this-release",
   "base_main": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
   "presentation_head": "fdbea9c7308352f008746ed85dd4146626a936ea",
@@ -77,5 +77,6 @@
   "repair_bounded_qa": "ACCEPTED_BOUNDED_SDK_RELEASE",
   "physical_visibility": "BLOCKED_UNAVAILABLE: cgWindowNotFound",
   "real_broker_financial_acceptance": "UNVERIFIED",
-  "main_deploy_slot": "bounded QA terminal; physical visibility blocked pending normal user action"
+  "main_deploy_slot": "released for explicit coordination",
+  "slot_release_recorded_at_utc": "2026-12-25T12:57:39.022929+00:00"
 }
