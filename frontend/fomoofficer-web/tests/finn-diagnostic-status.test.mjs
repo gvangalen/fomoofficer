@@ -11,6 +11,10 @@ const reasons = [
   "CAPTURE_INACTIVE",
   "CAPTURE_CONFIG_UNAVAILABLE",
   "OWNER_NOT_ELIGIBLE",
+  "OWNER_CLAIMS_UNAVAILABLE",
+  "OWNER_ACCOUNT_UNAVAILABLE",
+  "OWNER_TEST_DOMAIN_UNAVAILABLE",
+  "OWNER_RESERVED",
 ];
 
 test("only bounded, exact consent denials become visible status codes", () => {

@@ -123,6 +123,16 @@ def test_denied_own_consent_reason_preserves_gate_and_private_values(monkeypatch
     assert unavailable.value.detail == {"code": "diagnostic_consent_denied",
                                         "reason": "SESSION_UNAVAILABLE"}
     assert "synthetic private" not in json.dumps(unavailable.value.detail)
+    with pytest.raises(HTTPException) as claims:
+        asyncio.run(api._owner(request, {"id": 7, "role": "admin"}, None,
+                               consent_reason=True))
+    assert claims.value.status_code == 403
+    assert claims.value.detail == {"code": "diagnostic_consent_denied",
+                                   "reason": "OWNER_CLAIMS_UNAVAILABLE"}
+    with pytest.raises(HTTPException) as old_claims:
+        asyncio.run(api._owner(request, {"id": 7, "role": "admin"}, None))
+    assert old_claims.value.status_code == 403
+    assert old_claims.value.detail == "Diagnostic owner unavailable"
 
 
 def test_accepted_own_consent_does_not_run_reason_diagnostic(monkeypatch):
@@ -188,11 +198,27 @@ def test_consent_denial_reason_requires_valid_persisted_owner_before_config(monk
     assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "SESSION_UNAVAILABLE"
     row.revoked_at = None
     row.email = "private-owner@ordinary.com"
-    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_NOT_ELIGIBLE"
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_TEST_DOMAIN_UNAVAILABLE"
     row.email = "private-owner@diagnostic.test"
+    row.email_verified_at = None
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_ACCOUNT_UNAVAILABLE"
+    row.email_verified_at = datetime.now(timezone.utc)
+    row.is_active = False
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_ACCOUNT_UNAVAILABLE"
+    row.is_active = True
+    row.user_id = 8
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "SESSION_UNAVAILABLE"
+    row.user_id = 7
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="")) == "SESSION_UNAVAILABLE"
     monkeypatch.setattr(store, "enabled", lambda: True)
     monkeypatch.setattr(contract, "activation_seconds", lambda: 120)
     monkeypatch.setattr(contract, "recipient_public_key", lambda: None)
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_CONFIG_UNAVAILABLE"
+    monkeypatch.setattr(contract, "recipient_public_key", lambda: b"synthetic-public-key")
+    monkeypatch.setattr(contract, "source_sha", lambda: "a" * 40)
+    monkeypatch.setattr(contract, "excluded_owner_ids", lambda: {7})
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_RESERVED"
+    monkeypatch.setattr(contract, "excluded_owner_ids", lambda: None)
     assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_CONFIG_UNAVAILABLE"
 
 

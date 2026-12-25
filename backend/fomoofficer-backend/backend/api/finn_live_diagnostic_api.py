@@ -66,7 +66,7 @@ async def _owner(request: Request, current_user: dict, db: AsyncSession,
                  *, consent_reason: bool = False) -> tuple[int, str]:
     owner_id = current_user.get("id")
     if type(owner_id) is not int or owner_id <= 0 or current_user.get("role") != "user":
-        raise (_consent_denied(403, "OWNER_NOT_ELIGIBLE") if consent_reason
+        raise (_consent_denied(403, "OWNER_CLAIMS_UNAVAILABLE") if consent_reason
                else HTTPException(403, "Diagnostic owner unavailable"))
     sid = _ordinary_sid(request, owner_id, consent_reason=consent_reason)
     if not await session_active(owner_id=owner_id, session_id=sid):
