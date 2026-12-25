@@ -1,3 +1,13 @@
+# LIVE IMMUTABLE owner-denial/UI3 QA — exact818
+
+Active explicit goal: [own denial diagnosis, then unchanged three ordinary questions](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend818cb9f80469eb30a154edb84b8f932a85494786. PR1812 exactCI51764773591 and mainCI51766803342 all5SUCCESS; main backend10131passed/38existing skips/2864warnings/802.75s first attempt, retry skipped. DefaultAutoDeploy51768630953 and last diagnostic-only activation51768886379 SUCCESS. READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. VerifiedTLS10:17:22.800177Z bothHTTP200/exact818/backendokproduction/build10:15:35Z; remote main818 and no newer applicable deployment pending. [Public proof](../operations/cfo-private-measurement-owner-reasons-20261225/public-activated-818.json).
+
+Existing independent QA is now explicitly assigned one fresh ordinary own UI consent using the existing authorized test USER/selected own AAPL4H Paper bot/strategy and one new empty conversation. Preserve owner/session before the correlated measurement. If denied retain only fixed visible reason and stop questions; if OWNER_RESERVED stop for separate purpose/cohort review, no exclusion change. If armed, ask exact unchanged UI3 once each, export within active lease/SID validity, then stop/revoke as the goal permits. No protected fixture/runner/holdout/14+4, orders, activation, confirmations, settings/profile/feedback or owner substitution. QA alone owns private key/export/decryption/verdict.
+
+Build has performed only deployment identity/availability after release. No coaching, model, tools, actions or admission-policy change, no permanent all-user quality monitor. Previous live OWNER_NOT_ELIGIBLE0/3 and local export blocker remain retained. Main/deploy/profileplanstrategy-write freeze remains reserved through terminal independent follow-up and explicit release. Evidence-only status commits must not create another main deployment.
+
+---
+
 # Owner-denial diagnostic release — merged818, mainCI/deployment pending
 
 PR1812 merged as818cb9f80469eb30a154edb84b8f932a85494786; full treee41337d903222fe0f7f2ccc2dca8648746ab0fee exactly equals tested candidateb6ea3e52e2b5b6836623686c958a8acfab120253. Exact PRCI51764773591 all5SUCCESS, backend10131passed/38existing skips/2864warnings/845.69s first attempt, retry skipped. MainCI51766803342 is active; current public remains10240, no new liveQA. [Active goal](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md).

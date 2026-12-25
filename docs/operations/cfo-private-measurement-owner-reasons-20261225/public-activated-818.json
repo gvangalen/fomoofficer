@@ -1,0 +1,18 @@
+{
+  "expected_sha": "818cb9f80469eb30a154edb84b8f932a85494786",
+  "checked_at_utc": "2026-12-25T10:17:22.800177+00:00",
+  "surfaces": {
+    "backend": {
+      "http_status": 200,
+      "commit_sha": "818cb9f80469eb30a154edb84b8f932a85494786",
+      "build_time": "2026-12-25T10:15:35Z",
+      "status": "ok",
+      "environment": "production"
+    },
+    "frontend": {
+      "http_status": 200,
+      "commit_sha": "818cb9f80469eb30a154edb84b8f932a85494786",
+      "build_time": "2026-12-25T10:15:35Z"
+    }
+  }
+}
