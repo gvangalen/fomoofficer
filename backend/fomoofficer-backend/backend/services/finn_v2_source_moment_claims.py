@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import json
 import re
-from typing import Any
+from typing import Any, Callable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from backend.services.asset_catalog_service import mentioned_catalog_symbols
@@ -181,10 +181,20 @@ def _claimed_moment(text: str) -> tuple[datetime, bool] | None:
     return None
 
 
-def _same_moment(claim: tuple[datetime, bool], observed: datetime) -> bool:
+def _same_moment(claim: tuple[datetime, bool], observed: datetime, *,
+                 observation: Callable[[dict[str, Any]], None] | None = None) -> bool:
     stated, has_seconds = claim
     expected = observed.replace(microsecond=0)
-    return stated == (expected if has_seconds else expected.replace(second=0))
+    rhs = expected if has_seconds else expected.replace(second=0)
+    matched = stated == rhs
+    if observation is not None:
+        try:
+            observation({"claim_utc": stated.isoformat(), "equality_rhs_utc": rhs.isoformat(),
+                         "precision": "second" if has_seconds else "minute", "matched": matched})
+        except Exception:
+            from backend.services.finn_live_diagnostic_sdk import mark_decision_capture_incomplete
+            mark_decision_capture_incomplete()
+    return matched
 
 
 def _observed_clock_source(*, scope: str, field: str, raw: Any,
@@ -369,19 +379,24 @@ def _paper_fill_clock_clause(clause: str, evidence: tuple[dict[str, Any], ...], 
             return False
     observed = _utc(fill.get("executed_at" if event else "execution_recorded_at"))
     claim = _claimed_moment(clause)
+    from backend.services.finn_live_diagnostic_sdk import (
+        decision_capture_active, observe_source_moment,
+    )
+    comparisons = []
+    comparison_observer = comparisons.append if decision_capture_active() else None
     compared = False
     supported = False
     if observed is not None and claim is not None:
         if len(list(_DATED_MOMENT.finditer(clause))) == 1:
             if len(list(_ZONED_CLOCK.finditer(clause))) == 1:
                 compared = True
-                supported = _same_moment(claim, observed)
-    from backend.services.finn_live_diagnostic_sdk import observe_source_moment
+                supported = _same_moment(claim, observed, observation=comparison_observer)
     observe_source_moment(stage=observation_stage, rule="paper_fill_event_or_record_clock",
         outcome="pass" if supported else "reject",
         answer=observation_answer if observation_answer is not None else clause,
         temporal_comparison_performed=compared,
         details_factory=lambda: {
+            "comparisons": tuple(comparisons),
             "claim": {"value": clause[:200], "locator": None,
                       "precision": "second" if claim and claim[1] else "unknown",
                       "zone": "declared_in_claim"},
@@ -1419,9 +1434,15 @@ def score_snapshot_claims_supported(
                 source_moments = [_claimed_moment(match.group(0)) for match in _DATED_MOMENT.finditer(claimed)]
                 source_moments += [(_utc(match.group(0)), True) for match in re.finditer(
                     r"\b20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})", claimed)]
-                if not source_moments or any(not moment or not _same_moment(moment, expected) for moment in source_moments):
+                from backend.services.finn_live_diagnostic_sdk import decision_capture_active
+                comparisons = []
+                comparison_observer = comparisons.append if decision_capture_active() else None
+                if not source_moments or any(not moment or not _same_moment(
+                        moment, expected, observation=comparison_observer)
+                        for moment in source_moments):
                     return reject("score_oldest_source_clock_mismatch",
                         details_factory=lambda: {
+                            "comparisons": tuple(comparisons),
                             "claim": {"value": claimed, "locator": None,
                                       "precision": "unknown", "zone": "declared_in_claim",
                                       "parsed_values": [moment[0].isoformat() if moment and moment[0]
@@ -1433,7 +1454,7 @@ def score_snapshot_claims_supported(
                                 provenance="score_temporality", evidence_ordinal=next(
                                     (i for i, row in enumerate(evidence) if row is item), None)),),
                         },
-                        compared=bool(source_moments and source_moments[0]))
+                        compared=bool(comparisons))
             if not any(moment and _same_moment(moment, expected) for moment in moments):
                 return reject("score_oldest_source_moment_omitted")
     return True
@@ -2021,11 +2042,15 @@ def current_source_moments_supported(
                                   moment for (symbol, _), moment in market_rows.items()
                                   if not symbols or symbol in symbols
                               ]
+                from backend.services.finn_live_diagnostic_sdk import decision_capture_active
+                comparisons = []
+                comparison_observer = comparisons.append if decision_capture_active() else None
                 if claim is None or len(candidates) != 1 or len(symbols) > 1 or not _same_moment(
-                    claim, candidates[0],
+                    claim, candidates[0], observation=comparison_observer,
                 ):
                     return reject("current_quote_source_prose_mismatch",
                         details_factory=lambda: {
+                            "comparisons": tuple(comparisons),
                             "claim": {"value": suffix[:100], "locator": None,
                                       "precision": ("second" if claim[1] else "minute")
                                           if claim else "unknown",
@@ -2037,7 +2062,7 @@ def current_source_moments_supported(
                                 for at in candidates[:8]),
                             "source_candidate_count": len(candidates),
                         },
-                        compared=claim is not None and len(candidates) == 1 and len(symbols) <= 1)
+                        compared=bool(comparisons))
 
     # A concise answer to a latest-price question may consist only of a price,
     # provider and timestamp. It has no "bronmoment" label or asset name to
@@ -2146,16 +2171,39 @@ def current_source_moments_supported(
         prefix = sentence[:mentioned.start()]
         prefix_dates = list(_DATE_ONLY.finditer(prefix))
         prefix_years_supported = len(re.findall(r"\b20\d{2}\b", prefix)) == len(prefix_dates)
+        from backend.services.finn_live_diagnostic_sdk import (
+            decision_capture_active, mark_decision_capture_incomplete,
+        )
+        comparisons = []
+        comparison_observer = comparisons.append if decision_capture_active() else None
+        def record_portfolio_comparison(value):
+            if comparison_observer is None:
+                return
+            if len(comparisons) >= 8:
+                mark_decision_capture_incomplete()
+                return
+            comparison_observer(value)
         # A portfolio read may be stated as a zoned time without repeating
         # today's date. Match that clock to a read from this turn, while a
         # stated date must still match the full source instant.
         def clock_matches_read(clock: re.Match[str]) -> bool:
             for observed in portfolio_moments:
                 local = observed if clock["zone"].upper() == "UTC" else observed.astimezone(_AMSTERDAM)
-                if (local.hour == int(clock["hour"])
+                matched = (local.hour == int(clock["hour"])
                         and local.minute == int(clock["minute"])
                         and (clock["second"] is None or local.second == int(clock["second"]))
-                        and local.tzname() == clock["zone"].upper()):
+                        and local.tzname() == clock["zone"].upper())
+                if comparison_observer is not None:
+                    try:
+                        record_portfolio_comparison({
+                            "kind": "local_clock", "claim": clock.group(0),
+                            "observed_local_input": local.isoformat(),
+                            "precision": "second" if clock["second"] is not None else "minute",
+                            "matched": matched,
+                        })
+                    except Exception:
+                        mark_decision_capture_incomplete()
+                if matched:
                     return True
             return False
 
@@ -2164,7 +2212,8 @@ def current_source_moments_supported(
         )
         prefix_dates_supported = all(
             any(
-                parsed is not None and _same_moment(parsed, observed)
+                parsed is not None and _same_moment(parsed, observed,
+                    observation=record_portfolio_comparison if comparison_observer is not None else None)
                 for observed in portfolio_moments
                 for parsed in (_claimed_moment(f"{date_match.group(0)} {clock.group(0)}"),)
             )
@@ -2174,11 +2223,38 @@ def current_source_moments_supported(
             not portfolio_moments or not clocks_supported
             or not prefix_years_supported or not prefix_dates_supported
             or (claim is not None and not any(
-                _same_moment(claim, observed) for observed in portfolio_moments
+                _same_moment(claim, observed,
+                    observation=record_portfolio_comparison if comparison_observer is not None else None)
+                for observed in portfolio_moments
             ))
             or (claim is None and re.search(r"\b20\d{2}\b", following) is not None)
         ):
-            return reject("portfolio_read_clock_mismatch")
+            return reject("portfolio_read_clock_mismatch",
+                compared=bool(comparisons),
+                details_factory=lambda: {
+                    "comparisons": tuple(comparisons),
+                    "claim": {"value": following[:200], "locator": None,
+                              "parsed_value": claim[0].isoformat() if claim else None,
+                              "precision": "second" if claim and claim[1] else "unknown",
+                              "zone": "declared_in_claim"},
+                    "sources": tuple(_observed_clock_source(
+                        scope="read_portfolio", field=("valuation_as_of" if valuation_claim
+                            and not retrieval_claim else "read_at"), raw=None,
+                        compared=at, provenance="portfolio_clock_aggregate")
+                        for at in portfolio_moments[:8]),
+                    "source_candidate_count": len(portfolio_moments),
+                    "evaluated_predicates": (
+                        {"name": "portfolio_clock_candidates_present",
+                         "result": bool(portfolio_moments)},
+                        {"name": "zoned_clocks_supported", "result": clocks_supported},
+                        {"name": "prefix_years_supported", "result": prefix_years_supported},
+                        {"name": "prefix_dates_supported", "result": prefix_dates_supported},
+                        {"name": "full_claim_comparison",
+                         "result": "not_evaluated" if not (
+                             portfolio_moments and clocks_supported and prefix_years_supported
+                             and prefix_dates_supported and claim is not None) else False},
+                    ),
+                })
     return True
 
 

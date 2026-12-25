@@ -3268,30 +3268,53 @@ def _minimal_read_answer(
         contract = getattr(prepared.response, "turn_contract", None) or {}
         coach = contract.get("coach_evidence_plan") or {}
         assets = positive_catalog_symbol_mentions(message)
+        from backend.services.finn_live_diagnostic_sdk import (
+            decision_capture_active, mark_decision_capture_incomplete, observe_source_moment,
+        )
+        capture_policy = decision_capture_active()
+        evaluated_policy = []
+        def observed_gate(name, value):
+            # The original predicate is evaluated before this call, exactly
+            # once. Only its already computed boolean is copied privately.
+            if capture_policy:
+                try:
+                    if type(value) is not bool:
+                        raise ValueError("diagnostic_policy_predicate_not_boolean")
+                    evaluated_policy.append({"name": name, "result": value})
+                except Exception:
+                    mark_decision_capture_incomplete()
+            return value
         proof = (ordinary_coach_recovery_subject(
             message, contract, current, tool_trace=tuple(prepared.response.tool_trace),
-        ) if len(assets) == 1 and coach and not asks_bot_execution_readback(
+        ) if observed_gate("base.single_asset", len(assets) == 1)
+            and observed_gate("base.coach_present", bool(coach))
+            and observed_gate("base.non_execution_request", not asks_bot_execution_readback(
             message, allow_other_domains=True, include_inflected_past=True,
-        ) else None)
+        )) else None)
         projected = (render_coach_source_fallback(
             asset=next(iter(assets)), topics=tuple(coach.get("topics") or ()),
             evidence=proof[1], question=message, user_time_zone=user_time_zone,
             selected_setup_id=proof[0],
         ) if proof else None)
-        typed_current = bool(projected and current_source_body == projected
-            and not current_owner_source_conflicts(current, question=message)
-            and coach_source_coverage_gap(
+        typed_current = bool(observed_gate("base.projection_present", bool(projected))
+            and observed_gate("base.answer_equals_projection", current_source_body == projected)
+            and observed_gate("base.owner_sources_coherent",
+                not current_owner_source_conflicts(current, question=message))
+            and observed_gate("base.coverage_complete", coach_source_coverage_gap(
                 asset=next(iter(assets)), topics=tuple(coach.get("topics") or ()),
                 evidence=proof[1], answer=projected, question=message,
                 user_time_zone=user_time_zone, selected_setup_id=proof[0],
-            ) is None
-            and portfolio_cost_wording_gap(projected, proof[1]) is None
-            and saved_score_condition_answer_gap(
+            ) is None)
+            and observed_gate("base.portfolio_cost_supported",
+                portfolio_cost_wording_gap(projected, proof[1]) is None)
+            and observed_gate("base.score_condition_supported", saved_score_condition_answer_gap(
                 question=message, answer=projected, evidence=proof[1],
-            ) is None
-            and source_supported(projected, current)
-            and turn_contract_gap(contract, projected, typed_recovery=True) is None)
-        if not typed_current and result.reason == "current_plan_source_resolved":
+            ) is None)
+            and observed_gate("base.source_supported", source_supported(projected, current))
+            and observed_gate("base.turn_contract_supported",
+                turn_contract_gap(contract, projected, typed_recovery=True) is None))
+        if not typed_current and observed_gate("resolved.reason_eligible",
+                result.reason == "current_plan_source_resolved"):
             from backend.services.finn_v2_guided_read_scope import (
                 resolve_current_plan_sources, render_resolved_plan_sources,
             )
@@ -3302,20 +3325,27 @@ def _minimal_read_answer(
             resolved_text = (render_resolved_plan_sources(resolution, user_time_zone=user_time_zone)
                              if resolution and resolution.get("status") == "unique_current_parent" else None)
             typed_current = bool(
-                resolved_text and current_source_body == resolved_text
-                and not current_owner_source_conflicts(current, question=message)
-                and source_supported(resolved_text, current)
-                and FinnResponsesAnswerVerifier._amounts_supported(
-                    answer=resolved_text, message=message, previous_answer="", evidence=current)
-                and FinnResponsesAnswerVerifier._currency_units_supported(
-                    answer=resolved_text, message=message, previous_answer="", evidence=current)
-                and turn_contract_gap(contract, resolved_text, typed_recovery=True) is None
+                observed_gate("resolved.projection_present", bool(resolved_text))
+                and observed_gate("resolved.answer_equals_projection",
+                    current_source_body == resolved_text)
+                and observed_gate("resolved.owner_sources_coherent",
+                    not current_owner_source_conflicts(current, question=message))
+                and observed_gate("resolved.source_supported", source_supported(resolved_text, current))
+                and observed_gate("resolved.amounts_supported",
+                    FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=resolved_text, message=message, previous_answer="", evidence=current))
+                and observed_gate("resolved.units_supported",
+                    FinnResponsesAnswerVerifier._currency_units_supported(
+                        answer=resolved_text, message=message, previous_answer="", evidence=current))
+                and observed_gate("resolved.turn_contract_supported",
+                    turn_contract_gap(contract, resolved_text, typed_recovery=True) is None)
             )
-        if not typed_current and coach and not asks_bot_execution_readback(
-                message, allow_other_domains=True, include_inflected_past=True):
+        if (not typed_current and observed_gate("page.coach_present", bool(coach))
+                and observed_gate("page.non_execution_request", not asks_bot_execution_readback(
+                    message, allow_other_domains=True, include_inflected_past=True))):
             page = _verified_page_bot_render_question(
                 message, prepared.response.tool_trace, owner_user_id)
-            if page:
+            if observed_gate("page.reference_present", bool(page)):
                 page_question, page_bot_id = page
                 setups = [row["data"] for row in current if row.get("scope") == "read_active_setup"
                     and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
@@ -3330,34 +3360,49 @@ def _minimal_read_answer(
                 unique_bot = bots[0] if bots and all(row == bots[0] for row in bots) else None
                 unique_strategy = (strategies[0] if strategies
                     and all(row == strategies[0] for row in strategies) else None)
-                if (unique_setup is not None and unique_bot is not None
-                        and unique_strategy is not None
-                        and not current_owner_source_conflicts(current, question=message)
-                        and unique_bot.get("bot_id") == page_bot_id
-                        and type(unique_setup.get("setup_id")) is int
-                        and unique_setup["setup_id"] > 0
-                        and unique_bot.get("setup_id") == unique_setup["setup_id"]
-                        and unique_strategy.get("setup_id") == unique_setup["setup_id"]
-                        and type(unique_strategy.get("strategy_id")) is int
-                        and unique_strategy["strategy_id"] > 0
-                        and unique_bot.get("strategy_id") == unique_strategy["strategy_id"]
-                        and isinstance(unique_setup.get("symbol"), str)):
+                if (observed_gate("page.unique_setup", unique_setup is not None)
+                        and observed_gate("page.unique_bot", unique_bot is not None)
+                        and observed_gate("page.unique_strategy", unique_strategy is not None)
+                        and observed_gate("page.owner_sources_coherent",
+                            not current_owner_source_conflicts(current, question=message))
+                        and observed_gate("page.bot_matches_reference",
+                            unique_bot.get("bot_id") == page_bot_id)
+                        and observed_gate("page.setup_id_typed", type(unique_setup.get("setup_id")) is int)
+                        and observed_gate("page.setup_id_positive", unique_setup["setup_id"] > 0)
+                        and observed_gate("page.bot_parent_matches",
+                            unique_bot.get("setup_id") == unique_setup["setup_id"])
+                        and observed_gate("page.strategy_parent_matches",
+                            unique_strategy.get("setup_id") == unique_setup["setup_id"])
+                        and observed_gate("page.strategy_id_typed",
+                            type(unique_strategy.get("strategy_id")) is int)
+                        and observed_gate("page.strategy_id_positive", unique_strategy["strategy_id"] > 0)
+                        and observed_gate("page.bot_strategy_matches",
+                            unique_bot.get("strategy_id") == unique_strategy["strategy_id"])
+                        and observed_gate("page.setup_symbol_typed",
+                            isinstance(unique_setup.get("symbol"), str))):
                     page_asset = unique_setup["symbol"].upper()
                     page_projection = render_coach_source_fallback(
                         asset=page_asset, topics=tuple(coach.get("topics") or ()),
                         evidence=current, question=page_question,
                         user_time_zone=user_time_zone)
-                    typed_current = bool(page_projection and current_source_body == page_projection
-                        and not current_owner_source_conflicts(current, question=message)
-                        and coach_source_coverage_gap(
+                    typed_current = bool(observed_gate("page.projection_present", bool(page_projection))
+                        and observed_gate("page.answer_equals_projection",
+                            current_source_body == page_projection)
+                        and observed_gate("page.projected_sources_coherent",
+                            not current_owner_source_conflicts(current, question=message))
+                        and observed_gate("page.coverage_complete", coach_source_coverage_gap(
                             asset=page_asset, topics=tuple(coach.get("topics") or ()),
                             evidence=current, answer=page_projection, question=page_question,
-                            user_time_zone=user_time_zone) is None
-                        and portfolio_cost_wording_gap(page_projection, current) is None
-                        and saved_score_condition_answer_gap(
-                            question=message, answer=page_projection, evidence=current) is None
-                        and source_supported(page_projection, current)
-                        and turn_contract_gap(contract, page_projection, typed_recovery=True) is None)
+                            user_time_zone=user_time_zone) is None)
+                        and observed_gate("page.portfolio_cost_supported",
+                            portfolio_cost_wording_gap(page_projection, current) is None)
+                        and observed_gate("page.score_condition_supported",
+                            saved_score_condition_answer_gap(
+                                question=message, answer=page_projection, evidence=current) is None)
+                        and observed_gate("page.source_supported",
+                            source_supported(page_projection, current))
+                        and observed_gate("page.turn_contract_supported",
+                            turn_contract_gap(contract, page_projection, typed_recovery=True) is None))
         if not typed_current:
             language = str(getattr(prepared, "locale", "nl") or "nl").lower().split("-", 1)[0]
             question = {
@@ -3365,16 +3410,43 @@ def _minimal_read_answer(
                 "en": "Which execution date or execution ID should I check for this bot?",
                 "de": "Welches Ausführungsdatum oder welche Ausführungs-ID soll ich für diesen Bot prüfen?",
             }.get(language, "Which execution date or execution ID should I check for this bot?")
-            from backend.services.finn_live_diagnostic_sdk import observe_source_moment
+            policy_names = (
+                "base.single_asset", "base.coach_present", "base.non_execution_request",
+                "base.projection_present", "base.answer_equals_projection",
+                "base.owner_sources_coherent", "base.coverage_complete",
+                "base.portfolio_cost_supported", "base.score_condition_supported",
+                "base.source_supported", "base.turn_contract_supported",
+                "resolved.reason_eligible", "resolved.projection_present",
+                "resolved.answer_equals_projection", "resolved.owner_sources_coherent",
+                "resolved.source_supported", "resolved.amounts_supported",
+                "resolved.units_supported", "resolved.turn_contract_supported",
+                "page.coach_present", "page.non_execution_request", "page.reference_present",
+                "page.unique_setup", "page.unique_bot", "page.unique_strategy",
+                "page.owner_sources_coherent", "page.bot_matches_reference",
+                "page.setup_id_typed", "page.setup_id_positive", "page.bot_parent_matches",
+                "page.strategy_parent_matches", "page.strategy_id_typed",
+                "page.strategy_id_positive", "page.bot_strategy_matches",
+                "page.setup_symbol_typed", "page.projection_present",
+                "page.answer_equals_projection", "page.projected_sources_coherent",
+                "page.coverage_complete", "page.portfolio_cost_supported",
+                "page.score_condition_supported", "page.source_supported",
+                "page.turn_contract_supported",
+            )
+            def policy_details():
+                seen = {item["name"] for item in evaluated_policy}
+                return {"evaluated_predicates": (
+                    {"name": "source_only_paper_history", "result": True},
+                    {"name": "result_completed", "result": True},
+                    *evaluated_policy,
+                    *({"name": name, "result": "not_evaluated"}
+                      for name in policy_names if name not in seen),
+                    {"name": "typed_current", "result": False},
+                )}
             observe_source_moment(stage="paper_history_policy",
                 rule="policy_gate_no_temporal_comparison", outcome="policy_gate",
                 answer=result.text, output_answer=question,
                 temporal_comparison_performed=False,
-                evaluated_predicates=(
-                    {"name": "source_only_paper_history", "result": True},
-                    {"name": "result_completed", "result": True},
-                    {"name": "typed_current", "result": False},
-                ))
+                details_factory=policy_details)
             result = FinnResponsesVerifiedAnswer(
                 "clarification_required", question, "source_moment_conflicts_with_source", current,
                 clarification={"question": question, "reason": "source_moment_conflicts_with_source", "choices": []},

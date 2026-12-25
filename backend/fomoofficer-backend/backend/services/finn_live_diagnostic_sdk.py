@@ -271,12 +271,23 @@ def observe_decision(event: dict[str, Any]) -> None:
             buffer.incomplete = "capture_incomplete"
 
 
+def decision_capture_active() -> bool:
+    return _CURRENT.get() is not None
+
+
+def mark_decision_capture_incomplete() -> None:
+    buffer = _CURRENT.get()
+    if buffer is not None:
+        buffer.incomplete = "capture_incomplete"
+
+
 def observe_source_moment(*, stage: str, rule: str, outcome: str,
                           answer: str, temporal_comparison_performed: bool | None,
                           output_answer: str | None = None,
                           claim: dict[str, Any] | None = None,
                           sources: tuple[dict[str, Any], ...] = (),
                           source_candidate_count: int | None = None,
+                          comparisons: tuple[dict[str, Any], ...] = (),
                           evaluated_predicates: tuple[dict[str, Any], ...] = (),
                           details_factory: Callable[[], dict[str, Any]] | None = None) -> None:
     """Fingerprint an already evaluated source decision in the private buffer."""
@@ -289,13 +300,14 @@ def observe_source_moment(*, stage: str, rule: str, outcome: str,
             claim = details.get("claim", claim)
             sources = tuple(details.get("sources", sources))
             source_candidate_count = details.get("source_candidate_count", source_candidate_count)
+            comparisons = tuple(details.get("comparisons", comparisons))
             evaluated_predicates = tuple(details.get("evaluated_predicates", evaluated_predicates))
         if stage not in {"source_check", "verifier_prior_score", "verifier_current",
                          "typed_recovery", "paper_history_policy"}:
             raise ValueError("diagnostic_decision_stage_invalid")
         if outcome not in {"pass", "reject", "policy_gate"}:
             raise ValueError("diagnostic_decision_outcome_invalid")
-        if len(sources) > 8 or len(evaluated_predicates) > 24:
+        if len(sources) > 8 or len(comparisons) > 8 or len(evaluated_predicates) > 48:
             raise ValueError("diagnostic_decision_over_budget")
         candidate_count = len(sources) if source_candidate_count is None else source_candidate_count
         if type(candidate_count) is not int or candidate_count < len(sources):
@@ -315,6 +327,7 @@ def observe_source_moment(*, stage: str, rule: str, outcome: str,
             "claim": claim, "sources": sources,
             "source_candidate_count": candidate_count,
             "sources_truncated": candidate_count > len(sources),
+            "comparisons": comparisons,
             "evaluated_predicates": evaluated_predicates,
         })
     except Exception:

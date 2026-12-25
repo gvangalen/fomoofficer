@@ -50,14 +50,22 @@ def _source_moment_output_observed(projection: dict[str, Any],
                                    decisions: list[dict[str, Any]]) -> bool:
     """Only exact output links can complete this private measurement."""
     terminal = projection.get("terminal") or {}
-    published = (terminal.get("projection") or {}).get("response") or {}
+    contract_projection = terminal.get("projection") or {}
+    published = contract_projection.get("response") or {}
     if not isinstance(published, dict):
         return False
     uncertainty = published.get("uncertainty") or []
     if not isinstance(uncertainty, list):
         return False
-    if "source_moment_conflicts_with_source" not in uncertainty:
+    source_reason = "source_moment_conflicts_with_source"
+    reported_reasons = (contract_projection.get("terminal_reason"),
+                        contract_projection.get("error_code"),
+                        (contract_projection.get("clarification") or {}).get("reason"))
+    if source_reason not in uncertainty and source_reason not in reported_reasons:
         return True
+    if source_reason not in uncertainty or any(
+            reason not in {None, source_reason} for reason in reported_reasons):
+        return False
     content = published.get("content")
     if not isinstance(content, str):
         return False

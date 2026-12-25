@@ -70,6 +70,63 @@ def test_observation_detail_failure_never_changes_existing_comparator(monkeypatc
     assert buffer.call_count == 0
 
 
+def test_observation_does_not_repeat_clock_comparison(monkeypatch):
+    from backend.services import finn_v2_source_moment_claims as claims
+
+    evidence = ({"scope": "read_market_snapshot", "status": "completed", "data": {
+        "symbol": "ETH", "quote_currency": "EUR", "price": 3000,
+        "source_observed_at_utc": "2026-11-15T09:02:06+00:00",
+    }},)
+    answer = "Het actuele ETH/EUR-koersbronmoment is 15 november 2026 om 09:59 CET."
+    original = claims._same_moment
+    counts = []
+
+    def counted(*args, **kwargs):
+        counts[-1] += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(claims, "_same_moment", counted)
+    counts.append(0)
+    assert not claims.current_source_moments_supported(answer, evidence)
+    counts.append(0)
+    with capture_calls(_buffer()):
+        assert not claims.current_source_moments_supported(answer, evidence)
+    assert counts == [1, 1]
+    assert counts[0] == counts[1]
+
+
+def test_original_paper_policy_predicate_exception_propagates_once(monkeypatch):
+    from backend.services import finn_v2_coach_evidence_plan as plan
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.tests.test_cfo_runtime_parent_regressions import prepared_read
+
+    fixture = json.loads((Path(__file__).parent / "fixtures" /
+                          "cfo_wrong_zone_public_answers.json").read_text())
+    case = next(row for row in fixture["cases"]
+                if row["id"] == "historical_link_paper_ledger_clock")
+    question = "Wat betekent mijn BTC-setup en Paper-bot nu? Lees alleen."
+    calls = []
+
+    def original_predicate(*_args, **_kwargs):
+        calls.append("called")
+        raise LookupError("synthetic original predicate exception")
+
+    monkeypatch.setattr(plan, "ordinary_coach_recovery_subject", original_predicate)
+    for mode in ("off", "on"):
+        prepared = prepared_read(question, "Zichtbaar antwoord.", case["tool_trace"])
+        prepared.response.turn_contract = {"coach_evidence_plan": {"topics": ["setup", "bot"]}}
+        before = len(calls)
+        with pytest.raises(LookupError, match="synthetic original predicate exception"):
+            if mode == "on":
+                with capture_calls(_buffer()):
+                    _minimal_read_answer(message=question, prepared=prepared,
+                        owner_user_id=7, conversation_id="synthetic-conversation")
+            else:
+                _minimal_read_answer(message=question, prepared=prepared,
+                    owner_user_id=7, conversation_id="synthetic-conversation")
+        assert len(calls) == before + 1
+
+
 def test_prior_score_mismatch_records_existing_snapshot_operand():
     from backend.tests.test_cfo_score_temporality import score_evidence
 
@@ -129,6 +186,53 @@ def test_bot_decision_clock_mismatch_and_unbound_paper_clock_are_distinct():
     assert buffer.decision_events[0]["rule"] == "paper_fill_clause_rejected"
     assert buffer.decision_events[0]["temporal_comparison_performed"] is False
     assert buffer.decision_events[0]["sources"] == []
+
+
+def test_portfolio_read_clock_mismatch_carries_evaluated_read_candidate():
+    evidence = ({"scope": "read_portfolio", "status": "completed", "data": {
+        "read_at": "2026-11-16T09:00:40+00:00",
+    }},)
+    answer = "De Paper-portefeuille is gelezen op 16 november 2026 om 20:00:40 CET."
+    buffer = _buffer()
+    with capture_calls(buffer):
+        assert not current_source_moments_supported(answer, evidence)
+    event = next(event for event in buffer.decision_events
+                 if event["rule"] == "portfolio_read_clock_mismatch")
+    assert event["temporal_comparison_performed"] is True
+    assert event["sources"][0]["field"] == "read_at"
+    assert event["sources"][0]["compared_value"] == "2026-11-16T09:00:40+00:00"
+    assert event["claim"]["parsed_value"] == "2026-11-16T19:00:40+00:00"
+    assert event["evaluated_predicates"][1] == {
+        "name": "zoned_clocks_supported", "result": False}
+    assert event["comparisons"] == [{
+        "kind": "local_clock", "claim": "20:00:40 CET",
+        "observed_local_input": "2026-11-16T10:00:40+01:00",
+        "precision": "second", "matched": False,
+    }]
+
+
+@pytest.mark.parametrize(("claim", "rhs", "precision"), (
+    ("15 november 2026 om 10:03 CET", "2026-11-15T09:02:00+00:00", "minute"),
+    ("15 november 2026 om 10:02:07 CET", "2026-11-15T09:02:06+00:00", "second"),
+))
+def test_original_comparator_exposes_used_precision_rhs_not_microsecond_input(
+        claim, rhs, precision):
+    evidence = ({"scope": "read_market_snapshot", "status": "completed", "data": {
+        "symbol": "ETH", "quote_currency": "EUR", "price": 3000,
+        "source_observed_at_utc": "2026-11-15T09:02:06.697558+00:00",
+    }},)
+    answer = "Het actuele ETH/EUR-koersbronmoment is " + claim + "."
+    buffer = _buffer()
+    with capture_calls(buffer):
+        assert not current_source_moments_supported(answer, evidence)
+    event = next(event for event in buffer.decision_events
+                 if event["rule"] == "current_quote_source_prose_mismatch")
+    assert event["sources"][0]["compared_value"] == "2026-11-15T09:02:06.697558+00:00"
+    assert event["comparisons"] == [{
+        "claim_utc": "2026-11-15T09:03:00+00:00" if precision == "minute"
+                     else "2026-11-15T09:02:07+00:00",
+        "equality_rhs_utc": rhs, "precision": precision, "matched": False,
+    }]
 
 
 def test_typed_paper_fill_compares_event_clock_without_certifying_legacy_zone():
@@ -199,6 +303,12 @@ def test_paper_history_policy_has_no_invented_clock_pair(capture_mode, monkeypat
         assert policy[0]["rule"] == "policy_gate_no_temporal_comparison"
         assert policy[0]["temporal_comparison_performed"] is False
         assert policy[0]["sources"] == [] and policy[0]["claim"] is None
+        predicates = {item["name"]: item["result"]
+                      for item in policy[0]["evaluated_predicates"]}
+        assert predicates["base.single_asset"] is False
+        assert predicates["base.coach_present"] == "not_evaluated"
+        assert predicates["base.projection_present"] is False
+        assert predicates["page.coach_present"] is False
         assert policy[0]["output_answer_sha256"] == hashlib.sha256(actual.text.encode()).hexdigest()
         assert buffer.incomplete is None
     elif capture_mode in {"failure", "overflow"}:
@@ -290,6 +400,15 @@ def test_source_moment_terminal_requires_existing_output_link_and_actual_decisio
     assert _source_moment_output_observed(projection, [policy])
     assert not _source_moment_output_observed(projection, [
         {**policy, "output_answer_sha256": "0" * 64}])
+    missing_uncertainty = {"terminal": {"projection": {
+        "terminal_reason": "source_moment_conflicts_with_source",
+        "response": {"content": output, "uncertainty": []}}}}
+    assert not _source_moment_output_observed(missing_uncertainty, [policy])
+    inconsistent = {"terminal": {"projection": {
+        "terminal_reason": "different_reason",
+        "response": {"content": output,
+                     "uncertainty": ["source_moment_conflicts_with_source"]}}}}
+    assert not _source_moment_output_observed(inconsistent, [policy])
 
     candidate = hashlib.sha256(b"rejected candidate").hexdigest()
     compared = {"decision_order": 1, "stage": "verifier_current",
