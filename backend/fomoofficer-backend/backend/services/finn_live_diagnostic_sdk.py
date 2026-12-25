@@ -330,6 +330,25 @@ def paper_policy_order_since(checkpoint: int | None, *, output_answer: str) -> i
         return None
 
 
+def verifier_return_order_since(checkpoint: int | None, *, output_answer: str) -> int | None:
+    """Find one verifier return produced by this call, never a prior equal fallback."""
+    buffer = _CURRENT.get()
+    if buffer is None or checkpoint is None:
+        return None
+    try:
+        digest = hashlib.sha256(output_answer.encode("utf-8")).hexdigest()
+        matches = [event["decision_order"] for event in buffer.decision_events[checkpoint:]
+                   if event.get("stage") in {"verifier_prior_score", "verifier_current"}
+                   and event.get("outcome") == "reject"
+                   and event.get("output_answer_sha256") == digest
+                   and {"name": "verifier_return_unavailable", "result": True}
+                       in (event.get("evaluated_predicates") or [])]
+        return matches[0] if len(matches) == 1 else None
+    except Exception:
+        buffer.incomplete = "capture_incomplete"
+        return None
+
+
 def observe_source_moment(*, stage: str, rule: str, outcome: str,
                           answer: str, temporal_comparison_performed: bool | None,
                           output_answer: str | None = None,

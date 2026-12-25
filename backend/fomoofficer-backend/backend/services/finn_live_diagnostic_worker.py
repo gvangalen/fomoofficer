@@ -95,6 +95,29 @@ def _source_moment_output_observed(projection: dict[str, Any],
                    and policy.get("outcome") == "policy_gate"
                    and policy.get("output_answer_sha256") == source.get("answer_sha256")
                    for policy in decisions)
+    def selected_verifier_source(selection: dict[str, Any]) -> bool:
+        return_order = selection.get("source_decision_order")
+        if type(return_order) is not int:
+            return False
+        returned = next((row for row in decisions
+                         if row.get("decision_order") == return_order), None)
+        if (returned is None or return_order >= selection.get("decision_order", 0)
+                or returned.get("output_answer_sha256") != digest
+                or returned.get("stage") not in {"verifier_prior_score", "verifier_current"}
+                or returned.get("outcome") != "reject"
+                or {"name": "verifier_return_unavailable", "result": True} not in (
+                    returned.get("evaluated_predicates") or [])
+                or type(returned.get("source_decision_order")) is not int):
+            return False
+        source_order = returned["source_decision_order"]
+        return any(prior.get("decision_order") == source_order
+                   and source_order < return_order
+                   and prior.get("stage") == returned.get("stage")
+                   and prior.get("answer_sha256") == returned.get("answer_sha256")
+                   and prior.get("outcome") == "reject"
+                   and prior.get("temporal_comparison_performed") is True
+                   and prior.get("comparisons")
+                   for prior in decisions)
     for event in decisions:
         if event.get("output_answer_sha256") != digest:
             continue
@@ -103,20 +126,10 @@ def _source_moment_output_observed(projection: dict[str, Any],
                 and event.get("outcome") == "policy_gate"
                 and selected_paper_source(event)):
             return True
-        if event.get("stage") not in {"verifier_prior_score", "verifier_current"}:
-            continue
-        if {"name": "verifier_return_unavailable", "result": True} not in (
-                event.get("evaluated_predicates") or []):
-            continue
-        if any(prior.get("decision_order") == event.get("source_decision_order")
-               and isinstance(event.get("source_decision_order"), int)
-               and prior.get("decision_order", 0) < event.get("decision_order", 0)
-               and prior.get("stage") == event.get("stage")
-               and prior.get("answer_sha256") == event.get("answer_sha256")
-               and prior.get("outcome") == "reject"
-               and prior.get("temporal_comparison_performed") is True
-               and prior.get("comparisons")
-               for prior in decisions):
+        if (event.get("stage") == "terminal_selection"
+                and event.get("rule") == "selected_verifier_return"
+                and event.get("outcome") == "policy_gate"
+                and selected_verifier_source(event)):
             return True
     return False
 

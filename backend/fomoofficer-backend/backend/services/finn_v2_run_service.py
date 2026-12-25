@@ -9344,10 +9344,13 @@ class FinnV2RunService:
                                     )
                                     await session.commit()
                         from backend.services.finn_live_diagnostic_sdk import (
-                            decision_checkpoint, paper_policy_order_since, observe_source_moment,
+                            decision_checkpoint, paper_policy_order_since,
+                            verifier_return_order_since, observe_source_moment,
                         )
                         policy_candidate_answer = None
                         policy_candidate_order = None
+                        verifier_candidate_answer = None
+                        verifier_candidate_order = None
                         if prepared.proposal_analysis is None:
                             responses_stage_started = monotonic()
                             logger.info(
@@ -9407,6 +9410,7 @@ class FinnV2RunService:
                                         )
                                         await session.commit()
                             else:
+                                verifier_checkpoint = decision_checkpoint()
                                 answer = await FinnResponsesAnswerVerifier(client=openai_client.async_client).verify(
                                     message=_responses_verifier_message(
                                         run_message=run.message, prepared_message=message,
@@ -9417,6 +9421,12 @@ class FinnV2RunService:
                                     locale=prepared.locale,
                                     user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                                 )
+                                if (answer.status == "unavailable"
+                                        and answer.reason == "source_moment_conflicts_with_source"):
+                                    verifier_candidate_order = verifier_return_order_since(
+                                        verifier_checkpoint, output_answer=answer.text)
+                                    if verifier_candidate_order is not None:
+                                        verifier_candidate_answer = answer
                             logger.info(
                                 "FINN Responses verification completed in %.2fs status=%s reason=%s",
                                 monotonic() - responses_stage_started,
@@ -9451,6 +9461,8 @@ class FinnV2RunService:
                             ):
                                 policy_candidate_answer = None
                                 policy_candidate_order = None
+                                verifier_candidate_answer = None
+                                verifier_candidate_order = None
                                 prepared, message = await cls.prepare_responses_turn(
                                     run_id=run_id, user_id=user_id,
                                     selector_started=selector_started,
@@ -9512,6 +9524,7 @@ class FinnV2RunService:
                                             )
                                             await session.commit()
                                 else:
+                                    verifier_checkpoint = decision_checkpoint()
                                     answer = await FinnResponsesAnswerVerifier(client=openai_client.async_client).verify(
                                         message=_responses_verifier_message(
                                             run_message=run.message, prepared_message=message,
@@ -9522,6 +9535,12 @@ class FinnV2RunService:
                                         locale=prepared.locale,
                                         user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                                     )
+                                    if (answer.status == "unavailable"
+                                            and answer.reason == "source_moment_conflicts_with_source"):
+                                        verifier_candidate_order = verifier_return_order_since(
+                                            verifier_checkpoint, output_answer=answer.text)
+                                        if verifier_candidate_order is not None:
+                                            verifier_candidate_answer = answer
                         else:
                             answer = None
                     if answer is not None:
@@ -9542,6 +9561,12 @@ class FinnV2RunService:
                                 answer=answer.text, output_answer=answer.text,
                                 temporal_comparison_performed=False,
                                 source_decision_order=policy_candidate_order)
+                        if answer is verifier_candidate_answer and verifier_candidate_order is not None:
+                            observe_source_moment(stage="terminal_selection",
+                                rule="selected_verifier_return", outcome="policy_gate",
+                                answer=answer.text, output_answer=answer.text,
+                                temporal_comparison_performed=None,
+                                source_decision_order=verifier_candidate_order)
                         nominated_memory = None
                         if (
                             answer.status == "completed"

@@ -521,21 +521,37 @@ def test_source_moment_terminal_requires_existing_output_link_and_actual_decisio
                 "source_decision_order": 1,
                 "evaluated_predicates": [{"name": "verifier_return_unavailable", "result": True}],
                 "temporal_comparison_performed": None}
-    assert _source_moment_output_observed(projection, [compared, returned])
+    verifier_selection = {"decision_order": 3, "stage": "terminal_selection",
+                          "rule": "selected_verifier_return", "outcome": "policy_gate",
+                          "output_answer_sha256": digest, "source_decision_order": 2}
+    assert not _source_moment_output_observed(projection, [compared, returned])
+    assert _source_moment_output_observed(projection, [
+        compared, returned, verifier_selection])
     assert not _source_moment_output_observed(projection, [returned])
     assert not _source_moment_output_observed(projection, [
-        {**compared, "temporal_comparison_performed": None}, returned])
+        {**compared, "temporal_comparison_performed": None}, returned,
+        verifier_selection])
     assert not _source_moment_output_observed(projection, [
-        {**compared, "comparisons": []}, returned])
+        {**compared, "comparisons": []}, returned, verifier_selection])
     # A previous identical answer and stage may have used different evidence.
     # Only the decision inside this verifier invocation may certify its return.
     assert not _source_moment_output_observed(projection, [
-        compared, {**returned, "decision_order": 3, "source_decision_order": None}])
+        compared, {**returned, "decision_order": 3, "source_decision_order": None},
+        {**verifier_selection, "decision_order": 4, "source_decision_order": 3}])
+    # The old linked fallback is insufficient if a later same-text return was
+    # actually selected but has no concrete comparison of its own.
+    unlinked_later = {**returned, "decision_order": 4, "source_decision_order": None}
+    assert not _source_moment_output_observed(projection, [
+        compared, returned, unlinked_later])
+    assert not _source_moment_output_observed(projection, [
+        compared, returned, unlinked_later,
+        {**verifier_selection, "decision_order": 5, "source_decision_order": 4}])
 
 
 def test_verifier_checkpoint_never_reuses_previous_identical_answer_decision():
     from backend.services.finn_live_diagnostic_sdk import (
-        decision_checkpoint, concrete_decision_order_since, observe_source_moment,
+        decision_checkpoint, concrete_decision_order_since,
+        verifier_return_order_since, observe_source_moment,
     )
 
     buffer = _buffer()
@@ -548,11 +564,22 @@ def test_verifier_checkpoint_never_reuses_previous_identical_answer_decision():
                           "precision": "minute", "matched": False},))
         assert concrete_decision_order_since(first, stage="verifier_current",
                                              answer=answer) == 1
+        fallback = "Welke bron wil je opnieuw laten controleren?"
+        observe_source_moment(stage="verifier_current", rule="source_clock_mismatch",
+            outcome="reject", answer=answer, output_answer=fallback,
+            temporal_comparison_performed=None, source_decision_order=1,
+            evaluated_predicates=({"name": "verifier_return_unavailable", "result": True},))
+        assert verifier_return_order_since(first, output_answer=fallback) == 2
         second = decision_checkpoint()
         observe_source_moment(stage="verifier_current", rule="unobserved_rule",
             outcome="reject", answer=answer, temporal_comparison_performed=None)
         assert concrete_decision_order_since(second, stage="verifier_current",
                                              answer=answer) is None
+        observe_source_moment(stage="verifier_current", rule="unobserved_rule",
+            outcome="reject", answer=answer, output_answer=fallback,
+            temporal_comparison_performed=None,
+            evaluated_predicates=({"name": "verifier_return_unavailable", "result": True},))
+        assert verifier_return_order_since(second, output_answer=fallback) == 4
 
 
 def test_paper_policy_checkpoint_selects_only_latest_invocation():
