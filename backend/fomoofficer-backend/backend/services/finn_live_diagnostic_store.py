@@ -313,6 +313,51 @@ async def session_active(*, owner_id: int, session_id: str) -> bool:
         )
 
 
+async def consent_denial_reason(*, owner_id: int, session_id: str) -> str:
+    """Classify a denied own-consent without granting or exposing SID details.
+
+    The admission decision remains ``session_active``. This extra read runs
+    only after its denial and never supplies an alternative allow decision.
+    """
+    from sqlalchemy import select
+    from backend.infrastructure.database import async_session_factory
+    from backend.infrastructure.models import AuthRefreshSession, User
+    from backend.services.finn_live_diagnostic_contract import (
+        TEST_ADDRESS, activation_seconds, excluded_owner_ids,
+        recipient_public_key, source_sha,
+    )
+
+    if type(owner_id) is not int or owner_id <= 0 or not isinstance(session_id, str) or not session_id:
+        return "SESSION_UNAVAILABLE"
+    async with async_session_factory() as session:
+        result = await session.execute(
+            select(AuthRefreshSession.user_id, AuthRefreshSession.revoked_at,
+                   AuthRefreshSession.rotated_at, AuthRefreshSession.expires_at,
+                   User.role, User.is_active, User.email_verified_at, User.email)
+            .join(User, User.id == AuthRefreshSession.user_id)
+            .where(AuthRefreshSession.jti == session_id,
+                   AuthRefreshSession.user_id == owner_id)
+        )
+        row = result.one_or_none()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if (row is None or row.user_id != owner_id or row.revoked_at is not None
+            or row.rotated_at is not None or row.expires_at is None
+            or row.expires_at <= now):
+        return "SESSION_UNAVAILABLE"
+    if (row.role != "user" or row.is_active is not True
+            or row.email_verified_at is None or not isinstance(row.email, str)
+            or TEST_ADDRESS.search(row.email) is None):
+        return "OWNER_NOT_ELIGIBLE"
+    if not enabled() or activation_seconds() <= 0:
+        return "CAPTURE_INACTIVE"
+    excluded = excluded_owner_ids()
+    if (recipient_public_key() is None or source_sha() is None or excluded is None):
+        return "CAPTURE_CONFIG_UNAVAILABLE"
+    if owner_id in excluded:
+        return "OWNER_NOT_ELIGIBLE"
+    return "SESSION_UNAVAILABLE"
+
+
 async def append_event(event: dict[str, Any], *, owner_id: int,
                        conversation_id: str, run_id: str, lease_id: str) -> bool:
     if not enabled():
