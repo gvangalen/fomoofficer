@@ -1,0 +1,16 @@
+{
+  "source_sha": "c1b7556be16f132cbf8e1271145c65dc2e356101",
+  "result": "failed_incomplete_source_moment_decision_unobserved",
+  "sdk_call_count": 3,
+  "encrypted_events": 10,
+  "decision_batches": 1,
+  "decision_observations": 1,
+  "fixed_policy_gate_observed": true,
+  "terminal_selection_observed": false,
+  "terminal_status": "clarification_required",
+  "capture_status": "incomplete",
+  "runtime_feature_parity": "trade_review_all_matches_existing_production",
+  "causal_gap": "Policy output can be transformed into a same-reason partial clarification inside _minimal_read_answer before its return. Call-boundary hash-only lookup cannot bind the original policy event to the returned selected result.",
+  "product_source_changed": false,
+  "retained": true
+}

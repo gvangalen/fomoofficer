@@ -1,3 +1,13 @@
+# Source-moment observer — one frozen draft candidate, final local gates pending
+
+Active goal: [actual source decision and unchanged ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive production/remote base is peer7ed15e8d782405ed69335b4de22e9abf3415e1e0; peer explicitly released its terminal slot, now reserved for this observer release and agreed independent UI3. No new main merge, deployment, consent or questions yet.
+
+Final application source3944ad8a14be630f1f95c682934a9712a39d241b has independent scopedQA26 and Security/Architecture42 clear, Build823 adjacent passes. Actual private causal edges cover evaluated clock pairs, policy-with-no-clock, policy→partial-return, and selected verifier/policy→published output. Old same-text attempts cannot certify the selected answer. Unsupported branches stay incomplete. No coach/provider/tool/source-choice/decision/output/action change. Peer broker/client/mobile/Ops/workflows preserved exactly7ed.
+
+One draft candidate is prepared for exact CI while the final full local backend and fresh real-worker18 matrix finish; fresh encrypted worker decision proof remains required. [Measured local state and retained failures](../operations/cfo-source-moment-measurement-20261225/local-gates.json) distinguish prior passes from the final source and attempt5 attribution failure. No merge/deploy until all required local gates plus exact CI pass. Same ordinary testUSER login readiness is independently verified; no consent/question executed. Production QA remains independent and limited to the exact three questions, not a protected runner or coaching repair.
+
+---
+
 # Source-moment decision observability — isolated local preparation
 
 Explicit new user goal: [measure the missing source-moment decision, then unchanged live UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Local base is peer definitive merged7f2d23f397c92cb57f3a7f153a72bd491d39b6e6. Its ongoing main/deploy/QA slot remains peer-owned until explicit terminal release. No new source pin, PR, deploy or QA from this task yet. Read-only source analysis finds both temporal comparators and the Paper-history policy path can publish source_moment_conflicts_with_source; the observer must record the actual path, not infer a comparison from the reason alone.

@@ -2,7 +2,7 @@
 
 Explicit user request: after the ongoing coordinated release, make the missing source-moment comparison observable and have independent QA repeat the same three ordinary live questions, without changing coach logic.
 
-Base is definitive merged peer main7f2d23f397c92cb57f3a7f153a72bd491d39b6e6, whose release/QA slot remains peer-owned until explicit terminal handoff. Work is isolated and local; no main merge/deploy or new production QA before that handoff and final integration/gates.
+Definitive peer main7ed15e8d782405ed69335b4de22e9abf3415e1e0 is integrated locally. The peer release/QA handoff is terminal and its slot explicitly released; this task now reserves main/deploy through its own terminal independent UI3 and explicit handoff. No merge/deploy or production QA before final local gates, exact CI and final public identity.
 
 Previous immutable8a8 UI3 measurement completed3/3 but content was NOT_ACCEPTED1/3. Turn2 relevant model answer was replaced with clarification_required/source_moment_conflicts_with_source and an unrelated execution-date/ID question. The actual compared moment pair and rule were absent, so verifier correctness was unknown. Retain the prior report672d8cf22e32113c277cc87d07881ca826eeed4052c4d941f615a796c68c8226 and appendix109a539f0f31bf0674512d317040e7e8cadce393ead7e0dc6b0c38d7286756d7. Turn3 broad asset-null inventory issue remains deliberately unfixed.
 
