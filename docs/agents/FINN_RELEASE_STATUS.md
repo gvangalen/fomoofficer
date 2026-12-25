@@ -1,3 +1,15 @@
+# LIVE IMMUTABLE VISIBLE-STATUS / UI3 QA — exact10240
+
+Explicit active goal: [visible admission status, then same ordinary UI3](../operations/cfo-private-measurement-visible-status-20261225/goal.md). Final remote main/backend/frontend10240c8cb1ec0f9f7ccbdcb3181db30829354229. ExactPRCI51755876131/mainCI51758214792 all five SUCCESS; defaultAutoDeploy51759706358 SUCCESS; LAST applicable diagnostic-only manualAutoDeploy51760197161 SUCCESS, READcanaryfalse and pinned LIVErecipient20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Later workflow_run51760197510 is skipped/non-deploying; no applicable deployment pending.
+
+VerifiedTLS2026-12-25T09:08:53.144367Z bothpublicHTTP200/exact10240, backendokproduction/build09:07:03Z; remote main matches. Local actualDOM/sources/export/frontendgates are independently/scoped cleared; backend/coach/admission unchanged8a157908 retains exactsource prior gates. This is diagnostic observability, not an already proven live-cause fix or general CFO coaching acceptance.
+
+Same independent QA now assigned one own normal UIconsent attempt. Open/reload a fresh normal page so the current deployed UI is actually loaded; public operator chunk6573-5e63452b03cbf0a7.js and shared reason chunk8111-e9c5c6129539c5b9.js identify the reviewed export. Recheck existing authorized normal USER and own visible AAPL Paper bot/4H plan. No silent owner/session switch before the correlated measurement. If denied, read only the fixed visible data-finn-diagnostic-denial/text and hand back category/time; do not read redacted logs or infer HTTPstatus from a code. Pause questions pending a concrete evidence-based next step. If armed, complete exactly all three questions once in one new conversation with realDOMreceipts and private ciphertext-only export within lease/SIDvalidity, then stop/logout/revoke. Privatekey/decryption/export are QA-owned; Root does not invoke them.
+
+No protected fixture/holdout/14+4, orders, activation, confirmations, settings or feedback writes. Preserve prior failures. Fourstages graded individually, technical/content verdict separate; text inequality alone is not a semantic defect. Main/deploy/profileplanstrategy writes remain frozen through terminal QA and explicit release. The permanent all-user AI-admin monitor is not implemented by this goal; this is its temporary measurement foundation only.
+
+---
+
 # Default live10240 — diagnostic activation pending
 
 Exactmain/backend/frontend10240c8cb1ec0f9f7ccbdcb3181db30829354229. PRCI51755876131/mainCI51758214792 all five SUCCESS; mainbackend10130 passed/38 existing skips/2864warnings/658.08s first attempt, retry skipped. LAST defaultAutoDeploy51759706358 SUCCESS (earlier51758719059 skipped is not the gate). VerifiedTLS09:06:18.391908Z bothpublicHTTP200/exactSHA/backendokproduction/build09:03:04Z. Same-SHA diagnostic-only Operations activation51760197161 requested, READcanaryfalse and same pinned LIVErecipient. Final activation/publicidentity/no pending deployment required before independentQA. No new consent/question has occurred on10240 yet.
