@@ -1,0 +1,69 @@
+{
+  "frontend_gates": [
+    {
+      "gate": "typecheck",
+      "exit_code": 0
+    },
+    {
+      "gate": "lint:i18n",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:i18n",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:commands",
+      "exit_code": 0
+    },
+    {
+      "gate": "test:proposals",
+      "exit_code": 0
+    },
+    {
+      "gate": "audit:high",
+      "exit_code": 0
+    },
+    {
+      "gate": "build",
+      "exit_code": 0
+    }
+  ],
+  "corrected_production_build": {
+    "exit_code": 0,
+    "env": {
+      "NEXT_PUBLIC_API_BASE_URL": "https://fomoofficer.com"
+    },
+    "sha256": "eefc1a2d7360e05a415d5e352c858aaaed933a83762f6464e4c97ec68735b928"
+  },
+  "worker_action_matrix": {
+    "source_sha": "cdf58eb48d2c6b41e074806cbdf6c97bf4861f39",
+    "sha256": "4091b76a29c914a50c30ef1b6722690a494f177b5e459597f2eb6706b8397dca",
+    "summary": {
+      "artifact_version": "finn_v2.local_action_matrix.v1",
+      "broker_orders": 0,
+      "complete": true,
+      "contracts_failed": 0,
+      "contracts_passed": 18,
+      "contracts_total": 18,
+      "live_bot_count": 0,
+      "live_trading_calls": 0,
+      "production_connections": 0,
+      "synthetic_local_only": true
+    },
+    "exit_code": 0,
+    "own_services_stopped": true
+  },
+  "backend_full_suite": {
+    "source_sha": "d33c0942d",
+    "passed": 10133,
+    "skipped_existing": 35,
+    "warnings": 2864,
+    "seconds": 542.83,
+    "exit_code": 0,
+    "log_sha256": "62c53674dc4d832d9466377306a3d39567254a95c485f6c721301876f3309870",
+    "later_change": "one additional test only, source-equivalent runtime; owning21 rerun required and exact-headCI pending"
+  },
+  "runtime_source_delta_after_worker_proof": "NONE",
+  "private_live_cause": "UNKNOWN"
+}
