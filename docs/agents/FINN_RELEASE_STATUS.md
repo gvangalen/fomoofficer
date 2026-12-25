@@ -1,3 +1,13 @@
+# LIVE IMMUTABLE diagnostic namespace/UI3 QA — exact8a8
+
+Active explicit goal: [diagnostic domain correction and same ordinary UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/backend/frontend8a8227c5f6391d087cb41603e811f12f06b4b07e. PR1813 exactCI51771300636 and mainCI51772977126 all5SUCCESS; main backend10163passed/38existing skips/2864warnings/703.51s first attempt, retry skipped. DefaultAutoDeploy51774456719 and latest diagnostic-onlyactivation51774763991 SUCCESS. READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. VerifiedTLS11:05:46.084780Z bothHTTP200/exact8a8/backendokproduction/build11:03:51Z; remote main8a8, no newer applicable deployment pending. [Public proof](../operations/cfo-private-measurement-test-domains-20261225/public-activated-8a8.json).
+
+Existing independent QA is explicitly assigned one fresh ordinary own UI consent using the existing authorized test USER/visibly selected own AAPL4H Paper bot/strategy and one new empty conversation. Preserve owner/session before the correlated measurement. If denied retain fixed visible reason and stop questions; no blind retries or protected binding search. If armed, ask exact unchanged UI3 once each, export within active lease/SIDvalidity, then stop/revoke as applicable. No protected fixture/runner/holdout/14+4, orders, activation, confirmations, settings/profile/feedback/account-data or owner substitution. QA alone owns private key/export/decryption/verdict.
+
+Build has performed only deployment identity/availability after release. This release intentionally expands only diagnostic reserved-example namespace eligibility, leaving other auth/config/SID/lease guards and all destructive policies unchanged. No coach/model/tools/actions or permanent all-user quality monitor. Previous818 denial0/3 and corrected namespace evidence remain retained. Main/deploy/profileplanstrategy-writefreeze stays reserved through terminal independent follow-up and explicit release. Evidence-only status commits must not create another main deployment.
+
+---
+
 # Diagnostic test-domain release — merged8a8, mainCI/deployment pending
 
 PR1813 merged as8a8227c5f6391d087cb41603e811f12f06b4b07e. Entiremain tree5a0617f0856ac8c7782d75098826c1bff0dd18e9 equals tested candidateff26880e02f2618304a9f1e2e705dd04d00401d3. ExactPRCI51771300636 all5SUCCESS, backend10163passed/38existing skips/2864warnings/737.23s first attempt, retry skipped. MainCI/defaultdeploy/diagnostic-onlyactivation/publicidentity pending; current public818, no new liveQA. [Active goal](../operations/cfo-private-measurement-test-domains-20261225/goal.md).
