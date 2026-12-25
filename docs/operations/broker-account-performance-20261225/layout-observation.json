@@ -1,0 +1,13 @@
+{
+  "source": "6ae320cdcb2953970b6fe9ae4812481cbb550bd5",
+  "kind": "synthetic server-rendered real desktop component with fake provider/auth transport",
+  "production_account_data": false,
+  "native_or_live_acceptance": false,
+  "small_frame_client_width": 300,
+  "small_frame_scroll_width": 300,
+  "detail_left": 16,
+  "detail_right": 284,
+  "detail_width": 268,
+  "desktop_four_columns_visually_fit": true,
+  "preview_initial_missing_css_corrected_in_artifact_only": true
+}
