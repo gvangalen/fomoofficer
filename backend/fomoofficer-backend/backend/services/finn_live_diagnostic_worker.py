@@ -70,20 +70,38 @@ def _source_moment_output_observed(projection: dict[str, Any],
     if not isinstance(content, str):
         return False
     digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    def selected_paper_source(selection: dict[str, Any]) -> bool:
+        order = selection.get("source_decision_order")
+        if type(order) is not int:
+            return False
+        source = next((row for row in decisions if row.get("decision_order") == order), None)
+        if (source is None or order >= selection.get("decision_order", 0)
+                or source.get("output_answer_sha256") != digest):
+            return False
+        if (source.get("stage") == "paper_history_policy"
+                and source.get("rule") == "policy_gate_no_temporal_comparison"
+                and source.get("outcome") == "policy_gate"):
+            return True
+        if (source.get("stage") != "paper_history_partial"
+                or source.get("rule") != "partial_current_facts"
+                or source.get("outcome") != "policy_gate"
+                or type(source.get("source_decision_order")) is not int):
+            return False
+        policy_order = source["source_decision_order"]
+        return any(policy.get("decision_order") == policy_order
+                   and policy_order < order
+                   and policy.get("stage") == "paper_history_policy"
+                   and policy.get("rule") == "policy_gate_no_temporal_comparison"
+                   and policy.get("outcome") == "policy_gate"
+                   and policy.get("output_answer_sha256") == source.get("answer_sha256")
+                   for policy in decisions)
     for event in decisions:
         if event.get("output_answer_sha256") != digest:
             continue
         if (event.get("stage") == "terminal_selection"
                 and event.get("rule") == "selected_paper_history_policy"
                 and event.get("outcome") == "policy_gate"
-                and type(event.get("source_decision_order")) is int
-                and any(prior.get("decision_order") == event["source_decision_order"]
-                        and prior.get("decision_order", 0) < event.get("decision_order", 0)
-                        and prior.get("stage") == "paper_history_policy"
-                        and prior.get("rule") == "policy_gate_no_temporal_comparison"
-                        and prior.get("outcome") == "policy_gate"
-                        and prior.get("output_answer_sha256") == digest
-                        for prior in decisions)):
+                and selected_paper_source(event)):
             return True
         if event.get("stage") not in {"verifier_prior_score", "verifier_current"}:
             continue

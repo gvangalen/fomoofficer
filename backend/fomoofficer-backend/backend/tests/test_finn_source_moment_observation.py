@@ -353,6 +353,44 @@ def test_paper_history_policy_has_no_invented_clock_pair(capture_mode, monkeypat
         assert not buffer.decision_events
 
 
+def test_real_paper_policy_partial_return_keeps_original_answer_and_private_chain():
+    from backend.services.finn_live_diagnostic_sdk import (
+        decision_checkpoint, paper_policy_order_since,
+    )
+    from backend.services.finn_v2_run_service import _minimal_read_answer
+    from backend.tests.test_cfo_runtime_parent_regressions import prepared_read
+
+    fixture = json.loads((Path(__file__).parent / "fixtures" /
+                          "cfo_wrong_zone_public_answers.json").read_text())
+    case = next(row for row in fixture["cases"]
+                if row["id"] == "historical_link_paper_ledger_clock")
+    prepared = prepared_read(case["question"], "Dat gebeurde rond het middaguur.",
+                             case["tool_trace"])
+    kwargs = {"message": case["question"], "prepared": prepared, "owner_user_id": 7,
+              "conversation_id": "synthetic-conversation",
+              "user_time_zone": "Europe/Amsterdam"}
+    original = _minimal_read_answer(**kwargs)
+    buffer = _buffer()
+    with capture_calls(buffer):
+        checkpoint = decision_checkpoint()
+        measured = _minimal_read_answer(**kwargs)
+        selected_order = paper_policy_order_since(checkpoint,
+                                                  output_answer=measured.text)
+    assert (measured.status, measured.reason, measured.text) == (
+        original.status, original.reason, original.text)
+    assert measured.rejection_details["partial_current_facts"] is True
+    policy = next(event for event in buffer.decision_events
+                  if event["stage"] == "paper_history_policy")
+    partial = next(event for event in buffer.decision_events
+                   if event["stage"] == "paper_history_partial")
+    assert policy["output_answer_sha256"] != hashlib.sha256(measured.text.encode()).hexdigest()
+    assert partial["source_decision_order"] == policy["decision_order"]
+    assert partial["answer_sha256"] == policy["output_answer_sha256"]
+    assert partial["output_answer_sha256"] == hashlib.sha256(measured.text.encode()).hexdigest()
+    assert selected_order == partial["decision_order"]
+    assert buffer.incomplete is None
+
+
 @pytest.mark.parametrize("batch_store_ok", (True, False))
 def test_decision_batch_uses_existing_owner_bound_private_flush(batch_store_ok, monkeypatch):
     from backend.services import finn_live_diagnostic_store as store
@@ -455,6 +493,21 @@ def test_source_moment_terminal_requires_existing_output_link_and_actual_decisio
     assert not _source_moment_output_observed(projection, [earlier, later])
     assert _source_moment_output_observed(projection, [
         earlier, later, {**selection, "decision_order": 3, "source_decision_order": 2}])
+    original_digest = hashlib.sha256(b"original fixed policy question").hexdigest()
+    transformed_policy = {**policy, "output_answer_sha256": original_digest}
+    partial = {"decision_order": 2, "stage": "paper_history_partial",
+               "rule": "partial_current_facts", "outcome": "policy_gate",
+               "answer_sha256": original_digest, "output_answer_sha256": digest,
+               "source_decision_order": 1}
+    selected_partial = {**selection, "decision_order": 3,
+                        "source_decision_order": 2}
+    assert not _source_moment_output_observed(projection, [transformed_policy, partial])
+    assert _source_moment_output_observed(projection, [
+        transformed_policy, partial, selected_partial])
+    assert not _source_moment_output_observed(projection, [
+        transformed_policy, {**partial, "answer_sha256": "0" * 64}, selected_partial])
+    assert not _source_moment_output_observed(projection, [
+        transformed_policy, partial, {**selected_partial, "source_decision_order": 1}])
 
     candidate = hashlib.sha256(b"rejected candidate").hexdigest()
     compared = {"decision_order": 1, "stage": "verifier_current",
@@ -523,6 +576,11 @@ def test_paper_policy_checkpoint_selects_only_latest_invocation():
             answer="tweede kandidaat", output_answer=text,
             temporal_comparison_performed=False)
         assert paper_policy_order_since(second, output_answer=text) == 2
+        transformed = "Gedeeltelijke bronfeiten; welke uitvoering bedoel je?"
+        observe_source_moment(stage="paper_history_partial", rule="partial_current_facts",
+            outcome="policy_gate", answer=text, output_answer=transformed,
+            temporal_comparison_performed=False, source_decision_order=2)
+        assert paper_policy_order_since(second, output_answer=transformed) == 3
 
 
 @pytest.mark.parametrize("capture_mode", ("off", "on", "failure", "overflow"))

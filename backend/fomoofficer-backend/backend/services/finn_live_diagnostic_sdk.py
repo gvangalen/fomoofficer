@@ -308,11 +308,22 @@ def paper_policy_order_since(checkpoint: int | None, *, output_answer: str) -> i
         return None
     try:
         digest = hashlib.sha256(output_answer.encode("utf-8")).hexdigest()
-        matches = [event["decision_order"] for event in buffer.decision_events[checkpoint:]
-                   if event.get("stage") == "paper_history_policy"
-                   and event.get("rule") == "policy_gate_no_temporal_comparison"
-                   and event.get("outcome") == "policy_gate"
+        scoped = buffer.decision_events[checkpoint:]
+        policies = {event["decision_order"]: event for event in scoped
+                    if event.get("stage") == "paper_history_policy"
+                    and event.get("rule") == "policy_gate_no_temporal_comparison"
+                    and event.get("outcome") == "policy_gate"}
+        matches = [event["decision_order"] for event in scoped
+                   if event.get("decision_order") in policies
                    and event.get("output_answer_sha256") == digest]
+        matches.extend(event["decision_order"] for event in scoped
+                       if event.get("stage") == "paper_history_partial"
+                       and event.get("rule") == "partial_current_facts"
+                       and event.get("outcome") == "policy_gate"
+                       and event.get("output_answer_sha256") == digest
+                       and type(event.get("source_decision_order")) is int
+                       and event["source_decision_order"] in policies
+                       and event["source_decision_order"] < event["decision_order"])
         return matches[0] if len(matches) == 1 else None
     except Exception:
         buffer.incomplete = "capture_incomplete"
@@ -342,7 +353,8 @@ def observe_source_moment(*, stage: str, rule: str, outcome: str,
             comparisons = tuple(details.get("comparisons", comparisons))
             evaluated_predicates = tuple(details.get("evaluated_predicates", evaluated_predicates))
         if stage not in {"source_check", "verifier_prior_score", "verifier_current",
-                         "typed_recovery", "paper_history_policy", "terminal_selection"}:
+                         "typed_recovery", "paper_history_policy", "paper_history_partial",
+                         "terminal_selection"}:
             raise ValueError("diagnostic_decision_stage_invalid")
         if outcome not in {"pass", "reject", "policy_gate"}:
             raise ValueError("diagnostic_decision_outcome_invalid")

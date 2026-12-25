@@ -2813,6 +2813,10 @@ def _minimal_read_answer(
                     if isinstance(row, dict))
                 for call in prepared.response.tool_trace)
     )
+    from backend.services.finn_live_diagnostic_sdk import (
+        decision_checkpoint, paper_policy_order_since, observe_source_moment,
+    )
+    paper_policy_order = None
     # A decision-only question can be answered from the named bot's own
     # latest decision even when the owner history bundle also contains fills.
     # The incidental fill is not an execution claim about this decision.
@@ -3442,11 +3446,14 @@ def _minimal_read_answer(
                       for name in policy_names if name not in seen),
                     {"name": "typed_current", "result": False},
                 )}
+            policy_checkpoint = decision_checkpoint()
             observe_source_moment(stage="paper_history_policy",
                 rule="policy_gate_no_temporal_comparison", outcome="policy_gate",
                 answer=result.text, output_answer=question,
                 temporal_comparison_performed=False,
                 details_factory=policy_details)
+            paper_policy_order = paper_policy_order_since(
+                policy_checkpoint, output_answer=question)
             result = FinnResponsesVerifiedAnswer(
                 "clarification_required", question, "source_moment_conflicts_with_source", current,
                 clarification={"question": question, "reason": "source_moment_conflicts_with_source", "choices": []},
@@ -3603,11 +3610,22 @@ def _minimal_read_answer(
     gap = turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True)
     # A missing relationship stays incomplete, never a completed answer.
     # Persist exactly the visible clarification and preserve the rejection.
-    return finalize(replace(result, status="clarification_required", text=text,
+    partial_result = finalize(replace(result, status="clarification_required", text=text,
         clarification={**(result.clarification or {}), "question": text,
                        "reason": result.reason, "choices": (result.clarification or {}).get("choices", [])},
         rejection_details={**(result.rejection_details or {}), "partial_current_facts": True,
                            "unresolved_turn_contract": gap}))
+    if (paper_policy_order is not None
+            and result.reason == "source_moment_conflicts_with_source"
+            and partial_result.status == "clarification_required"
+            and partial_result.reason == result.reason
+            and partial_result.text == text):
+        observe_source_moment(stage="paper_history_partial",
+            rule="partial_current_facts", outcome="policy_gate",
+            answer=result.text, output_answer=partial_result.text,
+            temporal_comparison_performed=False,
+            source_decision_order=paper_policy_order)
+    return partial_result
 
 
 def _checked_minimal_read_answer(
