@@ -129,11 +129,19 @@ function LoginPageContent() {
             <p className="mt-7 max-w-[350px] text-base leading-7 text-slate-300">{copy.coachDescription}</p>
             <div className="mt-14 max-w-[470px] rounded-2xl border border-blue-300/20 bg-blue-300/5 p-5">
               <div className="flex items-center justify-between gap-3 border-b border-blue-300/20 pb-4">
-                <span className="flex items-center gap-2 text-sm font-semibold"><BrandMark className="h-7 w-7 rounded-md bg-blue-300/15 p-1 text-white" />{copy.sampleTitle}</span>
-                <span className="rounded-md bg-blue-300/15 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-blue-100">{copy.sampleBadge}</span>
+                <span className="flex min-w-0 items-center gap-2 text-sm font-semibold"><BrandMark className="h-7 w-7 rounded-md bg-blue-300/15 p-1 text-white" />{copy.sampleTitle}</span>
+                <span className="shrink-0 rounded-md bg-blue-300/15 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-blue-100">{copy.sampleBadge}</span>
               </div>
-              <div className="mt-4 flex justify-between gap-3 text-sm text-slate-300"><span>{copy.sampleRule}</span><strong className="whitespace-nowrap text-white">{copy.sampleScore}</strong></div>
-              <p className="mt-5 text-sm font-semibold text-blue-100"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#a8baff]" />{copy.sampleOutcome}</p>
+              <div className="mt-4 space-y-3">
+                <div className="ml-8 rounded-2xl rounded-br-md bg-blue-300/15 px-4 py-3">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-blue-200">{copy.sampleUserLabel}</p>
+                  <p className="text-sm leading-relaxed text-white">{copy.sampleUserMessage}</p>
+                </div>
+                <div className="mr-3 rounded-2xl rounded-bl-md border border-blue-200/15 bg-slate-950/20 px-4 py-3">
+                  <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-blue-200">{copy.sampleCoachLabel}</p>
+                  <p className="text-sm leading-relaxed text-slate-100">{copy.sampleCoachMessage}</p>
+                </div>
+              </div>
             </div>
           </div>
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[-80px] h-72 w-80 rotate-[-54deg] border border-blue-300/10" />
