@@ -15,7 +15,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.fomoofficer.app",
-      "buildNumber": "7",
+      "buildNumber": "8",
       "supportsTablet": true,
       "infoPlist": {
         "UISupportedInterfaceOrientations~ipad": [
