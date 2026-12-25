@@ -74,7 +74,7 @@ def setup_provider(monkeypatch, start, end, *, on_history=None, staking=None, fa
     class Client:
         async def request(self,path,api,method,params):
             calls.append((path,api,method,params))
-            assert api=='private' and method=='GET'
+            assert api==['private'] and method=='GET'
             if path=='stakingBalance':return [] if staking is None else staking
             assert path=='account/history'
             if fail:raise RuntimeError('PRIVATE-PROVIDER-ERROR '+fail)
@@ -287,4 +287,39 @@ def test_pg_uncertain_opening_recovers_to_next_verified_baseline_and_discloses_n
             result=await service.sync_performance(db,1)
             assert result['status']=='ready' and result['start_at']==later.isoformat()
             assert result['opening_equity_eur']==1200 and result['result_eur']==400
+    run(case)
+
+
+def test_pg_real_ccxt_request_signing_reaches_history_and_staking(monkeypatch):
+    """Use the locked SDK, replacing only HTTP and the settled balance feed."""
+    import ccxt.async_support as ccxt
+    from urllib.parse import urlparse, parse_qs
+
+    async def case(sessions, start, end):
+        setup_provider(monkeypatch, start, end)
+        fixture_client = await service.ExchangeService.get_client()
+        client = ccxt.bitvavo({"apiKey": "local-placeholder-key", "secret": "local-placeholder-secret"})
+        requests = []
+
+        async def http(url, method='GET', headers=None, body=None):
+            route = urlparse(url)
+            assert route.scheme == 'https' and route.netloc == 'api.bitvavo.com'
+            assert method == 'GET' and body is None
+            assert all(name in headers for name in ['BITVAVO-ACCESS-KEY', 'BITVAVO-ACCESS-SIGNATURE', 'BITVAVO-ACCESS-TIMESTAMP'])
+            path = route.path.removeprefix('/v2/')
+            params = {name: int(values[0]) for name, values in parse_qs(route.query).items()}
+            requests.append(path)
+            return await fixture_client.request(path, ['private'], method, params)
+
+        async def factory(*args):
+            return client
+
+        monkeypatch.setattr(client, 'fetch', http)
+        monkeypatch.setattr(client, 'fetch_balance', fixture_client.fetch_balance)
+        monkeypatch.setattr(service.ExchangeService, 'get_client', factory)
+        async with sessions() as db:
+            result = await service.sync_performance(db, 1)
+            assert result['status'] == 'ready' and result['result_eur'] == 200
+            assert result['coverage_complete'] is True
+        assert requests == ['account/history', 'stakingBalance']
     run(case)

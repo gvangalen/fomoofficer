@@ -1,0 +1,28 @@
+{
+  "source": "834757c31c9c581f3c99759ade0819e4da97ea87",
+  "baseline_live": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+  "ccxt_version": "4.5.98",
+  "offline_sign_checks": {
+    "account/history": {
+      "old_string_category": "ExchangeError",
+      "list_category": "GET with expected auth headers"
+    },
+    "stakingBalance": {
+      "old_string_category": "ExchangeError",
+      "list_category": "GET with expected auth headers"
+    }
+  },
+  "focused_tests": {
+    "passed": 69,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 2.64,
+    "postgres_port": 55438,
+    "log_sha256": "d5f8786087ae759c420c21b1db29c5676e95e5f0d7322d25cd6ae48ddcbea231"
+  },
+  "source_hashes": {
+    "backend/fomoofficer-backend/backend/services/broker_account_performance_service.py": "75afa92603b7ad6f258340337a9c896802d53f93a63b2f5e4d1fa0517ae44564",
+    "backend/fomoofficer-backend/backend/tests/test_broker_account_performance_postgres.py": "0e0e90fba90792731bc5efb9cd0849521733ea0c6365621ef0d62ca2aea223f5"
+  },
+  "other_surfaces_unchanged": true
+}
