@@ -1,3 +1,11 @@
+# Active private-measurement admission investigation — no source change
+
+Explicit user goal: [admission diagnosis and same three ordinary live questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Main remains32185f0db83076e3bdbe48ca9ebf2f7961e3463d. Prior exactCI/defaultdeploy/activation succeeded, but QA was terminal BLOCKED before consent (0/3 questions), reportsha eecfd0ecc830881c033dcedd1209a5ec68afca1e201b5982a138a149155a728a. Actual server reason remains unknown. The previous grant has elapsed; no new live call or source patch yet. Main/deployslot is available and reserved for this diagnostic task, peer release idle.
+
+Build prepares only source/configuration investigation and a fresh same-SHA bounded Ops activation; independent QA prepares one normal self-consent HTTP status/body observation. No auth, cohort or exclusion weakening; no protected fixture/private ID access by Build. Coach logic unchanged. Do not substitute current generic UI message for a proven cause. Current QA has not started production testing.
+
+---
+
 # Active diagnostic-only release — complete local gates, CI/deploy pending
 
 Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). No coaching, prompt, model, tool, question-selection, feedback or answer-template repair belongs to this batch. The coordinated base is definitive main295aa0ad49149ba05252a28995bdde9d7f0c7c50 (PR1806); its mobile/Portfolio source and evidence are retained. The integrated backend tree be3b8e9d799758424c4ba0b2291af7713e85acab is identical to independently source-cleared and locally tested322eb6546. One diagnostic release candidate is being prepared; no new deployment or live question has occurred.
