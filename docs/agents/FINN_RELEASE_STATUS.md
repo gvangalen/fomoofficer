@@ -1,3 +1,11 @@
+# Fresh live admission failure retained — capture-only source diagnosis underway
+
+Independent QA on freshly activated32185: consent click2026-12-25T07:28:30.473Z, correlated fetchAuth console07:28:31.318Z, HTTP403 fixed body Diagnostic session unavailable. No lease,0/3 questions, no provider/export/action. [Terminal report](../operations/cfo-private-measurement-admission-20261225/fresh-consent-403-qa.md), SHA25618cada497f54d9fe78edec87b1d5d84c700358033d9225b4f7fe7c0312de1d56. Concrete subcondition remains unknown; source shows ordinary-SID or combined session/eligibility refusal before start_lease. No protected-boundary inference or stale-log substitution.
+
+The explicit user request to diagnose/fix admission remains active. Build prepares a minimal capture-only stable rejection-category contract while preserving all current allow/reject guards, statuses, roles, owner/session/source/key/TTL/exclusion rules. No coach/provider/question/action change. Independent Security reviews the design; exact source and applicable gates required before a new candidate/deploy. No new official QA is active, no blind live retry. Main/deployslot remains reserved for this authorized investigation.
+
+---
+
 # LIVE SAME-SHA ADMISSION/UI3 QA — immutable32185
 
 Fresh diagnostic-only AutoDeploy51746942946 SUCCESS on unchanged main32185f0db83076e3bdbe48ca9ebf2f7961e3463d, READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Existing exactCI51663434881/mainCI51665952478 and defaultdeploy51667803438 SUCCESS; no newer applicable deployment pending. VerifiedTLS07:27:30.501326Z backend/frontend both200/exact32185, productionok/build07:25:42Z; remote main matches.
