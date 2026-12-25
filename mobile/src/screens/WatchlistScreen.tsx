@@ -134,17 +134,17 @@ export function WatchlistScreen() {
   const [indicatorActionRow, setIndicatorActionRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
   const [indicatorDetailRow, setIndicatorDetailRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
   const [indicatorRemoveRow, setIndicatorRemoveRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
   const [indicatorManagerCategory, setIndicatorManagerCategory] = useState<keyof AnalysisPeriods | null>(null);
   const [periods, setPeriods] = useState<AnalysisPeriods>({ market: 'day', macro: 'day', technical: 'day' });
@@ -377,7 +377,7 @@ export function WatchlistScreen() {
   async function openIndicatorDetail(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     await triggerHaptic('selection');
@@ -387,7 +387,7 @@ export function WatchlistScreen() {
   async function openIndicatorActions(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     await triggerHaptic('selection');
     setIndicatorActionRow(item);
@@ -396,7 +396,7 @@ export function WatchlistScreen() {
   async function askFinnAboutIndicator(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     setIndicatorDetailRow(null);
@@ -412,7 +412,7 @@ export function WatchlistScreen() {
   function promptHideIndicator(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     setIndicatorDetailRow(null);
@@ -1207,7 +1207,6 @@ function AnalysisEvidenceGrid({ asset }: { asset: MobileOverviewAsset }) {
             <Text style={styles.evidenceLabel}>{section.label}</Text>
             <StatusChip compact label={String(section.score)} tone={section.tone} />
           </View>
-          <Text style={[styles.evidenceText, { color: colors.textMuted }]}>{section.summary}</Text>
         </View>
       ))}
     </View>
@@ -1230,23 +1229,23 @@ function AnalysisEvidenceSections({
   onHideIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void;
   workspaceAsset?: WorkspaceAssetResponse;
   onAskFinnIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorActions: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorDetail: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onManageIndicators?: (category: keyof AnalysisPeriods) => void;
   periods: AnalysisPeriods;
@@ -1309,29 +1308,29 @@ function AnalysisEvidenceSectionCard({
   onHideIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void;
   onAskFinnIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorActions: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorDetail: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   section: {
     key: string;
     title: string;
     score: number | null;
     summary: string;
-    rows: Array<{ observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone }>;
+    rows: Array<{ rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone }>;
   };
 }) {
   const { appearance, language } = useAppPreferences();
@@ -1359,10 +1358,9 @@ function AnalysisEvidenceSectionCard({
         <Feather color={colors.textDim} name={expanded ? "chevron-up" : "chevron-down"} size={16} />
       </Pressable>
 
-      <Text style={[styles.evidenceSectionSummary, { color: colors.textMuted }]}>{section.summary}</Text>
 
       <View style={{ display: expanded ? 'flex' : 'none' }}>
-      {exactPair ? <Text style={{ color: colors.textDim, marginVertical: 12 }}>{language === 'nl' ? 'Actuele metingen · score op dagbasis. Open een indicator voor het verloop per dag, week, maand of kwartaal.' : 'Current readings · daily score. Open an indicator to choose its history period.'}</Text> : <AnalysisPeriodControl value={period} onChange={onPeriodChange} />}
+      {!exactPair ? <AnalysisPeriodControl value={period} onChange={onPeriodChange} /> : null}
       {onManageIndicators ? <Pressable accessibilityRole="button" onPress={onManageIndicators} style={{ minHeight: 44, justifyContent: 'center', marginBottom: 8 }}><Text style={{ color: colors.accent, fontWeight: '700' }}>{language === 'nl' ? '+ Indicatoren toevoegen of aanpassen' : '+ Add or configure indicators'}</Text></Pressable> : null}
       <View style={[styles.evidenceTable, { borderColor: colors.borderSubtle }]}>
         {visibleRows.length === 0 ? (
@@ -1420,7 +1418,7 @@ function AnalysisEvidenceSectionCard({
                 </View>
               </View>
               <Text style={[styles.evidenceMobileValue, { color: colors.text }]}>{row.value}</Text>
-              <Text style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}>{row.assessment}</Text>
+              {row.rawScore === null ? <Text style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}>{row.assessment}</Text> : null}
               <View style={styles.evidenceMobileBottom}>
                 <StatusChip compact wrap label={row.development} tone={row.tone} />
               </View>
@@ -1455,7 +1453,7 @@ function IndicatorDetailSheet({
   item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   };
   symbol: string; marketId?: number | null; period: AnalysisPeriod; exactPair: boolean;
   onHide: () => void;
@@ -1464,8 +1462,6 @@ function IndicatorDetailSheet({
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const [historyPeriod, setHistoryPeriod] = useState<AnalysisPeriod>('week');
-  const nowMeaning = indicatorMeaningNow(item.row);
-  const monitorHint = indicatorMonitorHint(item.row);
 
   return (
     <View style={styles.indicatorDetailStack}>
@@ -1483,9 +1479,6 @@ function IndicatorDetailSheet({
           </View>
           <StatusChip compact label={item.row.development} tone={item.row.tone} />
         </View>
-        <Text style={[styles.indicatorHeroSummary, { color: colors.textMuted }]}>
-          {nowMeaning}
-        </Text>
       </View>
 
       <View style={styles.indicatorMetricGrid}>
@@ -1499,17 +1492,7 @@ function IndicatorDetailSheet({
         </View>
       </View>
 
-      <View style={[styles.indicatorAssessmentCard, { borderColor: colors.borderSubtle }]}>
-        <Text style={[styles.indicatorAssessmentTitle, { color: colors.text }]}>Interpretatie</Text>
-        <Text style={[styles.indicatorAssessmentBody, { color: colors.textMuted }]}>{item.row.assessment}</Text>
-      </View>
-
-      <View style={[styles.indicatorNowCard, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
-        <Text style={[styles.indicatorNowTitle, { color: colors.text }]}>Wat betekent dit nu?</Text>
-        <Text style={[styles.indicatorNowBody, { color: colors.textMuted }]}>{nowMeaning}</Text>
-        <Text style={[styles.indicatorMonitorLabel, { color: colors.textDim }]}>Let nu vooral op</Text>
-        <Text style={[styles.indicatorMonitorBody, { color: colors.text }]}>{monitorHint}</Text>
-      </View>
+      {item.row.rawScore === null ? <Text style={{ color: colors.textMuted }}>{item.row.assessment}</Text> : null}
 
       <Pressable
         onPress={async () => {
@@ -1544,44 +1527,6 @@ function normalizeHiddenIndicatorKeys(value: unknown): string[] {
   return value
     .map((item) => (typeof item === 'string' ? item.trim().toLowerCase() : ''))
     .filter(Boolean);
-}
-
-function indicatorMeaningNow(row: {
-  label: string;
-  value: string;
-  development: string;
-  assessment: string;
-  tone: StatusTone;
-}) {
-  if (row.tone === 'success') {
-    return `${row.label} ondersteunt het beeld nu redelijk goed. De huidige waarde (${row.value}) wijst op bevestiging, maar alleen zolang dit signaal stabiel blijft.`;
-  }
-  if (row.tone === 'danger') {
-    return `${row.label} zet nu duidelijke frictie op het beeld. De huidige waarde (${row.value}) vraagt om extra terughoudendheid tot de bevestiging verbetert.`;
-  }
-  if (row.tone === 'warning') {
-    return `${row.label} is nu gemengd. De waarde (${row.value}) geeft nog geen schoon signaal, dus dit is eerder monitoren dan vertrouwen.`;
-  }
-  return `${row.label} geeft nu vooral context. De waarde (${row.value}) helpt om het totaalbeeld te lezen, maar is op zichzelf nog niet beslissend.`;
-}
-
-function indicatorMonitorHint(row: {
-  label: string;
-  value: string;
-  development: string;
-  assessment: string;
-  tone: StatusTone;
-}) {
-  if (row.tone === 'success') {
-    return `Kijk of ${row.label} de huidige verbetering vasthoudt en of andere indicatoren in dezelfde sectie mee bevestigen.`;
-  }
-  if (row.tone === 'danger') {
-    return `Wacht op stabilisatie in ${row.label} of op sterkere bevestiging uit de rest van de sectie voordat je meer vertrouwen geeft.`;
-  }
-  if (row.tone === 'warning') {
-    return `Controleer of ${row.label} doorschuift naar verbetering of juist verder verzwakt bij de volgende update.`;
-  }
-  return `Gebruik ${row.label} samen met de andere indicatoren uit ${row.assessment ? 'deze sectie' : 'het totaalbeeld'} voor context.`;
 }
 
 function CompactLiveChart({

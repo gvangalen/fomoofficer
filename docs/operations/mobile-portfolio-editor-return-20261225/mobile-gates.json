@@ -1,0 +1,32 @@
+[
+  {
+    "script": "typecheck",
+    "exit_code": 0,
+    "seconds": 3.56
+  },
+  {
+    "script": "lint",
+    "exit_code": 0,
+    "seconds": 3.56
+  },
+  {
+    "script": "test:chat",
+    "exit_code": 0,
+    "seconds": 1.25
+  },
+  {
+    "script": "smoke:web",
+    "exit_code": 0,
+    "seconds": 11.82
+  },
+  {
+    "script": "smoke:ios",
+    "exit_code": 0,
+    "seconds": 10.46
+  },
+  {
+    "script": "smoke:android",
+    "exit_code": 0,
+    "seconds": 10.45
+  }
+]

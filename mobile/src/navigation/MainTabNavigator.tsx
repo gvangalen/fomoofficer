@@ -32,7 +32,7 @@ export type MainTabParamList = {
   Automation: { notificationType?: string; symbol?: string } | undefined;
   Portfolio: undefined;
   Report: ReportNavigationParams | undefined;
-  Settings: { portfolioEnvironment?: 'live' | 'paper'; section?: 'portfolio' | 'trader' } | undefined;
+  Settings: { portfolioEnvironment?: 'live' | 'paper'; section?: 'portfolio' | 'trader'; returnToPortfolio?: boolean } | undefined;
 };
 
 type TabIconName = keyof typeof MaterialCommunityIcons.glyphMap;

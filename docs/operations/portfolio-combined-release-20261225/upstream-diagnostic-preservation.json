@@ -1,0 +1,12 @@
+{
+  "upstream": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
+  "combined": "8e573f9aaf25a4dabc2ba334e70ac0fa0abf3885",
+  "unchanged_source_hashes": {
+    "backend/fomoofficer-backend/backend/api/finn_live_diagnostic_api.py": "0abec2acb187073d6b5eb01c816b1e8d3fe3086e3a54ece712006e86eba0c904",
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_contract.py": "9420d26f19d0cf52ce98ecba06cf0698693768dad963d208c58ce1450bb5ccf9",
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_store.py": "11c41e6ea4671355f889067915e9fa21ab99205c3355700ac8b47590f8923c8f",
+    "backend/fomoofficer-backend/backend/tests/test_finn_live_diagnostic_contract.py": "000e7beed2e443efb031dfcbf1428805d34d54929984016664e8bc074e4c120f",
+    "frontend/fomoofficer-web/lib/finnDiagnosticStatus.js": "ad3481e716c34037b43572d64ed5bf432dbe0d6f31b3c893907b428a3fca3f7c",
+    "frontend/fomoofficer-web/tests/finn-diagnostic-status.test.mjs": "a915f252125c4f7892427b420f1c9a5613507626e439a04cb943ffb52a7bd96f"
+  }
+}

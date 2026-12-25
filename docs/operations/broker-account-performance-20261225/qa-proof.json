@@ -1,0 +1,42 @@
+{
+  "source": "6ae320cdcb2953970b6fe9ae4812481cbb550bd5",
+  "pure_backend": {
+    "passed": 56,
+    "failed": 0,
+    "log_sha256": "ee96116e60aef8d4280976a583098fbac8a5e8c0d12729e3ce46838ba93354ef"
+  },
+  "isolated_postgres": {
+    "passed": 12,
+    "failed": 0,
+    "local_port": 55438,
+    "schema_scope": "per-test random broker_pnl_* schemas cleaned by suite",
+    "log_sha256": "07cbb7c4fc3cb8da97b956fdc2c89e2aeceb6fb15dcc6531c3a59b1d03359618"
+  },
+  "web_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "native_model_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "reviewed_source_sha256": {
+    "backend/fomoofficer-backend/backend/api/bot_api.py": "83bec26a6ad5eb1eb45c1e22868f25f4984ea7dc5b658d0df5bb81947f6abecf",
+    "backend/fomoofficer-backend/backend/scripts/migrations/2026_12_25_broker_account_performance.py": "b2e49043f2eca3dcc348085affe59bcf54d17a28577ea12dd2672aafc409f321",
+    "backend/fomoofficer-backend/backend/services/broker_account_performance_service.py": "7a12836e37bf83fe88b2d59dc5ba53a05e882d038b25304912e34af7ad215b0a",
+    "backend/fomoofficer-backend/backend/tests/test_broker_account_performance.py": "337ca53b8dd3a2aa3b916c77d2dde399df40ce726362734d6d767e3c2d20b59b",
+    "backend/fomoofficer-backend/backend/tests/test_broker_account_performance_postgres.py": "ed2e23fbb3d2efabcd3d64b0e103edd816d5faac7221aefba1993df889c7952d",
+    "frontend/fomoofficer-web/app/(protected)/portfolio/page.jsx": "135cb87d036c3d077345f03cc7b7d59579249a987ed464c07c3147e7ae242302",
+    "frontend/fomoofficer-web/components/portfolio/BrokerAccountResult.jsx": "25d68c01982cb56f56ddfaed43da3252f1c63c0a6fdd6e28f42d37e17efb96ec",
+    "frontend/fomoofficer-web/lib/brokerAccountPerformance.mjs": "899b21d0406230752da11623b49e1eac64677809068baca6792dc84823d98c4f",
+    "frontend/fomoofficer-web/lib/brokerAccountPerformanceCopy.json": "d884e06a05c645bc4e08e38aaeda614f9ef372497878d59a14b1ea916ed89bbb",
+    "frontend/fomoofficer-web/package.json": "9467aaf49bba521fe336d4983625a65546a1a480c3ef08926a8c5b5c909492c5",
+    "frontend/fomoofficer-web/tests/broker-account-performance.test.mjs": "dd69746f76eeddb4a79d29206741b0f1a9e49713d62a3a5c7a8684aa97f0f154",
+    "mobile/scripts/broker-account-performance.test.mjs": "4cded2e7f4990341439da79ce8941893c45fcdee9bb379f972b22d325c79668a",
+    "mobile/src/components/portfolio/BrokerAccountResult.tsx": "eaf24083feb90b20e37bc8922d53ead67b34e06f359342414b4415eaa6abb035",
+    "mobile/src/screens/PortfolioScreen.tsx": "d93c96a22b3e85421eb7e13c2fb39c89f132547a17a63a9ca453580b055fa0e8",
+    "mobile/src/services/brokerAccountPerformanceCopy.json": "d884e06a05c645bc4e08e38aaeda614f9ef372497878d59a14b1ea916ed89bbb",
+    "mobile/src/services/brokerAccountPerformanceModel.ts": "bf1657c584ab4a6acf51d63300e22f6854d409f877c290af6610051c5bcbc9b4",
+    "ops/deploy/deploy_env.sh": "be2eb9c81cb3002200024ec97321afa410036c2793fbf2e349fb73edb18d8da1"
+  }
+}

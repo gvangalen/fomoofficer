@@ -677,6 +677,36 @@ async def get_portfolio_summary(
     return {"data": result["data"], "as_of": result["as_of"]}
 
 
+_portfolio_performance_limiter = SharedRateLimiter(requests_limit=6, window_seconds=60, namespace="broker-performance")
+
+
+@router.get("/portfolio/account-performance")
+async def get_account_performance(
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.broker_account_performance_service import read_performance
+    response.headers["Cache-Control"] = "private, no-store"
+    return await read_performance(db, current_user["id"])
+
+
+@router.post("/portfolio/account-performance/sync")
+async def sync_account_performance(
+    request: Request,
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.broker_account_performance_service import sync_performance
+    response.headers["Cache-Control"] = "private, no-store"
+    _portfolio_performance_limiter.check_rate_limit(f"owner:{current_user['id']}", limit=6)
+    ip_addr = client_ip(request)
+    if ip_addr not in LOCAL_PROXY_IPS:
+        _portfolio_performance_limiter.check_rate_limit(f"ip:{ip_addr}", limit=30)
+    return await sync_performance(db, current_user["id"])
+
+
 class LiveCashAllocation(BaseModel):
     bot_id: int
     amount_eur: condecimal(ge=Decimal("0"), max_digits=20, decimal_places=2)
