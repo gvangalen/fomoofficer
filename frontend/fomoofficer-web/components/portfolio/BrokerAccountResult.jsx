@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import { fetchAuth } from "@/lib/api/auth";
 import { formatCurrency, formatDateTime } from "@/lib/i18n";
-import { canShowBrokerResult } from "@/lib/brokerAccountPerformance.mjs";
+import { canShowBrokerResult, readBrokerAccountResult } from "@/lib/brokerAccountPerformance.mjs";
 import copies from "@/lib/brokerAccountPerformanceCopy.json";
 
 export default function BrokerAccountResult({ ownerId, locale }) {
@@ -19,14 +19,7 @@ export default function BrokerAccountResult({ ownerId, locale }) {
     async function poll() {
       try {
         if (document.visibilityState === "hidden") return;
-        let response = await fetchAuth("/api/portfolio/account-performance", {forceFresh:true, signal:controller.signal});
-        if (!current()) return;
-        let data = await response.json();
-        if (data.sync_required) {
-          response = await fetchAuth("/api/portfolio/account-performance/sync", {method:"POST", signal:controller.signal});
-          if (!current()) return;
-          data = await response.json();
-        }
+        const data = await readBrokerAccountResult(fetchAuth, current, controller.signal);
         if (current()) setSnapshot({token, data});
       } catch { if (current()) setSnapshot({token, data:null, error:true}); }
       finally { if (current()) timer = setTimeout(poll, 30000); }

@@ -11,3 +11,14 @@ export function canShowBrokerResult(input) {
   if (!values.every(value => known(value) && value >= 0) || !known(input.result_eur)) return false;
   return Math.abs(input.closing_equity_eur - input.opening_equity_eur - input.deposits_eur + input.withdrawals_eur - input.result_eur) <= 0.01;
 }
+
+/** fetchAuth already returns parsed JSON, not a native Response object. */
+export async function readBrokerAccountResult(fetcher, current, signal) {
+  const data = await fetcher("/api/portfolio/account-performance", {forceFresh:true, signal});
+  if (!current()) return null;
+  if (data?.sync_required === true) {
+    const synced = await fetcher("/api/portfolio/account-performance/sync", {method:"POST", signal});
+    return current() ? synced : null;
+  }
+  return data;
+}
