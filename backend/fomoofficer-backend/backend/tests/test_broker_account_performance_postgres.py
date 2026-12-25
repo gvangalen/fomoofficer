@@ -275,9 +275,11 @@ def test_pg_uncertain_opening_recovers_to_next_verified_baseline_and_discloses_n
                 (user_id,connection_id,connection_fingerprint,bucket_ts,captured_at,source_as_of,balance_time_basis,
                 exchange_name,equity_eur,cash_total_eur,cash_free_eur,position_value_eur,asset_count)
                 VALUES(1,11,:fp,:at,:at,:at,'retrieval','bitvavo',1200,100,100,1100,1)"""),{'fp':service.fingerprint(key),'at':later})
+            # The refused snapshot has a source reading two minutes older than capture.
+            # Cursor must skip capture, not just the old event's +60-second instant.
             previous={'complete':True,'reason':'boundary_uncertain','end_at':end.isoformat(),
                       'completed_at':(datetime.now(timezone.utc)-timedelta(minutes=10)).isoformat(),
-                      'opening_boundary_after':(start+timedelta(seconds=90)).isoformat()}
+                      'opening_boundary_after':start.isoformat()}
             await db.execute(text("""INSERT INTO broker_account_performance_cache
                 (user_id,connection_id,connection_fingerprint,state_json) VALUES(1,11,:fp,CAST(:state AS JSONB))"""),
                 {'fp':service.fingerprint(key),'state':json.dumps(previous)})

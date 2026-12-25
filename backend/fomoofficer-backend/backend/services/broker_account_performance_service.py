@@ -117,7 +117,7 @@ def consume_page(state: dict, response: dict) -> dict:
         if at <= start + timedelta(seconds=BOUNDARY_SECONDS) or at >= timestamp(state["end_guard_at"]):
             next_state["reason"] = next_state["reason"] or "boundary_uncertain"
             if at <= start + timedelta(seconds=BOUNDARY_SECONDS):
-                next_state["opening_boundary_after"] = max(next_state.get("opening_boundary_after", ""),
+                next_state["opening_boundary_after"] = max(next_state.get("opening_boundary_after", ""), start.isoformat(),
                     (at + timedelta(seconds=BOUNDARY_SECONDS)).isoformat())
             continue
         kind = row.get("type")

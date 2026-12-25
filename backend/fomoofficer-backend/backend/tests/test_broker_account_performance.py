@@ -143,3 +143,12 @@ def test_rebated_trading_fee_is_net_fee_fact_not_a_second_profit_adjustment():
     ready=consume_page(state(),page([event('rebate',feesAmount='-2',feesCurrency='EUR')]))
     result=public_result(ready,status='ready')
     assert result['result_eur']==600 and result['fees_by_currency']=={'EUR':-2}
+
+
+def test_stale_source_opening_rejection_advances_past_its_actual_snapshot():
+    source=state()
+    source["start_guard_at"]=(START-timedelta(seconds=180)).isoformat()
+    raw=event("deposit",executedAt=(START-timedelta(seconds=120)).isoformat(),receivedCurrency="EUR",receivedAmount="500")
+    rejected=consume_page(source,page([raw]))
+    assert rejected["reason"]=="boundary_uncertain"
+    assert rejected["opening_boundary_after"]==START.isoformat()
