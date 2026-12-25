@@ -1,3 +1,11 @@
+# Live3f3 consent evidence blocked — bounded UI-status repair underway
+
+Independent QA on exact3f3 performed one normal self-consent click2026-12-25T08:20:34.859Z. UI refused. The browsertool redacted its08:20:35.548Z consolemessage entirely; status/reason are NOT_ESTABLISHED. No reason, OAuth cause,403 or specific session predicate is inferred. No visible lease,0/3 questions, no provider/export/action. [Terminal report](../operations/cfo-private-measurement-admission-20261225/live3f3-console-blocked-qa.md), SHA2567f9f7a2644ed0727c1e691f613102fc34efbad32e218c095209928b8219ce8b9.
+
+The user's admission-investigation/fix/UI3 goal remains active. Root will not decode, re-encode or retrieve redacted console data. A minimal safe productUI status is being designed: only an allowlisted fixed non-secret reason from the application's own normal consent rejection may render inside the existing explicit diagnostic pane. No raw errorbody, identity, credential, tool redaction or coaching output is displayed. Backend/guards/model/tools/actions remain byte-identical3f3. Unknown payload stays generic. Independent Security reviews the design/source; localactualDOM/availablefrontendgates/exactCI precede any new deployment. No live retry now; main/deployslot remains reserved. No new coach or protected-fixture cycle.
+
+---
+
 # LIVE IMMUTABLE ADMISSION/UI3 QA — exact3f3
 
 Explicit active goal: [admission diagnosis and same three ordinary UI questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Final remote main/backend/frontend3f3b154d5097251e8d80555e4d792b617aebebf1. ExactPRCI51749557997/mainCI51751289761 all five SUCCESS; defaultAutoDeploy51753550643 SUCCESS; LAST diagnostic-only manualAutoDeploy51753851159 SUCCESS, READcanaryfalse and pinned LIVErecipient20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. No newer pending applicable deployment observed.
