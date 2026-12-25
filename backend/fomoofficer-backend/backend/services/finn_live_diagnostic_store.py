@@ -323,7 +323,7 @@ async def consent_denial_reason(*, owner_id: int, session_id: str) -> str:
     from backend.infrastructure.database import async_session_factory
     from backend.infrastructure.models import AuthRefreshSession, User
     from backend.services.finn_live_diagnostic_contract import (
-        TEST_ADDRESS, activation_seconds, excluded_owner_ids,
+        is_diagnostic_test_email, activation_seconds, excluded_owner_ids,
         recipient_public_key, source_sha,
     )
 
@@ -346,7 +346,7 @@ async def consent_denial_reason(*, owner_id: int, session_id: str) -> str:
         return "SESSION_UNAVAILABLE"
     if row.role != "user" or row.is_active is not True or row.email_verified_at is None:
         return "OWNER_ACCOUNT_UNAVAILABLE"
-    if not isinstance(row.email, str) or TEST_ADDRESS.search(row.email) is None:
+    if not is_diagnostic_test_email(row.email):
         return "OWNER_TEST_DOMAIN_UNAVAILABLE"
     if not enabled() or activation_seconds() <= 0:
         return "CAPTURE_INACTIVE"
