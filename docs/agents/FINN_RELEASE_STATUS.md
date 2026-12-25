@@ -1,3 +1,59 @@
+# Owner-denial diagnostic candidate — local gates complete, exact CI pending
+
+Explicit goal: [own denial diagnosis and unchanged UI3](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend remain10240c8cb1ec0f9f7ccbdcb3181db30829354229; no new live consent. Minimal source4231 integrated asd33, test-only02cd as0a1; no coach/model/provider/action/tool/admission policy changes. Security/Architecture sourceCLEAR20/3; independent QA closes added token/race negative coverage21/21, corrected frontend artifact4a92 CLEAR. Initialcdf58 webexport localhost fallback was rejected and retained; explicit production-origin rebuild corrected it, without product source changes.
+
+Measured Root gates: complete canonical10133passed/35existing skips/2864warnings/542.83s/exit0 on d33 productsource; subsequent delta is one additional test only, Root focused21/21 rerun passed; exact-headCI required. Real-provider worker action matrix18/18complete/0failed, zero brokerorders/Livebots/Livecalls/productionconnections on source-equivalentcdf58; own API/worker stopped, data/queues retained. All seven frontendgates pass; production-origin build exit0; independent correctedexport clear. Own synthetic PostgreSQL/ASGI admission nine cases pass, including positive200armed and invalid token401; own containers removed/portsclosed. [Sanitized measured gates](../operations/cfo-private-measurement-owner-reasons-20261225/local-gates.json). These are local contract proofs, not evidence of the live owner refusal cause.
+
+One candidate will be pushed for exact CI. Main/deploy/profileplanstrategy-write freeze remains reserved through finalCI/defaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA follow-up. If denied retain exact fixed category; OWNER_RESERVED requires separate cohort/purpose review and never automatic exclusion removal. If armed same three ordinary questions only. No protected fixture/holdout/14+4/businesswrites or permanent all-user monitor.
+
+---
+
+# Active owner-denial refinement — local gates underway, not deployed
+
+Explicit goal: [own denial diagnosis and unchanged UI3](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend remain10240c8cb1ec0f9f7ccbdcb3181db30829354229. Independent live consent at09:10:47.248Z returned visible OWNER_NOT_ELIGIBLE:0/3questions/no lease/no provider/export/actions. Subsequent ordinary own reads confirm database user/active/test-domain display, not the exact consent-time failure. Previous failures and unknowns remain retained.
+
+Minimal author4231f7329 integrated asd33c0942d changes only fixed own denial categories and frontend enum. Security/Architecture exact sourceCLEAR; owning20backend/3Node independently pass. Existing admission/query/CSRF/SID/lease/status and all coach/provider/action/tool/model sources remain unchanged. Root full canonical backend and all seven frontend gates are underway; independent QA and own realPG/HTTP validation pending. No new production consent or deployment. Main/deploy slot remains reserved for this diagnostic goal; peer1810 remains separate.
+
+---
+
+# LIVE IMMUTABLE VISIBLE-STATUS / UI3 QA — exact10240
+
+Explicit active goal: [visible admission status, then same ordinary UI3](../operations/cfo-private-measurement-visible-status-20261225/goal.md). Final remote main/backend/frontend10240c8cb1ec0f9f7ccbdcb3181db30829354229. ExactPRCI51755876131/mainCI51758214792 all five SUCCESS; defaultAutoDeploy51759706358 SUCCESS; LAST applicable diagnostic-only manualAutoDeploy51760197161 SUCCESS, READcanaryfalse and pinned LIVErecipient20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Later workflow_run51760197510 is skipped/non-deploying; no applicable deployment pending.
+
+VerifiedTLS2026-12-25T09:08:53.144367Z bothpublicHTTP200/exact10240, backendokproduction/build09:07:03Z; remote main matches. Local actualDOM/sources/export/frontendgates are independently/scoped cleared; backend/coach/admission unchanged8a157908 retains exactsource prior gates. This is diagnostic observability, not an already proven live-cause fix or general CFO coaching acceptance.
+
+Same independent QA now assigned one own normal UIconsent attempt. Open/reload a fresh normal page so the current deployed UI is actually loaded; public operator chunk6573-5e63452b03cbf0a7.js and shared reason chunk8111-e9c5c6129539c5b9.js identify the reviewed export. Recheck existing authorized normal USER and own visible AAPL Paper bot/4H plan. No silent owner/session switch before the correlated measurement. If denied, read only the fixed visible data-finn-diagnostic-denial/text and hand back category/time; do not read redacted logs or infer HTTPstatus from a code. Pause questions pending a concrete evidence-based next step. If armed, complete exactly all three questions once in one new conversation with realDOMreceipts and private ciphertext-only export within lease/SIDvalidity, then stop/logout/revoke. Privatekey/decryption/export are QA-owned; Root does not invoke them.
+
+No protected fixture/holdout/14+4, orders, activation, confirmations, settings or feedback writes. Preserve prior failures. Fourstages graded individually, technical/content verdict separate; text inequality alone is not a semantic defect. Main/deploy/profileplanstrategy writes remain frozen through terminal QA and explicit release. The permanent all-user AI-admin monitor is not implemented by this goal; this is its temporary measurement foundation only.
+
+---
+
+# Default live10240 — diagnostic activation pending
+
+Exactmain/backend/frontend10240c8cb1ec0f9f7ccbdcb3181db30829354229. PRCI51755876131/mainCI51758214792 all five SUCCESS; mainbackend10130 passed/38 existing skips/2864warnings/658.08s first attempt, retry skipped. LAST defaultAutoDeploy51759706358 SUCCESS (earlier51758719059 skipped is not the gate). VerifiedTLS09:06:18.391908Z bothpublicHTTP200/exactSHA/backendokproduction/build09:03:04Z. Same-SHA diagnostic-only Operations activation51760197161 requested, READcanaryfalse and same pinned LIVErecipient. Final activation/publicidentity/no pending deployment required before independentQA. No new consent/question has occurred on10240 yet.
+
+The temporary measurement remains the active scope, not a permanent all-user AI-admin quality monitor. No coaching logic change or claim of improved coaching/content. The existing independent QA will use the actual visible fixed status in the private pane, never redacted console data. Main/deploy stays frozen through its scoped terminal verdict.
+
+---
+
+# PR1809 merged — exact main10240, mainCI/deployment pending
+
+Definitive remote main10240c8cb1ec0f9f7ccbdcb3181db30829354229, wholetreeca51a552d111a038ec00017d7c1cd6d2f6edb88e equals tested candidate8ce8788f5. ExactheadCI51755876131 all five SUCCESS, backend first attempt/retry skipped. MainCI51758214792 is in progress. No new public deployment, activation or live question yet. Backend8a157908 and coaching/provider/action/Ops/workflow/mobile bytes remain unchanged; only bounded diagnostic panel/status logging differs.
+
+This final evidence branch retains the independent source/localDOM artifacts and all prior failures without runtime code differences. Main/deployslot remains reserved through final mainCI, last defaultdeploy, diagnostic-only bounded activation, exact public identity/no pending deployment and same independent QA's next own-consent/UI3. Prior3f3 consent remains blocked/unknown; this is not yet a live fix or broader coaching verdict.
+
+---
+
+# Visible-status candidate — independent local DOM PASS, exactCI pending
+
+ExactPR1809 head8ce8788f566730c8357f82af7de83cbf1a759fb5 remains frozen; CI51755876131 in progress with fourjobsSUCCESS/backendfirstsuiteactive. Sourcef0c/Securityclear and independent local source21/21CLEAR; actualDOMfollowup onapp/export178262 PASS: one normal consent with captureoff visibly renders CAPTURE_INACTIVE, and no diagnostic button/status without explicitquery. [Independent followup](../operations/cfo-private-measurement-visible-status-20261225/local-dom-followup-qa.md), SHA256641e77ce886f6082f8a5048b2368caeede04253437d96502c0ec23a72d68e5e9. Prior onboardingblocked fixture and production3f3 block remain separate failures, not relabeled.
+
+All sevenfrontendgates/build/auditPASS. Concrete62document/50staticreference scan has0missing; display and sharedreason bundles are separate referenced artifacts, no localorigins/fixtureprefix in anychunk. Initial scanner incorrectly assumed co-location; corrected graph check retains that command error. An early argv-stop hash also refused after interpreter/npm exec; one-time currentPID/lstart/CWD/group/listener/UID proof stopped only two own process groups with Securityclearance. No DB/Redisflush or unrelated process signal. The single-run helper must not be blindly reused.
+
+This branch is evidence-only; runtime release candidate8ce is unchanged. Current public/main remains3f3; no new deployment/livequestion or underlying admission fix/contentacceptance claimed. Main/deployslot remains reserved through finalCI/deploy/activation and independentQA. Backend8a15/coach/operations/workflows/mobile are byte-identical to currentmain; previous backend/provider gates are exactsource-equivalent, not freshly rerun.
+
+---
+
 # Visible diagnostic-status candidate — frontend gates passed, localDOM review pending
 
 Explicit user goal: [visible status and unchanged ordinary UI3](../operations/cfo-private-measurement-visible-status-20261225/goal.md). Public/main remains3f3b154d5097251e8d80555e4d792b617aebebf1; previous3f3 liveconsent was terminalBLOCKED with redacted console/0questions. Root does not read or transform redacted logs. Sourcef0c35f568 integrated asdd77 plus test-only canonical wiring/harness context; app/export pin178262a0a31411a27d2d6e4d9abe060ba5bba8d7. Only a fixed four-value own-consent status can render in explicit diagnostic pane. No raw errorbody is shown/logged for consent. No backend/coaching/action/model/tool/Ops/workflow/mobile changes.
