@@ -1,3 +1,15 @@
+# LIVE IMMUTABLE ADMISSION/UI3 QA — exact3f3
+
+Explicit active goal: [admission diagnosis and same three ordinary UI questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Final remote main/backend/frontend3f3b154d5097251e8d80555e4d792b617aebebf1. ExactPRCI51749557997/mainCI51751289761 all five SUCCESS; defaultAutoDeploy51753550643 SUCCESS; LAST diagnostic-only manualAutoDeploy51753851159 SUCCESS, READcanaryfalse and pinned LIVErecipient20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. No newer pending applicable deployment observed.
+
+VerifiedTLS2026-12-25T08:19:28.136325Z bothpublicHTTP200/exact3f3, backendokproduction/build08:17:31Z; remotemainexact3f3. Source/guard/code composition remains cleared and localfullbackend/providerworker/PGHTTP/frontend gates complete. This release adds denial observability only; it has not yet identified or repaired the underlying live admission condition. Coaching unchanged.
+
+Same existing independent QA now assigned one correlated ordinary self-consent attempt on existing authorized normal USER and own visible AAPL Paper bot/linked plan. On rejection retain exact fixed reason/status and stop questions; on armed complete all exactUI3, genuineDOMreceipts and ciphertext-onlyexport before<=20min lease/SIDvalidity, then stop consent/logout/revoke. Privatekey/export/decryption/verdict QA-only. No protected fixture/holdout/14+4, orders, activation, confirmations, settings or feedback writes. Do not silently change owner/session before the correlated measurement. Follow any concrete corrective step only after case-specific handback, not a blind retry.
+
+QA verdict PENDING. Main/deploy frozen through terminal QA. Technical capture completeness and coach quality must be separate, fourstageeachpassed/failed/notascertainable; textinequality alone notdefect. External phone profile-save ended08:05:13Z before this baseline; its later clientbuild7 is separate, not deployed, with no further profilewrites. Evidence-only status branch must not trigger docs-only runtime deployment.
+
+---
+
 # Default live3f3 — bounded diagnostic activation pending
 
 DefaultAutoDeploy51753550643 SUCCESS on exactmain/backend/frontend3f3b154d5097251e8d80555e4d792b617aebebf1. VerifiedTLS2026-12-25T08:16:48.163983Z bothHTTP200/exactSHA/backendokproduction/build08:15:03Z. Approved same-SHA diagnostic-only Operations activation51753851159 requested, READcanaryfalse, same pinned LIVErecipient. Final activation/publicidentity/no pending deployment remain required before independentQA. No new consent/question has occurred on3f3, no live-cause fix claimed. Main/deploy remains frozen.
