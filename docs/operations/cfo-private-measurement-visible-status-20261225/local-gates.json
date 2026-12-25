@@ -1,0 +1,81 @@
+{
+  "app_export_source_sha": "178262a0a31411a27d2d6e4d9abe060ba5bba8d7",
+  "author_frontend_source": "f0c35f568f668d6945503c5b431da78b142739ed",
+  "backend_tree_unchanged": "8a157908a0f415f86b484a734971703a575d1ece",
+  "frontend_gates": [
+    {
+      "command": [
+        "npm",
+        "ci",
+        "--ignore-scripts"
+      ],
+      "exit_code": 0,
+      "seconds": 7.26
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "exit_code": 0,
+      "seconds": 2.01
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint:i18n"
+      ],
+      "exit_code": 0,
+      "seconds": 0.68
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:i18n"
+      ],
+      "exit_code": 0,
+      "seconds": 0.62
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:commands"
+      ],
+      "exit_code": 0,
+      "seconds": 0.75
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:proposals"
+      ],
+      "exit_code": 0,
+      "seconds": 0.16
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "audit:high"
+      ],
+      "exit_code": 0,
+      "seconds": 0.68
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "exit_code": 0,
+      "seconds": 32.46
+    }
+  ],
+  "independent_local_dom": "pending",
+  "retained_failure": "existing auth-VM harness lacked actual logging-helper dependency; supplied dependency without assertion changes"
+}

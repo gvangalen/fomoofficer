@@ -1,3 +1,13 @@
+# Visible diagnostic-status candidate — frontend gates passed, localDOM review pending
+
+Explicit user goal: [visible status and unchanged ordinary UI3](../operations/cfo-private-measurement-visible-status-20261225/goal.md). Public/main remains3f3b154d5097251e8d80555e4d792b617aebebf1; previous3f3 liveconsent was terminalBLOCKED with redacted console/0questions. Root does not read or transform redacted logs. Sourcef0c35f568 integrated asdd77 plus test-only canonical wiring/harness context; app/export pin178262a0a31411a27d2d6e4d9abe060ba5bba8d7. Only a fixed four-value own-consent status can render in explicit diagnostic pane. No raw errorbody is shown/logged for consent. No backend/coaching/action/model/tool/Ops/workflow/mobile changes.
+
+Security/Architecture sourceCLEARf0c and helper407preexecclear; sourceunit3/3, Root all sevenfrontendgates/build/auditPASS. Firstcommandsslice failed because the existing isolated admin-auth VMharness lacked the actual newly imported logger helper; its actual helper dependency was supplied, with no assertion removed/weakened. The red attempt is retained. New unit is wired into canonicaltest:commands. Independent source/export/localDOM review is underway; no new production test or deployment yet. Own local API/web18003/18004 use PG55436/Redis56385DB3/4 with captureoff/no worker/provider.
+
+Backendtree8a157908/Ops/workflows/mobile are byte-identical to3f3, including previously verified fullbackend10133/35existing skips, worker real-provider18/18 and realPGadmission3/3; these are source-equivalent prior proofs, not new reruns on frontend-only code. Current candidateCI is pending. Main/deployslot remains reserved; no live cause/fix or CFOquality acceptance claimed.
+
+---
+
 # Admission-observability candidate — complete local gates, CI pending
 
 User goal remains diagnosing/fixing unavailable private measurement and then same ordinary UI3, without coach changes. Author f990bcb73fea895b7698d7a875e75ee048bfd34d integrated as1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e, backendtree8a157908a0f415f86b484a734971703a575d1ece. Only consent rejection gains a fixed non-secret reason category; existing guards/statuses remain decisive, positive path/stop/receipt unchanged. No cause of the fresh32185 live403 is yet established. No coach/provider/tool/action/frontend/mobile/Ops/workflow source changes.
