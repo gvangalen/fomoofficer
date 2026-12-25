@@ -1,3 +1,11 @@
+# Source-moment decision observability — isolated local preparation
+
+Explicit new user goal: [measure the missing source-moment decision, then unchanged live UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Local base is peer definitive merged7f2d23f397c92cb57f3a7f153a72bd491d39b6e6. Its ongoing main/deploy/QA slot remains peer-owned until explicit terminal release. No new source pin, PR, deploy or QA from this task yet. Read-only source analysis finds both temporal comparators and the Paper-history policy path can publish source_moment_conflicts_with_source; the observer must record the actual path, not infer a comparison from the reason alone.
+
+Prior immutable8a8 evidence remains measurement3/3/content1/3NOT_ACCEPTED with unknown verifier correctness. New scope is encrypted consent-only bounded observation, with no change to coaching/verifier decisions, prompts, tools, source selection, status or wording. QA/Security/Architecture design review and differential behavior tests are mandatory. The peer Portfolio/account-result/mobile/runtime sources remain preserved; no production account/profile/plan/strategy or business actions.
+
+---
+
 # Diagnostic test-domain candidate — complete local gates, exact CI pending
 
 Active goal: [diagnostic namespace correction and same ordinary UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Source9a96a8686a40a1595153102ef86d1c21316a9583 integrated asb7ca53837; no later product changes. Exactly diagnostic contract/store/test differ from818. Frontend/mobile/Ops/workflows/destructive account-delete/list policies byte-identical818. Normative reserved-example namespace correction is deliberate limited diagnostic eligibility expansion, not a per-account exception; other owner/session/config/exclusion/lease guards and coach/model/tool/action/provider logic unchanged.
