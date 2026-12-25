@@ -1,3 +1,13 @@
+# Admission-observability candidate — complete local gates, CI pending
+
+User goal remains diagnosing/fixing unavailable private measurement and then same ordinary UI3, without coach changes. Author f990bcb73fea895b7698d7a875e75ee048bfd34d integrated as1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e, backendtree8a157908a0f415f86b484a734971703a575d1ece. Only consent rejection gains a fixed non-secret reason category; existing guards/statuses remain decisive, positive path/stop/receipt unchanged. No cause of the fresh32185 live403 is yet established. No coach/provider/tool/action/frontend/mobile/Ops/workflow source changes.
+
+Measured local gates: full canonical10133 passed/35 existing skips/2864warnings/543.21s/exit0; real-provider worker-driven18/18 action contracts, zero broker orders/Livebots/Livecalls/productionconnections; own isolated realPG/normalHTTP admission3/3 proving capture-off, ineligible-owner and revoked-session separation; all seven frontend gates/build/auditPASS. Independent QA and Security/Architecture sourceCLEAR, each20/20 owning tests. Own local API/worker stopped after proof, databases/queues retained. [Sanitized hashes/counts](../operations/cfo-private-measurement-admission-20261225/local-gates.json). Initial local helper short-SHA assertion was retained as command-error before any service start; exact40pin correction did not weaken guards.
+
+One candidate is now prepared for exact-headCI. Current main/public remains32185, freshactivation51746942946SUCCESS with previous QA terminal403/0questions. New code is not deployed and no new QA is active. Main/deployslot remains reserved through finalCI/defaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA follow-up. Next liveconsent diagnoses the specific gate; only ifarmed does same exactUI3 follow. No blind retry or auth weakening, no protected fixture/holdout/14+4/businesswrites. Evidence of old failures remains retained; no broader CFO acceptance.
+
+---
+
 # Fresh live admission failure retained — capture-only source diagnosis underway
 
 Independent QA on freshly activated32185: consent click2026-12-25T07:28:30.473Z, correlated fetchAuth console07:28:31.318Z, HTTP403 fixed body Diagnostic session unavailable. No lease,0/3 questions, no provider/export/action. [Terminal report](../operations/cfo-private-measurement-admission-20261225/fresh-consent-403-qa.md), SHA25618cada497f54d9fe78edec87b1d5d84c700358033d9225b4f7fe7c0312de1d56. Concrete subcondition remains unknown; source shows ordinary-SID or combined session/eligibility refusal before start_lease. No protected-boundary inference or stale-log substitution.
