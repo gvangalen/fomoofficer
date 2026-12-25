@@ -1,3 +1,23 @@
+# LIVE IMMUTABLE source-moment/UI3 QA — exact cf393
+
+Active explicit goal: [actual source decision and same ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive main/backend/frontend cf39360aa7309ff703121e7670feb0c8f907b63a, fulltreed5f4000e97d7619415a2f5536884e380201e2117 exact candidate6a258d552. PR-CI51792715545/main-CI51794784040 all five SUCCESS; backend10245passed/51existing skips on each, 890.07s/647.81s. Last defaultAutoDeploy51796147754 and last diagnostic-only manualAutoDeploy51796718150 SUCCESS. No newer applicable deployment pending, remote maincf393. READcanaryfalse; pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00.
+
+VerifiedTLS14:06:31.403979Z both publicHTTP200/exactcf393, backendokproduction/build14:04:35Z. [Last public proof](../operations/cfo-source-moment-measurement-20261225/public-activated-cf393.json). All final local/source gates are measured in [local-gates](../operations/cfo-source-moment-measurement-20261225/local-gates.json): full10248/48, fresh worker18/18, complete encrypted worker5SDK/15records/7decisions. No coaching/comparison/source-choice/tool/public-output/action changes. Peer broker/client/mobile/Ops/workflow bytes preserved. Unsupported causal branches remain explicitly incomplete.
+
+Existing independent QA is now assigned one own ordinary consent, then only the same three questions in one new conversation with the already verified same testUSER/own AAPL4HPaper/linked strategy. Key availability/fingerprint privately confirmed; Root has no private key/export/auth material. QA reloads the actual live page, checks visible identity/context, captures DOM receipts and independently grades the four steps. No protected fixture/runner/holdout/14+4, orders, activation, confirmation, profile/plan/strategy/settings/feedback or account-data writes. No new UI3 question has yet been reported executed oncf393. Capture completeness, selected causal proof and coaching quality are separate verdicts; old8a8 measurement3/3/content1/3NOT_ACCEPTED remains unchanged until this new test measures an outcome.
+
+Main/deploy/profileplanstrategy-writefreeze stays reserved until this QA is terminal and explicit slot handoff. This status/publicproof update is evidence-only, no docs-only runtime deployment.
+
+---
+
+# Default live cf393 — diagnostic-only activation pending
+
+Main/backend/frontend cf39360aa7309ff703121e7670feb0c8f907b63a. PR-CI51792715545 and main-CI51794784040 all five SUCCESS; main backend10245passed/51existing skips/2864warnings/647.81s. Last defaultAutoDeploy51796147754 SUCCESS. VerifiedTLS14:03:53.195884Z both HTTP200/exactcf393/backendokproduction/build14:01:34Z. [Public proof](../operations/cfo-source-moment-measurement-20261225/public-default-cf393.json).
+
+Same-source diagnostic-only activation request accepted HTTP204; manual AutoDeploy51796718150 in_progress. READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00; no QAprivatekey or protectedfixture used by Build. Its final success, exact public identity and no newer applicable deploy are required before QA consent/questions. No new live question yet. Main/deploy/profileplanstrategy-writefreeze remains reserved through independent ordinary UI3 and terminal handoff. No coach change or all-user monitor claim.
+
+---
+
 # PR1815 merged — definitive main cf393, main CI pending
 
 Definitive remote maincf39360aa7309ff703121e7670feb0c8f907b63a; fulltreed5f4000e97d7619415a2f5536884e380201e2117 is byte-identical to tested candidate6a258d5521b5df9d90980799ebfa2f039edf8554. Exact PR-CI51792715545 all five SUCCESS, backend10245passed/51existing skips/2864warnings/890.07s. Main-CI51794784040 has started. No new public deployment, activation, consent or live question yet.
